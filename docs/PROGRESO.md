@@ -31,6 +31,44 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 | t008  | hecho  | TRV-18.                                                                                                                |
 | t009  | hecho  | TRV-01.                                                                                                                |
 
+## Fase 1 · Núcleo
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                            |
+| ------ | -------- | ---------------------------- | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NUC-01 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Registro con teléfono o correo y código de un solo uso (límite por hora, código guardado como resumen con clave, destino sellado).                 |
+| NUC-02 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Nombre de usuario único con validación y sugerencias.                                                                                              |
+| NUC-03 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Passkeys (WebAuthn) para entrar; probadas en navegador. En iPhone hacen falta cuenta de desarrollador de Apple y dominio (D-21).                   |
+| NUC-04 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Segundo factor con contraseña para quien no tiene passkey.                                                                                         |
+| NUC-05 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Verificación de identidad con documento y selfie a través de un proveedor simulado (D-24).                                                         |
+| NUC-06 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Verificación de edad: el proveedor solo aprueba a mayores de 18; Citas exige verificación.                                                         |
+| NUC-07 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Insignia de verificado en la cuenta y en Seguridad.                                                                                                |
+| NUC-09 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Modos Social, Citas y Trabajo con visibilidad, mensajes y ubicación por modo, validados en el servidor.                                            |
+| NUC-10 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Cada cruce entre modos (contactos→Citas, reseñas→Trabajo, pedidos→Comida) pide permiso propio y se puede retirar.                                  |
+| NUC-11 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Sesiones por dispositivo con tokens opacos de vida corta y refresco rotatorio; reutilizar un refresco revoca la sesión.                            |
+| NUC-13 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Lista de sesiones y cierre de una o de todas las demás. Vincular ordenador con QR llega con la mensajería (fase 2).                                |
+| NUC-14 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Recuperación sin pistas sobre si la cuenta existe: verificación de identidad, espera de 24 h, aviso a los contactos y cancelación desde Seguridad. |
+| NUC-15 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Bienvenida: pilares, modos y permisos opcionales (todos desactivados de inicio) tras crear la passkey.                                             |
+| NUC-16 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Avisos por tema, horas de silencio y contenido en pantalla bloqueada (desactivado de inicio).                                                      |
+| NUC-17 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Historial de consentimientos con fecha y versión; una versión antigua cuenta como no concedida.                                                    |
+| NUC-19 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Bloqueo global: vale en todos los pilares; lista de bloqueados en Privacidad.                                                                      |
+| NUC-23 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Descarga de datos al momento por secciones (por ahora, la cuenta; cada pilar añade la suya).                                                       |
+| NUC-24 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Borrado de cuenta con confirmación explícita y borrado en cascada.                                                                                 |
+| NUC-25 | hecho    | claude/project-thread-39avgz | #2  | 2026-12-20 | Bloqueo de emergencia: congela la cuenta y cierra las demás sesiones; se reactiva con selfie nuevo y passkey o contraseña.                         |
+| SEC-09 | en curso | claude/project-thread-39avgz | #2  | 2026-12-20 | Passkeys y tokens opacos rotatorios hechos. Falta la detección de duplicado de SIM (con proveedor real) y biometría nativa.                        |
+| SEC-12 | en curso | claude/project-thread-39avgz | #2  | 2026-12-20 | Validación zod estricta en todas las rutas, límites por IP en acceso, exportación y borrado. Faltan límites por usuario y dispositivo.             |
+| SEC-15 | en curso | claude/project-thread-39avgz | #2  | 2026-12-20 | Contactos y destinos de códigos sellados con subclaves derivadas de la clave maestra de identidad. Falta el resto de pilares.                      |
+
+## Tareas de la fase 1 en el tablero
+
+| Tarea | Estado | Nota                                    |
+| ----- | ------ | --------------------------------------- |
+| t010  | hecho  | NUC-01 a NUC-04.                        |
+| t011  | hecho  | NUC-11, NUC-13.                         |
+| t012  | hecho  | NUC-05 a NUC-07.                        |
+| t013  | hecho  | NUC-09, NUC-10.                         |
+| t014  | hecho  | NUC-17, NUC-23, NUC-24.                 |
+| t015  | hecho  | NUC-14, NUC-15, NUC-16, NUC-19, NUC-25. |
+
 ## Cómo comprobarlo
 
 ```sh
