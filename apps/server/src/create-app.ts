@@ -7,6 +7,8 @@ import { Logger } from 'nestjs-pino';
 import { AppModule, type AppModuleOptions } from './app.module';
 import { expressErrorHandler } from './security/errors';
 
+const MESSAGING_BODY_LIMIT = '2mb';
+
 /** Crea la aplicación con la base de seguridad del servidor (reglas de código 1 a 12). */
 export async function createApp(options: AppModuleOptions): Promise<NestExpressApplication> {
   const { config } = options;
@@ -33,6 +35,11 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
+  // Claves poscuánticas y sobres cifrados pesan más: límite propio solo en la mensajería (SEC-12).
+  app.use(
+    '/v1/messaging',
+    express.json({ limit: MESSAGING_BODY_LIMIT, strict: true, type: ['application/json'] }),
+  );
   app.use(express.json({ limit: config.bodyLimit, strict: true, type: ['application/json'] }));
   app.enableCors({
     origin: config.corsOrigins.length ? config.corsOrigins : false,

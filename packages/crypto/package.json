@@ -15,6 +15,11 @@
     "./signal": {
       "types": "./dist/signal/index.d.ts",
       "default": "./dist/signal/index.js"
+    },
+    "./engine": {
+      "types": "./dist/signal/engine.d.ts",
+      "react-native": "./src/signal/engine.ts",
+      "default": "./dist/signal/engine.js"
     }
   },
   "scripts": {

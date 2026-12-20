@@ -1,0 +1,165 @@
+import {
+  AckRequestSchema,
+  IdSchema,
+  RegisterDeviceRequestSchema,
+  ReportRequestSchema,
+  SendMessageRequestSchema,
+  UploadPreKeysRequestSchema,
+  type AccountBundles,
+  type AckRequest,
+  type IncomingEnvelope,
+  type RegisterDeviceRequest,
+  type SendMessageRequest,
+  type UploadPreKeysRequest,
+  type ReportRequest,
+} from '@lumen/contracts';
+import type { Messaging } from '@lumen/messaging';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Req,
+  StreamableFile,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody, ZodPipe } from '../security/validation';
+import { MESSAGING } from './tokens';
+
+const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
+const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
+const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
+const CALL_CREATE_THROTTLE = { default: { limit: 30, ttl: 3_600_000 } };
+const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
+
+/** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
+@Controller('v1/messaging')
+export class MessagingController {
+  constructor(@Inject(MESSAGING) private readonly messaging: Messaging) {}
+
+  @Put('device')
+  async register(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(RegisterDeviceRequestSchema) body: RegisterDeviceRequest,
+  ): Promise<{ deviceId: number }> {
+    return { deviceId: await this.messaging.devices.register(me, body) };
+  }
+
+  @Post('prekeys')
+  @HttpCode(204)
+  uploadPreKeys(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(UploadPreKeysRequestSchema) body: UploadPreKeysRequest,
+  ) {
+    return this.messaging.devices.uploadPreKeys(me, body);
+  }
+
+  @Get('prekeys')
+  preKeyCount(@CurrentPrincipal() me: Principal) {
+    return this.messaging.devices.preKeyCount(me);
+  }
+
+  @Get('keys/:accountId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  bundles(
+    @CurrentPrincipal() me: Principal,
+    @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
+  ): Promise<AccountBundles> {
+    return this.messaging.devices.bundles(me, accountId);
+  }
+
+  @Post('messages')
+  async send(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(SendMessageRequestSchema) body: SendMessageRequest,
+  ): Promise<{ serverTimestamp: string }> {
+    return { serverTimestamp: (await this.messaging.messages.send(me, body)).toISOString() };
+  }
+
+  @Get('messages')
+  inbox(
+    @CurrentPrincipal() me: Principal,
+  ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
+    return this.messaging.messages.inbox(me);
+  }
+
+  /** Denunciar desde el chat (MSG-40): pocas al día por cuenta para evitar abusos. */
+  @Post('reports')
+  @HttpCode(201)
+  @Throttle({ default: { limit: 20, ttl: 3600_000 } })
+  async report(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ReportRequestSchema) body: ReportRequest,
+  ): Promise<{ id: string }> {
+    return { id: await this.messaging.reports.create(me.accountId, body) };
+  }
+
+  /** Crea una sala de llamada o un enlace para unirse (MSG-17, MSG-18). */
+  @Post('calls')
+  @HttpCode(201)
+  @Throttle(CALL_CREATE_THROTTLE)
+  async createCall(@CurrentPrincipal() me: Principal): Promise<{ id: string }> {
+    return { id: await this.messaging.calls.create(me.accountId) };
+  }
+
+  @Post('calls/:id/join')
+  @HttpCode(200)
+  @Throttle(CALL_JOIN_THROTTLE)
+  joinCall(@CurrentPrincipal() me: Principal, @Param('id', new ZodPipe(IdSchema)) id: string) {
+    return this.messaging.calls.join(id, me.accountId);
+  }
+
+  @Post('messages/ack')
+  @HttpCode(204)
+  ack(@CurrentPrincipal() me: Principal, @ZodBody(AckRequestSchema) body: AckRequest) {
+    return this.messaging.messages.ack(me, body.ids);
+  }
+
+  @Get('backup/info')
+  async backupInfo(@CurrentPrincipal() me: Principal) {
+    return { backup: await this.messaging.backups.info(me.accountId) };
+  }
+
+  /** Bytes ya cifrados en el móvil, en flujo y con límite de tamaño. */
+  @Put('backup')
+  @HttpCode(204)
+  @Throttle(BACKUP_THROTTLE)
+  uploadBackup(@CurrentPrincipal() me: Principal, @Req() req: Request) {
+    return this.messaging.backups.upload(me.accountId, req);
+  }
+
+  @Get('backup')
+  @Throttle(BACKUP_THROTTLE)
+  async downloadBackup(@CurrentPrincipal() me: Principal): Promise<StreamableFile> {
+    const body = await this.messaging.backups.download(me.accountId);
+    return new StreamableFile(body, { type: 'application/octet-stream' });
+  }
+
+  @Delete('backup')
+  @HttpCode(204)
+  deleteBackup(@CurrentPrincipal() me: Principal) {
+    return this.messaging.backups.remove(me.accountId);
+  }
+
+  /** Adjunto ya cifrado en el móvil, en flujo y con límite de tamaño (MSG-09). */
+  @Put('attachments')
+  @Throttle(ATTACHMENT_UPLOAD_THROTTLE)
+  async uploadAttachment(@CurrentPrincipal() me: Principal, @Req() req: Request) {
+    return { id: await this.messaging.attachments.upload(me.accountId, req) };
+  }
+
+  @Get('attachments/:id')
+  @Throttle(ATTACHMENT_DOWNLOAD_THROTTLE)
+  async downloadAttachment(
+    @Param('id', new ZodPipe(IdSchema)) id: string,
+  ): Promise<StreamableFile> {
+    const body = await this.messaging.attachments.download(id);
+    return new StreamableFile(body, { type: 'application/octet-stream' });
+  }
+}

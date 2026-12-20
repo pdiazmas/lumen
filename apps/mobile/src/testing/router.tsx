@@ -61,6 +61,23 @@ const ROUTES = [
   '(pilares)/verificacion/index',
   '(pilares)/verificacion/captura',
   '(pilares)/verificacion/estado',
+  '(pilares)/mensajes/index',
+  '(pilares)/mensajes/[id]',
+  '(pilares)/mensajes/nuevo',
+  '(pilares)/mensajes/verificar/[id]',
+  '(pilares)/mensajes/copia',
+  '(pilares)/mensajes/grupo/nuevo',
+  '(pilares)/mensajes/grupo/[id]',
+  '(pilares)/mensajes/evento/[id]',
+  '(pilares)/mensajes/contacto/[id]',
+  '(pilares)/mensajes/temporales/[id]',
+  '(pilares)/mensajes/una-vez/[id]',
+  '(pilares)/mensajes/solicitudes',
+  '(pilares)/mensajes/privacidad',
+  '(pilares)/mensajes/llamadas',
+  '(pilares)/llamada/actual',
+  '(pilares)/llamada/entrante',
+  '(pilares)/llamada/[id]',
 ];
 
 export function routes(): MemoryContext {
@@ -92,9 +109,9 @@ export const TEST_ACCOUNT = {
 
 const future = new Date(Date.now() + 3600_000).toISOString();
 export const TEST_TOKENS = {
-  accessToken: 'acceso-de-prueba-0123456789',
+  accessToken: 'acceso-de-prueba-0123456789', // gitleaks:allow (token sintético de pruebas)
   accessExpiresAt: future,
-  refreshToken: 'refresco-de-prueba-0123456789',
+  refreshToken: 'refresco-de-prueba-0123456789', // gitleaks:allow (token sintético de pruebas)
   refreshExpiresAt: future,
 };
 

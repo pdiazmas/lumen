@@ -44,6 +44,25 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
   return schema.parse(await response.json());
 }
 
+/** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
+export async function requestBytes(
+  path: string,
+  { method = 'GET', body, token }: { method?: 'GET' | 'PUT'; body?: Uint8Array; token: string },
+): Promise<Uint8Array> {
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { 'Content-Type': 'application/octet-stream' } : {}),
+    },
+    body: body as BodyInit | undefined,
+  }).catch(() => {
+    throw new ApiError('NETWORK', 'Sin conexión');
+  });
+  if (!response.ok) throw await toApiError(response);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const parsed = ErrorResponseSchema.safeParse(await response.json().catch(() => null));
   return parsed.success

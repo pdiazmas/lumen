@@ -1,0 +1,301 @@
+import {
+  AttachmentPointerSchema,
+  EventSchema,
+  GroupStateSchema,
+  MAX_POLL_OPTIONS,
+  PollSchema,
+  RsvpSchema,
+  IdSchema,
+  IsoDateTimeSchema,
+  MAX_TEXT_LENGTH,
+  ModeKeySchema,
+  REACTIONS,
+  SharedContactSchema,
+  TimerSchema,
+  type ModeKey,
+} from '@lumen/contracts';
+import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
+import { z } from 'zod';
+
+const TextSchema = z.string().max(MAX_TEXT_LENGTH);
+
+/** Lo que se ve de un mensaje. Un mensaje borrado para todos se queda sin cuerpo. */
+export const MessageBodySchema = z.discriminatedUnion('kind', [
+  z
+    .object({ kind: z.literal('text'), text: TextSchema, mentions: z.array(IdSchema).optional() })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('attachment'),
+      attachment: AttachmentPointerSchema,
+      caption: TextSchema.optional(),
+      viewOnce: z.boolean().optional(),
+    })
+    .strict(),
+  /** Foto o vídeo de una sola vez que ya se abrió: el archivo se ha borrado (MSG-05). */
+  z.object({ kind: z.literal('opened'), type: AttachmentPointerSchema.shape.type }).strict(),
+  z.object({ kind: z.literal('contact'), contact: SharedContactSchema }).strict(),
+  z.object({ kind: z.literal('poll'), poll: PollSchema }).strict(),
+  z.object({ kind: z.literal('event'), event: EventSchema }).strict(),
+  z.object({ kind: z.literal('deleted') }).strict(),
+  /** Aviso del grupo: quién lo creó, añadió, quitó o salió. */
+  z
+    .object({
+      kind: z.literal('system'),
+      event: z.enum([
+        'created',
+        'added',
+        'removed',
+        'left',
+        'renamed',
+        'promoted',
+        'demoted',
+        'timer',
+      ]),
+      actorId: IdSchema,
+      targetIds: z.array(IdSchema),
+      /** Plazo nuevo de los mensajes temporales (evento `timer`); null si se desactivan. */
+      timer: TimerSchema.nullable().optional(),
+    })
+    .strict(),
+]);
+export type MessageBody = z.infer<typeof MessageBodySchema>;
+
+/**
+ * Mensaje guardado en el móvil. El servidor no conserva nada tras la entrega. El esquema valida
+ * también lo que vuelve de una copia de seguridad.
+ */
+export const StoredMessageSchema = z
+  .object({
+    id: IdSchema,
+    /** Con quién es la conversación: el contacto o el grupo. */
+    peerId: IdSchema,
+    /** Quién lo escribió. */
+    senderId: IdSchema,
+    mode: ModeKeySchema,
+    mine: z.boolean(),
+    sentAt: IsoDateTimeSchema,
+    read: z.boolean(),
+    body: MessageBodySchema,
+    replyTo: IdSchema.optional(),
+    /** Veces que se ha reenviado (MSG-41). */
+    forwarded: z.number().int().min(1).optional(),
+    /** Mensaje temporal: cuándo se borra para los dos (MSG-06). */
+    expiresAt: IsoDateTimeSchema.optional(),
+    /** Cuándo lo leyó el contacto, si los dos tienen las confirmaciones activadas (MSG-34). */
+    readAt: IsoDateTimeSchema.optional(),
+    editedAt: IsoDateTimeSchema.optional(),
+    /** Reacciones por cuenta. */
+    reactions: z.record(IdSchema, z.enum(REACTIONS)),
+    /** Transcripción de una nota de voz, hecha en este móvil (MSG-04). */
+    transcript: TextSchema.optional(),
+    /** Votos de una encuesta por cuenta (MSG-13). */
+    votes: z
+      .record(
+        IdSchema,
+        z.array(
+          z
+            .number()
+            .int()
+            .min(0)
+            .max(MAX_POLL_OPTIONS - 1),
+        ),
+      )
+      .optional(),
+    /** Asistencia a un evento por cuenta (MSG-14). */
+    rsvps: z.record(IdSchema, RsvpSchema).optional(),
+  })
+  .strict();
+export type StoredMessage = z.infer<typeof StoredMessageSchema>;
+
+/** Mensaje con un tipo de contenido concreto. */
+export type WithBody<K extends MessageBody['kind']> = StoredMessage & {
+  body: Extract<MessageBody, { kind: K }>;
+};
+export const hasBody = <K extends MessageBody['kind']>(
+  m: StoredMessage,
+  kind: K,
+): m is WithBody<K> => m.body.kind === kind;
+
+/** Grupo guardado en el móvil; `left` si ya no somos miembros (solo lectura). */
+export const GroupRecordSchema = GroupStateSchema.extend({
+  mode: ModeKeySchema,
+  left: z.boolean(),
+}).strict();
+export type GroupRecord = z.infer<typeof GroupRecordSchema>;
+
+/**
+ * Ajustes de una conversación. `accepted` es falso en las solicitudes de desconocidos (MSG-33):
+ * no se les confirma la lectura hasta aceptarlas. `hidden` la esconde tras el código (MSG-07).
+ */
+export const ChatSettingsSchema = z
+  .object({
+    peerId: IdSchema,
+    timer: TimerSchema.nullable(),
+    hidden: z.boolean(),
+    accepted: z.boolean(),
+  })
+  .strict();
+export type ChatSettings = z.infer<typeof ChatSettingsSchema>;
+export const defaultChatSettings = (peerId: string): ChatSettings => ({
+  peerId,
+  timer: null,
+  hidden: false,
+  accepted: true,
+});
+
+/** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
+export const PreferencesSchema = z
+  .object({
+    readReceipts: z.boolean(),
+    /** Hash Argon2id del código secreto, nunca el código. */
+    secretCode: z.string().optional(),
+  })
+  .strict();
+export type Preferences = z.infer<typeof PreferencesSchema>;
+export const DEFAULT_PREFERENCES: Preferences = { readReceipts: true };
+
+/** Llamada del historial (MSG-18). `peerId` es el contacto, el grupo o, en un enlace, la sala. */
+export const CallRecordSchema = z
+  .object({
+    id: IdSchema,
+    peerId: IdSchema,
+    mode: ModeKeySchema,
+    video: z.boolean(),
+    direction: z.enum(['incoming', 'outgoing']),
+    outcome: z.enum(['answered', 'missed', 'declined', 'unanswered', 'link']),
+    startedAt: IsoDateTimeSchema,
+    endedAt: IsoDateTimeSchema.optional(),
+  })
+  .strict();
+export type CallRecord = z.infer<typeof CallRecordSchema>;
+
+export interface Conversation {
+  peerId: string;
+  mode: ModeKey;
+  last: StoredMessage;
+  unread: number;
+}
+
+/** Historial local de chats. Cada modo tiene su bandeja (NUC-10). */
+export interface ChatStore {
+  /** Guarda mensajes nuevos; si un id ya existe, se ignora (llegadas repetidas). */
+  saveMessages(messages: StoredMessage[]): Promise<void>;
+  /** Sustituye un mensaje que ya existe (reacciones, ediciones, borrados, transcripciones). */
+  updateMessage(message: StoredMessage): Promise<void>;
+  getMessage(id: string): Promise<StoredMessage | null>;
+  listMessages(mode: ModeKey, peerId?: string): Promise<StoredMessage[]>;
+  allMessages(): Promise<StoredMessage[]>;
+  markRead(mode: ModeKey, peerId: string): Promise<void>;
+  /** Borra mensajes del móvil (temporales caducados, solicitudes rechazadas). */
+  deleteMessages(ids: string[]): Promise<void>;
+  saveGroup(group: GroupRecord): Promise<void>;
+  getGroup(id: string): Promise<GroupRecord | null>;
+  getChat(peerId: string): Promise<ChatSettings | null>;
+  saveChat(settings: ChatSettings): Promise<void>;
+  listChats(): Promise<ChatSettings[]>;
+  loadPreferences(): Promise<Preferences>;
+  savePreferences(preferences: Preferences): Promise<void>;
+  /** Guarda o actualiza una llamada del historial. */
+  saveCall(call: CallRecord): Promise<void>;
+  /** Historial de llamadas, la más reciente primero. */
+  listCalls(): Promise<CallRecord[]>;
+}
+
+export type MessagingStore = DeviceStore & ChatStore;
+
+const bySentAt = (a: StoredMessage, b: StoredMessage) => a.sentAt.localeCompare(b.sentAt);
+
+/** Una fila por conversación, la más reciente primero. */
+export function summarize(messages: StoredMessage[]): Conversation[] {
+  const byPeer = new Map<string, Conversation>();
+  for (const m of [...messages].sort(bySentAt)) {
+    const current = byPeer.get(m.peerId);
+    const unread = (current?.unread ?? 0) + (m.mine || m.read ? 0 : 1);
+    byPeer.set(m.peerId, { peerId: m.peerId, mode: m.mode, last: m, unread });
+  }
+  return [...byPeer.values()].sort((a, b) => bySentAt(b.last, a.last));
+}
+
+/** Almacén en memoria: pruebas. */
+export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore {
+  private messages = new Map<string, StoredMessage>();
+  private groups = new Map<string, GroupRecord>();
+  private chats = new Map<string, ChatSettings>();
+  private calls = new Map<string, CallRecord>();
+  private preferences = DEFAULT_PREFERENCES;
+
+  async saveCall(call: CallRecord) {
+    this.calls.set(call.id, { ...call });
+  }
+
+  async listCalls() {
+    return [...this.calls.values()]
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .map((c) => ({ ...c }));
+  }
+
+  async deleteMessages(ids: string[]) {
+    ids.forEach((id) => this.messages.delete(id));
+  }
+
+  async getChat(peerId: string) {
+    const c = this.chats.get(peerId);
+    return c ? { ...c } : null;
+  }
+
+  async saveChat(settings: ChatSettings) {
+    this.chats.set(settings.peerId, { ...settings });
+  }
+
+  async listChats() {
+    return [...this.chats.values()].map((c) => ({ ...c }));
+  }
+
+  async loadPreferences() {
+    return { ...this.preferences };
+  }
+
+  async savePreferences(preferences: Preferences) {
+    this.preferences = { ...preferences };
+  }
+
+  async saveGroup(group: GroupRecord) {
+    this.groups.set(group.id, structuredClone(group));
+  }
+
+  async getGroup(id: string) {
+    const g = this.groups.get(id);
+    return g ? structuredClone(g) : null;
+  }
+
+  async saveMessages(messages: StoredMessage[]) {
+    for (const m of messages)
+      if (!this.messages.has(m.id)) this.messages.set(m.id, structuredClone(m));
+  }
+
+  async updateMessage(message: StoredMessage) {
+    this.messages.set(message.id, structuredClone(message));
+  }
+
+  async getMessage(id: string) {
+    const m = this.messages.get(id);
+    return m ? structuredClone(m) : null;
+  }
+
+  async listMessages(mode: ModeKey, peerId?: string) {
+    return [...this.messages.values()]
+      .filter((m) => m.mode === mode && (peerId === undefined || m.peerId === peerId))
+      .sort(bySentAt)
+      .map((m) => structuredClone(m));
+  }
+
+  async allMessages() {
+    return [...this.messages.values()].sort(bySentAt).map((m) => structuredClone(m));
+  }
+
+  async markRead(mode: ModeKey, peerId: string) {
+    for (const m of this.messages.values())
+      if (m.mode === mode && m.peerId === peerId) m.read = true;
+  }
+}

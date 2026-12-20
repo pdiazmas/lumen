@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.lumen.signal'
+version = '0.1.0'
+
+android {
+  namespace 'app.lumen.signal'
+}
+
+repositories {
+  mavenCentral()
+  // Las versiones actuales de libsignal-android solo se publican en el repositorio oficial de Signal.
+  maven { url 'https://storage.googleapis.com/build-artifacts.signal.org/libraries/maven' }
+}
+
+dependencies {
+  implementation 'org.signal:libsignal-android:0.110.0'
+}

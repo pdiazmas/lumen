@@ -3,6 +3,10 @@ import type { ExpoConfig } from 'expo/config';
 // LUMEN_PILLARS decide qué pilares entran en el binario (TRV-18). Se lee aquí y en metro.config.js.
 const pillars = process.env.LUMEN_PILLARS ?? '';
 
+const CAMERA_TEXT =
+  'LUMEN usa la cámara para escanear códigos de seguridad y para hacer fotos que envías en un chat.';
+const MICROPHONE_TEXT = 'LUMEN usa el micrófono para grabar notas de voz y vídeos que envías.';
+
 const config: ExpoConfig = {
   name: 'LUMEN',
   slug: 'lumen',
@@ -30,6 +34,39 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-localization',
+    // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).
+    ['expo-sqlite', { useSQLCipher: true }],
+    [
+      'expo-camera',
+      {
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    ['expo-audio', { microphonePermission: MICROPHONE_TEXT }],
+    // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: MICROPHONE_TEXT,
+        speechRecognitionPermission:
+          'LUMEN transcribe tus notas de voz en el propio móvil. El audio no se envía a nadie.',
+      },
+    ],
+    // Llamadas de voz y vídeo con LiveKit y medios cifrados en el móvil (MSG-17).
+    '@livekit/react-native-expo-plugin',
+    [
+      '@config-plugins/react-native-webrtc',
+      { cameraPermission: CAMERA_TEXT, microphonePermission: MICROPHONE_TEXT },
+    ],
     [
       'expo-splash-screen',
       { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 96 },

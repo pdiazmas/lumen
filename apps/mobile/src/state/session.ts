@@ -47,25 +47,30 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
   return refreshing;
 }
 
-/** Petición con la sesión actual. Si el acceso ha caducado, renueva y repite una vez. */
-export async function authedRequest<T extends z.ZodType = z.ZodVoid>(
-  path: string,
-  options: Omit<RequestOptions<T>, 'token'> = {},
-): Promise<z.infer<T>> {
+/** Ejecuta una llamada con el token de acceso. Si ha caducado, renueva y repite una vez. */
+export async function withSession<R>(call: (accessToken: string) => Promise<R>): Promise<R> {
   const { tokens, signOut } = useSession.getState();
   if (!tokens) throw new ApiError('UNAUTHENTICATED', 'Inicia sesión para continuar.', 401);
   try {
-    return await request(path, { ...options, token: tokens.accessToken });
+    return await call(tokens.accessToken);
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'UNAUTHENTICATED') throw error;
     try {
       const next = await refreshTokens(tokens.refreshToken);
       await tokenStorage.save(next);
       useSession.setState({ tokens: next });
-      return await request(path, { ...options, token: next.accessToken });
+      return await call(next.accessToken);
     } catch (refreshError) {
       await signOut();
       throw refreshError;
     }
   }
+}
+
+/** Petición JSON con la sesión actual. */
+export function authedRequest<T extends z.ZodType = z.ZodVoid>(
+  path: string,
+  options: Omit<RequestOptions<T>, 'token'> = {},
+): Promise<z.infer<T>> {
+  return withSession((token) => request(path, { ...options, token }));
 }

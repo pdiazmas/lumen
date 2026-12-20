@@ -72,6 +72,34 @@ const parseSvg = (svg) => {
 const extra = {
   siguiente: '<svg><path d="M9 5l7 7-7 7"/></svg>',
   luna: '<svg><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
+  microfono:
+    '<svg><rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>',
+  responder: '<svg><path d="M8 8h7a4.5 4.5 0 0 1 0 9H7M8 8l3-3M8 8l3 3"/></svg>',
+  copiar:
+    '<svg><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  editar: '<svg><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg>',
+  papelera: '<svg><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10 11v5M14 11v5"/></svg>',
+  galeria:
+    '<svg><rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="m4 16 4.5-4.5 4 4 2.5-2.5 5 5"/><circle cx="9" cy="9.5" r="1.3"/></svg>',
+  camara:
+    '<svg><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>',
+  documento:
+    '<svg><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5zM14 3.5V8h4M9 12.5h6M9 16h6"/></svg>',
+  reproducir: '<svg><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pausa: '<svg><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>',
+  encuesta: '<svg><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
+  telefono:
+    '<svg><path d="M6.5 4h3l1.5 4-2 1.5a10 10 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2z"/></svg>',
+  video:
+    '<svg><rect x="3.5" y="6.5" width="12" height="11" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>',
+  colgar:
+    '<svg><path d="M3.5 14.5c4.5-4.5 12.5-4.5 17 0l-2 2.5-3.5-1.5v-2.5a9 9 0 0 0-6 0v2.5L5.5 17z"/></svg>',
+  silencio:
+    '<svg><rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5M4 4l16 16"/></svg>',
+  enlace:
+    '<svg><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  girar:
+    '<svg><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
 };
 const icons = Object.fromEntries(
   Object.entries({ ...recursos.iconos, ...extra }).map(([k, v]) => [k, parseSvg(v)]),

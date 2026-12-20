@@ -1,0 +1,91 @@
+import { IdSchema } from '@lumen/contracts';
+import { Badge, Text, space } from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { Image, View } from 'react-native';
+import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { usePeerName } from '@/features/messaging/usePeerName';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessaging } from '@/messaging/state';
+import type { StoredMessage } from '@/messaging/store';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+
+/** Se abre al entrar y se borra al salir de la pantalla, pase lo que pase. */
+function useViewOnce(runtime: MessagingRuntime, id: string) {
+  const [state, setState] = useState<{ message: StoredMessage; uri: string } | 'failed' | null>(
+    null,
+  );
+  useEffect(() => {
+    let message: StoredMessage | null = null;
+    void (async () => {
+      message = await runtime.message(id);
+      if (!message) throw new Error('No existe');
+      setState({ message, uri: await runtime.openViewOnce(message) });
+    })().catch(() => setState('failed'));
+    return () => {
+      if (message) void runtime.closeViewOnce(message).catch(() => undefined);
+    };
+  }, [runtime, id]);
+  return state;
+}
+
+const MEDIA_STYLE = { width: '100%', aspectRatio: 3 / 4 } as const;
+
+/** El vídeo se reproduce dentro de la app: nunca se pasa a otras apps. */
+function ViewOnceVideo({ uri, label }: { uri: string; label: string }) {
+  const player = useVideoPlayer(uri, (p) => p.play());
+  return <VideoView player={player} accessibilityLabel={label} style={MEDIA_STYLE} />;
+}
+
+function ViewOnce({ runtime, id }: { runtime: MessagingRuntime; id: string }) {
+  const { t } = useTranslation();
+  usePreventScreenCapture();
+  const time = useFormatDate({ timeStyle: 'short' });
+  const state = useViewOnce(runtime, id);
+  const opened = state && state !== 'failed' ? state : null;
+  const message = opened?.message;
+  const sender = usePeerName(message?.senderId ?? id);
+  const type = message?.body.kind === 'attachment' ? message.body.attachment.type : undefined;
+  const title = t('messages.viewOnceTitle', { context: type });
+  return (
+    <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
+      {state === 'failed' ? <Text tone="danger">{t('messages.openFailed')}</Text> : null}
+      {opened && message ? (
+        <View style={{ gap: space[3] }}>
+          {type === 'video' ? (
+            <ViewOnceVideo uri={opened.uri} label={title} />
+          ) : (
+            <Image
+              source={{ uri: opened.uri }}
+              accessibilityLabel={title}
+              style={MEDIA_STYLE}
+              resizeMode="contain"
+            />
+          )}
+          <Text tone="inkMuted">{t('messages.viewOnceGone')}</Text>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Badge label={t('messages.viewOnce')} />
+            <Badge label={t('messages.noCapture')} />
+          </View>
+          <Text tone="inkMuted">
+            {t('messages.sentBy', { name: sender, time: time(message.sentAt) })}
+          </Text>
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+/** Foto o vídeo de una sola vez (m-msg-ver-una-vez, MSG-05): sin capturas y se borra al cerrar. */
+export default function VerUnaVez() {
+  const { t } = useTranslation();
+  const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
+  const runtime = useMessaging((s) => s.runtime);
+  if (!id.success || !runtime) return <MessagingFallback title={t('messages.viewOnce')} />;
+  return <ViewOnce runtime={runtime} id={id.data} />;
+}
