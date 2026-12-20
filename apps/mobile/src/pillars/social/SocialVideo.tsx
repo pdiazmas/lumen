@@ -3,7 +3,7 @@ import { Text, space } from '@lumen/ui';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { useMediaSource } from './localMedia';
+import { useMediaSource } from './mediaUrl';
 
 const caption = {
   color: '#fff',

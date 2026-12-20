@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { OutgoingFile } from '@/messaging/runtime';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@/shell/ProgressBar';
 import { clock } from './VoiceNote';
 
 /** Las notas de voz tienen un tope, como en las apps de referencia: 15 minutos. */

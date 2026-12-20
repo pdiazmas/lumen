@@ -1,5 +1,6 @@
-import { Image, type ImageStyle, type StyleProp } from 'react-native';
-import { useMediaSource } from './localMedia';
+import type { ImageStyle, StyleProp } from 'react-native';
+import { AuthedImage } from '@/media/AuthedImage';
+import { mediaUrl } from './mediaUrl';
 
 export interface MediaImageProps {
   id: string;
@@ -9,16 +10,7 @@ export interface MediaImageProps {
   style?: StyleProp<ImageStyle>;
 }
 
-/** Foto de Social, pedida con la sesión (en web, bajada antes con ella). */
+/** Foto de Social, pedida con la sesión. */
 export function MediaImage({ id, label, poster, style }: MediaImageProps) {
-  const source = useMediaSource(id, poster);
-  return (
-    <Image
-      source={source ?? undefined}
-      accessible={!!label}
-      accessibilityLabel={label}
-      resizeMode="cover"
-      style={style}
-    />
-  );
+  return <AuthedImage url={mediaUrl(id, poster)} label={label} style={style} />;
 }

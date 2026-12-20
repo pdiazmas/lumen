@@ -7,7 +7,7 @@ import { useSession } from '@/state/session';
 import { storiesApi } from './api';
 import { nameOf } from './ProfileHeader';
 import { StoryBubble } from './StoryBubble';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 const openStories = (accountId: string) =>
   router.push({ pathname: '/social/historias', params: { autor: accountId } });
@@ -16,7 +16,7 @@ const openStories = (accountId: string) =>
 export function StoryTray() {
   const { t } = useTranslation();
   const me = useSession((s) => s.account?.id);
-  const { data } = useSocialResource(storiesApi.tray);
+  const { data } = useFocusedResource(storiesApi.tray);
   const rings = data?.rings ?? [];
   const own = rings.find((r) => r.author.accountId === me);
   const others = rings.filter((r) => r !== own);

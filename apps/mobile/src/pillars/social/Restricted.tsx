@@ -5,12 +5,12 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi } from './api';
 import { nameOf } from './ProfileHeader';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */
 export default function Restricted() {
   const { t } = useTranslation();
-  const { data, reload } = useSocialResource(controlsApi.restricted);
+  const { data, reload } = useFocusedResource(controlsApi.restricted);
   const accounts = data?.accounts ?? [];
   const lift = (accountId: string) =>
     void controlsApi

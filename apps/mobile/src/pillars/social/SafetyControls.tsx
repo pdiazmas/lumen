@@ -15,7 +15,7 @@ import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi } from './api';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 type Choice = 'comments' | 'tags' | 'reposts' | 'sensitive';
 
@@ -212,7 +212,7 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
 /** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
 export default function SafetyControls() {
   const { t } = useTranslation();
-  const { data, reload } = useSocialResource(controlsApi.overview);
+  const { data, reload } = useFocusedResource(controlsApi.overview);
   return (
     <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
       {data ? <Controls overview={data} onChange={() => void reload()} /> : null}

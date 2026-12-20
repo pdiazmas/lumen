@@ -12,7 +12,7 @@ import { FollowButton } from './FollowButton';
 import { Highlights } from './Highlights';
 import { nameOf, ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { ReportSheet } from './ReportSheet';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 function MoreSheet({
   accountId,
@@ -68,7 +68,7 @@ export default function OtherProfile() {
   const { t } = useTranslation();
   const username = useLocalSearchParams<{ usuario?: string }>().usuario ?? '';
   const load = useCallback(() => socialApi.profile(username), [username]);
-  const { data: profile, failed, reload } = useSocialResource(load);
+  const { data: profile, failed, reload } = useFocusedResource(load);
   const [more, setMore] = useState(false);
   const name = profile ? nameOf(profile) : '';
   const mutuals = profile?.mutuals;

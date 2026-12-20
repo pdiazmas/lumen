@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useSession } from '@/state/session';
-import { mediaUrl } from './mediaUrl';
 
 /** En el navegador no se pueden poner cabeceras: se baja con la sesión y se usa en local. */
-export function useMediaSource(id: string, poster = false) {
+export function useAuthedSource(url: string) {
   const token = useSession((s) => s.tokens?.accessToken);
   const [uri, setUri] = useState<string | null>(null);
   useEffect(() => {
     if (!token) return;
     let local: string | null = null;
     let cancelled = false;
-    void fetch(mediaUrl(id, poster), { headers: { Authorization: `Bearer ${token}` } })
+    void fetch(url, { headers: { Authorization: `Bearer ${token}` } })
       .then((response) => (response.ok ? response.blob() : null))
       .then((blob) => {
         if (!blob || cancelled) return;
@@ -22,6 +21,6 @@ export function useMediaSource(id: string, poster = false) {
       cancelled = true;
       if (local) URL.revokeObjectURL(local);
     };
-  }, [id, poster, token]);
+  }, [url, token]);
   return uri ? { uri, headers: undefined } : null;
 }

@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@/shell/ProgressBar';
 
 /** Duración en m:ss. */
 export const clock = (ms: number) => {
