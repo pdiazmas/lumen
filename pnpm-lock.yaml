@@ -409,6 +409,15 @@ importers:
         specifier: 27.2.16
         version: 27.2.16(typescript@6.0.3)
 
+  packages/media:
+    dependencies:
+      '@lumen/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@24.19.5)
+
   packages/ui:
     dependencies:
       react:
@@ -429,15 +438,15 @@ importers:
       '@lumen/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
+      '@lumen/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(expo-sqlite@58.0.19(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(pg@8.23.1)
       pg:
         specifier: 8.23.1
         version: 8.23.1
-      sharp:
-        specifier: 0.35.6
-        version: 0.35.6(@types/node@24.19.5)
     devDependencies:
       '@electric-sql/pglite':
         specifier: 0.6.3
@@ -451,6 +460,9 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@24.19.5)
 
 packages:
 
