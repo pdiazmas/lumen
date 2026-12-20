@@ -30,6 +30,17 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-localization',
+    // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).
+    ['expo-sqlite', { useSQLCipher: true }],
+    [
+      'expo-camera',
+      {
+        cameraPermission:
+          'LUMEN usa la cámara para escanear el código de seguridad de un contacto.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     [
       'expo-splash-screen',
       { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 96 },

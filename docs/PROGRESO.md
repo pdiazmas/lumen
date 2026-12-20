@@ -69,6 +69,21 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 | t014  | hecho  | NUC-17, NUC-23, NUC-24.                 |
 | t015  | hecho  | NUC-14, NUC-15, NUC-16, NUC-19, NUC-25. |
 
+## Fase 2 · Mensajería
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                                                                                                                                                        |
+| ------ | -------- | ---------------------------- | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSG-01 | hecho    | claude/project-thread-39avgz | #3  | 2026-12-20 | Chat individual con el protocolo Signal oficial (X3DH + PQXDH y doble trinquete): `@lumen/crypto/engine`, módulo nativo `apps/mobile/modules/lumen-signal` (Swift y Kotlin sobre libsignal 0.110.0), cliente común en `core/messaging/client` y servidor que solo guarda claves públicas y sobres opacos. Una bandeja por modo. En web, aviso sin chat (D-29). |
+| MSG-28 | hecho    | claude/project-thread-39avgz | #3  | 2026-12-20 | Copia cifrada en el móvil con XChaCha20-Poly1305 atada a la cuenta; el servidor guarda bytes opacos en S3 (RustFS en local). Copia diaria automática al abrir la app y restauración con código de recuperación (D-31).                                                                                                                                         |
+| SEC-17 | hecho    | claude/project-thread-39avgz | #3  | 2026-12-20 | Número de seguridad (60 cifras) y QR con escaneo; una identidad nueva de un contacto bloquea el envío hasta aceptarla.                                                                                                                                                                                                                                         |
+| SEC-18 | en curso | claude/project-thread-39avgz | #3  | 2026-12-20 | El servidor no puede leer el contenido: sobres opacos con relleno a 160 bytes y borrado al confirmar la entrega. Falta el remitente sellado (sealed sender).                                                                                                                                                                                                   |
+
+## Tareas de la fase 2 en el tablero
+
+| Tarea | Estado | Nota                                                                                      |
+| ----- | ------ | ----------------------------------------------------------------------------------------- |
+| t016  | hecho  | MSG-01, MSG-28, SEC-17. El código nativo no se ha podido compilar en este entorno (D-30). |
+
 ## Cómo comprobarlo
 
 ```sh
