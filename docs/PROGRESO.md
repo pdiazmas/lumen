@@ -19,17 +19,17 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 
 ## Tareas de la fase 0 en el tablero
 
-| Tarea | Estado    | Nota                                                                                                                                                                                |
-| ----- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| t001  | hecho     | Repositorio creado por Pau.                                                                                                                                                         |
-| t002  | hecho     | Monorepo pnpm + Turborepo con apps/, core/, pillars/, packages/, infra/, security/, e2e/, docs/; AGENTS.md en la raíz.                                                              |
-| t003  | bloqueada | Ramas main, test, alpha y beta creadas. Protegerlas en un repositorio privado exige GitHub Pro (unos 4 $/mes) o hacer público el repositorio: decide Pau. Pasos en `docs/RAMAS.md`. |
-| t004  | hecho     | SEC-02, SEC-04.                                                                                                                                                                     |
-| t005  | hecho     | SEC-38.                                                                                                                                                                             |
-| t006  | hecho     | NFR-13, NFR-21.                                                                                                                                                                     |
-| t007  | hecho     | NFR-14.                                                                                                                                                                             |
-| t008  | hecho     | TRV-18.                                                                                                                                                                             |
-| t009  | hecho     | TRV-01.                                                                                                                                                                             |
+| Tarea | Estado | Nota                                                                                                                   |
+| ----- | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| t001  | hecho  | Repositorio creado por Pau.                                                                                            |
+| t002  | hecho  | Monorepo pnpm + Turborepo con apps/, core/, pillars/, packages/, infra/, security/, e2e/, docs/; AGENTS.md en la raíz. |
+| t003  | hecho  | Repositorio público; regla «Ramas principales» activa en main, test, alpha y beta.                                     |
+| t004  | hecho  | SEC-02, SEC-04.                                                                                                        |
+| t005  | hecho  | SEC-38.                                                                                                                |
+| t006  | hecho  | NFR-13, NFR-21.                                                                                                        |
+| t007  | hecho  | NFR-14.                                                                                                                |
+| t008  | hecho  | TRV-18.                                                                                                                |
+| t009  | hecho  | TRV-01.                                                                                                                |
 
 ## Cómo comprobarlo
 

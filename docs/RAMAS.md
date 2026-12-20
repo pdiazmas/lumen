@@ -9,13 +9,8 @@
 
 Nunca se hace commit directo a estas cuatro ramas: todo entra por PR con el CI en verde.
 
-## Protección (pendiente, t003)
+## Protección (t003, hecha)
 
-GitHub solo permite proteger ramas de un repositorio privado con un plan de pago (GitHub Pro, unos 4 $/mes) o si el repositorio es público. Por la regla de coste cero, la tarea t003 está bloqueada hasta que Pau decida.
+El repositorio es público, así que la protección no tiene coste. La regla «Ramas principales» (Settings → Rules → Rulesets) está activa en `main`, `test`, `alpha` y `beta`: no se pueden borrar, no admiten force-push y solo se cambian por PR.
 
-Cuando se pueda, en GitHub → Settings → Rules → Rulesets → New branch ruleset, para `main`, `test`, `alpha` y `beta`:
-
-1. Restrict deletions y Block force pushes.
-2. Require a pull request before merging (1 aprobación en main y test).
-3. Require status checks to pass: «Calidad», «Seguridad» y «SBOM y análisis del contenedor».
-4. Require linear history.
+Cuando el CI lleve un tiempo estable, conviene añadir a la regla «Require status checks to pass» con «Calidad», «Seguridad» y «SBOM y análisis del contenedor».

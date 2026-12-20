@@ -16,4 +16,4 @@ Alcance: monorepo, CI, servidor base, app base, cripto base y entorno local. Sin
 | Elevación de privilegios | Contenedor como root            | Imagen del servidor con usuario `node`, multietapa, sin herramientas de compilación.                              |
 | Elevación de privilegios | Cabeceras laxas                 | helmet con CSP `default-src 'none'`, HSTS, `no-store`, Permissions-Policy y CORS cerrado.                         |
 
-Pendiente: protección de ramas (t003, bloqueada por coste).
+Protección de ramas activa (t003).
