@@ -1,20 +1,13 @@
 import type { SocialProfileUpdate } from '@lumen/contracts';
-import { setupSocial } from '../testing';
+import { PEOPLE, setupSocialWithPeople } from '../testing';
 
-const MARTA = '01900000-0000-7000-8000-000000000001';
-const LAIA = '01900000-0000-7000-8000-000000000002';
-const JORDI = '01900000-0000-7000-8000-000000000003';
-const AINA = '01900000-0000-7000-8000-000000000004';
+const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
 
-let env: Awaited<ReturnType<typeof setupSocial>>;
+let env: Awaited<ReturnType<typeof setupSocialWithPeople>>;
 const social = () => env.social;
 
 beforeEach(async () => {
-  env = await setupSocial();
-  env.identity.add(MARTA, 'martasoler', 'Marta Soler');
-  env.identity.add(LAIA, 'laiagiro', 'Laia Giró', true);
-  env.identity.add(JORDI, 'jordimas', 'Jordi Mas');
-  env.identity.add(AINA, 'ainapons', 'Aina Pons');
+  env = await setupSocialWithPeople();
 });
 afterEach(() => env.close());
 

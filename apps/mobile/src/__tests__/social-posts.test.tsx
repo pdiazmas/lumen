@@ -1,0 +1,183 @@
+import type { Activity, Post } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { mockServer, routes, signedIn } from '@/testing/router';
+
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
+jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
+jest.mock('@/pillars/social/photos', () => ({
+  pickPhotos: jest.fn(async () => [
+    { uri: 'file:///uno.jpg', width: 4000, height: 3000 },
+    { uri: 'file:///dos.jpg', width: 3000, height: 4000 },
+  ]),
+  uploadPhoto: jest.fn(async (photo: { uri: string }) => ({
+    id: photo.uri.includes('uno')
+      ? '01900000-0000-7000-8000-0000000000a1'
+      : '01900000-0000-7000-8000-0000000000a2',
+    width: 2048,
+    height: 1536,
+  })),
+}));
+
+const JORDI = {
+  accountId: '01900000-0000-7000-8000-000000000003',
+  username: 'jordimas',
+  displayName: 'Jordi Mas',
+  verified: true,
+};
+const LAIA = {
+  accountId: '01900000-0000-7000-8000-000000000002',
+  username: 'laiagiro',
+  displayName: 'Laia Giró',
+  verified: false,
+};
+const POST_ID = '01900000-0000-7000-8000-0000000000b1';
+
+const post = (change: Partial<Post> = {}): Post => ({
+  id: POST_ID,
+  author: JORDI,
+  media: [{ id: '01900000-0000-7000-8000-0000000000c1', width: 1080, height: 1080 }],
+  caption: 'Atardecer desde la #SeuVella con @laiagiro',
+  location: 'Seu Vella, Lleida',
+  aiGenerated: false,
+  hideLikes: false,
+  createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+  likes: 128,
+  comments: 0,
+  liked: false,
+  saved: false,
+  own: false,
+  ...change,
+});
+const page = (posts: Post[]) => ({ posts, next: null });
+
+beforeEach(signedIn);
+
+describe('Feed (SOC-11)', () => {
+  test('enseña las publicaciones, da me gusta y cambia a «Siguiendo»', async () => {
+    const calls = mockServer({
+      '/v1/social/feed': [page([post()]), page([])],
+      [`/v1/social/posts/${POST_ID}/like`]: [{ liked: true, likes: 129 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/social' });
+    expect(await screen.findByText('Jordi Mas')).toBeTruthy();
+    expect(screen.getByText('Seu Vella, Lleida · hace 12 min')).toBeTruthy();
+    expect(screen.getByText('#SeuVella')).toBeTruthy();
+    expect(screen.getByText('@laiagiro')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Me gusta', selected: false }));
+    expect(await screen.findByText(/129 me gusta/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Siguiendo' }));
+    expect(await screen.findByText('Aún no hay nada por aquí')).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/v1/social/feed')).toHaveLength(2);
+  });
+
+  test('si el autor oculta los me gusta no se ve el recuento', async () => {
+    mockServer({ '/v1/social/feed': [page([post({ likes: null, aiGenerated: true })])] });
+    await renderRouter(routes(), { initialUrl: '/social' });
+    expect(await screen.findByText('Creado con IA')).toBeTruthy();
+    expect(screen.queryByText(/me gusta ·/)).toBeNull();
+  });
+});
+
+describe('Publicación y comentarios (SOC-17)', () => {
+  test('se comenta y se guarda en una colección', async () => {
+    const comment = {
+      id: '01900000-0000-7000-8000-0000000000d1',
+      author: LAIA,
+      body: 'Qué luz',
+      createdAt: new Date().toISOString(),
+      likes: 0,
+      liked: false,
+      canDelete: false,
+    };
+    const calls = mockServer({
+      [`/v1/social/posts/${POST_ID}`]: [post(), post({ comments: 1 }), post({ comments: 1 })],
+      [`/v1/social/posts/${POST_ID}/comments`]: [
+        { comments: [], next: null },
+        comment,
+        { comments: [comment], next: null },
+      ],
+      '/v1/social/saved': [{ all: { count: 0, cover: null }, collections: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/social/publicacion/${POST_ID}` });
+    await fireEvent.changeText(await screen.findByLabelText('Añade un comentario'), 'Qué luz');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText('Qué luz')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ body: 'Qué luz' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar', selected: false }));
+    await fireEvent.press(await screen.findByText('Todo'));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === `/v1/social/posts/${POST_ID}/save`)?.body).toEqual({
+        collectionId: null,
+      }),
+    );
+  });
+});
+
+describe('Nueva publicación (SOC-04)', () => {
+  test('elige fotos, cambia el orden y publica con pie de foto', async () => {
+    const calls = mockServer({ '/v1/social/posts': [post({ own: true })] });
+    await renderRouter(routes(), { initialUrl: '/social/crear' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    const second = await screen.findByRole('button', { name: 'Foto 2 de 2' });
+    await fireEvent(second, 'longPress');
+    expect(screen.getByText('Toca dónde quieres poner la foto 2.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Foto 1 de 2' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+
+    await fireEvent.changeText(await screen.findByLabelText('Pie de foto'), 'Lleida #Nadal');
+    await fireEvent.changeText(screen.getByLabelText('Ubicación'), 'Seu Vella');
+    await fireEvent.press(screen.getByRole('switch', { name: /Contenido creado con IA/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toEqual({
+        mediaIds: ['01900000-0000-7000-8000-0000000000a2', '01900000-0000-7000-8000-0000000000a1'],
+        caption: 'Lleida #Nadal',
+        location: 'Seu Vella',
+        hideLikes: false,
+        aiGenerated: true,
+      }),
+    );
+  });
+});
+
+describe('Etiquetas y actividad (SOC-30)', () => {
+  test('la página de una etiqueta enseña el recuento y se sigue', async () => {
+    const calls = mockServer({
+      '/v1/social/hashtags/FiraDeNadal': [
+        { tag: 'firadenadal', posts: 1204, following: false },
+        { tag: 'firadenadal', posts: 1204, following: true },
+      ],
+      '/v1/social/hashtags/FiraDeNadal/posts': [page([post()])],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/etiqueta/FiraDeNadal' });
+    expect(await screen.findByText('1204 publicaciones')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Seguir' }));
+    expect(await screen.findByRole('button', { name: 'Siguiendo' })).toBeTruthy();
+    expect(calls.some((c) => c.path === '/v1/social/hashtags/FiraDeNadal/follow')).toBe(true);
+  });
+
+  test('la actividad agrupa me gusta, menciones y solicitudes', async () => {
+    const now = new Date().toISOString();
+    const activity: Activity = {
+      requests: [{ ...LAIA, following: 'none' }],
+      items: [
+        { kind: 'like', postId: POST_ID, cover: null, actors: [LAIA], others: 12, at: now },
+        { kind: 'mention', postId: POST_ID, actor: JORDI, text: 'Con @martasoler', at: now },
+      ],
+    };
+    const calls = mockServer({
+      // Se carga al abrir y al enfocar la pantalla, y otra vez tras aceptar.
+      '/v1/social/activity': [activity, activity, { requests: [], items: activity.items }],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/actividad' });
+    expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();
+    expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
+    expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
+  });
+});

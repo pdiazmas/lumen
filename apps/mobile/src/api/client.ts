@@ -18,6 +18,8 @@ export class ApiError extends Error {
 export interface RequestOptions<T extends z.ZodType> {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Bytes en bruto (una foto) en lugar de JSON. */
+  raw?: Blob;
   token?: string;
   /** Esquema de la respuesta. Sin él, se espera una respuesta vacía (204). */
   schema?: T;
@@ -26,16 +28,21 @@ export interface RequestOptions<T extends z.ZodType> {
 /** Petición JSON al servidor. Valida la respuesta con su esquema: nunca confía en lo que llega. */
 export async function request<T extends z.ZodType = z.ZodVoid>(
   path: string,
-  { method = 'GET', body, token, schema }: RequestOptions<T> = {},
+  { method = 'GET', body, raw, token, schema }: RequestOptions<T> = {},
 ): Promise<z.infer<T>> {
+  const contentType = raw
+    ? 'application/octet-stream'
+    : body === undefined
+      ? undefined
+      : 'application/json';
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(contentType ? { 'Content-Type': contentType } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
   }).catch(() => {
     throw new ApiError('NETWORK', 'Sin conexión');
   });

@@ -2,6 +2,7 @@ import {
   BestFriendsRequestSchema,
   IdSchema,
   PageQuerySchema,
+  ProfilePhotoSchema,
   SocialProfileUpdateSchema,
   UsernameSchema,
   type BestFriends,
@@ -9,6 +10,7 @@ import {
   type FollowResponse,
   type PageQuery,
   type PeoplePage,
+  type ProfilePhoto,
   type SocialProfile,
   type SocialProfileUpdate,
 } from '@lumen/contracts';
@@ -41,6 +43,14 @@ export class SocialController {
     @ZodBody(SocialProfileUpdateSchema) body: SocialProfileUpdate,
   ): Promise<SocialProfile> {
     return this.social.profiles.update(me.accountId, body);
+  }
+
+  @Put('profile/photo')
+  setPhoto(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ProfilePhotoSchema) body: ProfilePhoto,
+  ): Promise<SocialProfile> {
+    return this.social.profiles.setPhoto(me.accountId, body.mediaId);
   }
 
   @Get('profiles/:username')

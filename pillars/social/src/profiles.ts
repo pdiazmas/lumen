@@ -8,16 +8,20 @@ import {
 import { eq } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
+import type { MediaService } from './media';
+import type { PostService } from './posts';
 import { profiles } from './schema';
 
 const NONE: FollowState = 'none';
-const DEFAULTS = { bio: '', link: null, private: false, showVerified: true };
+const DEFAULTS = { bio: '', link: null, photoMediaId: null, private: false, showVerified: true };
 
 /** Perfil social: biografía, enlace, privacidad y recuentos (SOC-01, SOC-02). */
 export class ProfileService {
   constructor(
     private readonly ctx: SocialContext,
     private readonly follows: FollowService,
+    private readonly posts: PostService,
+    private readonly media: MediaService,
   ) {}
 
   async byUsername(viewerId: string, username: string): Promise<SocialProfile> {
@@ -45,6 +49,20 @@ export class ProfileService {
     return this.own(accountId);
   }
 
+  /** Pone o quita la foto de perfil (SOC-01): una foto propia recién subida. */
+  async setPhoto(accountId: string, mediaId: string | null): Promise<SocialProfile> {
+    if (mediaId) await this.media.unused(accountId, [mediaId]);
+    const updatedAt = this.ctx.clock.now();
+    await this.ctx.db
+      .insert(profiles)
+      .values({ accountId, photoMediaId: mediaId, updatedAt })
+      .onConflictDoUpdate({
+        target: profiles.accountId,
+        set: { photoMediaId: mediaId, updatedAt },
+      });
+    return this.own(accountId);
+  }
+
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
   }
@@ -59,9 +77,10 @@ export class ProfileService {
 
   private async view(viewerId: string, account: PublicProfile): Promise<SocialProfile> {
     const own = viewerId === account.accountId;
-    const [settings, counts, following, followsYou, mutuals, locked] = await Promise.all([
+    const [settings, counts, posts, following, followsYou, mutuals, locked] = await Promise.all([
       this.settings(account.accountId),
       this.follows.counts(account.accountId),
+      this.posts.count(account.accountId),
       own ? NONE : this.follows.state(viewerId, account.accountId),
       own ? NONE : this.follows.state(account.accountId, viewerId),
       this.follows.mutuals(viewerId, account.accountId),
@@ -72,9 +91,10 @@ export class ProfileService {
       verified: account.verified && settings.showVerified,
       bio: settings.bio,
       link: settings.link,
+      photo: settings.photoMediaId,
       private: settings.private,
       showVerified: settings.showVerified,
-      counts: { posts: 0, ...counts },
+      counts: { posts, ...counts },
       relation: { following, followsYou: followsYou === 'following' },
       mutuals,
       locked,

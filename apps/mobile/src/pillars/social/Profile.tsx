@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
@@ -14,13 +15,19 @@ export const profileLink = (username: string) => Linking.createURL(`social/perfi
 /** Ajustes de Social: mejores amigos y los ajustes de la cuenta. */
 function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const go = (path: '/social/mejores-amigos' | '/ajustes') => {
+  const go = (path: '/social/guardados' | '/social/mejores-amigos' | '/ajustes') => {
     onClose();
     router.push(path);
   };
   return (
     <Sheet visible title={t('social.settings')} onClose={onClose}>
       <View>
+        <ListItem
+          icon="guardar"
+          title={t('social.saved')}
+          chevron
+          onPress={() => go('/social/guardados')}
+        />
         <ListItem
           icon="social"
           title={t('social.bestFriends')}
@@ -39,18 +46,17 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Perfil social propio (m-soc-perfil, SOC-01). Es la portada del pilar mientras llega el feed. */
-export default function SocialPillar() {
+/** Perfil social propio (m-soc-perfil, SOC-01). */
+export default function OwnProfile() {
   const { t } = useTranslation();
   const { data: profile, failed } = useSocialResource(socialApi.own);
   const [settings, setSettings] = useState(false);
   return (
     <Screen
-      testID="lumen-pillar-module:social"
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}
-          big
+          leading={<BackButton />}
           actions={
             <IconButton
               icon="ajustes"

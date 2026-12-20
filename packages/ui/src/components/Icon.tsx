@@ -22,6 +22,8 @@ export interface IconProps {
   tone?: ColorToken;
   color?: string;
   strokeWidth?: number;
+  /** Relleno del color del trazo: estado activo (me gusta dado, guardado). */
+  solid?: boolean;
   /** Texto para lectores de pantalla. Sin él, el icono es decorativo. */
   label?: string;
 }
@@ -33,6 +35,7 @@ export function Icon({
   tone = 'ink',
   color,
   strokeWidth = 2,
+  solid,
   label,
 }: IconProps) {
   const { colors } = useTheme();
@@ -42,7 +45,7 @@ export function Icon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={solid ? stroke : 'none'}
       stroke={stroke}
       strokeWidth={strokeWidth}
       strokeLinecap="round"

@@ -8,6 +8,13 @@
       "when": 1797801247976,
       "tag": "0000_perfil_social",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797802433974,
+      "tag": "0001_publicaciones",
+      "breakpoints": true
     }
   ]
 }

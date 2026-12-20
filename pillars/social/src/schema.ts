@@ -1,4 +1,14 @@
-import { boolean, index, pgSchema, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  integer,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+  type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 
 /** Esquema del pilar Social. Nombre, usuario y verificación viven en la identidad (regla global 2). */
 export const social = pgSchema('social');
@@ -10,6 +20,7 @@ export const profiles = social.table('profiles', {
   accountId: uuid('account_id').primaryKey(),
   bio: text('bio').notNull().default(''),
   link: text('link'),
+  photoMediaId: uuid('photo_media_id'),
   private: boolean('private').notNull().default(false),
   showVerified: boolean('show_verified').notNull().default(true),
   updatedAt: ts('updated_at').notNull(),
@@ -43,4 +54,144 @@ export const bestFriends = social.table(
     primaryKey({ columns: [t.ownerId, t.friendId] }),
     index('best_friends_friend').on(t.friendId),
   ],
+);
+
+/**
+ * Fotos ya limpias: el servidor las vuelve a codificar sin metadatos (SEC-31). Sin publicación ni
+ * perfil que las use, se borran al día siguiente.
+ */
+export const media = social.table(
+  'media',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    objectKey: text('object_key').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    postId: uuid('post_id').references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
+    position: integer('position').notNull().default(0),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('media_post').on(t.postId, t.position), index('media_owner').on(t.ownerId)],
+);
+
+/** Publicaciones y carruseles (SOC-04). */
+export const posts = social.table(
+  'posts',
+  {
+    id: uuid('id').primaryKey(),
+    authorId: uuid('author_id').notNull(),
+    caption: text('caption').notNull(),
+    location: text('location'),
+    hideLikes: boolean('hide_likes').notNull(),
+    aiGenerated: boolean('ai_generated').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('posts_author').on(t.authorId, t.createdAt), index('posts_recent').on(t.createdAt)],
+);
+
+const postRef = () =>
+  uuid('post_id')
+    .notNull()
+    .references(() => posts.id, { onDelete: 'cascade' });
+
+/** Etiquetas de cada publicación, en minúsculas (SOC-30). */
+export const postTags = social.table(
+  'post_tags',
+  { postId: postRef(), tag: text('tag').notNull() },
+  (t) => [primaryKey({ columns: [t.postId, t.tag] }), index('post_tags_tag').on(t.tag)],
+);
+
+export const likes = social.table(
+  'likes',
+  {
+    postId: postRef(),
+    accountId: uuid('account_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.postId, t.accountId] }), index('likes_account').on(t.accountId)],
+);
+
+export const comments = social.table(
+  'comments',
+  {
+    id: uuid('id').primaryKey(),
+    postId: postRef(),
+    authorId: uuid('author_id').notNull(),
+    body: text('body').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('comments_post').on(t.postId, t.createdAt),
+    index('comments_author').on(t.authorId),
+  ],
+);
+
+export const commentLikes = social.table(
+  'comment_likes',
+  {
+    commentId: uuid('comment_id')
+      .notNull()
+      .references(() => comments.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.commentId, t.accountId] }),
+    index('comment_likes_account').on(t.accountId),
+  ],
+);
+
+/** Menciones en publicaciones y comentarios, para avisar a la cuenta mencionada (SOC-30). */
+export const mentions = social.table(
+  'mentions',
+  {
+    postId: postRef(),
+    commentId: uuid('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id').notNull(),
+    actorId: uuid('actor_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('mentions_account').on(t.accountId, t.createdAt),
+    index('mentions_post').on(t.postId),
+  ],
+);
+
+/** Colecciones de guardados (SOC-17). */
+export const collections = social.table(
+  'collections',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    name: text('name').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('collections_owner').on(t.ownerId)],
+);
+
+/** Guardar: siempre en «Todo» y, si se elige, en una colección. */
+export const saves = social.table(
+  'saves',
+  {
+    accountId: uuid('account_id').notNull(),
+    postId: postRef(),
+    collectionId: uuid('collection_id').references(() => collections.id, { onDelete: 'set null' }),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.postId] }),
+    index('saves_account').on(t.accountId, t.createdAt),
+  ],
+);
+
+/** Etiquetas que sigue cada cuenta: sus publicaciones entran en «Para ti» (SOC-30). */
+export const hashtagFollows = social.table(
+  'hashtag_follows',
+  {
+    accountId: uuid('account_id').notNull(),
+    tag: text('tag').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.tag] })],
 );

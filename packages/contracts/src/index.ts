@@ -7,3 +7,4 @@ export * from './privacy';
 export * from './safety';
 export * from './messaging';
 export * from './social';
+export * from './social-posts';

@@ -1,10 +1,8 @@
 import type { Identity } from '@lumen/identity';
 import {
   createMessaging,
-  MemoryBlobStore,
   MESSAGING_MIGRATIONS,
   messagingSchema,
-  type BlobStore,
   type CallMedia,
   type IdentityPort,
   type Messaging,
@@ -14,9 +12,9 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { blobStore } from '../storage';
 import { DeliveryHub } from './delivery-hub';
 import { LiveKitMedia, noCallMedia } from './livekit';
-import { S3BlobStore } from './s3-blobs';
 
 export interface MessagingRuntime {
   messaging?: Messaging;
@@ -30,13 +28,6 @@ export const identityPort = (identity: Identity): IdentityPort => ({
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   openSessionIds: (id) => identity.sessions.openIds(id),
 });
-
-/** Sin S3 configurado solo arranca en desarrollo, con almacén en memoria. */
-function blobStore(config: AppConfig): BlobStore {
-  if (config.s3) return new S3BlobStore(config.s3);
-  if (config.env !== 'development') throw new Error('Falta el almacenamiento S3 de la mensajería.');
-  return new MemoryBlobStore();
-}
 
 /** Sin LiveKit configurado solo arranca en desarrollo, sin llamadas. */
 function callMedia(config: AppConfig): CallMedia {

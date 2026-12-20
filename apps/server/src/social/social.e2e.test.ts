@@ -7,7 +7,13 @@ import { createApp } from '../create-app';
 import { signUpUser } from '../testing/e2e';
 import { socialIdentityPort } from './bootstrap';
 
-describe('rutas de Social (SOC-01, SOC-02, SOC-03)', () => {
+/** PNG sintético de 1 × 1 píxel. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+describe('rutas de Social (SOC-01 a SOC-04, SOC-11, SOC-17, SOC-30)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let socialEnv: Awaited<ReturnType<typeof createTestSocial>>;
@@ -87,6 +93,85 @@ describe('rutas de Social (SOC-01, SOC-02, SOC-03)', () => {
     await http().delete(`/v1/blocks/${marta.accountId}`).set(laia.auth).expect(204);
     const profile = await http().get('/v1/social/profiles/laiagiro').set(marta.auth).expect(200);
     expect(profile.body.relation.following).toBe('none');
+  });
+
+  test('foto, publicación, feed, me gusta, comentario, guardado y etiqueta', async () => {
+    await start();
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const media = await http()
+      .put('/v1/social/media')
+      .set(marta.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(PIXEL)
+      .expect(200);
+    expect(media.body).toMatchObject({ width: 1, height: 1 });
+    const post = await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({
+        mediaIds: [media.body.id],
+        caption: 'Con @laiagiro en la #FiraDeNadal',
+        location: 'Seu Vella',
+        hideLikes: false,
+        aiGenerated: false,
+      })
+      .expect(201);
+    const photo = await http().get(`/v1/social/media/${media.body.id}`).set(laia.auth).expect(200);
+    expect(photo.headers['content-type']).toBe('image/jpeg');
+
+    const feed = await http().get('/v1/social/feed?mode=para-ti').set(laia.auth).expect(200);
+    expect(feed.body.posts.map((p: { id: string }) => p.id)).toEqual([post.body.id]);
+    const liked = await http()
+      .post(`/v1/social/posts/${post.body.id}/like`)
+      .set(laia.auth)
+      .expect(201);
+    expect(liked.body).toEqual({ liked: true, likes: 1 });
+    await http()
+      .post(`/v1/social/posts/${post.body.id}/comments`)
+      .set(laia.auth)
+      .send({ body: '¡Qué luz!' })
+      .expect(201);
+    await http()
+      .put(`/v1/social/posts/${post.body.id}/save`)
+      .set(laia.auth)
+      .send({ collectionId: null })
+      .expect(204);
+    const saved = await http().get('/v1/social/saved').set(laia.auth).expect(200);
+    expect(saved.body.all.count).toBe(1);
+    const tag = await http().get('/v1/social/hashtags/FiraDeNadal').set(laia.auth).expect(200);
+    expect(tag.body).toEqual({ tag: 'firadenadal', posts: 1, following: false });
+
+    const activity = await http().get('/v1/social/activity').set(marta.auth).expect(200);
+    expect(activity.body.items.map((i: { kind: string }) => i.kind).sort()).toEqual([
+      'comment',
+      'like',
+    ]);
+    const mentioned = await http().get('/v1/social/activity').set(laia.auth).expect(200);
+    expect(mentioned.body.items).toEqual([expect.objectContaining({ kind: 'mention' })]);
+  });
+
+  test('las fotos rechazan lo que no es imagen y los textos tienen límite', async () => {
+    await start();
+    const marta = await user('martasoler');
+    await http()
+      .put('/v1/social/media')
+      .set(marta.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(Buffer.from('<svg onload="alert(1)"/>'))
+      .expect(400);
+    await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({
+        mediaIds: ['0190a000-0000-7000-8000-000000000001'],
+        caption: 'x'.repeat(2201),
+        location: null,
+        hideLikes: false,
+        aiGenerated: false,
+      })
+      .expect(400);
+    await http().get('/v1/social/feed?mode=todo').set(marta.auth).expect(400);
   });
 
   test('valida la entrada y exige sesión', async () => {

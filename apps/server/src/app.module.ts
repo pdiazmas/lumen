@@ -30,6 +30,7 @@ import { loggerParams } from './security/logging';
 import { PillarGuard } from './security/pillar.guard';
 import { MessagingController } from './messaging/messaging.controller';
 import { MESSAGING } from './messaging/tokens';
+import { SocialPostsController } from './social/posts.controller';
 import { SocialController } from './social/social.controller';
 import { SOCIAL } from './social/tokens';
 import type { Social } from '@lumen/social';
@@ -86,7 +87,7 @@ export class AppModule {
         ]
       : [];
     const messagingControllers = messaging ? [MessagingController] : [];
-    const socialControllers = social ? [SocialController] : [];
+    const socialControllers = social ? [SocialController, SocialPostsController] : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]

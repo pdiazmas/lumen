@@ -1,1 +1,1 @@
-export { default } from '@/pillars/social';
+export { default } from '@/pillars/social/Feed';

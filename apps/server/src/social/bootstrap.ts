@@ -11,6 +11,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { blobStore } from '../storage';
 
 export interface SocialRuntime {
   social?: Social;
@@ -22,6 +23,7 @@ export const socialIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
   byUsername: (username) => identity.directory.byUsername(username),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedIds: (id) => identity.blocks.blockedIds(id),
   setDisplayName: (id, name) => identity.usernames.setDisplayName(id, name),
 });
 
@@ -36,6 +38,7 @@ export async function bootstrapSocial(
   const social = createSocial({
     db: db as unknown as SocialDb,
     identity: socialIdentityPort(identity),
+    blobs: blobStore(config),
     clock: { now: () => new Date() },
   });
   return { social, close: () => pool.end() };

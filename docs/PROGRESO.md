@@ -110,15 +110,20 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 
 | ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                         |
 | ------ | -------- | ---------------------------- | --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SOC-01 | en curso | claude/project-thread-39avgz | #5  | 2026-12-20 | Perfil con nombre, biografía de 150 caracteres, enlace https, recuentos, compartir y perfil ajeno con «Lo siguen…». La foto y la cuadrícula llegan con las publicaciones (D-47).                                                |
+| SOC-01 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Perfil con nombre, biografía de 150 caracteres, enlace https, foto sin metadatos, recuentos, cuadrícula de publicaciones, compartir y perfil ajeno con «Lo siguen…».                                                            |
 | SOC-02 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Seguir, cuenta pública o privada con solicitudes (aceptar, rechazar, aceptar todas al pasar a pública), eliminar seguidores y listas paginadas que una cuenta privada solo enseña a quien la sigue. Bloquear rompe la relación. |
 | SOC-03 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Mejores amigos: lista privada de hasta 100 con sugeridos entre quien sigues; las historias la usarán (t023).                                                                                                                    |
+| SOC-04 | en curso | claude/project-thread-39avgz | #5  | 2026-12-20 | Carruseles de hasta 10 fotos que el servidor vuelve a codificar sin metadatos; editar y reordenar tras publicar; borrar. Los vídeos llegan con Reels (D-52).                                                                    |
+| SOC-11 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Feed «Para ti» (seguidos y recomendadas de cuentas públicas, D-53), «Siguiendo» cronológico y «Amigos».                                                                                                                         |
+| SOC-17 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Me gusta (con recuento ocultable), comentarios con me gusta y borrado, guardar en «Todo» y en colecciones, y compartir por el chat cifrado o con enlace.                                                                        |
+| SOC-30 | en curso | claude/project-thread-39avgz | #5  | 2026-12-20 | #etiquetas y @menciones en publicaciones y comentarios, páginas de etiqueta (destacadas, recientes, seguir) y avisos en Actividad. En historias, con t023.                                                                      |
 
 ## Tareas de la fase 3 en el tablero
 
-| Tarea | Estado | Nota                                                  |
-| ----- | ------ | ----------------------------------------------------- |
-| t021  | hecho  | SOC-02, SOC-03; SOC-01 sin foto ni cuadrícula (D-47). |
+| Tarea | Estado | Nota                                                             |
+| ----- | ------ | ---------------------------------------------------------------- |
+| t021  | hecho  | SOC-02, SOC-03; SOC-01 sin foto ni cuadrícula (D-47).            |
+| t022  | hecho  | SOC-01, SOC-11, SOC-17; SOC-04 sin vídeo y SOC-30 sin historias. |
 
 ## Cómo comprobarlo
 

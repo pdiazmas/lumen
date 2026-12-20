@@ -31,6 +31,8 @@ export type FollowState = z.infer<typeof FollowStateSchema>;
 export const SocialProfileSchema = PublicProfileSchema.extend({
   bio: z.string(),
   link: z.string().nullable(),
+  /** Foto de perfil (SOC-01): una foto subida sin metadatos. */
+  photo: IdSchema.nullable(),
   private: z.boolean(),
   showVerified: z.boolean(),
   counts: z

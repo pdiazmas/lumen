@@ -1,10 +1,12 @@
 import type { SocialProfile } from '@lumen/contracts';
 import { Avatar, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import type { PeopleList } from './api';
+import { postsApi, type PeopleList } from './api';
+import { MediaImage } from './MediaImage';
+import { PostList } from './PostList';
 
 export const nameOf = (p: { displayName: string | null; username: string }) =>
   p.displayName ?? `@${p.username}`;
@@ -43,6 +45,26 @@ function Count({
   );
 }
 
+/** Foto de perfil grande, o iniciales si no hay (SOC-01). */
+export function ProfileAvatar({
+  name,
+  photo,
+  verified,
+}: {
+  name: string;
+  photo: string | null;
+  verified?: boolean;
+}) {
+  return (
+    <Avatar
+      name={name}
+      large
+      verified={verified}
+      photo={photo ? <MediaImage id={photo} style={{ flex: 1 }} /> : null}
+    />
+  );
+}
+
 /** Foto, recuentos, nombre, biografía y enlace (m-soc-perfil, m-soc-perfil-ajeno, SOC-01). */
 export function ProfileHeader({
   profile,
@@ -57,7 +79,7 @@ export function ProfileHeader({
   return (
     <View style={{ gap: space[3] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <Avatar name={name} large verified={profile.verified} />
+        <ProfileAvatar name={name} photo={profile.photo} verified={profile.verified} />
         <Count
           value={profile.counts.posts}
           label={t('social.posts')}
@@ -90,10 +112,15 @@ export function ProfileHeader({
   );
 }
 
-/** Publicaciones, Reels y Etiquetas. El contenido llega con las publicaciones (SOC-04). */
+/** Publicaciones, Reels y Etiquetas (SOC-04). Reels llega con t024 y Etiquetas con t025. */
 export function ProfileTabs({ profile }: { profile: SocialProfile }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState('posts');
+  const { accountId } = profile;
+  const load = useCallback(
+    (cursor: string | null) => postsApi.byAuthor(accountId, cursor),
+    [accountId],
+  );
   if (profile.locked) {
     return (
       <EmptyState icon="candado" title={t('social.privateTitle')} text={t('social.privateText')} />
@@ -110,7 +137,15 @@ export function ProfileTabs({ profile }: { profile: SocialProfile }) {
         active={tab}
         onChange={setTab}
       />
-      <EmptyState icon="galeria" title={t('social.noPosts')} text={t('social.noPostsText')} />
+      {tab === 'posts' ? (
+        <PostList
+          grid
+          load={load}
+          empty={{ title: t('social.noPosts'), text: t('social.noPostsText') }}
+        />
+      ) : (
+        <EmptyState icon="galeria" title={t('social.noPosts')} text={t('social.noPostsText')} />
+      )}
     </>
   );
 }

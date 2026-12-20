@@ -1,15 +1,54 @@
 import { BIO_MAX, SocialProfileUpdateSchema, type SocialProfile } from '@lumen/contracts';
-import { Avatar, Button, Switch, Text, TextField, space } from '@lumen/ui';
+import { Button, Switch, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { BackButton } from '@/shell/BackButton';
-import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { EditScreen } from './EditScreen';
+import { pickPhotos, uploadPhoto } from './photos';
+import { nameOf, ProfileAvatar } from './ProfileHeader';
+
+/** Foto de perfil: se elige en la galería, se limpia y se sube (SOC-01, SEC-31). */
+function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
+  const { t } = useTranslation();
+  const [photo, setPhoto] = useState(profile.photo);
+  const [denied, setDenied] = useState(false);
+  const change = useAction(async () => {
+    const picked = await pickPhotos(1);
+    setDenied(picked === null);
+    const [first] = picked ?? [];
+    if (!first) return;
+    const media = await uploadPhoto(first);
+    setPhoto((await socialApi.setPhoto(media.id)).photo);
+  });
+  const remove = useAction(async () => setPhoto((await socialApi.setPhoto(null)).photo));
+  return (
+    <View style={{ alignItems: 'center', gap: space[2] }}>
+      <ProfileAvatar name={nameOf(profile)} photo={photo} />
+      <Button
+        label={t('social.changePhoto')}
+        variant="ghost"
+        small
+        loading={change.busy}
+        onPress={() => void change.run()}
+      />
+      {photo ? (
+        <Button
+          label={t('social.removeProfilePhoto')}
+          variant="ghost"
+          small
+          loading={remove.busy}
+          onPress={() => void remove.run()}
+        />
+      ) : null}
+      {denied ? <Text tone="inkMuted">{t('social.photoPermission')}</Text> : null}
+      {(change.error ?? remove.error) ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+    </View>
+  );
+}
 
 function Form({ profile }: { profile: SocialProfile }) {
   const { t } = useTranslation();
@@ -32,23 +71,8 @@ function Form({ profile }: { profile: SocialProfile }) {
     router.back();
   });
   return (
-    <Screen
-      header={<ScreenHeader title={t('social.editProfile')} leading={<BackButton />} />}
-      footer={
-        <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
-          <Button
-            label={t('social.save')}
-            block
-            loading={save.busy}
-            onPress={parsed.success && !save.busy ? () => void save.run() : undefined}
-          />
-        </View>
-      }
-    >
-      <View style={{ alignItems: 'center' }}>
-        <Avatar name={nameOf(profile)} large />
-      </View>
+    <EditScreen title={t('social.editProfile')} save={save} canSave={parsed.success}>
+      <ProfilePhotoPicker profile={profile} />
       <TextField
         label={t('social.name')}
         value={displayName}
@@ -86,11 +110,11 @@ function Form({ profile }: { profile: SocialProfile }) {
           last
         />
       </View>
-    </Screen>
+    </EditScreen>
   );
 }
 
-/** Editar perfil (m-soc-editar-perfil, SOC-01, SOC-02). La foto llega con las publicaciones (D-47). */
+/** Editar perfil (m-soc-editar-perfil, SOC-01, SOC-02). */
 export default function EditProfile() {
   const { data } = useResource(socialApi.own);
   return data ? <Form profile={data} /> : null;

@@ -5,6 +5,9 @@ import {
   parsePillarList,
   PILLARS,
   PaginationQuerySchema,
+  PostCreateSchema,
+  extractTags,
+  splitRichText,
 } from './index';
 
 describe('Pilares (TRV-18)', () => {
@@ -44,5 +47,30 @@ describe('Errores comunes', () => {
   });
   test('un pilar apagado responde como no encontrado', () => {
     expect(new LumenError('PILLAR_DISABLED').status).toBe(404);
+  });
+});
+
+describe('Hashtags y menciones (SOC-30)', () => {
+  test('separa texto, etiquetas y menciones válidas', () => {
+    expect(splitRichText('Con @laiagiro en la #FiraDeNadal, a@b.c y @x.')).toEqual([
+      { kind: 'text', value: 'Con ' },
+      { kind: 'mention', value: 'laiagiro' },
+      { kind: 'text', value: ' en la ' },
+      { kind: 'hashtag', value: 'FiraDeNadal' },
+      { kind: 'text', value: ', a@b.c y @x.' },
+    ]);
+  });
+  test('extrae etiquetas en minúsculas y sin repetir', () => {
+    expect(extractTags('#Lleida #lleida #Nadal_2026 @Marta.Soler @marta.soler')).toEqual({
+      hashtags: ['lleida', 'nadal_2026'],
+      mentions: ['marta.soler'],
+    });
+  });
+  test('un carrusel no repite fotos ni pasa de diez', () => {
+    const id = '0190a000-0000-7000-8000-000000000001';
+    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false };
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id, id] }).success).toBe(false);
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [] }).success).toBe(false);
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id] }).success).toBe(true);
   });
 });

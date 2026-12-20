@@ -27,6 +27,8 @@ describe('bloqueo global (NUC-19)', () => {
     await env.identity.blocks.block(marta, adrian);
     expect(await env.identity.blocks.isBlockedBetween(adrian, marta)).toBe(true);
     expect(await env.identity.blocks.list(marta)).toHaveLength(1);
+    expect(await env.identity.blocks.blockedIds(adrian)).toEqual([marta]);
+    expect(await env.identity.blocks.blockedIds(marta)).toEqual([adrian]);
     await env.identity.blocks.unblock(marta, adrian);
     expect(await env.identity.blocks.isBlockedBetween(marta, adrian)).toBe(false);
   });

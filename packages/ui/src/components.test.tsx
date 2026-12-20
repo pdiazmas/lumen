@@ -274,7 +274,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(51);
+    expect(iconNames).toHaveLength(53);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {
@@ -290,5 +290,9 @@ describe('IconButton', () => {
     await wrap(<IconButton icon="buscar" label="Buscar" />);
     const b = screen.getByRole('button', { name: 'Buscar' });
     expect(flat(b).width).toBe(44);
+  });
+  test('como interruptor anuncia si está activo', async () => {
+    await wrap(<IconButton icon="me-gusta" label="Me gusta" active />);
+    expect(screen.getByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
   });
 });

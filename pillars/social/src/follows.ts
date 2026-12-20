@@ -5,26 +5,14 @@ import {
   type PublicProfile,
   type SocialPerson,
 } from '@lumen/contracts';
-import { and, count, desc, eq, inArray, lt, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
+import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import { bestFriends, follows, profiles } from './schema';
 
-const PAGE_SIZE = 50;
 const MUTUAL_NAMES = 2;
 
 type Direction = 'followers' | 'following';
-
-/** Cursor opaco: fecha e id del último de la página anterior. */
-const encodeCursor = (createdAt: Date, id: string) => `${createdAt.toISOString()}_${id}`;
-function decodeCursor(cursor: string | undefined): { at: Date; id: string } | null {
-  if (!cursor) return null;
-  const [iso, id] = cursor.split('_');
-  const at = new Date(iso ?? '');
-  if (Number.isNaN(at.getTime()) || !/^[0-9a-f-]{36}$/.test(id ?? '')) {
-    throw new LumenError('VALIDATION_FAILED');
-  }
-  return { at, id: id! };
-}
 
 /** Seguir, solicitudes y listas de seguidores y seguidos (SOC-02). */
 export class FollowService {
@@ -204,37 +192,25 @@ export class FollowService {
   ): Promise<PeoplePage> {
     const own = direction === 'followers' ? follows.followeeId : follows.followerId;
     const other = direction === 'followers' ? follows.followerId : follows.followeeId;
-    const after = decodeCursor(cursor);
+    const order = newestFirst(follows.createdAt, other, cursor);
     const rows = await this.ctx.db
       .select({ id: other, createdAt: follows.createdAt })
       .from(follows)
-      .where(
-        and(
-          eq(own, accountId),
-          eq(follows.status, status),
-          after
-            ? or(
-                lt(follows.createdAt, after.at),
-                and(eq(follows.createdAt, after.at), lt(other, after.id)),
-              )
-            : undefined,
-        ),
-      )
-      .orderBy(desc(follows.createdAt), desc(other))
+      .where(and(eq(own, accountId), eq(follows.status, status), order.where))
+      .orderBy(...order.orderBy)
       .limit(PAGE_SIZE + 1);
-    const pageRows = rows.slice(0, PAGE_SIZE);
-    const last = pageRows.at(-1);
+    const page = pageOf(rows, (r) => r);
     return {
       people: await this.people(
         viewerId,
-        pageRows.map((r) => r.id),
+        page.rows.map((r) => r.id),
       ),
-      next: rows.length > PAGE_SIZE && last ? encodeCursor(last.createdAt, last.id) : null,
+      next: page.next,
     };
   }
 
   /** Perfiles en el mismo orden, con la relación de quien mira con cada uno. */
-  private async people(viewerId: string, ids: string[]): Promise<SocialPerson[]> {
+  async people(viewerId: string, ids: string[]): Promise<SocialPerson[]> {
     if (!ids.length) return [];
     const [found, mine] = await Promise.all([
       this.ctx.identity.profiles(ids),

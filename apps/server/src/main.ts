@@ -23,6 +23,12 @@ async function main() {
       void messaging.attachments.purgeExpired().catch(() => undefined);
       void messaging.calls.purgeExpired().catch(() => undefined);
     }, PURGE_EVERY_MS).unref();
+  // Las fotos subidas que nadie usa se borran al día siguiente (SEC-31).
+  if (social)
+    setInterval(
+      () => void social.media.purgeOrphans().catch(() => undefined),
+      PURGE_EVERY_MS,
+    ).unref();
 }
 
 void main();

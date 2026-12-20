@@ -10,10 +10,11 @@ import {
   space,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -82,23 +83,15 @@ function PeopleTab({
   own: boolean;
 }) {
   const { t } = useTranslation();
-  const [people, setPeople] = useState<SocialPerson[]>([]);
-  const [next, setNext] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState('');
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       const page = await socialApi.people(accountId, list, cursor);
-      setPeople((current) => (cursor ? [...current, ...page.people] : page.people));
-      setNext(page.next);
-      setLoaded(true);
+      return { items: page.people, next: page.next };
     },
     [accountId, list],
   );
-  const load = useAction(fetchPage);
-  const { run } = load;
-  const reload = useCallback(() => void run(null), [run]);
-  useEffect(reload, [reload]);
+  const { items: people, next, loaded, failed, reload, more } = usePaged(fetchPage);
 
   const q = query.trim().toLowerCase().replace(/^@/, '');
   const shown = people.filter(
@@ -112,7 +105,7 @@ function PeopleTab({
         onChangeText={setQuery}
         autoCapitalize="none"
       />
-      {load.error && !loaded ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {loaded && !people.length ? <EmptyState icon="social" title={t(EMPTY[list])} /> : null}
       <View>
         {shown.map((p, i) => (
@@ -129,13 +122,7 @@ function PeopleTab({
           />
         ))}
       </View>
-      {next ? (
-        <Button
-          label={t('social.loadMore')}
-          variant="ghost"
-          onPress={load.busy ? undefined : () => void load.run(next)}
-        />
-      ) : null}
+      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={more} /> : null}
     </>
   );
 }

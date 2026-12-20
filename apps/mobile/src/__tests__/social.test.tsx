@@ -15,6 +15,7 @@ const profile = (change: Partial<SocialProfile> = {}): SocialProfile => ({
   verified: false,
   bio: 'Lleida. Fotos, cocina y montaña.',
   link: 'https://lumen.app/martasoler',
+  photo: null,
   private: false,
   showVerified: true,
   counts: { posts: 0, followers: 842, following: 310 },
@@ -52,8 +53,9 @@ describe('Perfil social (SOC-01)', () => {
         profile({ bio: 'Montaña' }),
         profile({ bio: 'Montaña' }),
       ],
+      [`/v1/social/profiles/${TEST_ACCOUNT.id}/posts`]: [{ posts: [], next: null }],
     });
-    await renderRouter(routes(), { initialUrl: '/social' });
+    await renderRouter(routes(), { initialUrl: '/social/perfil' });
     expect(await screen.findByText('Lleida. Fotos, cocina y montaña.')).toBeTruthy();
     expect(screen.getByText('lumen.app/martasoler')).toBeTruthy();
     expect(screen.getByRole('button', { name: '842 Seguidores' })).toBeTruthy();
