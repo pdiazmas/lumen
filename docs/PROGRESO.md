@@ -106,6 +106,20 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 | t019  | hecho  | MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, MSG-41.                                   |
 | t020  | hecho  | MSG-18; MSG-17 sin filtros ni efectos (D-46).                                             |
 
+## Fase 3 · Social
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                         |
+| ------ | -------- | ---------------------------- | --- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SOC-01 | en curso | claude/project-thread-39avgz | #4  | 2026-12-20 | Perfil con nombre, biografía de 150 caracteres, enlace https, recuentos, compartir y perfil ajeno con «Lo siguen…». La foto y la cuadrícula llegan con las publicaciones (D-47).                                                |
+| SOC-02 | hecho    | claude/project-thread-39avgz | #4  | 2026-12-20 | Seguir, cuenta pública o privada con solicitudes (aceptar, rechazar, aceptar todas al pasar a pública), eliminar seguidores y listas paginadas que una cuenta privada solo enseña a quien la sigue. Bloquear rompe la relación. |
+| SOC-03 | hecho    | claude/project-thread-39avgz | #4  | 2026-12-20 | Mejores amigos: lista privada de hasta 100 con sugeridos entre quien sigues; las historias la usarán (t023).                                                                                                                    |
+
+## Tareas de la fase 3 en el tablero
+
+| Tarea | Estado | Nota                                                  |
+| ----- | ------ | ----------------------------------------------------- |
+| t021  | hecho  | SOC-02, SOC-03; SOC-01 sin foto ni cuadrícula (D-47). |
+
 ## Cómo comprobarlo
 
 ```sh

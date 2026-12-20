@@ -1,6 +1,97 @@
-import { PillarPlaceholder } from '../PillarPlaceholder';
+import { Button, EmptyState, IconButton, ListItem, Sheet, space } from '@lumen/ui';
+import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Share, View } from 'react-native';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { socialApi } from './api';
+import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { useSocialResource } from './useSocialResource';
 
-/** Pilar social. Sus pantallas llegan en su fase del plan; este módulo solo se compila si está en LUMEN_PILLARS. */
+export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
+
+/** Ajustes de Social: mejores amigos y los ajustes de la cuenta. */
+function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const go = (path: '/social/mejores-amigos' | '/ajustes') => {
+    onClose();
+    router.push(path);
+  };
+  return (
+    <Sheet visible title={t('social.settings')} onClose={onClose}>
+      <View>
+        <ListItem
+          icon="social"
+          title={t('social.bestFriends')}
+          chevron
+          onPress={() => go('/social/mejores-amigos')}
+        />
+        <ListItem
+          icon="ajustes"
+          title={t('nav.ajustes')}
+          chevron
+          last
+          onPress={() => go('/ajustes')}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/** Perfil social propio (m-soc-perfil, SOC-01). Es la portada del pilar mientras llega el feed. */
 export default function SocialPillar() {
-  return <PillarPlaceholder pillar="social" testID="lumen-pillar-module:social" />;
+  const { t } = useTranslation();
+  const { data: profile, failed } = useSocialResource(socialApi.own);
+  const [settings, setSettings] = useState(false);
+  return (
+    <Screen
+      testID="lumen-pillar-module:social"
+      header={
+        <ScreenHeader
+          title={profile?.username ?? t('nav.social')}
+          big
+          actions={
+            <IconButton
+              icon="ajustes"
+              label={t('social.settings')}
+              onPress={() => setSettings(true)}
+            />
+          }
+        />
+      }
+    >
+      {failed && !profile ? (
+        <EmptyState icon="sin-conexion" title={t('social.loadFailed')} />
+      ) : null}
+      {profile ? (
+        <>
+          <ProfileHeader profile={profile}>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.editProfile')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => router.push('/social/editar')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.shareProfile')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                />
+              </View>
+            </View>
+          </ProfileHeader>
+          <ProfileTabs profile={profile} />
+        </>
+      ) : null}
+      {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
+    </Screen>
+  );
 }

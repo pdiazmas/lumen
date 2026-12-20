@@ -1,0 +1,84 @@
+import {
+  LumenError,
+  type FollowState,
+  type PublicProfile,
+  type SocialProfile,
+  type SocialProfileUpdate,
+} from '@lumen/contracts';
+import { eq } from 'drizzle-orm';
+import type { SocialContext } from './context';
+import type { FollowService } from './follows';
+import { profiles } from './schema';
+
+const NONE: FollowState = 'none';
+const DEFAULTS = { bio: '', link: null, private: false, showVerified: true };
+
+/** Perfil social: biografía, enlace, privacidad y recuentos (SOC-01, SOC-02). */
+export class ProfileService {
+  constructor(
+    private readonly ctx: SocialContext,
+    private readonly follows: FollowService,
+  ) {}
+
+  async byUsername(viewerId: string, username: string): Promise<SocialProfile> {
+    const account = await this.ctx.identity.byUsername(username);
+    if (!account) throw new LumenError('NOT_FOUND');
+    return this.view(viewerId, await this.follows.visible(viewerId, account.accountId));
+  }
+
+  async own(accountId: string): Promise<SocialProfile> {
+    const [account] = await this.ctx.identity.profiles([accountId]);
+    if (!account) throw new LumenError('NOT_FOUND');
+    return this.view(accountId, account);
+  }
+
+  async update(accountId: string, change: SocialProfileUpdate): Promise<SocialProfile> {
+    const { displayName, ...fields } = change;
+    const before = await this.settings(accountId);
+    await this.ctx.identity.setDisplayName(accountId, displayName);
+    const values = { ...fields, updatedAt: this.ctx.clock.now() };
+    await this.ctx.db
+      .insert(profiles)
+      .values({ accountId, ...values })
+      .onConflictDoUpdate({ target: profiles.accountId, set: values });
+    if (before.private && !change.private) await this.follows.acceptAll(accountId);
+    return this.own(accountId);
+  }
+
+  async purge(accountId: string): Promise<void> {
+    await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
+  }
+
+  private async settings(accountId: string) {
+    const [row] = await this.ctx.db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.accountId, accountId));
+    return row ?? DEFAULTS;
+  }
+
+  private async view(viewerId: string, account: PublicProfile): Promise<SocialProfile> {
+    const own = viewerId === account.accountId;
+    const [settings, counts, following, followsYou, mutuals, locked] = await Promise.all([
+      this.settings(account.accountId),
+      this.follows.counts(account.accountId),
+      own ? NONE : this.follows.state(viewerId, account.accountId),
+      own ? NONE : this.follows.state(account.accountId, viewerId),
+      this.follows.mutuals(viewerId, account.accountId),
+      this.follows.locked(viewerId, account.accountId),
+    ]);
+    return {
+      ...account,
+      verified: account.verified && settings.showVerified,
+      bio: settings.bio,
+      link: settings.link,
+      private: settings.private,
+      showVerified: settings.showVerified,
+      counts: { posts: 0, ...counts },
+      relation: { following, followsYou: followsYou === 'following' },
+      mutuals,
+      locked,
+      own,
+    };
+  }
+}

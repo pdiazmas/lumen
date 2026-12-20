@@ -5,6 +5,12 @@ import {
 } from '@asteasolutions/zod-to-openapi';
 import {
   AccountBundlesResponseSchema,
+  BestFriendsRequestSchema,
+  BestFriendsSchema,
+  FollowResponseSchema,
+  PeoplePageSchema,
+  SocialProfileSchema,
+  SocialProfileUpdateSchema,
   AccountSchema,
   AckRequestSchema,
   AttachmentUploadResponseSchema,
@@ -447,6 +453,88 @@ const MESSAGING_ROUTES: Route[] = [
   },
 ];
 
+/** Pilar Social: perfil, seguir y mejores amigos (SOC-01, SOC-02, SOC-03). */
+const SOCIAL_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/social/profile',
+      summary: 'Perfil social propio',
+      response: SocialProfileSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/profile',
+      summary: 'Editar nombre, biografía, enlace y privacidad',
+      body: SocialProfileUpdateSchema,
+      response: SocialProfileSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/profiles/{username}',
+      summary: 'Perfil social por @usuario',
+      response: SocialProfileSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/profiles/{accountId}/followers',
+      summary: 'Seguidores (paginado; las cuentas privadas solo para quien las sigue)',
+      response: PeoplePageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/profiles/{accountId}/following',
+      summary: 'Seguidos (paginado)',
+      response: PeoplePageSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/follows/{accountId}',
+      summary: 'Seguir o pedir seguir a una cuenta privada',
+      response: FollowResponseSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/follows/{accountId}',
+      summary: 'Dejar de seguir o retirar la solicitud',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/followers/{accountId}',
+      summary: 'Eliminar a un seguidor',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/follow-requests',
+      summary: 'Solicitudes para seguirte',
+      response: PeoplePageSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/follow-requests/{accountId}',
+      summary: 'Aceptar una solicitud',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/follow-requests/{accountId}',
+      summary: 'Rechazar una solicitud',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/best-friends',
+      summary: 'Mejores amigos y sugeridos',
+      response: BestFriendsSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/best-friends',
+      summary: 'Guardar la lista de mejores amigos',
+      body: BestFriendsRequestSchema,
+      response: BestFriendsSchema,
+    },
+  ] satisfies Omit<Route, 'auth'>[]
+).map((route) => ({ ...route, auth: true }));
+
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
 
 function register(registry: OpenAPIRegistry, route: Route) {
@@ -493,7 +581,9 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES].forEach((route) => register(registry, route));
+  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES].forEach((route) =>
+    register(registry, route),
+  );
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },

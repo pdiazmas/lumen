@@ -663,6 +663,40 @@ export const iconData = {
         "d": "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"
       }
     }
+  ],
+  "mas": [
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "5",
+        "cy": "12",
+        "r": "1"
+      }
+    },
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "12",
+        "cy": "12",
+        "r": "1"
+      }
+    },
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "19",
+        "cy": "12",
+        "r": "1"
+      }
+    }
+  ],
+  "compartir": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M12 15V4M8 8l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"
+      }
+    }
   ]
 } as const;
 
