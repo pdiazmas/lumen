@@ -2,8 +2,6 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { useSession } from '@/state/session';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-
 const SESSION_ID = 'sesion-kyc-0123456789';
 
 describe('Verificación de identidad (NUC-05, NUC-06)', () => {

@@ -1,4 +1,5 @@
 import {
+  ageOn,
   DATING_AGE_MIN,
   DATING_ANSWERS_MAX,
   DATING_PHOTOS_MAX,
@@ -10,7 +11,6 @@ import {
   type PublicProfile,
 } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
-import { ageOn } from './age';
 import type { CitasContext } from './context';
 import { toDatingMedia, type CitasMediaService } from './media';
 import type { PreferencesService } from './preferences';

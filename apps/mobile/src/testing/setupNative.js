@@ -1,4 +1,7 @@
 // Módulos nativos de fotos, audio y voz: en las pruebas no hay móvil, así que se simulan.
+// La app se prueba en español y con un almacén seguro en memoria.
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
+jest.mock('expo-secure-store', () => require('./secureStore'));
 jest.mock('expo-audio', () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
   requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })),

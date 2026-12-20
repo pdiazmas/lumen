@@ -8,8 +8,6 @@ import {
   TEST_TOKENS,
 } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-
 const challenge = {
   challengeId: 'reto-de-prueba-0123456789',
   expiresAt: new Date().toISOString(),

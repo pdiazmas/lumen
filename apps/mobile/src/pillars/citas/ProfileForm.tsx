@@ -1,0 +1,251 @@
+import {
+  ageOn,
+  BirthDateSchema,
+  DATING_AGE_MIN,
+  DATING_ANSWERS_MAX,
+  DATING_CITY_MAX,
+  DATING_JOB_MAX,
+  DatingProfileInputSchema,
+  GenderSchema,
+  IntentionSchema,
+  type AnswerInput,
+  type DatingAnswer,
+  type DatingPreferences,
+  type DatingStatus,
+  type Gender,
+  type Intention,
+} from '@lumen/contracts';
+import { Button, Chip, EmptyState, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { clock } from '@/shell/clock';
+import { ListSection } from '@/shell/ListSection';
+import { goBack } from '@/shell/navigation';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AnswerSheet } from './AnswerSheet';
+import { citasApi } from './api';
+import { IntentionList } from './IntentionList';
+import { PhotoSlots } from './PhotoSlots';
+import { PreferencesFields } from './PreferencesFields';
+
+const STEPS = 3;
+
+interface Draft {
+  intention: Intention;
+  birthDate: string;
+  gender: Gender | null;
+  job: string;
+  city: string;
+  photos: string[];
+  answers: DatingAnswer[];
+  preferences: DatingPreferences;
+}
+
+const toInput = (answer: DatingAnswer): AnswerInput =>
+  answer.kind === 'texto'
+    ? { prompt: answer.prompt, kind: 'texto', text: answer.text ?? '' }
+    : { prompt: answer.prompt, kind: answer.kind, mediaId: answer.media?.id ?? '' };
+
+const isAdult = (birthDate: string) =>
+  BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
+
+/** Paso 1: qué buscas, fecha de nacimiento, género, trabajo y ciudad. */
+function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+  const { t } = useTranslation();
+  const typed = draft.birthDate.length === 10;
+  return (
+    <View style={{ gap: space[6] }}>
+      <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
+      <TextField
+        label={t('citas.birthDate')}
+        help={t('citas.birthDateHelp')}
+        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
+        placeholder="1999-05-14"
+        value={draft.birthDate}
+        onChangeText={(birthDate) => set({ birthDate })}
+        maxLength={10}
+        keyboardType="numbers-and-punctuation"
+      />
+      <ListSection radiogroup title={t('citas.gender')}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {GenderSchema.options.map((gender) => (
+            <Chip
+              key={gender}
+              label={t(`citas.genders.${gender}`)}
+              selected={draft.gender === gender}
+              onPress={() => set({ gender })}
+            />
+          ))}
+        </View>
+      </ListSection>
+      <TextField
+        label={t('citas.job')}
+        value={draft.job}
+        onChangeText={(job) => set({ job })}
+        maxLength={DATING_JOB_MAX}
+      />
+      <TextField
+        label={t('citas.city')}
+        value={draft.city}
+        onChangeText={(city) => set({ city })}
+        maxLength={DATING_CITY_MAX}
+      />
+    </View>
+  );
+}
+
+/** Paso 2 (m-cit-crear-perfil): fotos y respuestas en texto, foto o voz. */
+function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+  const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
+  const detail = (answer: DatingAnswer) => {
+    if (answer.kind === 'texto') return answer.text ?? undefined;
+    if (answer.kind === 'foto') return t('citas.photoAnswer');
+    return `${t('citas.voiceAnswer')} · ${clock(answer.media?.durationMs ?? 0)}`;
+  };
+  return (
+    <View style={{ gap: space[6] }}>
+      <View style={{ gap: space[2] }}>
+        <Text variant="bodySm" tone="inkMuted">
+          {t('citas.photosHint')}
+        </Text>
+        <PhotoSlots photos={draft.photos} onChange={(photos) => set({ photos })} />
+      </View>
+      <ListSection title={t('citas.answers')}>
+        {draft.answers.map((answer) => (
+          <ListItem
+            key={answer.prompt}
+            title={t(`citas.prompts.${answer.prompt}`)}
+            subtitle={detail(answer)}
+            trailing={
+              <IconButton
+                icon="papelera"
+                label={t('citas.removeAnswer')}
+                onPress={() =>
+                  set({ answers: draft.answers.filter((a) => a.prompt !== answer.prompt) })
+                }
+              />
+            }
+          />
+        ))}
+        {draft.answers.length < DATING_ANSWERS_MAX ? (
+          <ListItem
+            icon="anadir"
+            title={t('citas.addAnswer')}
+            last
+            onPress={() => setAdding(true)}
+          />
+        ) : null}
+      </ListSection>
+      {adding ? (
+        <AnswerSheet
+          used={draft.answers.map((a) => a.prompt)}
+          onClose={() => setAdding(false)}
+          onAdd={(answer) => {
+            set({ answers: [...draft.answers, answer] });
+            setAdding(false);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Form({ status, intention }: { status: DatingStatus; intention: Intention }) {
+  const { t } = useTranslation();
+  const profile = status.profile;
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState<Draft>({
+    intention: profile?.intention ?? intention,
+    birthDate: profile?.birthDate ?? '',
+    gender: profile?.gender ?? null,
+    job: profile?.job ?? '',
+    city: profile?.city ?? '',
+    photos: profile?.photos ?? [],
+    answers: profile?.answers ?? [],
+    preferences: status.preferences,
+  });
+  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const parsed = DatingProfileInputSchema.safeParse({
+    birthDate: draft.birthDate,
+    gender: draft.gender,
+    intention: draft.intention,
+    job: draft.job,
+    city: draft.city,
+    photoIds: draft.photos,
+    answers: draft.answers.map(toInput),
+  });
+  const ready = [
+    isAdult(draft.birthDate) && draft.gender !== null,
+    parsed.success,
+    parsed.success && draft.preferences.interestedIn.length > 0,
+  ][step - 1];
+  const save = useAction(async () => {
+    if (!parsed.success) return;
+    await citasApi.save(parsed.data);
+    await citasApi.setPreferences(draft.preferences);
+    router.replace('/citas');
+  });
+  const last = step === STEPS;
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          title={t('citas.profileTitle')}
+          leading={
+            <IconButton
+              icon="atras"
+              label={t('common.back')}
+              onPress={() => (step > 1 ? setStep(step - 1) : goBack('/citas'))}
+            />
+          }
+          actions={
+            <Text variant="bodySm" tone="inkMuted">
+              {t('citas.step', { current: step, total: STEPS })}
+            </Text>
+          }
+        />
+      }
+      footer={
+        <View style={{ gap: space[2] }}>
+          {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+          <Button
+            label={last ? t('common.save') : t('common.continue')}
+            block
+            loading={save.busy}
+            onPress={
+              ready && !save.busy ? () => (last ? void save.run() : setStep(step + 1)) : undefined
+            }
+          />
+        </View>
+      }
+    >
+      {step === 1 ? <AboutStep draft={draft} set={set} /> : null}
+      {step === 2 ? <PhotosStep draft={draft} set={set} /> : null}
+      {step === 3 ? (
+        <PreferencesFields
+          value={draft.preferences}
+          onChange={(preferences) => set({ preferences })}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+/** Crear o editar el perfil de Citas en tres pasos (m-cit-crear-perfil, CIT-01, CIT-02, CIT-34). */
+export default function ProfileForm() {
+  const { t } = useTranslation();
+  const { intencion } = useLocalSearchParams<{ intencion?: string }>();
+  const intention = IntentionSchema.catch('pareja').parse(intencion);
+  const { data, failed } = useResource(citasApi.status);
+  if (data) return <Form status={data} intention={intention} />;
+  return (
+    <Screen>
+      {failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
+    </Screen>
+  );
+}

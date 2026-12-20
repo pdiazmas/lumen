@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { ProgressBar } from '@/shell/ProgressBar';
-import { clock } from './VoiceNote';
+import { clock } from '@/shell/clock';
 
 /** Las notas de voz tienen un tope, como en las apps de referencia: 15 minutos. */
 const MAX_VOICE_MS = 15 * 60_000;
@@ -20,10 +20,19 @@ const MAX_VOICE_MS = 15 * 60_000;
 interface VoiceRecorderProps {
   onCancel: () => void;
   onSend: (file: OutgoingFile) => void;
+  /** Tope de la grabación; por defecto, el de las notas de voz. */
+  maxMs?: number;
+  /** Texto del botón de enviar, si no es «Enviar nota de voz». */
+  sendLabel?: string;
 }
 
 /** Barra de grabación (m-msg-voz): empieza al abrirse; Cancelar la borra y Enviar la manda. */
-export function VoiceRecorder({ onCancel, onSend }: VoiceRecorderProps) {
+export function VoiceRecorder({
+  onCancel,
+  onSend,
+  maxMs = MAX_VOICE_MS,
+  sendLabel,
+}: VoiceRecorderProps) {
   const { t } = useTranslation();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const { durationMillis, isRecording } = useAudioRecorderState(recorder, 250);
@@ -36,12 +45,12 @@ export function VoiceRecorder({ onCancel, onSend }: VoiceRecorderProps) {
       if (!granted) return active && setDenied(true);
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
-      if (active) recorder.record({ forDuration: MAX_VOICE_MS / 1000 });
+      if (active) recorder.record({ forDuration: maxMs / 1000 });
     })().catch(() => active && setDenied(true));
     return () => {
       active = false;
     };
-  }, [recorder]);
+  }, [recorder, maxMs]);
 
   async function stop() {
     if (isRecording) await recorder.stop();
@@ -73,11 +82,11 @@ export function VoiceRecorder({ onCancel, onSend }: VoiceRecorderProps) {
             {clock(durationMillis)}
           </Text>
         </View>
-        <ProgressBar value={durationMillis / MAX_VOICE_MS} tone="ink" />
+        <ProgressBar value={durationMillis / maxMs} tone="ink" />
       </View>
       <IconButton
         icon="enviar"
-        label={t('messages.sendVoice')}
+        label={sendLabel ?? t('messages.sendVoice')}
         filled
         onPress={isRecording ? () => void send() : undefined}
       />

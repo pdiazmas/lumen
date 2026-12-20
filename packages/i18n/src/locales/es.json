@@ -67,7 +67,9 @@
   "common": {
     "back": "Atrás",
     "selected": "seleccionado",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "save": "Guardar",
+    "saveFailed": "No se ha podido guardar"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -1015,5 +1017,86 @@
       "reposts": "Repostear tu contenido",
       "sensitive": "Contenido sensible"
     }
+  },
+  "citas": {
+    "welcomeTitle": "Empieza en Citas",
+    "welcomeHeadline": "Aquí todo el mundo es quien dice ser",
+    "welcomeText": "Para entrar hace falta la identidad verificada. Tu perfil de Citas es independiente del de Social y del de Trabajo.",
+    "lookingFor": "¿Qué buscas?",
+    "intention": {
+      "pareja": "Pareja estable",
+      "casual": "Algo sin compromiso",
+      "nolose": "Aún no lo sé",
+      "amistad": "Amistad"
+    },
+    "createProfile": "Crear mi perfil",
+    "verifyFirst": "Verificar mi identidad",
+    "profileTitle": "Tu perfil de Citas",
+    "step": "Paso {{current}} de {{total}}",
+    "birthDate": "Fecha de nacimiento",
+    "birthDateHelp": "AAAA-MM-DD. En tu perfil solo se ve la edad.",
+    "birthDateInvalid": "Tienes que tener 18 años o más.",
+    "gender": "Soy",
+    "genders": {
+      "mujer": "Mujer",
+      "hombre": "Hombre",
+      "no-binario": "No binario"
+    },
+    "gendersPlural": {
+      "mujer": "Mujeres",
+      "hombre": "Hombres",
+      "no-binario": "Personas no binarias"
+    },
+    "job": "Profesión",
+    "city": "Ciudad",
+    "photosHint": "Mínimo 3 fotos donde se te vea la cara.",
+    "photo": "Foto {{n}}",
+    "addPhoto": "Añadir foto",
+    "removePhoto": "Quitar la foto {{n}}",
+    "photoPermission": "LUMEN necesita permiso para ver tus fotos.",
+    "uploadFailed": "No se ha podido subir. Inténtalo otra vez.",
+    "answers": "Tus respuestas",
+    "addAnswer": "Añadir otra pregunta",
+    "removeAnswer": "Quitar la respuesta",
+    "choosePrompt": "Elige una pregunta",
+    "answerAs": "Responder con",
+    "answerKinds": {
+      "texto": "Texto",
+      "foto": "Foto",
+      "voz": "Voz"
+    },
+    "answerText": "Tu respuesta",
+    "addAnswerButton": "Añadir respuesta",
+    "choosePhoto": "Elegir foto",
+    "recordVoice": "Grabar respuesta",
+    "useRecording": "Usar la grabación",
+    "voiceAnswer": "Respuesta de voz",
+    "photoAnswer": "Respuesta con foto",
+    "prompts": {
+      "domingo": "Un domingo perfecto es…",
+      "peor-cita": "Mi peor cita",
+      "me-conquistas": "Me conquistas si…",
+      "no-negociable": "No es negociable…",
+      "plan-ideal": "Mi plan ideal para una primera cita",
+      "dato-curioso": "Un dato curioso sobre mí",
+      "cancion": "La canción que no me canso de escuchar",
+      "viaje": "El próximo viaje que quiero hacer"
+    },
+    "seeYou": "Así te ven",
+    "nameAge": "{{name}}, {{age}}",
+    "complete": "Perfil completo",
+    "completeLabel": "Perfil completo al {{value}} %",
+    "editProfile": "Editar perfil",
+    "preferencesTitle": "A quién quieres ver",
+    "preferences": "Preferencias",
+    "interestedIn": "Me interesan",
+    "ageMin": "Edad desde",
+    "ageMax": "Edad hasta",
+    "distance": "Distancia máxima",
+    "km": "{{value}} km",
+    "expandRange": "Mostrar gente algo fuera de mi rango si se acaban los perfiles",
+    "less": "Menos: {{label}}",
+    "more": "Más: {{label}}",
+    "loadFailed": "No se ha podido cargar Citas"
   }
 }

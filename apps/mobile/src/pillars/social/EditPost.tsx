@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { postsApi } from './api';
-import { EditScreen } from './EditScreen';
+import { EditScreen } from '@/shell/EditScreen';
 import { MediaImage } from './MediaImage';
 import { PhotoOrder } from './PhotoOrder';
 import { PostForm, toBody, type PostFields } from './PostForm';

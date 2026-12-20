@@ -56,6 +56,15 @@ export type AnswerInput = z.infer<typeof AnswerInputSchema>;
 /** Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. */
 export const BirthDateSchema = z.iso.date();
 
+/** Años cumplidos el día `today` por alguien nacido el `birthDate` (AAAA-MM-DD). */
+export function ageOn(birthDate: string, today: Date): number {
+  const [year, month, day] = birthDate.split('-').map(Number) as [number, number, number];
+  const beforeBirthday =
+    today.getUTCMonth() + 1 < month ||
+    (today.getUTCMonth() + 1 === month && today.getUTCDate() < day);
+  return today.getUTCFullYear() - year - (beforeBirthday ? 1 : 0);
+}
+
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
 
 export const DatingProfileInputSchema = z

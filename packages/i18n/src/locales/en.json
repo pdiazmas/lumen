@@ -67,7 +67,9 @@
   "common": {
     "back": "Back",
     "selected": "selected",
-    "continue": "Continue"
+    "continue": "Continue",
+    "save": "Save",
+    "saveFailed": "Couldn't save"
   },
   "auth": {
     "createTitle": "Create account",
@@ -1015,5 +1017,86 @@
       "reposts": "Repost your content",
       "sensitive": "Sensitive content"
     }
+  },
+  "citas": {
+    "welcomeTitle": "Get started in Dating",
+    "welcomeHeadline": "Everyone here is who they say they are",
+    "welcomeText": "You need a verified identity to join. Your Dating profile is separate from your Social and Work profiles.",
+    "lookingFor": "What are you looking for?",
+    "intention": {
+      "pareja": "A relationship",
+      "casual": "Something casual",
+      "nolose": "Not sure yet",
+      "amistad": "Friendship"
+    },
+    "createProfile": "Create my profile",
+    "verifyFirst": "Verify my identity",
+    "profileTitle": "Your Dating profile",
+    "step": "Step {{current}} of {{total}}",
+    "birthDate": "Date of birth",
+    "birthDateHelp": "YYYY-MM-DD. Only your age is shown on your profile.",
+    "birthDateInvalid": "You must be 18 or older.",
+    "gender": "I am",
+    "genders": {
+      "mujer": "Woman",
+      "hombre": "Man",
+      "no-binario": "Non-binary"
+    },
+    "gendersPlural": {
+      "mujer": "Women",
+      "hombre": "Men",
+      "no-binario": "Non-binary people"
+    },
+    "job": "Job title",
+    "city": "City",
+    "photosHint": "At least 3 photos that show your face.",
+    "photo": "Photo {{n}}",
+    "addPhoto": "Add photo",
+    "removePhoto": "Remove photo {{n}}",
+    "photoPermission": "LUMEN needs permission to see your photos.",
+    "uploadFailed": "Couldn't upload. Try again.",
+    "answers": "Your answers",
+    "addAnswer": "Add another prompt",
+    "removeAnswer": "Remove answer",
+    "choosePrompt": "Choose a prompt",
+    "answerAs": "Answer with",
+    "answerKinds": {
+      "texto": "Text",
+      "foto": "Photo",
+      "voz": "Voice"
+    },
+    "answerText": "Your answer",
+    "addAnswerButton": "Add answer",
+    "choosePhoto": "Choose photo",
+    "recordVoice": "Record answer",
+    "useRecording": "Use recording",
+    "voiceAnswer": "Voice answer",
+    "photoAnswer": "Photo answer",
+    "prompts": {
+      "domingo": "A perfect Sunday is…",
+      "peor-cita": "My worst date",
+      "me-conquistas": "You'll win me over if…",
+      "no-negociable": "A non-negotiable…",
+      "plan-ideal": "My ideal first date",
+      "dato-curioso": "A fun fact about me",
+      "cancion": "The song I can't stop playing",
+      "viaje": "The next trip I want to take"
+    },
+    "seeYou": "How others see you",
+    "nameAge": "{{name}}, {{age}}",
+    "complete": "Profile complete",
+    "completeLabel": "Profile {{value}}% complete",
+    "editProfile": "Edit profile",
+    "preferencesTitle": "Who you want to see",
+    "preferences": "Preferences",
+    "interestedIn": "Interested in",
+    "ageMin": "Age from",
+    "ageMax": "Age up to",
+    "distance": "Maximum distance",
+    "km": "{{value}} km",
+    "expandRange": "Show people slightly outside my range if I run out of profiles",
+    "less": "Less: {{label}}",
+    "more": "More: {{label}}",
+    "loadFailed": "Couldn't load Dating"
   }
 }

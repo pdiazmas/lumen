@@ -3,9 +3,6 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, page, post, POST_ID } from '@/testing/socialFixtures';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
-
 const POST_PATH = `/v1/social/posts/${POST_ID}`;
 const ME = TEST_ACCOUNT.id;
 const overview = (

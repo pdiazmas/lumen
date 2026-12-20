@@ -713,6 +713,14 @@ export const iconData = {
         "d": "M6.5 4h11v16L12 16l-5.5 4z"
       }
     }
+  ],
+  "menos": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5 12h14"
+      }
+    }
   ]
 } as const;
 

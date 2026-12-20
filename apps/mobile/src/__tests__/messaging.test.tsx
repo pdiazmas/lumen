@@ -11,8 +11,6 @@ import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
 jest.mock('react-native', () => {
   const rn = jest.requireActual('react-native');
   rn.Platform.OS = 'ios';

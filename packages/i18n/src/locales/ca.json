@@ -67,7 +67,9 @@
   "common": {
     "back": "Enrere",
     "selected": "seleccionat",
-    "continue": "Continua"
+    "continue": "Continua",
+    "save": "Desa",
+    "saveFailed": "No s'ha pogut desar"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -1015,5 +1017,86 @@
       "reposts": "Republicar el teu contingut",
       "sensitive": "Contingut sensible"
     }
+  },
+  "citas": {
+    "welcomeTitle": "Comença a Cites",
+    "welcomeHeadline": "Aquí tothom és qui diu ser",
+    "welcomeText": "Per entrar cal tenir la identitat verificada. El teu perfil de Cites és independent del de Social i del de Feina.",
+    "lookingFor": "Què busques?",
+    "intention": {
+      "pareja": "Parella estable",
+      "casual": "Alguna cosa sense compromís",
+      "nolose": "Encara no ho sé",
+      "amistad": "Amistat"
+    },
+    "createProfile": "Crear el meu perfil",
+    "verifyFirst": "Verificar la meva identitat",
+    "profileTitle": "El teu perfil de Cites",
+    "step": "Pas {{current}} de {{total}}",
+    "birthDate": "Data de naixement",
+    "birthDateHelp": "AAAA-MM-DD. Al teu perfil només es veu l'edat.",
+    "birthDateInvalid": "Has de tenir 18 anys o més.",
+    "gender": "Sóc",
+    "genders": {
+      "mujer": "Dona",
+      "hombre": "Home",
+      "no-binario": "No binari"
+    },
+    "gendersPlural": {
+      "mujer": "Dones",
+      "hombre": "Homes",
+      "no-binario": "Persones no binàries"
+    },
+    "job": "Professió",
+    "city": "Ciutat",
+    "photosHint": "Mínim 3 fotos on se't vegi la cara.",
+    "photo": "Foto {{n}}",
+    "addPhoto": "Afegir foto",
+    "removePhoto": "Treure la foto {{n}}",
+    "photoPermission": "LUMEN necessita permís per veure les teves fotos.",
+    "uploadFailed": "No s'ha pogut pujar. Torna-ho a provar.",
+    "answers": "Les teves respostes",
+    "addAnswer": "Afegir una altra pregunta",
+    "removeAnswer": "Treure la resposta",
+    "choosePrompt": "Tria una pregunta",
+    "answerAs": "Respondre amb",
+    "answerKinds": {
+      "texto": "Text",
+      "foto": "Foto",
+      "voz": "Veu"
+    },
+    "answerText": "La teva resposta",
+    "addAnswerButton": "Afegir resposta",
+    "choosePhoto": "Triar foto",
+    "recordVoice": "Gravar resposta",
+    "useRecording": "Fer servir la gravació",
+    "voiceAnswer": "Resposta de veu",
+    "photoAnswer": "Resposta amb foto",
+    "prompts": {
+      "domingo": "Un diumenge perfecte és…",
+      "peor-cita": "La meva pitjor cita",
+      "me-conquistas": "Em conquistes si…",
+      "no-negociable": "No és negociable…",
+      "plan-ideal": "El meu pla ideal per a una primera cita",
+      "dato-curioso": "Una curiositat sobre mi",
+      "cancion": "La cançó que no em canso d'escoltar",
+      "viaje": "El proper viatge que vull fer"
+    },
+    "seeYou": "Així et veuen",
+    "nameAge": "{{name}}, {{age}}",
+    "complete": "Perfil complet",
+    "completeLabel": "Perfil complet al {{value}} %",
+    "editProfile": "Editar el perfil",
+    "preferencesTitle": "Qui vols veure",
+    "preferences": "Preferències",
+    "interestedIn": "M'interessen",
+    "ageMin": "Edat des de",
+    "ageMax": "Edat fins a",
+    "distance": "Distància màxima",
+    "km": "{{value}} km",
+    "expandRange": "Mostrar gent una mica fora del meu rang si s'acaben els perfils",
+    "less": "Menys: {{label}}",
+    "more": "Més: {{label}}",
+    "loadFailed": "No s'ha pogut carregar Cites"
   }
 }

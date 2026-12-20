@@ -10,7 +10,7 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from './ConfirmSheet';
-import { EditScreen } from './EditScreen';
+import { EditScreen } from '@/shell/EditScreen';
 import { MediaImage } from './MediaImage';
 
 /** Historia propia que se puede marcar para la destacada. */
