@@ -4,6 +4,8 @@ import type { PublicProfile } from '@lumen/contracts';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { Readable } from 'node:stream';
+import sharp from 'sharp';
 import { createSocial, SOCIAL_MIGRATIONS, type IdentityPort, type SocialDb } from './index';
 import * as schema from './schema';
 
@@ -73,3 +75,17 @@ export async function setupSocialWithPeople() {
   env.identity.add(PEOPLE.aina, 'ainapons', 'Aina Pons');
   return env;
 }
+
+/** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
+export const syntheticPhoto = (width = 3000, height = 2000) =>
+  sharp({ create: { width, height, channels: 3, background: '#808080' } })
+    .jpeg()
+    .withExif({
+      IFD0: { Artist: 'Marta Soler', Copyright: 'Marta' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 37/1 0/1' },
+    })
+    .toBuffer();
+
+/** Sube una foto sintética como `owner`. */
+export const uploadPhoto = async (social: ReturnType<typeof createSocial>, owner: string) =>
+  social.media.upload(owner, Readable.from([await syntheticPhoto()]));

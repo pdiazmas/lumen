@@ -1,11 +1,11 @@
 import type { Post } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
+import { ListItem, Sheet } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
 import { postsApi } from './api';
+import { ConfirmSheet } from './ConfirmSheet';
 
 /** Más opciones: editar o borrar lo propio; compartir lo ajeno. */
 export function PostMenu({
@@ -21,26 +21,18 @@ export function PostMenu({
 }) {
   const { t } = useTranslation();
   const [confirm, setConfirm] = useState(false);
-  const remove = useAction(async () => {
-    await postsApi.remove(post.id);
-    onClose();
-    onRemoved?.();
-  });
   if (confirm) {
     return (
-      <Sheet visible title={t('social.deletePost')} onClose={onClose}>
-        <View style={{ gap: space[3] }}>
-          <Text tone="inkMuted">{t('social.deletePostText')}</Text>
-          {remove.error ? <Text tone="danger">{remove.error}</Text> : null}
-          <Button
-            label={t('social.deletePost')}
-            variant="solid"
-            block
-            loading={remove.busy}
-            onPress={() => void remove.run()}
-          />
-        </View>
-      </Sheet>
+      <ConfirmSheet
+        title={t('social.deletePost')}
+        text={t('social.deletePostText')}
+        onClose={onClose}
+        onConfirm={async () => {
+          await postsApi.remove(post.id);
+          onClose();
+          onRemoved?.();
+        }}
+      />
     );
   }
   return (

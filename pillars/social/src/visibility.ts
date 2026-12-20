@@ -2,9 +2,10 @@ import { LumenError } from '@lumen/contracts';
 import { and, eq, inArray, notInArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { follows, posts, profiles } from './schema';
+import { bestFriends, follows, highlightStories, posts, profiles, stories } from './schema';
 
 export type PostRow = typeof posts.$inferSelect;
+export type StoryRow = typeof stories.$inferSelect;
 
 /**
  * Quién ve qué (SOC-02, NUC-19): lo propio siempre; lo ajeno si la cuenta está activa, no hay
@@ -36,6 +37,49 @@ export class Visibility {
       .where(and(eq(posts.id, postId), eq(posts.authorId, authorId)));
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
+  }
+
+  /** La autora la ha puesto solo para sus mejores amigos y quien mira no está en la lista. */
+  async audienceAllows(viewerId: string, story: StoryRow): Promise<boolean> {
+    if (story.audience === 'todos' || story.authorId === viewerId) return true;
+    return this.isBestFriend(story.authorId, viewerId);
+  }
+
+  async isBestFriend(ownerId: string, friendId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ id: bestFriends.friendId })
+      .from(bestFriends)
+      .where(and(eq(bestFriends.ownerId, ownerId), eq(bestFriends.friendId, friendId)));
+    return !!row;
+  }
+
+  /**
+   * Una historia se ve 24 horas (o siempre si está en una destacada) por quien puede ver a su
+   * autora y entra en su público (SOC-08, SOC-09).
+   */
+  async canSeeStory(viewerId: string, story: StoryRow): Promise<boolean> {
+    if (story.authorId === viewerId) return true;
+    if (story.expiresAt <= this.ctx.clock.now() && !(await this.highlighted(story.id))) {
+      return false;
+    }
+    return (
+      (await this.canSee(viewerId, story.authorId)) && (await this.audienceAllows(viewerId, story))
+    );
+  }
+
+  async story(viewerId: string, storyId: string): Promise<StoryRow> {
+    const [row] = await this.ctx.db.select().from(stories).where(eq(stories.id, storyId));
+    if (!row || !(await this.canSeeStory(viewerId, row))) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  private async highlighted(storyId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ id: highlightStories.highlightId })
+      .from(highlightStories)
+      .where(eq(highlightStories.storyId, storyId))
+      .limit(1);
+    return !!row;
   }
 
   /** Condición SQL sobre los autores de publicaciones que puede ver quien mira. */

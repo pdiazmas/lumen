@@ -8,3 +8,4 @@ export * from './safety';
 export * from './messaging';
 export * from './social';
 export * from './social-posts';
+export * from './social-stories';

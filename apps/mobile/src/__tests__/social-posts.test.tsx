@@ -1,4 +1,4 @@
-import type { Activity, Post } from '@lumen/contracts';
+import type { Activity, Post, Story } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
@@ -166,7 +166,14 @@ describe('Etiquetas y actividad (SOC-30)', () => {
       requests: [{ ...LAIA, following: 'none' }],
       items: [
         { kind: 'like', postId: POST_ID, cover: null, actors: [LAIA], others: 12, at: now },
-        { kind: 'mention', postId: POST_ID, actor: JORDI, text: 'Con @martasoler', at: now },
+        {
+          kind: 'mention',
+          postId: POST_ID,
+          storyId: null,
+          actor: JORDI,
+          text: 'Con @martasoler',
+          at: now,
+        },
       ],
     };
     const calls = mockServer({
@@ -179,5 +186,118 @@ describe('Etiquetas y actividad (SOC-30)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
+  });
+});
+
+const ME = {
+  accountId: '01900000-0000-7000-8000-000000000001',
+  username: 'martasoler',
+  displayName: null,
+  verified: false,
+};
+const ID = (n: number) => `01900000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
+
+const story = (n: number, change: Partial<Story> = {}): Story => ({
+  id: ID(n),
+  author: LAIA,
+  media: { id: ID(50 + n), width: 1080, height: 1920 },
+  audience: 'todos',
+  stickers: [],
+  createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+  expiresAt: new Date(Date.now() + 21 * 3600_000).toISOString(),
+  seen: false,
+  own: false,
+  poll: null,
+  ...change,
+});
+const POLL = {
+  kind: 'encuesta' as const,
+  question: '¿Sushi o pizza?',
+  options: ['Sushi', 'Pizza'],
+};
+
+describe('Historias (SOC-08)', () => {
+  test('la fila del feed abre las historias, se vota y se avanza tocando', async () => {
+    const first = story(1, {
+      audience: 'mejores-amigos',
+      stickers: [POLL],
+      poll: { votes: null, voted: null },
+    });
+    const ring = { author: LAIA, stories: [first, story(2)], seen: false };
+    const calls = mockServer({
+      '/v1/social/stories/tray': [{ rings: [ring] }, { rings: [ring] }],
+      [`/v1/social/profiles/${LAIA.accountId}/stories`]: [{ stories: ring.stories }],
+      [`/v1/social/stories/${ID(1)}/poll`]: [
+        { ...first, seen: true, poll: { votes: [3, 1], voted: 0 } },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/social' });
+    expect(await screen.findByRole('button', { name: 'Tu historia' })).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Laia' }));
+
+    expect(await screen.findByText('Historia de Laia Giró')).toBeTruthy();
+    expect(screen.getByLabelText('Paso 1 de 2')).toBeTruthy();
+    expect(screen.getByText('hace 3 h · Mejores amigos')).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `/v1/social/stories/${ID(1)}/view`)).toBe(true),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Sushi' }));
+    expect(await screen.findByText('Sushi · 75 %')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/poll'))?.body).toEqual({ option: 0 });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
+    expect(screen.getByLabelText('Paso 2 de 2')).toBeTruthy();
+  });
+
+  test('nueva historia con encuesta solo para mejores amigos', async () => {
+    const calls = mockServer({ '/v1/social/stories': [story(3, { author: ME, own: true })] });
+    await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Encuesta' }));
+    await fireEvent.changeText(screen.getByLabelText('Pregunta de la encuesta'), '¿Sushi o pizza?');
+    await fireEvent.changeText(screen.getByLabelText('Opción 1'), 'Sushi');
+    await fireEvent.changeText(screen.getByLabelText('Opción 2'), 'Pizza');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    expect(await screen.findByText('¿Sushi o pizza?')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mejores amigos' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/stories')?.body).toEqual({
+        mediaId: '01900000-0000-7000-8000-0000000000a1',
+        audience: 'mejores-amigos',
+        stickers: [POLL],
+      }),
+    );
+  });
+
+  test('un enlace que no es https no se puede añadir', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enlace' }));
+    await fireEvent.changeText(screen.getByLabelText('Enlace (https://…)'), 'http://x.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    expect(await screen.findByText(/no empieza por https/)).toBeTruthy();
+  });
+});
+
+describe('Destacadas (SOC-09)', () => {
+  test('crear una destacada con historias propias', async () => {
+    const mine = [story(4, { author: ME, own: true, seen: true })];
+    const calls = mockServer({
+      '/v1/social/stories/mine': [{ stories: mine }],
+      '/v1/social/highlights': [
+        { id: ID(90), title: 'Viajes', cover: mine[0]!.media.id, count: 1, stories: mine },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/destacada' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre de la destacada'), 'Viajes');
+    await fireEvent.press(await screen.findByRole('checkbox'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/highlights')?.body).toEqual({
+        title: 'Viajes',
+        storyIds: [ID(4)],
+      }),
+    );
   });
 });

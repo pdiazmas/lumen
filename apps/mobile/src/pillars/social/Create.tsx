@@ -1,5 +1,5 @@
 import { POST_MEDIA_MAX } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, Text } from '@lumen/ui';
+import { Button, EmptyState, IconButton, ModeSwitcher, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,6 +49,14 @@ export default function Create() {
         />
       }
     >
+      <ModeSwitcher
+        modes={[
+          { key: 'post', label: t('social.modePost') },
+          { key: 'story', label: t('social.modeStory') },
+        ]}
+        active="post"
+        onChange={(mode) => (mode === 'story' ? router.replace('/social/nueva-historia') : null)}
+      />
       {photos.length ? (
         <>
           <PhotoOrder<LocalPhoto>

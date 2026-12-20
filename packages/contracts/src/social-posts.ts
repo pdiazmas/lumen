@@ -214,8 +214,19 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     .strict(),
   z
     .object({
-      kind: z.enum(['comment', 'mention']),
+      kind: z.literal('comment'),
       postId: IdSchema,
+      actor: PublicProfileSchema,
+      text: z.string(),
+      ...ActivityBase,
+    })
+    .strict(),
+  /** Mención en una publicación, en un comentario o en una historia (SOC-30). */
+  z
+    .object({
+      kind: z.literal('mention'),
+      postId: IdSchema.nullable(),
+      storyId: IdSchema.nullable(),
       actor: PublicProfileSchema,
       text: z.string(),
       ...ActivityBase,

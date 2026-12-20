@@ -32,6 +32,7 @@ import { MessagingController } from './messaging/messaging.controller';
 import { MESSAGING } from './messaging/tokens';
 import { SocialPostsController } from './social/posts.controller';
 import { SocialController } from './social/social.controller';
+import { SocialStoriesController } from './social/stories.controller';
 import { SOCIAL } from './social/tokens';
 import type { Social } from '@lumen/social';
 
@@ -87,7 +88,9 @@ export class AppModule {
         ]
       : [];
     const messagingControllers = messaging ? [MessagingController] : [];
-    const socialControllers = social ? [SocialController, SocialPostsController] : [];
+    const socialControllers = social
+      ? [SocialController, SocialPostsController, SocialStoriesController]
+      : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]

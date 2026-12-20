@@ -9,6 +9,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { Highlights } from './Highlights';
 import { nameOf, ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { useSocialResource } from './useSocialResource';
 
@@ -106,6 +107,7 @@ export default function OtherProfile() {
               </View>
             </View>
           </ProfileHeader>
+          {profile.locked ? null : <Highlights accountId={profile.accountId} />}
           <ProfileTabs profile={profile} />
           {more ? (
             <MoreSheet accountId={profile.accountId} name={name} onClose={() => setMore(false)} />

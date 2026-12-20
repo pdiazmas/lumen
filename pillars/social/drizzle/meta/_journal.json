@@ -15,6 +15,13 @@
       "when": 1797802433974,
       "tag": "0001_publicaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797803950924,
+      "tag": "0002_historias",
+      "breakpoints": true
     }
   ]
 }

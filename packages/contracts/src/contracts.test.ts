@@ -6,6 +6,8 @@ import {
   PILLARS,
   PaginationQuerySchema,
   PostCreateSchema,
+  StickerSchema,
+  StoryCreateSchema,
   extractTags,
   splitRichText,
 } from './index';
@@ -72,5 +74,25 @@ describe('Hashtags y menciones (SOC-30)', () => {
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id, id] }).success).toBe(false);
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [] }).success).toBe(false);
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id] }).success).toBe(true);
+  });
+});
+
+describe('Historias (SOC-08)', () => {
+  const mediaId = '0190a000-0000-7000-8000-000000000001';
+  test('una encuesta tiene de 2 a 4 opciones y solo puede haber una', () => {
+    const poll = { kind: 'encuesta', question: '¿Sushi o pizza?', options: ['Sushi', 'Pizza'] };
+    const story = (stickers: unknown[]) =>
+      StoryCreateSchema.safeParse({ mediaId, audience: 'todos', stickers }).success;
+    expect(story([poll])).toBe(true);
+    expect(story([poll, poll])).toBe(false);
+    expect(story([{ ...poll, options: ['Sushi'] }])).toBe(false);
+  });
+  test('los enlaces solo son https', () => {
+    expect(StickerSchema.safeParse({ kind: 'enlace', url: 'javascript:alert(1)' }).success).toBe(
+      false,
+    );
+    expect(StickerSchema.safeParse({ kind: 'enlace', url: 'https://lumen.app' }).success).toBe(
+      true,
+    );
   });
 });

@@ -77,7 +77,7 @@ export class MediaService {
     const rows = await this.ctx.db
       .select({ id: media.id })
       .from(media)
-      .where(and(eq(media.ownerId, ownerId), isNull(media.postId)));
+      .where(and(eq(media.ownerId, ownerId), isNull(media.postId), isNull(media.storyId)));
     const free = new Set(rows.map((r) => r.id));
     if (!ids.every((id) => free.has(id))) throw new LumenError('VALIDATION_FAILED');
   }
@@ -91,7 +91,14 @@ export class MediaService {
       .where(isNotNull(profiles.photoMediaId));
     const rows = await this.ctx.db
       .delete(media)
-      .where(and(isNull(media.postId), lte(media.createdAt, before), notInArray(media.id, avatars)))
+      .where(
+        and(
+          isNull(media.postId),
+          isNull(media.storyId),
+          lte(media.createdAt, before),
+          notInArray(media.id, avatars),
+        ),
+      )
       .returning({ objectKey: media.objectKey });
     await this.deleteObjects(rows);
     return rows.length;
@@ -113,6 +120,12 @@ export class MediaService {
   private async allowed(viewerId: string, row: typeof media.$inferSelect): Promise<boolean> {
     if (row.ownerId === viewerId) return true;
     if (row.postId) return this.visibility.canSee(viewerId, row.ownerId);
+    if (row.storyId) {
+      return this.visibility.story(viewerId, row.storyId).then(
+        () => true,
+        () => false,
+      );
+    }
     const [avatar] = await this.ctx.db
       .select({ id: profiles.accountId })
       .from(profiles)

@@ -5,6 +5,8 @@ import {
   CommentPageSchema,
   CommentSchema,
   FollowResponseSchema,
+  HighlightDetailSchema,
+  HighlightListSchema,
   HashtagInfoSchema,
   LikeResponseSchema,
   MediaSchema,
@@ -13,7 +15,13 @@ import {
   PostSchema,
   SavedOverviewSchema,
   SocialProfileSchema,
+  StoryInsightsSchema,
+  StoryListSchema,
+  StorySchema,
+  StoryTraySchema,
   type FeedMode,
+  type HighlightSave,
+  type StoryCreate,
   type HashtagQuery,
   type PostCreate,
   type PostUpdate,
@@ -143,4 +151,42 @@ export const postsApi = {
       schema: HashtagInfoSchema,
     }),
   activity: () => authedRequest(`${BASE}/activity`, { schema: ActivitySchema }),
+};
+
+/** Historias y destacadas (SOC-08, SOC-09). */
+export const storiesApi = {
+  create: (body: StoryCreate) =>
+    authedRequest(`${BASE}/stories`, { method: 'POST', body, schema: StorySchema }),
+  tray: () => authedRequest(`${BASE}/stories/tray`, { schema: StoryTraySchema }),
+  mine: () => authedRequest(`${BASE}/stories/mine`, { schema: StoryListSchema }),
+  ofAuthor: (accountId: string) =>
+    authedRequest(`${BASE}/profiles/${id(accountId)}/stories`, { schema: StoryListSchema }),
+  get: (storyId: string) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}`, { schema: StorySchema }),
+  view: (storyId: string) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}/view`, { method: 'POST' }),
+  vote: (storyId: string, option: number) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}/poll`, {
+      method: 'POST',
+      body: { option },
+      schema: StorySchema,
+    }),
+  answer: (storyId: string, text: string) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}/answers`, { method: 'POST', body: { text } }),
+  insights: (storyId: string) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}/insights`, { schema: StoryInsightsSchema }),
+  remove: (storyId: string) =>
+    authedRequest(`${BASE}/stories/${id(storyId)}`, { method: 'DELETE' }),
+  highlights: (accountId: string) =>
+    authedRequest(`${BASE}/profiles/${id(accountId)}/highlights`, { schema: HighlightListSchema }),
+  highlight: (highlightId: string) =>
+    authedRequest(`${BASE}/highlights/${id(highlightId)}`, { schema: HighlightDetailSchema }),
+  saveHighlight: (highlightId: string | null, body: HighlightSave) =>
+    authedRequest(highlightId ? `${BASE}/highlights/${id(highlightId)}` : `${BASE}/highlights`, {
+      method: highlightId ? 'PUT' : 'POST',
+      body,
+      schema: HighlightDetailSchema,
+    }),
+  removeHighlight: (highlightId: string) =>
+    authedRequest(`${BASE}/highlights/${id(highlightId)}`, { method: 'DELETE' }),
 };

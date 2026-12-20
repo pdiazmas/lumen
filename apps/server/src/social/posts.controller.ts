@@ -4,7 +4,6 @@ import {
   FeedQuerySchema,
   HashtagQuerySchema,
   HashtagSchema,
-  IdSchema,
   PageQuerySchema,
   PostCreateSchema,
   PostUpdateSchema,
@@ -49,9 +48,9 @@ import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
+import { IdParam, perHour } from './routes';
 import { SOCIAL } from './tokens';
 
-const perHour = (limit: number) => ({ default: { limit, ttl: 3_600_000 } });
 /** Subir fotos cuesta CPU (se vuelven a codificar): 120 por hora. */
 const UPLOAD_THROTTLE = perHour(120);
 const POST_THROTTLE = perHour(50);
@@ -59,7 +58,6 @@ const COMMENT_THROTTLE = perHour(300);
 const LIKE_THROTTLE = perHour(1000);
 const MEDIA_THROTTLE = perHour(5000);
 
-const IdParam = (name: string) => Param(name, new ZodPipe(IdSchema));
 const TagParam = () => Param('tag', new ZodPipe(HashtagSchema));
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */

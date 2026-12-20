@@ -31,7 +31,9 @@ function describe(item: ActivityItem, t: TFunction) {
     case 'comment':
       return t('social.commented', { name: nameOf(item.actor) });
     case 'mention':
-      return t('social.mentioned', { name: nameOf(item.actor) });
+      return t(item.storyId ? 'social.mentionedStory' : 'social.mentioned', {
+        name: nameOf(item.actor),
+      });
     case 'follow':
       return t('social.followed', { name: nameOf(item.actor) });
   }
@@ -41,12 +43,17 @@ function ActivityRow({ item, last }: { item: ActivityItem; last: boolean }) {
   const { t } = useTranslation();
   const timeAgo = useTimeAgo();
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
-  const subtitle =
-    item.kind === 'comment' || item.kind === 'mention' ? item.text : timeAgo(item.at);
-  const open = () =>
-    item.kind === 'follow'
-      ? router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: actor.username } })
-      : router.push({ pathname: '/social/publicacion/[id]', params: { id: item.postId } });
+  const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
+  const subtitle = text || timeAgo(item.at);
+  const open = () => {
+    if (item.kind === 'mention' && item.storyId) {
+      router.push({ pathname: '/social/historias', params: { historia: item.storyId } });
+    } else if (item.kind !== 'follow' && item.postId) {
+      router.push({ pathname: '/social/publicacion/[id]', params: { id: item.postId } });
+    } else {
+      router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: actor.username } });
+    }
+  };
   return (
     <ListItem
       leading={<Avatar name={nameOf(actor)} verified={actor.verified} />}

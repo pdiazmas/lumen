@@ -13,7 +13,7 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-describe('rutas de Social (SOC-01 a SOC-04, SOC-11, SOC-17, SOC-30)', () => {
+describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-30)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let socialEnv: Awaited<ReturnType<typeof createTestSocial>>;
@@ -37,6 +37,13 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-11, SOC-17, SOC-30)', () => {
 
   const http = () => request(app.getHttpServer());
   const user = (username: string) => signUpUser(app, identityEnv, username);
+  const upload = (auth: Record<string, string>) =>
+    http()
+      .put('/v1/social/media')
+      .set(auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(PIXEL)
+      .expect(200);
 
   test('perfil, cuenta privada, solicitud y mejores amigos', async () => {
     await start();
@@ -99,12 +106,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-11, SOC-17, SOC-30)', () => {
     await start();
     const marta = await user('martasoler');
     const laia = await user('laiagiro');
-    const media = await http()
-      .put('/v1/social/media')
-      .set(marta.auth)
-      .set('Content-Type', 'application/octet-stream')
-      .send(PIXEL)
-      .expect(200);
+    const media = await upload(marta.auth);
     expect(media.body).toMatchObject({ width: 1, height: 1 });
     const post = await http()
       .post('/v1/social/posts')
@@ -149,6 +151,62 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-11, SOC-17, SOC-30)', () => {
     ]);
     const mentioned = await http().get('/v1/social/activity').set(laia.auth).expect(200);
     expect(mentioned.body.items).toEqual([expect.objectContaining({ kind: 'mention' })]);
+  });
+
+  test('historia con encuesta, vistas, respuestas y destacada', async () => {
+    await start();
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const media = await upload(laia.auth);
+    const story = await http()
+      .post('/v1/social/stories')
+      .set(laia.auth)
+      .send({
+        mediaId: media.body.id,
+        audience: 'todos',
+        stickers: [
+          { kind: 'encuesta', question: '¿Sushi o pizza?', options: ['Sushi', 'Pizza'] },
+          { kind: 'pregunta', prompt: '¿Plan para el finde?' },
+        ],
+      })
+      .expect(201);
+    await http().post(`/v1/social/follows/${laia.accountId}`).set(marta.auth).expect(201);
+    const tray = await http().get('/v1/social/stories/tray').set(marta.auth).expect(200);
+    expect(tray.body.rings).toEqual([expect.objectContaining({ seen: false })]);
+    const id = story.body.id;
+    await http().post(`/v1/social/stories/${id}/view`).set(marta.auth).expect(204);
+    const voted = await http()
+      .post(`/v1/social/stories/${id}/poll`)
+      .set(marta.auth)
+      .send({ option: 0 })
+      .expect(201);
+    expect(voted.body.poll).toEqual({ votes: [1, 0], voted: 0 });
+    await http()
+      .post(`/v1/social/stories/${id}/answers`)
+      .set(marta.auth)
+      .send({ text: 'Montaña' })
+      .expect(204);
+    await http().get(`/v1/social/stories/${id}/insights`).set(marta.auth).expect(404);
+    const insights = await http().get(`/v1/social/stories/${id}/insights`).set(laia.auth);
+    expect(insights.body.answers).toEqual([expect.objectContaining({ text: 'Montaña' })]);
+
+    const highlight = await http()
+      .post('/v1/social/highlights')
+      .set(laia.auth)
+      .send({ title: 'Viajes', storyIds: [id] })
+      .expect(201);
+    const list = await http()
+      .get(`/v1/social/profiles/${laia.accountId}/highlights`)
+      .set(marta.auth)
+      .expect(200);
+    expect(list.body.highlights).toEqual([
+      { id: highlight.body.id, title: 'Viajes', cover: media.body.id, count: 1 },
+    ]);
+    await http()
+      .post('/v1/social/stories')
+      .set(laia.auth)
+      .send({ mediaId: media.body.id, audience: 'todos', stickers: [], extra: 1 })
+      .expect(400);
   });
 
   test('las fotos rechazan lo que no es imagen y los textos tienen límite', async () => {

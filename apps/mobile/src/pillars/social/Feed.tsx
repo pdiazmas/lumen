@@ -7,6 +7,7 @@ import { ScrollView } from 'react-native';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
+import { StoryTray } from './StoryTray';
 
 const MODES: { key: FeedMode; label: string }[] = [
   { key: 'para-ti', label: 'social.forYou' },
@@ -53,6 +54,7 @@ export default function Feed() {
         />
       }
     >
+      <StoryTray />
       <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
         {MODES.map((m) => (
           <Chip

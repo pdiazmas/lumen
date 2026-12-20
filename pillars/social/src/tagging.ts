@@ -34,13 +34,12 @@ export class Tagging {
       await tx.insert(postTags).values(hashtags.map((tag) => ({ postId: post.id, tag })));
     }
     await tx.delete(mentions).where(and(eq(mentions.postId, post.id), isNull(mentions.commentId)));
-    await this.insertMentions(tx, post.id, null, post.authorId, mentioned);
+    await this.insertMentions(tx, { postId: post.id }, post.authorId, mentioned);
   }
 
   async insertMentions(
     db: SocialTx | SocialDb,
-    postId: string,
-    commentId: string | null,
+    where: { postId?: string; commentId?: string; storyId?: string },
     actorId: string,
     accountIds: string[],
   ): Promise<void> {
@@ -48,8 +47,6 @@ export class Tagging {
     const createdAt = this.ctx.clock.now();
     await db
       .insert(mentions)
-      .values(
-        accountIds.map((accountId) => ({ postId, commentId, accountId, actorId, createdAt })),
-      );
+      .values(accountIds.map((accountId) => ({ ...where, accountId, actorId, createdAt })));
   }
 }

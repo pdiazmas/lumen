@@ -1,31 +1,13 @@
 import type { PostCreate } from '@lumen/contracts';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
-import { PEOPLE, setupSocialWithPeople } from '../testing';
+import { PEOPLE, uploadPhoto } from '../testing';
+import { HOUR, socialHarness } from './harness';
 
 const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
-const HOUR = 3600_000;
+const { env, social, later } = socialHarness();
 
-let env: Awaited<ReturnType<typeof setupSocialWithPeople>>;
-const social = () => env.social;
-
-beforeEach(async () => {
-  env = await setupSocialWithPeople();
-});
-afterEach(() => env.close());
-
-/** Foto sintética con ubicación y autor en sus metadatos, para comprobar que se limpian. */
-const photo = (width = 3000, height = 2000) =>
-  sharp({ create: { width, height, channels: 3, background: '#808080' } })
-    .jpeg()
-    .withExif({
-      IFD0: { Artist: 'Marta Soler', Copyright: 'Marta' },
-      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 37/1 0/1' },
-    })
-    .toBuffer();
-
-const upload = async (owner: string) =>
-  social().media.upload(owner, Readable.from([await photo()]));
+const upload = (owner: string) => uploadPhoto(social(), owner);
 
 const publish = async (author: string, change: Partial<PostCreate> = {}, photos = 1) => {
   const mediaIds = [];
@@ -40,15 +22,11 @@ const publish = async (author: string, change: Partial<PostCreate> = {}, photos 
   });
 };
 
-const later = (ms: number) => {
-  env.clock.offsetMs += ms;
-};
-
 describe('Fotos sin metadatos (SEC-31)', () => {
   test('se vuelven a codificar sin ubicación ni autor y con 2048 px como máximo', async () => {
     const media = await upload(MARTA);
     expect(media).toMatchObject({ width: 2048, height: 1365 });
-    const stored = [...env.blobs.objects.values()][0]!;
+    const stored = [...env().blobs.objects.values()][0]!;
     const meta = await sharp(stored).metadata();
     expect(meta.format).toBe('jpeg');
     expect(meta.exif).toBeUndefined();
@@ -67,7 +45,7 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     await expect(social().media.open(MARTA, media.id)).resolves.toBeInstanceOf(Readable);
     later(25 * HOUR);
     expect(await social().media.purgeOrphans()).toBe(1);
-    expect(env.blobs.objects.size).toBe(0);
+    expect(env().blobs.objects.size).toBe(0);
   });
 
   test('la foto de perfil se ve en el perfil y no caduca', async () => {
@@ -77,7 +55,7 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     later(25 * HOUR);
     expect(await social().media.purgeOrphans()).toBe(0);
     await expect(social().media.open(LAIA, media.id)).resolves.toBeInstanceOf(Readable);
-    env.identity.block(MARTA, LAIA);
+    env().identity.block(MARTA, LAIA);
     await expect(social().media.open(LAIA, media.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
@@ -125,7 +103,7 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
   test('borrar la publicación borra sus fotos', async () => {
     const post = await publish(MARTA, {}, 2);
     await social().posts.remove(MARTA, post.id);
-    expect(env.blobs.objects.size).toBe(0);
+    expect(env().blobs.objects.size).toBe(0);
     await expect(social().posts.get(MARTA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
@@ -178,7 +156,7 @@ describe('Interacción (SOC-17)', () => {
   test('los comentarios de cuentas bloqueadas no se ven', async () => {
     const post = await publish(MARTA);
     await social().interactions.comment(LAIA, post.id, 'Hola');
-    env.identity.block(JORDI, LAIA);
+    env().identity.block(JORDI, LAIA);
     expect((await social().interactions.list(JORDI, post.id)).comments).toEqual([]);
   });
 
@@ -237,7 +215,7 @@ describe('Feed (SOC-11)', () => {
     const post = await publish(JORDI);
     await publish(LAIA);
     expect((await social().feed.feed(MARTA, 'amigos')).posts.map((p) => p.id)).toEqual([post.id]);
-    env.identity.block(JORDI, MARTA);
+    env().identity.block(JORDI, MARTA);
     expect(
       (await social().feed.feed(MARTA, 'para-ti')).posts.map((p) => p.author.accountId),
     ).toEqual([LAIA]);
@@ -292,6 +270,6 @@ describe('Borrado de cuenta (NUC-24)', () => {
     await social().purgeAccount(MARTA);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await social().posts.get(LAIA, theirs.id)).likes).toBe(0);
-    expect(env.blobs.objects.size).toBe(1);
+    expect(env().blobs.objects.size).toBe(1);
   });
 });

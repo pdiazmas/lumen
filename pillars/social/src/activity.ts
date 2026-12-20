@@ -58,13 +58,14 @@ export class ActivityService {
       this.ctx.db
         .select({
           postId: mentions.postId,
+          storyId: mentions.storyId,
           actorId: mentions.actorId,
           caption: posts.caption,
           comment: comments.body,
           at: mentions.createdAt,
         })
         .from(mentions)
-        .innerJoin(posts, eq(posts.id, mentions.postId))
+        .leftJoin(posts, eq(posts.id, mentions.postId))
         .leftJoin(comments, eq(comments.id, mentions.commentId))
         .where(
           and(
@@ -121,9 +122,10 @@ export class ActivityService {
       }),
       ...mentionRows.flatMap((r) => {
         const actor = actors.get(r.actorId);
-        const text = snippet(r.comment ?? r.caption);
+        const text = snippet(r.comment ?? r.caption ?? '');
+        const { postId, storyId } = r;
         return actor
-          ? [{ kind: 'mention' as const, postId: r.postId, actor, text, at: iso(r.at) }]
+          ? [{ kind: 'mention' as const, postId, storyId, actor, text, at: iso(r.at) }]
           : [];
       }),
       ...followRows.flatMap((r) => {

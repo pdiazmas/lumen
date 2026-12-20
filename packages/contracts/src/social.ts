@@ -7,7 +7,8 @@ export const BIO_MAX = 150;
 /** Mejores amigos: una lista reducida (SOC-03). */
 export const BEST_FRIENDS_MAX = 100;
 
-const LinkSchema = z
+/** Enlace público: solo https con dominio, sin usuario ni contraseña. */
+export const LinkSchema = z
   .url({ protocol: /^https$/, hostname: z.regexes.domain })
   .max(200)
   .refine((url) => !new URL(url).username && !new URL(url).password);

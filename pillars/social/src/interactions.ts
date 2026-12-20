@@ -40,7 +40,7 @@ export class InteractionService {
       await tx
         .insert(comments)
         .values({ id, postId, authorId: viewerId, body, createdAt: this.ctx.clock.now() });
-      await this.tagging.insertMentions(tx, postId, id, viewerId, mentioned);
+      await this.tagging.insertMentions(tx, { postId, commentId: id }, viewerId, mentioned);
     });
     const [created] = await this.comments(viewerId, postId, undefined, id);
     if (!created) throw new LumenError('NOT_FOUND');

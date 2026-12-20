@@ -1,5 +1,6 @@
 import {
   boolean,
+  jsonb,
   index,
   integer,
   pgSchema,
@@ -9,6 +10,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import type { Sticker } from '@lumen/contracts';
 
 /** Esquema del pilar Social. Nombre, usuario y verificación viven en la identidad (regla global 2). */
 export const social = pgSchema('social');
@@ -69,6 +71,7 @@ export const media = social.table(
     width: integer('width').notNull(),
     height: integer('height').notNull(),
     postId: uuid('post_id').references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
+    storyId: uuid('story_id').references((): AnyPgColumn => stories.id, { onDelete: 'set null' }),
     position: integer('position').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
@@ -146,7 +149,8 @@ export const commentLikes = social.table(
 export const mentions = social.table(
   'mentions',
   {
-    postId: postRef(),
+    postId: uuid('post_id').references(() => posts.id, { onDelete: 'cascade' }),
+    storyId: uuid('story_id').references((): AnyPgColumn => stories.id, { onDelete: 'cascade' }),
     commentId: uuid('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
     accountId: uuid('account_id').notNull(),
     actorId: uuid('actor_id').notNull(),
@@ -194,4 +198,90 @@ export const hashtagFollows = social.table(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.tag] })],
+);
+
+/**
+ * Historias (SOC-08): se ven 24 horas; después solo las ve su autora (archivo) y, si están en una
+ * destacada, quien puede ver el perfil.
+ */
+export const stories = social.table(
+  'stories',
+  {
+    id: uuid('id').primaryKey(),
+    authorId: uuid('author_id').notNull(),
+    audience: text('audience', { enum: ['todos', 'mejores-amigos'] }).notNull(),
+    stickers: jsonb('stickers').$type<Sticker[]>().notNull(),
+    createdAt: ts('created_at').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [index('stories_author').on(t.authorId, t.expiresAt)],
+);
+
+const storyRef = () =>
+  uuid('story_id')
+    .notNull()
+    .references(() => stories.id, { onDelete: 'cascade' });
+
+export const storyViews = social.table(
+  'story_views',
+  {
+    storyId: storyRef(),
+    viewerId: uuid('viewer_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storyId, t.viewerId] }),
+    index('story_views_viewer').on(t.viewerId),
+  ],
+);
+
+export const pollVotes = social.table(
+  'poll_votes',
+  {
+    storyId: storyRef(),
+    voterId: uuid('voter_id').notNull(),
+    option: integer('option').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.storyId, t.voterId] }), index('poll_votes_voter').on(t.voterId)],
+);
+
+/** Respuestas al sticker de pregunta: solo las lee la autora. */
+export const storyAnswers = social.table(
+  'story_answers',
+  {
+    id: uuid('id').primaryKey(),
+    storyId: storyRef(),
+    authorId: uuid('author_id').notNull(),
+    text: text('text').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('story_answers_story').on(t.storyId), index('story_answers_author').on(t.authorId)],
+);
+
+/** Destacadas del perfil (SOC-09). */
+export const highlights = social.table(
+  'highlights',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    title: text('title').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('highlights_owner').on(t.ownerId, t.createdAt)],
+);
+
+export const highlightStories = social.table(
+  'highlight_stories',
+  {
+    highlightId: uuid('highlight_id')
+      .notNull()
+      .references(() => highlights.id, { onDelete: 'cascade' }),
+    storyId: storyRef(),
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.highlightId, t.storyId] }),
+    index('highlight_stories_story').on(t.storyId),
+  ],
 );
