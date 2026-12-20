@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "lumen",
+    "tagline": "Your whole day, in one place",
+    "pitch": "Social, banking, work, dating and food with one verified account.",
+    "adultsOnly": "Adults 18+ only."
+  },
+  "welcome": {
+    "createAccount": "Create account",
+    "haveAccount": "I already have an account"
+  },
+  "nav": {
+    "pillars": "Pillars",
+    "main": "Main",
+    "account": "Your account",
+    "inicio": "Home",
+    "social": "Social",
+    "banco": "Bank",
+    "trabajo": "Work",
+    "citas": "Dating",
+    "comida": "Food",
+    "mensajes": "Messages",
+    "notificaciones": "Notifications",
+    "buscar": "Search",
+    "ajustes": "Settings"
+  },
+  "home": {
+    "greeting": "Hi, {{name}}",
+    "greetingAnon": "Hi",
+    "searchPlaceholder": "Search LUMEN",
+    "forYou": "For you",
+    "emptyTitle": "Your day starts here",
+    "emptyText": "Once you use LUMEN's pillars, you'll see what matters most from each one here.",
+    "today": "Today",
+    "todayEmpty": "Nothing for today yet."
+  },
+  "pillar": {
+    "soonTitle": "{{pillar}} is being built",
+    "soonText": "This part of LUMEN arrives in an upcoming phase."
+  },
+  "language": {
+    "title": "Language",
+    "es": "Castellano",
+    "ca": "Català",
+    "en": "English"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "offline": "Offline",
+    "notFound": "We couldn't find this page."
+  },
+  "settings": {
+    "title": "Settings",
+    "languageTheme": "Language and appearance",
+    "language": "Language",
+    "appearance": "Appearance",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "Match system",
+    "text": "Text",
+    "systemTextSize": "Use the system text size",
+    "systemTextSizeHelp": "Up to 200%"
+  },
+  "common": {
+    "back": "Back",
+    "selected": "selected"
+  }
+}

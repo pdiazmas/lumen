@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+AGENTS.md
+**/generated/**
+*.generated.ts
+packages/ui/design/
+docs/api/
+**/dist/
+**/dist-test/
+apps/mobile/.expo/

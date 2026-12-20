@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "lumen",
+    "tagline": "Tot el teu dia, en un sol lloc",
+    "pitch": "Social, banc, feina, cites i menjar amb un sol compte verificat.",
+    "adultsOnly": "Només per a majors de 18 anys."
+  },
+  "welcome": {
+    "createAccount": "Crear un compte",
+    "haveAccount": "Ja tinc compte"
+  },
+  "nav": {
+    "pillars": "Pilars",
+    "main": "Principal",
+    "account": "El teu compte",
+    "inicio": "Inici",
+    "social": "Social",
+    "banco": "Banc",
+    "trabajo": "Feina",
+    "citas": "Cites",
+    "comida": "Menjar",
+    "mensajes": "Missatges",
+    "notificaciones": "Notificacions",
+    "buscar": "Cercar",
+    "ajustes": "Configuració"
+  },
+  "home": {
+    "greeting": "Hola, {{name}}",
+    "greetingAnon": "Hola",
+    "searchPlaceholder": "Cercar a LUMEN",
+    "forYou": "Per a tu",
+    "emptyTitle": "El teu dia comença aquí",
+    "emptyText": "Quan facis servir els pilars de LUMEN, aquí veuràs el més important de cadascun.",
+    "today": "Avui",
+    "todayEmpty": "Encara no hi ha res per a avui."
+  },
+  "pillar": {
+    "soonTitle": "{{pillar}} s'està construint",
+    "soonText": "Aquesta part de LUMEN arribarà en una propera fase."
+  },
+  "language": {
+    "title": "Idioma",
+    "es": "Castellano",
+    "ca": "Català",
+    "en": "English"
+  },
+  "errors": {
+    "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
+    "offline": "Sense connexió",
+    "notFound": "No hem trobat aquesta pàgina."
+  },
+  "settings": {
+    "title": "Configuració",
+    "languageTheme": "Idioma i aparença",
+    "language": "Idioma",
+    "appearance": "Aparença",
+    "dark": "Fosc",
+    "light": "Clar",
+    "system": "Com el sistema",
+    "text": "Text",
+    "systemTextSize": "Fer servir la mida de text del sistema",
+    "systemTextSizeHelp": "Fins a un 200 %"
+  },
+  "common": {
+    "back": "Enrere",
+    "selected": "seleccionat"
+  }
+}

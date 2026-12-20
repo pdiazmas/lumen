@@ -1,0 +1,87 @@
+# Entorno local completo de LUMEN con un solo comando: `docker compose up` (SEC-38: solo datos sintéticos).
+# Los puertos solo escuchan en 127.0.0.1. Las credenciales salen de .env (copia de .env.example, fuera del repositorio).
+name: lumen
+
+x-hardening: &hardening
+  security_opt: ['no-new-privileges:true']
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Copia .env.example a .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copia .env.example a .env}
+      POSTGRES_DB: lumen
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    ports: ['127.0.0.1:5432:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d lumen']
+      interval: 5s
+      retries: 10
+
+  redis:
+    <<: *hardening
+    image: redis:8.12-alpine
+    command:
+      [
+        'redis-server',
+        '--requirepass',
+        '${REDIS_PASSWORD:?Copia .env.example a .env}',
+        '--appendonly',
+        'yes',
+      ]
+    ports: ['127.0.0.1:6379:6379']
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep PONG']
+      interval: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # Almacenamiento compatible con S3. MinIO ya no publica imágenes gratuitas: se usa RustFS (Apache-2.0), ver docs/DECISIONES.md.
+  storage:
+    <<: *hardening
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?Copia .env.example a .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?Copia .env.example a .env}
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    volumes: [storage-data:/data]
+
+  server:
+    <<: *hardening
+    image: lumen-server
+    build: { context: ., dockerfile: infra/docker/server.Dockerfile }
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 3000
+      LUMEN_PILLARS: ${LUMEN_PILLARS:-}
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      S3_ENDPOINT: http://storage:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    ports: ['127.0.0.1:3000:3000']
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage: { condition: service_started }
+
+volumes:
+  postgres-data:
+  redis-data:
+  storage-data:

@@ -1,0 +1,16 @@
+{
+  "minLines": 6,
+  "minTokens": 60,
+  "threshold": 0,
+  "reporters": ["console"],
+  "path": ["apps", "packages", "core", "scripts"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/dist-test/**",
+    "**/*.generated.ts",
+    "**/design/**",
+    "**/*.json",
+    "**/*.md"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@lumen/server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Servidor de LUMEN: monolito modular NestJS que compone core/ y pillars/",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "tsc -p tsconfig.build.json && node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "openapi": "tsc -p tsconfig.build.json && node dist/openapi.js"
+  },
+  "dependencies": {
+    "@asteasolutions/zod-to-openapi": "9.3.0",
+    "@lumen/contracts": "workspace:*",
+    "@lumen/flags": "workspace:*",
+    "@nestjs/common": "12.7.3",
+    "@nestjs/core": "12.7.3",
+    "@nestjs/platform-express": "12.7.3",
+    "@nestjs/throttler": "6.8.0",
+    "express": "5.3.0",
+    "helmet": "9.0.0",
+    "nestjs-pino": "5.3.2",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "12.7.3",
+    "@types/express": "5.0.6",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2"
+  },
+  "files": [
+    "dist"
+  ]
+}

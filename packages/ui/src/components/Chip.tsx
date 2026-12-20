@@ -1,0 +1,56 @@
+import { Pressable } from 'react-native';
+import { useTheme } from '../theme';
+import { radius, space } from '../tokens';
+import { useFocusRing } from './focus';
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export function Chip({
+  label,
+  selected = false,
+  icon,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  icon?: IconName;
+  onPress?: () => void;
+}) {
+  const { colors } = useTheme();
+  const { focusProps, focusStyle } = useFocusRing();
+  const fg = selected ? colors.inkInverse : colors.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      aria-pressed={selected}
+      onPress={onPress}
+      hitSlop={4}
+      {...focusProps}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space[1],
+          minHeight: 36,
+          paddingHorizontal: space[4],
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: selected ? colors.ink : colors.borderStrong,
+          backgroundColor: selected ? colors.ink : 'transparent',
+          alignSelf: 'flex-start',
+        },
+        focusStyle,
+      ]}
+    >
+      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      <Text
+        variant="body"
+        style={{ fontFamily: 'Geist_500Medium', fontSize: 14, lineHeight: 18, color: fg }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

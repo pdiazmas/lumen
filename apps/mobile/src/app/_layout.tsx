@@ -1,0 +1,58 @@
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_700Bold,
+  useFonts,
+} from '@expo-google-fonts/geist';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
+import { ThemeProvider, useTheme } from '@lumen/ui';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { i18n } from '@/shell/i18n';
+import { usePreferences } from '@/state/preferences';
+
+void SplashScreen.preventAutoHideAsync();
+
+function Themed() {
+  const { name, colors } = useTheme();
+  return (
+    <>
+      <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface0 } }}
+      />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded] = useFonts({
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    GeistMono_500Medium,
+  });
+  const theme = usePreferences((s) => s.theme);
+  const systemTextSize = usePreferences((s) => s.systemTextSize);
+
+  useEffect(() => {
+    if (loaded) void SplashScreen.hideAsync();
+  }, [loaded]);
+
+  if (!loaded) return null;
+  return (
+    <SafeAreaProvider>
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider preference={theme} allowFontScaling={systemTextSize}>
+          <Themed />
+        </ThemeProvider>
+      </I18nextProvider>
+    </SafeAreaProvider>
+  );
+}
