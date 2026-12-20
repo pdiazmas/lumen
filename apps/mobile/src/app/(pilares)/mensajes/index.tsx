@@ -1,50 +1,79 @@
 import { MODES, type ModeKey } from '@lumen/contracts';
-import { Avatar, Chip, EmptyState, IconButton, ListItem, ModeSwitcher, space } from '@lumen/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  IconButton,
+  ListItem,
+  ModeSwitcher,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useBodyText } from '@/features/messaging/bodyText';
+import { ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
-import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
-import type { Conversation } from '@/messaging/store';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useFormatDate } from '@/shell/useFormatDate';
 
-function ConversationRow({ conversation, last }: { conversation: Conversation; last: boolean }) {
+/**
+ * Buscador de la bandeja. Escribir el código secreto muestra los chats ocultos (MSG-07): quien no
+ * lo sabe no puede saber si hay alguno.
+ */
+function SecretSearch({ runtime }: { runtime: MessagingRuntime }) {
   const { t } = useTranslation();
-  const time = useFormatDate({ timeStyle: 'short' });
-  const name = usePeerName(conversation.peerId);
-  const { last: message, unread } = conversation;
-  const preview = useBodyText()(message.body);
+  const [query, setQuery] = useState('');
+  if (runtime.showingHidden) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Text tone="inkMuted" style={{ flex: 1 }}>
+          {t('messages.hiddenShown')}
+        </Text>
+        <Button
+          label={t('messages.hideAgain')}
+          small
+          variant="secondary"
+          onPress={() => runtime.hideAgain()}
+        />
+      </View>
+    );
+  }
   return (
-    <ListItem
-      leading={<Avatar name={name} story={unread > 0} />}
-      title={name}
-      subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
-      trailing={
-        <Chip label={unread > 0 ? String(unread) : time(message.sentAt)} selected={unread > 0} />
-      }
-      last={last}
-      onPress={() =>
-        router.push({
-          pathname: '/mensajes/[id]',
-          params: { id: conversation.peerId, modo: conversation.mode },
+    <TextField
+      label={t('messages.searchChats')}
+      value={query}
+      onChangeText={setQuery}
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType="search"
+      onSubmitEditing={() =>
+        void runtime.reveal(query).then((ok) => {
+          if (ok) setQuery('');
         })
       }
     />
   );
 }
 
-function Inbox({ mode }: { mode: ModeKey }) {
+function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) {
   const { t } = useTranslation();
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const read = useCallback((r: MessagingRuntime) => r.conversations(mode), [mode]);
-  const conversations = (useMessagingData(read) ?? []).filter((c) => !unreadOnly || c.unread > 0);
+  const read = useCallback(
+    async (r: MessagingRuntime) => ({
+      conversations: await r.conversations(mode),
+      requests: (await r.requests(mode)).length,
+    }),
+    [mode],
+  );
+  const data = useMessagingData(read);
+  const conversations = (data?.conversations ?? []).filter((c) => !unreadOnly || c.unread > 0);
   return (
     <>
+      <SecretSearch runtime={runtime} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip
           label={t('messages.all')}
@@ -57,6 +86,16 @@ function Inbox({ mode }: { mode: ModeKey }) {
           onPress={() => setUnreadOnly(true)}
         />
       </View>
+      {data?.requests ? (
+        <ListItem
+          icon="notificacion"
+          title={t('messages.requests')}
+          subtitle={t('messages.requestsCount', { count: data.requests })}
+          chevron
+          last
+          onPress={() => router.push({ pathname: '/mensajes/solicitudes', params: { modo: mode } })}
+        />
+      ) : null}
       {conversations.length ? (
         <View>
           {conversations.map((c, i) => (
@@ -87,6 +126,11 @@ export default function Mensajes() {
           actions={
             <>
               <IconButton
+                icon="candado"
+                label={t('messages.privacy')}
+                onPress={() => router.push('/mensajes/privacidad')}
+              />
+              <IconButton
                 icon="llave"
                 label={t('messages.backup')}
                 onPress={() => router.push('/mensajes/copia')}
@@ -107,7 +151,7 @@ export default function Mensajes() {
         onChange={(key) => setMode(key as ModeKey)}
         note={t('messages.modeNote')}
       />
-      <MessagingGate>{() => <Inbox mode={mode} />}</MessagingGate>
+      <MessagingGate>{(runtime) => <Inbox runtime={runtime} mode={mode} />}</MessagingGate>
     </Screen>
   );
 }

@@ -16,6 +16,8 @@ import { currentDevice } from './identity';
 export const safetyApi = {
   blocked: async () =>
     (await authedRequest('/v1/blocks', { schema: BlockedAccountsResponseSchema })).blocked,
+  block: (accountId: string) =>
+    authedRequest('/v1/blocks', { method: 'POST', body: { accountId } }),
   unblock: (accountId: string) =>
     authedRequest(`/v1/blocks/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   notificationPrefs: () =>

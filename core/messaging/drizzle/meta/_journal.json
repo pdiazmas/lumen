@@ -15,6 +15,13 @@
       "when": 1797795084624,
       "tag": "0001_adjuntos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797797153758,
+      "tag": "0002_denuncias",
+      "breakpoints": true
     }
   ]
 }

@@ -243,8 +243,23 @@ const envelope = {
   /** Mensaje de un grupo: la conversación es el grupo. */
   groupId: IdSchema.optional(),
 };
+/** Plazos de los mensajes temporales (MSG-06): 24 horas, 7 días y 90 días, en segundos. */
+export const DISAPPEARING_TIMERS = [86_400, 604_800, 7_776_000] as const;
+export const TimerSchema = z.union(DISAPPEARING_TIMERS.map((t) => z.literal(t)));
+export type DisappearingTimer = (typeof DISAPPEARING_TIMERS)[number];
+/** Reenvíos (MSG-41): a partir de 5 se marca «reenviado muchas veces» y solo se reenvía a un chat. */
+export const FREQUENTLY_FORWARDED = 5;
+export const MAX_FORWARD_SCORE = 1000;
+
 /** Mensajes que se ven en el chat: se pueden responder y reenviar. */
-const visible = { ...envelope, replyTo: IdSchema.optional(), forwarded: z.boolean().optional() };
+const visible = {
+  ...envelope,
+  replyTo: IdSchema.optional(),
+  /** Cuántas veces se ha reenviado ya este contenido. */
+  forwarded: z.number().int().min(1).max(MAX_FORWARD_SCORE).optional(),
+  /** Mensaje temporal: se borra para todos este número de segundos después de enviarlo. */
+  expiresIn: TimerSchema.optional(),
+};
 
 export const ChatContentSchema = z.discriminatedUnion('kind', [
   z
@@ -262,6 +277,8 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
       kind: z.literal('attachment'),
       attachment: AttachmentPointerSchema,
       caption: TextSchema.optional(),
+      /** Foto o vídeo que se abre una sola vez (MSG-05). */
+      viewOnce: z.boolean().optional(),
     })
     .strict(),
   z.object({ ...visible, kind: z.literal('contact'), contact: SharedContactSchema }).strict(),
@@ -306,8 +323,33 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
     .object({ ...envelope, kind: z.literal('groupLabel'), label: GroupLabelSchema.nullable() })
     .strict(),
   z.object({ ...envelope, kind: z.literal('groupLeave') }).strict(),
+  /** Activa o quita los mensajes temporales de la conversación. */
+  z.object({ ...envelope, kind: z.literal('timer'), seconds: TimerSchema.nullable() }).strict(),
+  /** Confirmación de lectura, solo si los dos la tienen activada (MSG-34). */
+  z
+    .object({ ...envelope, kind: z.literal('read'), targetIds: z.array(IdSchema).min(1).max(500) })
+    .strict(),
 ]);
 export type ChatContent = z.infer<typeof ChatContentSchema>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** Contenido sin la cabecera común: lo que decide quien escribe. */
 export type ChatBody = DistributiveOmit<ChatContent, keyof typeof envelope>;
+
+/**
+ * Denuncia desde el chat (MSG-40). El servidor no puede leer los chats: quien denuncia elige
+ * enviar el texto de los últimos mensajes de esa persona como prueba.
+ */
+export const ReportReasonSchema = z.enum(['spam', 'harassment', 'scam', 'explicit', 'other']);
+export type ReportReason = z.infer<typeof ReportReasonSchema>;
+export const MAX_REPORT_MESSAGES = 5;
+export const ReportRequestSchema = z
+  .object({
+    accountId: IdSchema,
+    reason: ReportReasonSchema,
+    messages: z
+      .array(z.object({ sentAt: IsoDateTimeSchema, text: z.string().min(1).max(4096) }).strict())
+      .max(MAX_REPORT_MESSAGES),
+  })
+  .strict();
+export type ReportRequest = z.infer<typeof ReportRequestSchema>;
+export const ReportResponseSchema = z.object({ id: IdSchema }).strict();

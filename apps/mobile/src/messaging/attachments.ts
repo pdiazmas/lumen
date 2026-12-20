@@ -20,6 +20,8 @@ export interface AttachmentFiles {
   upload(uri: string): Promise<{ id: string; key: string; size: number }>;
   /** Baja, descifra y guarda en la caché. Devuelve la ruta local. */
   download(pointer: AttachmentPointer): Promise<string>;
+  /** Borra la copia descifrada del móvil (temporales y de una sola vez). */
+  remove(pointer: AttachmentPointer): Promise<void>;
 }
 
 const PATH = '/v1/messaging/attachments';
@@ -55,6 +57,9 @@ async function pipeChunks(
 const safeName = (name: string | undefined) =>
   (name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
 
+const plainFile = (pointer: AttachmentPointer) =>
+  new File(cacheDir(), `${pointer.id}-${safeName(pointer.name)}`);
+
 export const nativeAttachmentFiles: AttachmentFiles = {
   async upload(uri) {
     await initCrypto();
@@ -87,8 +92,13 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     }
   },
 
+  async remove(pointer) {
+    const plain = plainFile(pointer);
+    if (plain.exists) plain.delete();
+  },
+
   async download(pointer) {
-    const plain = new File(cacheDir(), `${pointer.id}-${safeName(pointer.name)}`);
+    const plain = plainFile(pointer);
     if (plain.exists) return plain.uri;
     await initCrypto();
     const sealed = new File(cacheDir(), `bajada-${pointer.id}`);

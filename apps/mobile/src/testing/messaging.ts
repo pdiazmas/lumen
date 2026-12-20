@@ -44,6 +44,9 @@ export class FakeMessagingServer {
         this.localFiles.set(uri, await decryptStream(fromBase64(pointer.key), sealed));
         return uri;
       },
+      remove: async (pointer) => {
+        this.localFiles.delete(`file:///cache/adjuntos/${pointer.id}`);
+      },
     };
   }
 

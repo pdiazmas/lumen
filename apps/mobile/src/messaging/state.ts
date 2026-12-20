@@ -9,6 +9,9 @@ import { MessagingRuntime } from './runtime';
 import { openMessagingStore, wipeMessagingStore } from './sqliteStore';
 import { connectStream } from './stream';
 
+/** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
+const PURGE_MS = 60_000;
+
 /**
  * unavailable: sin módulo nativo (navegador, Expo Go): no hay chat cifrado (D-29).
  * starting: abriendo la base de datos local y dando de alta el dispositivo.
@@ -40,10 +43,15 @@ async function start(accountId: string): Promise<() => void> {
   await runtime.start();
   useMessaging.setState({ status: 'ready', runtime });
   void backupIfDue(runtime).catch(() => undefined);
-  return connectStream(
+  const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
+  const disconnect = connectStream(
     () => useSession.getState().tokens?.accessToken ?? null,
     () => void runtime.sync().catch(() => undefined),
   );
+  return () => {
+    clearInterval(purge);
+    disconnect();
+  };
 }
 
 /**

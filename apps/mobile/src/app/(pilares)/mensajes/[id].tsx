@@ -11,6 +11,8 @@ import { formatBytes, useBodyText } from '@/features/messaging/bodyText';
 import { MessageActions } from '@/features/messaging/MessageActions';
 import { MessageContent } from '@/features/messaging/MessageContent';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { ReportSheet } from '@/features/messaging/ReportSheet';
+import { RequestCard } from '@/features/messaging/RequestCard';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
@@ -39,7 +41,7 @@ interface ComposerProps extends ChatProps {
   draft: Draft;
   onDraftDone: () => void;
   onAttach: () => void;
-  sendFile: (pick: () => Promise<OutgoingFile | null>) => Promise<void>;
+  sendFile: (pick: () => Promise<OutgoingFile | null>, viewOnce?: boolean) => Promise<void>;
   error: string | null;
 }
 
@@ -214,18 +216,22 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const [attaching, setAttaching] = useState(false);
   const [composing, setComposing] = useState<'poll' | 'event' | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<StoredMessage | null>(null);
+  const [reported, setReported] = useState(false);
   const readGroup = useCallback((r: MessagingRuntime) => r.group(peerId), [peerId]);
   const group = useMessagingData(readGroup);
+  const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
+  const chat = useMessagingData(readChat);
   const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
     setComposing(null);
     runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));
   };
 
-  const sendFile = async (pick: () => Promise<OutgoingFile | null>) => {
+  const sendFile = async (pick: () => Promise<OutgoingFile | null>, viewOnce = false) => {
     setFileError(null);
     try {
       const file = await pick();
-      if (file) await runtime.sendFile(peerId, mode, file);
+      if (file) await runtime.sendFile(peerId, mode, file, { viewOnce });
     } catch (error) {
       setFileError(
         error instanceof FileTooLargeError
@@ -252,10 +258,13 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
               />
             ) : (
               <IconButton
-                icon="qr"
-                label={t('messages.verify')}
+                icon="ajustes"
+                label={t('messages.contactInfo')}
                 onPress={() =>
-                  router.push({ pathname: '/mensajes/verificar/[id]', params: { id: peerId } })
+                  router.push({
+                    pathname: '/mensajes/contacto/[id]',
+                    params: { id: peerId, modo: mode },
+                  })
                 }
               />
             )
@@ -263,7 +272,9 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         />
       }
       footer={
-        group && !canSend(group, runtime.accountId) ? (
+        chat && !chat.accepted ? (
+          <RequestCard runtime={runtime} peerId={peerId} mode={mode} />
+        ) : group && !canSend(group, runtime.accountId) ? (
           <Text tone="inkMuted" align="center">
             {group.left ? t('messages.youLeft') : t('messages.onlyAdminsCanSend')}
           </Text>
@@ -281,6 +292,11 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         )
       }
     >
+      {reported ? (
+        <Text tone="inkMuted" align="center">
+          {t('messages.reportDone')}
+        </Text>
+      ) : null}
       <Thread
         runtime={runtime}
         peerId={peerId}
@@ -297,11 +313,23 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         onForward={(target) =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, reenviar: target.id } })
         }
+        onReport={setReporting}
       />
+      {reporting ? (
+        <ReportSheet
+          runtime={runtime}
+          message={reporting}
+          onClose={() => setReporting(null)}
+          onDone={() => {
+            setReporting(null);
+            setReported(true);
+          }}
+        />
+      ) : null}
       <AttachSheet
         visible={attaching}
         onClose={() => setAttaching(false)}
-        onPick={(pick) => void sendFile(pick)}
+        onPick={(pick, viewOnce) => void sendFile(pick, viewOnce)}
         onContact={() =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, compartirCon: peerId } })
         }

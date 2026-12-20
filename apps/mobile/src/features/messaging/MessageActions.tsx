@@ -3,7 +3,7 @@ import { Chip, ListItem, Sheet, space, type IconName } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import type { MessagingRuntime } from '@/messaging/runtime';
+import { isViewOnce, type MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { REACTION_KEYS } from './bodyText';
 
@@ -21,6 +21,7 @@ interface MessageActionsProps {
   onReply: (m: StoredMessage) => void;
   onEdit: (m: StoredMessage) => void;
   onForward: (m: StoredMessage) => void;
+  onReport: (m: StoredMessage) => void;
 }
 
 /** Acciones de un mensaje (m-msg-mensaje-acciones, MSG-10): reaccionar, responder, reenviar, editar y borrar. */
@@ -31,18 +32,22 @@ export function MessageActions({
   onReply,
   onEdit,
   onForward,
+  onReport,
 }: MessageActionsProps) {
   const { t } = useTranslation();
   if (!message) return null;
   const mine = message.reactions[runtime.accountId];
   const text = message.body.kind === 'text' ? message.body.text : null;
+  const shareable = !isViewOnce(message);
   const act = (action: () => unknown) => () => {
     onClose();
     void Promise.resolve(action()).catch(() => undefined);
   };
   const actions: Action[] = [
     { icon: 'responder', title: t('messages.reply'), run: () => onReply(message) },
-    { icon: 'enviar', title: t('messages.forward'), run: () => onForward(message) },
+    ...(shareable
+      ? [{ icon: 'enviar' as const, title: t('messages.forward'), run: () => onForward(message) }]
+      : []),
     ...(text !== null
       ? [
           {
@@ -62,15 +67,9 @@ export function MessageActions({
           },
         ]
       : []),
-    ...(message.mine
-      ? [
-          {
-            icon: 'papelera' as const,
-            title: t('messages.deleteAll'),
-            run: () => runtime.remove(message),
-          },
-        ]
-      : []),
+    message.mine
+      ? { icon: 'papelera', title: t('messages.deleteAll'), run: () => runtime.remove(message) }
+      : { icon: 'alerta', title: t('messages.report'), run: () => onReport(message) },
   ];
 
   return (

@@ -8,6 +8,8 @@ import {
   AccountSchema,
   AckRequestSchema,
   AttachmentUploadResponseSchema,
+  ReportRequestSchema,
+  ReportResponseSchema,
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
   InboxResponseSchema,
@@ -418,6 +420,14 @@ const MESSAGING_ROUTES: Route[] = [
     method: 'get',
     path: '/v1/messaging/attachments/{id}',
     summary: 'Bajar un adjunto cifrado',
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/messaging/reports',
+    summary: 'Denunciar a una cuenta desde el chat, con los mensajes que elige compartir',
+    body: ReportRequestSchema,
+    response: ReportResponseSchema,
     auth: true,
   },
 ];

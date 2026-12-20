@@ -1,5 +1,8 @@
 import {
   EDIT_WINDOW_MS,
+  FREQUENTLY_FORWARDED,
+  MAX_FORWARD_SCORE,
+  type DisappearingTimer,
   type AttachmentPointer,
   type ChatBody,
   type ChatContent,
@@ -9,13 +12,14 @@ import {
   type ReactionEmoji,
   type Rsvp,
 } from '@lumen/contracts';
-import { initCrypto, uuidv7 } from '@lumen/crypto';
+import { hashPassword, initCrypto, uuidv7, verifyPassword } from '@lumen/crypto';
 import type { SignalEngine } from '@lumen/crypto/engine';
 import { MessagingClient, type MessagingApi } from '@lumen/messaging/client';
 import type { AttachmentFiles } from './attachments';
 import {
   allowedChange,
   allowedCreation,
+  canRename,
   canSend,
   DEFAULT_GROUP_SETTINGS,
   isAdmin,
@@ -26,17 +30,27 @@ import {
   withoutMember,
 } from './groups';
 import {
+  defaultChatSettings,
   summarize,
+  type ChatSettings,
   type Conversation,
   type GroupRecord,
   type MessageBody,
   type MessagingStore,
+  type Preferences,
   type StoredMessage,
 } from './store';
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
+/** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
+export const forwardLimit = (m: StoredMessage) =>
+  (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
+/** Lo de una sola vez no se reenvía ni se copia (MSG-05). */
+export const isViewOnce = (m: StoredMessage) =>
+  m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);
+type VisibleExtra = Pick<StoredMessage, 'replyTo' | 'forwarded' | 'expiresAt'>;
 
 export interface RuntimeDeps {
   accountId: string;
@@ -74,6 +88,8 @@ export class MessagingRuntime {
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
   readonly identityChanges = new Set<string>();
+  /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
+  private revealed = false;
 
   constructor(private readonly deps: RuntimeDeps) {
     this.accountId = deps.accountId;
@@ -84,6 +100,18 @@ export class MessagingRuntime {
     await initCrypto();
     await this.client.start();
     await this.sync();
+  }
+
+  /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
+  async purgeExpired(): Promise<void> {
+    const now = this.now().toISOString();
+    const expired = (await this.deps.store.allMessages()).filter(
+      (m) => m.expiresAt && m.expiresAt <= now,
+    );
+    if (!expired.length) return;
+    await Promise.all(expired.map((m) => this.removeFile(m)));
+    await this.deps.store.deleteMessages(expired.map((m) => m.id));
+    this.notify();
   }
 
   subscribe(listener: () => void): () => void {
@@ -108,10 +136,91 @@ export class MessagingRuntime {
     if (group && !this.mayPost(group, this.accountId, body.kind)) {
       throw new Error('Sin permiso en el grupo');
     }
-    const content = this.envelope(body, group?.mode ?? mode, group?.id);
+    const { timer } = await this.chat(peerId);
+    const timed = timer && VISIBLE.has(body.kind) ? { ...body, expiresIn: timer } : body;
+    const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
     if (group) await this.client.sendToMany(memberIds(group), content);
-    else await this.client.send(peerId, content);
+    else {
+      await this.client.send(peerId, content);
+      if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
+    }
     await this.apply(this.accountId, peerId, content);
+  }
+
+  chat = async (peerId: string): Promise<ChatSettings> =>
+    (await this.deps.store.getChat(peerId)) ?? defaultChatSettings(peerId);
+
+  /** Activa o quita los mensajes temporales para los dos o para todo el grupo (MSG-06). */
+  setTimer = (peerId: string, mode: ModeKey, seconds: DisappearingTimer | null) =>
+    this.send(peerId, mode, { kind: 'timer', seconds });
+
+  preferences = (): Promise<Preferences> => this.deps.store.loadPreferences();
+
+  async setReadReceipts(readReceipts: boolean): Promise<void> {
+    await this.deps.store.savePreferences({ ...(await this.preferences()), readReceipts });
+    this.notify();
+  }
+
+  /** Guarda el código secreto como hash Argon2id: el código no se guarda nunca (MSG-07). */
+  async setSecretCode(code: string): Promise<void> {
+    await initCrypto();
+    const secretCode = hashPassword(code.normalize('NFKC'));
+    await this.deps.store.savePreferences({ ...(await this.preferences()), secretCode });
+    this.notify();
+  }
+
+  async setHidden(peerId: string, hidden: boolean): Promise<void> {
+    if (hidden && !(await this.preferences()).secretCode) throw new Error('Falta el código');
+    await this.updateChat(peerId, { hidden });
+  }
+
+  /** Muestra los chats ocultos si el código es el correcto. */
+  async reveal(code: string): Promise<boolean> {
+    const { secretCode } = await this.preferences();
+    if (!secretCode) return false;
+    await initCrypto();
+    if (!verifyPassword(secretCode, code.normalize('NFKC'))) return false;
+    this.revealed = true;
+    this.notify();
+    return true;
+  }
+
+  hideAgain(): void {
+    this.revealed = false;
+    this.notify();
+  }
+
+  get showingHidden(): boolean {
+    return this.revealed;
+  }
+
+  /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
+  async requests(mode: ModeKey): Promise<Conversation[]> {
+    const pending = new Set(
+      (await this.deps.store.listChats()).filter((c) => !c.accepted).map((c) => c.peerId),
+    );
+    return summarize(await this.deps.store.listMessages(mode)).filter((c) => pending.has(c.peerId));
+  }
+
+  accept = (peerId: string) => this.updateChat(peerId, { accepted: true });
+
+  /** Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. */
+  async decline(peerId: string, mode: ModeKey): Promise<void> {
+    const messages = await this.deps.store.listMessages(mode, peerId);
+    await Promise.all(messages.map((m) => this.removeFile(m)));
+    await this.deps.store.deleteMessages(messages.map((m) => m.id));
+    await this.updateChat(peerId, { accepted: true });
+  }
+
+  /** Últimos mensajes de texto de alguien en un chat: lo que se adjunta a una denuncia (MSG-40). */
+  async reportEvidence(peerId: string, mode: ModeKey, senderId: string, limit: number) {
+    const texts = (await this.deps.store.listMessages(mode, peerId)).filter(
+      (m) => m.senderId === senderId && m.body.kind === 'text',
+    );
+    return texts.slice(-limit).map((m) => ({
+      sentAt: m.sentAt,
+      text: m.body.kind === 'text' ? m.body.text : '',
+    }));
   }
 
   /** Crea un grupo en el que somos administradores (MSG-02). Devuelve su id. */
@@ -179,7 +288,7 @@ export class MessagingRuntime {
     peerId: string,
     mode: ModeKey,
     file: OutgoingFile,
-    caption?: string,
+    options: { caption?: string; viewOnce?: boolean } = {},
   ): Promise<void> {
     const { uri, ...meta } = file;
     const uploaded = await this.deps.files.upload(uri);
@@ -192,7 +301,8 @@ export class MessagingRuntime {
     await this.send(peerId, mode, {
       kind: 'attachment',
       attachment,
-      ...(caption ? { caption } : {}),
+      ...(options.caption ? { caption: options.caption } : {}),
+      ...(options.viewOnce ? { viewOnce: true } : {}),
     });
   }
 
@@ -204,10 +314,34 @@ export class MessagingRuntime {
 
   remove = (m: StoredMessage) => this.send(m.peerId, m.mode, { kind: 'delete', targetId: m.id });
 
-  /** Reenvía el contenido tal cual, marcado como reenviado (MSG-10). Los adjuntos no se vuelven a subir. */
+  /**
+   * Reenvía el contenido con la cuenta de reenvíos (MSG-10, MSG-41). Los adjuntos no se vuelven a
+   * subir; las menciones solo valen en su grupo.
+   */
   async forward(m: StoredMessage, toPeerId: string): Promise<void> {
-    if (m.body.kind === 'deleted' || m.body.kind === 'system') return;
-    await this.send(toPeerId, m.mode, { ...m.body, forwarded: true });
+    const { body } = m;
+    if (body.kind === 'deleted' || body.kind === 'system' || isViewOnce(m)) return;
+    const forwarded = Math.min((m.forwarded ?? 0) + 1, MAX_FORWARD_SCORE);
+    const content = body.kind === 'text' ? { kind: 'text' as const, text: body.text } : body;
+    await this.send(toPeerId, m.mode, { ...content, forwarded } as ChatBody);
+  }
+
+  /** Abre una foto o vídeo de una sola vez: se baja y se descifra (MSG-05). */
+  async openViewOnce(m: StoredMessage): Promise<string> {
+    if (m.mine || m.body.kind !== 'attachment' || !m.body.viewOnce)
+      throw new Error('No disponible');
+    return this.deps.files.download(m.body.attachment);
+  }
+
+  /** Al cerrarla se borra el archivo y queda solo «Abierta». */
+  async closeViewOnce(m: StoredMessage): Promise<void> {
+    if (m.body.kind !== 'attachment' || !m.body.viewOnce) return;
+    await this.removeFile(m);
+    await this.deps.store.updateMessage({
+      ...m,
+      body: { kind: 'opened', type: m.body.attachment.type },
+    });
+    this.notify();
   }
 
   canEdit = (m: StoredMessage) =>
@@ -215,17 +349,38 @@ export class MessagingRuntime {
     m.body.kind === 'text' &&
     this.now().getTime() - Date.parse(m.sentAt) <= EDIT_WINDOW_MS;
 
-  conversations = async (mode: ModeKey): Promise<Conversation[]> =>
-    summarize(await this.deps.store.listMessages(mode));
+  /** Bandeja: sin solicitudes y sin los chats ocultos, salvo tras escribir el código. */
+  async conversations(mode: ModeKey): Promise<Conversation[]> {
+    const chats = new Map((await this.deps.store.listChats()).map((c) => [c.peerId, c]));
+    return summarize(await this.deps.store.listMessages(mode)).filter((c) => {
+      const chat = chats.get(c.peerId);
+      return !chat || (chat.accepted && (!chat.hidden || this.revealed));
+    });
+  }
 
   thread = (mode: ModeKey, peerId: string): Promise<StoredMessage[]> =>
     this.deps.store.listMessages(mode, peerId);
 
   message = (id: string) => this.deps.store.getMessage(id);
 
+  /**
+   * Marca el chat como leído. Si los dos tienen activadas las confirmaciones y el chat no es una
+   * solicitud, se lo dice al contacto (MSG-34). En los grupos no se confirma la lectura.
+   */
   async markRead(mode: ModeKey, peerId: string): Promise<void> {
+    const unread = (await this.deps.store.listMessages(mode, peerId)).filter(
+      (m) => !m.read && !m.mine && m.body.kind !== 'system',
+    );
     await this.deps.store.markRead(mode, peerId);
     this.notify();
+    const [chat, prefs, group] = await Promise.all([
+      this.chat(peerId),
+      this.preferences(),
+      this.group(peerId),
+    ]);
+    if (!unread.length || group || !chat.accepted || !prefs.readReceipts) return;
+    const targetIds = unread.map((m) => m.id).slice(-500);
+    await this.send(peerId, mode, { kind: 'read', targetIds });
   }
 
   /** Abre un adjunto: lo baja y lo descifra la primera vez. */
@@ -307,6 +462,7 @@ export class MessagingRuntime {
       await this.apply(senderId, peerId, content);
     }
     if (identityChanges.length) this.notify();
+    await this.purgeExpired();
   }
 
   /** Aplica un contenido, propio o ajeno, al historial local. */
@@ -314,6 +470,9 @@ export class MessagingRuntime {
     if (content.kind === 'group') return this.applyGroup(senderId, content);
     const group = content.groupId ? await this.deps.store.getGroup(content.groupId) : null;
     if (content.groupId && (!group || !this.mayPost(group, senderId, content.kind))) return;
+    if (!group && senderId !== this.accountId && !(await this.deps.store.getChat(peerId))) {
+      await this.updateChat(peerId, { accepted: false });
+    }
     switch (content.kind) {
       case 'reaction':
         return this.updateTarget(content.targetId, peerId, (m) => ({
@@ -359,6 +518,26 @@ export class MessagingRuntime {
           ...group!,
           labels: setOrDelete(group!.labels, senderId, content.label),
         });
+      case 'timer':
+        if (group && !canRename(group, senderId)) return;
+        await this.updateChat(peerId, { timer: content.seconds });
+        return this.saveVisible(senderId, peerId, content, {
+          kind: 'system',
+          event: 'timer',
+          actorId: senderId,
+          targetIds: [],
+          timer: content.seconds,
+        });
+      case 'read':
+        if (group || !(await this.preferences()).readReceipts) return;
+        for (const targetId of content.targetIds) {
+          await this.updateTarget(targetId, peerId, (m) =>
+            m.mine && m.senderId !== senderId && !m.readAt
+              ? { ...m, readAt: content.sentAt }
+              : null,
+          );
+        }
+        return;
       case 'groupLeave':
         await this.saveGroup({
           ...withoutMember(group!, senderId),
@@ -380,9 +559,13 @@ export class MessagingRuntime {
           groupId: _g,
           replyTo,
           forwarded,
+          expiresIn,
           ...body
         } = content;
-        return this.saveVisible(senderId, peerId, content, body, { replyTo, forwarded });
+        const expiresAt = expiresIn
+          ? new Date(Date.parse(content.sentAt) + expiresIn * 1000).toISOString()
+          : undefined;
+        return this.saveVisible(senderId, peerId, content, body, { replyTo, forwarded, expiresAt });
       }
     }
   }
@@ -392,7 +575,7 @@ export class MessagingRuntime {
     peerId: string,
     content: ChatContent,
     body: MessageBody,
-    extra: { replyTo?: string; forwarded?: boolean } = {},
+    extra: VisibleExtra = {},
   ) {
     const mine = senderId === this.accountId;
     await this.deps.store.saveMessages([
@@ -407,7 +590,8 @@ export class MessagingRuntime {
         body,
         reactions: {},
         ...(extra.replyTo ? { replyTo: extra.replyTo } : {}),
-        ...(extra.forwarded ? { forwarded: true } : {}),
+        ...(extra.forwarded ? { forwarded: extra.forwarded } : {}),
+        ...(extra.expiresAt ? { expiresAt: extra.expiresAt } : {}),
       },
     ]);
     this.notify();
@@ -457,6 +641,16 @@ export class MessagingRuntime {
   }
 
   isAdminOf = (group: GroupRecord) => isAdmin(group, this.accountId);
+
+  private async updateChat(peerId: string, change: Partial<Omit<ChatSettings, 'peerId'>>) {
+    await this.deps.store.saveChat({ ...(await this.chat(peerId)), ...change });
+    this.notify();
+  }
+
+  /** Borra la copia local descifrada de un adjunto, si la hay. */
+  private async removeFile(m: StoredMessage) {
+    if (m.body.kind === 'attachment') await this.deps.files.remove(m.body.attachment);
+  }
 
   private now() {
     return (this.deps.now ?? (() => new Date()))();

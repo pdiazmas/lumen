@@ -6,7 +6,9 @@ import {
   PreKeyCountResponseSchema,
   PublicProfileSchema,
   RegisterDeviceResponseSchema,
+  ReportResponseSchema,
   SendMessageResponseSchema,
+  type ReportRequest,
 } from '@lumen/contracts';
 import type { MessagingApi } from '@lumen/messaging/client';
 import { requestBytes } from '@/api/client';
@@ -50,4 +52,10 @@ export const backupApi = {
     withSession((token) => requestBytes(`${BASE}/backup`, { method: 'PUT', body, token })),
   download: () => withSession((token) => requestBytes(`${BASE}/backup`, { token })),
   remove: () => authedRequest(`${BASE}/backup`, { method: 'DELETE' }),
+};
+
+/** Denuncia desde el chat: solo viaja lo que quien denuncia decide compartir (MSG-40). */
+export const reportApi = {
+  send: (body: ReportRequest) =>
+    authedRequest(`${BASE}/reports`, { method: 'POST', body, schema: ReportResponseSchema }),
 };

@@ -26,6 +26,10 @@ export const REACTION_KEYS: Record<ReactionEmoji, string> = {
   '🙏': 'messages.reactionThanks',
 };
 
+/** Clave del aviso: los temporales tienen una para activarlos y otra para quitarlos. */
+export const systemKey = (body: Extract<MessageBody, { kind: 'system' }>) =>
+  body.event === 'timer' && !body.timer ? 'timerOff' : body.event;
+
 /** Texto corto de un mensaje: vista previa de la bandeja, citas y lectores de pantalla. */
 export function useBodyText() {
   const { t } = useTranslation();
@@ -35,7 +39,11 @@ export function useBodyText() {
         case 'text':
           return body.text;
         case 'attachment':
-          return body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]);
+          return body.viewOnce
+            ? t('messages.viewOnceLabel', { type: t(ATTACHMENT_KEYS[body.attachment.type]) })
+            : (body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]));
+        case 'opened':
+          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened')}`;
         case 'contact':
           return body.contact.displayName ?? `@${body.contact.username}`;
         case 'poll':
@@ -45,7 +53,7 @@ export function useBodyText() {
         case 'deleted':
           return t('messages.deleted');
         case 'system':
-          return t(`messages.groupShort.${body.event}`);
+          return t(`messages.groupShort.${systemKey(body)}`);
       }
     },
     [t],

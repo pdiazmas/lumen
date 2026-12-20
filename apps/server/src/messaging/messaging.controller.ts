@@ -2,6 +2,7 @@ import {
   AckRequestSchema,
   IdSchema,
   RegisterDeviceRequestSchema,
+  ReportRequestSchema,
   SendMessageRequestSchema,
   UploadPreKeysRequestSchema,
   type AccountBundles,
@@ -10,6 +11,7 @@ import {
   type RegisterDeviceRequest,
   type SendMessageRequest,
   type UploadPreKeysRequest,
+  type ReportRequest,
 } from '@lumen/contracts';
 import type { Messaging } from '@lumen/messaging';
 import {
@@ -83,6 +85,17 @@ export class MessagingController {
     @CurrentPrincipal() me: Principal,
   ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
     return this.messaging.messages.inbox(me);
+  }
+
+  /** Denunciar desde el chat (MSG-40): pocas al día por cuenta para evitar abusos. */
+  @Post('reports')
+  @HttpCode(201)
+  @Throttle({ default: { limit: 20, ttl: 3600_000 } })
+  async report(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ReportRequestSchema) body: ReportRequest,
+  ): Promise<{ id: string }> {
+    return { id: await this.messaging.reports.create(me.accountId, body) };
   }
 
   @Post('messages/ack')

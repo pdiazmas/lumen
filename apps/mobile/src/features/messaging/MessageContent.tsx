@@ -1,3 +1,4 @@
+import { FREQUENTLY_FORWARDED } from '@lumen/contracts';
 import {
   Button,
   ChatBubble,
@@ -13,7 +14,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import type { MessagingRuntime } from '@/messaging/runtime';
+import { isViewOnce, type MessagingRuntime } from '@/messaging/runtime';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { formatBytes, REACTION_KEYS, useBodyText } from './bodyText';
@@ -90,6 +91,34 @@ function FileRow({
           {failed ? t('messages.openFailed') : formatBytes(attachment.size)}
         </Text>
       </View>
+    </Pressable>
+  );
+}
+
+/** Foto o vídeo de una sola vez (MSG-05): se abre a pantalla completa y luego se borra. */
+function ViewOnceRow({ message, tone }: { message: StoredMessage; tone: ColorToken }) {
+  const { t } = useTranslation();
+  const label = useBodyText()(message.body);
+  const openable = !message.mine && message.body.kind === 'attachment';
+  const row = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <Icon name={openable ? 'ver' : 'ocultar'} tone={tone} />
+      <Text variant="bodySm" tone={tone}>
+        {label}
+      </Text>
+    </View>
+  );
+  if (!openable) return row;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('messages.open', { name: label })}
+      onPress={() =>
+        router.push({ pathname: '/mensajes/una-vez/[id]', params: { id: message.id } })
+      }
+      style={{ paddingVertical: space[1] }}
+    >
+      {row}
     </Pressable>
   );
 }
@@ -185,30 +214,34 @@ export function MessageContent({
   const tone: ColorToken = message.mine ? 'inkInverse' : 'ink';
   const { body } = message;
   if (body.kind === 'system') return <SystemNotice body={body} />;
-  const label = [author, message.forwarded ? t('messages.forwarded') : undefined]
-    .filter(Boolean)
-    .join(' · ');
+  const forwarded = message.forwarded
+    ? t(message.forwarded >= FREQUENTLY_FORWARDED ? 'messages.forwardedMany' : 'messages.forwarded')
+    : undefined;
+  const label = [author, forwarded].filter(Boolean).join(' · ');
+  const viewOnce = isViewOnce(message);
   const text =
     body.kind === 'text' || body.kind === 'deleted'
       ? bodyText(body)
-      : body.kind === 'attachment'
+      : body.kind === 'attachment' && !viewOnce
         ? body.caption
         : undefined;
+  const status = [
+    message.editedAt ? t('messages.edited') : undefined,
+    time(message.sentAt),
+    message.readAt ? t('messages.readStatus') : undefined,
+  ];
   return (
     <View style={{ gap: space[1] }}>
       <ChatBubble
         text={text}
-        time={
-          message.editedAt
-            ? `${t('messages.edited')} · ${time(message.sentAt)}`
-            : time(message.sentAt)
-        }
+        time={status.filter(Boolean).join(' · ')}
         mine={message.mine}
         label={label || undefined}
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
         {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
-        {hasBody(message, 'attachment') ? (
+        {viewOnce ? <ViewOnceRow message={message} tone={tone} /> : null}
+        {hasBody(message, 'attachment') && !viewOnce ? (
           message.body.attachment.type === 'voice' ? (
             <VoiceNote runtime={runtime} message={message} tone={tone} />
           ) : (

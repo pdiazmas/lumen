@@ -3,7 +3,14 @@ import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
 import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
-import type { GroupRecord, MessagingStore, StoredMessage } from './store';
+import {
+  DEFAULT_PREFERENCES,
+  type ChatSettings,
+  type GroupRecord,
+  type MessagingStore,
+  type Preferences,
+  type StoredMessage,
+} from './store';
 
 const DB_NAME = 'lumen-mensajes.db';
 /** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
@@ -17,6 +24,8 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS messages_thread ON messages (mode, peer_id, sent_at);
   CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS chats (peer_id TEXT PRIMARY KEY, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
 `;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
@@ -140,6 +149,41 @@ export async function openMessagingStore(): Promise<MessagingStore> {
         id,
       );
       return row ? (JSON.parse(row.data) as GroupRecord) : null;
+    },
+    async deleteMessages(ids) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
+      });
+    },
+    async getChat(peerId) {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM chats WHERE peer_id = ?',
+        peerId,
+      );
+      return row ? (JSON.parse(row.data) as ChatSettings) : null;
+    },
+    async saveChat(settings) {
+      await db.runAsync(
+        'INSERT INTO chats (peer_id, data) VALUES (?, ?) ON CONFLICT (peer_id) DO UPDATE SET data = excluded.data',
+        settings.peerId,
+        JSON.stringify(settings),
+      );
+    },
+    async listChats() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM chats');
+      return rows.map((r) => JSON.parse(r.data) as ChatSettings);
+    },
+    async loadPreferences() {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM preferences WHERE id = 1',
+      );
+      return row ? (JSON.parse(row.data) as Preferences) : DEFAULT_PREFERENCES;
+    },
+    async savePreferences(preferences) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO preferences (id, data) VALUES (1, ?)',
+        JSON.stringify(preferences),
+      );
     },
   };
 }

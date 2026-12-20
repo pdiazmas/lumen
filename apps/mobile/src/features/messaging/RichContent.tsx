@@ -8,6 +8,7 @@ import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { MessageBody, WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { ProgressBar } from './ProgressBar';
+import { systemKey } from './bodyText';
 
 /** Nombres de varias cuentas; la propia se muestra como «Tú». */
 export function useNames(ids: string[]): string[] {
@@ -35,9 +36,10 @@ export function SystemNotice({ body }: { body: Extract<MessageBody, { kind: 'sys
   const [actor = '', ...targets] = useNames([body.actorId, ...body.targetIds]);
   return (
     <Text variant="caption" tone="inkMuted" align="center">
-      {t(`messages.group.${body.event}`, {
+      {t(`messages.group.${systemKey(body)}`, {
         actor,
         targets: targets.join(', '),
+        duration: body.timer ? t(`messages.timers.${body.timer}`) : undefined,
         context: body.actorId === me ? 'me' : undefined,
       })}
     </Text>

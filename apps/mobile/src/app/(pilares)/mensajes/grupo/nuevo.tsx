@@ -1,12 +1,12 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Button, Chip, Text, TextField, space } from '@lumen/ui';
+import { Button, Switch, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
-import { PeopleSearch } from '@/features/messaging/PeopleSearch';
+import { PeoplePicker } from '@/features/messaging/PeoplePicker';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
@@ -14,17 +14,22 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
+/** Plazo de los temporales al crear un grupo (m-msg-crear-grupo): 7 días. */
+const WEEK = 604_800;
+
 function NewGroup({ runtime }: { runtime: MessagingRuntime }) {
   const { t } = useTranslation();
   const { mode } = useChatParams();
   const [name, setName] = useState('');
   const [people, setPeople] = useState<PublicProfile[]>([]);
+  const [disappearing, setDisappearing] = useState(false);
   const create = useAction(async () => {
     const id = await runtime.createGroup(
       mode,
       name.trim(),
       people.map((p) => p.accountId),
     );
+    if (disappearing) await runtime.setTimer(id, mode, WEEK);
     router.replace({ pathname: '/mensajes/[id]', params: { id, modo: mode } });
   });
   const ready = name.trim() && people.length && !create.busy;
@@ -50,20 +55,14 @@ function NewGroup({ runtime }: { runtime: MessagingRuntime }) {
         maxLength={100}
       />
       <ListSection title={t('messages.addPeople')}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          {people.map((p) => (
-            <Chip
-              key={p.accountId}
-              label={p.displayName ?? `@${p.username}`}
-              selected
-              onPress={() => setPeople(people.filter((x) => x.accountId !== p.accountId))}
-            />
-          ))}
-        </View>
+        <PeoplePicker people={people} onChange={setPeople} exclude={[runtime.accountId]} />
       </ListSection>
-      <PeopleSearch
-        exclude={[runtime.accountId, ...people.map((p) => p.accountId)]}
-        onChoose={(p) => setPeople([...people, p])}
+      <Switch
+        label={t('messages.disappearing')}
+        description={t('messages.disappearing7d')}
+        value={disappearing}
+        onChange={setDisappearing}
+        last
       />
     </Screen>
   );

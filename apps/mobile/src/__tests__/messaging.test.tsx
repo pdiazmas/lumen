@@ -2,7 +2,8 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import * as Notifications from 'expo-notifications';
 import { backupNow } from '@/messaging/backup';
 import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
-import type { MessagingRuntime } from '@/messaging/runtime';
+import { usePreventScreenCapture } from 'expo-screen-capture';
+import { forwardLimit, type MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import { FakeMessagingServer } from '@/testing/messaging';
@@ -41,6 +42,9 @@ beforeEach(async () => {
   server = new FakeMessagingServer();
   marta = await server.runtime(TEST_ACCOUNT.id, PROFILES);
   laia = await server.runtime(LAIA, PROFILES, () => new Date(Date.now() + laiaClock));
+  // Marta y Laia ya se conocen: sus mensajes no llegan como solicitudes (MSG-33).
+  await marta.accept(LAIA);
+  await laia.accept(TEST_ACCOUNT.id);
   useMessaging.setState({ status: 'ready', runtime: marta });
 });
 
@@ -204,7 +208,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
 
     await laia.forward(received, TEST_ACCOUNT.id);
     await marta.sync();
-    expect(await last(marta, LAIA)).toMatchObject({ forwarded: true, body: received.body });
+    expect(await last(marta, LAIA)).toMatchObject({ forwarded: 1, body: received.body });
     expect(server.blobs.size).toBe(1);
   });
 
@@ -353,5 +357,167 @@ describe('Reglas de los grupos', () => {
     const closed = { ...base, settings: { ...base.settings, onlyAdminsAdd: true } };
     expect(allowedChange(closed, { ...added, settings: closed.settings }, JORDI)).toBe(false);
     expect(allowedChange(base, { ...added, revision: 1 }, TEST_ACCOUNT.id)).toBe(false);
+  });
+});
+
+describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, MSG-41)', () => {
+  const DAY_MS = 24 * 3600_000;
+
+  test('los temporales se borran para los dos al vencer el plazo', async () => {
+    await renderRouter(routes(), { initialUrl: `/mensajes/temporales/${LAIA}` });
+    await fireEvent.press(await screen.findByText('24 horas'));
+    expect(await screen.findByLabelText('24 horas')).toBeTruthy();
+    await marta.sendText(LAIA, 'social', 'La clave del wifi es pájaro42');
+
+    await laia.sync();
+    expect(await laia.chat(TEST_ACCOUNT.id)).toMatchObject({ timer: 86_400 });
+    const [notice, secret] = await laia.thread('social', TEST_ACCOUNT.id);
+    expect(notice!.body).toMatchObject({ kind: 'system', event: 'timer', timer: 86_400 });
+    expect(Date.parse(secret!.expiresAt!) - Date.parse(secret!.sentAt)).toBe(DAY_MS);
+
+    laiaClock = DAY_MS + 1000;
+    await laia.purgeExpired();
+    expect((await laia.thread('social', TEST_ACCOUNT.id)).map((m) => m.body.kind)).toEqual([
+      'system',
+    ]);
+  });
+
+  test('una foto de una sola vez se abre una vez, sin capturas, y no se reenvía', async () => {
+    server.localFiles.set('file:///foto.jpg', new Uint8Array([9, 9, 9]));
+    await laia.sendFile(
+      TEST_ACCOUNT.id,
+      'social',
+      { uri: 'file:///foto.jpg', type: 'image', mime: 'image/jpeg' },
+      { viewOnce: true },
+    );
+    await marta.sync();
+    const photo = await last(marta, LAIA);
+    await marta.forward(photo, LAIA);
+    await laia.sync();
+    expect(await laia.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
+
+    await openChat();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir Foto · Ver una vez' }));
+    expect(await screen.findByText('Foto de una sola vez')).toBeTruthy();
+    expect(screen.getByText('No se puede capturar')).toBeTruthy();
+    expect(screen.getByText(/^Enviada por Laia Giró a las/)).toBeTruthy();
+    expect(usePreventScreenCapture).toHaveBeenCalled();
+    const opened =
+      'file:///cache/adjuntos/' + (photo.body.kind === 'attachment' && photo.body.attachment.id);
+    expect(server.localFiles.has(opened)).toBe(true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await waitFor(async () => expect((await marta.message(photo.id))!.body.kind).toBe('opened'));
+    expect(server.localFiles.has(opened)).toBe(false);
+    expect(await screen.findByText('Foto · Abierta')).toBeTruthy();
+  });
+
+  test('lo reenviado muchas veces se marca y solo va a un chat', async () => {
+    await laia.send(TEST_ACCOUNT.id, 'social', { kind: 'text', text: 'Bulo', forwarded: 5 });
+    await marta.sync();
+    const rumor = await last(marta, LAIA);
+    expect(forwardLimit(rumor)).toBe(1);
+    expect(forwardLimit({ ...rumor, forwarded: 4 })).toBe(5);
+
+    await openChat();
+    expect(await screen.findByText('Reenviado muchas veces')).toBeTruthy();
+    await renderRouter(routes(), { initialUrl: `/mensajes/nuevo?reenviar=${rumor.id}` });
+    expect(
+      await screen.findByText(
+        'Este mensaje se ha reenviado muchas veces: solo puedes reenviarlo a un chat.',
+      ),
+    ).toBeTruthy();
+  });
+
+  test('un desconocido llega como solicitud y no sabe si se ha leído hasta aceptarla', async () => {
+    const jordi = await server.runtime(JORDI, PROFILES);
+    await jordi.sendText(TEST_ACCOUNT.id, 'social', 'Hola, vi tu publicación');
+    await marta.sync();
+    expect(await marta.conversations('social')).toEqual([]);
+
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    await fireEvent.press(await screen.findByText('1 solicitud'));
+    await fireEvent.press(await screen.findByText('Jordi Puig'));
+    expect(await screen.findByText('Jordi Puig quiere escribirte')).toBeTruthy();
+    await jordi.sync();
+    expect((await last(jordi, TEST_ACCOUNT.id)).readAt).toBeUndefined();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    expect(await screen.findByLabelText('Mensaje')).toBeTruthy();
+    expect(await marta.conversations('social')).toHaveLength(1);
+  });
+
+  test('borrar o bloquear una solicitud la quita del móvil', async () => {
+    const calls = mockServer({});
+    const jordi = await server.runtime(JORDI, PROFILES);
+    await jordi.sendText(TEST_ACCOUNT.id, 'social', 'Compra criptomonedas');
+    await marta.sync();
+    await openChat(JORDI);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear' }));
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/v1/blocks'));
+    expect(await marta.requests('social')).toEqual([]);
+    expect(await marta.thread('social', JORDI)).toEqual([]);
+  });
+
+  test('las confirmaciones de lectura son recíprocas (MSG-34)', async () => {
+    await laia.sendText(TEST_ACCOUNT.id, 'social', '¿Lo has visto?');
+    await marta.sync();
+    await marta.markRead('social', LAIA);
+    await laia.sync();
+    expect((await last(laia, TEST_ACCOUNT.id)).readAt).toBeDefined();
+
+    await renderRouter(routes(), { initialUrl: '/mensajes/privacidad' });
+    expect(await screen.findByText('LUMEN no comparte cuándo estás conectado.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: /Confirmaciones de lectura/ }));
+    await waitFor(async () => expect((await marta.preferences()).readReceipts).toBe(false));
+    await laia.sendText(TEST_ACCOUNT.id, 'social', '¿Y esto?');
+    await marta.sync();
+    await marta.markRead('social', LAIA);
+    await laia.sync();
+    expect((await last(laia, TEST_ACCOUNT.id)).readAt).toBeUndefined();
+  });
+
+  test('un chat oculto solo aparece al escribir el código secreto (MSG-07)', async () => {
+    await laia.sendText(TEST_ACCOUNT.id, 'social', 'Sorpresa de cumpleaños');
+    await marta.sync();
+    await renderRouter(routes(), { initialUrl: `/mensajes/contacto/${LAIA}` });
+    await fireEvent.press(
+      await screen.findByRole('switch', { name: /Bloquear este chat con código/ }),
+    );
+    await fireEvent.changeText(await screen.findByLabelText('Código secreto'), '2468');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(async () => expect((await marta.chat(LAIA)).hidden).toBe(true));
+    expect((await marta.preferences()).secretCode).not.toContain('2468');
+
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    expect(await screen.findByText('Sin conversaciones')).toBeTruthy();
+    const search = screen.getByLabelText('Buscar chats');
+    await fireEvent.changeText(search, '1111');
+    await fireEvent(search, 'submitEditing');
+    expect(await marta.conversations('social')).toEqual([]);
+    await fireEvent.changeText(search, '2468');
+    await fireEvent(search, 'submitEditing');
+    expect(await screen.findByText('Laia Giró')).toBeTruthy();
+    expect(screen.getByText('Estás viendo los chats ocultos')).toBeTruthy();
+  });
+
+  test('denuncia con los últimos mensajes y bloquea desde el chat (MSG-40)', async () => {
+    const calls = mockServer({ '/v1/messaging/reports': [{ id: JORDI }] });
+    await laia.sendText(TEST_ACCOUNT.id, 'social', 'Mensaje ofensivo');
+    await marta.sync();
+    await openChat();
+    await fireEvent(await screen.findByText('Mensaje ofensivo'), 'longPress');
+    await fireEvent.press(await screen.findByText('Denunciar'));
+    await fireEvent.press(await screen.findByText('Acoso'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+
+    expect(await screen.findByText('Denuncia enviada. Gracias por avisar.')).toBeTruthy();
+    const report = calls.find((c) => c.path === '/v1/messaging/reports');
+    expect(report?.body).toMatchObject({
+      accountId: LAIA,
+      reason: 'harassment',
+      messages: [{ text: 'Mensaje ofensivo' }],
+    });
+    expect(calls.find((c) => c.path === '/v1/blocks')?.body).toEqual({ accountId: LAIA });
   });
 });

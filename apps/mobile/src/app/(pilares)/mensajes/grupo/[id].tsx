@@ -200,6 +200,11 @@ function Settings({ runtime, group }: Props) {
 
 function GroupInfo({ runtime, group }: Props) {
   const { t } = useTranslation();
+  const readTimer = useCallback(
+    async (r: MessagingRuntime) => (await r.chat(group.id)).timer,
+    [group.id],
+  );
+  const timer = useMessagingData(readTimer);
   const leave = useAction(async () => {
     await runtime.leaveGroup(group.id);
     router.back();
@@ -225,6 +230,18 @@ function GroupInfo({ runtime, group }: Props) {
         {group.left ? <Text tone="inkMuted">{t('messages.youLeft')}</Text> : null}
       </View>
       <Members runtime={runtime} group={group} />
+      <ListItem
+        title={t('messages.disappearing')}
+        trailing={<Text tone="inkMuted">{t(`messages.timers.${timer ?? 'off'}`)}</Text>}
+        chevron
+        last
+        onPress={() =>
+          router.push({
+            pathname: '/mensajes/temporales/[id]',
+            params: { id: group.id, modo: group.mode },
+          })
+        }
+      />
       {group.left ? null : <Settings runtime={runtime} group={group} />}
     </Screen>
   );

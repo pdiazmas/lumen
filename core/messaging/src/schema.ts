@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -120,4 +121,21 @@ export const attachments = messaging.table(
     index('attachments_created').on(t.createdAt),
     index('attachments_uploader').on(t.uploaderId),
   ],
+);
+
+/**
+ * Denuncias desde el chat (MSG-40). La prueba es el texto que quien denuncia decide compartir: el
+ * servidor sigue sin poder leer ningún chat. Las revisa moderación (TRV-07).
+ */
+export const reports = messaging.table(
+  'reports',
+  {
+    id: uuid('id').primaryKey(),
+    reporterId: uuid('reporter_id').notNull(),
+    reportedId: uuid('reported_id').notNull(),
+    reason: text('reason').notNull(),
+    evidence: jsonb('evidence').$type<{ sentAt: string; text: string }[]>().notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('reports_reported').on(t.reportedId, t.createdAt)],
 );

@@ -11,6 +11,7 @@ import {
   ModeKeySchema,
   REACTIONS,
   SharedContactSchema,
+  TimerSchema,
   type ModeKey,
 } from '@lumen/contracts';
 import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
@@ -28,8 +29,11 @@ export const MessageBodySchema = z.discriminatedUnion('kind', [
       kind: z.literal('attachment'),
       attachment: AttachmentPointerSchema,
       caption: TextSchema.optional(),
+      viewOnce: z.boolean().optional(),
     })
     .strict(),
+  /** Foto o vídeo de una sola vez que ya se abrió: el archivo se ha borrado (MSG-05). */
+  z.object({ kind: z.literal('opened'), type: AttachmentPointerSchema.shape.type }).strict(),
   z.object({ kind: z.literal('contact'), contact: SharedContactSchema }).strict(),
   z.object({ kind: z.literal('poll'), poll: PollSchema }).strict(),
   z.object({ kind: z.literal('event'), event: EventSchema }).strict(),
@@ -38,9 +42,20 @@ export const MessageBodySchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('system'),
-      event: z.enum(['created', 'added', 'removed', 'left', 'renamed', 'promoted', 'demoted']),
+      event: z.enum([
+        'created',
+        'added',
+        'removed',
+        'left',
+        'renamed',
+        'promoted',
+        'demoted',
+        'timer',
+      ]),
       actorId: IdSchema,
       targetIds: z.array(IdSchema),
+      /** Plazo nuevo de los mensajes temporales (evento `timer`); null si se desactivan. */
+      timer: TimerSchema.nullable().optional(),
     })
     .strict(),
 ]);
@@ -63,7 +78,12 @@ export const StoredMessageSchema = z
     read: z.boolean(),
     body: MessageBodySchema,
     replyTo: IdSchema.optional(),
-    forwarded: z.boolean().optional(),
+    /** Veces que se ha reenviado (MSG-41). */
+    forwarded: z.number().int().min(1).optional(),
+    /** Mensaje temporal: cuándo se borra para los dos (MSG-06). */
+    expiresAt: IsoDateTimeSchema.optional(),
+    /** Cuándo lo leyó el contacto, si los dos tienen las confirmaciones activadas (MSG-34). */
+    readAt: IsoDateTimeSchema.optional(),
     editedAt: IsoDateTimeSchema.optional(),
     /** Reacciones por cuenta. */
     reactions: z.record(IdSchema, z.enum(REACTIONS)),
@@ -104,6 +124,37 @@ export const GroupRecordSchema = GroupStateSchema.extend({
 }).strict();
 export type GroupRecord = z.infer<typeof GroupRecordSchema>;
 
+/**
+ * Ajustes de una conversación. `accepted` es falso en las solicitudes de desconocidos (MSG-33):
+ * no se les confirma la lectura hasta aceptarlas. `hidden` la esconde tras el código (MSG-07).
+ */
+export const ChatSettingsSchema = z
+  .object({
+    peerId: IdSchema,
+    timer: TimerSchema.nullable(),
+    hidden: z.boolean(),
+    accepted: z.boolean(),
+  })
+  .strict();
+export type ChatSettings = z.infer<typeof ChatSettingsSchema>;
+export const defaultChatSettings = (peerId: string): ChatSettings => ({
+  peerId,
+  timer: null,
+  hidden: false,
+  accepted: true,
+});
+
+/** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
+export const PreferencesSchema = z
+  .object({
+    readReceipts: z.boolean(),
+    /** Hash Argon2id del código secreto, nunca el código. */
+    secretCode: z.string().optional(),
+  })
+  .strict();
+export type Preferences = z.infer<typeof PreferencesSchema>;
+export const DEFAULT_PREFERENCES: Preferences = { readReceipts: true };
+
 export interface Conversation {
   peerId: string;
   mode: ModeKey;
@@ -121,8 +172,15 @@ export interface ChatStore {
   listMessages(mode: ModeKey, peerId?: string): Promise<StoredMessage[]>;
   allMessages(): Promise<StoredMessage[]>;
   markRead(mode: ModeKey, peerId: string): Promise<void>;
+  /** Borra mensajes del móvil (temporales caducados, solicitudes rechazadas). */
+  deleteMessages(ids: string[]): Promise<void>;
   saveGroup(group: GroupRecord): Promise<void>;
   getGroup(id: string): Promise<GroupRecord | null>;
+  getChat(peerId: string): Promise<ChatSettings | null>;
+  saveChat(settings: ChatSettings): Promise<void>;
+  listChats(): Promise<ChatSettings[]>;
+  loadPreferences(): Promise<Preferences>;
+  savePreferences(preferences: Preferences): Promise<void>;
 }
 
 export type MessagingStore = DeviceStore & ChatStore;
@@ -144,6 +202,33 @@ export function summarize(messages: StoredMessage[]): Conversation[] {
 export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore {
   private messages = new Map<string, StoredMessage>();
   private groups = new Map<string, GroupRecord>();
+  private chats = new Map<string, ChatSettings>();
+  private preferences = DEFAULT_PREFERENCES;
+
+  async deleteMessages(ids: string[]) {
+    ids.forEach((id) => this.messages.delete(id));
+  }
+
+  async getChat(peerId: string) {
+    const c = this.chats.get(peerId);
+    return c ? { ...c } : null;
+  }
+
+  async saveChat(settings: ChatSettings) {
+    this.chats.set(settings.peerId, { ...settings });
+  }
+
+  async listChats() {
+    return [...this.chats.values()].map((c) => ({ ...c }));
+  }
+
+  async loadPreferences() {
+    return { ...this.preferences };
+  }
+
+  async savePreferences(preferences: Preferences) {
+    this.preferences = { ...preferences };
+  }
 
   async saveGroup(group: GroupRecord) {
     this.groups.set(group.id, structuredClone(group));

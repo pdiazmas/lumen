@@ -4,6 +4,7 @@ import { BackupService } from './backups';
 import type { MessagingContext } from './context';
 import { DeviceService } from './devices';
 import { MessageService } from './messages';
+import { ReportService } from './reports';
 import { devices, envelopes } from './schema';
 
 export * from './context';
@@ -22,6 +23,7 @@ export function createMessaging(ctx: MessagingContext) {
     messages: new MessageService(ctx, deviceService),
     backups,
     attachments,
+    reports: new ReportService(ctx),
     /** Borra todo lo de una cuenta al borrarla (NUC-24): dispositivos, claves, sobres, adjuntos y copia. */
     async purgeAccount(accountId: string): Promise<void> {
       await ctx.db.delete(envelopes).where(eq(envelopes.senderId, accountId));

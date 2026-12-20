@@ -246,6 +246,28 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     const plain = await decryptStream(Buffer.from(got.content.attachment.key, 'base64'), down);
     expect(Buffer.compare(Buffer.from(plain), photo)).toBe(0);
   });
+
+  test('una denuncia guarda solo lo que el denunciante decide compartir (MSG-40)', async () => {
+    const marta = await signUp('marta');
+    const jordi = await signUp('jordi');
+    const report = {
+      accountId: jordi.accountId,
+      reason: 'harassment',
+      messages: [{ sentAt: '2026-12-20T10:00:00.000Z', text: 'mensaje sintético' }],
+    };
+    const res = await http().post('/v1/messaging/reports').set(marta.auth).send(report).expect(201);
+    const [saved] = await messagingEnv.messaging.reports.against(jordi.accountId);
+    expect(saved).toMatchObject({
+      id: res.body.id,
+      reporterId: marta.accountId,
+      reason: 'harassment',
+    });
+    await http()
+      .post('/v1/messaging/reports')
+      .set(marta.auth)
+      .send({ ...report, accountId: marta.accountId })
+      .expect(400);
+  });
 });
 
 async function waitFor(check: () => boolean, timeoutMs = 3000) {
