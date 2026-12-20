@@ -3,6 +3,7 @@ import { loadConfig } from './config';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
+import { bootstrapCitas } from './citas/bootstrap';
 import { bootstrapSocial } from './social/bootstrap';
 
 const PURGE_EVERY_MS = 3_600_000;
@@ -12,7 +13,8 @@ async function main() {
   const { identity, devOutbox } = await bootstrapIdentity(config);
   const { messaging, hub } = await bootstrapMessaging(config, identity);
   const { social } = await bootstrapSocial(config, identity);
-  const app = await createApp({ config, identity, messaging, social, devOutbox });
+  const { citas } = await bootstrapCitas(config, identity);
+  const app = await createApp({ config, identity, messaging, social, citas, devOutbox });
   await app.listen(config.port, config.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
@@ -23,12 +25,11 @@ async function main() {
       void messaging.attachments.purgeExpired().catch(() => undefined);
       void messaging.calls.purgeExpired().catch(() => undefined);
     }, PURGE_EVERY_MS).unref();
-  // Las fotos subidas que nadie usa se borran al día siguiente (SEC-31).
-  if (social)
-    setInterval(
-      () => void social.media.purgeOrphans().catch(() => undefined),
-      PURGE_EVERY_MS,
-    ).unref();
+  // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31).
+  setInterval(() => {
+    void social?.media.purgeOrphans().catch(() => undefined);
+    void citas?.purgeOrphans().catch(() => undefined);
+  }, PURGE_EVERY_MS).unref();
 }
 
 void main();

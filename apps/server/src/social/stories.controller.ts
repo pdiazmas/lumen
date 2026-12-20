@@ -20,7 +20,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody } from '../security/validation';
-import { IdParam, perHour } from './routes';
+import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
 
 const STORY_THROTTLE = perHour(100);

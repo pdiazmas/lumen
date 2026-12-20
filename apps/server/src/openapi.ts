@@ -4,6 +4,11 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  DatingMediaSchema,
+  DatingPreferencesSchema,
+  DatingProfileInputSchema,
+  DatingProfileSchema,
+  DatingStatusSchema,
   AccountBundlesResponseSchema,
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
@@ -951,6 +956,56 @@ const SOCIAL_ROUTES: Route[] = (
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));
 
+/** Pilar Citas: perfil, preferencias, fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
+const CITAS_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/citas/status',
+      summary: 'Portada de Citas: verificación, perfil propio y preferencias',
+      response: DatingStatusSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/profile',
+      summary: 'Crear o editar el perfil de Citas (exige identidad verificada)',
+      body: DatingProfileInputSchema,
+      response: DatingProfileSchema,
+    },
+    { method: 'delete', path: '/v1/citas/profile', summary: 'Borrar el perfil de Citas' },
+    {
+      method: 'get',
+      path: '/v1/citas/profiles/{accountId}',
+      summary: 'Perfil de Citas de otra persona, desde un perfil propio',
+      response: DatingProfileSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/preferences',
+      summary: 'Edad, distancia y géneros que quieres ver',
+      body: DatingPreferencesSchema,
+      response: DatingPreferencesSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/media/photo',
+      summary: 'Subir una foto del perfil (se limpia de metadatos y se vuelve a codificar)',
+      response: DatingMediaSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/media/voice',
+      summary: 'Subir una respuesta de voz (30 s como máximo, sin metadatos)',
+      response: DatingMediaSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/media/{id}',
+      summary: 'Ver una foto (JPEG) u oír una nota de voz (M4A) si puedes ver el perfil',
+    },
+  ] satisfies Omit<Route, 'auth'>[]
+).map((route) => ({ ...route, auth: true }));
+
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
 
 function register(registry: OpenAPIRegistry, route: Route) {
@@ -997,7 +1052,7 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES].forEach((route) =>
+  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES, ...CITAS_ROUTES].forEach((route) =>
     register(registry, route),
   );
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

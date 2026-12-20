@@ -1,0 +1,141 @@
+import { z } from 'zod';
+import { IdSchema } from './common';
+import { PublicProfileSchema } from './identity';
+
+/** Perfil de Citas (CIT-01): entre 3 y 6 fotos donde se vea la cara (m-cit-crear-perfil). */
+export const DATING_PHOTOS_MIN = 3;
+export const DATING_PHOTOS_MAX = 6;
+/** Entre una y tres preguntas respondidas. */
+export const DATING_ANSWERS_MAX = 3;
+export const ANSWER_TEXT_MAX = 225;
+/** Respuestas de voz: medio minuto como máximo. */
+export const VOICE_ANSWER_MAX_SECONDS = 30;
+export const MAX_VOICE_BYTES = 5 * 1024 * 1024;
+export const DATING_JOB_MAX = 60;
+export const DATING_CITY_MAX = 60;
+/** Preferencias de búsqueda (CIT-34). */
+export const DATING_AGE_MIN = 18;
+export const DATING_AGE_MAX = 99;
+export const DATING_DISTANCE_MAX_KM = 160;
+
+/** Qué se busca (CIT-02, m-cit-alta). */
+export const IntentionSchema = z.enum(['pareja', 'casual', 'nolose', 'amistad']);
+export type Intention = z.infer<typeof IntentionSchema>;
+
+export const GenderSchema = z.enum(['mujer', 'hombre', 'no-binario']);
+export type Gender = z.infer<typeof GenderSchema>;
+
+/** Preguntas del perfil; el texto de cada una está en las traducciones de la app. */
+export const PROMPTS = [
+  'domingo',
+  'peor-cita',
+  'me-conquistas',
+  'no-negociable',
+  'plan-ideal',
+  'dato-curioso',
+  'cancion',
+  'viaje',
+] as const;
+export const PromptSchema = z.enum(PROMPTS);
+export type Prompt = z.infer<typeof PromptSchema>;
+
+/** Respuesta en texto, foto o voz (CIT-01). La foto o el audio se suben antes. */
+export const AnswerInputSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      prompt: PromptSchema,
+      kind: z.literal('texto'),
+      text: z.string().trim().min(1).max(ANSWER_TEXT_MAX),
+    })
+    .strict(),
+  z.object({ prompt: PromptSchema, kind: z.literal('foto'), mediaId: IdSchema }).strict(),
+  z.object({ prompt: PromptSchema, kind: z.literal('voz'), mediaId: IdSchema }).strict(),
+]);
+export type AnswerInput = z.infer<typeof AnswerInputSchema>;
+
+/** Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. */
+export const BirthDateSchema = z.iso.date();
+
+const unique = <T>(items: T[]) => new Set(items).size === items.length;
+
+export const DatingProfileInputSchema = z
+  .object({
+    birthDate: BirthDateSchema,
+    gender: GenderSchema,
+    intention: IntentionSchema,
+    job: z.string().trim().max(DATING_JOB_MAX),
+    city: z.string().trim().max(DATING_CITY_MAX),
+    photoIds: z
+      .array(IdSchema)
+      .min(DATING_PHOTOS_MIN)
+      .max(DATING_PHOTOS_MAX)
+      .refine(unique, 'Fotos repetidas'),
+    answers: z
+      .array(AnswerInputSchema)
+      .min(1)
+      .max(DATING_ANSWERS_MAX)
+      .refine((answers) => unique(answers.map((a) => a.prompt)), 'Preguntas repetidas'),
+  })
+  .strict();
+export type DatingProfileInput = z.infer<typeof DatingProfileInputSchema>;
+
+/** Foto o nota de voz de Citas, ya limpia. */
+export const DatingMediaSchema = z
+  .object({
+    id: IdSchema,
+    kind: z.enum(['foto', 'voz']),
+    /** Solo en las notas de voz. */
+    durationMs: z.number().int().nullable(),
+  })
+  .strict();
+export type DatingMedia = z.infer<typeof DatingMediaSchema>;
+
+export const DatingAnswerSchema = z
+  .object({
+    prompt: PromptSchema,
+    kind: z.enum(['texto', 'foto', 'voz']),
+    text: z.string().nullable(),
+    media: DatingMediaSchema.nullable(),
+  })
+  .strict();
+export type DatingAnswer = z.infer<typeof DatingAnswerSchema>;
+
+export const DatingProfileSchema = PublicProfileSchema.extend({
+  age: z.number().int(),
+  /** Solo en el perfil propio. */
+  birthDate: BirthDateSchema.nullable(),
+  gender: GenderSchema,
+  intention: IntentionSchema,
+  job: z.string(),
+  city: z.string(),
+  photos: z.array(IdSchema),
+  answers: z.array(DatingAnswerSchema),
+  /** Lo completo que está el perfil, de 0 a 100 (m-cit-mi-perfil). */
+  completeness: z.number().int().min(0).max(100),
+  own: z.boolean(),
+}).strict();
+export type DatingProfile = z.infer<typeof DatingProfileSchema>;
+
+/** A quién quieres ver (CIT-34, m-cit-preferencias). */
+export const DatingPreferencesSchema = z
+  .object({
+    interestedIn: z.array(GenderSchema).min(1).max(3).refine(unique, 'Géneros repetidos'),
+    ageMin: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    ageMax: z.number().int().min(DATING_AGE_MIN).max(DATING_AGE_MAX),
+    maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
+    /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
+    expandRange: z.boolean(),
+  })
+  .strict()
+  .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
+export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
+
+/** Portada de Citas: sin identidad verificada no se entra (CIT-03); sin perfil, alta. */
+export const DatingStatusSchema = z
+  .object({
+    verified: z.boolean(),
+    profile: DatingProfileSchema.nullable(),
+    preferences: DatingPreferencesSchema,
+  })
+  .strict();
+export type DatingStatus = z.infer<typeof DatingStatusSchema>;

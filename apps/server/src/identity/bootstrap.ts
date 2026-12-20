@@ -9,10 +9,8 @@ import {
   type Identity,
   type IdentityDb,
 } from '@lumen/identity';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { openDatabase } from '../database';
 import { DevOutbox } from './dev-outbox';
 
 /**
@@ -32,9 +30,11 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
       'No hay proveedor de SMS y email configurado: la identidad solo arranca en desarrollo.',
     );
   }
-  const pool = new Pool({ connectionString: config.identity.databaseUrl, max: 10 });
-  const db = drizzle({ client: pool, schema: identitySchema });
-  await migrate(db, { migrationsFolder: IDENTITY_MIGRATIONS });
+  const { db, close } = await openDatabase(
+    config.identity.databaseUrl,
+    identitySchema,
+    IDENTITY_MIGRATIONS,
+  );
 
   const devOutbox = new DevOutbox();
   const sender: MessageSender = devOutbox;
@@ -46,5 +46,5 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     webauthn: config.identity.webauthn,
   });
-  return { identity, devOutbox, close: () => pool.end() };
+  return { identity, devOutbox, close };
 }

@@ -7,10 +7,8 @@ import {
   type Social,
   type SocialDb,
 } from '@lumen/social';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { openDatabase } from '../database';
 import { blobStore } from '../storage';
 
 export interface SocialRuntime {
@@ -33,14 +31,16 @@ export async function bootstrapSocial(
   identity?: Identity,
 ): Promise<SocialRuntime> {
   if (!config.social || !identity) return {};
-  const pool = new Pool({ connectionString: config.social.databaseUrl, max: 10 });
-  const db = drizzle({ client: pool, schema: socialSchema });
-  await migrate(db, { migrationsFolder: SOCIAL_MIGRATIONS });
+  const { db, close } = await openDatabase(
+    config.social.databaseUrl,
+    socialSchema,
+    SOCIAL_MIGRATIONS,
+  );
   const social = createSocial({
     db: db as unknown as SocialDb,
     identity: socialIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },
   });
-  return { social, close: () => pool.end() };
+  return { social, close };
 }

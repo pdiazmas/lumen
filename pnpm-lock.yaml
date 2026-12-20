@@ -237,6 +237,9 @@ importers:
       '@aws-sdk/lib-storage':
         specifier: 3.1194.0
         version: 3.1194.0
+      '@lumen/citas':
+        specifier: workspace:*
+        version: link:../../pillars/citas
       '@lumen/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -246,6 +249,9 @@ importers:
       '@lumen/identity':
         specifier: workspace:*
         version: link:../../core/identity
+      '@lumen/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       '@lumen/messaging':
         specifier: workspace:*
         version: link:../../core/messaging
@@ -429,6 +435,40 @@ importers:
       react-native-svg:
         specifier: '*'
         version: 15.16.0(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+
+  pillars/citas:
+    dependencies:
+      '@lumen/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@lumen/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
+      '@lumen/media':
+        specifier: workspace:*
+        version: link:../../packages/media
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(expo-sqlite@58.0.19(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(pg@8.23.1)
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.3
+        version: 0.6.3
+      '@lumen/messaging':
+        specifier: workspace:*
+        version: link:../../core/messaging
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      drizzle-kit:
+        specifier: 0.31.11
+        version: 0.31.11
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@24.19.5)
 
   pillars/social:
     dependencies:

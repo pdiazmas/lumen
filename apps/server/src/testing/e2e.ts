@@ -3,6 +3,12 @@ import type { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
+/** PNG sintético de 1 × 1 píxel. */
+export const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 const device = { name: 'iPhone', platform: 'ios' };
 let phoneNumber = 0;
 
@@ -36,4 +42,14 @@ export async function signUpUser(
     .send({ username, displayName: username })
     .expect(204);
   return { accountId: verify.body.account.id as string, token, auth };
+}
+
+/** Verificación de identidad con el proveedor simulado (aprobada por defecto en las pruebas). */
+export async function verifyIdentity(app: NestExpressApplication, auth: Record<string, string>) {
+  const http = () => request(app.getHttpServer());
+  const start = await http().post('/v1/identity-verification').set(auth).expect(200);
+  await http()
+    .post(`/v1/identity-verification/${start.body.sessionId}/complete`)
+    .set(auth)
+    .expect(200);
 }
