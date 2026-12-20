@@ -17,3 +17,4 @@ overrides:
   '@signalapp/types>zod': '4.6.7'
   '@signalapp/types>uuid': '13.0.1'
   '@signalapp/types>semver': '7.8.6'
+  '@esbuild-kit/core-utils>esbuild': '0.25.12'

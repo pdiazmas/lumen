@@ -11,6 +11,10 @@ export const ERROR_CODES = [
   'PAYLOAD_TOO_LARGE',
   'RATE_LIMITED',
   'PILLAR_DISABLED',
+  'INVALID_CREDENTIALS',
+  'CHALLENGE_EXPIRED',
+  'USERNAME_TAKEN',
+  'ACCOUNT_FROZEN',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -40,6 +44,10 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   PAYLOAD_TOO_LARGE: 413,
   RATE_LIMITED: 429,
   PILLAR_DISABLED: 404,
+  INVALID_CREDENTIALS: 401,
+  CHALLENGE_EXPIRED: 410,
+  USERNAME_TAKEN: 409,
+  ACCOUNT_FROZEN: 423,
   INTERNAL: 500,
 };
 
@@ -54,6 +62,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   PAYLOAD_TOO_LARGE: 'La petición es demasiado grande.',
   RATE_LIMITED: 'Demasiadas peticiones. Espera un momento.',
   PILLAR_DISABLED: 'No encontrado.',
+  INVALID_CREDENTIALS: 'El código o la contraseña no son correctos.',
+  CHALLENGE_EXPIRED: 'Ha caducado. Pide uno nuevo.',
+  USERNAME_TAKEN: 'Ese nombre de usuario no está disponible.',
+  ACCOUNT_FROZEN: 'La cuenta está congelada.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

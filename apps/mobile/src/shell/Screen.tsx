@@ -47,11 +47,14 @@ export function Screen({
   header,
   children,
   aside,
+  footer,
   testID,
 }: {
   header?: ReactNode;
   children: ReactNode;
   aside?: ReactNode;
+  /** Acciones fijas al pie (lx-foot), fuera de la zona desplazable. */
+  footer?: ReactNode;
   testID?: string;
 }) {
   const { colors } = useTheme();
@@ -91,6 +94,27 @@ export function Screen({
           </View>
         ) : null}
       </View>
+      {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+    </View>
+  );
+}
+
+/** Pie con las acciones principales, respetando la zona segura inferior. */
+export function ScreenFooter({ children }: { children: ReactNode }) {
+  const desktop = useIsDesktop();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        gap: space[3],
+        paddingHorizontal: desktop ? space[8] : space[5],
+        paddingTop: space[3],
+        paddingBottom: insets.bottom + space[4],
+        maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+        width: '100%',
+      }}
+    >
+      {children}
     </View>
   );
 }

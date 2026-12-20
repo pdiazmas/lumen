@@ -1,0 +1,137 @@
+import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { mockServer, routes, signedIn } from '@/testing/router';
+
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
+
+const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
+const consents = (granted = false) => ({
+  consents: CONSENT_PURPOSES.map((purpose) => ({
+    purpose,
+    granted: granted && purpose === 'cross_contacts_dating',
+    version: '2026-12',
+    decidedAt: null,
+  })),
+});
+
+describe('Modos y privacidad (NUC-09, NUC-10)', () => {
+  beforeEach(signedIn);
+
+  test('al empezar se eligen los modos y se guardan todos', async () => {
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/modos' });
+    await fireEvent.press(screen.getByRole('switch', { name: 'Citas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar en LUMEN' }));
+    await waitFor(() => expect(screen).toHavePathname('/consentimientos'));
+    const modeCalls = calls.filter((c) => c.path.startsWith('/v1/modes'));
+    expect(modeCalls.map((c) => [c.path, c.body])).toEqual([
+      ['/v1/modes/social', { enabled: true }],
+      ['/v1/modes/dating', { enabled: true }],
+      ['/v1/modes/work', { enabled: false }],
+    ]);
+  });
+
+  test('en Citas el perfil solo lo ven personas verificadas y no se puede cambiar', async () => {
+    mockServer({ '/v1/modes': [modes], '/v1/consents': [consents()] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
+    expect(await screen.findByText('Estás viendo los ajustes del modo Social.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
+    expect(screen.getByText('Solo personas verificadas')).toBeTruthy();
+    expect(screen.getByText('Perfil')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Perfil' })).toBeNull();
+  });
+
+  test('cambiar quién te escribe en Social abre las opciones y guarda la elegida', async () => {
+    const calls = mockServer({ '/v1/modes': [modes, modes], '/v1/consents': [consents()] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quién puede escribirte' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nadie' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({ path: '/v1/modes/social', body: { messages: 'nobody' } }),
+    );
+  });
+
+  test('un cruce pide permiso explícito antes de activarse', async () => {
+    const calls = mockServer({
+      '/v1/modes': [modes],
+      '/v1/consents': [consents(), consents(true), consents(true)],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
+    const cross = await screen.findByRole('switch', {
+      name: 'Sugerir en Citas a amigos de amigos',
+    });
+    await fireEvent.press(cross);
+    expect(screen.getByText('¿Usar tus contactos de Social en Citas?')).toBeTruthy();
+    expect(calls.some((c) => c.body)).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Permitir' }));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: '/v1/consents',
+        body: { decisions: [{ purpose: 'cross_contacts_dating', granted: true }] },
+      }),
+    );
+  });
+});
+
+describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () => {
+  beforeEach(signedIn);
+
+  test('lo opcional empieza desactivado y se puede rechazar todo de un toque', async () => {
+    const calls = mockServer({ '/v1/consents': [consents(), consents()] });
+    await renderRouter(routes(), { initialUrl: '/consentimientos' });
+    const ads = await screen.findByRole('switch', { name: 'Publicidad personalizada' });
+    expect(ads.props.accessibilityState.checked).toBe(false);
+    expect(
+      screen.getByRole('switch', { name: 'Funcionamiento de la app' }).props.accessibilityState,
+    ).toMatchObject({ checked: true, disabled: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar todo lo opcional' }));
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+    expect(calls.at(-1)).toEqual({
+      path: '/v1/consents',
+      body: {
+        decisions: [
+          { purpose: 'analytics', granted: false },
+          { purpose: 'ads', granted: false },
+          { purpose: 'news', granted: false },
+        ],
+      },
+    });
+  });
+
+  test('el historial muestra cada respuesta con su versión', async () => {
+    mockServer({
+      '/v1/consents/history': [
+        {
+          history: [
+            {
+              purpose: 'terms',
+              granted: true,
+              version: '2026-12',
+              decidedAt: '2026-12-12T10:00:00Z',
+            },
+            {
+              purpose: 'analytics',
+              granted: false,
+              version: '2026-12',
+              decidedAt: '2026-12-12T10:01:00Z',
+            },
+          ],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/permisos' });
+    expect(await screen.findByText('Términos y privacidad')).toBeTruthy();
+    expect(screen.getByText(/Rechazado el .* · v2026-12/)).toBeTruthy();
+  });
+
+  test('borrar la cuenta exige escribir BORRAR y cierra la sesión', async () => {
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
+    const del = () => screen.getByRole('button', { name: 'Borrar mi cuenta' });
+    expect(del().props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'BORRAR');
+    await fireEvent.press(del());
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(calls).toEqual([{ path: '/v1/account', body: { confirm: true } }]);
+  });
+});

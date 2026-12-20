@@ -39,7 +39,7 @@ class BancoController {
 
 const TOKEN = 'token-de-prueba-0123456789';
 const verifier: AuthVerifier = {
-  verify: async (t) => (t === TOKEN ? { userId: 'u1', sessionId: 's1', deviceId: 'd1' } : null),
+  verify: async (t) => (t === TOKEN ? { accountId: 'u1', sessionId: 's1' } : null),
 };
 
 async function make(env: Record<string, string> = {}): Promise<NestExpressApplication> {

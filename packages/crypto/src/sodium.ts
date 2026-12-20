@@ -127,6 +127,50 @@ export function passphraseSalt(): Uint8Array {
   return randomBytes(lib().crypto_pwhash_SALTBYTES);
 }
 
+/** Hash de contraseña con Argon2id para guardar en servidor (verificación en dos pasos, NUC-04). */
+export function hashPassword(password: string): string {
+  const s = lib();
+  return s.crypto_pwhash_str(
+    password,
+    s.crypto_pwhash_OPSLIMIT_MODERATE,
+    s.crypto_pwhash_MEMLIMIT_MODERATE,
+  );
+}
+
+/** Comprueba una contraseña contra su hash Argon2id. Nunca lanza con hashes mal formados. */
+export function verifyPassword(stored: string, password: string): boolean {
+  try {
+    return lib().crypto_pwhash_str_verify(stored, password);
+  } catch {
+    return false;
+  }
+}
+
+/** Secreto aleatorio en base64url (tokens de sesión, identificadores de reto). */
+export function randomToken(bytes = 32): string {
+  return lib().to_base64(randomBytes(bytes), lib().base64_variants.URLSAFE_NO_PADDING);
+}
+
+/** Identificador UUID v7 (ordenable por tiempo, 74 bits aleatorios; RFC 9562). */
+export function uuidv7(now = Date.now()): string {
+  const b = randomBytes(16);
+  let ms = now;
+  for (let i = 5; i >= 0; i--) {
+    b[i] = ms % 256;
+    ms = Math.floor(ms / 256);
+  }
+  b[6] = (b[6]! & 0x0f) | 0x70;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const hex = lib().to_hex(b);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Huella con clave en hexadecimal, para guardar y buscar secretos sin guardarlos en claro. */
+export function keyedDigest(value: string, key: Uint8Array): string {
+  assertKey(key);
+  return lib().to_hex(hash(value, key));
+}
+
 /** Comparación en tiempo constante. */
 export function equalConstantTime(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && lib().memcmp(a, b);

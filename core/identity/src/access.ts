@@ -1,0 +1,154 @@
+import {
+  CURRENT_TERMS_VERSION,
+  LumenError,
+  type AuthResult,
+  type DeviceInfo,
+  type OtpVerifyRequest,
+} from '@lumen/contracts';
+import { randomToken, uuidv7 } from '@lumen/crypto';
+import { eq, sql } from 'drizzle-orm';
+import { assertActive, describeAccount, findAccount } from './accounts';
+import { addSeconds, type IdentityContext } from './context';
+import { OtpService, type VerifiedChallenge } from './otp';
+import { PasskeyService } from './passkeys';
+import { accounts, consents, contacts, pendingLogins } from './schema';
+import { seal } from './sealing';
+import { SecondFactorService } from './second-factor';
+import { SessionService } from './sessions';
+
+const PENDING_TTL_SECONDS = 300;
+const PENDING_MAX_ATTEMPTS = 5;
+
+/** Alta y entrada: código de un solo uso (NUC-01), dos pasos (NUC-04) y passkeys (NUC-03). */
+export class AccessService {
+  constructor(
+    private readonly ctx: IdentityContext,
+    private readonly otp: OtpService,
+    private readonly sessions: SessionService,
+    private readonly secondFactor: SecondFactorService,
+    private readonly passkeys: PasskeyService,
+  ) {}
+
+  async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
+    const verified = await this.otp.verify(req.challengeId, req.code);
+    const accountId = await this.accountFor(verified.contactDigest);
+    if (!accountId) return this.register(verified, req.device);
+
+    assertActive(await findAccount(this.ctx, accountId));
+    if (await this.secondFactor.isEnabled(accountId))
+      return this.askSecondFactor(accountId, req.device);
+    return this.signIn(accountId, req.device, false);
+  }
+
+  async completeSecondFactor(pendingId: string, password: string): Promise<AuthResult> {
+    const pending = await this.takePending(pendingId);
+    try {
+      await this.secondFactor.check(pending.accountId, password);
+    } catch (error) {
+      await this.ctx.db
+        .update(pendingLogins)
+        .set({ attempts: sql`${pendingLogins.attempts} + 1` })
+        .where(eq(pendingLogins.id, pendingId));
+      throw error;
+    }
+    await this.ctx.db.delete(pendingLogins).where(eq(pendingLogins.id, pendingId));
+    return this.signIn(
+      pending.accountId,
+      { name: pending.deviceName, platform: pending.platform as DeviceInfo['platform'] },
+      false,
+    );
+  }
+
+  /** La passkey ya combina posesión y biometría: no se pide la contraseña de dos pasos. */
+  async signInWithPasskey(
+    challengeId: string,
+    response: unknown,
+    device: DeviceInfo,
+  ): Promise<AuthResult> {
+    const accountId = await this.passkeys.authenticate(challengeId, response);
+    assertActive(await findAccount(this.ctx, accountId));
+    return this.signIn(accountId, device, false);
+  }
+
+  private async register(verified: VerifiedChallenge, device: DeviceInfo): Promise<AuthResult> {
+    if (verified.termsVersion !== CURRENT_TERMS_VERSION || !verified.adultConfirmed) {
+      throw new LumenError('VALIDATION_FAILED', undefined, [
+        {
+          path: 'termsVersion',
+          message: 'Acepta los Términos y confirma que tienes 18 años o más.',
+        },
+      ]);
+    }
+    const now = this.ctx.clock.now();
+    const accountId = uuidv7(now.getTime());
+    await this.ctx.db.transaction(async (tx) => {
+      await tx.insert(accounts).values({
+        id: accountId,
+        termsVersion: verified.termsVersion!,
+        adultConfirmedAt: now,
+        createdAt: now,
+      });
+      await tx.insert(contacts).values({
+        digest: verified.contactDigest,
+        accountId,
+        channel: verified.contact.channel,
+        sealedValue: seal(this.ctx.keys, `contact:${accountId}`, verified.contact.destination),
+        createdAt: now,
+      });
+      await tx.insert(consents).values({
+        accountId,
+        purpose: 'terms',
+        granted: true,
+        version: verified.termsVersion!,
+        decidedAt: now,
+      });
+    });
+    return this.signIn(accountId, device, true);
+  }
+
+  /** Abre una sesión nueva en el dispositivo y devuelve la cuenta. */
+  async signIn(accountId: string, device: DeviceInfo, created = false): Promise<AuthResult> {
+    const tokens = await this.sessions.open(accountId, device);
+    return {
+      status: 'authenticated',
+      created,
+      account: await describeAccount(this.ctx, accountId),
+      tokens,
+    };
+  }
+
+  private async askSecondFactor(accountId: string, device: DeviceInfo): Promise<AuthResult> {
+    const id = randomToken(24);
+    await this.ctx.db.insert(pendingLogins).values({
+      id,
+      accountId,
+      deviceName: device.name,
+      platform: device.platform,
+      expiresAt: addSeconds(this.ctx.clock.now(), PENDING_TTL_SECONDS),
+    });
+    return {
+      status: 'second_factor_required',
+      pendingId: id,
+      hint: await this.secondFactor.hint(accountId),
+    };
+  }
+
+  private async takePending(pendingId: string) {
+    const [pending] = await this.ctx.db
+      .select()
+      .from(pendingLogins)
+      .where(eq(pendingLogins.id, pendingId));
+    if (!pending || pending.attempts >= PENDING_MAX_ATTEMPTS)
+      throw new LumenError('INVALID_CREDENTIALS');
+    if (pending.expiresAt <= this.ctx.clock.now()) throw new LumenError('CHALLENGE_EXPIRED');
+    return pending;
+  }
+
+  private async accountFor(contactDigest: string): Promise<string | undefined> {
+    const [row] = await this.ctx.db
+      .select({ accountId: contacts.accountId })
+      .from(contacts)
+      .where(eq(contacts.digest, contactDigest));
+    return row?.accountId;
+  }
+}

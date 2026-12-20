@@ -1,0 +1,35 @@
+import { space, useTheme } from '@lumen/ui';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsDesktop } from './useLayout';
+
+/** Pantalla de presentación: contenido centrado y acciones al pie (Bienvenida, Entrar). */
+export function HeroScreen({ children, actions }: { children: ReactNode; actions: ReactNode }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const desktop = useIsDesktop();
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        backgroundColor: colors.surface0,
+        paddingTop: insets.top,
+        paddingBottom: insets.bottom + space[4],
+      }}
+    >
+      <View
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: desktop ? 440 : undefined,
+          paddingHorizontal: space[5],
+        }}
+      >
+        <View style={{ flex: 1, justifyContent: 'center', gap: space[4] }}>{children}</View>
+        <View style={{ gap: space[3] }}>{actions}</View>
+      </View>
+    </View>
+  );
+}

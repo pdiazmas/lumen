@@ -1,0 +1,81 @@
+import { Avatar, ListItem, Text, space } from '@lumen/ui';
+import { router, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
+import type { IconName } from '@lumen/ui';
+
+interface Entry {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  href: Href;
+}
+
+function Entries({ title, entries }: { title: string; entries: Entry[] }) {
+  return (
+    <ListSection title={title}>
+      {entries.map((e, i) => (
+        <ListItem
+          key={e.title}
+          icon={e.icon}
+          title={e.title}
+          subtitle={e.subtitle}
+          chevron
+          last={i === entries.length - 1}
+          onPress={() => router.push(e.href)}
+        />
+      ))}
+    </ListSection>
+  );
+}
+
+/** Ajustes (m-nuc-ajustes, NUC-16): perfil, cuenta y preferencias. */
+export default function Ajustes() {
+  const { t } = useTranslation();
+  const account = useSession((s) => s.account);
+  const name = account?.displayName ?? account?.username ?? '';
+  const handle = account?.username ? `@${account.username}` : '';
+
+  return (
+    <Screen header={<ScreenHeader title={t('settings.title')} big />}>
+      {account ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <Avatar name={name} verified={account.verified} />
+          <View style={{ flex: 1 }}>
+            <Text variant="titleSm">{name}</Text>
+            <Text variant="bodySm" tone="inkMuted">
+              {account.verified ? `${handle} · ${t('kyc.verified')}` : handle}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+      <Entries
+        title={t('settings.account')}
+        entries={[
+          { icon: 'social', title: t('modes.privacyTitle'), href: '/ajustes/modos' },
+          {
+            icon: 'escudo-alerta',
+            title: t('security.title'),
+            subtitle: t('settings.securitySub'),
+            href: '/seguridad',
+          },
+          { icon: 'candado', title: t('privacy.centerTitle'), href: '/privacidad' },
+        ]}
+      />
+      <Entries
+        title={t('settings.preferences')}
+        entries={[
+          {
+            icon: 'notificacion',
+            title: t('safety.notifications'),
+            href: '/ajustes/notificaciones',
+          },
+          { icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' },
+        ]}
+      />
+    </Screen>
+  );
+}

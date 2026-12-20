@@ -16,6 +16,17 @@ const EnvSchema = z.object({
     .default('100kb'),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
+  /** Base de datos de identidad, separada del resto (NFR-08). */
+  IDENTITY_DATABASE_URL: z.url().optional(),
+  /** Clave maestra de identidad en base64 (32 bytes). Viene del gestor de secretos (regla 6). */
+  IDENTITY_MASTER_KEY: z.base64().optional(),
+  /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
+  WEBAUTHN_RP_ID: z.string().default('localhost'),
+  WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
+  /** Resultado del proveedor de verificación simulado (solo desarrollo). */
+  KYC_FAKE_OUTCOME: z
+    .enum(['approved', 'rejected', 'needs_review', 'underage'])
+    .default('approved'),
 });
 
 export interface AppConfig {
@@ -27,6 +38,30 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   bodyLimit: string;
   corsOrigins: string[];
+  identity?: {
+    databaseUrl: string;
+    masterKey: Uint8Array;
+    webauthn: { rpId: string; rpName: string; origins: string[] };
+    fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
+  };
+}
+
+const list = (value: string) =>
+  value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
+  if (!e.IDENTITY_DATABASE_URL || !e.IDENTITY_MASTER_KEY) return undefined;
+  const masterKey = Uint8Array.from(Buffer.from(e.IDENTITY_MASTER_KEY, 'base64'));
+  if (masterKey.length !== 32) throw new Error('IDENTITY_MASTER_KEY debe tener 32 bytes');
+  return {
+    databaseUrl: e.IDENTITY_DATABASE_URL,
+    masterKey,
+    webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+  };
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
@@ -39,9 +74,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     pillars: parsePillarList(e.LUMEN_PILLARS),
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     bodyLimit: e.BODY_LIMIT,
-    corsOrigins: e.CORS_ORIGINS.split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    corsOrigins: list(e.CORS_ORIGINS),
+    identity: identityConfig(e),
   };
 }
 

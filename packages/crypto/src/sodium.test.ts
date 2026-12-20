@@ -8,12 +8,17 @@ import {
   equalConstantTime,
   generateKey,
   hash,
+  hashPassword,
   initCrypto,
+  keyedDigest,
   packSealed,
   passphraseSalt,
   pseudonymize,
   randomBytes,
+  randomToken,
   unpackSealed,
+  uuidv7,
+  verifyPassword,
 } from './index';
 
 const enc = new TextEncoder();
@@ -92,5 +97,29 @@ describe('libsodium', () => {
   test('bytes aleatorios con límites', () => {
     assert.equal(randomBytes(16).length, 16);
     assert.throws(() => randomBytes(0));
+  });
+
+  test('contraseñas con Argon2id', () => {
+    const stored = hashPassword('lleida-2026-segura');
+    assert.match(stored, /^\$argon2id\$/);
+    assert.equal(verifyPassword(stored, 'lleida-2026-segura'), true);
+    assert.equal(verifyPassword(stored, 'otra-contraseña-1'), false);
+    assert.equal(verifyPassword('basura', 'x'), false);
+  });
+
+  test('tokens aleatorios y huellas con clave', () => {
+    const a = randomToken();
+    assert.match(a, /^[A-Za-z0-9_-]{43}$/);
+    assert.notEqual(a, randomToken());
+    const key = generateKey();
+    assert.equal(keyedDigest(a, key), keyedDigest(a, key));
+    assert.notEqual(keyedDigest(a, key), keyedDigest(a, generateKey()));
+  });
+
+  test('UUID v7 válidos y ordenados por tiempo', () => {
+    const a = uuidv7(1_700_000_000_000);
+    const b = uuidv7(1_700_000_000_001);
+    assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.ok(a < b);
   });
 });

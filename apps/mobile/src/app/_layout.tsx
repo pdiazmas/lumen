@@ -13,8 +13,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { accountApi } from '@/api/identity';
 import { i18n } from '@/shell/i18n';
 import { usePreferences } from '@/state/preferences';
+import { useSession } from '@/state/session';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -41,11 +43,24 @@ export default function RootLayout() {
   const theme = usePreferences((s) => s.theme);
   const systemTextSize = usePreferences((s) => s.systemTextSize);
 
-  useEffect(() => {
-    if (loaded) void SplashScreen.hideAsync();
-  }, [loaded]);
+  const sessionStatus = useSession((s) => s.status);
+  const hasAccount = useSession((s) => s.account !== null);
 
-  if (!loaded) return null;
+  useEffect(() => {
+    void useSession.getState().restore();
+  }, []);
+  useEffect(() => {
+    if (sessionStatus === 'signedIn' && !hasAccount)
+      accountApi
+        .me()
+        .then(useSession.getState().setAccount)
+        .catch(() => undefined);
+  }, [sessionStatus, hasAccount]);
+  useEffect(() => {
+    if (loaded && sessionStatus !== 'loading') void SplashScreen.hideAsync();
+  }, [loaded, sessionStatus]);
+
+  if (!loaded || sessionStatus === 'loading') return null;
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>

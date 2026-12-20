@@ -1,19 +1,24 @@
-import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  createParamDecorator,
+  ExecutionContext,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { LumenError } from '@lumen/contracts';
 import type { Request } from 'express';
-import { IS_PUBLIC } from './decorators';
+import { ALLOW_FROZEN, IS_PUBLIC } from './decorators';
 
 export interface Principal {
-  userId: string;
+  accountId: string;
   sessionId: string;
-  deviceId: string;
+  frozen?: boolean;
 }
 
 /**
- * Verifica el token de acceso. La implementación real (passkeys, tokens de vida corta ligados al
- * dispositivo, SEC-09 y SEC-10) llega en la fase 1. Hasta entonces el verificador por defecto
- * rechaza todo: ninguna ruta privada es accesible.
+ * Verifica el token de acceso. En producción lo hace el módulo de identidad (tokens opacos de vida
+ * corta, SEC-09); sin él, el verificador por defecto rechaza todo.
  */
 export interface AuthVerifier {
   verify(token: string): Promise<Principal | null>;
@@ -36,18 +41,26 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
-      ctx.getHandler(),
-      ctx.getClass(),
-    ]);
-    if (isPublic) return true;
+    const flag = (key: string) =>
+      this.reflector.getAllAndOverride<boolean>(key, [ctx.getHandler(), ctx.getClass()]);
+    if (flag(IS_PUBLIC)) return true;
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const header = req.headers.authorization ?? '';
     const match = /^Bearer ([A-Za-z0-9._~+/-]{16,4096}=*)$/.exec(header);
     if (!match) throw new LumenError('UNAUTHENTICATED');
     const principal = await this.verifier.verify(match[1]!);
     if (!principal) throw new LumenError('UNAUTHENTICATED');
+    if (principal.frozen && !flag(ALLOW_FROZEN)) throw new LumenError('ACCOUNT_FROZEN');
     req.principal = principal;
     return true;
   }
 }
+
+/** Usuario autenticado de la petición. Solo existe en rutas privadas. */
+export const CurrentPrincipal = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): Principal => {
+    const principal = ctx.switchToHttp().getRequest<AuthedRequest>().principal;
+    if (!principal) throw new LumenError('UNAUTHENTICATED');
+    return principal;
+  },
+);

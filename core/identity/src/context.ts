@@ -1,0 +1,44 @@
+import type { IdentityVerifier, MessageSender } from '@lumen/contracts';
+import { deriveSubkey } from '@lumen/crypto';
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import * as schema from './schema';
+
+export type IdentityDb = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+/** Claves del módulo, derivadas de una clave maestra que vive en el gestor de secretos (regla 6). */
+export interface IdentityKeys {
+  /** Huellas para buscar contactos, códigos y tokens sin guardarlos en claro. */
+  digest: Uint8Array;
+  /** Cifrado de campos sensibles (teléfono, email, pista). */
+  field: Uint8Array;
+}
+
+export function deriveIdentityKeys(master: Uint8Array): IdentityKeys {
+  return {
+    digest: deriveSubkey(master, 1, 'identdig'),
+    field: deriveSubkey(master, 2, 'identfld'),
+  };
+}
+
+export interface WebAuthnConfig {
+  rpId: string;
+  rpName: string;
+  origins: string[];
+}
+
+export interface Clock {
+  now(): Date;
+}
+export const systemClock: Clock = { now: () => new Date() };
+
+export interface IdentityContext {
+  db: IdentityDb;
+  keys: IdentityKeys;
+  clock: Clock;
+  sender: MessageSender;
+  verifier: IdentityVerifier;
+  webauthn: WebAuthnConfig;
+}
+
+export const addSeconds = (date: Date, seconds: number) =>
+  new Date(date.getTime() + seconds * 1000);
