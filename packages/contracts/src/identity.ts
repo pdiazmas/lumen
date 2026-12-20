@@ -197,3 +197,26 @@ export const VerificationResultSchema = z
   .object({ verification: VerificationStateSchema })
   .strict();
 export type VerificationResult = z.infer<typeof VerificationResultSchema>;
+
+/** Perfil público mínimo para encontrar a alguien y escribirle (NUC-02, MSG-01). */
+export const PublicProfileSchema = z
+  .object({
+    accountId: IdSchema,
+    username: z.string(),
+    displayName: z.string().nullable(),
+    verified: z.boolean(),
+  })
+  .strict();
+export type PublicProfile = z.infer<typeof PublicProfileSchema>;
+export const DirectorySearchQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^@?[a-z0-9._]{2,35}$/),
+  })
+  .strict();
+export const DirectorySearchResponseSchema = z
+  .object({ profiles: z.array(PublicProfileSchema) })
+  .strict();

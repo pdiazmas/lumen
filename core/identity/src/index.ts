@@ -2,6 +2,7 @@ import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
 import { BlockService } from './blocks';
 import { ConsentService } from './consents';
+import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
 import { EmergencyService } from './emergency';
 import { ModeService } from './modes';
@@ -47,6 +48,7 @@ export async function createIdentity(ctx: IdentityContext) {
     privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys),
     access,
     blocks: new BlockService(ctx),
+    directory: new DirectoryService(ctx),
     notificationPrefs: new NotificationPrefsService(ctx),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),

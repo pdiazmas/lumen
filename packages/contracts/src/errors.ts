@@ -15,6 +15,7 @@ export const ERROR_CODES = [
   'CHALLENGE_EXPIRED',
   'USERNAME_TAKEN',
   'ACCOUNT_FROZEN',
+  'DEVICES_CHANGED',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -48,6 +49,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CHALLENGE_EXPIRED: 410,
   USERNAME_TAKEN: 409,
   ACCOUNT_FROZEN: 423,
+  DEVICES_CHANGED: 409,
   INTERNAL: 500,
 };
 
@@ -66,6 +68,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CHALLENGE_EXPIRED: 'Ha caducado. Pide uno nuevo.',
   USERNAME_TAKEN: 'Ese nombre de usuario no está disponible.',
   ACCOUNT_FROZEN: 'La cuenta está congelada.',
+  DEVICES_CHANGED: 'Los dispositivos del destinatario han cambiado.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

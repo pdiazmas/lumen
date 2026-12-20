@@ -127,6 +127,15 @@ export class SessionService {
       );
   }
 
+  /** Ids de las sesiones abiertas: la mensajería solo entrega a sus dispositivos. */
+  async openIds(accountId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+    return rows.map((r) => r.id);
+  }
+
   /** Cierra todas las sesiones de una cuenta (bloqueo de emergencia, borrado). */
   async closeAll(accountId: string): Promise<void> {
     await this.ctx.db

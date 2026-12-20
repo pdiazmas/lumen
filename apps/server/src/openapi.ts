@@ -4,7 +4,19 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  AccountBundlesResponseSchema,
   AccountSchema,
+  AckRequestSchema,
+  BackupInfoResponseSchema,
+  DirectorySearchResponseSchema,
+  InboxResponseSchema,
+  PreKeyCountResponseSchema,
+  PublicProfileSchema,
+  RegisterDeviceRequestSchema,
+  RegisterDeviceResponseSchema,
+  SendMessageRequestSchema,
+  SendMessageResponseSchema,
+  UploadPreKeysRequestSchema,
   AuthResultSchema,
   BlockedAccountsResponseSchema,
   BlockRequestSchema,
@@ -317,6 +329,85 @@ const IDENTITY_ROUTES: Route[] = [
   },
 ];
 
+/** Directorio y mensajería cifrada (NUC-02, MSG-01, MSG-28). */
+const MESSAGING_ROUTES: Route[] = [
+  {
+    method: 'get',
+    path: '/v1/directory',
+    summary: 'Buscar personas por @usuario',
+    response: DirectorySearchResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/profiles/{accountId}',
+    summary: 'Perfil público',
+    response: PublicProfileSchema,
+    auth: true,
+  },
+  {
+    method: 'put',
+    path: '/v1/messaging/device',
+    summary: 'Dar de alta las claves públicas del dispositivo',
+    body: RegisterDeviceRequestSchema,
+    response: RegisterDeviceResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/messaging/prekeys',
+    summary: 'Subir más prekeys',
+    body: UploadPreKeysRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/prekeys',
+    summary: 'Prekeys que quedan',
+    response: PreKeyCountResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/keys/{accountId}',
+    summary: 'Paquetes de claves de una cuenta',
+    response: AccountBundlesResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/messaging/messages',
+    summary: 'Enviar sobres cifrados',
+    body: SendMessageRequestSchema,
+    response: SendMessageResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/messages',
+    summary: 'Sobres pendientes',
+    response: InboxResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/messaging/messages/ack',
+    summary: 'Confirmar la recepción',
+    body: AckRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/backup/info',
+    summary: 'Estado de la copia cifrada',
+    response: BackupInfoResponseSchema,
+    auth: true,
+  },
+  { method: 'put', path: '/v1/messaging/backup', summary: 'Subir la copia cifrada', auth: true },
+  { method: 'get', path: '/v1/messaging/backup', summary: 'Bajar la copia cifrada', auth: true },
+  { method: 'delete', path: '/v1/messaging/backup', summary: 'Borrar la copia', auth: true },
+];
+
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
 
 function register(registry: OpenAPIRegistry, route: Route) {
@@ -363,7 +454,7 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  IDENTITY_ROUTES.forEach((route) => register(registry, route));
+  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },

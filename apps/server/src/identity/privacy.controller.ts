@@ -19,7 +19,7 @@ import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@ne
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodPipe } from '../security/validation';
-import { IDENTITY } from './tokens';
+import { ACCOUNT_PURGERS, IDENTITY, type AccountPurger } from './tokens';
 
 type Exporter = (principal: Principal) => Promise<unknown>;
 
@@ -29,7 +29,10 @@ export class PrivacyController {
   /** Cada módulo aporta su parte de la copia; las de pilares aún sin datos no aparecen. */
   private readonly exporters: Partial<Record<ExportSection, Exporter>>;
 
-  constructor(@Inject(IDENTITY) private readonly identity: Identity) {
+  constructor(
+    @Inject(IDENTITY) private readonly identity: Identity,
+    @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
+  ) {
     this.exporters = { account: (p) => identity.privacy.exportAccount(p) };
   }
 
@@ -83,10 +86,12 @@ export class PrivacyController {
   @Delete('account')
   @HttpCode(204)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
-  deleteAccount(
+  async deleteAccount(
     @CurrentPrincipal() me: Principal,
     @ZodBody(DeleteAccountRequestSchema) _body: { confirm: true },
   ): Promise<void> {
-    return this.identity.privacy.deleteAccount(me.accountId);
+    // Primero los datos de los demás módulos; la cuenta, al final, para poder reintentar.
+    for (const purge of this.purgers) await purge(me.accountId);
+    await this.identity.privacy.deleteAccount(me.accountId);
   }
 }

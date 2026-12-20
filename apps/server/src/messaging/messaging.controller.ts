@@ -1,0 +1,117 @@
+import {
+  AckRequestSchema,
+  IdSchema,
+  RegisterDeviceRequestSchema,
+  SendMessageRequestSchema,
+  UploadPreKeysRequestSchema,
+  type AccountBundles,
+  type AckRequest,
+  type IncomingEnvelope,
+  type RegisterDeviceRequest,
+  type SendMessageRequest,
+  type UploadPreKeysRequest,
+} from '@lumen/contracts';
+import type { Messaging } from '@lumen/messaging';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Put,
+  Req,
+  StreamableFile,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody, ZodPipe } from '../security/validation';
+import { MESSAGING } from './tokens';
+
+const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
+
+/** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
+@Controller('v1/messaging')
+export class MessagingController {
+  constructor(@Inject(MESSAGING) private readonly messaging: Messaging) {}
+
+  @Put('device')
+  async register(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(RegisterDeviceRequestSchema) body: RegisterDeviceRequest,
+  ): Promise<{ deviceId: number }> {
+    return { deviceId: await this.messaging.devices.register(me, body) };
+  }
+
+  @Post('prekeys')
+  @HttpCode(204)
+  uploadPreKeys(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(UploadPreKeysRequestSchema) body: UploadPreKeysRequest,
+  ) {
+    return this.messaging.devices.uploadPreKeys(me, body);
+  }
+
+  @Get('prekeys')
+  preKeyCount(@CurrentPrincipal() me: Principal) {
+    return this.messaging.devices.preKeyCount(me);
+  }
+
+  @Get('keys/:accountId')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  bundles(
+    @CurrentPrincipal() me: Principal,
+    @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
+  ): Promise<AccountBundles> {
+    return this.messaging.devices.bundles(me, accountId);
+  }
+
+  @Post('messages')
+  async send(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(SendMessageRequestSchema) body: SendMessageRequest,
+  ): Promise<{ serverTimestamp: string }> {
+    return { serverTimestamp: (await this.messaging.messages.send(me, body)).toISOString() };
+  }
+
+  @Get('messages')
+  inbox(
+    @CurrentPrincipal() me: Principal,
+  ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
+    return this.messaging.messages.inbox(me);
+  }
+
+  @Post('messages/ack')
+  @HttpCode(204)
+  ack(@CurrentPrincipal() me: Principal, @ZodBody(AckRequestSchema) body: AckRequest) {
+    return this.messaging.messages.ack(me, body.ids);
+  }
+
+  @Get('backup/info')
+  async backupInfo(@CurrentPrincipal() me: Principal) {
+    return { backup: await this.messaging.backups.info(me.accountId) };
+  }
+
+  /** Bytes ya cifrados en el móvil, en flujo y con límite de tamaño. */
+  @Put('backup')
+  @HttpCode(204)
+  @Throttle(BACKUP_THROTTLE)
+  uploadBackup(@CurrentPrincipal() me: Principal, @Req() req: Request) {
+    return this.messaging.backups.upload(me.accountId, req);
+  }
+
+  @Get('backup')
+  @Throttle(BACKUP_THROTTLE)
+  async downloadBackup(@CurrentPrincipal() me: Principal): Promise<StreamableFile> {
+    const body = await this.messaging.backups.download(me.accountId);
+    return new StreamableFile(body, { type: 'application/octet-stream' });
+  }
+
+  @Delete('backup')
+  @HttpCode(204)
+  deleteBackup(@CurrentPrincipal() me: Principal) {
+    return this.messaging.backups.remove(me.accountId);
+  }
+}
