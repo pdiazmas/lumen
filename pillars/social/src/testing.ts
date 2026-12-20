@@ -4,7 +4,12 @@ import type { PublicProfile } from '@lumen/contracts';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
+import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { createSocial, SOCIAL_MIGRATIONS, type IdentityPort, type SocialDb } from './index';
 import * as schema from './schema';
@@ -89,3 +94,21 @@ export const syntheticPhoto = (width = 3000, height = 2000) =>
 /** Sube una foto sintética como `owner`. */
 export const uploadPhoto = async (social: ReturnType<typeof createSocial>, owner: string) =>
   social.media.upload(owner, Readable.from([await syntheticPhoto()]));
+
+/** Vídeo sintético (barras de color y un tono) con ubicación en sus metadatos. Necesita ffmpeg. */
+export async function syntheticVideo(seconds = 4): Promise<Buffer> {
+  const dir = await mkdtemp(join(tmpdir(), 'lumen-prueba-'));
+  const path = join(dir, 'prueba.mp4');
+  try {
+    await promisify(execFile)('ffmpeg', [
+      ...['-v', 'error', '-f', 'lavfi', '-i', `testsrc=size=1280x720:rate=24:duration=${seconds}`],
+      ...['-f', 'lavfi', '-i', `sine=frequency=440:duration=${seconds}`],
+      ...['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac'],
+      ...['-metadata', 'location=+41.6176+000.6200/', '-metadata', 'artist=Marta Soler'],
+      ...['-y', path],
+    ]);
+    return await readFile(path);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}

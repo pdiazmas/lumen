@@ -10,7 +10,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import type { Sticker } from '@lumen/contracts';
+import type { Music, Sticker, SubtitleCue } from '@lumen/contracts';
 
 /** Esquema del pilar Social. Nombre, usuario y verificación viven en la identidad (regla global 2). */
 export const social = pgSchema('social');
@@ -68,8 +68,17 @@ export const media = social.table(
     id: uuid('id').primaryKey(),
     ownerId: uuid('owner_id').notNull(),
     objectKey: text('object_key').notNull(),
+    kind: text('kind', { enum: ['foto', 'video'] })
+      .notNull()
+      .default('foto'),
     width: integer('width').notNull(),
     height: integer('height').notNull(),
+    bytes: integer('bytes').notNull().default(0),
+    /** Vídeos: duración, fotograma de portada, subtítulos y texto encima (SOC-06). */
+    durationMs: integer('duration_ms'),
+    posterKey: text('poster_key'),
+    subtitles: jsonb('subtitles').$type<SubtitleCue[]>().notNull().default([]),
+    overlay: text('overlay'),
     postId: uuid('post_id').references((): AnyPgColumn => posts.id, { onDelete: 'set null' }),
     storyId: uuid('story_id').references((): AnyPgColumn => stories.id, { onDelete: 'set null' }),
     position: integer('position').notNull().default(0),
@@ -88,9 +97,15 @@ export const posts = social.table(
     location: text('location'),
     hideLikes: boolean('hide_likes').notNull(),
     aiGenerated: boolean('ai_generated').notNull(),
+    reel: boolean('reel').notNull().default(false),
+    music: jsonb('music').$type<Music>(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('posts_author').on(t.authorId, t.createdAt), index('posts_recent').on(t.createdAt)],
+  (t) => [
+    index('posts_reels').on(t.reel, t.createdAt),
+    index('posts_author').on(t.authorId, t.createdAt),
+    index('posts_recent').on(t.createdAt),
+  ],
 );
 
 const postRef = () =>

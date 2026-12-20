@@ -26,7 +26,7 @@ export function StoryBubble({
       </View>
     );
   } else if (photo) {
-    content = <MediaImage id={photo} style={{ flex: 1 }} />;
+    content = <MediaImage id={photo} poster style={{ flex: 1 }} />;
   }
   return (
     <Pressable

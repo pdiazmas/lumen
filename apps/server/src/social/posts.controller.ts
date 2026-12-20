@@ -3,7 +3,6 @@ import {
   CommentCreateSchema,
   FeedQuerySchema,
   HashtagQuerySchema,
-  HashtagSchema,
   PageQuerySchema,
   PostCreateSchema,
   PostUpdateSchema,
@@ -19,7 +18,6 @@ import {
   type HashtagInfo,
   type HashtagQuery,
   type LikeResponse,
-  type Media,
   type PageQuery,
   type Post as PostView,
   type PostCreate,
@@ -30,57 +28,23 @@ import {
   type SaveRequest,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import {
-  Controller,
-  Delete,
-  Get,
-  Header,
-  HttpCode,
-  Inject,
-  Param,
-  Post,
-  Put,
-  Req,
-  StreamableFile,
-} from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
-import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
-import { IdParam, perHour } from './routes';
+import { ZodBody, ZodQuery } from '../security/validation';
+import { IdParam, perHour, TagParam } from './routes';
 import { SOCIAL } from './tokens';
 
-/** Subir fotos cuesta CPU (se vuelven a codificar): 120 por hora. */
-const UPLOAD_THROTTLE = perHour(120);
 const POST_THROTTLE = perHour(50);
 const COMMENT_THROTTLE = perHour(300);
 const LIKE_THROTTLE = perHour(1000);
-const MEDIA_THROTTLE = perHour(5000);
-
-const TagParam = () => Param('tag', new ZodPipe(HashtagSchema));
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
 @Controller('v1/social')
 @PillarRoute('social')
 export class SocialPostsController {
   constructor(@Inject(SOCIAL) private readonly social: Social) {}
-
-  /** Foto en bruto: el servidor la limpia de metadatos y la vuelve a codificar (SEC-31). */
-  @Put('media')
-  @Throttle(UPLOAD_THROTTLE)
-  uploadMedia(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<Media> {
-    return this.social.media.upload(me.accountId, req);
-  }
-
-  @Get('media/:id')
-  @Throttle(MEDIA_THROTTLE)
-  @Header('Cache-Control', 'private, max-age=86400')
-  async media(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
-    return new StreamableFile(await this.social.media.open(me.accountId, id), {
-      type: 'image/jpeg',
-    });
-  }
 
   @Post('posts')
   @Throttle(POST_THROTTLE)
@@ -119,6 +83,23 @@ export class SocialPostsController {
     @ZodQuery(PageQuerySchema) query: PageQuery,
   ): Promise<PostPage> {
     return this.social.posts.byAuthor(me.accountId, accountId, query.cursor);
+  }
+
+  @Get('reels')
+  reels(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(PageQuerySchema) query: PageQuery,
+  ): Promise<PostPage> {
+    return this.social.feed.reels(me.accountId, query.cursor);
+  }
+
+  @Get('profiles/:accountId/reels')
+  reelsOf(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+    @ZodQuery(PageQuerySchema) query: PageQuery,
+  ): Promise<PostPage> {
+    return this.social.posts.byAuthor(me.accountId, accountId, query.cursor, true);
   }
 
   @Get('feed')

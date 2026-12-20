@@ -8,6 +8,8 @@ import {
   PostCreateSchema,
   StickerSchema,
   StoryCreateSchema,
+  VideoDetailsSchema,
+  VideoUploadQuerySchema,
   extractTags,
   splitRichText,
 } from './index';
@@ -70,7 +72,7 @@ describe('Hashtags y menciones (SOC-30)', () => {
   });
   test('un carrusel no repite fotos ni pasa de diez', () => {
     const id = '0190a000-0000-7000-8000-000000000001';
-    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false };
+    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false, music: null };
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id, id] }).success).toBe(false);
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [] }).success).toBe(false);
     expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id] }).success).toBe(true);
@@ -94,5 +96,26 @@ describe('Historias (SOC-08)', () => {
     expect(StickerSchema.safeParse({ kind: 'enlace', url: 'https://lumen.app' }).success).toBe(
       true,
     );
+  });
+});
+
+describe('Vídeo (SOC-05, SOC-06)', () => {
+  test('el recorte termina después de empezar y los números llegan como texto', () => {
+    expect(VideoUploadQuerySchema.parse({ inicio: '1.5', fin: '4' })).toEqual({
+      filtro: 'normal',
+      inicio: 1.5,
+      fin: 4,
+    });
+    expect(VideoUploadQuerySchema.safeParse({ inicio: '4', fin: '2' }).success).toBe(false);
+    expect(VideoUploadQuerySchema.safeParse({ filtro: 'sepia' }).success).toBe(false);
+  });
+
+  test('cada subtítulo acaba después de empezar', () => {
+    const cue = (startMs: number, endMs: number) => ({
+      subtitles: [{ startMs, endMs, text: 'Hola' }],
+      overlay: null,
+    });
+    expect(VideoDetailsSchema.safeParse(cue(0, 1000)).success).toBe(true);
+    expect(VideoDetailsSchema.safeParse(cue(1000, 1000)).success).toBe(false);
   });
 });

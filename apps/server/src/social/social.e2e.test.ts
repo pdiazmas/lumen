@@ -1,5 +1,5 @@
 import { setupIdentity } from '@lumen/identity/testing';
-import { createTestSocial } from '@lumen/social/testing';
+import { createTestSocial, syntheticVideo } from '@lumen/social/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
@@ -117,6 +117,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
         location: 'Seu Vella',
         hideLikes: false,
         aiGenerated: false,
+        music: null,
       })
       .expect(201);
     const photo = await http().get(`/v1/social/media/${media.body.id}`).set(laia.auth).expect(200);
@@ -209,6 +210,53 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
       .expect(400);
   });
 
+  test('vídeo recortado, reel y descarga por trozos', async () => {
+    await start();
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const video = await http()
+      .put('/v1/social/media/video?filtro=calido&inicio=0&fin=2')
+      .set(marta.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(await syntheticVideo(3))
+      .expect(200);
+    expect(video.body).toMatchObject({ kind: 'video', width: 1080 });
+    await http()
+      .put(`/v1/social/media/${video.body.id}/details`)
+      .set(marta.auth)
+      .send({ subtitles: [{ startMs: 0, endMs: 900, text: 'Hola' }], overlay: null })
+      .expect(200);
+    const reel = await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({
+        mediaIds: [video.body.id],
+        caption: '#cuina',
+        location: null,
+        hideLikes: false,
+        aiGenerated: false,
+        music: { title: 'Sonido original', artist: 'Marta Soler' },
+      })
+      .expect(201);
+    expect(reel.body.reel).toBe(true);
+    const reels = await http().get('/v1/social/reels').set(laia.auth).expect(200);
+    expect(reels.body.posts.map((p: { id: string }) => p.id)).toEqual([reel.body.id]);
+    const part = await http()
+      .get(`/v1/social/media/${video.body.id}`)
+      .set(laia.auth)
+      .set('Range', 'bytes=0-99')
+      .expect(206);
+    expect(part.headers['content-type']).toBe('video/mp4');
+    expect(part.headers['content-range']).toMatch(/^bytes 0-99\/\d+$/);
+    await http().get(`/v1/social/media/${video.body.id}/poster`).set(laia.auth).expect(200);
+    await http()
+      .put('/v1/social/media/video?inicio=3&fin=1')
+      .set(marta.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(Buffer.from('x'))
+      .expect(400);
+  });
+
   test('las fotos rechazan lo que no es imagen y los textos tienen límite', async () => {
     await start();
     const marta = await user('martasoler');
@@ -227,6 +275,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
         location: null,
         hideLikes: false,
         aiGenerated: false,
+        music: null,
       })
       .expect(400);
     await http().get('/v1/social/feed?mode=todo').set(marta.auth).expect(400);

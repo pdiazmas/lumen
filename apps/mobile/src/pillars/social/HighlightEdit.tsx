@@ -40,7 +40,7 @@ function StoryOption({
         borderColor: selected ? colors.ink : 'transparent',
       }}
     >
-      <MediaImage id={story.media.id} style={{ width: '100%', height: '100%' }} />
+      <MediaImage id={story.media.id} poster style={{ width: '100%', height: '100%' }} />
     </Pressable>
   );
 }

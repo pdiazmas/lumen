@@ -64,6 +64,7 @@ export default function Feed() {
             onPress={() => setMode(m.key)}
           />
         ))}
+        <Chip label={t('social.reels')} onPress={() => router.push('/social/reels')} />
       </ScrollView>
       <PostList
         key={mode}

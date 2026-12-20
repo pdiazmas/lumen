@@ -112,14 +112,15 @@ export function ProfileHeader({
   );
 }
 
-/** Publicaciones, Reels y Etiquetas (SOC-04). Reels llega con t024 y Etiquetas con t025. */
+/** Publicaciones, Reels y Etiquetas (SOC-04, SOC-05). Etiquetas llega con t025. */
 export function ProfileTabs({ profile }: { profile: SocialProfile }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState('posts');
   const { accountId } = profile;
   const load = useCallback(
-    (cursor: string | null) => postsApi.byAuthor(accountId, cursor),
-    [accountId],
+    (cursor: string | null) =>
+      tab === 'reels' ? postsApi.reelsOf(accountId, cursor) : postsApi.byAuthor(accountId, cursor),
+    [accountId, tab],
   );
   if (profile.locked) {
     return (
@@ -137,8 +138,9 @@ export function ProfileTabs({ profile }: { profile: SocialProfile }) {
         active={tab}
         onChange={setTab}
       />
-      {tab === 'posts' ? (
+      {tab !== 'tags' ? (
         <PostList
+          key={tab}
           grid
           load={load}
           empty={{ title: t('social.noPosts'), text: t('social.noPostsText') }}

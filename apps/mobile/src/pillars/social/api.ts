@@ -20,6 +20,9 @@ import {
   StorySchema,
   StoryTraySchema,
   type FeedMode,
+  type Filter,
+  type VideoDetails,
+  type VideoUploadQuery,
   type HighlightSave,
   type StoryCreate,
   type HashtagQuery,
@@ -87,8 +90,29 @@ export const socialApi = {
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
 export const postsApi = {
-  uploadPhoto: (raw: Blob) =>
-    authedRequest(`${BASE}/media`, { method: 'PUT', raw, schema: MediaSchema }),
+  uploadPhoto: (raw: Blob, filtro: Filter = 'normal') =>
+    authedRequest(`${BASE}/media${query({ filtro })}`, { method: 'PUT', raw, schema: MediaSchema }),
+  uploadVideo: (raw: Blob, trim: VideoUploadQuery) =>
+    authedRequest(
+      `${BASE}/media/video${query({
+        filtro: trim.filtro,
+        inicio: String(trim.inicio),
+        fin: trim.fin === undefined ? null : String(trim.fin),
+      })}`,
+      { method: 'PUT', raw, schema: MediaSchema },
+    ),
+  videoDetails: (mediaId: string, body: VideoDetails) =>
+    authedRequest(`${BASE}/media/${id(mediaId)}/details`, {
+      method: 'PUT',
+      body,
+      schema: MediaSchema,
+    }),
+  reels: (cursor?: string | null) =>
+    authedRequest(`${BASE}/reels${query({ cursor })}`, { schema: PostPageSchema }),
+  reelsOf: (accountId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/profiles/${id(accountId)}/reels${query({ cursor })}`, {
+      schema: PostPageSchema,
+    }),
   create: (body: PostCreate) =>
     authedRequest(`${BASE}/posts`, { method: 'POST', body, schema: PostSchema }),
   get: (postId: string) => authedRequest(`${BASE}/posts/${id(postId)}`, { schema: PostSchema }),

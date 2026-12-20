@@ -41,6 +41,11 @@ export class FeedService {
     return this.chronological(viewerId, inArray(posts.authorId, authors), cursor);
   }
 
+  /** Reels: como «Para ti», pero solo con publicaciones de un vídeo (m-soc-reels, SOC-05). */
+  reels(viewerId: string, cursor?: string): Promise<PostPage> {
+    return this.forYou(viewerId, cursor, eq(posts.reel, true));
+  }
+
   async hashtag(viewerId: string, tag: string): Promise<HashtagInfo> {
     const filter = await this.visibility.postFilter(viewerId);
     const [total] = await this.ctx.db
@@ -88,7 +93,7 @@ export class FeedService {
   }
 
   /** Lo de quien sigues y recomendaciones de cuentas públicas, por relevancia y frescura. */
-  private async forYou(viewerId: string, cursor?: string): Promise<PostPage> {
+  private async forYou(viewerId: string, cursor?: string, scope?: SQL): Promise<PostPage> {
     const followed = new Set([
       viewerId,
       ...(await this.follows.followingIds(viewerId, FOLLOWED_MAX)),
@@ -108,7 +113,7 @@ export class FeedService {
             ),
           )
       : [];
-    const ranked = await this.rank(viewerId, undefined, followed, new Set(tagged.map((t) => t.id)));
+    const ranked = await this.rank(viewerId, scope, followed, new Set(tagged.map((t) => t.id)));
     return this.rankedPage(viewerId, ranked, cursor);
   }
 

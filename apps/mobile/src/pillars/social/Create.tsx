@@ -31,11 +31,18 @@ export default function Create() {
           leading={<BackButton />}
           actions={
             photos.length < POST_MEDIA_MAX ? (
-              <IconButton
-                icon="anadir"
-                label={t('social.addPhoto')}
-                onPress={() => void add.run()}
-              />
+              <>
+                <IconButton
+                  icon="camara"
+                  label={t('social.camera')}
+                  onPress={() => router.push('/social/camara')}
+                />
+                <IconButton
+                  icon="anadir"
+                  label={t('social.addPhoto')}
+                  onPress={() => void add.run()}
+                />
+              </>
             ) : null
           }
         />
@@ -53,9 +60,13 @@ export default function Create() {
         modes={[
           { key: 'post', label: t('social.modePost') },
           { key: 'story', label: t('social.modeStory') },
+          { key: 'reel', label: t('social.modeReel') },
         ]}
         active="post"
-        onChange={(mode) => (mode === 'story' ? router.replace('/social/nueva-historia') : null)}
+        onChange={(mode) => {
+          if (mode === 'story') router.replace('/social/nueva-historia');
+          if (mode === 'reel') router.replace('/social/camara');
+        }}
       />
       {photos.length ? (
         <>

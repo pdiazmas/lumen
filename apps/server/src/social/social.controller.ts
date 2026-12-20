@@ -1,6 +1,5 @@
 import {
   BestFriendsRequestSchema,
-  IdSchema,
   PageQuerySchema,
   ProfilePhotoSchema,
   SocialProfileUpdateSchema,
@@ -20,11 +19,12 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
+import { IdParam, perHour } from './routes';
 import { SOCIAL } from './tokens';
 
 /** Seguir y dejar de seguir sin parar es abuso: 200 cambios por hora. */
-const FOLLOW_THROTTLE = { default: { limit: 200, ttl: 3_600_000 } };
-const AccountParam = () => Param('accountId', new ZodPipe(IdSchema));
+const FOLLOW_THROTTLE = perHour(200);
+const AccountParam = () => IdParam('accountId');
 
 /** Perfil social, seguir, solicitudes y mejores amigos (SOC-01, SOC-02, SOC-03). */
 @Controller('v1/social')

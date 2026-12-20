@@ -9,7 +9,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
-import type { MediaService } from './media';
+import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import { likes, media, posts, saves } from './schema';
 import type { Tagging } from './tagging';
@@ -28,7 +28,7 @@ export class PostService {
   ) {}
 
   async create(authorId: string, input: PostCreate): Promise<Post> {
-    await this.media.unused(authorId, input.mediaIds);
+    const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),
       authorId,
@@ -36,6 +36,8 @@ export class PostService {
       location: input.location,
       hideLikes: input.hideLikes,
       aiGenerated: input.aiGenerated,
+      reel: items.length === 1 && items[0]!.kind === 'video',
+      music: input.music,
       createdAt: this.ctx.clock.now(),
     };
     await this.ctx.db.transaction(async (tx) => {
@@ -54,7 +56,12 @@ export class PostService {
     await this.ctx.db.transaction(async (tx) => {
       await tx
         .update(posts)
-        .set({ caption: input.caption, location: input.location, hideLikes: input.hideLikes })
+        .set({
+          caption: input.caption,
+          location: input.location,
+          hideLikes: input.hideLikes,
+          music: input.music,
+        })
         .where(eq(posts.id, postId));
       await this.placeMedia(tx, postId, input.mediaIds);
       await this.tagging.tagPost(tx, post, input.caption);
@@ -67,7 +74,7 @@ export class PostService {
     const rows = await this.ctx.db
       .delete(media)
       .where(eq(media.postId, postId))
-      .returning({ objectKey: media.objectKey });
+      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
     await this.ctx.db.delete(posts).where(eq(posts.id, postId));
     await this.media.deleteObjects(rows);
   }
@@ -79,13 +86,24 @@ export class PostService {
   }
 
   /** Cuadrícula del perfil: no se ve si la cuenta es privada y no la sigues. */
-  async byAuthor(viewerId: string, authorId: string, cursor?: string): Promise<PostPage> {
+  async byAuthor(
+    viewerId: string,
+    authorId: string,
+    cursor?: string,
+    reelsOnly = false,
+  ): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, authorId))) throw new LumenError('FORBIDDEN');
     const order = newestFirst(posts.createdAt, posts.id, cursor);
     const rows = await this.ctx.db
       .select()
       .from(posts)
-      .where(and(eq(posts.authorId, authorId), order.where))
+      .where(
+        and(
+          eq(posts.authorId, authorId),
+          reelsOnly ? eq(posts.reel, true) : undefined,
+          order.where,
+        ),
+      )
       .orderBy(...order.orderBy)
       .limit(PAGE_SIZE + 1);
     const page = pageOf(rows, (r) => r);
@@ -107,7 +125,7 @@ export class PostService {
     const [authors, photos, likeCounts, commentCounts, liked, saved] = await Promise.all([
       this.ctx.identity.profiles([...new Set(rows.map((r) => r.authorId))]),
       this.ctx.db
-        .select({ postId: media.postId, id: media.id, width: media.width, height: media.height })
+        .select()
         .from(media)
         .where(inArray(media.postId, ids))
         .orderBy(asc(media.position)),
@@ -125,13 +143,13 @@ export class PostService {
         {
           id: row.id,
           author,
-          media: photos
-            .filter((p) => p.postId === row.id)
-            .map(({ id, width, height }) => ({ id, width, height })),
+          media: photos.filter((p) => p.postId === row.id).map(toMedia),
           caption: row.caption,
           location: row.location,
           aiGenerated: row.aiGenerated,
           hideLikes: row.hideLikes,
+          reel: row.reel,
+          music: row.music,
           createdAt: row.createdAt.toISOString(),
           likes: row.hideLikes && !own ? null : (likeCounts.get(row.id) ?? 0),
           comments: commentCounts.get(row.id) ?? 0,

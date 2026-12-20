@@ -18,6 +18,7 @@ const publish = async (author: string, change: Partial<PostCreate> = {}, photos 
     location: null,
     hideLikes: false,
     aiGenerated: false,
+    music: null,
     ...change,
   });
 };
@@ -42,7 +43,9 @@ describe('Fotos sin metadatos (SEC-31)', () => {
   test('una foto sin publicar solo la ve quien la subió y se borra al día siguiente', async () => {
     const media = await upload(MARTA);
     await expect(social().media.open(LAIA, media.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await expect(social().media.open(MARTA, media.id)).resolves.toBeInstanceOf(Readable);
+    await expect(social().media.open(MARTA, media.id)).resolves.toMatchObject({
+      contentType: 'image/jpeg',
+    });
     later(25 * HOUR);
     expect(await social().media.purgeOrphans()).toBe(1);
     expect(env().blobs.objects.size).toBe(0);
@@ -54,7 +57,9 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     expect(profile.photo).toBe(media.id);
     later(25 * HOUR);
     expect(await social().media.purgeOrphans()).toBe(0);
-    await expect(social().media.open(LAIA, media.id)).resolves.toBeInstanceOf(Readable);
+    await expect(social().media.open(LAIA, media.id)).resolves.toMatchObject({
+      contentType: 'image/jpeg',
+    });
     env().identity.block(MARTA, LAIA);
     await expect(social().media.open(LAIA, media.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
@@ -76,6 +81,7 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
       caption: 'Atardecer desde arriba',
       location: null,
       hideLikes: true,
+      music: null,
     });
     expect(edited.media.map((m) => m.id)).toEqual(reversed);
     expect((await social().profiles.own(MARTA)).counts.posts).toBe(1);
@@ -83,7 +89,7 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
 
   test('no se pueden usar fotos ajenas, ya publicadas ni cambiar las del carrusel', async () => {
     const theirs = await upload(LAIA);
-    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false };
+    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false, music: null };
     await expect(
       social().posts.create(MARTA, { ...base, mediaIds: [theirs.id] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });

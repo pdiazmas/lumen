@@ -12,7 +12,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gt, inArray, notInArray, or } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import type { MediaService } from './media';
+import { toMedia, type MediaService } from './media';
 import { bestFriends, media, pollVotes, stories, storyAnswers, storyViews } from './schema';
 import type { Tagging } from './tagging';
 import type { StoryRow, Visibility } from './visibility';
@@ -173,7 +173,7 @@ export class StoryService {
     const rows = await this.ctx.db
       .delete(media)
       .where(eq(media.storyId, storyId))
-      .returning({ objectKey: media.objectKey });
+      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
     await this.ctx.db.delete(stories).where(eq(stories.id, storyId));
     await this.media.deleteObjects(rows);
   }
@@ -191,10 +191,7 @@ export class StoryService {
     const ids = rows.map((r) => r.id);
     const [authors, photos, seen, myVotes, votes] = await Promise.all([
       this.ctx.identity.profiles([...new Set(rows.map((r) => r.authorId))]),
-      this.ctx.db
-        .select({ storyId: media.storyId, id: media.id, width: media.width, height: media.height })
-        .from(media)
-        .where(inArray(media.storyId, ids)),
+      this.ctx.db.select().from(media).where(inArray(media.storyId, ids)),
       this.ctx.db
         .select({ id: storyViews.storyId })
         .from(storyViews)
@@ -219,7 +216,7 @@ export class StoryService {
         {
           id: row.id,
           author,
-          media: { id: photo.id, width: photo.width, height: photo.height },
+          media: toMedia(photo),
           audience: row.audience,
           stickers: row.stickers,
           createdAt: row.createdAt.toISOString(),

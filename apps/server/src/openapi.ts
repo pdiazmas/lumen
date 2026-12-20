@@ -76,6 +76,7 @@ import {
   StoryListSchema,
   StorySchema,
   StoryTraySchema,
+  VideoDetailsSchema,
   CollectionCreateSchema,
   CollectionSchema,
   CommentCreateSchema,
@@ -568,13 +569,43 @@ const SOCIAL_ROUTES: Route[] = (
     {
       method: 'put',
       path: '/v1/social/media',
-      summary: 'Subir una foto (se limpia de metadatos y se vuelve a codificar)',
+      summary: 'Subir una foto (filtro opcional; se limpia de metadatos y se vuelve a codificar)',
       response: MediaSchema,
     },
     {
       method: 'get',
       path: '/v1/social/media/{id}',
-      summary: 'Ver una foto (JPEG) si puedes ver lo que la usa',
+      summary: 'Ver una foto (JPEG) o un vídeo (MP4, admite Range) si puedes ver lo que lo usa',
+    },
+    {
+      method: 'put',
+      path: '/v1/social/media/video',
+      summary: 'Subir un vídeo: recorte, filtro y recodificación sin metadatos',
+      response: MediaSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/media/{id}/details',
+      summary: 'Subtítulos y texto de un vídeo propio sin publicar',
+      body: VideoDetailsSchema,
+      response: MediaSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/media/{id}/poster',
+      summary: 'Miniatura (JPEG): portada de un vídeo o la propia foto',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/reels',
+      summary: 'Reels recomendados (paginado)',
+      response: PostPageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/profiles/{accountId}/reels',
+      summary: 'Reels de un perfil (paginado)',
+      response: PostPageSchema,
     },
     {
       method: 'post',

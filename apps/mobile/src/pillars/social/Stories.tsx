@@ -22,7 +22,7 @@ import { useTimeAgo } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from './ConfirmSheet';
-import { MediaImage } from './MediaImage';
+import { MediaView } from './MediaView';
 import { nameOf } from './ProfileHeader';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
@@ -211,8 +211,10 @@ export default function Stories() {
       footer={story.own ? null : <ReplyBox story={story} />}
     >
       <View style={{ aspectRatio: 9 / 16, maxHeight: 520, borderRadius: 16, overflow: 'hidden' }}>
-        <MediaImage
-          id={story.media.id}
+        <MediaView
+          key={story.id}
+          media={story.media}
+          muted={false}
           label={t('social.storyOf', { name })}
           style={{ width: '100%', height: '100%' }}
         />

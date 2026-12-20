@@ -31,7 +31,9 @@ export function PhotoGrid({ posts }: { posts: Post[] }) {
             }
             style={{ width: side, height: side }}
           >
-            {cover ? <MediaImage id={cover.id} style={{ width: '100%', height: '100%' }} /> : null}
+            {cover ? (
+              <MediaImage id={cover.id} poster style={{ width: '100%', height: '100%' }} />
+            ) : null}
           </Pressable>
         );
       })}

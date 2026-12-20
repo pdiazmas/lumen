@@ -1,6 +1,5 @@
-import type { PublicProfile } from '@lumen/contracts';
+import type { BlobStore, PublicProfile } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import type { Readable } from 'node:stream';
 import * as schema from './schema';
 
 export type SocialDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -20,12 +19,7 @@ export interface IdentityPort {
   setDisplayName(accountId: string, displayName: string | null): Promise<void>;
 }
 
-/** Almacén de objetos (S3 portable). Social guarda fotos ya limpias de metadatos. */
-export interface BlobStore {
-  put(key: string, body: Readable, maxBytes: number): Promise<number>;
-  get(key: string): Promise<Readable>;
-  delete(key: string): Promise<void>;
-}
+export type { BlobStore, ByteRange } from '@lumen/contracts';
 
 export interface Clock {
   now(): Date;

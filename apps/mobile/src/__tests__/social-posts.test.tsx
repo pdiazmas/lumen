@@ -1,10 +1,19 @@
-import type { Activity, Post, Story } from '@lumen/contracts';
+import type { Activity, Media, Post, Story } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
 jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
 jest.mock('@/pillars/social/photos', () => ({
+  uploadVideo: jest.fn(async () => ({
+    id: '01900000-0000-7000-8000-0000000000d1',
+    kind: 'video',
+    width: 1080,
+    height: 1920,
+    durationMs: 9000,
+    subtitles: [],
+    overlay: null,
+  })),
   pickPhotos: jest.fn(async () => [
     { uri: 'file:///uno.jpg', width: 4000, height: 3000 },
     { uri: 'file:///dos.jpg', width: 3000, height: 4000 },
@@ -31,15 +40,26 @@ const LAIA = {
   verified: false,
 };
 const POST_ID = '01900000-0000-7000-8000-0000000000b1';
+const photo = (id: string, width = 1080, height = 1080): Media => ({
+  id,
+  kind: 'foto',
+  width,
+  height,
+  durationMs: null,
+  subtitles: [],
+  overlay: null,
+});
 
 const post = (change: Partial<Post> = {}): Post => ({
   id: POST_ID,
   author: JORDI,
-  media: [{ id: '01900000-0000-7000-8000-0000000000c1', width: 1080, height: 1080 }],
+  media: [photo('01900000-0000-7000-8000-0000000000c1')],
   caption: 'Atardecer desde la #SeuVella con @laiagiro',
   location: 'Seu Vella, Lleida',
   aiGenerated: false,
   hideLikes: false,
+  reel: false,
+  music: null,
   createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
   likes: 128,
   comments: 0,
@@ -139,6 +159,7 @@ describe('Nueva publicación (SOC-04)', () => {
         location: 'Seu Vella',
         hideLikes: false,
         aiGenerated: true,
+        music: null,
       }),
     );
   });
@@ -200,7 +221,7 @@ const ID = (n: number) => `01900000-0000-7000-8000-0000000001${String(n).padStar
 const story = (n: number, change: Partial<Story> = {}): Story => ({
   id: ID(n),
   author: LAIA,
-  media: { id: ID(50 + n), width: 1080, height: 1920 },
+  media: photo(ID(50 + n), 1080, 1920),
   audience: 'todos',
   stickers: [],
   createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
@@ -299,5 +320,75 @@ describe('Destacadas (SOC-09)', () => {
         storyIds: [ID(4)],
       }),
     );
+  });
+});
+
+describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
+  const VIDEO_ID = '01900000-0000-7000-8000-0000000000d1';
+  const reel = post({
+    reel: true,
+    caption: 'Receta de coca de recapte en un minuto. #cuina',
+    music: null,
+    media: [
+      {
+        ...photo(VIDEO_ID, 1080, 1920),
+        kind: 'video',
+        durationMs: 9000,
+        subtitles: [{ startMs: 0, endMs: 2000, text: 'Hola a todos' }],
+      },
+    ],
+  });
+
+  test('Reels enseña el vídeo con su sonido y se puede dar me gusta', async () => {
+    const calls = mockServer({
+      '/v1/social/reels': [page([reel])],
+      [`/v1/social/posts/${POST_ID}/like`]: [{ liked: true, likes: 129 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    expect(await screen.findByText('Sonido original · Jordi Mas')).toBeTruthy();
+    expect(screen.getByText('Hola a todos')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Me gusta', selected: false }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `/v1/social/posts/${POST_ID}/like`)).toBe(true),
+    );
+  });
+
+  test('recortar, texto, música y filtro, y publicar el reel', async () => {
+    const { setDraftVideo } = require('@/pillars/social/draft');
+    const { uploadVideo } = require('@/pillars/social/photos');
+    setDraftVideo({ uri: 'file:///reel.mov', durationMs: 10_000 });
+    const calls = mockServer({ '/v1/social/posts': [reel] });
+    await renderRouter(routes(), { initialUrl: '/social/editor-video' });
+    expect(await screen.findByText('Vista previa · 0:10')).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: '+1 s' })[0]!);
+    expect(screen.getByText('Vista previa · 0:09')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Texto' }));
+    await fireEvent.changeText(screen.getByLabelText('Texto sobre el vídeo'), 'Coca de recapte');
+    await fireEvent.press(screen.getByRole('button', { name: 'Música' }));
+    await fireEvent.changeText(screen.getByLabelText('Canción'), 'Mediterráneo');
+    await fireEvent.changeText(screen.getByLabelText('Artista'), 'Serrat');
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mono' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Subtítulos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Generar subtítulos' }));
+    expect(await screen.findByText(/no puede reconocer la voz/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Siguiente' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toMatchObject({
+        mediaIds: [VIDEO_ID],
+        music: { title: 'Mediterráneo', artist: 'Serrat' },
+      }),
+    );
+    expect(uploadVideo).toHaveBeenCalledWith(
+      { uri: 'file:///reel.mov', durationMs: 10_000 },
+      { filtro: 'mono', inicio: 1, fin: 10 },
+    );
+    expect(calls.find((c) => c.path.endsWith('/details'))?.body).toEqual({
+      subtitles: [],
+      overlay: 'Coca de recapte',
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { CAPTION_MAX, LOCATION_MAX } from '@lumen/contracts';
+import { CAPTION_MAX, LOCATION_MAX, type Music } from '@lumen/contracts';
 import { Switch, TextField } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,6 +8,8 @@ export interface PostFields {
   location: string;
   hideLikes: boolean;
   aiGenerated: boolean;
+  /** Se elige en el editor de vídeo; aquí solo se conserva. */
+  music: Music | null;
 }
 
 export const emptyFields: PostFields = {
@@ -15,6 +17,7 @@ export const emptyFields: PostFields = {
   location: '',
   hideLikes: false,
   aiGenerated: false,
+  music: null,
 };
 
 /** Pie de foto, ubicación y opciones (m-soc-publicar). La etiqueta de IA no se cambia al editar. */
@@ -71,4 +74,5 @@ export const toBody = (fields: PostFields) => ({
   caption: fields.caption.trim(),
   location: fields.location.trim() || null,
   hideLikes: fields.hideLikes,
+  music: fields.music,
 });

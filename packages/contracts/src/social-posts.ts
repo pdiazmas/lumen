@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MusicSchema, SubtitleCueSchema } from './social-video';
 import { IdSchema, IsoDateTimeSchema } from './common';
 import { PublicProfileSchema, USERNAME_PATTERN } from './identity';
 import { SocialPersonSchema } from './social';
@@ -67,7 +68,16 @@ const MediaIdsSchema = z
 
 /** Foto subida: el servidor la devuelve sin metadatos y con su tamaño. */
 export const MediaSchema = z
-  .object({ id: IdSchema, width: z.number().int(), height: z.number().int() })
+  .object({
+    id: IdSchema,
+    kind: z.enum(['foto', 'video']),
+    width: z.number().int(),
+    height: z.number().int(),
+    /** Solo vídeos. */
+    durationMs: z.number().int().nullable(),
+    subtitles: z.array(SubtitleCueSchema),
+    overlay: z.string().nullable(),
+  })
   .strict();
 export type Media = z.infer<typeof MediaSchema>;
 
@@ -79,6 +89,7 @@ export const PostCreateSchema = z
     hideLikes: z.boolean(),
     /** Etiqueta visible de contenido creado con IA. */
     aiGenerated: z.boolean(),
+    music: MusicSchema.nullable(),
   })
   .strict();
 export type PostCreate = z.infer<typeof PostCreateSchema>;
@@ -96,6 +107,9 @@ export const PostSchema = z
     location: z.string().nullable(),
     aiGenerated: z.boolean(),
     hideLikes: z.boolean(),
+    /** Un solo vídeo: se ve también en Reels (SOC-05). */
+    reel: z.boolean(),
+    music: MusicSchema.nullable(),
     createdAt: IsoDateTimeSchema,
     /** Nulo si el autor oculta el recuento y no eres tú. */
     likes: z.number().int().nullable(),

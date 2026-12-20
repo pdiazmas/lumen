@@ -19,6 +19,7 @@ function Form({ post }: { post: Post }) {
     location: post.location ?? '',
     hideLikes: post.hideLikes,
     aiGenerated: post.aiGenerated,
+    music: post.music,
   });
   const save = useAction(async () => {
     await postsApi.update(post.id, { mediaIds: media.map((m) => m.id), ...toBody(fields) });
