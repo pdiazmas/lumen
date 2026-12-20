@@ -20,6 +20,8 @@ const enabled = ALL.filter((p) => listed.includes(p));
 process.env.EXPO_PUBLIC_LUMEN_PILLARS = enabled.join(',');
 
 const config = getDefaultConfig(__dirname);
+// expo-sqlite en web carga su motor como .wasm.
+config.resolver.assetExts.push('wasm');
 const pillarsDir = path.join(__dirname, 'src', 'pillars');
 const stub = path.join(pillarsDir, 'disabled.tsx');
 
