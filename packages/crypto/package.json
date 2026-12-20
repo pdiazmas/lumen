@@ -1,0 +1,32 @@
+{
+  "name": "@lumen/crypto",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Única librería criptográfica permitida en LUMEN: envoltorio de libsodium y del protocolo Signal (libsignal)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "react-native": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./signal": {
+      "types": "./dist/signal/index.d.ts",
+      "default": "./dist/signal/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc -p tsconfig.test.json && node --test \"dist-test/**/*.test.js\""
+  },
+  "dependencies": {
+    "libsodium-wrappers-sumo": "0.8.4",
+    "@signalapp/libsignal-client": "0.110.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

@@ -1,0 +1,96 @@
+import { Text, useTheme, space } from '@lumen/ui';
+import type { ReactNode } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsDesktop } from './useLayout';
+
+/** Cabecera de pantalla (lx-top). big = cabecera de inicio y de pilar con título grande. */
+export function ScreenHeader({
+  title,
+  big,
+  leading,
+  actions,
+}: {
+  title: string;
+  big?: boolean;
+  leading?: ReactNode;
+  actions?: ReactNode;
+}) {
+  const desktop = useIsDesktop();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[1],
+        minHeight: 56,
+        paddingHorizontal: desktop ? space[8] : space[5],
+        paddingVertical: space[2],
+      }}
+    >
+      {leading}
+      <Text
+        variant={big ? 'titleLg' : 'titleMd'}
+        accessibilityRole="header"
+        style={{ flex: 1 }}
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+      {actions}
+    </View>
+  );
+}
+
+/** Pantalla con cabecera fija y cuerpo desplazable. En ordenador, columna de 640 px y panel lateral opcional. */
+export function Screen({
+  header,
+  children,
+  aside,
+  testID,
+}: {
+  header?: ReactNode;
+  children: ReactNode;
+  aside?: ReactNode;
+  testID?: string;
+}) {
+  const { colors } = useTheme();
+  const desktop = useIsDesktop();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      testID={testID}
+      style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
+    >
+      {header}
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: desktop ? space[8] : space[5],
+            paddingVertical: space[4],
+            gap: space[6],
+            maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+            width: '100%',
+          }}
+        >
+          {children}
+        </ScrollView>
+        {desktop && aside ? (
+          <View
+            accessibilityLabel="Detalles"
+            style={{
+              width: 360,
+              borderLeftWidth: 1,
+              borderLeftColor: colors.border,
+              padding: space[6],
+              gap: space[4],
+            }}
+          >
+            {aside}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}

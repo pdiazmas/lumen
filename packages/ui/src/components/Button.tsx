@@ -1,0 +1,90 @@
+import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
+import { useTheme } from '../theme';
+import { radius, size, space } from '../tokens';
+import { useFocusRing } from './focus';
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export type ButtonVariant = 'primary' | 'solid' | 'secondary' | 'ghost' | 'danger';
+
+export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
+  label: string;
+  /** primary es ámbar: uno solo por pantalla. */
+  variant?: ButtonVariant;
+  icon?: IconName;
+  small?: boolean;
+  block?: boolean;
+  loading?: boolean;
+}
+
+/** Botón en pastilla. Altura de control 52 px (36 px en pequeño, con zona táctil de 44 px). */
+export function Button({
+  label,
+  variant = 'primary',
+  icon,
+  small,
+  block,
+  loading,
+  disabled,
+  ...rest
+}: ButtonProps) {
+  const { colors } = useTheme();
+  const { focusProps, focusStyle } = useFocusRing();
+  const off = disabled || loading;
+  const palette = {
+    primary: { bg: colors.brand, fg: colors.brandInk, border: 'transparent' },
+    solid: { bg: colors.ink, fg: colors.inkInverse, border: 'transparent' },
+    secondary: { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
+    ghost: { bg: 'transparent', fg: colors.ink, border: 'transparent' },
+    danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
+  }[variant];
+  const bg = off ? colors.surface2 : palette.bg;
+  const fg = off ? colors.inkSubtle : palette.fg;
+  const height = small ? 36 : size.control;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      disabled={off}
+      hitSlop={small ? (size.touch - 36) / 2 : undefined}
+      {...focusProps}
+      {...rest}
+      style={({ pressed }) => [
+        {
+          minHeight: height,
+          paddingHorizontal: variant === 'ghost' ? space[2] : small ? space[4] : space[6],
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: off ? 'transparent' : palette.border,
+          backgroundColor: bg,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: space[2],
+          opacity: pressed ? 0.8 : 1,
+          alignSelf: block ? 'stretch' : 'flex-start',
+        },
+        focusStyle,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : icon ? (
+        <Icon name={icon} size={16} color={fg} />
+      ) : null}
+      <View>
+        <Text
+          variant="label"
+          style={[
+            { color: fg },
+            small ? { fontSize: 13 } : null,
+            variant === 'ghost' ? { textDecorationLine: 'underline' } : null,
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}

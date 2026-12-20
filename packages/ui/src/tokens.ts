@@ -1,0 +1,49 @@
+import { tokenData } from './tokens.generated';
+
+export type ThemeName = 'dark' | 'light';
+export type ColorToken = keyof (typeof tokenData.colors)['dark'];
+export type Colors = Record<ColorToken, string>;
+export type TypeVariant = keyof typeof tokenData.typography;
+
+export const colors: Record<ThemeName, Colors> = tokenData.colors;
+export const typography = tokenData.typography;
+export const space = tokenData.space;
+export const radius = tokenData.radius;
+export const size = tokenData.size;
+export const shadowSheet = tokenData.shadowSheet;
+
+/** Nombres de las fuentes tal y como se registran con expo-font. */
+export const fontFiles = {
+  sans: {
+    '400': 'Geist_400Regular',
+    '500': 'Geist_500Medium',
+    '600': 'Geist_600SemiBold',
+    '700': 'Geist_700Bold',
+  },
+  mono: { '500': 'GeistMono_500Medium' },
+} as const;
+
+export function fontFamily(family: 'sans' | 'mono', weight: string): string {
+  if (family === 'mono') return fontFiles.mono['500'];
+  const w = (weight in fontFiles.sans ? weight : '400') as keyof typeof fontFiles.sans;
+  return fontFiles.sans[w];
+}
+
+/** Estilo de texto de React Native para una variante tipográfica del sistema. */
+export function textStyle(variant: TypeVariant) {
+  const t = typography[variant] as {
+    family: 'sans' | 'mono';
+    fontSize: number;
+    lineHeight: number;
+    fontWeight: string;
+    letterSpacingEm?: number;
+    tabular?: boolean;
+  };
+  return {
+    fontFamily: fontFamily(t.family, t.fontWeight),
+    fontSize: t.fontSize,
+    lineHeight: t.lineHeight,
+    ...(t.letterSpacingEm ? { letterSpacing: t.letterSpacingEm * t.fontSize } : {}),
+    ...(t.tabular ? { fontVariant: ['tabular-nums' as const] } : {}),
+  };
+}

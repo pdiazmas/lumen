@@ -1,0 +1,48 @@
+# Reglas propias de LUMEN (División de Seguridad). Complementan los conjuntos públicos de Semgrep.
+rules:
+  - id: lumen-no-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Prohibido eval o Function (regla de código 4).
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: lumen-weak-hash
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Prohibidos MD5 y SHA-1 (regla de código 7). Usa @lumen/crypto.
+    pattern-either:
+      - pattern: crypto.createHash("md5")
+      - pattern: crypto.createHash("sha1")
+      - pattern: createHash("md5")
+      - pattern: createHash("sha1")
+  - id: lumen-no-node-crypto-outside-package
+    languages: [typescript]
+    severity: WARNING
+    message: La criptografía solo se usa desde packages/crypto (regla de código 7).
+    paths:
+      exclude: [packages/crypto/**, apps/server/src/security/logging.ts]
+    pattern-either:
+      - pattern: import $X from "node:crypto"
+      - pattern: import { $...X } from "node:crypto"
+      - pattern: import * as $X from "node:crypto"
+  - id: lumen-sql-concatenation
+    languages: [typescript]
+    severity: ERROR
+    message: Consultas siempre parametrizadas (regla de código 3).
+    pattern-either:
+      - pattern: $DB.query(`...${$X}...`, ...)
+      - pattern: $DB.query("..." + $X, ...)
+      - pattern: sql.raw(`...${$X}...`)
+  - id: lumen-no-async-storage
+    languages: [typescript]
+    severity: ERROR
+    message: Nada sensible en almacenamiento plano (SEC-05). Usa expo-secure-store.
+    pattern: import $X from "@react-native-async-storage/async-storage"
+  - id: lumen-no-console-log-in-server
+    languages: [typescript]
+    severity: WARNING
+    message: Usa el logger con redacción (regla de código 5), no console.log.
+    paths:
+      include: [apps/server/**, core/**, pillars/**]
+    pattern: console.log(...)

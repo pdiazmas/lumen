@@ -1,0 +1,68 @@
+{
+  "app": {
+    "name": "lumen",
+    "tagline": "Todo tu día, en un solo sitio",
+    "pitch": "Social, banco, trabajo, citas y comida con una sola cuenta verificada.",
+    "adultsOnly": "Solo para mayores de 18 años."
+  },
+  "welcome": {
+    "createAccount": "Crear cuenta",
+    "haveAccount": "Ya tengo cuenta"
+  },
+  "nav": {
+    "pillars": "Pilares",
+    "main": "Principal",
+    "account": "Tu cuenta",
+    "inicio": "Inicio",
+    "social": "Social",
+    "banco": "Banco",
+    "trabajo": "Trabajo",
+    "citas": "Citas",
+    "comida": "Comida",
+    "mensajes": "Mensajes",
+    "notificaciones": "Notificaciones",
+    "buscar": "Buscar",
+    "ajustes": "Ajustes"
+  },
+  "home": {
+    "greeting": "Hola, {{name}}",
+    "greetingAnon": "Hola",
+    "searchPlaceholder": "Buscar en LUMEN",
+    "forYou": "Para ti",
+    "emptyTitle": "Tu día empieza aquí",
+    "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
+    "today": "Hoy",
+    "todayEmpty": "Nada para hoy todavía."
+  },
+  "pillar": {
+    "soonTitle": "{{pillar}} se está construyendo",
+    "soonText": "Esta parte de LUMEN llegará en una próxima fase."
+  },
+  "language": {
+    "title": "Idioma",
+    "es": "Castellano",
+    "ca": "Català",
+    "en": "English"
+  },
+  "errors": {
+    "generic": "Algo ha ido mal. Inténtalo de nuevo.",
+    "offline": "Sin conexión",
+    "notFound": "No hemos encontrado esta página."
+  },
+  "settings": {
+    "title": "Ajustes",
+    "languageTheme": "Idioma y apariencia",
+    "language": "Idioma",
+    "appearance": "Apariencia",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "system": "Como el sistema",
+    "text": "Texto",
+    "systemTextSize": "Usar el tamaño de texto del sistema",
+    "systemTextSizeHelp": "Hasta un 200 %"
+  },
+  "common": {
+    "back": "Atrás",
+    "selected": "seleccionado"
+  }
+}
