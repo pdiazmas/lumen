@@ -14,7 +14,7 @@ export default function VerificacionIntro() {
   const { t } = useTranslation();
   const { run, busy, error } = useAction(async () => {
     const { sessionId } = await accountApi.startVerification();
-    router.push({ pathname: '/verificacion/documento', params: { sessionId } });
+    router.push({ pathname: '/verificacion/captura', params: { sessionId } });
   });
 
   return (

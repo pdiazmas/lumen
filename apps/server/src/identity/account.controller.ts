@@ -11,6 +11,7 @@ import { describeAccount, type Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowFrozen } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { IDENTITY } from './tokens';
 
@@ -22,6 +23,7 @@ export class AccountController {
   constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
 
   @Get()
+  @AllowFrozen()
   me(@CurrentPrincipal() me: Principal): Promise<Account> {
     return describeAccount(this.identity.ctx, me.accountId);
   }
@@ -89,6 +91,7 @@ export class AccountController {
   }
 
   @Get('sessions')
+  @AllowFrozen()
   sessions(@CurrentPrincipal() me: Principal): Promise<Session[]> {
     return this.identity.sessions.list(me);
   }

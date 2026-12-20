@@ -1,17 +1,24 @@
 import type { Account } from '@lumen/contracts';
-import { ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
+import { safetyApi } from '@/api/safety';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 
 const loadSecurity = async () => {
-  const [account, sessions] = await Promise.all([accountApi.me(), accountApi.sessions()]);
-  return { account, sessions: sessions.length };
+  const [account, sessions, recovery] = await Promise.all([
+    accountApi.me(),
+    accountApi.sessions(),
+    safetyApi.pendingRecovery(),
+  ]);
+  return { account, sessions: sessions.length, recovery };
 };
 
 const identityStatus = (account: Account, t: TFunction) => {
@@ -22,10 +29,32 @@ const identityStatus = (account: Account, t: TFunction) => {
 /** Seguridad (m-nuc-seguridad): acceso, dispositivos y emergencia. */
 export default function Seguridad() {
   const { t } = useTranslation();
-  const { data } = useResource(loadSecurity);
+  const { data, reload } = useResource(loadSecurity);
+  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  const cancelRecovery = useAction(async () => {
+    await safetyApi.cancelRecovery();
+    await reload();
+  });
   const strong = !!data && data.account.passkeys > 0 && data.account.secondFactor;
   return (
     <Screen header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}>
+      {data?.recovery.pending ? (
+        <SecurityAlert
+          tone="danger"
+          icon="alerta"
+          title={t('safety.recoveryPending')}
+          text={t('safety.recoveryPendingText', { date: date(data.recovery.readyAt!) })}
+          actions={
+            <Button
+              label={t('safety.recoveryCancel')}
+              variant="solid"
+              small
+              loading={cancelRecovery.busy}
+              onPress={() => void cancelRecovery.run()}
+            />
+          }
+        />
+      ) : null}
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}
@@ -77,6 +106,16 @@ export default function Seguridad() {
           chevron
           last
           onPress={() => router.push('/seguridad/sesiones')}
+        />
+      </ListSection>
+      <ListSection title={t('safety.emergency')}>
+        <ListItem
+          icon="escudo-alerta"
+          title={t('safety.emergencyTitle')}
+          subtitle={t('safety.emergencySub')}
+          chevron
+          last
+          onPress={() => router.push('/seguridad/emergencia')}
         />
       </ListSection>
     </Screen>

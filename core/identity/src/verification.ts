@@ -60,7 +60,13 @@ export class VerificationService {
     if (row?.verification !== 'approved') throw new LumenError('FORBIDDEN');
   }
 
+  /** Una comprobación nueva (reactivar, recuperar) no quita la insignia a quien ya la tiene. */
   private async setState(accountId: string, verification: VerificationState) {
+    const [row] = await this.ctx.db
+      .select({ verification: accounts.verification })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+    if (row?.verification === 'approved' && verification !== 'approved') return;
     await this.ctx.db
       .update(accounts)
       .set({ verification, verifiedAt: verification === 'approved' ? this.ctx.clock.now() : null })

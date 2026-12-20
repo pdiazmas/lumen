@@ -17,7 +17,7 @@ import { ZodBody } from '../security/validation';
 import { IDENTITY } from './tokens';
 
 /** Límite propio de las rutas de acceso, más estricto que el general (SEC-12). */
-const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
+export const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 /** Rutas públicas de acceso: todas son necesarias antes de tener sesión. */
 @Public()

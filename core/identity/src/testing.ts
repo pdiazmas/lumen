@@ -15,9 +15,9 @@ import * as schema from './schema';
 
 /** Buzón falso: guarda los mensajes en memoria para leer los códigos en las pruebas. */
 export class MemorySender implements MessageSender {
-  readonly sent: { address: string; vars: Record<string, string> }[] = [];
-  async send(to: { address: string }, _template: string, vars: Record<string, string>) {
-    this.sent.push({ address: to.address, vars });
+  readonly sent: { address: string; template: string; vars: Record<string, string> }[] = [];
+  async send(to: { address: string }, template: string, vars: Record<string, string>) {
+    this.sent.push({ address: to.address, template, vars });
   }
   lastCode(): string {
     return this.sent.at(-1)!.vars.code!;
@@ -55,9 +55,13 @@ export const DEVICE: DeviceInfo = { name: 'iPhone de Marta', platform: 'ios' };
 export const PHONE = { channel: 'phone', destination: '+34612345678' } as const;
 
 /** Da de alta una cuenta con código y devuelve la sesión abierta. */
-export async function signUp(env: Awaited<ReturnType<typeof setupIdentity>>, device = DEVICE) {
+export async function signUp(
+  env: Awaited<ReturnType<typeof setupIdentity>>,
+  device = DEVICE,
+  phone: string = PHONE.destination,
+) {
   const { challengeId } = await env.identity.otp.start({
-    contact: PHONE,
+    contact: { ...PHONE, destination: phone },
     termsVersion: CURRENT_TERMS_VERSION,
     adultConfirmed: true,
   });

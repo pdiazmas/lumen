@@ -95,6 +95,8 @@ export const AccountSchema = z
     username: z.string().nullable(),
     displayName: z.string().nullable(),
     status: z.enum(['active', 'frozen']),
+    /** Desde cuándo está congelada por el bloqueo de emergencia (NUC-25). */
+    frozenAt: IsoDateTimeSchema.nullable(),
     /** Insignia de verificado (NUC-07): solo con identidad aprobada y mayor de edad. */
     verified: z.boolean(),
     verification: VerificationStateSchema,

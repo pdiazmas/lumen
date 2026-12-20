@@ -39,7 +39,7 @@ export default function Entrar() {
             label={t('auth.cantSignIn')}
             variant="ghost"
             block
-            onPress={() => router.push('/entrar-con-codigo')}
+            onPress={() => router.push('/recuperar')}
           />
         </>
       }

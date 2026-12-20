@@ -2,11 +2,13 @@ import { VerificationSessionIdSchema, type VerificationResult } from '@lumen/con
 import type { Identity } from '@lumen/identity';
 import { Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowFrozen } from '../security/decorators';
 import { ZodPipe } from '../security/validation';
 import { IDENTITY } from './tokens';
 
-/** Verificación de identidad y edad de la cuenta propia (NUC-05, NUC-06). */
+/** Verificación de identidad y edad de la cuenta propia (NUC-05, NUC-06). También sirve para reactivar una cuenta congelada. */
 @Controller('v1/identity-verification')
+@AllowFrozen()
 export class VerificationController {
   constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
 

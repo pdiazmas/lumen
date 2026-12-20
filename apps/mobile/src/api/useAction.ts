@@ -7,6 +7,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   CHALLENGE_EXPIRED: 'auth.expired',
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
+  ACCOUNT_FROZEN: 'safety.frozenError',
   NETWORK: 'errors.offline',
 };
 

@@ -1,12 +1,11 @@
 import { eq } from 'drizzle-orm';
-import { describeAccount, findAccount } from './accounts';
+import { accountContacts, describeAccount, findAccount } from './accounts';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
 import type { ModeService } from './modes';
 import type { PasskeyService } from './passkeys';
 import type { Principal, SessionService } from './sessions';
-import { accounts, contacts } from './schema';
-import { unseal } from './sealing';
+import { accounts } from './schema';
 
 /** Derechos RGPD sobre los datos de identidad: copia completa y borrado de la cuenta (NUC-17). */
 export class PrivacyService {
@@ -22,18 +21,13 @@ export class PrivacyService {
   async exportAccount(principal: Principal) {
     const { accountId } = principal;
     const row = await findAccount(this.ctx, accountId);
-    const contactRows = await this.ctx.db
-      .select()
-      .from(contacts)
-      .where(eq(contacts.accountId, accountId));
     return {
       account: await describeAccount(this.ctx, accountId),
       createdAt: row.createdAt.toISOString(),
       verifiedAt: row.verifiedAt?.toISOString() ?? null,
-      contacts: contactRows.map((c) => ({
-        channel: c.channel,
-        value: unseal(this.ctx.keys, `contact:${accountId}`, c.sealedValue),
-        addedAt: c.createdAt.toISOString(),
+      contacts: (await accountContacts(this.ctx, accountId)).map((c) => ({
+        ...c,
+        addedAt: c.addedAt.toISOString(),
       })),
       modes: await this.modes.list(accountId),
       consents: await this.consents.history(accountId),

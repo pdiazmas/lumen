@@ -1,4 +1,5 @@
 import {
+  type NotificationPrefs,
   LOCATION_SHARING,
   MESSAGE_PERMISSIONS,
   MODES,
@@ -9,6 +10,7 @@ import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
+  jsonb,
   customType,
   index,
   integer,
@@ -41,6 +43,8 @@ export const accounts = identity.table('accounts', {
   /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */
   verification: text('verification', { enum: VERIFICATION_STATES }).notNull().default('none'),
   verifiedAt: ts('verified_at'),
+  /** Bloqueo de emergencia (NUC-25). */
+  frozenAt: ts('frozen_at'),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -192,4 +196,49 @@ export const consents = identity.table(
     decidedAt: ts('decided_at').notNull(),
   },
   (t) => [index('consents_account_idx').on(t.accountId, t.id)],
+);
+
+/** Bloqueo global: una fila por pareja y vale en todos los pilares (NUC-19). */
+export const blocks = identity.table(
+  'blocks',
+  {
+    blockerId: uuid('blocker_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index('blocks_blocked_idx').on(t.blockedId),
+  ],
+);
+
+/** Preferencias de avisos (NUC-16), validadas con el contrato antes de guardarse. */
+export const notificationPrefs = identity.table('notification_prefs', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  prefs: jsonb('prefs').$type<NotificationPrefs>().notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Recuperaciones de cuenta (NUC-14). El identificador que tiene el usuario solo se guarda como huella. */
+export const recoveries = identity.table(
+  'recoveries',
+  {
+    digest: text('digest').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    verificationId: text('verification_id').notNull(),
+    status: text('status', {
+      enum: ['verifying', 'waiting', 'rejected', 'cancelled', 'completed'],
+    }).notNull(),
+    readyAt: ts('ready_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('recoveries_account_idx').on(t.accountId)],
 );

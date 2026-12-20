@@ -11,7 +11,7 @@ import { AuthScreen } from '@/shell/AuthScreen';
 export default function PasskeyOffer() {
   const { t } = useTranslation();
   const supported = passkeysSupported();
-  const next = () => router.replace('/modos');
+  const next = () => router.replace('/pilares');
   const { run, busy, error } = useAction(async () => {
     await addPasskeyHere();
     next();

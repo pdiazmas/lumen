@@ -156,6 +156,28 @@ describe('rutas de identidad', () => {
     await request(app.getHttpServer()).get('/v1/account').set(auth).expect(401);
   });
 
+  test('bloqueo de emergencia: solo se puede ver el estado y reactivar (NUC-25)', async () => {
+    const auth = { Authorization: `Bearer ${await signUp()}` };
+    await request(app.getHttpServer()).post('/v1/account/freeze').set(auth).expect(204);
+    const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
+    expect(me.body.status).toBe('frozen');
+    const blocked = await request(app.getHttpServer()).get('/v1/modes').set(auth).expect(423);
+    expect(blocked.body.error.code).toBe('ACCOUNT_FROZEN');
+    await request(app.getHttpServer()).post('/v1/identity-verification').set(auth).expect(200);
+  });
+
+  test('recuperación: misma respuesta exista o no la cuenta y sin el identificador en la URL', async () => {
+    const start = await request(app.getHttpServer())
+      .post('/v1/recovery')
+      .send({ username: 'nadie_existe' })
+      .expect(200);
+    const status = await request(app.getHttpServer())
+      .post('/v1/recovery/verify')
+      .send({ recoveryId: start.body.recoveryId })
+      .expect(200);
+    expect(status.body).toEqual({ status: 'rejected', readyAt: null });
+  });
+
   test('el buzón de desarrollo no existe fuera de desarrollo', async () => {
     await request(app.getHttpServer()).get('/v1/dev/outbox').expect(404);
   });

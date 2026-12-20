@@ -2,7 +2,7 @@ import { LumenError, type DeviceInfo, type Session, type SessionTokens } from '@
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { addSeconds, type IdentityContext } from './context';
-import { sessions, sessionTokens } from './schema';
+import { accounts, sessions, sessionTokens } from './schema';
 import { digestOf } from './sealing';
 
 export const ACCESS_TTL_SECONDS = 15 * 60;
@@ -11,6 +11,8 @@ export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
 export interface Principal {
   accountId: string;
   sessionId: string;
+  /** Cuenta congelada (NUC-25): solo puede usar las rutas que permiten reactivarla. */
+  frozen?: boolean;
 }
 
 /**
@@ -37,9 +39,10 @@ export class SessionService {
   async authenticate(accessToken: string): Promise<Principal | null> {
     const now = this.ctx.clock.now();
     const [row] = await this.ctx.db
-      .select({ sessionId: sessions.id, accountId: sessions.accountId })
+      .select({ sessionId: sessions.id, accountId: sessions.accountId, status: accounts.status })
       .from(sessionTokens)
       .innerJoin(sessions, eq(sessions.id, sessionTokens.sessionId))
+      .innerJoin(accounts, eq(accounts.id, sessions.accountId))
       .where(
         and(
           eq(sessionTokens.digest, this.digest(accessToken)),
@@ -48,7 +51,8 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
-    return row ?? null;
+    if (!row) return null;
+    return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
   }
 
   async refresh(refreshToken: string): Promise<SessionTokens> {

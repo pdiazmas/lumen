@@ -67,7 +67,14 @@ export default function Ajustes() {
       />
       <Entries
         title={t('settings.preferences')}
-        entries={[{ icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' }]}
+        entries={[
+          {
+            icon: 'notificacion',
+            title: t('safety.notifications'),
+            href: '/ajustes/notificaciones',
+          },
+          { icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' },
+        ]}
       />
     </Screen>
   );

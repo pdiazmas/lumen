@@ -106,11 +106,8 @@ export class AccessService {
     return this.signIn(accountId, device, true);
   }
 
-  private async signIn(
-    accountId: string,
-    device: DeviceInfo,
-    created: boolean,
-  ): Promise<AuthResult> {
+  /** Abre una sesión nueva en el dispositivo y devuelve la cuenta. */
+  async signIn(accountId: string, device: DeviceInfo, created = false): Promise<AuthResult> {
     const tokens = await this.sessions.open(accountId, device);
     return {
       status: 'authenticated',

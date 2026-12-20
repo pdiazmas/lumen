@@ -12,6 +12,8 @@ import { AuthController } from './identity/auth.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import { IDENTITY } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
+import { RecoveryController } from './identity/recovery.controller';
+import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
 import { AUTH_VERIFIER, AuthGuard, DenyAllVerifier, type AuthVerifier } from './security/auth';
@@ -42,7 +44,14 @@ export class AppModule {
     extraProviders = [],
   }: AppModuleOptions): DynamicModule {
     const identityControllers = identity
-      ? [AuthController, AccountController, VerificationController, PrivacyController]
+      ? [
+          AuthController,
+          AccountController,
+          VerificationController,
+          PrivacyController,
+          SafetyController,
+          RecoveryController,
+        ]
       : [];
     const identityProviders: Provider[] = identity
       ? [{ provide: IDENTITY, useValue: identity }]
