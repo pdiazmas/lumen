@@ -1,38 +1,79 @@
-import type { Post, SocialPerson } from '@lumen/contracts';
-import { Avatar, Button, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { REPOST_NOTE_MAX, type Post } from '@lumen/contracts';
+import { Button, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
 import { useMessaging } from '@/messaging/state';
-import { useSession } from '@/state/session';
-import { socialApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { discoveryApi } from './api';
+import { PeoplePicker } from './PeoplePicker';
 
 export const postLink = (postId: string) => Linking.createURL(`social/publicacion/${postId}`);
 
+/** Repostear con una nota (SOC-14): sale en tu perfil con crédito al autor. */
+function RepostSheet({
+  post,
+  onClose,
+  onReposted,
+}: {
+  post: Post;
+  onClose: () => void;
+  onReposted: (reposted: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const [note, setNote] = useState('');
+  const change = useAction(async (reposted: boolean) => {
+    await (reposted
+      ? discoveryApi.repost(post.id, note.trim() || null)
+      : discoveryApi.unrepost(post.id));
+    onReposted(reposted);
+    onClose();
+  });
+  return (
+    <Sheet visible title={t('social.repostTitle')} onClose={onClose}>
+      <View style={{ gap: space[3] }}>
+        {post.reposted ? null : (
+          <TextField
+            label={t('social.repostNote')}
+            value={note}
+            onChangeText={setNote}
+            maxLength={REPOST_NOTE_MAX}
+          />
+        )}
+        {change.error ? <Text tone="danger">{t('social.repostFailed')}</Text> : null}
+        <Button
+          label={t(post.reposted ? 'social.unrepost' : 'social.repost')}
+          variant={post.reposted ? 'secondary' : 'solid'}
+          block
+          loading={change.busy}
+          onPress={() => void change.run(!post.reposted)}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
 /**
- * Compartir (m-soc-compartir): enviar el enlace por el chat cifrado a quien sigues, copiarlo o
- * guardar en una colección. Solo viaja el enlace; quien lo abre necesita poder ver la publicación.
+ * Compartir (m-soc-compartir): enviar el enlace por el chat cifrado a quien sigues, repostear con
+ * una nota, copiarlo o guardar en una colección. Solo viaja el enlace; quien lo abre necesita
+ * poder ver la publicación.
  */
 export function ShareSheet({
   post,
   onClose,
   onSaveTo,
+  onReposted,
 }: {
   post: Post;
   onClose: () => void;
   onSaveTo: () => void;
+  onReposted: (reposted: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const me = useSession((s) => s.account?.id ?? '');
+  const [reposting, setReposting] = useState(false);
   const runtime = useMessaging((s) => s.runtime);
-  const load = useCallback(() => socialApi.people(me, 'seguidos'), [me]);
-  const { data } = useResource(load);
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const link = postLink(post.id);
@@ -44,41 +85,20 @@ export function ShareSheet({
       setSelected([]);
     }, [runtime, selected, link, t]),
   );
-  const q = query.trim().toLowerCase().replace(/^@/, '');
-  const people = (data?.people ?? []).filter(
-    (p: SocialPerson) => p.username.includes(q) || (p.displayName ?? '').toLowerCase().includes(q),
-  );
-  const toggle = (id: string) =>
-    setSelected((current) =>
-      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-    );
+  if (reposting) return <RepostSheet post={post} onClose={onClose} onReposted={onReposted} />;
   return (
     <Sheet visible title={t('social.share')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
-        <TextField
-          label={t('social.searchPeople')}
-          value={query}
-          onChangeText={setQuery}
-          autoCapitalize="none"
-        />
-        <ScrollView horizontal contentContainerStyle={{ gap: space[3] }}>
-          {people.map((p) => (
-            <Pressable
-              key={p.accountId}
-              accessibilityRole="checkbox"
-              accessibilityLabel={nameOf(p)}
-              accessibilityState={{ checked: selected.includes(p.accountId) }}
-              onPress={() => toggle(p.accountId)}
-              style={{ alignItems: 'center', gap: space[1], width: 64 }}
-            >
-              <Avatar name={nameOf(p)} story={selected.includes(p.accountId)} />
-              <Text variant="bodySm" numberOfLines={1}>
-                {p.displayName?.split(' ')[0] ?? p.username}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <PeoplePicker selected={selected} onChange={setSelected} />
         <View>
+          {post.own ? null : (
+            <ListItem
+              icon="girar"
+              title={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
+              subtitle={t('social.repostHelp')}
+              onPress={() => setReposting(true)}
+            />
+          )}
           <ListItem
             icon="enlace"
             title={t('social.copyLink')}

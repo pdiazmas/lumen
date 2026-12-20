@@ -69,7 +69,12 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   const sheets = (
     <>
       {sheet === 'share' ? (
-        <ShareSheet post={post} onClose={close} onSaveTo={() => setSheet('collection')} />
+        <ShareSheet
+          post={post}
+          onClose={close}
+          onSaveTo={() => setSheet('collection')}
+          onReposted={(reposted) => setPost((p) => ({ ...p, reposted }))}
+        />
       ) : null}
       {sheet === 'collection' ? (
         <CollectionSheet
@@ -159,7 +164,14 @@ export function PostCard({ post: initial, onRemoved }: { post: Post; onRemoved?:
   const timeAgo = useTimeAgo();
   const card = usePostCard(initial, onRemoved);
   const { post } = card;
-  const meta = [post.location, timeAgo(post.createdAt)].filter(Boolean).join(' · ');
+  const collaborators = post.collaborators.map((c) => `@${c.username}`).join(', ');
+  const meta = [
+    post.location,
+    collaborators && t('social.withCollaborators', { names: collaborators }),
+    timeAgo(post.createdAt),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <View style={{ gap: space[2] }}>
       <PostAuthor card={card} meta={meta} />

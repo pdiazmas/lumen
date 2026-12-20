@@ -4,10 +4,15 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { postsApi } from './api';
+import { useSession } from '@/state/session';
+import { discoveryApi, postsApi } from './api';
 import { ConfirmSheet } from './ConfirmSheet';
+import { ReportSheet } from './ReportSheet';
 
-/** Más opciones: editar o borrar lo propio; compartir lo ajeno. */
+/**
+ * Más opciones: editar, archivar o borrar lo propio (SOC-33); compartir o denunciar lo ajeno
+ * (SOC-24), y dejar de ser coautora (SOC-16).
+ */
 export function PostMenu({
   post,
   onClose,
@@ -20,18 +25,26 @@ export function PostMenu({
   onRemoved?: () => void;
 }) {
   const { t } = useTranslation();
+  const me = useSession((s) => s.account?.id ?? '');
   const [confirm, setConfirm] = useState(false);
+  const [report, setReport] = useState(false);
+  const collaborator = post.collaborators.some((c) => c.accountId === me);
+  const after = (action: () => Promise<unknown>) => async () => {
+    await action();
+    onClose();
+    onRemoved?.();
+  };
+  const run = (action: () => Promise<unknown>) => void after(action)().catch(() => undefined);
+  if (report) {
+    return <ReportSheet target={{ kind: 'publicacion', targetId: post.id }} onClose={onClose} />;
+  }
   if (confirm) {
     return (
       <ConfirmSheet
         title={t('social.deletePost')}
         text={t('social.deletePostText')}
         onClose={onClose}
-        onConfirm={async () => {
-          await postsApi.remove(post.id);
-          onClose();
-          onRemoved?.();
-        }}
+        onConfirm={after(() => postsApi.remove(post.id))}
       />
     );
   }
@@ -52,6 +65,11 @@ export function PostMenu({
               }}
             />
             <ListItem
+              icon="ocultar"
+              title={t(post.archived ? 'social.unarchive' : 'social.archive')}
+              onPress={() => run(() => discoveryApi.archive(post.id, !post.archived))}
+            />
+            <ListItem
               icon="papelera"
               title={t('social.deletePost')}
               last
@@ -59,7 +77,22 @@ export function PostMenu({
             />
           </>
         ) : (
-          <ListItem icon="compartir" title={t('social.share')} last onPress={onShare} />
+          <>
+            <ListItem icon="compartir" title={t('social.share')} onPress={onShare} />
+            {collaborator ? (
+              <ListItem
+                icon="cerrar"
+                title={t('social.leaveCollab')}
+                onPress={() => run(() => discoveryApi.answerCollab(post.id, false))}
+              />
+            ) : null}
+            <ListItem
+              icon="escudo-alerta"
+              title={t('social.report.publicacion')}
+              last
+              onPress={() => setReport(true)}
+            />
+          </>
         )}
       </View>
     </Sheet>

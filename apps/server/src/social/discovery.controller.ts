@@ -87,6 +87,15 @@ export class SocialDiscoveryController {
     return this.social.reposts.list(me.accountId, accountId, query.cursor);
   }
 
+  @Get('profiles/:accountId/tagged')
+  tagged(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+    @ZodQuery(PageQuerySchema) query: PageQuery,
+  ): Promise<PostPage> {
+    return this.social.posts.tagged(me.accountId, accountId, query.cursor);
+  }
+
   @Put('posts/:id/collaborators')
   @Throttle(CHANGE_THROTTLE)
   async collaborators(

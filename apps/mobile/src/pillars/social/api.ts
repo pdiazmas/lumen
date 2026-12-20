@@ -238,6 +238,10 @@ export const discoveryApi = {
     authedRequest(`${BASE}/profiles/${id(accountId)}/reposts${query({ cursor })}`, {
       schema: RepostPageSchema,
     }),
+  tagged: (accountId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/profiles/${id(accountId)}/tagged${query({ cursor })}`, {
+      schema: PostPageSchema,
+    }),
   setCollaborators: (postId: string, accountIds: string[]) =>
     authedRequest(`${BASE}/posts/${id(postId)}/collaborators`, {
       method: 'PUT',
@@ -260,7 +264,7 @@ export const discoveryApi = {
 };
 
 /** Controles de seguridad, restringidos y denuncias (SOC-24, SOC-36). */
-export const safetyApi = {
+export const controlsApi = {
   overview: () => authedRequest(`${BASE}/safety`, { schema: SafetyOverviewSchema }),
   update: (body: SafetySettings) =>
     authedRequest(`${BASE}/safety`, { method: 'PUT', body, schema: SafetyOverviewSchema }),

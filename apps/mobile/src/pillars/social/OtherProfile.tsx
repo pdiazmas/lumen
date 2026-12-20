@@ -7,10 +7,11 @@ import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { socialApi } from './api';
+import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { Highlights } from './Highlights';
 import { nameOf, ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ReportSheet } from './ReportSheet';
 import { useSocialResource } from './useSocialResource';
 
 function MoreSheet({
@@ -23,20 +24,41 @@ function MoreSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [report, setReport] = useState(false);
   const block = useAction(async () => {
     await safetyApi.block(accountId);
     onClose();
     router.back();
   });
+  const restrict = useAction(async () => {
+    await controlsApi.restrict(accountId, true);
+    onClose();
+  });
+  if (report)
+    return <ReportSheet target={{ kind: 'cuenta', targetId: accountId }} onClose={onClose} />;
+  const error = block.error ?? restrict.error;
   return (
     <Sheet visible title={name} onClose={onClose}>
-      <ListItem
-        icon="cerrar"
-        title={t('messages.blockName', { name })}
-        last
-        onPress={block.busy ? undefined : () => void block.run()}
-      />
-      {block.error ? <Text tone="danger">{block.error}</Text> : null}
+      <View>
+        <ListItem
+          icon="candado"
+          title={t('social.restrictName', { name })}
+          subtitle={t('social.restrictedText')}
+          onPress={restrict.busy ? undefined : () => void restrict.run()}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('social.report.cuenta')}
+          onPress={() => setReport(true)}
+        />
+        <ListItem
+          icon="cerrar"
+          title={t('messages.blockName', { name })}
+          last
+          onPress={block.busy ? undefined : () => void block.run()}
+        />
+      </View>
+      {error ? <Text tone="danger">{error}</Text> : null}
     </Sheet>
   );
 }

@@ -1,6 +1,7 @@
-import type { Activity, Media, Post, Story } from '@lumen/contracts';
+import type { Activity, Story } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
+import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
 jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
@@ -26,52 +27,6 @@ jest.mock('@/pillars/social/photos', () => ({
     height: 1536,
   })),
 }));
-
-const JORDI = {
-  accountId: '01900000-0000-7000-8000-000000000003',
-  username: 'jordimas',
-  displayName: 'Jordi Mas',
-  verified: true,
-};
-const LAIA = {
-  accountId: '01900000-0000-7000-8000-000000000002',
-  username: 'laiagiro',
-  displayName: 'Laia Giró',
-  verified: false,
-};
-const POST_ID = '01900000-0000-7000-8000-0000000000b1';
-const photo = (id: string, width = 1080, height = 1080): Media => ({
-  id,
-  kind: 'foto',
-  width,
-  height,
-  durationMs: null,
-  subtitles: [],
-  overlay: null,
-});
-
-const post = (change: Partial<Post> = {}): Post => ({
-  id: POST_ID,
-  author: JORDI,
-  collaborators: [],
-  media: [photo('01900000-0000-7000-8000-0000000000c1')],
-  caption: 'Atardecer desde la #SeuVella con @laiagiro',
-  location: 'Seu Vella, Lleida',
-  aiGenerated: false,
-  hideLikes: false,
-  reel: false,
-  music: null,
-  createdAt: new Date(Date.now() - 12 * 60_000).toISOString(),
-  likes: 128,
-  comments: 0,
-  liked: false,
-  saved: false,
-  reposted: false,
-  archived: false,
-  own: false,
-  ...change,
-});
-const page = (posts: Post[]) => ({ posts, next: null });
 
 beforeEach(signedIn);
 
@@ -114,6 +69,7 @@ describe('Publicación y comentarios (SOC-17)', () => {
       likes: 0,
       liked: false,
       canDelete: false,
+      hidden: false,
     };
     const calls = mockServer({
       [`/v1/social/posts/${POST_ID}`]: [post(), post({ comments: 1 }), post({ comments: 1 })],

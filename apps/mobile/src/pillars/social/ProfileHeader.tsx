@@ -1,12 +1,13 @@
 import type { SocialProfile } from '@lumen/contracts';
-import { Avatar, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
+import { Avatar, Badge, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { postsApi, type PeopleList } from './api';
+import { discoveryApi, postsApi, type PeopleList } from './api';
 import { MediaImage } from './MediaImage';
 import { PostList } from './PostList';
+import { RepostList } from './RepostList';
 
 export const nameOf = (p: { displayName: string | null; username: string }) =>
   p.displayName ?? `@${p.username}`;
@@ -100,6 +101,7 @@ export function ProfileHeader({
       </View>
       <View style={{ gap: space[1] }}>
         <Text variant="titleSm">{name}</Text>
+        {profile.aiAccount ? <Badge label={t('social.aiAccountBadge')} /> : null}
         {profile.bio ? <Text tone="inkMuted">{profile.bio}</Text> : null}
         {profile.link ? (
           <Text variant="bodySm" tone="inkMuted" selectable>
@@ -112,16 +114,29 @@ export function ProfileHeader({
   );
 }
 
-/** Publicaciones, Reels y Etiquetas (SOC-04, SOC-05). Etiquetas llega con t025. */
-export function ProfileTabs({ profile }: { profile: SocialProfile }) {
+const GRIDS = { posts: postsApi.byAuthor, reels: postsApi.reelsOf, tags: discoveryApi.tagged };
+type Tab = keyof typeof GRIDS | 'reposts';
+
+function ProfileGrid({ accountId, tab }: { accountId: string; tab: keyof typeof GRIDS }) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState('posts');
-  const { accountId } = profile;
   const load = useCallback(
-    (cursor: string | null) =>
-      tab === 'reels' ? postsApi.reelsOf(accountId, cursor) : postsApi.byAuthor(accountId, cursor),
+    (cursor: string | null) => GRIDS[tab](accountId, cursor),
     [accountId, tab],
   );
+  return (
+    <PostList
+      grid
+      load={load}
+      empty={{ title: t('social.noPosts'), text: t('social.noPostsText') }}
+    />
+  );
+}
+
+/** Publicaciones, Reels, Etiquetas y Reposts (SOC-04, SOC-05, SOC-14, SOC-30). */
+export function ProfileTabs({ profile }: { profile: SocialProfile }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<Tab>('posts');
+  const { accountId } = profile;
   if (profile.locked) {
     return (
       <EmptyState icon="candado" title={t('social.privateTitle')} text={t('social.privateText')} />
@@ -134,19 +149,15 @@ export function ProfileTabs({ profile }: { profile: SocialProfile }) {
           { key: 'posts', label: t('social.postsTab') },
           { key: 'reels', label: t('social.reelsTab') },
           { key: 'tags', label: t('social.tagsTab') },
+          { key: 'reposts', label: t('social.repostsTab') },
         ]}
         active={tab}
-        onChange={setTab}
+        onChange={(key) => setTab(key as Tab)}
       />
-      {tab !== 'tags' ? (
-        <PostList
-          key={tab}
-          grid
-          load={load}
-          empty={{ title: t('social.noPosts'), text: t('social.noPostsText') }}
-        />
+      {tab === 'reposts' ? (
+        <RepostList accountId={accountId} />
       ) : (
-        <EmptyState icon="galeria" title={t('social.noPosts')} text={t('social.noPostsText')} />
+        <ProfileGrid key={tab} accountId={accountId} tab={tab} />
       )}
     </>
   );

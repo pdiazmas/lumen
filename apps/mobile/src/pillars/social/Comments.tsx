@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
+import { useSession } from '@/state/session';
 import { postsApi } from './api';
 import { nameOf } from './ProfileHeader';
+import { ReportSheet } from './ReportSheet';
 
 function CommentRow({
   comment,
@@ -18,7 +20,9 @@ function CommentRow({
   onDeleted: () => void;
 }) {
   const { t } = useTranslation();
+  const me = useSession((s) => s.account?.id ?? '');
   const [liked, setLiked] = useState(comment.liked);
+  const [report, setReport] = useState(false);
   const toggle = async () => {
     await postsApi.likeComment(comment.id, !liked);
     setLiked(!liked);
@@ -30,11 +34,28 @@ function CommentRow({
   return (
     <ListItem
       leading={<Avatar name={nameOf(comment.author)} verified={comment.author.verified} />}
-      title={nameOf(comment.author)}
+      title={
+        comment.hidden
+          ? `${nameOf(comment.author)} · ${t('social.hiddenComment')}`
+          : nameOf(comment.author)
+      }
       subtitle={comment.body}
       last={last}
       trailing={
         <View style={{ flexDirection: 'row' }}>
+          {comment.author.accountId === me ? null : (
+            <IconButton
+              icon="escudo-alerta"
+              label={t('social.report.comentario')}
+              onPress={() => setReport(true)}
+            />
+          )}
+          {report ? (
+            <ReportSheet
+              target={{ kind: 'comentario', targetId: comment.id }}
+              onClose={() => setReport(false)}
+            />
+          ) : null}
           {comment.canDelete ? (
             <IconButton
               icon="papelera"

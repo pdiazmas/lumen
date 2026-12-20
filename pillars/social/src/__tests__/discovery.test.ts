@@ -126,6 +126,16 @@ describe('Colaboraciones (SOC-16)', () => {
   });
 });
 
+describe('Etiquetas del perfil (SOC-30)', () => {
+  test('salen las publicaciones visibles que mencionan a la cuenta', async () => {
+    const post = await publish(JORDI, { caption: 'Con @laiagiro' });
+    await publish(JORDI, { caption: 'Sin nadie' });
+    expect(ids(await social().posts.tagged(MARTA, LAIA))).toEqual([post.id]);
+    await makePrivate(JORDI);
+    expect(ids(await social().posts.tagged(MARTA, LAIA))).toEqual([]);
+  });
+});
+
 describe('Archivo (SOC-33)', () => {
   test('lo archivado desaparece para todos y solo su autora lo ve en el archivo', async () => {
     const post = await publish(MARTA, { caption: '#viajes' });

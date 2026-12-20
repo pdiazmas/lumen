@@ -22,10 +22,7 @@ export type SensitiveLevel = z.infer<typeof SensitiveLevelSchema>;
 
 /** Quita acentos y mayúsculas: «Tonto» y «tontó» ocultan lo mismo. */
 export const normalizeWord = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase();
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 const HiddenWordSchema = z.string().trim().min(1).max(HIDDEN_WORD_MAX).transform(normalizeWord);
 
@@ -79,9 +76,7 @@ export type LimitRequest = z.infer<typeof LimitRequestSchema>;
 export const RestrictRequestSchema = BlockRequestSchema;
 export type RestrictRequest = z.infer<typeof RestrictRequestSchema>;
 
-export const RestrictedListSchema = z
-  .object({ accounts: z.array(PublicProfileSchema) })
-  .strict();
+export const RestrictedListSchema = z.object({ accounts: z.array(PublicProfileSchema) }).strict();
 export type RestrictedList = z.infer<typeof RestrictedListSchema>;
 
 /** Denunciar una publicación, un comentario, una historia o una cuenta (SOC-24). */

@@ -296,6 +296,7 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
       .set(jordi.auth)
       .expect(200);
     expect(reposts.body.reposts[0]).toMatchObject({ note: 'Top', post: { id } });
+    await http().get(`/v1/social/profiles/${laia.accountId}/tagged`).set(marta.auth).expect(200);
 
     const invited = await http()
       .put(`/v1/social/posts/${id}/collaborators`)

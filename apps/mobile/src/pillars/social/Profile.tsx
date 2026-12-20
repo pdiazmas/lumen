@@ -13,10 +13,17 @@ import { useSocialResource } from './useSocialResource';
 
 export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
 
-/** Ajustes de Social: mejores amigos y los ajustes de la cuenta. */
+/** Ajustes de Social: guardados, archivo, mejores amigos, seguridad y los de la cuenta. */
 function SettingsSheet({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const go = (path: '/social/guardados' | '/social/mejores-amigos' | '/ajustes') => {
+  const go = (
+    path:
+      | '/social/guardados'
+      | '/social/archivo'
+      | '/social/mejores-amigos'
+      | '/social/seguridad'
+      | '/ajustes',
+  ) => {
     onClose();
     router.push(path);
   };
@@ -30,10 +37,22 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           onPress={() => go('/social/guardados')}
         />
         <ListItem
+          icon="ocultar"
+          title={t('social.archiveTitle')}
+          chevron
+          onPress={() => go('/social/archivo')}
+        />
+        <ListItem
           icon="social"
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('social.safetyTitle')}
+          chevron
+          onPress={() => go('/social/seguridad')}
         />
         <ListItem
           icon="ajustes"

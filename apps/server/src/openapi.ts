@@ -873,6 +873,12 @@ const SOCIAL_ROUTES: Route[] = (
       response: RepostPageSchema,
     },
     {
+      method: 'get',
+      path: '/v1/social/profiles/{accountId}/tagged',
+      summary: 'Publicaciones en las que aparece un perfil (paginado)',
+      response: PostPageSchema,
+    },
+    {
       method: 'put',
       path: '/v1/social/posts/{id}/collaborators',
       summary: 'Invitar coautores a una publicación propia',

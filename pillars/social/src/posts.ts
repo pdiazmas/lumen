@@ -6,13 +6,13 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, inArray, or, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import type { SafetyService } from './safety';
-import { likes, media, postCollaborators, posts, reposts, saves } from './schema';
+import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
 import type { PostRow, Visibility } from './visibility';
 
@@ -110,6 +110,17 @@ export class PostService {
   ): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, authorId))) throw new LumenError('FORBIDDEN');
     const scope = and(this.profileScope(authorId), reelsOnly ? eq(posts.reel, true) : undefined);
+    return this.page(viewerId, scope, cursor);
+  }
+
+  /** Pestaña «Etiquetas»: publicaciones visibles que mencionan a la cuenta en el pie de foto. */
+  async tagged(viewerId: string, accountId: string, cursor?: string): Promise<PostPage> {
+    if (!(await this.visibility.canSee(viewerId, accountId))) throw new LumenError('FORBIDDEN');
+    const mentioning = this.ctx.db
+      .select({ id: mentions.postId })
+      .from(mentions)
+      .where(and(eq(mentions.accountId, accountId), isNull(mentions.commentId)));
+    const scope = and(inArray(posts.id, mentioning), await this.visibility.postFilter(viewerId));
     return this.page(viewerId, scope, cursor);
   }
 

@@ -1,5 +1,5 @@
-import type { Music } from '@lumen/contracts';
-import { Button, Text, space } from '@lumen/ui';
+import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
+import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +7,13 @@ import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { postsApi } from './api';
+import { discoveryApi, postsApi } from './api';
 import { setDraftPhotos, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
 import { uploadPhoto, uploadVideo, type LocalVideo } from './photos';
+import { PeoplePicker } from './PeoplePicker';
 import { emptyFields, PostForm, toBody } from './PostForm';
 import { shiftCues } from './subtitles';
 
-/** Publicar: sube las fotos limpias y crea la publicación (m-soc-publicar, SOC-04, SOC-30). */
 /** Sube el reel con su recorte, filtro, subtítulos y texto, y devuelve el id del vídeo. */
 async function uploadReel(video: LocalVideo, edit: VideoEdit): Promise<string> {
   const media = await uploadVideo(video, {
@@ -33,12 +33,17 @@ const validMusic = (music: Music | null) =>
     ? { title: music.title.trim(), artist: music.artist.trim() }
     : null;
 
-/** Publicar: sube las fotos o el reel y crea la publicación (m-soc-publicar, SOC-04, SOC-05). */
+/**
+ * Publicar: sube las fotos o el reel, crea la publicación e invita a los coautores (m-soc-publicar,
+ * SOC-04, SOC-05, SOC-16).
+ */
 export default function Publish() {
   const { t } = useTranslation();
   const { photos, video, edit } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
+  const [collaborators, setCollaborators] = useState<string[]>([]);
+  const [picking, setPicking] = useState(false);
   const reel = video && edit;
   const publish = useAction(async () => {
     const mediaIds = [];
@@ -55,6 +60,7 @@ export default function Publish() {
       ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
       aiGenerated: fields.aiGenerated,
     });
+    if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
     setDraftPhotos([]);
     setDraftVideo(null);
     router.dismissTo('/social');
@@ -91,6 +97,36 @@ export default function Publish() {
         ))}
       </ScrollView>
       <PostForm fields={fields} onChange={setFields} />
+      <ListItem
+        icon="social"
+        title={t('social.collaborators')}
+        subtitle={t('social.collaboratorsHelp')}
+        trailing={
+          collaborators.length ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {String(collaborators.length)}
+            </Text>
+          ) : undefined
+        }
+        chevron
+        last
+        onPress={() => setPicking(true)}
+      />
+      {picking ? (
+        <Sheet visible title={t('social.collaborators')} onClose={() => setPicking(false)}>
+          <View style={{ gap: space[3] }}>
+            <PeoplePicker
+              selected={collaborators}
+              onChange={setCollaborators}
+              max={COLLABORATORS_MAX}
+            />
+            <Text variant="bodySm" tone="inkMuted">
+              {t('social.collaboratorsMax', { count: COLLABORATORS_MAX })}
+            </Text>
+            <Button label={t('social.done')} block onPress={() => setPicking(false)} />
+          </View>
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }

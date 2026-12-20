@@ -57,12 +57,14 @@ function Form({ profile }: { profile: SocialProfile }) {
   const [link, setLink] = useState(profile.link ?? '');
   const [isPrivate, setPrivate] = useState(profile.private);
   const [showVerified, setShowVerified] = useState(profile.showVerified);
+  const [aiAccount, setAiAccount] = useState(profile.aiAccount);
   const parsed = SocialProfileUpdateSchema.safeParse({
     displayName: displayName.trim() || null,
     bio,
     link: link.trim() || null,
     private: isPrivate,
     showVerified,
+    aiAccount,
   });
   const linkInvalid = !parsed.success && parsed.error.issues.some((i) => i.path[0] === 'link');
   const save = useAction(async () => {
@@ -103,10 +105,12 @@ function Form({ profile }: { profile: SocialProfile }) {
           value={isPrivate}
           onChange={setPrivate}
         />
+        <Switch label={t('social.showVerified')} value={showVerified} onChange={setShowVerified} />
         <Switch
-          label={t('social.showVerified')}
-          value={showVerified}
-          onChange={setShowVerified}
+          label={t('social.aiAccount')}
+          description={t('social.aiAccountText')}
+          value={aiAccount}
+          onChange={setAiAccount}
           last
         />
       </View>

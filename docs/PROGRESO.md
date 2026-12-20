@@ -119,18 +119,26 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 | SOC-08 | en curso | claude/project-thread-39avgz | #5  | 2026-12-20 | Historias de 24 horas con foto, público «Todos» o «Mejores amigos», stickers de encuesta, pregunta, enlace https, lugar, música (solo título) y mención; vistas, votos y respuestas solo para la autora; respuesta por el chat cifrado. Falta vídeo (t024) y «Añadir a tu historia» desde una publicación (D-62). |
 | SOC-09 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Destacadas en el perfil con nombre y portada; siguen visibles tras las 24 horas y respetan el público de cada historia.                                                                                                                                                                                           |
 | SOC-11 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Feed «Para ti» (seguidos y recomendadas de cuentas públicas, D-53), «Siguiendo» cronológico y «Amigos».                                                                                                                                                                                                           |
+| SOC-12 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Explorar: búsqueda de personas, etiquetas y lugares, cuadrícula de recomendadas de cuentas que no sigues y chips de interés (comida, música, deporte, viajes, arte), y página de cada lugar.                                                                                                                      |
+| SOC-14 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Reposts con nota de publicaciones de cuentas públicas si el autor lo permite, pestaña «Reposts» en el perfil con crédito al autor; desaparecen al archivar, bloquear o pasar a privada.                                                                                                                           |
+| SOC-16 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Coautores: hasta 5 personas que sigues, invitadas al publicar; aceptan o rechazan desde Actividad y la publicación sale en los dos perfiles. Se puede dejar de ser coautora.                                                                                                                                      |
 | SOC-17 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Me gusta (con recuento ocultable), comentarios con me gusta y borrado, guardar en «Todo» y en colecciones, y compartir por el chat cifrado o con enlace.                                                                                                                                                          |
+| SOC-24 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Controles de seguridad: palabras ocultas (sin acentos ni mayúsculas), restringir, limitar interacciones a seguidores de más de 7 días, quién puede comentar, etiquetarte y repostear, ocultar recuentos de me gusta, denunciar publicación, comentario, historia o cuenta, y bloquear.                            |
+| SOC-25 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Etiqueta de IA en publicaciones (al publicar) y en cuentas (al editar el perfil).                                                                                                                                                                                                                                 |
 | SOC-30 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | #etiquetas y @menciones en publicaciones, comentarios e historias (sticker de mención), páginas de etiqueta (destacadas, recientes, seguir) y avisos en Actividad.                                                                                                                                                |
 | SOC-31 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Cámara propia con filtros Normal, Cálido, Mono, Grano y Noche; vista previa en la cámara y filtro real aplicado por el servidor a fotos y vídeos.                                                                                                                                                                 |
+| SOC-33 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Archivo: ocultar publicaciones sin borrarlas y ver historias pasadas; solo lo ve su autora.                                                                                                                                                                                                                       |
+| SOC-36 | hecho    | claude/project-thread-39avgz | #5  | 2026-12-20 | Contenido sensible en Explorar y Reels: «Menos» quita todo lo denunciado, «Estándar» lo denunciado por 3 cuentas y «Más» nada; lo que denuncias no te vuelve a salir (D-69).                                                                                                                                      |
 
 ## Tareas de la fase 3 en el tablero
 
-| Tarea | Estado | Nota                                                                                 |
-| ----- | ------ | ------------------------------------------------------------------------------------ |
-| t021  | hecho  | SOC-02, SOC-03; SOC-01 sin foto ni cuadrícula (D-47).                                |
-| t022  | hecho  | SOC-01, SOC-11, SOC-17; SOC-04 sin vídeo y SOC-30 sin historias.                     |
-| t023  | hecho  | SOC-09, SOC-30; SOC-08 sin vídeo ni «Añadir a tu historia» (D-62).                   |
-| t024  | hecho  | SOC-05, SOC-06, SOC-31; vídeo en carrusel e historias desde la app pendiente (D-66). |
+| Tarea | Estado | Nota                                                                                      |
+| ----- | ------ | ----------------------------------------------------------------------------------------- |
+| t021  | hecho  | SOC-02, SOC-03; SOC-01 sin foto ni cuadrícula (D-47).                                     |
+| t022  | hecho  | SOC-01, SOC-11, SOC-17; SOC-04 sin vídeo y SOC-30 sin historias.                          |
+| t023  | hecho  | SOC-09, SOC-30; SOC-08 sin vídeo ni «Añadir a tu historia» (D-62).                        |
+| t024  | hecho  | SOC-05, SOC-06, SOC-31; vídeo en carrusel e historias desde la app pendiente (D-66).      |
+| t025  | hecho  | SOC-12, SOC-14, SOC-16, SOC-24, SOC-25, SOC-33, SOC-36, y pestaña «Etiquetas» del perfil. |
 
 ## Cómo comprobarlo
 

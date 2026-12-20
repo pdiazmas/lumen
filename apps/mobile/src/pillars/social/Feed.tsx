@@ -30,6 +30,11 @@ export default function Feed() {
           actions={
             <>
               <IconButton
+                icon="buscar"
+                label={t('social.explore')}
+                onPress={() => router.push('/social/explorar')}
+              />
+              <IconButton
                 icon="anadir"
                 label={t('social.newPost')}
                 onPress={() => router.push('/social/crear')}
