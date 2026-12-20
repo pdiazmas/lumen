@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { nativeSignalEngine } from '../../modules/lumen-signal';
 import { useSession } from '@/state/session';
 import { directoryApi, messagingApi } from './api';
+import { nativeAttachmentFiles } from './attachments';
 import { backupIfDue } from './backup';
 import { MessagingRuntime } from './runtime';
 import { openMessagingStore, wipeMessagingStore } from './sqliteStore';
@@ -33,6 +34,7 @@ async function start(accountId: string): Promise<() => void> {
     engine,
     api: messagingApi,
     store: await openMessagingStore(),
+    files: nativeAttachmentFiles,
     profiles: directoryApi.profile,
   });
   await runtime.start();

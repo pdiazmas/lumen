@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useBodyText } from '@/features/messaging/bodyText';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -25,11 +26,12 @@ function ConversationRow({
   const time = useFormatDate({ timeStyle: 'short' });
   const name = usePeerName(runtime, conversation.peerId);
   const { last: message, unread } = conversation;
+  const preview = useBodyText()(message.body);
   return (
     <ListItem
       leading={<Avatar name={name} story={unread > 0} />}
       title={name}
-      subtitle={message.mine ? t('messages.you', { text: message.text }) : message.text}
+      subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
       trailing={
         <Chip label={unread > 0 ? String(unread) : time(message.sentAt)} selected={unread > 0} />
       }

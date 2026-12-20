@@ -4,9 +4,10 @@ import type {
   PublicProfile,
   RegisterDeviceRequest,
 } from '@lumen/contracts';
-import { uuidv7 } from '@lumen/crypto';
+import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto';
 import { NodeSignalEngine } from '@lumen/crypto/signal';
-import type { MessagingApi } from '@lumen/messaging/client';
+import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
+import type { AttachmentFiles } from '@/messaging/attachments';
 import { MessagingRuntime } from '@/messaging/runtime';
 import { MemoryMessagingStore } from '@/messaging/store';
 
@@ -21,6 +22,30 @@ interface FakeDevice extends RegisterDeviceRequest {
 export class FakeMessagingServer {
   private readonly devices = new Map<string, FakeDevice>();
   private readonly queues = new Map<string, IncomingEnvelope[]>();
+  /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
+  readonly blobs = new Map<string, Uint8Array>();
+  /** Archivos del «móvil»: ruta local → contenido en claro. */
+  readonly localFiles = new Map<string, Uint8Array>();
+
+  files(): AttachmentFiles {
+    return {
+      upload: async (uri) => {
+        const plain = this.localFiles.get(uri);
+        if (!plain) throw new Error('archivo desconocido');
+        const key = generateKey();
+        const id = uuidv7();
+        this.blobs.set(id, await encryptStream(key, plain));
+        return { id, key: toBase64(key), size: plain.length };
+      },
+      download: async (pointer) => {
+        const sealed = this.blobs.get(pointer.id);
+        if (!sealed) throw new Error('adjunto caducado');
+        const uri = `file:///cache/adjuntos/${pointer.id}`;
+        this.localFiles.set(uri, await decryptStream(fromBase64(pointer.key), sealed));
+        return uri;
+      },
+    };
+  }
 
   api(accountId: string): MessagingApi {
     const queue = () => this.queues.get(accountId) ?? [];
@@ -80,12 +105,18 @@ export class FakeMessagingServer {
   }
 
   /** Mensajería real (libsignal de Node) de una cuenta contra este servidor. */
-  async runtime(accountId: string, profiles: PublicProfile[]): Promise<MessagingRuntime> {
+  async runtime(
+    accountId: string,
+    profiles: PublicProfile[],
+    now?: () => Date,
+  ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
       engine: await NodeSignalEngine.create(),
       api: this.api(accountId),
       store: new MemoryMessagingStore(),
+      files: this.files(),
+      ...(now ? { now } : {}),
       profiles: async (id) => {
         const found = profiles.find((p) => p.accountId === id);
         if (!found) throw new Error('perfil desconocido');

@@ -1,4 +1,3 @@
-import { IdSchema, IsoDateTimeSchema, MAX_TEXT_LENGTH, ModeKeySchema } from '@lumen/contracts';
 import {
   decrypt,
   encrypt,
@@ -13,6 +12,7 @@ import { z } from 'zod';
 import { secureValue } from '@/state/secureValue';
 import { backupApi } from './api';
 import type { MessagingRuntime } from './runtime';
+import { StoredMessageSchema } from './store';
 
 interface BackupSettings {
   /** Clave de la copia en hexadecimal. Solo existe en el llavero y en el código que apunta el usuario. */
@@ -23,17 +23,6 @@ interface BackupSettings {
 const settings = secureValue<BackupSettings>('lumen.messaging.backup');
 const DAY_MS = 24 * 3600_000;
 
-const StoredMessageSchema = z
-  .object({
-    id: IdSchema,
-    peerId: IdSchema,
-    mode: ModeKeySchema,
-    mine: z.boolean(),
-    text: z.string().max(MAX_TEXT_LENGTH),
-    sentAt: IsoDateTimeSchema,
-    read: z.boolean(),
-  })
-  .strict();
 const BackupSchema = z.object({ v: z.literal(1), messages: z.array(StoredMessageSchema) }).strict();
 
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');

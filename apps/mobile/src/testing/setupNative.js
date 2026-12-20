@@ -1,0 +1,26 @@
+// Módulos nativos de fotos, audio y voz: en las pruebas no hay móvil, así que se simulan.
+jest.mock('expo-audio', () => ({
+  RecordingPresets: { HIGH_QUALITY: {} },
+  requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  setAudioModeAsync: jest.fn(async () => undefined),
+  useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn(), replace: jest.fn() }),
+  useAudioPlayerStatus: () => ({ playing: false, currentTime: 0, duration: 0 }),
+  useAudioRecorder: () => ({
+    prepareToRecordAsync: jest.fn(async () => undefined),
+    record: jest.fn(),
+    stop: jest.fn(async () => undefined),
+    uri: 'file:///cache/voz.m4a',
+  }),
+  useAudioRecorderState: () => ({ isRecording: true, durationMillis: 4000 }),
+}));
+jest.mock('expo-speech-recognition', () => ({
+  ExpoSpeechRecognitionModule: { supportsOnDeviceRecognition: () => false },
+}));
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: false })),
+}));
+jest.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));

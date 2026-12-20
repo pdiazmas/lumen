@@ -105,3 +105,19 @@ export const backups = messaging.table('backups', {
   size: bigint('size', { mode: 'number' }).notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
+
+/** Adjuntos cifrados en el móvil (MSG-09). Quien los descarga solo necesita el id; la clave va en el mensaje. */
+export const attachments = messaging.table(
+  'attachments',
+  {
+    id: uuid('id').primaryKey(),
+    uploaderId: uuid('uploader_id').notNull(),
+    objectKey: text('object_key').notNull(),
+    size: bigint('size', { mode: 'number' }).notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('attachments_created').on(t.createdAt),
+    index('attachments_uploader').on(t.uploaderId),
+  ],
+);

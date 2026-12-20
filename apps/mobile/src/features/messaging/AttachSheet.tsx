@@ -1,0 +1,55 @@
+import { IconButton, Sheet, Switch, Text, space, type IconName } from '@lumen/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { pickDocument, pickFromGallery, takePhoto } from '@/messaging/media';
+import type { OutgoingFile } from '@/messaging/runtime';
+
+interface AttachSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  /** Recibe cómo elegir el archivo; quien lo llama lo envía y muestra los errores. */
+  onPick: (pick: () => Promise<OutgoingFile | null>) => void;
+  onContact: () => void;
+}
+
+/** Compartir en un chat (m-msg-adjuntar, MSG-09 y MSG-36). */
+export function AttachSheet({ visible, onClose, onPick, onContact }: AttachSheetProps) {
+  const { t } = useTranslation();
+  const [hd, setHd] = useState(false);
+  const options: { icon: IconName; label: string; run: () => void }[] = [
+    { icon: 'galeria', label: t('messages.gallery'), run: () => onPick(() => pickFromGallery(hd)) },
+    { icon: 'camara', label: t('messages.camera'), run: () => onPick(() => takePhoto(hd)) },
+    { icon: 'documento', label: t('messages.document'), run: () => onPick(() => pickDocument(hd)) },
+    { icon: 'perfil', label: t('messages.contact'), run: onContact },
+  ];
+  return (
+    <Sheet visible={visible} title={t('messages.share')} onClose={onClose}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {options.map((o) => (
+          <View key={o.icon} style={{ alignItems: 'center', gap: space[1], flex: 1 }}>
+            <IconButton
+              icon={o.icon}
+              label={o.label}
+              filled
+              onPress={() => {
+                onClose();
+                o.run();
+              }}
+            />
+            <Text variant="caption" tone="inkMuted" importantForAccessibility="no">
+              {o.label}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Switch
+        label={t('messages.hd')}
+        description={t('messages.hdSub')}
+        value={hd}
+        onChange={setHd}
+        last
+      />
+    </Sheet>
+  );
+}

@@ -1,27 +1,24 @@
 import type { ModeKey } from '@lumen/contracts';
-import {
-  Button,
-  ChatBubble,
-  E2eNotice,
-  IconButton,
-  SecurityAlert,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Button, E2eNotice, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { AttachSheet } from '@/features/messaging/AttachSheet';
+import { formatBytes, useBodyText } from '@/features/messaging/bodyText';
+import { MessageActions } from '@/features/messaging/MessageActions';
+import { MessageContent } from '@/features/messaging/MessageContent';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
-import type { MessagingRuntime } from '@/messaging/runtime';
+import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
+import { FileTooLargeError } from '@/messaging/media';
+import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
+import type { StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useFormatDate } from '@/shell/useFormatDate';
 
 interface ChatProps {
   runtime: MessagingRuntime;
@@ -29,17 +26,94 @@ interface ChatProps {
   mode: ModeKey;
 }
 
-function Composer({ runtime, peerId, mode }: ChatProps) {
+/** Qué está haciendo el campo de texto: escribir, responder a un mensaje o editar uno propio. */
+type Draft =
+  | { kind: 'new' }
+  | { kind: 'reply'; target: StoredMessage }
+  | { kind: 'edit'; target: StoredMessage };
+
+interface ComposerProps extends ChatProps {
+  draft: Draft;
+  onDraftDone: () => void;
+  onAttach: () => void;
+  sendFile: (pick: () => Promise<OutgoingFile | null>) => Promise<void>;
+  error: string | null;
+}
+
+function Composer({
+  runtime,
+  peerId,
+  mode,
+  draft,
+  onDraftDone,
+  onAttach,
+  sendFile,
+  error,
+}: ComposerProps) {
   const { t } = useTranslation();
+  const bodyText = useBodyText();
+  const name = usePeerName(runtime, peerId);
   const [text, setText] = useState('');
+  const [recording, setRecording] = useState(false);
+  useEffect(() => {
+    setText(
+      draft.kind === 'edit' && draft.target.body.kind === 'text' ? draft.target.body.text : '',
+    );
+  }, [draft]);
+
   const send = useAction(async () => {
-    await runtime.send(peerId, mode, text.trim());
+    const value = text.trim();
+    if (draft.kind === 'edit') await runtime.edit(draft.target, value);
+    else
+      await runtime.sendText(
+        peerId,
+        mode,
+        value,
+        draft.kind === 'reply' ? draft.target.id : undefined,
+      );
     setText('');
+    onDraftDone();
   });
   const blocked = runtime.identityChanges.has(peerId);
+
+  if (recording) {
+    return (
+      <VoiceRecorder
+        onCancel={() => setRecording(false)}
+        onSend={(file) => {
+          setRecording(false);
+          void sendFile(async () => file);
+        }}
+      />
+    );
+  }
   return (
     <View style={{ gap: space[2] }}>
+      {draft.kind !== 'new' ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <View style={{ flex: 1 }}>
+            <Text variant="caption" tone="inkMuted">
+              {draft.kind === 'edit'
+                ? t('messages.editing')
+                : t('messages.replyingTo', {
+                    name: draft.target.mine ? t('messages.youName') : name,
+                  })}
+            </Text>
+            <Text variant="bodySm" numberOfLines={1}>
+              {bodyText(draft.target.body)}
+            </Text>
+          </View>
+          <IconButton icon="cerrar" label={t('messages.cancel')} onPress={onDraftDone} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
+        {draft.kind === 'edit' ? null : (
+          <IconButton
+            icon="anadir"
+            label={t('messages.attach')}
+            onPress={blocked ? undefined : onAttach}
+          />
+        )}
         <View style={{ flex: 1 }}>
           <TextField
             label={t('messages.compose')}
@@ -49,25 +123,39 @@ function Composer({ runtime, peerId, mode }: ChatProps) {
             editable={!blocked}
           />
         </View>
-        <IconButton
-          icon="enviar"
-          label={t('messages.send')}
-          filled
-          onPress={text.trim() && !blocked && !send.busy ? () => void send.run() : undefined}
-        />
+        {text.trim() || draft.kind === 'edit' ? (
+          <IconButton
+            icon="enviar"
+            label={t('messages.send')}
+            filled
+            onPress={text.trim() && !blocked && !send.busy ? () => void send.run() : undefined}
+          />
+        ) : (
+          <IconButton
+            icon="microfono"
+            label={t('messages.record')}
+            filled
+            onPress={blocked ? undefined : () => setRecording(true)}
+          />
+        )}
       </View>
       {send.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
+      {error ? <Text tone="danger">{error}</Text> : null}
     </View>
   );
 }
 
-function Thread({ runtime, peerId, mode }: ChatProps) {
+interface ThreadProps extends ChatProps {
+  onActions: (m: StoredMessage) => void;
+}
+
+function Thread({ runtime, peerId, mode, onActions }: ThreadProps) {
   const { t } = useTranslation();
-  const time = useFormatDate({ timeStyle: 'short' });
   const name = usePeerName(runtime, peerId);
   const read = useCallback((r: MessagingRuntime) => r.thread(mode, peerId), [mode, peerId]);
-  const messages = useMessagingData(read) ?? [];
-  const unread = messages.some((m) => !m.read);
+  const messages = useMessagingData(read);
+  const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
+  const unread = messages?.some((m) => !m.read);
   useEffect(() => {
     if (unread) void runtime.markRead(mode, peerId);
   }, [runtime, mode, peerId, unread]);
@@ -89,8 +177,14 @@ function Thread({ runtime, peerId, mode }: ChatProps) {
           }
         />
       ) : null}
-      {messages.map((m) => (
-        <ChatBubble key={m.id} text={m.text} time={time(m.sentAt)} mine={m.mine} />
+      {(messages ?? []).map((m) => (
+        <MessageContent
+          key={m.id}
+          runtime={runtime}
+          message={m}
+          quoted={m.replyTo ? byId.get(m.replyTo) : undefined}
+          onLongPress={() => onActions(m)}
+        />
       ))}
     </View>
   );
@@ -98,6 +192,25 @@ function Thread({ runtime, peerId, mode }: ChatProps) {
 
 function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const { t } = useTranslation();
+  const [draft, setDraft] = useState<Draft>({ kind: 'new' });
+  const [actionsFor, setActionsFor] = useState<StoredMessage | null>(null);
+  const [attaching, setAttaching] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  const sendFile = async (pick: () => Promise<OutgoingFile | null>) => {
+    setFileError(null);
+    try {
+      const file = await pick();
+      if (file) await runtime.sendFile(peerId, mode, file);
+    } catch (error) {
+      setFileError(
+        error instanceof FileTooLargeError
+          ? t('messages.tooLarge', { size: formatBytes(error.maxBytes) })
+          : t('messages.sendFailed'),
+      );
+    }
+  };
+
   return (
     <Screen
       header={
@@ -115,9 +228,38 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
           }
         />
       }
-      footer={<Composer runtime={runtime} peerId={peerId} mode={mode} />}
+      footer={
+        <Composer
+          runtime={runtime}
+          peerId={peerId}
+          mode={mode}
+          draft={draft}
+          onDraftDone={() => setDraft({ kind: 'new' })}
+          onAttach={() => setAttaching(true)}
+          sendFile={sendFile}
+          error={fileError}
+        />
+      }
     >
-      <Thread runtime={runtime} peerId={peerId} mode={mode} />
+      <Thread runtime={runtime} peerId={peerId} mode={mode} onActions={setActionsFor} />
+      <MessageActions
+        runtime={runtime}
+        message={actionsFor}
+        onClose={() => setActionsFor(null)}
+        onReply={(target) => setDraft({ kind: 'reply', target })}
+        onEdit={(target) => setDraft({ kind: 'edit', target })}
+        onForward={(target) =>
+          router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, reenviar: target.id } })
+        }
+      />
+      <AttachSheet
+        visible={attaching}
+        onClose={() => setAttaching(false)}
+        onPick={(pick) => void sendFile(pick)}
+        onContact={() =>
+          router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, compartirCon: peerId } })
+        }
+      />
     </Screen>
   );
 }

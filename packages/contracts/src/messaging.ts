@@ -122,21 +122,96 @@ export const BackupInfoSchema = z
   .strict();
 export const BackupInfoResponseSchema = z.object({ backup: BackupInfoSchema.nullable() }).strict();
 
+/** Archivos cifrados en el móvil (MSG-09): el servidor guarda bytes opacos y los borra a los 30 días. */
+export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024 * 1024;
+export const ATTACHMENT_RETENTION_DAYS = 30;
+export const AttachmentUploadResponseSchema = z.object({ id: IdSchema }).strict();
+export type AttachmentUploadResponse = z.infer<typeof AttachmentUploadResponseSchema>;
+
 /**
  * Contenido que viaja cifrado entre dispositivos. El receptor lo valida como cualquier entrada
  * no fiable antes de guardarlo o mostrarlo.
  */
 export const MAX_TEXT_LENGTH = 65_536;
-export const ChatContentSchema = z
+/** Se puede editar un mensaje propio durante 15 minutos (MSG-10). */
+export const EDIT_WINDOW_MS = 15 * 60_000;
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '🙏'] as const;
+export type ReactionEmoji = (typeof REACTIONS)[number];
+
+const TextSchema = z.string().min(1).max(MAX_TEXT_LENGTH);
+
+export const AttachmentTypeSchema = z.enum(['image', 'video', 'voice', 'file']);
+export type AttachmentType = z.infer<typeof AttachmentTypeSchema>;
+/** Puntero a un archivo cifrado: la clave viaja solo dentro del mensaje cifrado. */
+export const AttachmentPointerSchema = z
   .object({
-    v: z.literal(1),
     id: IdSchema,
-    sentAt: IsoDateTimeSchema,
-    mode: ModeKeySchema,
-    /** En los sobres a nuestros otros dispositivos, con quién es la conversación. */
-    conversationWith: IdSchema.optional(),
-    kind: z.literal('text'),
-    text: z.string().min(1).max(MAX_TEXT_LENGTH),
+    /** Clave del archivo (32 bytes en base64). */
+    key: base64(44),
+    type: AttachmentTypeSchema,
+    mime: z
+      .string()
+      .regex(/^[\w.+-]+\/[\w.+-]+$/)
+      .max(127),
+    size: z.number().int().min(1).max(MAX_ATTACHMENT_BYTES),
+    name: z.string().min(1).max(255).optional(),
+    width: z.number().int().positive().max(20_000).optional(),
+    height: z.number().int().positive().max(20_000).optional(),
+    durationMs: z
+      .number()
+      .int()
+      .positive()
+      .max(24 * 3600_000)
+      .optional(),
   })
   .strict();
+export type AttachmentPointer = z.infer<typeof AttachmentPointerSchema>;
+
+export const SharedContactSchema = z
+  .object({
+    accountId: IdSchema,
+    username: z.string().min(1).max(35),
+    displayName: z.string().max(100).nullable(),
+  })
+  .strict();
+export type SharedContact = z.infer<typeof SharedContactSchema>;
+
+const envelope = {
+  v: z.literal(1),
+  id: IdSchema,
+  sentAt: IsoDateTimeSchema,
+  mode: ModeKeySchema,
+  /** En los sobres a nuestros otros dispositivos, con quién es la conversación. */
+  conversationWith: IdSchema.optional(),
+};
+/** Mensajes que se ven en el chat: se pueden responder y reenviar. */
+const visible = { ...envelope, replyTo: IdSchema.optional(), forwarded: z.boolean().optional() };
+
+export const ChatContentSchema = z.discriminatedUnion('kind', [
+  z.object({ ...visible, kind: z.literal('text'), text: TextSchema }).strict(),
+  z
+    .object({
+      ...visible,
+      kind: z.literal('attachment'),
+      attachment: AttachmentPointerSchema,
+      caption: TextSchema.optional(),
+    })
+    .strict(),
+  z.object({ ...visible, kind: z.literal('contact'), contact: SharedContactSchema }).strict(),
+  /** Reacción a un mensaje; null la quita. */
+  z
+    .object({
+      ...envelope,
+      kind: z.literal('reaction'),
+      targetId: IdSchema,
+      emoji: z.enum(REACTIONS).nullable(),
+    })
+    .strict(),
+  z.object({ ...envelope, kind: z.literal('edit'), targetId: IdSchema, text: TextSchema }).strict(),
+  /** Borrar para todos. */
+  z.object({ ...envelope, kind: z.literal('delete'), targetId: IdSchema }).strict(),
+]);
 export type ChatContent = z.infer<typeof ChatContentSchema>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+/** Contenido sin la cabecera común: lo que decide quien escribe. */
+export type ChatBody = DistributiveOmit<ChatContent, keyof typeof envelope>;

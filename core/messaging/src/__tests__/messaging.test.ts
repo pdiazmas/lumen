@@ -37,7 +37,10 @@ const content = (text: string): ChatContent => ({
 });
 const send = (from: Phone, to: Phone, text: string) =>
   from.client.send(to.accountId, content(text));
-const receive = async (me: Phone) => (await me.client.fetch()).messages.map((m) => m.content.text);
+const receive = async (me: Phone) =>
+  (await me.client.fetch()).messages.map((m) =>
+    m.content.kind === 'text' ? m.content.text : m.content.kind,
+  );
 
 describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   let env: Env;
@@ -180,5 +183,30 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.purgeAccount(marta.accountId);
     expect(env.blobs.objects.size).toBe(0);
     await expect(env.messaging.messages.inbox(marta.caller)).rejects.toBeInstanceOf(LumenError);
+  });
+
+  test('los adjuntos se guardan opacos, caducan a los 30 días y se borran con la cuenta', async () => {
+    const marta = await phone(env);
+    const id = await env.messaging.attachments.upload(
+      marta.accountId,
+      Readable.from([Buffer.from('bytes-cifrados')]),
+    );
+    const chunks: Buffer[] = [];
+    for await (const c of await env.messaging.attachments.download(id)) chunks.push(c as Buffer);
+    expect(Buffer.concat(chunks).toString()).toBe('bytes-cifrados');
+
+    const other = await env.messaging.attachments.upload(
+      marta.accountId,
+      Readable.from([Buffer.from('x')]),
+    );
+    env.clock.offsetMs = 31 * 24 * 3600_000;
+    await expect(env.messaging.attachments.download(id)).rejects.toBeInstanceOf(LumenError);
+    expect(await env.messaging.attachments.purgeExpired()).toBe(2);
+    env.clock.offsetMs = 0;
+
+    await env.messaging.attachments.upload(marta.accountId, Readable.from([Buffer.from('y')]));
+    await env.messaging.purgeAccount(marta.accountId);
+    expect(env.blobs.objects.size).toBe(0);
+    await expect(env.messaging.attachments.download(other)).rejects.toBeInstanceOf(LumenError);
   });
 });

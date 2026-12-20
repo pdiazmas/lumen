@@ -31,6 +31,8 @@ import { ZodBody, ZodPipe } from '../security/validation';
 import { MESSAGING } from './tokens';
 
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
+const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
+const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
 
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
 @Controller('v1/messaging')
@@ -113,5 +115,21 @@ export class MessagingController {
   @HttpCode(204)
   deleteBackup(@CurrentPrincipal() me: Principal) {
     return this.messaging.backups.remove(me.accountId);
+  }
+
+  /** Adjunto ya cifrado en el móvil, en flujo y con límite de tamaño (MSG-09). */
+  @Put('attachments')
+  @Throttle(ATTACHMENT_UPLOAD_THROTTLE)
+  async uploadAttachment(@CurrentPrincipal() me: Principal, @Req() req: Request) {
+    return { id: await this.messaging.attachments.upload(me.accountId, req) };
+  }
+
+  @Get('attachments/:id')
+  @Throttle(ATTACHMENT_DOWNLOAD_THROTTLE)
+  async downloadAttachment(
+    @Param('id', new ZodPipe(IdSchema)) id: string,
+  ): Promise<StreamableFile> {
+    const body = await this.messaging.attachments.download(id);
+    return new StreamableFile(body, { type: 'application/octet-stream' });
   }
 }

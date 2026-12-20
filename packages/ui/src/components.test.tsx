@@ -164,13 +164,17 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   });
 
   test('ChatBubble y aviso de cifrado', async () => {
+    const onLongPress = jest.fn();
     await wrap(
       <>
         <E2eNotice />
         <ChatBubble text="¿Cenamos el viernes?" time="20:14" mine />
         <ChatBubble amount="12,50 €" text="Pizza" time="20:15" />
+        <ChatBubble text="Hola" time="20:16" label="Reenviado" onLongPress={onLongPress} />
       </>,
     );
+    await fireEvent(screen.getByLabelText('Mensaje: Reenviado. Hola, 20:16'), 'longPress');
+    expect(onLongPress).toHaveBeenCalled();
     expect(screen.getByLabelText('Cifrado de extremo a extremo')).toBeTruthy();
     expect(screen.getByLabelText('Tú: ¿Cenamos el viernes?, 20:14')).toBeTruthy();
     expect(screen.getByText('12,50 €')).toBeTruthy();
@@ -270,7 +274,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(32);
+    expect(iconNames).toHaveLength(42);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {

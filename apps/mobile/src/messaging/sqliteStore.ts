@@ -1,4 +1,3 @@
-import type { ModeKey } from '@lumen/contracts';
 import { initCrypto, KEY_BYTES, randomBytes } from '@lumen/crypto';
 import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
@@ -14,31 +13,13 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS signal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, mine INTEGER NOT NULL,
-    text TEXT NOT NULL, sent_at TEXT NOT NULL, read INTEGER NOT NULL
+    id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS messages_thread ON messages (mode, peer_id, sent_at);
 `;
 
-interface MessageRow {
-  id: string;
-  peer_id: string;
-  mode: ModeKey;
-  mine: number;
-  text: string;
-  sent_at: string;
-  read: number;
-}
-
-const toMessage = (r: MessageRow): StoredMessage => ({
-  id: r.id,
-  peerId: r.peer_id,
-  mode: r.mode,
-  mine: r.mine === 1,
-  text: r.text,
-  sentAt: r.sent_at,
-  read: r.read === 1,
-});
+const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
+const SELECT = 'SELECT data FROM messages';
 
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -99,42 +80,51 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       await db.withExclusiveTransactionAsync(async (tx) => {
         for (const m of messages) {
           await tx.runAsync(
-            'INSERT OR IGNORE INTO messages (id, peer_id, mode, mine, text, sent_at, read) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT OR IGNORE INTO messages (id, peer_id, mode, sent_at, data) VALUES (?, ?, ?, ?, ?)',
             m.id,
             m.peerId,
             m.mode,
-            m.mine ? 1 : 0,
-            m.text,
             m.sentAt,
-            m.read ? 1 : 0,
+            JSON.stringify(m),
           );
         }
       });
     },
+    async updateMessage(m) {
+      await db.runAsync('UPDATE messages SET data = ? WHERE id = ?', JSON.stringify(m), m.id);
+    },
+    async getMessage(id) {
+      const row = await db.getFirstAsync<{ data: string }>(`${SELECT} WHERE id = ?`, id);
+      return row ? toMessage(row) : null;
+    },
     async listMessages(mode, peerId) {
       const rows = peerId
-        ? await db.getAllAsync<MessageRow>(
-            'SELECT * FROM messages WHERE mode = ? AND peer_id = ? ORDER BY sent_at',
+        ? await db.getAllAsync<{ data: string }>(
+            `${SELECT} WHERE mode = ? AND peer_id = ? ORDER BY sent_at`,
             mode,
             peerId,
           )
-        : await db.getAllAsync<MessageRow>(
-            'SELECT * FROM messages WHERE mode = ? ORDER BY sent_at',
-            mode,
-          );
+        : await db.getAllAsync<{ data: string }>(`${SELECT} WHERE mode = ? ORDER BY sent_at`, mode);
       return rows.map(toMessage);
     },
     async allMessages() {
-      return (await db.getAllAsync<MessageRow>('SELECT * FROM messages ORDER BY sent_at')).map(
-        toMessage,
-      );
+      return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
     },
     async markRead(mode, peerId) {
-      await db.runAsync(
-        'UPDATE messages SET read = 1 WHERE mode = ? AND peer_id = ?',
-        mode,
-        peerId,
-      );
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        const rows = await tx.getAllAsync<{ data: string }>(
+          `${SELECT} WHERE mode = ? AND peer_id = ?`,
+          mode,
+          peerId,
+        );
+        for (const m of rows.map(toMessage).filter((m) => !m.read)) {
+          await tx.runAsync(
+            'UPDATE messages SET data = ? WHERE id = ?',
+            JSON.stringify({ ...m, read: true }),
+            m.id,
+          );
+        }
+      });
     },
   };
 }

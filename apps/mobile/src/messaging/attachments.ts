@@ -1,0 +1,130 @@
+import { AttachmentUploadResponseSchema, type AttachmentPointer } from '@lumen/contracts';
+import {
+  generateKey,
+  initCrypto,
+  STREAM_CHUNK_BYTES,
+  streamCipherChunkBytes,
+  streamDecryptor,
+  streamEncryptor,
+  streamHeaderBytes,
+  uuidv7,
+} from '@lumen/crypto';
+import { fromBase64, toBase64 } from '@lumen/messaging/client';
+import { Directory, File, FileMode, Paths, UploadType, type FileHandle } from 'expo-file-system';
+import { API_URL, ApiError } from '@/api/client';
+import { withSession } from '@/state/session';
+
+/** Envío y recepción de adjuntos cifrados: en la app con archivos; en las pruebas, en memoria. */
+export interface AttachmentFiles {
+  /** Cifra el archivo en el móvil y sube solo los bytes cifrados. */
+  upload(uri: string): Promise<{ id: string; key: string; size: number }>;
+  /** Baja, descifra y guarda en la caché. Devuelve la ruta local. */
+  download(pointer: AttachmentPointer): Promise<string>;
+}
+
+const PATH = '/v1/messaging/attachments';
+const cacheDir = () => {
+  const dir = new Directory(Paths.cache, 'adjuntos');
+  if (!dir.exists) dir.create({ intermediates: true });
+  return dir;
+};
+
+const unauthorized = (status: number) => {
+  if (status === 401) throw new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
+  if (status >= 400) throw new ApiError('INTERNAL', 'No se ha podido enviar el archivo', status);
+};
+
+/** Lee un archivo entero por trozos. El último trozo se marca como final. */
+async function pipeChunks(
+  source: FileHandle,
+  chunkBytes: number,
+  onChunk: (chunk: Uint8Array, last: boolean) => Promise<void>,
+) {
+  let current = await source.readBytes(chunkBytes);
+  for (;;) {
+    const next =
+      current.length === chunkBytes ? await source.readBytes(chunkBytes) : new Uint8Array();
+    const last = next.length === 0;
+    await onChunk(current, last);
+    if (last) return;
+    current = next;
+  }
+}
+
+/** Nombre de archivo seguro para la caché: nada de rutas ni caracteres raros. */
+const safeName = (name: string | undefined) =>
+  (name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
+
+export const nativeAttachmentFiles: AttachmentFiles = {
+  async upload(uri) {
+    await initCrypto();
+    const key = generateKey();
+    const sealed = new File(cacheDir(), `subida-${uuidv7()}`);
+    sealed.create();
+    const source = new File(uri).open(FileMode.ReadOnly);
+    const target = sealed.open(FileMode.WriteOnly);
+    try {
+      const enc = streamEncryptor(key);
+      await target.writeBytes(enc.header);
+      await pipeChunks(source, STREAM_CHUNK_BYTES, (chunk, last) =>
+        target.writeBytes(enc.push(chunk, last)),
+      );
+      const size = new File(uri).size;
+      const result = await withSession(async (token) => {
+        const res = await sealed.upload(`${API_URL}${PATH}`, {
+          httpMethod: 'PUT',
+          uploadType: UploadType.BINARY_CONTENT,
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' },
+        });
+        unauthorized(res.status);
+        return AttachmentUploadResponseSchema.parse(JSON.parse(res.body));
+      });
+      return { id: result.id, key: toBase64(key), size };
+    } finally {
+      source.close();
+      target.close();
+      sealed.delete();
+    }
+  },
+
+  async download(pointer) {
+    const plain = new File(cacheDir(), `${pointer.id}-${safeName(pointer.name)}`);
+    if (plain.exists) return plain.uri;
+    await initCrypto();
+    const sealed = new File(cacheDir(), `bajada-${pointer.id}`);
+    await withSession((token) =>
+      File.downloadFileAsync(`${API_URL}${PATH}/${pointer.id}`, sealed, {
+        headers: { Authorization: `Bearer ${token}` },
+        idempotent: true,
+      }).catch((error: unknown) => {
+        throw error instanceof ApiError ? error : new ApiError('NETWORK', 'Sin conexión');
+      }),
+    );
+    const source = sealed.open(FileMode.ReadOnly);
+    plain.create();
+    const target = plain.open(FileMode.WriteOnly);
+    try {
+      const dec = streamDecryptor(
+        fromBase64(pointer.key),
+        await source.readBytes(streamHeaderBytes()),
+      );
+      let finished = false;
+      await pipeChunks(source, streamCipherChunkBytes(), async (chunk, last) => {
+        const out = dec.pull(chunk);
+        if (out.last !== last) throw new Error('Archivo dañado');
+        finished = out.last;
+        await target.writeBytes(out.data);
+      });
+      if (!finished) throw new Error('Archivo dañado');
+      return plain.uri;
+    } catch (error) {
+      target.close();
+      plain.delete();
+      throw error;
+    } finally {
+      source.close();
+      target.close();
+      sealed.delete();
+    }
+  },
+};

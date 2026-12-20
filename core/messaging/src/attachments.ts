@@ -1,0 +1,65 @@
+import { ATTACHMENT_RETENTION_DAYS, LumenError, MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, eq, gt, inArray, lte, type SQL } from 'drizzle-orm';
+import type { Readable } from 'node:stream';
+import type { MessagingContext } from './context';
+import { attachments } from './schema';
+
+const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
+
+/**
+ * Adjuntos ya cifrados en el móvil (MSG-09). El servidor no tiene la clave: guarda bytes opacos y
+ * los borra a los 30 días, como hace con los sobres entregados (SEC-18).
+ */
+export class AttachmentService {
+  constructor(private readonly ctx: MessagingContext) {}
+
+  async upload(accountId: string, body: Readable): Promise<string> {
+    const id = uuidv7();
+    const objectKey = `attachments/${id}`;
+    const size = await this.ctx.blobs.put(objectKey, body, MAX_ATTACHMENT_BYTES);
+    await this.ctx.db
+      .insert(attachments)
+      .values({ id, uploaderId: accountId, objectKey, size, createdAt: this.ctx.clock.now() });
+    return id;
+  }
+
+  async download(id: string): Promise<Readable> {
+    const [row] = await this.ctx.db
+      .select({ objectKey: attachments.objectKey })
+      .from(attachments)
+      .where(and(eq(attachments.id, id), gt(attachments.createdAt, this.expiredBefore())));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.ctx.blobs.get(row.objectKey);
+  }
+
+  /** Borra los caducados. Se llama cada hora desde el servidor. */
+  async purgeExpired(): Promise<number> {
+    return this.removeWhere(lte(attachments.createdAt, this.expiredBefore()));
+  }
+
+  /** Al borrar una cuenta se borran sus adjuntos (NUC-24). */
+  async removeOf(accountId: string): Promise<void> {
+    await this.removeWhere(eq(attachments.uploaderId, accountId));
+  }
+
+  private async removeWhere(condition: SQL): Promise<number> {
+    const rows = await this.ctx.db
+      .select({ id: attachments.id, objectKey: attachments.objectKey })
+      .from(attachments)
+      .where(condition);
+    if (!rows.length) return 0;
+    await this.ctx.db.delete(attachments).where(
+      inArray(
+        attachments.id,
+        rows.map((r) => r.id),
+      ),
+    );
+    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
+    return rows.length;
+  }
+
+  private expiredBefore(): Date {
+    return new Date(this.ctx.clock.now().getTime() - RETENTION_MS);
+  }
+}

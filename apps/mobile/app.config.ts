@@ -3,6 +3,10 @@ import type { ExpoConfig } from 'expo/config';
 // LUMEN_PILLARS decide qué pilares entran en el binario (TRV-18). Se lee aquí y en metro.config.js.
 const pillars = process.env.LUMEN_PILLARS ?? '';
 
+const CAMERA_TEXT =
+  'LUMEN usa la cámara para escanear códigos de seguridad y para hacer fotos que envías en un chat.';
+const MICROPHONE_TEXT = 'LUMEN usa el micrófono para grabar notas de voz y vídeos que envías.';
+
 const config: ExpoConfig = {
   name: 'LUMEN',
   slug: 'lumen',
@@ -35,10 +39,26 @@ const config: ExpoConfig = {
     [
       'expo-camera',
       {
-        cameraPermission:
-          'LUMEN usa la cámara para escanear el código de seguridad de un contacto.',
-        microphonePermission: false,
-        recordAudioAndroid: false,
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    ['expo-audio', { microphonePermission: MICROPHONE_TEXT }],
+    // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: MICROPHONE_TEXT,
+        speechRecognitionPermission:
+          'LUMEN transcribe tus notas de voz en el propio móvil. El audio no se envía a nadie.',
       },
     ],
     [

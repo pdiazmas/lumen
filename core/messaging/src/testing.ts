@@ -57,14 +57,16 @@ export async function createTestMessaging(
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: MESSAGING_MIGRATIONS });
   const blobs = new MemoryBlobStore();
+  /** Reloj que las pruebas pueden adelantar (caducidades). */
+  const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const messaging = createMessaging({
     db: db as unknown as MessagingDb,
     identity,
     notifier,
     blobs,
-    clock: { now: () => new Date() },
+    clock,
   });
-  return { messaging, notifier, blobs, close: () => client.close() };
+  return { messaging, notifier, blobs, clock, close: () => client.close() };
 }
 
 export async function setupMessaging() {

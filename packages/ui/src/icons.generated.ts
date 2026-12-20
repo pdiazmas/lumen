@@ -461,6 +461,132 @@ export const iconData = {
         "d": "M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"
       }
     }
+  ],
+  "microfono": [
+    {
+      "type": "rect",
+      "attrs": {
+        "x": "9",
+        "y": "3.5",
+        "width": "6",
+        "height": "10",
+        "rx": "3"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"
+      }
+    }
+  ],
+  "responder": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M8 8h7a4.5 4.5 0 0 1 0 9H7M8 8l3-3M8 8l3 3"
+      }
+    }
+  ],
+  "copiar": [
+    {
+      "type": "rect",
+      "attrs": {
+        "x": "8",
+        "y": "8",
+        "width": "12",
+        "height": "12",
+        "rx": "2"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"
+      }
+    }
+  ],
+  "editar": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"
+      }
+    }
+  ],
+  "papelera": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10 11v5M14 11v5"
+      }
+    }
+  ],
+  "galeria": [
+    {
+      "type": "rect",
+      "attrs": {
+        "x": "4",
+        "y": "5",
+        "width": "16",
+        "height": "14",
+        "rx": "2.5"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "m4 16 4.5-4.5 4 4 2.5-2.5 5 5"
+      }
+    },
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "9",
+        "cy": "9.5",
+        "r": "1.3"
+      }
+    }
+  ],
+  "camara": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"
+      }
+    },
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "12",
+        "cy": "13",
+        "r": "3.2"
+      }
+    }
+  ],
+  "documento": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5zM14 3.5V8h4M9 12.5h6M9 16h6"
+      }
+    }
+  ],
+  "reproducir": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M8 5.5v13l11-6.5z"
+      }
+    }
+  ],
+  "pausa": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M8.5 5.5v13M15.5 5.5v13"
+      }
+    }
   ]
 } as const;
 

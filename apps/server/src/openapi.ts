@@ -7,6 +7,7 @@ import {
   AccountBundlesResponseSchema,
   AccountSchema,
   AckRequestSchema,
+  AttachmentUploadResponseSchema,
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
   InboxResponseSchema,
@@ -406,6 +407,19 @@ const MESSAGING_ROUTES: Route[] = [
   { method: 'put', path: '/v1/messaging/backup', summary: 'Subir la copia cifrada', auth: true },
   { method: 'get', path: '/v1/messaging/backup', summary: 'Bajar la copia cifrada', auth: true },
   { method: 'delete', path: '/v1/messaging/backup', summary: 'Borrar la copia', auth: true },
+  {
+    method: 'put',
+    path: '/v1/messaging/attachments',
+    summary: 'Subir un adjunto cifrado',
+    response: AttachmentUploadResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/attachments/{id}',
+    summary: 'Bajar un adjunto cifrado',
+    auth: true,
+  },
 ];
 
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });

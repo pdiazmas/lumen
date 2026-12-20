@@ -1,5 +1,5 @@
 import { CURRENT_TERMS_VERSION, type ChatContent } from '@lumen/contracts';
-import { initCrypto, uuidv7 } from '@lumen/crypto';
+import { decryptStream, encryptStream, generateKey, initCrypto, uuidv7 } from '@lumen/crypto';
 import { NodeSignalEngine } from '@lumen/crypto/signal';
 import { setupIdentity } from '@lumen/identity/testing';
 import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '@lumen/messaging/client';
@@ -15,14 +15,13 @@ import { identityPort } from './bootstrap';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
 
 const device = { name: 'iPhone', platform: 'ios' };
-const text = (value: string): ChatContent => ({
-  v: 1,
+const header = () => ({
+  v: 1 as const,
   id: uuidv7(),
   sentAt: new Date().toISOString(),
-  mode: 'social',
-  kind: 'text',
-  text: value,
+  mode: 'social' as const,
 });
+const text = (value: string): ChatContent => ({ ...header(), kind: 'text', text: value });
 
 describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   let app: NestExpressApplication;
@@ -62,6 +61,19 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   });
 
   const http = () => request(app.getHttpServer());
+  const downloadBytes = async (path: string, auth: Record<string, string>): Promise<Buffer> => {
+    const res = await http()
+      .get(path)
+      .set(auth)
+      .buffer(true)
+      .parse((r, done) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    return res.body as Buffer;
+  };
 
   async function signUp(username: string) {
     const start = await http()
@@ -126,10 +138,12 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     const raw = await http().get('/v1/messaging/messages').set(jordi.auth).expect(200);
     expect(JSON.stringify(raw.body)).not.toContain('Cenamos');
     const got = await jordi.client.fetch();
-    expect(got.messages.map((m) => m.content.text)).toEqual(['¿Cenamos el viernes?']);
+    expect(got.messages.map((m) => m.content)).toMatchObject([{ text: '¿Cenamos el viernes?' }]);
 
     await jordi.client.send(marta.accountId, text('Sí, a las 21:00'));
-    expect((await marta.client.fetch()).messages[0]!.content.text).toBe('Sí, a las 21:00');
+    expect((await marta.client.fetch()).messages[0]!.content).toMatchObject({
+      text: 'Sí, a las 21:00',
+    });
     expect((await marta.client.safetyNumber(jordi.accountId))?.displayable).toBe(
       (await jordi.client.safetyNumber(marta.accountId))?.displayable,
     );
@@ -193,20 +207,44 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
       .expect(204);
     const info = await http().get('/v1/messaging/backup/info').set(marta.auth).expect(200);
     expect(info.body.backup.size).toBe(5);
-    const down = await http()
-      .get('/v1/messaging/backup')
-      .set(marta.auth)
-      .buffer(true)
-      .parse((res, done) => {
-        const chunks: Buffer[] = [];
-        res.on('data', (c: Buffer) => chunks.push(c));
-        res.on('end', () => done(null, Buffer.concat(chunks)));
-      })
-      .expect(200);
-    expect(Buffer.compare(down.body as Buffer, bytes)).toBe(0);
+    expect(Buffer.compare(await downloadBytes('/v1/messaging/backup', marta.auth), bytes)).toBe(0);
 
     await http().delete('/v1/account').set(marta.auth).send({ confirm: true }).expect(204);
     expect(messagingEnv.blobs.objects.size).toBe(0);
+  });
+
+  test('un adjunto viaja cifrado: el servidor solo ve bytes opacos (MSG-09)', async () => {
+    const marta = await phone('marta');
+    const jordi = await phone('jordi');
+    const key = generateKey();
+    const photo = Buffer.from('foto-de-prueba'.repeat(10_000));
+    const sealed = Buffer.from(await encryptStream(key, photo));
+    const up = await http()
+      .put('/v1/messaging/attachments')
+      .set({ ...marta.auth, 'Content-Type': 'application/octet-stream' })
+      .send(sealed)
+      .expect(200);
+    expect(sealed.includes(Buffer.from('foto-de-prueba'))).toBe(false);
+
+    await marta.client.send(jordi.accountId, {
+      ...header(),
+      kind: 'attachment',
+      attachment: {
+        id: up.body.id,
+        key: Buffer.from(key).toString('base64'),
+        type: 'image',
+        mime: 'image/jpeg',
+        size: photo.length,
+      },
+    });
+    const [got] = (await jordi.client.fetch()).messages;
+    if (got?.content.kind !== 'attachment') throw new Error('se esperaba un adjunto');
+    const down = await downloadBytes(
+      `/v1/messaging/attachments/${got.content.attachment.id}`,
+      jordi.auth,
+    );
+    const plain = await decryptStream(Buffer.from(got.content.attachment.key, 'base64'), down);
+    expect(Buffer.compare(Buffer.from(plain), photo)).toBe(0);
   });
 });
 
