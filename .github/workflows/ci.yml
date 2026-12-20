@@ -37,6 +37,7 @@ jobs:
         run: node packages/ui/scripts/generate.mjs --check
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm duplicates
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test

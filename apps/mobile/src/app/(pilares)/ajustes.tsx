@@ -1,8 +1,8 @@
 import { languages, type Language } from '@lumen/i18n';
-import { IconButton, ListItem, Switch, Text, type IconName, type ThemePreference } from '@lumen/ui';
-import { router } from 'expo-router';
+import { ListItem, Switch, Text, type IconName, type ThemePreference } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { usePreferences } from '@/state/preferences';
 
@@ -37,20 +37,7 @@ export default function Ajustes() {
   const { theme, setTheme, setLanguage, systemTextSize, setSystemTextSize } = usePreferences();
   const current = i18n.language as Language;
   return (
-    <Screen
-      header={
-        <ScreenHeader
-          title={t('settings.languageTheme')}
-          leading={
-            <IconButton
-              icon="atras"
-              label={t('common.back')}
-              onPress={() => (router.canGoBack() ? router.back() : router.navigate('/inicio'))}
-            />
-          }
-        />
-      }
-    >
+    <Screen header={<ScreenHeader title={t('settings.languageTheme')} leading={<BackButton />} />}>
       <Section title={t('settings.language')}>
         {languages.map((l, i) => (
           <ListItem

@@ -7,6 +7,7 @@ const steps = [
   ['Tokens del sistema de diseño', 'node packages/ui/scripts/generate.mjs --check'],
   ['Formato', 'pnpm format:check'],
   ['Lint', 'pnpm lint'],
+  ['Código duplicado', 'pnpm duplicates'],
   ['Compilación', 'pnpm build'],
   ['Tipos', 'pnpm typecheck'],
   ['Pruebas', 'pnpm test'],

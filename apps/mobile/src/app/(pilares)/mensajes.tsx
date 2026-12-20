@@ -1,32 +1,7 @@
-import { EmptyState, IconButton } from '@lumen/ui';
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Screen, ScreenHeader } from '@/shell/Screen';
+import { ComingSoon } from '@/shell/ComingSoon';
 
-/** Pantalla provisional: su contenido llega en la fase del plan que la implementa. */
-export default function Pantalla() {
+export default function Mensajes() {
   const { t } = useTranslation();
-  const name = t('nav.mensajes');
-  return (
-    <Screen
-      header={
-        <ScreenHeader
-          title={name}
-          leading={
-            <IconButton
-              icon="atras"
-              label={t('common.back')}
-              onPress={() => (router.canGoBack() ? router.back() : router.navigate('/inicio'))}
-            />
-          }
-        />
-      }
-    >
-      <EmptyState
-        icon="chat"
-        title={t('pillar.soonTitle', { pillar: name })}
-        text={t('pillar.soonText')}
-      />
-    </Screen>
-  );
+  return <ComingSoon title={t('nav.mensajes')} icon="chat" withBack />;
 }
