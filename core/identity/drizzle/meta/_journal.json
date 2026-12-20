@@ -15,6 +15,13 @@
       "when": 1797788180646,
       "tag": "0001_verificacion",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797789091988,
+      "tag": "0002_modos_y_consentimientos",
+      "breakpoints": true
     }
   ]
 }

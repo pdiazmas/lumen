@@ -11,10 +11,10 @@ import { AuthScreen } from '@/shell/AuthScreen';
 export default function PasskeyOffer() {
   const { t } = useTranslation();
   const supported = passkeysSupported();
-  const goHome = () => router.replace('/inicio');
+  const next = () => router.replace('/modos');
   const { run, busy, error } = useAction(async () => {
     await addPasskeyHere();
-    goHome();
+    next();
   });
 
   return (
@@ -32,7 +32,7 @@ export default function PasskeyOffer() {
               onPress={() => void run()}
             />
           ) : null}
-          <Button label={t('auth.notNow')} variant="ghost" block onPress={goHome} />
+          <Button label={t('auth.notNow')} variant="ghost" block onPress={next} />
         </>
       }
     >

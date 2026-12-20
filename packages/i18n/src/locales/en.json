@@ -59,7 +59,10 @@
     "system": "Match system",
     "text": "Text",
     "systemTextSize": "Use the system text size",
-    "systemTextSizeHelp": "Up to 200%"
+    "systemTextSizeHelp": "Up to 200%",
+    "account": "Account",
+    "preferences": "Preferences",
+    "securitySub": "Passkeys, sessions, two-step"
   },
   "common": {
     "back": "Back",
@@ -178,5 +181,70 @@
     "underageText": "LUMEN is for adults only.",
     "retry": "Try again",
     "verified": "Verified"
+  },
+  "modes": {
+    "title": "Turn on your modes",
+    "intro": "Each mode is a separate profile. What you post in one isn’t seen in the others.",
+    "social": "Social",
+    "socialSub": "Public or private profile, your choice",
+    "dating": "Dating",
+    "datingSub": "Only verified people can see you",
+    "work": "Work",
+    "workSub": "Your professional profile and CV",
+    "compartments": "Your life, in compartments",
+    "compartmentsText": "Nobody in Work sees your Dating profile, and vice versa.",
+    "enter": "Enter LUMEN",
+    "privacyTitle": "Modes and privacy",
+    "viewing": "You’re viewing the settings for {{mode}} mode.",
+    "disabled": "This mode is turned off.",
+    "enabled": "Mode on",
+    "whoSees": "Who sees you",
+    "visibility": "Profile",
+    "messages": "Who can message you",
+    "location": "Approximate location",
+    "crossings": "Sharing between modes",
+    "crossingsNote": "Each one is asked separately and can be withdrawn.",
+    "value": {
+      "public": "Public",
+      "private": "Private",
+      "verified": "Verified people only",
+      "everyone": "Everyone",
+      "followers": "Followers",
+      "matches": "Your matches only",
+      "nobody": "Nobody",
+      "approximate": "Approximate"
+    },
+    "kvData": "Data",
+    "kvUser": "Used by",
+    "kvRevoke": "You can withdraw it",
+    "whenever": "Any time",
+    "allow": "Allow",
+    "deny": "Don’t allow",
+    "crossing": {
+      "cross_contacts_dating": {
+        "title": "Suggest friends of friends in Dating",
+        "sub": "Uses your Social contacts",
+        "ask": "Use your Social contacts in Dating?",
+        "text": "Dating will know who your friends are to suggest people nearby and hide you from whoever you choose. It won’t see your posts or messages.",
+        "data": "Contact list",
+        "user": "Dating"
+      },
+      "cross_reviews_work": {
+        "title": "Show your Food reviews in Work",
+        "sub": "They appear on your professional profile",
+        "ask": "Show your Food reviews in Work?",
+        "text": "Work will show the reviews you post in Food on your professional profile. It won’t see your orders.",
+        "data": "Food reviews",
+        "user": "Work"
+      },
+      "cross_orders_food": {
+        "title": "Use your orders to recommend restaurants",
+        "sub": "Only inside Food",
+        "ask": "Use your orders to recommend restaurants?",
+        "text": "Food will use what you order to suggest places. Nobody else will see it.",
+        "data": "Order history",
+        "user": "Food"
+      }
+    }
   }
 }

@@ -57,7 +57,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
   });
 
   test('tema claro y cambio de idioma desde Idioma y apariencia', async () => {
-    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    await renderRouter(routes(), { initialUrl: '/ajustes/idioma' });
     await fireEvent.press(screen.getByRole('radio', { name: 'Claro' }));
     expect(screen.getByRole('radio', { name: 'Claro' }).props.accessibilityState.checked).toBe(
       true,

@@ -3,3 +3,4 @@ export * from './errors';
 export * from './common';
 export * from './providers';
 export * from './identity';
+export * from './privacy';

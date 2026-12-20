@@ -1,3 +1,10 @@
+import {
+  CONSENT_PURPOSES,
+  LOCATION_SHARING,
+  MESSAGE_PERMISSIONS,
+  MODES,
+  PROFILE_VISIBILITIES,
+} from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -6,6 +13,7 @@ import {
   index,
   integer,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -151,4 +159,37 @@ export const sessionTokens = identity.table(
     usedAt: ts('used_at'),
   },
   (t) => [index('session_tokens_session_idx').on(t.sessionId)],
+);
+
+/** Ajustes de cada modo. Sin fila, valen los valores por defecto (NUC-09, NUC-10). */
+export const modes = identity.table(
+  'modes',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    mode: text('mode', { enum: MODES }).notNull(),
+    enabled: boolean('enabled').notNull(),
+    visibility: text('visibility', { enum: PROFILE_VISIBILITIES }).notNull(),
+    messages: text('messages', { enum: MESSAGE_PERMISSIONS }).notNull(),
+    location: text('location', { enum: LOCATION_SHARING }).notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.mode] })],
+);
+
+/** Registro de consentimientos: solo se añaden filas, con versión y fecha (NUC-23). El id da el orden. */
+export const consents = identity.table(
+  'consents',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: CONSENT_PURPOSES }).notNull(),
+    granted: boolean('granted').notNull(),
+    version: text('version').notNull(),
+    decidedAt: ts('decided_at').notNull(),
+  },
+  (t) => [index('consents_account_idx').on(t.accountId, t.id)],
 );

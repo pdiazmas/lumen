@@ -59,7 +59,10 @@
     "system": "Com el sistema",
     "text": "Text",
     "systemTextSize": "Fer servir la mida de text del sistema",
-    "systemTextSizeHelp": "Fins a un 200 %"
+    "systemTextSizeHelp": "Fins a un 200 %",
+    "account": "Compte",
+    "preferences": "Preferències",
+    "securitySub": "Passkeys, sessions, dos passos"
   },
   "common": {
     "back": "Enrere",
@@ -178,5 +181,70 @@
     "underageText": "LUMEN és només per a adults.",
     "retry": "Repeteix",
     "verified": "Verificat"
+  },
+  "modes": {
+    "title": "Activa els teus modes",
+    "intro": "Cada mode és un perfil separat. El que publiques en un no es veu en els altres.",
+    "social": "Social",
+    "socialSub": "Perfil públic o privat, com vulguis",
+    "dating": "Cites",
+    "datingSub": "Només et veuen persones verificades",
+    "work": "Feina",
+    "workSub": "El teu perfil professional i el teu CV",
+    "compartments": "La teva vida, en compartiments",
+    "compartmentsText": "Ningú de Feina veu el teu perfil de Cites, i a l’inrevés.",
+    "enter": "Entrar a LUMEN",
+    "privacyTitle": "Modes i privadesa",
+    "viewing": "Estàs veient els ajustos del mode {{mode}}.",
+    "disabled": "Aquest mode està desactivat.",
+    "enabled": "Mode actiu",
+    "whoSees": "Qui et veu",
+    "visibility": "Perfil",
+    "messages": "Qui et pot escriure",
+    "location": "Ubicació aproximada",
+    "crossings": "Encreuaments entre modes",
+    "crossingsNote": "Cada encreuament es demana per separat i es pot retirar.",
+    "value": {
+      "public": "Públic",
+      "private": "Privat",
+      "verified": "Només persones verificades",
+      "everyone": "Tothom",
+      "followers": "Seguidors",
+      "matches": "Només els teus matches",
+      "nobody": "Ningú",
+      "approximate": "Aproximada"
+    },
+    "kvData": "Dada",
+    "kvUser": "Qui la fa servir",
+    "kvRevoke": "Pots retirar-ho",
+    "whenever": "Quan vulguis",
+    "allow": "Permetre",
+    "deny": "No permetre",
+    "crossing": {
+      "cross_contacts_dating": {
+        "title": "Suggerir a Cites amics d’amics",
+        "sub": "Fa servir els teus contactes de Social",
+        "ask": "Vols fer servir els teus contactes de Social a Cites?",
+        "text": "Cites podrà saber qui són els teus amics per suggerir-te persones properes i amagar-te de qui triïs. No veurà les teves publicacions ni els teus missatges.",
+        "data": "Llista de contactes",
+        "user": "Cites"
+      },
+      "cross_reviews_work": {
+        "title": "Mostrar a Feina les teves ressenyes de Menjar",
+        "sub": "Apareixen al teu perfil professional",
+        "ask": "Vols mostrar les teves ressenyes de Menjar a Feina?",
+        "text": "Feina mostrarà al teu perfil professional les ressenyes que publiques a Menjar. No veurà les teves comandes.",
+        "data": "Ressenyes de Menjar",
+        "user": "Feina"
+      },
+      "cross_orders_food": {
+        "title": "Fer servir les teves comandes per recomanar restaurants",
+        "sub": "Només dins de Menjar",
+        "ask": "Vols fer servir les teves comandes per recomanar-te restaurants?",
+        "text": "Menjar farà servir el que demanes per suggerir-te llocs. Ningú més ho veurà.",
+        "data": "Historial de comandes",
+        "user": "Menjar"
+      }
+    }
   }
 }

@@ -111,6 +111,34 @@ describe('rutas de identidad', () => {
     expect(me.body).toMatchObject({ verified: true, verification: 'approved' });
   });
 
+  test('modos y consentimientos: valida cada modo y guarda cada cruce (NUC-10, NUC-23)', async () => {
+    const auth = { Authorization: `Bearer ${await signUp()}` };
+    await request(app.getHttpServer())
+      .put('/v1/modes/dating')
+      .set(auth)
+      .send({ visibility: 'public' })
+      .expect(400);
+    await request(app.getHttpServer())
+      .put('/v1/modes/banco')
+      .set(auth)
+      .send({ enabled: true })
+      .expect(400);
+    const dating = await request(app.getHttpServer())
+      .put('/v1/modes/dating')
+      .set(auth)
+      .send({ enabled: true })
+      .expect(200);
+    expect(dating.body).toMatchObject({ mode: 'dating', enabled: true, visibility: 'verified' });
+    const consents = await request(app.getHttpServer())
+      .put('/v1/consents')
+      .set(auth)
+      .send({ decisions: [{ purpose: 'cross_contacts_dating', granted: true }] })
+      .expect(200);
+    expect(consents.body.consents).toContainEqual(
+      expect.objectContaining({ purpose: 'cross_contacts_dating', granted: true }),
+    );
+  });
+
   test('el buzón de desarrollo no existe fuera de desarrollo', async () => {
     await request(app.getHttpServer()).get('/v1/dev/outbox').expect(404);
   });

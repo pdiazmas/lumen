@@ -1,6 +1,8 @@
 import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
+import { ConsentService } from './consents';
 import type { IdentityContext } from './context';
+import { ModeService } from './modes';
 import { OtpService } from './otp';
 import { PasskeyService } from './passkeys';
 import { SecondFactorService } from './second-factor';
@@ -32,6 +34,8 @@ export async function createIdentity(ctx: IdentityContext) {
     passkeys,
     usernames: new UsernameService(ctx),
     verification: new VerificationService(ctx),
+    modes: new ModeService(ctx),
+    consents: new ConsentService(ctx),
     access: new AccessService(ctx, otp, sessions, secondFactor, passkeys),
   };
 }

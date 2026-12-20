@@ -59,7 +59,10 @@
     "system": "Como el sistema",
     "text": "Texto",
     "systemTextSize": "Usar el tamaño de texto del sistema",
-    "systemTextSizeHelp": "Hasta un 200 %"
+    "systemTextSizeHelp": "Hasta un 200 %",
+    "account": "Cuenta",
+    "preferences": "Preferencias",
+    "securitySub": "Passkeys, sesiones, dos pasos"
   },
   "common": {
     "back": "Atrás",
@@ -178,5 +181,70 @@
     "underageText": "LUMEN es solo para adultos.",
     "retry": "Repetir",
     "verified": "Verificado"
+  },
+  "modes": {
+    "title": "Activa tus modos",
+    "intro": "Cada modo es un perfil separado. Lo que publicas en uno no se ve en los otros.",
+    "social": "Social",
+    "socialSub": "Perfil público o privado, a tu elección",
+    "dating": "Citas",
+    "datingSub": "Solo te ven personas verificadas",
+    "work": "Trabajo",
+    "workSub": "Tu perfil profesional y tu CV",
+    "compartments": "Tu vida, en compartimentos",
+    "compartmentsText": "Nadie de Trabajo ve tu perfil de Citas, y al revés.",
+    "enter": "Entrar en LUMEN",
+    "privacyTitle": "Modos y privacidad",
+    "viewing": "Estás viendo los ajustes del modo {{mode}}.",
+    "disabled": "Este modo está desactivado.",
+    "enabled": "Modo activo",
+    "whoSees": "Quién te ve",
+    "visibility": "Perfil",
+    "messages": "Quién puede escribirte",
+    "location": "Ubicación aproximada",
+    "crossings": "Cruces entre modos",
+    "crossingsNote": "Cada cruce se pide por separado y se puede retirar.",
+    "value": {
+      "public": "Público",
+      "private": "Privado",
+      "verified": "Solo personas verificadas",
+      "everyone": "Todos",
+      "followers": "Seguidores",
+      "matches": "Solo tus matches",
+      "nobody": "Nadie",
+      "approximate": "Aproximada"
+    },
+    "kvData": "Dato",
+    "kvUser": "Lo usa",
+    "kvRevoke": "Puedes retirarlo",
+    "whenever": "Cuando quieras",
+    "allow": "Permitir",
+    "deny": "No permitir",
+    "crossing": {
+      "cross_contacts_dating": {
+        "title": "Sugerir en Citas a amigos de amigos",
+        "sub": "Usa tus contactos de Social",
+        "ask": "¿Usar tus contactos de Social en Citas?",
+        "text": "Citas podrá saber quiénes son tus amigos para sugerirte personas cercanas y ocultarte de quien elijas. No verá tus publicaciones ni tus mensajes.",
+        "data": "Lista de contactos",
+        "user": "Citas"
+      },
+      "cross_reviews_work": {
+        "title": "Mostrar en Trabajo tus reseñas de Comida",
+        "sub": "Aparecen en tu perfil profesional",
+        "ask": "¿Mostrar tus reseñas de Comida en Trabajo?",
+        "text": "Trabajo mostrará en tu perfil profesional las reseñas que publicas en Comida. No verá tus pedidos.",
+        "data": "Reseñas de Comida",
+        "user": "Trabajo"
+      },
+      "cross_orders_food": {
+        "title": "Usar tus pedidos para recomendar restaurantes",
+        "sub": "Solo dentro de Comida",
+        "ask": "¿Usar tus pedidos para recomendarte restaurantes?",
+        "text": "Comida usará lo que pides para sugerirte sitios. Nadie más lo verá.",
+        "data": "Historial de pedidos",
+        "user": "Comida"
+      }
+    }
   }
 }

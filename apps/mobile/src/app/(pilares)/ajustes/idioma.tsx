@@ -1,25 +1,10 @@
 import { languages, type Language } from '@lumen/i18n';
-import { ListItem, Switch, Text, type IconName, type ThemePreference } from '@lumen/ui';
+import { ListItem, Switch, type IconName, type ThemePreference } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { usePreferences } from '@/state/preferences';
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={title}>
-      <Text
-        variant="bodySm"
-        tone="inkMuted"
-        style={{ fontFamily: 'Geist_600SemiBold', marginBottom: 8 }}
-      >
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 const THEMES: {
   key: ThemePreference;
@@ -32,13 +17,13 @@ const THEMES: {
 ];
 
 /** Idioma y apariencia (diseño m-nuc-idioma-tema): temas oscuro y claro, y los tres idiomas (NFR-14). */
-export default function Ajustes() {
+export default function IdiomaApariencia() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme, setLanguage, systemTextSize, setSystemTextSize } = usePreferences();
   const current = i18n.language as Language;
   return (
     <Screen header={<ScreenHeader title={t('settings.languageTheme')} leading={<BackButton />} />}>
-      <Section title={t('settings.language')}>
+      <ListSection radiogroup title={t('settings.language')}>
         {languages.map((l, i) => (
           <ListItem
             key={l}
@@ -48,8 +33,8 @@ export default function Ajustes() {
             onPress={() => setLanguage(l)}
           />
         ))}
-      </Section>
-      <Section title={t('settings.appearance')}>
+      </ListSection>
+      <ListSection radiogroup title={t('settings.appearance')}>
         {THEMES.map((th, i) => (
           <ListItem
             key={th.key}
@@ -60,15 +45,8 @@ export default function Ajustes() {
             onPress={() => setTheme(th.key)}
           />
         ))}
-      </Section>
-      <View>
-        <Text
-          variant="bodySm"
-          tone="inkMuted"
-          style={{ fontFamily: 'Geist_600SemiBold', marginBottom: 8 }}
-        >
-          {t('settings.text')}
-        </Text>
+      </ListSection>
+      <ListSection title={t('settings.text')}>
         <Switch
           label={t('settings.systemTextSize')}
           description={t('settings.systemTextSizeHelp')}
@@ -76,7 +54,7 @@ export default function Ajustes() {
           onChange={setSystemTextSize}
           last
         />
-      </View>
+      </ListSection>
     </Screen>
   );
 }

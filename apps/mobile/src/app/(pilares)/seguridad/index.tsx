@@ -3,10 +3,10 @@ import { ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const loadSecurity = async () => {
@@ -18,17 +18,6 @@ const identityStatus = (account: Account, t: TFunction) => {
   if (account.verified) return t('kyc.verified');
   return account.verification === 'pending' ? t('kyc.pending') : '';
 };
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View>
-      <Text variant="label" tone="inkMuted">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 /** Seguridad (m-nuc-seguridad): acceso, dispositivos y emergencia. */
 export default function Seguridad() {
@@ -49,7 +38,7 @@ export default function Seguridad() {
           }
         />
       ) : null}
-      <Section title={t('security.access')}>
+      <ListSection title={t('security.access')}>
         <ListItem
           icon="huella"
           title={t('security.passkeys')}
@@ -69,8 +58,8 @@ export default function Seguridad() {
           last
           onPress={() => router.push('/seguridad/dos-pasos')}
         />
-      </Section>
-      <Section title={t('security.identity')}>
+      </ListSection>
+      <ListSection title={t('security.identity')}>
         <ListItem
           icon="verificado"
           title={t('kyc.title')}
@@ -79,8 +68,8 @@ export default function Seguridad() {
           last
           onPress={data?.account.verified ? undefined : () => router.push('/verificacion')}
         />
-      </Section>
-      <Section title={t('security.devices')}>
+      </ListSection>
+      <ListSection title={t('security.devices')}>
         <ListItem
           icon="perfil"
           title={t('security.sessions')}
@@ -89,7 +78,7 @@ export default function Seguridad() {
           last
           onPress={() => router.push('/seguridad/sesiones')}
         />
-      </Section>
+      </ListSection>
     </Screen>
   );
 }
