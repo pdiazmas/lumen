@@ -1,0 +1,211 @@
+import { initCrypto, KEY_BYTES, randomBytes } from '@lumen/crypto';
+import type { RecordChanges } from '@lumen/crypto/engine';
+import type { DeviceState } from '@lumen/messaging/client';
+import * as SQLite from 'expo-sqlite';
+import { secureValue } from '@/state/secureValue';
+import {
+  DEFAULT_PREFERENCES,
+  type CallRecord,
+  type ChatSettings,
+  type GroupRecord,
+  type MessagingStore,
+  type Preferences,
+  type StoredMessage,
+} from './store';
+
+const DB_NAME = 'lumen-mensajes.db';
+/** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
+const dbKey = secureValue<string>('lumen.messaging.dbkey');
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS signal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS messages_thread ON messages (mode, peer_id, sent_at);
+  CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS chats (peer_id TEXT PRIMARY KEY, data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, data TEXT NOT NULL);
+`;
+
+const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
+const SELECT = 'SELECT data FROM messages';
+
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+
+async function loadOrCreateKey(): Promise<string> {
+  const existing = await dbKey.load();
+  if (existing) return existing;
+  await initCrypto();
+  const key = toHex(randomBytes(KEY_BYTES));
+  await dbKey.save(key);
+  return key;
+}
+
+/**
+ * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado Signal e historial.
+ * Todas las consultas van parametrizadas.
+ */
+export async function openMessagingStore(): Promise<MessagingStore> {
+  const key = await loadOrCreateKey();
+  const db = await SQLite.openDatabaseAsync(DB_NAME);
+  // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
+  await db.execAsync(`PRAGMA key = "x'${key}'";`);
+  await db.execAsync(SCHEMA);
+
+  return {
+    async loadState() {
+      const row = await db.getFirstAsync<{ state: string }>(
+        'SELECT state FROM device_state WHERE id = 1',
+      );
+      return row ? (JSON.parse(row.state) as DeviceState) : null;
+    },
+    async saveState(state) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO device_state (id, state) VALUES (1, ?)',
+        JSON.stringify(state),
+      );
+    },
+    async loadRecords() {
+      const rows = await db.getAllAsync<{ key: string; value: string }>(
+        'SELECT key, value FROM signal_records',
+      );
+      return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    },
+    async applyChanges(changes: RecordChanges) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        for (const [k, v] of Object.entries(changes)) {
+          if (v === null) await tx.runAsync('DELETE FROM signal_records WHERE key = ?', k);
+          else
+            await tx.runAsync(
+              'INSERT OR REPLACE INTO signal_records (key, value) VALUES (?, ?)',
+              k,
+              v,
+            );
+        }
+      });
+    },
+    async saveMessages(messages) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        for (const m of messages) {
+          await tx.runAsync(
+            'INSERT OR IGNORE INTO messages (id, peer_id, mode, sent_at, data) VALUES (?, ?, ?, ?, ?)',
+            m.id,
+            m.peerId,
+            m.mode,
+            m.sentAt,
+            JSON.stringify(m),
+          );
+        }
+      });
+    },
+    async updateMessage(m) {
+      await db.runAsync('UPDATE messages SET data = ? WHERE id = ?', JSON.stringify(m), m.id);
+    },
+    async getMessage(id) {
+      const row = await db.getFirstAsync<{ data: string }>(`${SELECT} WHERE id = ?`, id);
+      return row ? toMessage(row) : null;
+    },
+    async listMessages(mode, peerId) {
+      const rows = peerId
+        ? await db.getAllAsync<{ data: string }>(
+            `${SELECT} WHERE mode = ? AND peer_id = ? ORDER BY sent_at`,
+            mode,
+            peerId,
+          )
+        : await db.getAllAsync<{ data: string }>(`${SELECT} WHERE mode = ? ORDER BY sent_at`, mode);
+      return rows.map(toMessage);
+    },
+    async allMessages() {
+      return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
+    },
+    async markRead(mode, peerId) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        const rows = await tx.getAllAsync<{ data: string }>(
+          `${SELECT} WHERE mode = ? AND peer_id = ?`,
+          mode,
+          peerId,
+        );
+        for (const m of rows.map(toMessage).filter((m) => !m.read)) {
+          await tx.runAsync(
+            'UPDATE messages SET data = ? WHERE id = ?',
+            JSON.stringify({ ...m, read: true }),
+            m.id,
+          );
+        }
+      });
+    },
+    async saveGroup(group) {
+      await db.runAsync(
+        'INSERT INTO groups (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+        group.id,
+        JSON.stringify(group),
+      );
+    },
+    async getGroup(id) {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM groups WHERE id = ?',
+        id,
+      );
+      return row ? (JSON.parse(row.data) as GroupRecord) : null;
+    },
+    async deleteMessages(ids) {
+      await db.withExclusiveTransactionAsync(async (tx) => {
+        for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
+      });
+    },
+    async getChat(peerId) {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM chats WHERE peer_id = ?',
+        peerId,
+      );
+      return row ? (JSON.parse(row.data) as ChatSettings) : null;
+    },
+    async saveChat(settings) {
+      await db.runAsync(
+        'INSERT INTO chats (peer_id, data) VALUES (?, ?) ON CONFLICT (peer_id) DO UPDATE SET data = excluded.data',
+        settings.peerId,
+        JSON.stringify(settings),
+      );
+    },
+    async listChats() {
+      const rows = await db.getAllAsync<{ data: string }>('SELECT data FROM chats');
+      return rows.map((r) => JSON.parse(r.data) as ChatSettings);
+    },
+    async loadPreferences() {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM preferences WHERE id = 1',
+      );
+      return row ? (JSON.parse(row.data) as Preferences) : DEFAULT_PREFERENCES;
+    },
+    async saveCall(call) {
+      await db.runAsync(
+        'INSERT INTO calls (id, started_at, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+        call.id,
+        call.startedAt,
+        JSON.stringify(call),
+      );
+    },
+    async listCalls() {
+      const rows = await db.getAllAsync<{ data: string }>(
+        'SELECT data FROM calls ORDER BY started_at DESC',
+      );
+      return rows.map((r) => JSON.parse(r.data) as CallRecord);
+    },
+    async savePreferences(preferences) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO preferences (id, data) VALUES (1, ?)',
+        JSON.stringify(preferences),
+      );
+    },
+  };
+}
+
+/** Al cerrar sesión el dispositivo deja de existir para el servidor: se borra todo lo local. */
+export async function wipeMessagingStore(): Promise<void> {
+  await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
+  await dbKey.clear();
+}

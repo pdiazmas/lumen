@@ -1,0 +1,203 @@
+import { Controller, Get, Post } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { z } from 'zod';
+import { loadConfig } from './config';
+import { createApp } from './create-app';
+import type { AuthVerifier } from './security/auth';
+import { PillarRoute } from './security/decorators';
+import { ZodBody } from './security/validation';
+import { REDACT_PATHS } from './security/logging';
+import { buildOpenApi } from './openapi';
+
+const NoteSchema = z.object({ text: z.string().min(1).max(500) }).strict();
+
+@Controller('v1/test/notes')
+class NotesController {
+  @Get()
+  list() {
+    return { items: [] };
+  }
+  @Post()
+  create(@ZodBody(NoteSchema) body: z.infer<typeof NoteSchema>) {
+    return { ok: true, length: body.text.length };
+  }
+  @Get('boom')
+  boom() {
+    throw new Error('detalle interno secreto: SELECT * FROM users');
+  }
+}
+
+@PillarRoute('banco')
+@Controller('v1/banco/test')
+class BancoController {
+  @Get()
+  get() {
+    return { ok: true };
+  }
+}
+
+const TOKEN = 'token-de-prueba-0123456789';
+const verifier: AuthVerifier = {
+  verify: async (t) => (t === TOKEN ? { accountId: 'u1', sessionId: 's1' } : null),
+};
+
+async function make(env: Record<string, string> = {}): Promise<NestExpressApplication> {
+  const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', ...env });
+  return createApp({ config, verifier, extraControllers: [NotesController, BancoController] });
+}
+
+describe('Base de seguridad del servidor', () => {
+  let app: NestExpressApplication;
+  beforeAll(async () => {
+    app = await make({
+      LUMEN_PILLARS: 'social,citas',
+      RATE_LIMIT_PER_MINUTE: '1000',
+      BODY_LIMIT: '1kb',
+    });
+  });
+  afterAll(() => app.close());
+
+  test('la comprobación de vida es pública y lleva cabeceras seguras', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/health').expect(200);
+    expect(res.body).toEqual({
+      status: 'ok',
+      version: expect.any(String),
+      pillars: ['social', 'citas'],
+    });
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['strict-transport-security']).toContain('max-age=63072000');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test('denegar por defecto: sin token, 401 genérico (SEC-11)', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/test/notes').expect(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  test('un token no válido o mal formado se rechaza', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/test/notes')
+      .set('Authorization', 'Bearer token-falso-0000000000')
+      .expect(401);
+    await request(app.getHttpServer())
+      .get('/v1/test/notes')
+      .set('Authorization', 'Basic abc')
+      .expect(401);
+  });
+
+  test('con token válido se accede', async () => {
+    await request(app.getHttpServer())
+      .get('/v1/test/notes')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .expect(200);
+  });
+
+  test('validación estricta: campos desconocidos rechazados (SEC-12)', async () => {
+    const auth = { Authorization: `Bearer ${TOKEN}` };
+    await request(app.getHttpServer())
+      .post('/v1/test/notes')
+      .set(auth)
+      .send({ text: 'hola' })
+      .expect(201);
+    const res = await request(app.getHttpServer())
+      .post('/v1/test/notes')
+      .set(auth)
+      .send({ text: 'hola', admin: true })
+      .expect(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    await request(app.getHttpServer())
+      .post('/v1/test/notes')
+      .set(auth)
+      .send({ text: '' })
+      .expect(400);
+  });
+
+  test('JSON roto y cuerpo demasiado grande con error genérico', async () => {
+    const auth = { Authorization: `Bearer ${TOKEN}` };
+    const broken = await request(app.getHttpServer())
+      .post('/v1/test/notes')
+      .set(auth)
+      .set('Content-Type', 'application/json')
+      .send('{"text":')
+      .expect(400);
+    expect(broken.body.error.code).toBe('BAD_REQUEST');
+    const big = await request(app.getHttpServer())
+      .post('/v1/test/notes')
+      .set(auth)
+      .send({ text: 'x'.repeat(5000) })
+      .expect(413);
+    expect(big.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  test('los errores internos no filtran detalles (regla de código 10)', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/test/notes/boom')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .expect(500);
+    expect(res.body.error.code).toBe('INTERNAL');
+    expect(JSON.stringify(res.body)).not.toContain('SELECT');
+  });
+
+  test('las rutas de un pilar apagado no existen, ni siquiera con token (TRV-18)', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/banco/test')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .expect(404);
+    expect(res.body.error.code).toBe('PILLAR_DISABLED');
+    await request(app.getHttpServer()).get('/v1/banco/test').expect(404);
+  });
+
+  test('pilares activos públicos', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/flags/pillars').expect(200);
+    expect(res.body).toEqual({ pillars: ['social', 'citas'] });
+  });
+
+  test('una ruta desconocida da 404 genérico', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/no-existe').expect(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  test('CORS cerrado por defecto', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/health')
+      .set('Origin', 'https://malo.example');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('los logs ocultan credenciales', () => {
+    expect(REDACT_PATHS).toEqual(
+      expect.arrayContaining(['req.headers.authorization', 'req.headers.cookie', '*.password']),
+    );
+  });
+
+  test('OpenAPI se genera desde los contratos', () => {
+    const doc = buildOpenApi();
+    expect(Object.keys(doc.paths ?? {})).toEqual(
+      expect.arrayContaining(['/v1/health', '/v1/flags/pillars']),
+    );
+  });
+});
+
+describe('Límite de peticiones (SEC-12)', () => {
+  test('responde 429 al superar el límite', async () => {
+    const app = await make({ RATE_LIMIT_PER_MINUTE: '3' });
+    const server = app.getHttpServer();
+    for (let i = 0; i < 3; i++) await request(server).get('/v1/flags/pillars').expect(200);
+    const res = await request(server).get('/v1/flags/pillars').expect(429);
+    expect(res.body.error.code).toBe('RATE_LIMITED');
+    await app.close();
+  });
+
+  test('con todos los pilares compilados, Banco responde', async () => {
+    const app = await make({ RATE_LIMIT_PER_MINUTE: '100' });
+    await request(app.getHttpServer())
+      .get('/v1/banco/test')
+      .set('Authorization', `Bearer ${TOKEN}`)
+      .expect(200);
+    await app.close();
+  });
+});

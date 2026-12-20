@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { useTheme } from '../theme';
+import { size, space } from '../tokens';
+import { useFocusRing } from './focus';
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export interface ListItemProps {
+  title: string;
+  subtitle?: string;
+  icon?: IconName;
+  leading?: ReactNode;
+  /** Importe a la derecha; positivo en verde con signo +. */
+  amount?: string;
+  incoming?: boolean;
+  trailing?: ReactNode;
+  chevron?: boolean;
+  last?: boolean;
+  /** Fila de selección única: se anuncia como opción marcada y muestra la marca. */
+  selected?: boolean;
+  onPress?: () => void;
+}
+
+/** Fila de lista de 64 px separada por una línea de 1 px. */
+export function ListItem({
+  title,
+  subtitle,
+  icon,
+  leading,
+  amount,
+  incoming,
+  trailing,
+  chevron,
+  last,
+  selected,
+  onPress,
+}: ListItemProps) {
+  const { colors } = useTheme();
+  const { focusProps, focusStyle } = useFocusRing();
+  const content = (
+    <>
+      {leading ??
+        (icon ? (
+          <View
+            style={{
+              width: size.avatarSm,
+              height: size.avatarSm,
+              borderRadius: 999,
+              backgroundColor: colors.surface1,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name={icon} />
+          </View>
+        ) : null)}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          variant="body"
+          style={{ fontFamily: 'Geist_500Medium', lineHeight: 20 }}
+          numberOfLines={1}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="bodySm" tone="inkMuted" numberOfLines={2}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {amount ? (
+        <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
+          {amount}
+        </Text>
+      ) : null}
+      {trailing}
+      {selected ? <Icon name="confirmar" /> : null}
+      {chevron ? <Icon name="siguiente" size={16} tone="inkSubtle" /> : null}
+    </>
+  );
+  const style = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: space[3],
+    minHeight: 64,
+    paddingVertical: space[3],
+    borderBottomWidth: last ? 0 : 1,
+    borderBottomColor: colors.border,
+  };
+  if (!onPress) return <View style={style}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole={selected === undefined ? 'button' : 'radio'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      {...focusProps}
+      style={({ pressed }) => [style, { opacity: pressed ? 0.7 : 1 }, focusStyle]}
+    >
+      {content}
+    </Pressable>
+  );
+}

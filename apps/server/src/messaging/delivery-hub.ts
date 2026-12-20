@@ -1,0 +1,77 @@
+import { StreamClientMessageSchema, type StreamServerMessage } from '@lumen/contracts';
+import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
+import type { Server } from 'node:http';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { AuthVerifier } from '../security/auth';
+
+const AUTH_TIMEOUT_MS = 5_000;
+const MAX_MESSAGE_BYTES = 1_024;
+export const STREAM_PATH = '/v1/messaging/stream';
+
+/**
+ * Aviso en tiempo real de sobres nuevos. El canal solo dice «hay algo»: el dispositivo lo descarga
+ * por HTTP. El token llega en el primer mensaje, nunca en la URL, y se cierra si tarda.
+ */
+export class DeliveryHub implements DeliveryNotifier {
+  private readonly sockets = new Map<string, Set<WebSocket>>();
+  private server: WebSocketServer | null = null;
+
+  notify(accountId: string, deviceId: number): void {
+    for (const socket of this.sockets.get(`${accountId}.${deviceId}`) ?? []) {
+      this.sendTo(socket, { type: 'envelopes' });
+    }
+  }
+
+  attach(
+    http: Server,
+    verifier: AuthVerifier,
+    messaging: Messaging,
+    allowedOrigins: string[],
+  ): void {
+    this.server = new WebSocketServer({
+      server: http,
+      path: STREAM_PATH,
+      maxPayload: MAX_MESSAGE_BYTES,
+      // La app móvil no envía Origin; un navegador solo desde los orígenes permitidos.
+      verifyClient: ({ origin }: { origin?: string }) => !origin || allowedOrigins.includes(origin),
+    });
+    this.server.on('connection', (socket) => this.accept(socket, verifier, messaging));
+  }
+
+  close(): void {
+    this.server?.clients.forEach((s) => s.terminate());
+    this.server?.close();
+  }
+
+  private accept(socket: WebSocket, verifier: AuthVerifier, messaging: Messaging) {
+    const timer = setTimeout(() => socket.close(4401, 'auth'), AUTH_TIMEOUT_MS);
+    socket.once('message', async (data) => {
+      clearTimeout(timer);
+      try {
+        const message = StreamClientMessageSchema.parse(JSON.parse(String(data)));
+        const principal = await verifier.verify(message.accessToken);
+        if (!principal || principal.frozen) throw new Error('auth');
+        const device = await messaging.devices.requireOwn(principal);
+        this.register(`${device.accountId}.${device.deviceId}`, socket);
+        this.sendTo(socket, { type: 'ready' });
+      } catch {
+        socket.close(4401, 'auth');
+      }
+    });
+  }
+
+  private register(key: string, socket: WebSocket) {
+    const set = this.sockets.get(key) ?? new Set<WebSocket>();
+    set.add(socket);
+    this.sockets.set(key, set);
+    socket.on('message', () => socket.close(4400, 'unexpected'));
+    socket.on('close', () => {
+      set.delete(socket);
+      if (!set.size) this.sockets.delete(key);
+    });
+  }
+
+  private sendTo(socket: WebSocket, message: StreamServerMessage) {
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  }
+}

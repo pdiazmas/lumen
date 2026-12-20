@@ -1,0 +1,133 @@
+import { parsePillarList, type Pillar } from '@lumen/contracts';
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().default('127.0.0.1'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  LUMEN_PILLARS: z.string().optional(),
+  /** Peticiones por minuto y por cliente (SEC-12). */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+  /** Tamaño máximo del cuerpo JSON (SEC-12). */
+  BODY_LIMIT: z
+    .string()
+    .regex(/^\d+(kb|mb)$/)
+    .default('100kb'),
+  /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
+  CORS_ORIGINS: z.string().default(''),
+  /** Base de datos de identidad, separada del resto (NFR-08). */
+  IDENTITY_DATABASE_URL: z.url().optional(),
+  /** Clave maestra de identidad en base64 (32 bytes). Viene del gestor de secretos (regla 6). */
+  IDENTITY_MASTER_KEY: z.base64().optional(),
+  /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
+  WEBAUTHN_RP_ID: z.string().default('localhost'),
+  WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
+  /** Resultado del proveedor de verificación simulado (solo desarrollo). */
+  /** Base de datos de la mensajería, separada (NFR-08). Necesita la identidad. */
+  MESSAGING_DATABASE_URL: z.url().optional(),
+  /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9.-]{3,63}$/)
+    .optional(),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
+  LIVEKIT_URL: z.url().optional(),
+  LIVEKIT_API_KEY: z.string().min(3).optional(),
+  LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  KYC_FAKE_OUTCOME: z
+    .enum(['approved', 'rejected', 'needs_review', 'underage'])
+    .default('approved'),
+});
+
+export interface AppConfig {
+  env: 'development' | 'test' | 'production';
+  port: number;
+  host: string;
+  logLevel: string;
+  pillars: Pillar[];
+  rateLimitPerMinute: number;
+  bodyLimit: string;
+  corsOrigins: string[];
+  identity?: {
+    databaseUrl: string;
+    masterKey: Uint8Array;
+    webauthn: { rpId: string; rpName: string; origins: string[] };
+    fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
+  };
+  messaging?: { databaseUrl: string };
+  s3?: S3Config;
+  livekit?: LiveKitConfig;
+}
+
+export interface LiveKitConfig {
+  url: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+export interface S3Config {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
+  if (!e.S3_ENDPOINT || !e.S3_BUCKET || !e.S3_ACCESS_KEY || !e.S3_SECRET_KEY) return undefined;
+  return {
+    endpoint: e.S3_ENDPOINT,
+    region: e.S3_REGION,
+    bucket: e.S3_BUCKET,
+    accessKeyId: e.S3_ACCESS_KEY,
+    secretAccessKey: e.S3_SECRET_KEY,
+  };
+}
+
+function liveKitConfig(e: z.infer<typeof EnvSchema>): LiveKitConfig | undefined {
+  if (!e.LIVEKIT_URL || !e.LIVEKIT_API_KEY || !e.LIVEKIT_API_SECRET) return undefined;
+  return { url: e.LIVEKIT_URL, apiKey: e.LIVEKIT_API_KEY, apiSecret: e.LIVEKIT_API_SECRET };
+}
+
+const list = (value: string) =>
+  value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
+  if (!e.IDENTITY_DATABASE_URL || !e.IDENTITY_MASTER_KEY) return undefined;
+  const masterKey = Uint8Array.from(Buffer.from(e.IDENTITY_MASTER_KEY, 'base64'));
+  if (masterKey.length !== 32) throw new Error('IDENTITY_MASTER_KEY debe tener 32 bytes');
+  return {
+    databaseUrl: e.IDENTITY_DATABASE_URL,
+    masterKey,
+    webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+  };
+}
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
+  const e = EnvSchema.parse(env);
+  return {
+    env: e.NODE_ENV,
+    port: e.PORT,
+    host: e.HOST,
+    logLevel: e.LOG_LEVEL,
+    pillars: parsePillarList(e.LUMEN_PILLARS),
+    rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
+    bodyLimit: e.BODY_LIMIT,
+    corsOrigins: list(e.CORS_ORIGINS),
+    identity: identityConfig(e),
+    messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
+    s3: s3Config(e),
+    livekit: liveKitConfig(e),
+  };
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

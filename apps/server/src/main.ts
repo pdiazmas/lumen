@@ -1,0 +1,26 @@
+import { createApp } from './create-app';
+import { loadConfig } from './config';
+import { bootstrapIdentity } from './identity/bootstrap';
+import { SessionVerifier } from './identity/verifier';
+import { bootstrapMessaging } from './messaging/bootstrap';
+
+const PURGE_EVERY_MS = 3_600_000;
+
+async function main() {
+  const config = loadConfig();
+  const { identity, devOutbox } = await bootstrapIdentity(config);
+  const { messaging, hub } = await bootstrapMessaging(config, identity);
+  const app = await createApp({ config, identity, messaging, devOutbox });
+  await app.listen(config.port, config.host);
+  if (identity && messaging && hub) {
+    hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
+  }
+  // Los adjuntos caducan a los 30 días y las salas de llamada a las 24 horas: se borran cada hora.
+  if (messaging)
+    setInterval(() => {
+      void messaging.attachments.purgeExpired().catch(() => undefined);
+      void messaging.calls.purgeExpired().catch(() => undefined);
+    }, PURGE_EVERY_MS).unref();
+}
+
+void main();

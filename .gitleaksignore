@@ -1,0 +1,3 @@
+# Tokens de prueba sintéticos en una fixture de tests; no son secretos.
+0c12e1a23c31e31c58522c2645e91fec4b366eb4:apps/mobile/src/testing/router.tsx:generic-api-key:71
+561bffe70f985d8813660f16bd8ac9daab6739ef:apps/mobile/src/testing/router.tsx:generic-api-key:97

@@ -1,0 +1,75 @@
+import { Image, View } from 'react-native';
+import { useTheme } from '../theme';
+import { radius, size } from '../tokens';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+export interface AvatarProps {
+  name: string;
+  uri?: string;
+  large?: boolean;
+  /** Anillo de historia disponible (SOC-08). */
+  story?: boolean;
+  verified?: boolean;
+}
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('');
+}
+
+export function Avatar({ name, uri, large, story, verified }: AvatarProps) {
+  const { colors } = useTheme();
+  const d = large ? size.avatarLg : size.avatarSm;
+  const label = verified ? `${name}, verificado` : name;
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+      style={[
+        {
+          width: d,
+          height: d,
+          borderRadius: radius.full,
+          backgroundColor: colors.surface2,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        story ? { borderWidth: 2, borderColor: colors.ink, padding: 2 } : null,
+      ]}
+    >
+      {uri ? (
+        <Image
+          source={{ uri }}
+          style={{ width: '100%', height: '100%', borderRadius: radius.full }}
+        />
+      ) : (
+        <Text variant="label" style={{ fontSize: large ? 26 : 13 }}>
+          {initials(name)}
+        </Text>
+      )}
+      {verified ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -3,
+            bottom: -3,
+            width: 18,
+            height: 18,
+            borderRadius: radius.full,
+            backgroundColor: colors.surface0,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="verificado" size={13} tone="verified" />
+        </View>
+      ) : null}
+    </View>
+  );
+}

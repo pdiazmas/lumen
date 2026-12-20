@@ -1,0 +1,222 @@
+import { z } from 'zod';
+import { IdSchema, IsoDateTimeSchema } from './common';
+
+/** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
+export const CURRENT_TERMS_VERSION = '2026-12';
+
+/** @usuario: de 3 a 35 caracteres, letras minúsculas, números, punto y guion bajo (NUC-02). */
+export const USERNAME_PATTERN = /^(?![._])(?!.*[._]$)(?!.*\.\.)[a-z0-9._]{3,35}$/;
+export const UsernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(USERNAME_PATTERN, 'De 3 a 35 caracteres: letras, números, punto o guion bajo.');
+
+export const DisplayNameSchema = z.string().trim().min(1).max(50);
+
+/** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, con letras y números (NUC-04). */
+export const SecondFactorPasswordSchema = z
+  .string()
+  .min(12)
+  .max(128)
+  .regex(/\p{L}/u, 'Debe tener letras.')
+  .regex(/\d/, 'Debe tener números.');
+
+export const PhoneSchema = z
+  .string()
+  .regex(/^\+[1-9]\d{7,14}$/, 'Teléfono en formato internacional.');
+export const EmailSchema = z.email().max(254).toLowerCase();
+
+export const DestinationSchema = z.discriminatedUnion('channel', [
+  z.object({ channel: z.literal('phone'), destination: PhoneSchema }).strict(),
+  z.object({ channel: z.literal('email'), destination: EmailSchema }).strict(),
+]);
+export type Destination = z.infer<typeof DestinationSchema>;
+
+export const DeviceInfoSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    platform: z.enum(['ios', 'android', 'web', 'desktop']),
+  })
+  .strict();
+export type DeviceInfo = z.infer<typeof DeviceInfoSchema>;
+
+/** Inicio de acceso con código (NUC-01). Para crear cuenta hacen falta términos y mayoría de edad. */
+export const OtpStartRequestSchema = z
+  .object({
+    contact: DestinationSchema,
+    termsVersion: z.string().max(20).optional(),
+    adultConfirmed: z.boolean().optional(),
+  })
+  .strict();
+export type OtpStartRequest = z.infer<typeof OtpStartRequestSchema>;
+
+export const OtpStartResponseSchema = z
+  .object({
+    challengeId: z.string().min(16).max(64),
+    expiresAt: IsoDateTimeSchema,
+    resendAfterSeconds: z.number().int(),
+  })
+  .strict();
+export type OtpStartResponse = z.infer<typeof OtpStartResponseSchema>;
+
+export const OtpVerifyRequestSchema = z
+  .object({
+    challengeId: z.string().min(16).max(64),
+    code: z.string().regex(/^\d{6}$/),
+    device: DeviceInfoSchema,
+  })
+  .strict();
+export type OtpVerifyRequest = z.infer<typeof OtpVerifyRequestSchema>;
+
+export const SessionTokensSchema = z
+  .object({
+    accessToken: z.string(),
+    accessExpiresAt: IsoDateTimeSchema,
+    refreshToken: z.string(),
+    refreshExpiresAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type SessionTokens = z.infer<typeof SessionTokensSchema>;
+
+/** Estado de la verificación de identidad y edad (NUC-05, NUC-06). */
+export const VerificationStateSchema = z.enum([
+  'none',
+  'pending',
+  'approved',
+  'rejected',
+  'underage',
+]);
+export type VerificationState = z.infer<typeof VerificationStateSchema>;
+
+export const AccountSchema = z
+  .object({
+    id: IdSchema,
+    username: z.string().nullable(),
+    displayName: z.string().nullable(),
+    status: z.enum(['active', 'frozen']),
+    /** Desde cuándo está congelada por el bloqueo de emergencia (NUC-25). */
+    frozenAt: IsoDateTimeSchema.nullable(),
+    /** Insignia de verificado (NUC-07): solo con identidad aprobada y mayor de edad. */
+    verified: z.boolean(),
+    verification: VerificationStateSchema,
+    secondFactor: z.boolean(),
+    passkeys: z.number().int(),
+  })
+  .strict();
+export type Account = z.infer<typeof AccountSchema>;
+
+export const AuthResultSchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      status: z.literal('authenticated'),
+      created: z.boolean(),
+      account: AccountSchema,
+      tokens: SessionTokensSchema,
+    })
+    .strict(),
+  z
+    .object({
+      status: z.literal('second_factor_required'),
+      pendingId: z.string(),
+      hint: z.string().nullable(),
+    })
+    .strict(),
+]);
+export type AuthResult = z.infer<typeof AuthResultSchema>;
+
+export const SecondFactorLoginRequestSchema = z
+  .object({ pendingId: z.string().min(16).max(64), password: z.string().min(1).max(128) })
+  .strict();
+
+export const RefreshRequestSchema = z
+  .object({ refreshToken: z.string().min(16).max(128) })
+  .strict();
+
+export const SetUsernameRequestSchema = z
+  .object({ username: UsernameSchema, displayName: DisplayNameSchema })
+  .strict();
+export type SetUsernameRequest = z.infer<typeof SetUsernameRequestSchema>;
+
+export const UsernameAvailabilitySchema = z.object({ available: z.boolean() }).strict();
+
+export const EnableSecondFactorRequestSchema = z
+  .object({ password: SecondFactorPasswordSchema, hint: z.string().trim().max(60).optional() })
+  .strict();
+export type EnableSecondFactorRequest = z.infer<typeof EnableSecondFactorRequestSchema>;
+
+/** Passkeys (NUC-03): las opciones y respuestas siguen el formato JSON de WebAuthn. */
+const WebAuthnJson = z.record(z.string(), z.unknown());
+export const PasskeyOptionsResponseSchema = z
+  .object({ challengeId: z.string(), options: WebAuthnJson })
+  .strict();
+export const PasskeyRegisterRequestSchema = z
+  .object({
+    challengeId: z.string().min(16).max(64),
+    name: z.string().trim().min(1).max(60),
+    response: WebAuthnJson,
+  })
+  .strict();
+export const PasskeyLoginRequestSchema = z
+  .object({
+    challengeId: z.string().min(16).max(64),
+    response: WebAuthnJson,
+    device: DeviceInfoSchema,
+  })
+  .strict();
+export const PasskeySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    createdAt: IsoDateTimeSchema,
+    lastUsedAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type Passkey = z.infer<typeof PasskeySchema>;
+
+/** Sesiones (NUC-11, NUC-13). */
+export const SessionSchema = z
+  .object({
+    id: IdSchema,
+    deviceName: z.string(),
+    platform: DeviceInfoSchema.shape.platform,
+    createdAt: IsoDateTimeSchema,
+    lastSeenAt: IsoDateTimeSchema,
+    current: z.boolean(),
+  })
+  .strict();
+export type Session = z.infer<typeof SessionSchema>;
+
+/** Verificación de identidad (NUC-05): el documento y el selfie van directos al proveedor. */
+/** Identificador opaco de la sesión del proveedor de verificación. */
+export const VerificationSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
+export const VerificationStartResponseSchema = z
+  .object({ sessionId: VerificationSessionIdSchema })
+  .strict();
+export const VerificationResultSchema = z
+  .object({ verification: VerificationStateSchema })
+  .strict();
+export type VerificationResult = z.infer<typeof VerificationResultSchema>;
+
+/** Perfil público mínimo para encontrar a alguien y escribirle (NUC-02, MSG-01). */
+export const PublicProfileSchema = z
+  .object({
+    accountId: IdSchema,
+    username: z.string(),
+    displayName: z.string().nullable(),
+    verified: z.boolean(),
+  })
+  .strict();
+export type PublicProfile = z.infer<typeof PublicProfileSchema>;
+export const DirectorySearchQuerySchema = z
+  .object({
+    q: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^@?[a-z0-9._]{2,35}$/),
+  })
+  .strict();
+export const DirectorySearchResponseSchema = z
+  .object({ profiles: z.array(PublicProfileSchema) })
+  .strict();
