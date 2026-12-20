@@ -23,7 +23,7 @@ export default function DosPasosEntrar() {
       title={t('auth.secondFactorTitle')}
       footer={
         <Button
-          label={t('auth.continue')}
+          label={t('common.continue')}
           block
           disabled={!password}
           loading={busy}

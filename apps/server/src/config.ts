@@ -23,6 +23,10 @@ const EnvSchema = z.object({
   /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
   WEBAUTHN_RP_ID: z.string().default('localhost'),
   WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
+  /** Resultado del proveedor de verificación simulado (solo desarrollo). */
+  KYC_FAKE_OUTCOME: z
+    .enum(['approved', 'rejected', 'needs_review', 'underage'])
+    .default('approved'),
 });
 
 export interface AppConfig {
@@ -38,6 +42,7 @@ export interface AppConfig {
     databaseUrl: string;
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
+    fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
   };
 }
 
@@ -55,6 +60,7 @@ function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
     databaseUrl: e.IDENTITY_DATABASE_URL,
     masterKey,
     webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    fakeKycOutcome: e.KYC_FAKE_OUTCOME,
   };
 }
 

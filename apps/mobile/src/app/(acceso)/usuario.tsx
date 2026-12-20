@@ -60,7 +60,7 @@ export default function Usuario() {
       title={t('auth.usernameTitle')}
       footer={
         <Button
-          label={t('auth.continue')}
+          label={t('common.continue')}
           block
           disabled={!ready}
           loading={busy}

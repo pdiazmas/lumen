@@ -6,6 +6,8 @@ import {
   PasskeySchema,
   SessionSchema,
   UsernameAvailabilitySchema,
+  VerificationResultSchema,
+  VerificationStartResponseSchema,
   type DeviceInfo,
   type EnableSecondFactorRequest,
   type OtpStartRequest,
@@ -80,4 +82,14 @@ export const accountApi = {
   sessions: () => authedRequest('/v1/account/sessions', { schema: z.array(SessionSchema) }),
   closeSession: (id: string) => authedRequest(`/v1/account/sessions/${id}`, { method: 'DELETE' }),
   closeOtherSessions: () => authedRequest('/v1/account/sessions', { method: 'DELETE' }),
+  startVerification: () =>
+    authedRequest('/v1/identity-verification', {
+      method: 'POST',
+      schema: VerificationStartResponseSchema,
+    }),
+  completeVerification: (sessionId: string) =>
+    authedRequest(`/v1/identity-verification/${encodeURIComponent(sessionId)}/complete`, {
+      method: 'POST',
+      schema: VerificationResultSchema,
+    }),
 };

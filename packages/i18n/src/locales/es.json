@@ -63,7 +63,8 @@
   },
   "common": {
     "back": "Atrás",
-    "selected": "seleccionado"
+    "selected": "seleccionado",
+    "continue": "Continuar"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -74,7 +75,6 @@
     "codeHelp": "Te enviaremos un código de un solo uso.",
     "acceptTerms": "Acepto los Términos y la Política de privacidad (versión de diciembre de 2026).",
     "confirmAdult": "Confirmo que tengo 18 años o más.",
-    "continue": "Continuar",
     "codeTitle": "Introduce el código",
     "codeSent": "Lo hemos enviado al {{destination}}. Caduca en 10 minutos.",
     "codeLabel": "Código de verificación",
@@ -144,6 +144,39 @@
     "createdOn": "Creada el {{date}}",
     "lostDevice": "Si pierdes un dispositivo, elimina aquí su passkey.",
     "addPasskey": "Añadir otra passkey",
-    "removePasskey": "Eliminar passkey {{name}}"
+    "removePasskey": "Eliminar passkey {{name}}",
+    "identity": "Identidad"
+  },
+  "kyc": {
+    "title": "Verifica tu identidad",
+    "intro": "Necesaria para Banco, Citas y Trabajo. Tarda unos dos minutos.",
+    "doc": "Tu DNI o NIE",
+    "docSub": "Foto de las dos caras",
+    "selfie": "Un selfie en movimiento",
+    "selfieSub": "Para comprobar que eres tú",
+    "badge": "Insignia de verificado",
+    "badgeSub": "Visible en todos tus modos",
+    "dataTitle": "Qué hacemos con tus datos",
+    "dataText": "El documento se cifra y solo lo ve el equipo de verificación. Comprobamos que eres mayor de 18 años.",
+    "start": "Empezar",
+    "docTitle": "Foto del documento",
+    "docFront": "Coloca el anverso del DNI dentro del marco",
+    "docBack": "Ahora el reverso del DNI",
+    "capture": "Hacer la foto",
+    "selfieTitle": "Prueba de vida",
+    "selfieHint": "Mira a la cámara y gira despacio la cabeza",
+    "selfieTips": "Sin gafas de sol ni gorra. Buena luz.",
+    "step": "Paso {{current}} de {{total}}",
+    "stateTitle": "Verificación",
+    "approved": "Identidad verificada",
+    "approvedText": "Ya puedes usar Banco, Citas y Trabajo. Tu insignia aparece junto a tu nombre.",
+    "pending": "En revisión",
+    "pendingText": "Suele tardar menos de 10 minutos.",
+    "rejected": "No hemos podido verificarte",
+    "rejectedText": "Repite las fotos con mejor luz.",
+    "underage": "Menor de 18 años",
+    "underageText": "LUMEN es solo para adultos.",
+    "retry": "Repetir",
+    "verified": "Verificado"
   }
 }

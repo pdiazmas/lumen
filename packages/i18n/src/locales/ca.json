@@ -63,7 +63,8 @@
   },
   "common": {
     "back": "Enrere",
-    "selected": "seleccionat"
+    "selected": "seleccionat",
+    "continue": "Continua"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -74,7 +75,6 @@
     "codeHelp": "T'enviarem un codi d'un sol ús.",
     "acceptTerms": "Accepto les Condicions i la Política de privadesa (versió de desembre de 2026).",
     "confirmAdult": "Confirmo que tinc 18 anys o més.",
-    "continue": "Continua",
     "codeTitle": "Introdueix el codi",
     "codeSent": "L'hem enviat al {{destination}}. Caduca en 10 minuts.",
     "codeLabel": "Codi de verificació",
@@ -144,6 +144,39 @@
     "createdOn": "Creada el {{date}}",
     "lostDevice": "Si perds un dispositiu, elimina'n aquí la passkey.",
     "addPasskey": "Afegeix una altra passkey",
-    "removePasskey": "Elimina la passkey {{name}}"
+    "removePasskey": "Elimina la passkey {{name}}",
+    "identity": "Identitat"
+  },
+  "kyc": {
+    "title": "Verifica la teva identitat",
+    "intro": "Necessària per a Banc, Cites i Feina. Triga uns dos minuts.",
+    "doc": "El teu DNI o NIE",
+    "docSub": "Foto de les dues cares",
+    "selfie": "Un selfie en moviment",
+    "selfieSub": "Per comprovar que ets tu",
+    "badge": "Insígnia de verificat",
+    "badgeSub": "Visible en tots els teus modes",
+    "dataTitle": "Què fem amb les teves dades",
+    "dataText": "El document es xifra i només el veu l'equip de verificació. Comprovem que tens més de 18 anys.",
+    "start": "Comença",
+    "docTitle": "Foto del document",
+    "docFront": "Col·loca l'anvers del DNI dins del marc",
+    "docBack": "Ara el revers del DNI",
+    "capture": "Fes la foto",
+    "selfieTitle": "Prova de vida",
+    "selfieHint": "Mira la càmera i gira el cap a poc a poc",
+    "selfieTips": "Sense ulleres de sol ni gorra. Bona llum.",
+    "step": "Pas {{current}} de {{total}}",
+    "stateTitle": "Verificació",
+    "approved": "Identitat verificada",
+    "approvedText": "Ja pots fer servir Banc, Cites i Feina. La teva insígnia apareix al costat del nom.",
+    "pending": "En revisió",
+    "pendingText": "Sol trigar menys de 10 minuts.",
+    "rejected": "No t'hem pogut verificar",
+    "rejectedText": "Repeteix les fotos amb més llum.",
+    "underage": "Menor de 18 anys",
+    "underageText": "LUMEN és només per a adults.",
+    "retry": "Repeteix",
+    "verified": "Verificat"
   }
 }

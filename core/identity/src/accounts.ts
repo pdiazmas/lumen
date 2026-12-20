@@ -27,6 +27,8 @@ export async function describeAccount(ctx: IdentityContext, accountId: string): 
     username: row.username,
     displayName: row.displayName,
     status: row.status,
+    verified: row.verification === 'approved',
+    verification: row.verification,
     secondFactor: Boolean(factor),
     passkeys: passkeyCount,
   };

@@ -1,0 +1,27 @@
+import { VerificationSessionIdSchema, type VerificationResult } from '@lumen/contracts';
+import type { Identity } from '@lumen/identity';
+import { Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodPipe } from '../security/validation';
+import { IDENTITY } from './tokens';
+
+/** Verificación de identidad y edad de la cuenta propia (NUC-05, NUC-06). */
+@Controller('v1/identity-verification')
+export class VerificationController {
+  constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+
+  @Post()
+  @HttpCode(200)
+  start(@CurrentPrincipal() me: Principal) {
+    return this.identity.verification.start(me.accountId);
+  }
+
+  @Post(':sessionId/complete')
+  @HttpCode(200)
+  complete(
+    @CurrentPrincipal() me: Principal,
+    @Param('sessionId', new ZodPipe(VerificationSessionIdSchema)) sessionId: string,
+  ): Promise<VerificationResult> {
+    return this.identity.verification.complete(me.accountId, sessionId);
+  }
+}

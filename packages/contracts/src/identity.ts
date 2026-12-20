@@ -79,12 +79,25 @@ export const SessionTokensSchema = z
   .strict();
 export type SessionTokens = z.infer<typeof SessionTokensSchema>;
 
+/** Estado de la verificación de identidad y edad (NUC-05, NUC-06). */
+export const VerificationStateSchema = z.enum([
+  'none',
+  'pending',
+  'approved',
+  'rejected',
+  'underage',
+]);
+export type VerificationState = z.infer<typeof VerificationStateSchema>;
+
 export const AccountSchema = z
   .object({
     id: IdSchema,
     username: z.string().nullable(),
     displayName: z.string().nullable(),
     status: z.enum(['active', 'frozen']),
+    /** Insignia de verificado (NUC-07): solo con identidad aprobada y mayor de edad. */
+    verified: z.boolean(),
+    verification: VerificationStateSchema,
     secondFactor: z.boolean(),
     passkeys: z.number().int(),
   })
@@ -171,3 +184,14 @@ export const SessionSchema = z
   })
   .strict();
 export type Session = z.infer<typeof SessionSchema>;
+
+/** Verificación de identidad (NUC-05): el documento y el selfie van directos al proveedor. */
+/** Identificador opaco de la sesión del proveedor de verificación. */
+export const VerificationSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
+export const VerificationStartResponseSchema = z
+  .object({ sessionId: VerificationSessionIdSchema })
+  .strict();
+export const VerificationResultSchema = z
+  .object({ verification: VerificationStateSchema })
+  .strict();
+export type VerificationResult = z.infer<typeof VerificationResultSchema>;

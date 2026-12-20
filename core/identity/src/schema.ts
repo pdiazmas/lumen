@@ -17,6 +17,8 @@ export const identity = pgSchema('identity');
 const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array<ArrayBuffer> }>({
   dataType: () => 'bytea',
 });
+export const VERIFICATION_STATES = ['none', 'pending', 'approved', 'rejected', 'underage'] as const;
+
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
 export const accounts = identity.table('accounts', {
@@ -28,7 +30,22 @@ export const accounts = identity.table('accounts', {
   displayName: text('display_name'),
   termsVersion: text('terms_version').notNull(),
   adultConfirmedAt: ts('adult_confirmed_at').notNull(),
+  /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */
+  verification: text('verification', { enum: VERIFICATION_STATES }).notNull().default('none'),
+  verifiedAt: ts('verified_at'),
   createdAt: ts('created_at').notNull(),
+});
+
+/** Sesiones de verificación con el proveedor. Solo guardan el estado y si es mayor de edad. */
+export const verifications = identity.table('verifications', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['pending', 'approved', 'rejected', 'needs_review'] }).notNull(),
+  isAdult: boolean('is_adult'),
+  createdAt: ts('created_at').notNull(),
+  completedAt: ts('completed_at'),
 });
 
 /** Teléfono o email: se busca por huella con clave y se guarda cifrado (SEC-15). */

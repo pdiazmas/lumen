@@ -2,6 +2,7 @@ import type { MessageSender } from '@lumen/contracts';
 import {
   createIdentity,
   deriveIdentityKeys,
+  FakeIdentityVerifier,
   IDENTITY_MIGRATIONS,
   identitySchema,
   systemClock,
@@ -15,8 +16,8 @@ import type { AppConfig } from '../config';
 import { DevOutbox } from './dev-outbox';
 
 /**
- * Prepara el módulo de identidad: conexión, migraciones y envío de mensajes. Sin proveedor real de
- * SMS y email solo arranca en desarrollo, con el buzón falso (falla cerrado en producción).
+ * Prepara el módulo de identidad: conexión, migraciones y proveedores. Sin proveedores reales de
+ * SMS, email y verificación solo arranca en desarrollo, con adaptadores falsos (falla cerrado).
  */
 export interface IdentityRuntime {
   identity?: Identity;
@@ -42,6 +43,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     keys: deriveIdentityKeys(config.identity.masterKey),
     clock: systemClock,
     sender,
+    verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     webauthn: config.identity.webauthn,
   });
   return { identity, devOutbox, close: () => pool.end() };

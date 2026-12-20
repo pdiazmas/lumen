@@ -6,8 +6,10 @@ import { PasskeyService } from './passkeys';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
 import { UsernameService } from './usernames';
+import { VerificationService } from './verification';
 
 export * from './context';
+export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
 export { describeAccount } from './accounts';
 export type { Principal } from './sessions';
 export * as identitySchema from './schema';
@@ -29,6 +31,7 @@ export async function createIdentity(ctx: IdentityContext) {
     secondFactor,
     passkeys,
     usernames: new UsernameService(ctx),
+    verification: new VerificationService(ctx),
     access: new AccessService(ctx, otp, sessions, secondFactor, passkeys),
   };
 }

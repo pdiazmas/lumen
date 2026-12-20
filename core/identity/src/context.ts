@@ -1,4 +1,4 @@
-import type { MessageSender } from '@lumen/contracts';
+import type { IdentityVerifier, MessageSender } from '@lumen/contracts';
 import { deriveSubkey } from '@lumen/crypto';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
@@ -36,6 +36,7 @@ export interface IdentityContext {
   keys: IdentityKeys;
   clock: Clock;
   sender: MessageSender;
+  verifier: IdentityVerifier;
   webauthn: WebAuthnConfig;
 }
 

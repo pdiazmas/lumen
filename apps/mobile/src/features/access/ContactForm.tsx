@@ -38,7 +38,7 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
       title={t(signUp ? 'auth.createTitle' : 'auth.signInTitle')}
       footer={
         <Button
-          label={t('auth.continue')}
+          label={t('common.continue')}
           block
           disabled={!ready}
           loading={busy}

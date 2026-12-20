@@ -1,5 +1,6 @@
 import { ThemeProvider } from '@lumen/ui';
 import { Slot } from 'expo-router';
+import type { MemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { StyleSheet } from 'react-native';
@@ -38,10 +39,14 @@ const ROUTES = [
   '(pilares)/seguridad/sesiones',
   '(pilares)/seguridad/passkeys',
   '(pilares)/seguridad/dos-pasos',
+  '(pilares)/verificacion/index',
+  '(pilares)/verificacion/documento',
+  '(pilares)/verificacion/selfie',
+  '(pilares)/verificacion/estado',
 ];
 
-export function routes() {
-  const table: Record<string, unknown> = {
+export function routes(): MemoryContext {
+  const table: MemoryContext = {
     _layout: () => (
       <Providers>
         <Slot />
@@ -60,6 +65,8 @@ export const TEST_ACCOUNT = {
   username: 'martasoler',
   displayName: 'Marta Soler',
   status: 'active' as const,
+  verified: false,
+  verification: 'none' as const,
   secondFactor: false,
   passkeys: 0,
 };

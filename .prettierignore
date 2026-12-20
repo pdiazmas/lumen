@@ -7,3 +7,4 @@ docs/api/
 **/dist/
 **/dist-test/
 apps/mobile/.expo/
+core/*/drizzle/meta/

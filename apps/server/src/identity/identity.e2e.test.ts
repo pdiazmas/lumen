@@ -96,6 +96,21 @@ describe('rutas de identidad', () => {
     await request(app.getHttpServer()).get('/v1/account').set(auth).expect(401);
   });
 
+  test('verificación de identidad: la cuenta pasa a verificada (NUC-05, NUC-07)', async () => {
+    const auth = { Authorization: `Bearer ${await signUp()}` };
+    const start = await request(app.getHttpServer())
+      .post('/v1/identity-verification')
+      .set(auth)
+      .expect(200);
+    const done = await request(app.getHttpServer())
+      .post(`/v1/identity-verification/${start.body.sessionId}/complete`)
+      .set(auth)
+      .expect(200);
+    expect(done.body).toEqual({ verification: 'approved' });
+    const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
+    expect(me.body).toMatchObject({ verified: true, verification: 'approved' });
+  });
+
   test('el buzón de desarrollo no existe fuera de desarrollo', async () => {
     await request(app.getHttpServer()).get('/v1/dev/outbox').expect(404);
   });

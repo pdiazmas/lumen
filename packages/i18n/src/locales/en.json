@@ -63,7 +63,8 @@
   },
   "common": {
     "back": "Back",
-    "selected": "selected"
+    "selected": "selected",
+    "continue": "Continue"
   },
   "auth": {
     "createTitle": "Create account",
@@ -74,7 +75,6 @@
     "codeHelp": "We'll send you a one-time code.",
     "acceptTerms": "I accept the Terms and Privacy Policy (December 2026 version).",
     "confirmAdult": "I confirm I'm 18 or older.",
-    "continue": "Continue",
     "codeTitle": "Enter the code",
     "codeSent": "We sent it to {{destination}}. It expires in 10 minutes.",
     "codeLabel": "Verification code",
@@ -144,6 +144,39 @@
     "createdOn": "Created {{date}}",
     "lostDevice": "If you lose a device, remove its passkey here.",
     "addPasskey": "Add another passkey",
-    "removePasskey": "Remove passkey {{name}}"
+    "removePasskey": "Remove passkey {{name}}",
+    "identity": "Identity"
+  },
+  "kyc": {
+    "title": "Verify your identity",
+    "intro": "Required for Banking, Dating and Work. Takes about two minutes.",
+    "doc": "Your ID card",
+    "docSub": "Photo of both sides",
+    "selfie": "A moving selfie",
+    "selfieSub": "To check it's you",
+    "badge": "Verified badge",
+    "badgeSub": "Visible in all your modes",
+    "dataTitle": "What we do with your data",
+    "dataText": "Your document is encrypted and only the verification team sees it. We check you're over 18.",
+    "start": "Start",
+    "docTitle": "Document photo",
+    "docFront": "Place the front of your ID inside the frame",
+    "docBack": "Now the back of your ID",
+    "capture": "Take photo",
+    "selfieTitle": "Liveness check",
+    "selfieHint": "Look at the camera and slowly turn your head",
+    "selfieTips": "No sunglasses or caps. Good light.",
+    "step": "Step {{current}} of {{total}}",
+    "stateTitle": "Verification",
+    "approved": "Identity verified",
+    "approvedText": "You can now use Banking, Dating and Work. Your badge appears next to your name.",
+    "pending": "Under review",
+    "pendingText": "It usually takes under 10 minutes.",
+    "rejected": "We couldn't verify you",
+    "rejectedText": "Retake the photos with better light.",
+    "underage": "Under 18",
+    "underageText": "LUMEN is for adults only.",
+    "retry": "Try again",
+    "verified": "Verified"
   }
 }

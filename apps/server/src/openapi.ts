@@ -22,6 +22,8 @@ import {
   SessionTokensSchema,
   SetUsernameRequestSchema,
   UsernameAvailabilitySchema,
+  VerificationResultSchema,
+  VerificationStartResponseSchema,
 } from '@lumen/contracts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -149,6 +151,20 @@ const IDENTITY_ROUTES: Route[] = [
     auth: true,
   },
   { method: 'delete', path: '/v1/account/sessions/{id}', summary: 'Cerrar una sesión', auth: true },
+  {
+    method: 'post',
+    path: '/v1/identity-verification',
+    summary: 'Empezar la verificación de identidad',
+    response: VerificationStartResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/identity-verification/{sessionId}/complete',
+    summary: 'Resultado de la verificación',
+    response: VerificationResultSchema,
+    auth: true,
+  },
 ];
 
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });

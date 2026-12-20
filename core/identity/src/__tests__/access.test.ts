@@ -1,6 +1,6 @@
 import { CURRENT_TERMS_VERSION, LumenError } from '@lumen/contracts';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_SECONDS } from '../otp';
-import { DEVICE, PHONE, setupIdentity } from '../testing';
+import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
 let env: Env;
@@ -9,18 +9,9 @@ beforeEach(async () => {
 });
 afterEach(() => env.close());
 
-const signUp = { contact: PHONE, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true };
+const signUpRequest = { contact: PHONE, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true };
 
-async function register() {
-  const { challengeId } = await env.identity.otp.start(signUp);
-  const result = await env.identity.access.verifyCode({
-    challengeId,
-    code: env.sender.lastCode(),
-    device: DEVICE,
-  });
-  if (result.status !== 'authenticated') throw new Error('se esperaba sesión');
-  return result;
-}
+const register = () => signUp(env);
 
 const rejectsWith = (promise: Promise<unknown>, code: LumenError['code']) =>
   expect(promise).rejects.toMatchObject({ code } satisfies Partial<LumenError>);
@@ -41,7 +32,7 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('envía un código de seis cifras al destino', async () => {
-    await env.identity.otp.start(signUp);
+    await env.identity.otp.start(signUpRequest);
     expect(env.sender.sent[0]!.address).toBe(PHONE.destination);
     expect(env.sender.lastCode()).toMatch(/^\d{6}$/);
   });
@@ -70,7 +61,7 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('el código no se puede reutilizar', async () => {
-    const { challengeId } = await env.identity.otp.start(signUp);
+    const { challengeId } = await env.identity.otp.start(signUpRequest);
     const code = env.sender.lastCode();
     await env.identity.access.verifyCode({ challengeId, code, device: DEVICE });
     await rejectsWith(
@@ -80,7 +71,7 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('el código caduca a los diez minutos', async () => {
-    const { challengeId } = await env.identity.otp.start(signUp);
+    const { challengeId } = await env.identity.otp.start(signUpRequest);
     env.clock.advance(OTP_TTL_SECONDS + 1);
     await rejectsWith(
       env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
@@ -89,7 +80,7 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('tras cinco fallos el reto deja de valer aunque el código sea correcto', async () => {
-    const { challengeId } = await env.identity.otp.start(signUp);
+    const { challengeId } = await env.identity.otp.start(signUpRequest);
     const code = env.sender.lastCode();
     const wrong = code === '000000' ? '111111' : '000000';
     for (let i = 0; i < OTP_MAX_ATTEMPTS; i++) {
@@ -99,10 +90,10 @@ describe('registro con código (NUC-01)', () => {
   });
 
   test('limita los códigos por destino y hora', async () => {
-    for (let i = 0; i < OTP_MAX_PER_HOUR; i++) await env.identity.otp.start(signUp);
-    await rejectsWith(env.identity.otp.start(signUp), 'RATE_LIMITED');
+    for (let i = 0; i < OTP_MAX_PER_HOUR; i++) await env.identity.otp.start(signUpRequest);
+    await rejectsWith(env.identity.otp.start(signUpRequest), 'RATE_LIMITED');
     env.clock.advance(3601);
-    await expect(env.identity.otp.start(signUp)).resolves.toBeDefined();
+    await expect(env.identity.otp.start(signUpRequest)).resolves.toBeDefined();
   });
 });
 

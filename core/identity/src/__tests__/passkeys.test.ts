@@ -1,5 +1,4 @@
-import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
-import { DEVICE, PHONE, setupIdentity } from '../testing';
+import { DEVICE, setupIdentity, signUp } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
 let env: Env;
@@ -8,20 +7,7 @@ beforeEach(async () => {
 });
 afterEach(() => env.close());
 
-async function accountId() {
-  const { challengeId } = await env.identity.otp.start({
-    contact: PHONE,
-    termsVersion: CURRENT_TERMS_VERSION,
-    adultConfirmed: true,
-  });
-  const result = await env.identity.access.verifyCode({
-    challengeId,
-    code: env.sender.lastCode(),
-    device: DEVICE,
-  });
-  if (result.status !== 'authenticated') throw new Error('se esperaba sesión');
-  return result.account.id;
-}
+const accountId = async () => (await signUp(env)).account.id;
 
 describe('passkeys (NUC-03)', () => {
   test('las opciones de alta exigen verificación del usuario y clave residente', async () => {
