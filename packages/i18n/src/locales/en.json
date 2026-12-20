@@ -1097,6 +1097,22 @@
     "expandRange": "Show people slightly outside my range if I run out of profiles",
     "less": "Less: {{label}}",
     "more": "More: {{label}}",
-    "loadFailed": "Couldn't load Dating"
+    "loadFailed": "Couldn't load Dating",
+    "away": "{{km}} km away",
+    "likeAnswer": "Like this answer",
+    "pass": "Pass on {{name}}",
+    "like": "Like {{name}}",
+    "superlike": "Super like {{name}}",
+    "likeSheetTitle": "Tell them why you like it",
+    "likeMessage": "Your message",
+    "sendLike": "Send like",
+    "sendSuperlike": "Send as super like",
+    "superlikesLeft_one": "You have {{count}} free super like left this week.",
+    "superlikesLeft_other": "You have {{count}} free super likes left this week.",
+    "superlikesNone": "You've used this week's free super like.",
+    "match": "It's mutual! You matched with {{name}}.",
+    "emptyTitle": "No more profiles for now",
+    "emptyText": "Come back later or widen who you want to see.",
+    "changePreferences": "Change preferences"
   }
 }

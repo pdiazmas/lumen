@@ -106,6 +106,8 @@ const extra = {
     '<svg><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
   guardar: '<svg><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>',
   menos: '<svg><path d="M5 12h14"/></svg>',
+  estrella:
+    '<svg><path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></svg>',
 };
 const icons = Object.fromEntries(
   Object.entries({ ...recursos.iconos, ...extra }).map(([k, v]) => [k, parseSvg(v)]),

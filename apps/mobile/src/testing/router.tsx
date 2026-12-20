@@ -76,6 +76,7 @@ const ROUTES = [
   '(pilares)/banco',
   '(pilares)/trabajo',
   '(pilares)/citas/index',
+  '(pilares)/citas/mi-perfil',
   '(pilares)/citas/perfil',
   '(pilares)/citas/preferencias',
   '(pilares)/comida',

@@ -142,18 +142,22 @@ Al empezar una sesión, lee este archivo y continúa por la primera tarea sin te
 
 ## Fase 4 · Citas
 
-| ID     | Estado | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                                                    |
-| ------ | ------ | ---------------------------- | --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CIT-01 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Perfil de Citas independiente con 3 a 6 fotos sin metadatos y de 1 a 3 respuestas a preguntas en texto, foto o voz (30 s, recodificada sin metadatos), profesión y ciudad; «Así te ven» con lo completo que está. Capítulos e integraciones son V2 (D-73). |
-| CIT-02 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Intención (pareja estable, algo sin compromiso, aún no lo sé, amistad) al darse de alta y en el perfil.                                                                                                                                                    |
-| CIT-03 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Sin identidad verificada no se puede crear el perfil ni ver otros; la portada lleva a verificar. Perder la verificación oculta el perfil. Edad desde la fecha de nacimiento (D-72).                                                                        |
-| CIT-34 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Preferencias de géneros, edad (18–99), distancia (5–160 km) y ampliar el rango si se acaban los perfiles; por defecto, unos años alrededor de la propia edad (D-74).                                                                                       |
+| ID     | Estado | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                                                                                      |
+| ------ | ------ | ---------------------------- | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CIT-01 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Perfil de Citas independiente con 3 a 6 fotos sin metadatos y de 1 a 3 respuestas a preguntas en texto, foto o voz (30 s, recodificada sin metadatos), profesión y ciudad; «Así te ven» con lo completo que está. Capítulos e integraciones son V2 (D-73).                                   |
+| CIT-02 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Intención (pareja estable, algo sin compromiso, aún no lo sé, amistad) al darse de alta y en el perfil.                                                                                                                                                                                      |
+| CIT-03 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Sin identidad verificada no se puede crear el perfil ni ver otros; la portada lleva a verificar. Perder la verificación oculta el perfil. Edad desde la fecha de nacimiento (D-72).                                                                                                          |
+| CIT-05 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Descubrir enseña un perfil cada vez, entero, de personas verificadas que encajan en las preferencias de las dos (género, edad y distancia), sin bloqueos ni perfiles ya vistos; si se acaban y se ha pedido, amplía edad y distancia. Distancia en km desde una ubicación aproximada (D-77). |
+| CIT-06 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Me gusta al perfil o a una respuesta, con mensaje opcional de 140 caracteres; el like mutuo es match. Pasar no lo vuelve a enseñar.                                                                                                                                                          |
+| CIT-07 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Un like destacado gratis cada 7 días, con cuántos quedan (D-78).                                                                                                                                                                                                                             |
+| CIT-34 | hecho  | claude/project-thread-39avgz | —   | 2026-12-21 | Preferencias de géneros, edad (18–99), distancia (5–160 km) y ampliar el rango si se acaban los perfiles; por defecto, unos años alrededor de la propia edad (D-74).                                                                                                                         |
 
 ## Tareas de la fase 4 en el tablero
 
 | Tarea | Estado | Nota                            |
 | ----- | ------ | ------------------------------- |
 | t026  | hecho  | CIT-01, CIT-02, CIT-03, CIT-34. |
+| t027  | hecho  | CIT-05, CIT-06, CIT-07.         |
 
 ## Cómo comprobarlo
 

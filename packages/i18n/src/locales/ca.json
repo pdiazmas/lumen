@@ -1097,6 +1097,22 @@
     "expandRange": "Mostrar gent una mica fora del meu rang si s'acaben els perfils",
     "less": "Menys: {{label}}",
     "more": "Més: {{label}}",
-    "loadFailed": "No s'ha pogut carregar Cites"
+    "loadFailed": "No s'ha pogut carregar Cites",
+    "away": "A {{km}} km",
+    "likeAnswer": "M'agrada aquesta resposta",
+    "pass": "Passar de {{name}}",
+    "like": "M'agrada {{name}}",
+    "superlike": "Like destacat a {{name}}",
+    "likeSheetTitle": "Digues-li per què t'agrada",
+    "likeMessage": "El teu missatge",
+    "sendLike": "Enviar m'agrada",
+    "sendSuperlike": "Enviar com a like destacat",
+    "superlikesLeft_one": "Et queda {{count}} like destacat gratis aquesta setmana.",
+    "superlikesLeft_other": "Et queden {{count}} likes destacats gratis aquesta setmana.",
+    "superlikesNone": "Ja has fet servir el like destacat gratis d'aquesta setmana.",
+    "match": "Us agradeu! Tens un match amb {{name}}.",
+    "emptyTitle": "Ara mateix no hi ha més perfils",
+    "emptyText": "Torna més tard o amplia a qui vols veure.",
+    "changePreferences": "Canviar preferències"
   }
 }

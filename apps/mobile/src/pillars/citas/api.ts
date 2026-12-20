@@ -3,15 +3,20 @@ import {
   DatingPreferencesSchema,
   DatingProfileSchema,
   DatingStatusSchema,
+  DiscoverSchema,
+  LikeResultSchema,
   type DatingPreferences,
   type DatingProfileInput,
+  type LikeRequest,
+  type LocationUpdate,
+  type PassRequest,
 } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
 import { authedRequest } from '@/state/session';
 
 const BASE = '/v1/citas';
 
-/** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
+/** Perfil de Citas, preferencias, fotos y notas de voz, Descubrir y likes (CIT-01 a CIT-07, CIT-34). */
 export const citasApi = {
   status: () => authedRequest(`${BASE}/status`, { schema: DatingStatusSchema }),
   save: (body: DatingProfileInput) =>
@@ -30,6 +35,11 @@ export const citasApi = {
     authedRequest(`${BASE}/media/photo`, { method: 'PUT', raw, schema: DatingMediaSchema }),
   uploadVoice: (raw: Blob) =>
     authedRequest(`${BASE}/media/voice`, { method: 'PUT', raw, schema: DatingMediaSchema }),
+  discover: () => authedRequest(`${BASE}/discover`, { schema: DiscoverSchema }),
+  like: (body: LikeRequest) =>
+    authedRequest(`${BASE}/likes`, { method: 'POST', body, schema: LikeResultSchema }),
+  pass: (body: PassRequest) => authedRequest(`${BASE}/passes`, { method: 'POST', body }),
+  locate: (body: LocationUpdate) => authedRequest(`${BASE}/location`, { method: 'PUT', body }),
 };
 
 /** Foto o nota de voz de Citas; se pide con la sesión en la cabecera. */

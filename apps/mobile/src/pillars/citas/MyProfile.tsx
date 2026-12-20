@@ -3,12 +3,14 @@ import { Button, IconButton, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { citasApi } from './api';
 import { ProfileView } from './ProfileView';
 
 /** Así te ven (m-cit-mi-perfil): el perfil propio, lo completo que está y editarlo. */
-export function MyProfile({ profile }: { profile: DatingProfile }) {
+function MyProfile({ profile }: { profile: DatingProfile }) {
   const { t } = useTranslation();
   return (
     <Screen
@@ -49,4 +51,10 @@ export function MyProfile({ profile }: { profile: DatingProfile }) {
       </View>
     </Screen>
   );
+}
+
+/** Ruta /citas/mi-perfil: carga el perfil propio y vuelve a cargarlo tras editarlo. */
+export default function MyProfileScreen() {
+  const { data } = useFocusedResource(citasApi.status);
+  return data?.profile ? <MyProfile profile={data.profile} /> : null;
 }

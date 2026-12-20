@@ -24,6 +24,13 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   requestCameraPermissionsAsync: jest.fn(async () => ({ granted: false })),
 }));
+jest.mock('expo-location', () => ({
+  Accuracy: { Low: 2 },
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getCurrentPositionAsync: jest.fn(async () => ({
+    coords: { latitude: 41.61763, longitude: 0.62001 },
+  })),
+}));
 jest.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));

@@ -1097,6 +1097,22 @@
     "expandRange": "Mostrar gente algo fuera de mi rango si se acaban los perfiles",
     "less": "Menos: {{label}}",
     "more": "Más: {{label}}",
-    "loadFailed": "No se ha podido cargar Citas"
+    "loadFailed": "No se ha podido cargar Citas",
+    "away": "A {{km}} km",
+    "likeAnswer": "Me gusta esta respuesta",
+    "pass": "Pasar a {{name}}",
+    "like": "Me gusta {{name}}",
+    "superlike": "Like destacado a {{name}}",
+    "likeSheetTitle": "Dile por qué te gusta",
+    "likeMessage": "Tu mensaje",
+    "sendLike": "Enviar me gusta",
+    "sendSuperlike": "Enviar como like destacado",
+    "superlikesLeft_one": "Te queda {{count}} like destacado gratis esta semana.",
+    "superlikesLeft_other": "Te quedan {{count}} likes destacados gratis esta semana.",
+    "superlikesNone": "Ya has usado el like destacado gratis de esta semana.",
+    "match": "¡Os gustáis! Tienes un match con {{name}}.",
+    "emptyTitle": "No hay más perfiles por ahora",
+    "emptyText": "Vuelve más tarde o amplía a quién quieres ver.",
+    "changePreferences": "Cambiar preferencias"
   }
 }

@@ -4,16 +4,16 @@ import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen } from '@/shell/Screen';
 import { citasApi } from './api';
-import { MyProfile } from './MyProfile';
+import { Discover } from './Discover';
 import { Welcome } from './Welcome';
 
-/** Portada de Citas: alta si aún no hay perfil (CIT-03) y, si lo hay, el perfil propio. */
+/** Portada de Citas: alta si aún no hay perfil (CIT-03) y, si lo hay, Descubrir (CIT-05). */
 export default function CitasPillar() {
   const { t } = useTranslation();
   const { data: status, failed } = useFocusedResource(citasApi.status);
   return (
     <View testID="lumen-pillar-module:citas" style={{ flex: 1 }}>
-      {status?.profile ? <MyProfile profile={status.profile} /> : null}
+      {status?.profile ? <Discover /> : null}
       {status && !status.profile ? <Welcome verified={status.verified} /> : null}
       {!status && failed ? (
         <Screen>

@@ -1,4 +1,4 @@
-import type { DatingProfile, DatingStatus } from '@lumen/contracts';
+import type { DatingProfile, DatingStatus, Discover } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
@@ -110,11 +110,11 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
 });
 
 describe('Así te ven y preferencias (CIT-01, CIT-34)', () => {
-  test('con perfil, la portada lo muestra como lo ven los demás', async () => {
+  test('«Así te ven» muestra el perfil propio como lo ven los demás', async () => {
     mockServer({
       '/v1/citas/status': [status({ profile: PROFILE }), status({ profile: PROFILE })],
     });
-    await renderRouter(routes(), { initialUrl: '/citas' });
+    await renderRouter(routes(), { initialUrl: '/citas/mi-perfil' });
     expect(await screen.findByText('Marta, 26')).toBeTruthy();
     expect(screen.getByLabelText('Verificado')).toBeTruthy();
     expect(screen.getByText('Pareja estable')).toBeTruthy();
@@ -139,5 +139,85 @@ describe('Así te ven y preferencias (CIT-01, CIT-34)', () => {
         ageMax: 33,
       }),
     );
+  });
+});
+
+const LAIA: DatingProfile = {
+  ...PROFILE,
+  accountId: '01900000-0000-7000-8000-0000000000b1',
+  username: 'laiagiro',
+  displayName: 'Laia Giró',
+  age: 28,
+  birthDate: null,
+  answers: [{ prompt: 'domingo', kind: 'texto', text: 'Playa y libro', media: null }],
+  own: false,
+};
+const JORDI: DatingProfile = {
+  ...LAIA,
+  accountId: '01900000-0000-7000-8000-0000000000b2',
+  username: 'jordi',
+  displayName: 'Jordi Vidal',
+  gender: 'hombre',
+};
+const discoverOf = (cards: Discover['cards'], superlikesLeft = 1): Discover[] =>
+  Array.from({ length: 3 }, () => ({ cards, superlikesLeft }));
+const withProfile = () => [status({ profile: PROFILE }), status({ profile: PROFILE })];
+
+describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
+  test('con perfil, la portada es Descubrir: distancia y like destacado a una respuesta', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([
+        { profile: LAIA, distanceKm: 4 },
+        { profile: JORDI, distanceKm: 12 },
+      ]),
+      '/v1/citas/likes': [{ match: false, superlikesLeft: 0 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('Laia, 28')).toBeTruthy();
+    expect(screen.getByText('A 4 km')).toBeTruthy();
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/citas/location')?.body).toEqual({
+        lat: 41.62,
+        lon: 0.62,
+      }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Me gusta esta respuesta' }));
+    expect(await screen.findByText('Dile por qué te gusta')).toBeTruthy();
+    expect(screen.getByText('Te queda 1 like destacado gratis esta semana.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Tu mensaje'), 'Yo también leo en la playa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar como like destacado' }));
+
+    expect(await screen.findByText('Jordi, 28')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/citas/likes')?.body).toEqual({
+      targetId: LAIA.accountId,
+      item: { kind: 'respuesta', prompt: 'domingo' },
+      comment: 'Yo también leo en la playa',
+      superlike: true,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Like destacado a Jordi' }));
+    expect(
+      await screen.findByText('Ya has usado el like destacado gratis de esta semana.'),
+    ).toBeTruthy();
+  });
+
+  test('me gusta con match, pasar y sin más perfiles', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([
+        { profile: LAIA, distanceKm: null },
+        { profile: JORDI, distanceKm: null },
+      ]),
+      '/v1/citas/likes': [{ match: true, superlikesLeft: 1 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta Laia' }));
+    expect(await screen.findByText('¡Os gustáis! Tienes un match con Laia.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pasar a Jordi' }));
+    expect(await screen.findByText('No hay más perfiles por ahora')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/citas/passes')?.body).toEqual({
+      targetId: JORDI.accountId,
+    });
   });
 });

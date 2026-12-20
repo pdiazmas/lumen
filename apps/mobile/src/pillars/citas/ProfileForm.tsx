@@ -16,7 +16,7 @@ import {
   type Intention,
 } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -188,7 +188,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     if (!parsed.success) return;
     await citasApi.save(parsed.data);
     await citasApi.setPreferences(draft.preferences);
-    router.replace('/citas');
+    goBack('/citas');
   });
   const last = step === STEPS;
   return (

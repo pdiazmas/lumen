@@ -1,0 +1,120 @@
+import type { DatingProfile, LikedItem } from '@lumen/contracts';
+import { Button, EmptyState, IconButton, Toast, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { LikeSheet } from './LikeSheet';
+import { nameOf, ProfileView } from './ProfileView';
+import { useDiscover } from './useDiscover';
+
+/** Pasar, like destacado y me gusta, al pie del perfil (lx-foot de m-cit-descubrir). */
+function Decision({
+  target,
+  onPass,
+  onLike,
+  onSuperlike,
+}: {
+  target: DatingProfile;
+  onPass: () => void;
+  onLike: () => void;
+  onSuperlike: () => void;
+}) {
+  const { t } = useTranslation();
+  const name = nameOf(target);
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[6] }}>
+      <IconButton icon="cerrar" label={t('citas.pass', { name })} onPress={onPass} />
+      <IconButton icon="estrella" label={t('citas.superlike', { name })} onPress={onSuperlike} />
+      <IconButton icon="me-gusta" label={t('citas.like', { name })} filled onPress={onLike} />
+    </View>
+  );
+}
+
+/** Descubrir (m-cit-descubrir, m-cit-perfil-ajeno): un perfil cada vez, entero, para decidir (CIT-05). */
+export function Discover() {
+  const { t } = useTranslation();
+  const discover = useDiscover();
+  const [liking, setLiking] = useState<LikedItem | null | undefined>(undefined);
+  const target = discover.card?.profile;
+  const quick = useAction(async (action: 'like' | 'pass') => {
+    if (!target) return;
+    if (action === 'pass') await discover.pass(target);
+    else await discover.like(target, { item: null, comment: null, superlike: false });
+  });
+
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          big
+          title={t('nav.citas')}
+          actions={
+            <>
+              <IconButton
+                icon="perfil"
+                label={t('citas.seeYou')}
+                onPress={() => router.push('/citas/mi-perfil')}
+              />
+              <IconButton
+                icon="ajustes"
+                label={t('citas.preferencesTitle')}
+                onPress={() => router.push('/citas/preferencias')}
+              />
+            </>
+          }
+        />
+      }
+      footer={
+        target ? (
+          <Decision
+            target={target}
+            onPass={() => void quick.run('pass')}
+            onLike={() => void quick.run('like')}
+            onSuperlike={() => setLiking(null)}
+          />
+        ) : undefined
+      }
+    >
+      {discover.match ? (
+        <Toast message={t('citas.match', { name: nameOf(discover.match) })} />
+      ) : null}
+      {quick.error ? <Toast message={quick.error} /> : null}
+      {target ? (
+        <>
+          <ProfileView
+            profile={target}
+            distanceKm={discover.card?.distanceKm}
+            onLikeAnswer={(prompt) => setLiking({ kind: 'respuesta', prompt })}
+          />
+          <LikeSheet
+            target={target}
+            item={liking}
+            superlikesLeft={discover.superlikesLeft}
+            onClose={() => setLiking(undefined)}
+            onSend={async (choice) => {
+              await discover.like(target, choice);
+              setLiking(undefined);
+            }}
+          />
+        </>
+      ) : null}
+      {discover.loaded && !target ? (
+        <>
+          <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
+          <Button
+            label={t('citas.changePreferences')}
+            variant="secondary"
+            block
+            onPress={() => router.push('/citas/preferencias')}
+          />
+        </>
+      ) : null}
+      {!discover.loaded && discover.failed ? (
+        <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} />
+      ) : null}
+    </Screen>
+  );
+}
