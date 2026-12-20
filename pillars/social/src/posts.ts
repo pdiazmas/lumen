@@ -6,12 +6,13 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, inArray } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
-import { likes, media, posts, saves } from './schema';
+import type { SafetyService } from './safety';
+import { likes, media, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
 import type { PostRow, Visibility } from './visibility';
 
@@ -25,6 +26,7 @@ export class PostService {
     private readonly visibility: Visibility,
     private readonly media: MediaService,
     private readonly tagging: Tagging,
+    private readonly safety: SafetyService,
   ) {}
 
   async create(authorId: string, input: PostCreate): Promise<Post> {
@@ -40,10 +42,11 @@ export class PostService {
       music: input.music,
       createdAt: this.ctx.clock.now(),
     };
+    const tags = await this.tagging.captionTags(authorId, input.caption);
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(posts).values(post);
       await this.placeMedia(tx, post.id, input.mediaIds);
-      await this.tagging.tagPost(tx, post, input.caption);
+      await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, post.id);
   }
@@ -53,6 +56,7 @@ export class PostService {
     const post = await this.visibility.ownPost(authorId, postId);
     const current = await this.mediaIds(postId);
     if (!sameSet(current, input.mediaIds)) throw new LumenError('VALIDATION_FAILED');
+    const tags = await this.tagging.captionTags(authorId, input.caption);
     await this.ctx.db.transaction(async (tx) => {
       await tx
         .update(posts)
@@ -64,7 +68,7 @@ export class PostService {
         })
         .where(eq(posts.id, postId));
       await this.placeMedia(tx, postId, input.mediaIds);
-      await this.tagging.tagPost(tx, post, input.caption);
+      await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, postId);
   }
@@ -85,6 +89,18 @@ export class PostService {
     return post;
   }
 
+  /** Archivar o volver a mostrar (SOC-33). */
+  async setArchived(authorId: string, postId: string, archived: boolean): Promise<Post> {
+    await this.visibility.ownPost(authorId, postId);
+    await this.ctx.db.update(posts).set({ archived }).where(eq(posts.id, postId));
+    return this.get(authorId, postId);
+  }
+
+  /** Archivo propio: lo archivado, de lo más reciente a lo más antiguo. */
+  async archive(authorId: string, cursor?: string): Promise<PostPage> {
+    return this.page(authorId, and(eq(posts.authorId, authorId), eq(posts.archived, true)), cursor);
+  }
+
   /** Cuadrícula del perfil: no se ve si la cuenta es privada y no la sigues. */
   async byAuthor(
     viewerId: string,
@@ -93,28 +109,15 @@ export class PostService {
     reelsOnly = false,
   ): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, authorId))) throw new LumenError('FORBIDDEN');
-    const order = newestFirst(posts.createdAt, posts.id, cursor);
-    const rows = await this.ctx.db
-      .select()
-      .from(posts)
-      .where(
-        and(
-          eq(posts.authorId, authorId),
-          reelsOnly ? eq(posts.reel, true) : undefined,
-          order.where,
-        ),
-      )
-      .orderBy(...order.orderBy)
-      .limit(PAGE_SIZE + 1);
-    const page = pageOf(rows, (r) => r);
-    return { posts: await this.hydrate(viewerId, page.rows), next: page.next };
+    const scope = and(this.profileScope(authorId), reelsOnly ? eq(posts.reel, true) : undefined);
+    return this.page(viewerId, scope, cursor);
   }
 
   async count(authorId: string): Promise<number> {
     const [row] = await this.ctx.db
       .select({ n: count() })
       .from(posts)
-      .where(eq(posts.authorId, authorId));
+      .where(this.profileScope(authorId));
     return row?.n ?? 0;
   }
 
@@ -122,27 +125,39 @@ export class PostService {
   async hydrate(viewerId: string, rows: PostRow[]): Promise<Post[]> {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
-    const [authors, photos, likeCounts, commentCounts, liked, saved] = await Promise.all([
-      this.ctx.identity.profiles([...new Set(rows.map((r) => r.authorId))]),
-      this.ctx.db
-        .select()
-        .from(media)
-        .where(inArray(media.postId, ids))
-        .orderBy(asc(media.position)),
-      countPerPost(this.ctx.db, 'likes', ids),
-      countPerPost(this.ctx.db, 'comments', ids),
-      this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
-      this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
-    ]);
-    const byAuthor = new Map(authors.map((a) => [a.accountId, a]));
+    const collaborators = await this.ctx.db
+      .select({ postId: postCollaborators.postId, accountId: postCollaborators.accountId })
+      .from(postCollaborators)
+      .where(and(inArray(postCollaborators.postId, ids), eq(postCollaborators.status, 'aceptada')));
+    const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
+    const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
+      await Promise.all([
+        this.ctx.identity.profiles([...new Set(people)]),
+        this.ctx.db
+          .select()
+          .from(media)
+          .where(inArray(media.postId, ids))
+          .orderBy(asc(media.position)),
+        countPerPost(this.ctx.db, 'likes', ids),
+        countPerPost(this.ctx.db, 'comments', ids),
+        this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
+        this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
+        this.mine(reposts, reposts.postId, reposts.accountId, viewerId, ids),
+        this.safety.settings(viewerId),
+      ]);
+    const byAuthor = new Map(profiles.map((a) => [a.accountId, a]));
     return rows.flatMap((row) => {
       const author = byAuthor.get(row.authorId);
       if (!author) return [];
       const own = row.authorId === viewerId;
+      const likesHidden = !own && (row.hideLikes || safety.hideLikeCounts);
       return [
         {
           id: row.id,
           author,
+          collaborators: collaborators.flatMap((c) =>
+            c.postId === row.id ? (byAuthor.get(c.accountId) ?? []) : [],
+          ),
           media: photos.filter((p) => p.postId === row.id).map(toMedia),
           caption: row.caption,
           location: row.location,
@@ -151,10 +166,12 @@ export class PostService {
           reel: row.reel,
           music: row.music,
           createdAt: row.createdAt.toISOString(),
-          likes: row.hideLikes && !own ? null : (likeCounts.get(row.id) ?? 0),
+          likes: likesHidden ? null : (likeCounts.get(row.id) ?? 0),
           comments: commentCounts.get(row.id) ?? 0,
           liked: liked.has(row.id),
           saved: saved.has(row.id),
+          reposted: reposted.has(row.id),
+          archived: row.archived,
           own,
         },
       ];
@@ -164,6 +181,32 @@ export class PostService {
   async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(posts).where(eq(posts.authorId, accountId));
     await this.media.removeOwnedBy(accountId);
+  }
+
+  /** Lo que sale en un perfil: lo propio y donde es coautora, sin lo archivado. */
+  private profileScope(accountId: string): SQL {
+    const collaborating = this.ctx.db
+      .select({ id: postCollaborators.postId })
+      .from(postCollaborators)
+      .where(
+        and(eq(postCollaborators.accountId, accountId), eq(postCollaborators.status, 'aceptada')),
+      );
+    return and(
+      eq(posts.archived, false),
+      or(eq(posts.authorId, accountId), inArray(posts.id, collaborating)),
+    )!;
+  }
+
+  private async page(viewerId: string, scope: SQL | undefined, cursor?: string) {
+    const order = newestFirst(posts.createdAt, posts.id, cursor);
+    const rows = await this.ctx.db
+      .select()
+      .from(posts)
+      .where(and(scope, order.where))
+      .orderBy(...order.orderBy)
+      .limit(PAGE_SIZE + 1);
+    const page = pageOf(rows, (r) => r);
+    return { posts: await this.hydrate(viewerId, page.rows), next: page.next };
   }
 
   private async mediaIds(postId: string): Promise<string[]> {
@@ -181,9 +224,9 @@ export class PostService {
   }
 
   private async mine(
-    table: typeof likes | typeof saves,
-    postColumn: typeof likes.postId | typeof saves.postId,
-    accountColumn: typeof likes.accountId | typeof saves.accountId,
+    table: typeof likes | typeof saves | typeof reposts,
+    postColumn: typeof likes.postId | typeof saves.postId | typeof reposts.postId,
+    accountColumn: typeof likes.accountId | typeof saves.accountId | typeof reposts.accountId,
     viewerId: string,
     ids: string[],
   ): Promise<Set<string>> {

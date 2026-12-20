@@ -13,6 +13,8 @@ export interface IdentityPort {
   byUsername(username: string): Promise<PublicProfile | null>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
+  /** Cuentas activas cuyo @usuario empieza por el texto, sin bloqueos (NUC-19). */
+  search(viewerId: string, query: string): Promise<PublicProfile[]>;
   /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */
   blockedIds(accountId: string): Promise<string[]>;
   /** Cambia el nombre visible de la cuenta. */

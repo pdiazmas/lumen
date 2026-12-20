@@ -53,6 +53,7 @@ const photo = (id: string, width = 1080, height = 1080): Media => ({
 const post = (change: Partial<Post> = {}): Post => ({
   id: POST_ID,
   author: JORDI,
+  collaborators: [],
   media: [photo('01900000-0000-7000-8000-0000000000c1')],
   caption: 'Atardecer desde la #SeuVella con @laiagiro',
   location: 'Seu Vella, Lleida',
@@ -65,6 +66,8 @@ const post = (change: Partial<Post> = {}): Post => ({
   comments: 0,
   liked: false,
   saved: false,
+  reposted: false,
+  archived: false,
   own: false,
   ...change,
 });

@@ -18,6 +18,7 @@ const profile = (change: Partial<SocialProfile> = {}): SocialProfile => ({
   photo: null,
   private: false,
   showVerified: true,
+  aiAccount: false,
   counts: { posts: 0, followers: 842, following: 310 },
   relation: { following: 'none', followsYou: false },
   mutuals: { names: [], others: 0 },
@@ -76,6 +77,7 @@ describe('Perfil social (SOC-01)', () => {
         link: null,
         private: true,
         showVerified: true,
+        aiAccount: false,
       }),
     );
   });

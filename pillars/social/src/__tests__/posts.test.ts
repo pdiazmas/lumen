@@ -1,7 +1,7 @@
 import type { PostCreate } from '@lumen/contracts';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
-import { PEOPLE, uploadPhoto } from '../testing';
+import { PEOPLE, publishPost, uploadPhoto } from '../testing';
 import { HOUR, socialHarness } from './harness';
 
 const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
@@ -9,19 +9,8 @@ const { env, social, later } = socialHarness();
 
 const upload = (owner: string) => uploadPhoto(social(), owner);
 
-const publish = async (author: string, change: Partial<PostCreate> = {}, photos = 1) => {
-  const mediaIds = [];
-  for (let i = 0; i < photos; i++) mediaIds.push((await upload(author)).id);
-  return social().posts.create(author, {
-    mediaIds,
-    caption: '',
-    location: null,
-    hideLikes: false,
-    aiGenerated: false,
-    music: null,
-    ...change,
-  });
-};
+const publish = (author: string, change: Partial<PostCreate> = {}, photos = 1) =>
+  publishPost(social(), author, change, photos);
 
 describe('Fotos sin metadatos (SEC-31)', () => {
   test('se vuelven a codificar sin ubicación ni autor y con 2048 px como máximo', async () => {
@@ -120,6 +109,7 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
       link: null,
       private: true,
       showVerified: true,
+      aiAccount: false,
     });
     const post = await publish(MARTA);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -210,6 +200,7 @@ describe('Feed (SOC-11)', () => {
       link: null,
       private: true,
       showVerified: true,
+      aiAccount: false,
     });
     await publish(AINA);
     const page = await social().feed.feed(MARTA, 'para-ti');

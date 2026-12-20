@@ -26,7 +26,10 @@ export class Visibility {
 
   async post(viewerId: string, postId: string): Promise<PostRow> {
     const [row] = await this.ctx.db.select().from(posts).where(eq(posts.id, postId));
-    if (!row || !(await this.canSee(viewerId, row.authorId))) throw new LumenError('NOT_FOUND');
+    const own = row?.authorId === viewerId;
+    if (!row || (row.archived && !own) || !(await this.canSee(viewerId, row.authorId))) {
+      throw new LumenError('NOT_FOUND');
+    }
     return row;
   }
 
@@ -82,7 +85,7 @@ export class Visibility {
     return !!row;
   }
 
-  /** Condición SQL sobre los autores de publicaciones que puede ver quien mira. */
+  /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas. */
   async postFilter(viewerId: string): Promise<SQL> {
     const blocked = await this.ctx.identity.blockedIds(viewerId);
     const followed = this.ctx.db
@@ -94,6 +97,7 @@ export class Visibility {
       .from(profiles)
       .where(eq(profiles.private, true));
     return and(
+      eq(posts.archived, false),
       notInArray(posts.authorId, blocked),
       or(
         eq(posts.authorId, viewerId),

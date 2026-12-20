@@ -10,4 +10,6 @@ export * from './social';
 export * from './social-posts';
 export * from './social-stories';
 export * from './social-video';
+export * from './social-safety';
+export * from './social-explore';
 export type * from './storage';

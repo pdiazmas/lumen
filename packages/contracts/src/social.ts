@@ -21,6 +21,8 @@ export const SocialProfileUpdateSchema = z
     link: LinkSchema.nullable(),
     private: z.boolean(),
     showVerified: z.boolean(),
+    /** Etiqueta de cuenta gestionada con IA (SOC-25). */
+    aiAccount: z.boolean(),
   })
   .strict();
 export type SocialProfileUpdate = z.infer<typeof SocialProfileUpdateSchema>;
@@ -36,6 +38,7 @@ export const SocialProfileSchema = PublicProfileSchema.extend({
   photo: IdSchema.nullable(),
   private: z.boolean(),
   showVerified: z.boolean(),
+  aiAccount: z.boolean(),
   counts: z
     .object({ posts: z.number().int(), followers: z.number().int(), following: z.number().int() })
     .strict(),

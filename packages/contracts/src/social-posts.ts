@@ -102,6 +102,8 @@ export const PostSchema = z
   .object({
     id: IdSchema,
     author: PublicProfileSchema,
+    /** Coautores que han aceptado la invitación (SOC-16). */
+    collaborators: z.array(PublicProfileSchema),
     media: z.array(MediaSchema),
     caption: z.string(),
     location: z.string().nullable(),
@@ -116,6 +118,9 @@ export const PostSchema = z
     comments: z.number().int(),
     liked: z.boolean(),
     saved: z.boolean(),
+    reposted: z.boolean(),
+    /** Solo lo ve su autor, en el archivo (SOC-33). */
+    archived: z.boolean(),
     own: z.boolean(),
   })
   .strict();
@@ -150,6 +155,8 @@ export const CommentSchema = z
     liked: z.boolean(),
     /** Lo puede borrar quien lo escribió y el autor de la publicación. */
     canDelete: z.boolean(),
+    /** Cuenta restringida o palabra oculta: solo lo ven quien lo escribió y el autor (SOC-24). */
+    hidden: z.boolean(),
   })
   .strict();
 export type Comment = z.infer<typeof CommentSchema>;
@@ -247,6 +254,16 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('follow'), actor: SocialPersonSchema, ...ActivityBase }).strict(),
+  /** Invitación a ser coautor de una publicación (SOC-16). */
+  z
+    .object({
+      kind: z.literal('collab'),
+      postId: IdSchema,
+      cover: IdSchema.nullable(),
+      actor: PublicProfileSchema,
+      ...ActivityBase,
+    })
+    .strict(),
 ]);
 export type ActivityItem = z.infer<typeof ActivityItemSchema>;
 

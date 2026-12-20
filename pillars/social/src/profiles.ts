@@ -13,7 +13,14 @@ import type { PostService } from './posts';
 import { profiles } from './schema';
 
 const NONE: FollowState = 'none';
-const DEFAULTS = { bio: '', link: null, photoMediaId: null, private: false, showVerified: true };
+const DEFAULTS = {
+  bio: '',
+  link: null,
+  photoMediaId: null,
+  private: false,
+  showVerified: true,
+  aiAccount: false,
+};
 
 /** Perfil social: biografía, enlace, privacidad y recuentos (SOC-01, SOC-02). */
 export class ProfileService {
@@ -94,6 +101,7 @@ export class ProfileService {
       photo: settings.photoMediaId,
       private: settings.private,
       showVerified: settings.showVerified,
+      aiAccount: settings.aiAccount,
       counts: { posts, ...counts },
       relation: { following, followsYou: followsYou === 'following' },
       mutuals,

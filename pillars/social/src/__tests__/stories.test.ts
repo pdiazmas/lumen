@@ -27,6 +27,7 @@ const makePrivate = (accountId: string) =>
     link: null,
     private: true,
     showVerified: true,
+    aiAccount: false,
   });
 
 describe('Historias (SOC-08)', () => {

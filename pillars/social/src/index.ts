@@ -1,5 +1,6 @@
 import { ActivityService } from './activity';
 import { BestFriendsService } from './best-friends';
+import { CollaborationService } from './collaborations';
 import type { SocialContext } from './context';
 import { FeedService } from './feed';
 import { FollowService } from './follows';
@@ -8,7 +9,10 @@ import { InteractionService } from './interactions';
 import { MediaService } from './media';
 import { PostService } from './posts';
 import { ProfileService } from './profiles';
+import { RepostService } from './reposts';
+import { SafetyService } from './safety';
 import { SaveService } from './saves';
+import { SearchService } from './search';
 import { StoryService } from './stories';
 import { Tagging } from './tagging';
 import { Visibility } from './visibility';
@@ -22,15 +26,19 @@ export const SOCIAL_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createSocial(ctx: SocialContext) {
   const follows = new FollowService(ctx);
   const visibility = new Visibility(ctx, follows);
-  const tagging = new Tagging(ctx);
+  const safety = new SafetyService(ctx, follows, visibility);
+  const tagging = new Tagging(ctx, safety);
   const media = new MediaService(ctx, visibility);
-  const posts = new PostService(ctx, visibility, media, tagging);
+  const posts = new PostService(ctx, visibility, media, tagging, safety);
   const profiles = new ProfileService(ctx, follows, posts, media);
   const bestFriends = new BestFriendsService(ctx, follows);
-  const interactions = new InteractionService(ctx, visibility, tagging);
+  const interactions = new InteractionService(ctx, visibility, tagging, safety);
   const saves = new SaveService(ctx, visibility, posts);
-  const feed = new FeedService(ctx, visibility, follows, bestFriends, posts);
-  const activity = new ActivityService(ctx, follows);
+  const feed = new FeedService(ctx, visibility, follows, bestFriends, posts, safety);
+  const collaborations = new CollaborationService(ctx, visibility, follows);
+  const reposts = new RepostService(ctx, visibility, safety, posts);
+  const search = new SearchService(ctx, visibility);
+  const activity = new ActivityService(ctx, follows, collaborations);
   const stories = new StoryService(ctx, visibility, follows, media, tagging);
   const highlights = new HighlightService(ctx, visibility, stories);
   return {
@@ -45,11 +53,26 @@ export function createSocial(ctx: SocialContext) {
     activity,
     stories,
     highlights,
-    /** Al bloquear, se deja de seguir en los dos sentidos y se sale de las listas (NUC-19). */
-    onBlocked: (a: string, b: string) => follows.removeBetween(a, b),
+    safety,
+    collaborations,
+    reposts,
+    search,
+    /**
+     * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
+     * coautorías, reposts y restricciones entre las dos (NUC-19).
+     */
+    async onBlocked(a: string, b: string): Promise<void> {
+      await follows.removeBetween(a, b);
+      await collaborations.removeBetween(a, b);
+      await reposts.removeBetween(a, b);
+      await safety.removeRestrictions(a, b);
+    },
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await interactions.purge(accountId);
+      await reposts.purge(accountId);
+      await collaborations.purge(accountId);
+      await safety.purge(accountId);
       await saves.purge(accountId);
       await feed.purge(accountId);
       await highlights.purge(accountId);

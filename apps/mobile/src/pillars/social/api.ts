@@ -1,5 +1,9 @@
 import {
   ActivitySchema,
+  ExploreSearchSchema,
+  RepostPageSchema,
+  RestrictedListSchema,
+  SafetyOverviewSchema,
   BestFriendsSchema,
   CollectionSchema,
   CommentPageSchema,
@@ -20,6 +24,9 @@ import {
   StorySchema,
   StoryTraySchema,
   type FeedMode,
+  type Interest,
+  type SafetySettings,
+  type SocialReport,
   type Filter,
   type VideoDetails,
   type VideoUploadQuery,
@@ -213,4 +220,60 @@ export const storiesApi = {
     }),
   removeHighlight: (highlightId: string) =>
     authedRequest(`${BASE}/highlights/${id(highlightId)}`, { method: 'DELETE' }),
+};
+
+/** Explorar, lugares, reposts, coautorías y archivo (SOC-12, 14, 16, 33). */
+export const discoveryApi = {
+  explore: (interest?: Interest | null, cursor?: string | null) =>
+    authedRequest(`${BASE}/explore${query({ interest, cursor })}`, { schema: PostPageSchema }),
+  search: (q: string) =>
+    authedRequest(`${BASE}/explore/search${query({ q })}`, { schema: ExploreSearchSchema }),
+  place: (name: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/places${query({ name, cursor })}`, { schema: PostPageSchema }),
+  repost: (postId: string, note: string | null) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/repost`, { method: 'PUT', body: { note } }),
+  unrepost: (postId: string) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/repost`, { method: 'DELETE' }),
+  repostsOf: (accountId: string, cursor?: string | null) =>
+    authedRequest(`${BASE}/profiles/${id(accountId)}/reposts${query({ cursor })}`, {
+      schema: RepostPageSchema,
+    }),
+  setCollaborators: (postId: string, accountIds: string[]) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/collaborators`, {
+      method: 'PUT',
+      body: { accountIds },
+      schema: PostSchema,
+    }),
+  answerCollab: (postId: string, accept: boolean) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/collaboration`, {
+      method: 'PUT',
+      body: { accept },
+    }),
+  archive: (postId: string, archived: boolean) =>
+    authedRequest(`${BASE}/posts/${id(postId)}/archive`, {
+      method: 'PUT',
+      body: { archived },
+      schema: PostSchema,
+    }),
+  archived: (cursor?: string | null) =>
+    authedRequest(`${BASE}/archive/posts${query({ cursor })}`, { schema: PostPageSchema }),
+};
+
+/** Controles de seguridad, restringidos y denuncias (SOC-24, SOC-36). */
+export const safetyApi = {
+  overview: () => authedRequest(`${BASE}/safety`, { schema: SafetyOverviewSchema }),
+  update: (body: SafetySettings) =>
+    authedRequest(`${BASE}/safety`, { method: 'PUT', body, schema: SafetyOverviewSchema }),
+  limit: (days: number | null) =>
+    authedRequest(`${BASE}/safety/limit`, {
+      method: 'PUT',
+      body: { days },
+      schema: SafetyOverviewSchema,
+    }),
+  restricted: () => authedRequest(`${BASE}/restricted`, { schema: RestrictedListSchema }),
+  restrict: (accountId: string, on: boolean) =>
+    on
+      ? authedRequest(`${BASE}/restricted`, { method: 'POST', body: { accountId } })
+      : authedRequest(`${BASE}/restricted/${id(accountId)}`, { method: 'DELETE' }),
+  report: (body: SocialReport) => authedRequest(`${BASE}/reports`, { method: 'POST', body }),
 };

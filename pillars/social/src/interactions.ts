@@ -4,6 +4,7 @@ import { and, asc, count, eq, gt, inArray, notInArray, or } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import { PAGE_SIZE, decodeCursor, encodeCursor } from './pagination';
 import { commentLikes, comments, likes } from './schema';
+import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
 import type { Visibility } from './visibility';
 
@@ -13,6 +14,7 @@ export class InteractionService {
     private readonly ctx: SocialContext,
     private readonly visibility: Visibility,
     private readonly tagging: Tagging,
+    private readonly safety: SafetyService,
   ) {}
 
   async like(viewerId: string, postId: string): Promise<LikeResponse> {
@@ -32,14 +34,20 @@ export class InteractionService {
     return this.likeState(viewerId, postId);
   }
 
+  /**
+   * Comentar respeta los controles de la autora (SOC-24): si no deja, se rechaza; si es una cuenta
+   * restringida o lleva una palabra oculta, se guarda oculto y sin avisar a nadie.
+   */
   async comment(viewerId: string, postId: string, body: string): Promise<Comment> {
-    await this.visibility.post(viewerId, postId);
+    const post = await this.visibility.post(viewerId, postId);
+    await this.safety.assertCanComment(post.authorId, viewerId);
+    const hidden = await this.safety.hidesComment(post.authorId, viewerId, body);
     const id = uuidv7();
-    const mentioned = await this.tagging.mentionedIds(viewerId, body);
+    const mentioned = hidden ? [] : await this.tagging.mentionedIds(viewerId, body);
     await this.ctx.db.transaction(async (tx) => {
       await tx
         .insert(comments)
-        .values({ id, postId, authorId: viewerId, body, createdAt: this.ctx.clock.now() });
+        .values({ id, postId, authorId: viewerId, body, hidden, createdAt: this.ctx.clock.now() });
       await this.tagging.insertMentions(tx, { postId, commentId: id }, viewerId, mentioned);
     });
     const [created] = await this.comments(viewerId, postId, undefined, id);
@@ -47,7 +55,7 @@ export class InteractionService {
     return created;
   }
 
-  /** Comentarios en orden de llegada, sin los de cuentas bloqueadas. */
+  /** Comentarios en orden de llegada, sin los de cuentas bloqueadas ni los ocultos de otros. */
   async list(viewerId: string, postId: string, cursor?: string): Promise<CommentPage> {
     const rows = await this.comments(viewerId, postId, cursor);
     const page = rows.slice(0, PAGE_SIZE);
@@ -104,7 +112,9 @@ export class InteractionService {
       .select({ id: likes.accountId })
       .from(likes)
       .where(and(eq(likes.postId, postId), eq(likes.accountId, viewerId)));
-    const hidden = post.hideLikes && post.authorId !== viewerId;
+    const own = post.authorId === viewerId;
+    const hidden =
+      !own && (post.hideLikes || (await this.safety.settings(viewerId)).hideLikeCounts);
     return { liked: !!mine, likes: hidden ? null : (total?.n ?? 0) };
   }
 
@@ -124,6 +134,9 @@ export class InteractionService {
         and(
           eq(comments.postId, postId),
           notInArray(comments.authorId, blocked),
+          post.authorId === viewerId
+            ? undefined
+            : or(eq(comments.hidden, false), eq(comments.authorId, viewerId)),
           onlyId ? eq(comments.id, onlyId) : undefined,
           after
             ? or(
@@ -164,6 +177,7 @@ export class InteractionService {
           likes: likeTotals.get(row.id) ?? 0,
           liked: liked.has(row.id),
           canDelete: row.authorId === viewerId || post.authorId === viewerId,
+          hidden: row.hidden,
         },
       ];
     });

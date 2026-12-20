@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
-import { postsApi, socialApi } from './api';
+import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { nameOf } from './ProfileHeader';
 import { useSocialResource } from './useSocialResource';
@@ -36,15 +36,30 @@ function describe(item: ActivityItem, t: TFunction) {
       });
     case 'follow':
       return t('social.followed', { name: nameOf(item.actor) });
+    case 'collab':
+      return t('social.collabInvite', { name: nameOf(item.actor) });
   }
 }
 
-function ActivityRow({ item, last }: { item: ActivityItem; last: boolean }) {
+function ActivityRow({
+  item,
+  last,
+  onChange,
+}: {
+  item: ActivityItem;
+  last: boolean;
+  onChange: () => Promise<void>;
+}) {
   const { t } = useTranslation();
   const timeAgo = useTimeAgo();
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
   const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
   const subtitle = text || timeAgo(item.at);
+  const collab = (postId: string, accept: boolean) =>
+    discoveryApi
+      .answerCollab(postId, accept)
+      .then(onChange)
+      .catch(() => undefined);
   const open = () => {
     if (item.kind === 'mention' && item.storyId) {
       router.push({ pathname: '/social/historias', params: { historia: item.storyId } });
@@ -64,13 +79,21 @@ function ActivityRow({ item, last }: { item: ActivityItem; last: boolean }) {
       trailing={
         item.kind === 'follow' ? (
           <FollowButton accountId={item.actor.accountId} state={item.actor.following} />
+        ) : item.kind === 'collab' ? (
+          <RequestActions
+            onAccept={() => void collab(item.postId, true)}
+            onDecline={() => void collab(item.postId, false)}
+          />
         ) : undefined
       }
     />
   );
 }
 
-/** Actividad: solicitudes, me gusta, comentarios, menciones y seguidores (m-soc-actividad). */
+/**
+ * Actividad: solicitudes, invitaciones de coautoría, me gusta, comentarios, menciones y
+ * seguidores (m-soc-actividad).
+ */
 export default function Activity() {
   const { t } = useTranslation();
   const { data, reload } = useSocialResource(postsApi.activity);
@@ -116,6 +139,7 @@ export default function Activity() {
                 key={`${item.kind}-${item.at}-${i}`}
                 item={item}
                 last={i === items.length - 1}
+                onChange={reload}
               />
             ))}
           </View>

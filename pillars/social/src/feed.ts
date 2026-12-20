@@ -1,11 +1,18 @@
-import type { FeedMode, HashtagInfo, PostPage } from '@lumen/contracts';
-import { and, count, desc, eq, gt, inArray, type SQL } from 'drizzle-orm';
+import {
+  INTERESTS,
+  type FeedMode,
+  type HashtagInfo,
+  type Interest,
+  type PostPage,
+} from '@lumen/contracts';
+import { and, count, desc, eq, gt, inArray, notInArray, type SQL } from 'drizzle-orm';
 import type { BestFriendsService } from './best-friends';
 import type { SocialContext } from './context';
 import { countPerPost } from './counts';
 import type { FollowService } from './follows';
 import { decodeOffset, newestFirst, offsetPage, PAGE_SIZE, pageOf } from './pagination';
 import type { PostService } from './posts';
+import type { SafetyService } from './safety';
 import { hashtagFollows, postTags, posts } from './schema';
 import type { PostRow, Visibility } from './visibility';
 
@@ -22,7 +29,10 @@ interface Ranked {
   score: number;
 }
 
-/** Feed con «Para ti», «Siguiendo» y «Amigos» (SOC-11) y páginas de etiquetas (SOC-30). */
+/**
+ * Feed con «Para ti», «Siguiendo» y «Amigos» (SOC-11), Explorar (SOC-12), Reels y páginas de
+ * etiquetas (SOC-30) y lugares.
+ */
 export class FeedService {
   constructor(
     private readonly ctx: SocialContext,
@@ -30,6 +40,7 @@ export class FeedService {
     private readonly follows: FollowService,
     private readonly bestFriends: BestFriendsService,
     private readonly posts: PostService,
+    private readonly safety: SafetyService,
   ) {}
 
   async feed(viewerId: string, mode: FeedMode, cursor?: string): Promise<PostPage> {
@@ -42,8 +53,29 @@ export class FeedService {
   }
 
   /** Reels: como «Para ti», pero solo con publicaciones de un vídeo (m-soc-reels, SOC-05). */
-  reels(viewerId: string, cursor?: string): Promise<PostPage> {
-    return this.forYou(viewerId, cursor, eq(posts.reel, true));
+  async reels(viewerId: string, cursor?: string): Promise<PostPage> {
+    const scope = and(eq(posts.reel, true), await this.safety.sensitiveFilter(viewerId));
+    return this.forYou(viewerId, cursor, scope);
+  }
+
+  /**
+   * Explorar (m-soc-explorar): lo más interesante de cuentas que aún no sigues, por interés si se
+   * elige uno, y con el nivel de contenido sensible de quien mira (SOC-36).
+   */
+  async explore(viewerId: string, interest?: Interest, cursor?: string): Promise<PostPage> {
+    const known = [viewerId, ...(await this.follows.followingIds(viewerId, FOLLOWED_MAX))];
+    const scope = and(
+      notInArray(posts.authorId, known),
+      interest ? inArray(posts.id, this.taggedWith([...INTERESTS[interest]])) : undefined,
+      await this.safety.sensitiveFilter(viewerId),
+    );
+    const ranked = await this.rank(viewerId, scope, new Set(), new Set());
+    return this.rankedPage(viewerId, ranked, cursor);
+  }
+
+  /** Publicaciones de un lugar, de la más reciente a la más antigua. */
+  place(viewerId: string, name: string, cursor?: string): Promise<PostPage> {
+    return this.chronological(viewerId, eq(posts.location, name), cursor);
   }
 
   async hashtag(viewerId: string, tag: string): Promise<HashtagInfo> {
@@ -66,10 +98,7 @@ export class FeedService {
     order: 'destacadas' | 'recientes',
     cursor?: string,
   ): Promise<PostPage> {
-    const tagged = inArray(
-      posts.id,
-      this.ctx.db.select({ id: postTags.postId }).from(postTags).where(eq(postTags.tag, tag)),
-    );
+    const tagged = inArray(posts.id, this.taggedWith([tag]));
     if (order === 'recientes') return this.chronological(viewerId, tagged, cursor);
     const ranked = await this.rank(viewerId, tagged, new Set(), new Set());
     return this.rankedPage(viewerId, ranked, cursor);
@@ -102,19 +131,16 @@ export class FeedService {
       .select({ tag: hashtagFollows.tag })
       .from(hashtagFollows)
       .where(eq(hashtagFollows.accountId, viewerId));
-    const tagged = tags.length
-      ? await this.ctx.db
-          .select({ id: postTags.postId })
-          .from(postTags)
-          .where(
-            inArray(
-              postTags.tag,
-              tags.map((t) => t.tag),
-            ),
-          )
-      : [];
+    const tagged = tags.length ? await this.taggedWith(tags.map((t) => t.tag)) : [];
     const ranked = await this.rank(viewerId, scope, followed, new Set(tagged.map((t) => t.id)));
     return this.rankedPage(viewerId, ranked, cursor);
+  }
+
+  private taggedWith(tags: string[]) {
+    return this.ctx.db
+      .select({ id: postTags.postId })
+      .from(postTags)
+      .where(inArray(postTags.tag, tags));
   }
 
   private async chronological(viewerId: string, scope: SQL, cursor?: string): Promise<PostPage> {

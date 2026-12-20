@@ -1,6 +1,6 @@
 /** Utilidades de prueba: Social sobre PGlite en memoria. */
 import { PGlite } from '@electric-sql/pglite';
-import type { PublicProfile } from '@lumen/contracts';
+import type { PostCreate, PublicProfile } from '@lumen/contracts';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -32,6 +32,17 @@ export class FakeIdentity implements IdentityPort {
   async byUsername(username: string) {
     const found = [...this.accounts.values()].find((p) => p.username === username);
     return found && !this.frozen.has(found.accountId) ? found : null;
+  }
+  async search(viewerId: string, query: string) {
+    const prefix = query.replace(/^@/, '');
+    const blocked = await this.blockedIds(viewerId);
+    return [...this.accounts.values()].filter(
+      (p) =>
+        p.username.startsWith(prefix) &&
+        p.accountId !== viewerId &&
+        !this.frozen.has(p.accountId) &&
+        !blocked.includes(p.accountId),
+    );
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(`${a}:${b}`) || this.blocks.has(`${b}:${a}`);
@@ -94,6 +105,26 @@ export const syntheticPhoto = (width = 3000, height = 2000) =>
 /** Sube una foto sintética como `owner`. */
 export const uploadPhoto = async (social: ReturnType<typeof createSocial>, owner: string) =>
   social.media.upload(owner, Readable.from([await syntheticPhoto()]));
+
+/** Publica `photos` fotos sintéticas como `author`, con los campos que se cambien. */
+export async function publishPost(
+  social: ReturnType<typeof createSocial>,
+  author: string,
+  change: Partial<PostCreate> = {},
+  photos = 1,
+) {
+  const mediaIds = [];
+  for (let i = 0; i < photos; i++) mediaIds.push((await uploadPhoto(social, author)).id);
+  return social.posts.create(author, {
+    mediaIds,
+    caption: '',
+    location: null,
+    hideLikes: false,
+    aiGenerated: false,
+    music: null,
+    ...change,
+  });
+}
 
 /** Vídeo sintético (barras de color y un tono) con ubicación en sus metadatos. Necesita ffmpeg. */
 export async function syntheticVideo(seconds = 4): Promise<Buffer> {

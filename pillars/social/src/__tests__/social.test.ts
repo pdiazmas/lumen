@@ -18,6 +18,7 @@ const update = (accountId: string, change: Partial<SocialProfileUpdate> = {}) =>
     link: null,
     private: false,
     showVerified: true,
+    aiAccount: false,
     ...change,
   });
 
@@ -33,6 +34,7 @@ describe('Perfil social (SOC-01)', () => {
       link: 'https://lumen.app/martasoler',
       private: false,
       showVerified: true,
+      aiAccount: false,
     });
     expect(edited).toMatchObject({
       displayName: 'Marta S.',

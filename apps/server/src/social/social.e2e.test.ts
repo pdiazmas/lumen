@@ -13,7 +13,7 @@ const PIXEL = Buffer.from(
   'base64',
 );
 
-describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-30)', () => {
+describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let socialEnv: Awaited<ReturnType<typeof createTestSocial>>;
@@ -59,6 +59,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
         link: null,
         private: true,
         showVerified: true,
+        aiAccount: false,
       })
       .expect(200);
     expect(edited.body).toMatchObject({ displayName: 'Laia Giró', private: true, own: true });
@@ -257,6 +258,97 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
       .expect(400);
   });
 
+  test('explorar, repost, coautoría, archivo, controles de seguridad y denuncia', async () => {
+    await start();
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const jordi = await user('jordimas');
+    const media = await upload(laia.auth);
+    const post = await http()
+      .post('/v1/social/posts')
+      .set(laia.auth)
+      .send({
+        mediaIds: [media.body.id],
+        caption: 'Brunch #receta',
+        location: 'Gràcia',
+        hideLikes: false,
+        aiGenerated: false,
+        music: null,
+      })
+      .expect(201);
+    const id = post.body.id as string;
+    const explore = await http()
+      .get('/v1/social/explore?interest=comida')
+      .set(marta.auth)
+      .expect(200);
+    expect(explore.body.posts.map((p: { id: string }) => p.id)).toEqual([id]);
+    const found = await http().get('/v1/social/explore/search?q=gr').set(marta.auth).expect(200);
+    expect(found.body.places).toEqual([{ name: 'Gràcia', posts: 1 }]);
+    await http().get('/v1/social/places?name=Gr%C3%A0cia').set(marta.auth).expect(200);
+
+    await http()
+      .put(`/v1/social/posts/${id}/repost`)
+      .set(marta.auth)
+      .send({ note: 'Top' })
+      .expect(204);
+    const reposts = await http()
+      .get(`/v1/social/profiles/${marta.accountId}/reposts`)
+      .set(jordi.auth)
+      .expect(200);
+    expect(reposts.body.reposts[0]).toMatchObject({ note: 'Top', post: { id } });
+
+    const invited = await http()
+      .put(`/v1/social/posts/${id}/collaborators`)
+      .set(laia.auth)
+      .send({ accountIds: [jordi.accountId] })
+      .expect(200);
+    expect(invited.body.collaborators).toEqual([]);
+    await http()
+      .put(`/v1/social/posts/${id}/collaborators`)
+      .set(marta.auth)
+      .send({ accountIds: [jordi.accountId] })
+      .expect(404);
+    await http()
+      .put(`/v1/social/posts/${id}/collaboration`)
+      .set(jordi.auth)
+      .send({ accept: true })
+      .expect(204);
+
+    const safety = await http().get('/v1/social/safety').set(laia.auth).expect(200);
+    await http()
+      .put('/v1/social/safety')
+      .set(laia.auth)
+      .send({ ...safety.body.settings, comments: 'nadie' })
+      .expect(200);
+    await http()
+      .post(`/v1/social/posts/${id}/comments`)
+      .set(marta.auth)
+      .send({ body: 'Hola' })
+      .expect(403);
+    await http().put('/v1/social/safety/limit').set(laia.auth).send({ days: 3 }).expect(400);
+    await http()
+      .post('/v1/social/restricted')
+      .set(laia.auth)
+      .send({ accountId: marta.accountId })
+      .expect(204);
+    const restricted = await http().get('/v1/social/restricted').set(laia.auth).expect(200);
+    expect(restricted.body.accounts).toHaveLength(1);
+    await http()
+      .post('/v1/social/reports')
+      .set(marta.auth)
+      .send({ kind: 'publicacion', targetId: id, reason: 'spam' })
+      .expect(201);
+
+    await http()
+      .put(`/v1/social/posts/${id}/archive`)
+      .set(laia.auth)
+      .send({ archived: true })
+      .expect(200);
+    await http().get(`/v1/social/posts/${id}`).set(marta.auth).expect(404);
+    const archive = await http().get('/v1/social/archive/posts').set(laia.auth).expect(200);
+    expect(archive.body.posts.map((p: { id: string }) => p.id)).toEqual([id]);
+  });
+
   test('las fotos rechazan lo que no es imagen y los textos tienen límite', async () => {
     await start();
     const marta = await user('martasoler');
@@ -294,6 +386,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
         link: null,
         private: false,
         showVerified: true,
+        aiAccount: false,
       })
       .expect(400);
     await http()
@@ -305,6 +398,7 @@ describe('rutas de Social (SOC-01 a SOC-04, SOC-08, SOC-09, SOC-11, SOC-17, SOC-
         link: 'javascript:alert(1)',
         private: false,
         showVerified: true,
+        aiAccount: false,
       })
       .expect(400);
     await http().post('/v1/social/follows/no-es-un-id').set(marta.auth).expect(400);

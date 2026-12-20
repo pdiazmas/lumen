@@ -29,6 +29,13 @@
       "when": 1797805221987,
       "tag": "0003_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797806652693,
+      "tag": "0004_seguridad",
+      "breakpoints": true
     }
   ]
 }

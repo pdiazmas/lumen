@@ -1,6 +1,7 @@
 import type { Activity, ActivityItem, PublicProfile } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, ne, notInArray } from 'drizzle-orm';
 import type { SocialContext } from './context';
+import type { CollaborationService } from './collaborations';
 import type { FollowService } from './follows';
 import { comments, follows, likes, media, mentions, posts } from './schema';
 
@@ -15,83 +16,88 @@ export class ActivityService {
   constructor(
     private readonly ctx: SocialContext,
     private readonly follows: FollowService,
+    private readonly collaborations: CollaborationService,
   ) {}
 
   async get(me: string): Promise<Activity> {
     const since = new Date(this.ctx.clock.now().getTime() - WINDOW_MS);
     const blocked = await this.ctx.identity.blockedIds(me);
-    const [requests, likeRows, commentRows, mentionRows, followRows] = await Promise.all([
-      this.follows.requests(me),
-      this.ctx.db
-        .select({ postId: likes.postId, actorId: likes.accountId, at: likes.createdAt })
-        .from(likes)
-        .innerJoin(posts, eq(posts.id, likes.postId))
-        .where(
-          and(
-            eq(posts.authorId, me),
-            ne(likes.accountId, me),
-            notInArray(likes.accountId, blocked),
-            gt(likes.createdAt, since),
-          ),
-        )
-        .orderBy(desc(likes.createdAt))
-        .limit(ITEMS_MAX * 10),
-      this.ctx.db
-        .select({
-          postId: comments.postId,
-          actorId: comments.authorId,
-          text: comments.body,
-          at: comments.createdAt,
-        })
-        .from(comments)
-        .innerJoin(posts, eq(posts.id, comments.postId))
-        .where(
-          and(
-            eq(posts.authorId, me),
-            ne(comments.authorId, me),
-            notInArray(comments.authorId, blocked),
-            gt(comments.createdAt, since),
-          ),
-        )
-        .orderBy(desc(comments.createdAt))
-        .limit(ITEMS_MAX),
-      this.ctx.db
-        .select({
-          postId: mentions.postId,
-          storyId: mentions.storyId,
-          actorId: mentions.actorId,
-          caption: posts.caption,
-          comment: comments.body,
-          at: mentions.createdAt,
-        })
-        .from(mentions)
-        .leftJoin(posts, eq(posts.id, mentions.postId))
-        .leftJoin(comments, eq(comments.id, mentions.commentId))
-        .where(
-          and(
-            eq(mentions.accountId, me),
-            notInArray(mentions.actorId, blocked),
-            gt(mentions.createdAt, since),
-          ),
-        )
-        .orderBy(desc(mentions.createdAt))
-        .limit(ITEMS_MAX),
-      this.ctx.db
-        .select({ actorId: follows.followerId, at: follows.createdAt })
-        .from(follows)
-        .where(
-          and(
-            eq(follows.followeeId, me),
-            eq(follows.status, 'following'),
-            notInArray(follows.followerId, blocked),
-            gt(follows.createdAt, since),
-          ),
-        )
-        .orderBy(desc(follows.createdAt))
-        .limit(ITEMS_MAX),
-    ]);
+    const [requests, likeRows, commentRows, mentionRows, followRows, collabRows] =
+      await Promise.all([
+        this.follows.requests(me),
+        this.ctx.db
+          .select({ postId: likes.postId, actorId: likes.accountId, at: likes.createdAt })
+          .from(likes)
+          .innerJoin(posts, eq(posts.id, likes.postId))
+          .where(
+            and(
+              eq(posts.authorId, me),
+              ne(likes.accountId, me),
+              notInArray(likes.accountId, blocked),
+              gt(likes.createdAt, since),
+            ),
+          )
+          .orderBy(desc(likes.createdAt))
+          .limit(ITEMS_MAX * 10),
+        this.ctx.db
+          .select({
+            postId: comments.postId,
+            actorId: comments.authorId,
+            text: comments.body,
+            at: comments.createdAt,
+          })
+          .from(comments)
+          .innerJoin(posts, eq(posts.id, comments.postId))
+          .where(
+            and(
+              eq(posts.authorId, me),
+              ne(comments.authorId, me),
+              eq(comments.hidden, false),
+              notInArray(comments.authorId, blocked),
+              gt(comments.createdAt, since),
+            ),
+          )
+          .orderBy(desc(comments.createdAt))
+          .limit(ITEMS_MAX),
+        this.ctx.db
+          .select({
+            postId: mentions.postId,
+            storyId: mentions.storyId,
+            actorId: mentions.actorId,
+            caption: posts.caption,
+            comment: comments.body,
+            at: mentions.createdAt,
+          })
+          .from(mentions)
+          .leftJoin(posts, eq(posts.id, mentions.postId))
+          .leftJoin(comments, eq(comments.id, mentions.commentId))
+          .where(
+            and(
+              eq(mentions.accountId, me),
+              notInArray(mentions.actorId, blocked),
+              gt(mentions.createdAt, since),
+            ),
+          )
+          .orderBy(desc(mentions.createdAt))
+          .limit(ITEMS_MAX),
+        this.ctx.db
+          .select({ actorId: follows.followerId, at: follows.createdAt })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followeeId, me),
+              eq(follows.status, 'following'),
+              notInArray(follows.followerId, blocked),
+              gt(follows.createdAt, since),
+            ),
+          )
+          .orderBy(desc(follows.createdAt))
+          .limit(ITEMS_MAX),
+        this.collaborations.pending(me, since),
+      ]);
+    const invites = collabRows.filter((r) => !blocked.includes(r.actorId));
     const actorIds = [
-      ...new Set([...likeRows, ...commentRows, ...mentionRows].map((r) => r.actorId)),
+      ...new Set([...likeRows, ...commentRows, ...mentionRows, ...invites].map((r) => r.actorId)),
     ];
     const actors = new Map(
       (await this.ctx.identity.profiles(actorIds)).map((p) => [p.accountId, p]),
@@ -132,6 +138,7 @@ export class ActivityService {
         const actor = people.get(r.actorId);
         return actor ? [{ kind: 'follow' as const, actor, at: iso(r.at) }] : [];
       }),
+      ...(await this.collabItems(invites, actors)),
     ];
     items.sort((a, b) => b.at.localeCompare(a.at));
     return { requests: requests.people, items: items.slice(0, ITEMS_MAX) };
@@ -150,12 +157,7 @@ export class ActivityService {
       group.actors.push(actor);
       byPost.set(row.postId, group);
     }
-    if (!byPost.size) return [];
-    const covers = await this.ctx.db
-      .select({ postId: media.postId, id: media.id })
-      .from(media)
-      .where(and(inArray(media.postId, [...byPost.keys()]), eq(media.position, 0)));
-    const coverOf = new Map(covers.map((c) => [c.postId, c.id]));
+    const coverOf = await this.covers([...byPost.keys()]);
     return [...byPost].map(([postId, group]) => ({
       kind: 'like' as const,
       postId,
@@ -164,6 +166,30 @@ export class ActivityService {
       others: group.actors.length - 1,
       at: iso(group.at),
     }));
+  }
+
+  /** Invitaciones a ser coautora (SOC-16). */
+  private async collabItems(
+    rows: { postId: string; actorId: string; at: Date }[],
+    actors: Map<string, PublicProfile>,
+  ): Promise<ActivityItem[]> {
+    const coverOf = await this.covers(rows.map((r) => r.postId));
+    return rows.flatMap((r) => {
+      const actor = actors.get(r.actorId);
+      const cover = coverOf.get(r.postId) ?? null;
+      return actor
+        ? [{ kind: 'collab' as const, postId: r.postId, cover, actor, at: iso(r.at) }]
+        : [];
+    });
+  }
+
+  private async covers(postIds: string[]): Promise<Map<string, string>> {
+    if (!postIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ postId: media.postId, id: media.id })
+      .from(media)
+      .where(and(inArray(media.postId, postIds), eq(media.position, 0)));
+    return new Map(rows.flatMap((c) => (c.postId ? [[c.postId, c.id] as const] : [])));
   }
 }
 
