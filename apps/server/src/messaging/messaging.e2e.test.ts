@@ -247,6 +247,27 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     expect(Buffer.compare(Buffer.from(plain), photo)).toBe(0);
   });
 
+  test('una sala de llamada da pase a quien tiene el id, salvo bloqueo (MSG-17)', async () => {
+    const marta = await signUp('marta');
+    const jordi = await signUp('jordi');
+    const { body } = await http().post('/v1/messaging/calls').set(marta.auth).expect(201);
+    const pass = await http()
+      .post(`/v1/messaging/calls/${body.id}/join`)
+      .set(jordi.auth)
+      .expect(200);
+    expect(pass.body).toEqual({
+      url: 'wss://llamadas.test',
+      token: `${body.id}:${jordi.accountId}`,
+    });
+    await http().post(`/v1/messaging/calls/${uuidv7()}/join`).set(jordi.auth).expect(404);
+    await http()
+      .post('/v1/blocks')
+      .set(marta.auth)
+      .send({ accountId: jordi.accountId })
+      .expect(204);
+    await http().post(`/v1/messaging/calls/${body.id}/join`).set(jordi.auth).expect(404);
+  });
+
   test('una denuncia guarda solo lo que el denunciante decide compartir (MSG-40)', async () => {
     const marta = await signUp('marta');
     const jordi = await signUp('jordi');

@@ -61,6 +61,12 @@ const config: ExpoConfig = {
           'LUMEN transcribe tus notas de voz en el propio móvil. El audio no se envía a nadie.',
       },
     ],
+    // Llamadas de voz y vídeo con LiveKit y medios cifrados en el móvil (MSG-17).
+    '@livekit/react-native-expo-plugin',
+    [
+      '@config-plugins/react-native-webrtc',
+      { cameraPermission: CAMERA_TEXT, microphonePermission: MICROPHONE_TEXT },
+    ],
     [
       'expo-splash-screen',
       { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 96 },

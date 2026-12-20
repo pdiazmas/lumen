@@ -155,6 +155,21 @@ export const PreferencesSchema = z
 export type Preferences = z.infer<typeof PreferencesSchema>;
 export const DEFAULT_PREFERENCES: Preferences = { readReceipts: true };
 
+/** Llamada del historial (MSG-18). `peerId` es el contacto, el grupo o, en un enlace, la sala. */
+export const CallRecordSchema = z
+  .object({
+    id: IdSchema,
+    peerId: IdSchema,
+    mode: ModeKeySchema,
+    video: z.boolean(),
+    direction: z.enum(['incoming', 'outgoing']),
+    outcome: z.enum(['answered', 'missed', 'declined', 'unanswered', 'link']),
+    startedAt: IsoDateTimeSchema,
+    endedAt: IsoDateTimeSchema.optional(),
+  })
+  .strict();
+export type CallRecord = z.infer<typeof CallRecordSchema>;
+
 export interface Conversation {
   peerId: string;
   mode: ModeKey;
@@ -181,6 +196,10 @@ export interface ChatStore {
   listChats(): Promise<ChatSettings[]>;
   loadPreferences(): Promise<Preferences>;
   savePreferences(preferences: Preferences): Promise<void>;
+  /** Guarda o actualiza una llamada del historial. */
+  saveCall(call: CallRecord): Promise<void>;
+  /** Historial de llamadas, la más reciente primero. */
+  listCalls(): Promise<CallRecord[]>;
 }
 
 export type MessagingStore = DeviceStore & ChatStore;
@@ -203,7 +222,18 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore
   private messages = new Map<string, StoredMessage>();
   private groups = new Map<string, GroupRecord>();
   private chats = new Map<string, ChatSettings>();
+  private calls = new Map<string, CallRecord>();
   private preferences = DEFAULT_PREFERENCES;
+
+  async saveCall(call: CallRecord) {
+    this.calls.set(call.id, { ...call });
+  }
+
+  async listCalls() {
+    return [...this.calls.values()]
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .map((c) => ({ ...c }));
+  }
 
   async deleteMessages(ids: string[]) {
     ids.forEach((id) => this.messages.delete(id));

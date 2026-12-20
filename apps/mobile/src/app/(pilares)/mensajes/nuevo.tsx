@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useCall } from '@/calls/useCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { PeoplePicker } from '@/features/messaging/PeoplePicker';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
@@ -54,8 +55,9 @@ function Forward({ runtime, message }: { runtime: MessagingRuntime; message: Sto
 /** Para qué se busca a alguien: abrir un chat o compartir su contacto (MSG-36). */
 function usePurpose() {
   const { mode } = useChatParams();
-  const params = useLocalSearchParams<{ compartirCon?: string }>();
+  const params = useLocalSearchParams<{ compartirCon?: string; llamar?: string }>();
   const runtime = useMessaging((s) => s.runtime);
+  const { calls } = useCall();
   const shareWith = validId(params.compartirCon);
   const openChat = (id: string) =>
     router.replace({ pathname: '/mensajes/[id]', params: { id, modo: mode } });
@@ -70,6 +72,16 @@ function usePurpose() {
           contact: { accountId, username, displayName },
         });
         router.back();
+      },
+    };
+  }
+  if (calls && params.llamar) {
+    return {
+      mode,
+      title: 'calls.newCall',
+      choose: async (p: PublicProfile) => {
+        await calls.start(p.accountId, mode, params.llamar === 'video');
+        router.replace('/llamada/actual');
       },
     };
   }

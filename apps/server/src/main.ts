@@ -15,12 +15,12 @@ async function main() {
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
   }
-  // Los adjuntos caducan a los 30 días: se borran cada hora.
+  // Los adjuntos caducan a los 30 días y las salas de llamada a las 24 horas: se borran cada hora.
   if (messaging)
-    setInterval(
-      () => void messaging.attachments.purgeExpired().catch(() => undefined),
-      PURGE_EVERY_MS,
-    ).unref();
+    setInterval(() => {
+      void messaging.attachments.purgeExpired().catch(() => undefined);
+      void messaging.calls.purgeExpired().catch(() => undefined);
+    }, PURGE_EVERY_MS).unref();
 }
 
 void main();

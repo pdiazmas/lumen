@@ -32,6 +32,7 @@ import {
 import {
   defaultChatSettings,
   summarize,
+  type CallRecord,
   type ChatSettings,
   type Conversation,
   type GroupRecord,
@@ -44,6 +45,9 @@ import {
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
+
+/** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
+const opensChat = (content: ChatContent) => content.kind !== 'call' || content.action === 'invite';
 /** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
 export const forwardLimit = (m: StoredMessage) =>
   (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
@@ -51,6 +55,14 @@ export const forwardLimit = (m: StoredMessage) =>
 export const isViewOnce = (m: StoredMessage) =>
   m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);
 type VisibleExtra = Pick<StoredMessage, 'replyTo' | 'forwarded' | 'expiresAt'>;
+
+/** Aviso de llamada recibido por el chat cifrado: invitación, clave, rechazo o fin (MSG-17). */
+export interface CallSignal {
+  senderId: string;
+  /** La conversación: el contacto o el grupo. */
+  peerId: string;
+  content: Content<'call'>;
+}
 
 export interface RuntimeDeps {
   accountId: string;
@@ -82,6 +94,7 @@ export class MessagingRuntime {
   readonly accountId: string;
   private readonly client: MessagingClient;
   private readonly listeners = new Set<() => void>();
+  private readonly callListeners = new Set<(signal: CallSignal) => void>();
   private readonly profileCache = new Map<string, Promise<PublicProfile>>();
   private syncing: Promise<void> | null = null;
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
@@ -118,6 +131,19 @@ export class MessagingRuntime {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
+
+  /** Las llamadas se enteran aquí de los avisos que llegan de otras cuentas. */
+  onCallSignal(listener: (signal: CallSignal) => void): () => void {
+    this.callListeners.add(listener);
+    return () => this.callListeners.delete(listener);
+  }
+
+  saveCall = async (call: CallRecord): Promise<void> => {
+    await this.deps.store.saveCall(call);
+    this.notify();
+  };
+
+  calls = (): Promise<CallRecord[]> => this.deps.store.listCalls();
 
   /** Descarga lo pendiente. Si ya hay una descarga en marcha, espera a esa. */
   sync(): Promise<void> {
@@ -470,7 +496,12 @@ export class MessagingRuntime {
     if (content.kind === 'group') return this.applyGroup(senderId, content);
     const group = content.groupId ? await this.deps.store.getGroup(content.groupId) : null;
     if (content.groupId && (!group || !this.mayPost(group, senderId, content.kind))) return;
-    if (!group && senderId !== this.accountId && !(await this.deps.store.getChat(peerId))) {
+    if (
+      !group &&
+      senderId !== this.accountId &&
+      opensChat(content) &&
+      !(await this.deps.store.getChat(peerId))
+    ) {
       await this.updateChat(peerId, { accepted: false });
     }
     switch (content.kind) {
@@ -518,6 +549,10 @@ export class MessagingRuntime {
           ...group!,
           labels: setOrDelete(group!.labels, senderId, content.label),
         });
+      case 'call':
+        if (senderId !== this.accountId)
+          this.callListeners.forEach((l) => l({ senderId, peerId, content }));
+        return;
       case 'timer':
         if (group && !canRename(group, senderId)) return;
         await this.updateChat(peerId, { timer: content.seconds });

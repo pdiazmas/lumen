@@ -26,6 +26,17 @@ export interface BlobStore {
   delete(key: string): Promise<void>;
 }
 
+/**
+ * Servidor de llamadas (LiveKit autoalojado, MSG-17). Solo reenvía audio y vídeo cifrados en los
+ * móviles con una clave que viaja por el chat cifrado: no puede verlos ni oírlos.
+ */
+export interface CallMedia {
+  /** Dirección del servidor de medios para los móviles. */
+  readonly url: string;
+  /** Pase de corta duración para entrar en una sala con la identidad de la cuenta. */
+  joinToken(room: string, accountId: string): Promise<string>;
+}
+
 export interface Clock {
   now(): Date;
 }
@@ -35,6 +46,7 @@ export interface MessagingContext {
   identity: IdentityPort;
   notifier: DeliveryNotifier;
   blobs: BlobStore;
+  media: CallMedia;
   clock: Clock;
 }
 

@@ -5,6 +5,7 @@ import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
 import {
   DEFAULT_PREFERENCES,
+  type CallRecord,
   type ChatSettings,
   type GroupRecord,
   type MessagingStore,
@@ -26,6 +27,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS chats (peer_id TEXT PRIMARY KEY, data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, data TEXT NOT NULL);
 `;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
@@ -178,6 +180,20 @@ export async function openMessagingStore(): Promise<MessagingStore> {
         'SELECT data FROM preferences WHERE id = 1',
       );
       return row ? (JSON.parse(row.data) as Preferences) : DEFAULT_PREFERENCES;
+    },
+    async saveCall(call) {
+      await db.runAsync(
+        'INSERT INTO calls (id, started_at, data) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+        call.id,
+        call.startedAt,
+        JSON.stringify(call),
+      );
+    },
+    async listCalls() {
+      const rows = await db.getAllAsync<{ data: string }>(
+        'SELECT data FROM calls ORDER BY started_at DESC',
+      );
+      return rows.map((r) => JSON.parse(r.data) as CallRecord);
     },
     async savePreferences(preferences) {
       await db.runAsync(

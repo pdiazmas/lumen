@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
+import { CallButtons } from '@/features/calls/CallButtons';
 import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSettingsScreen';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
@@ -39,6 +40,9 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
         <Text variant="titleMd">{name}</Text>
         {profile.verified ? <Badge label={t('messages.verifiedAccount')} tone="verified" /> : null}
         <Text tone="inkMuted">{`@${profile.username}`}</Text>
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <CallButtons peerId={peerId} mode={mode} />
+        </View>
       </View>
       <ListSection title={t('messages.chatPrivacy')}>
         <View>

@@ -74,6 +74,10 @@ const ROUTES = [
   '(pilares)/mensajes/una-vez/[id]',
   '(pilares)/mensajes/solicitudes',
   '(pilares)/mensajes/privacidad',
+  '(pilares)/mensajes/llamadas',
+  '(pilares)/llamada/actual',
+  '(pilares)/llamada/entrante',
+  '(pilares)/llamada/[id]',
 ];
 
 export function routes(): MemoryContext {

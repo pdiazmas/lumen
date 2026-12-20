@@ -251,6 +251,11 @@ export type DisappearingTimer = (typeof DISAPPEARING_TIMERS)[number];
 export const FREQUENTLY_FORWARDED = 5;
 export const MAX_FORWARD_SCORE = 1000;
 
+export const CallActionSchema = z.enum(['invite', 'key', 'decline', 'busy', 'end']);
+export type CallAction = z.infer<typeof CallActionSchema>;
+/** Clave de 32 bytes en base64 con la que los móviles cifran audio y vídeo de una llamada. */
+export const CallKeySchema = z.base64().length(44);
+
 /** Mensajes que se ven en el chat: se pueden responder y reenviar. */
 const visible = {
   ...envelope,
@@ -325,6 +330,20 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
   z.object({ ...envelope, kind: z.literal('groupLeave') }).strict(),
   /** Activa o quita los mensajes temporales de la conversación. */
   z.object({ ...envelope, kind: z.literal('timer'), seconds: TimerSchema.nullable() }).strict(),
+  /**
+   * Llamada (MSG-17): invitar con la clave de cifrado de los medios, pasar la clave a quien entra
+   * por un enlace, rechazar, comunicar que se está en otra o terminar.
+   */
+  z
+    .object({
+      ...envelope,
+      kind: z.literal('call'),
+      callId: IdSchema,
+      action: CallActionSchema,
+      video: z.boolean(),
+      key: CallKeySchema.optional(),
+    })
+    .strict(),
   /** Confirmación de lectura, solo si los dos la tienen activada (MSG-34). */
   z
     .object({ ...envelope, kind: z.literal('read'), targetIds: z.array(IdSchema).min(1).max(500) })
@@ -352,4 +371,9 @@ export const ReportRequestSchema = z
   })
   .strict();
 export type ReportRequest = z.infer<typeof ReportRequestSchema>;
-export const ReportResponseSchema = z.object({ id: IdSchema }).strict();
+/** Respuesta de un alta (denuncia, sala de llamada): solo el id. */
+export const CreatedResponseSchema = z.object({ id: IdSchema }).strict();
+
+/** Pase para entrar en una sala del servidor de llamadas (MSG-17). */
+export const CallJoinResponseSchema = z.object({ url: z.url(), token: z.string().min(1) }).strict();
+export type CallJoinResponse = z.infer<typeof CallJoinResponseSchema>;

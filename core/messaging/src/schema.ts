@@ -139,3 +139,17 @@ export const reports = messaging.table(
   },
   (t) => [index('reports_reported').on(t.reportedId, t.createdAt)],
 );
+
+/**
+ * Llamadas (MSG-17, MSG-18): solo la sala y quién la creó, para dar pases de entrada. Quién habla
+ * con quién lo sabe solo el servidor de medios mientras dura; se borran a las 24 horas.
+ */
+export const calls = messaging.table(
+  'calls',
+  {
+    id: uuid('id').primaryKey(),
+    hostId: uuid('host_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('calls_created').on(t.createdAt), index('calls_host').on(t.hostId)],
+);

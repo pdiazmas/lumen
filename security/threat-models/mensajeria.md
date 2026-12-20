@@ -33,5 +33,10 @@ Alcance: chat individual cifrado, directorio de claves, cola de sobres, canal en
 | Divulgación              | Confirmaciones de lectura y presencia               | Recíprocas y desactivables; LUMEN no emite última conexión ni estado en línea (D-41). Viajan cifradas como cualquier mensaje.                                                    |
 | Divulgación              | La denuncia filtra el chat                          | Solo viaja lo que se ve antes de enviar: los últimos 5 mensajes de texto de la persona denunciada. 20 denuncias por hora; no se puede denunciar a uno mismo.                     |
 | Manipulación             | Saltarse el límite de reenvíos                      | El contador viaja cifrado y lo sube cada reenvío; un cliente modificado podría bajarlo (limitación conocida, como en las apps de referencia, D-40).                              |
+| Divulgación              | El servidor de llamadas oye o ve la llamada         | Medios cifrados de extremo a extremo con la clave de la llamada, que solo viaja por el chat Signal; LiveKit reenvía bytes que no puede descifrar (D-44).                         |
+| Suplantación             | Entrar en una llamada ajena con el id de la sala    | El pase lo da el servidor solo a cuentas activas no bloqueadas, dura 10 minutos y la sala caduca a las 24 horas. Sin la clave no se oye ni se ve nada.                           |
+| Divulgación              | Un enlace de llamada filtrado                       | El enlace solo lleva la sala; quien entra espera sin clave hasta que el creador le admite y se la envía cifrada.                                                                 |
+| Suplantación             | Llamadas de desconocidos para pedir códigos         | La pantalla de llamada entrante avisa «No está en tus contactos» y «LUMEN nunca te llama para pedirte códigos».                                                                  |
+| Denegación de servicio   | Crear salas o pedir pases sin parar                 | 30 salas y 120 pases por hora y cuenta.                                                                                                                                          |
 
-Pendiente: remitente sellado, grupos (Sender Keys), adjuntos y llamadas.
+Pendiente: remitente sellado, grupos grandes (Sender Keys) y llamadas con el móvil bloqueado (D-45).

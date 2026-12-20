@@ -35,6 +35,8 @@ import { MESSAGING } from './tokens';
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
 const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
+const CALL_CREATE_THROTTLE = { default: { limit: 30, ttl: 3_600_000 } };
+const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
 
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
 @Controller('v1/messaging')
@@ -96,6 +98,21 @@ export class MessagingController {
     @ZodBody(ReportRequestSchema) body: ReportRequest,
   ): Promise<{ id: string }> {
     return { id: await this.messaging.reports.create(me.accountId, body) };
+  }
+
+  /** Crea una sala de llamada o un enlace para unirse (MSG-17, MSG-18). */
+  @Post('calls')
+  @HttpCode(201)
+  @Throttle(CALL_CREATE_THROTTLE)
+  async createCall(@CurrentPrincipal() me: Principal): Promise<{ id: string }> {
+    return { id: await this.messaging.calls.create(me.accountId) };
+  }
+
+  @Post('calls/:id/join')
+  @HttpCode(200)
+  @Throttle(CALL_JOIN_THROTTLE)
+  joinCall(@CurrentPrincipal() me: Principal, @Param('id', new ZodPipe(IdSchema)) id: string) {
+    return this.messaging.calls.join(id, me.accountId);
   }
 
   @Post('messages/ack')

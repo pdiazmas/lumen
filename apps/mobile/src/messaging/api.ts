@@ -6,7 +6,7 @@ import {
   PreKeyCountResponseSchema,
   PublicProfileSchema,
   RegisterDeviceResponseSchema,
-  ReportResponseSchema,
+  CreatedResponseSchema,
   SendMessageResponseSchema,
   type ReportRequest,
 } from '@lumen/contracts';
@@ -57,5 +57,5 @@ export const backupApi = {
 /** Denuncia desde el chat: solo viaja lo que quien denuncia decide compartir (MSG-40). */
 export const reportApi = {
   send: (body: ReportRequest) =>
-    authedRequest(`${BASE}/reports`, { method: 'POST', body, schema: ReportResponseSchema }),
+    authedRequest(`${BASE}/reports`, { method: 'POST', body, schema: CreatedResponseSchema }),
 };

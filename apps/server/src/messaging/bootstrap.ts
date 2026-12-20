@@ -5,6 +5,7 @@ import {
   MESSAGING_MIGRATIONS,
   messagingSchema,
   type BlobStore,
+  type CallMedia,
   type IdentityPort,
   type Messaging,
   type MessagingDb,
@@ -14,6 +15,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import type { AppConfig } from '../config';
 import { DeliveryHub } from './delivery-hub';
+import { LiveKitMedia, noCallMedia } from './livekit';
 import { S3BlobStore } from './s3-blobs';
 
 export interface MessagingRuntime {
@@ -36,6 +38,13 @@ function blobStore(config: AppConfig): BlobStore {
   return new MemoryBlobStore();
 }
 
+/** Sin LiveKit configurado solo arranca en desarrollo, sin llamadas. */
+function callMedia(config: AppConfig): CallMedia {
+  if (config.livekit) return new LiveKitMedia(config.livekit);
+  if (config.env !== 'development') throw new Error('Falta el servidor de llamadas LiveKit.');
+  return noCallMedia;
+}
+
 export async function bootstrapMessaging(
   config: AppConfig,
   identity?: Identity,
@@ -50,6 +59,7 @@ export async function bootstrapMessaging(
     identity: identityPort(identity),
     notifier: hub,
     blobs: blobStore(config),
+    media: callMedia(config),
     clock: { now: () => new Date() },
   });
   return { messaging, hub, close: () => pool.end() };

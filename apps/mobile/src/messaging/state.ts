@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { nativeSignalEngine } from '../../modules/lumen-signal';
+import { callsApi } from '@/calls/api';
+import { liveKitEngine } from '@/calls/livekit';
+import { CallManager } from '@/calls/manager';
 import { useSession } from '@/state/session';
 import { directoryApi, messagingApi } from './api';
 import { nativeAttachmentFiles } from './attachments';
@@ -21,9 +24,14 @@ type Status = 'idle' | 'unavailable' | 'starting' | 'ready' | 'failed';
 interface MessagingState {
   status: Status;
   runtime: MessagingRuntime | null;
+  calls: CallManager | null;
 }
 
-export const useMessaging = create<MessagingState>(() => ({ status: 'idle', runtime: null }));
+export const useMessaging = create<MessagingState>(() => ({
+  status: 'idle',
+  runtime: null,
+  calls: null,
+}));
 
 async function start(accountId: string): Promise<() => void> {
   const engine = nativeSignalEngine();
@@ -41,7 +49,8 @@ async function start(accountId: string): Promise<() => void> {
     profiles: directoryApi.profile,
   });
   await runtime.start();
-  useMessaging.setState({ status: 'ready', runtime });
+  const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
+  useMessaging.setState({ status: 'ready', runtime, calls });
   void backupIfDue(runtime).catch(() => undefined);
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
   const disconnect = connectStream(
@@ -77,7 +86,7 @@ export function useMessagingLifecycle() {
 
   useEffect(() => {
     if (!signedOut || useMessaging.getState().status === 'idle') return;
-    useMessaging.setState({ status: 'idle', runtime: null });
+    useMessaging.setState({ status: 'idle', runtime: null, calls: null });
     void wipeMessagingStore();
   }, [signedOut]);
 }

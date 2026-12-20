@@ -35,6 +35,10 @@ const EnvSchema = z.object({
     .optional(),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
+  /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
+  LIVEKIT_URL: z.url().optional(),
+  LIVEKIT_API_KEY: z.string().min(3).optional(),
+  LIVEKIT_API_SECRET: z.string().min(32).optional(),
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
     .default('approved'),
@@ -57,6 +61,13 @@ export interface AppConfig {
   };
   messaging?: { databaseUrl: string };
   s3?: S3Config;
+  livekit?: LiveKitConfig;
+}
+
+export interface LiveKitConfig {
+  url: string;
+  apiKey: string;
+  apiSecret: string;
 }
 
 export interface S3Config {
@@ -76,6 +87,11 @@ function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
     accessKeyId: e.S3_ACCESS_KEY,
     secretAccessKey: e.S3_SECRET_KEY,
   };
+}
+
+function liveKitConfig(e: z.infer<typeof EnvSchema>): LiveKitConfig | undefined {
+  if (!e.LIVEKIT_URL || !e.LIVEKIT_API_KEY || !e.LIVEKIT_API_SECRET) return undefined;
+  return { url: e.LIVEKIT_URL, apiKey: e.LIVEKIT_API_KEY, apiSecret: e.LIVEKIT_API_SECRET };
 }
 
 const list = (value: string) =>
@@ -110,6 +126,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     identity: identityConfig(e),
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     s3: s3Config(e),
+    livekit: liveKitConfig(e),
   };
 }
 

@@ -24,6 +24,7 @@ import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { CallButtons } from '@/features/calls/CallButtons';
 
 interface ChatProps {
   runtime: MessagingRuntime;
@@ -248,26 +249,29 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
           title={usePeerName(peerId)}
           leading={<BackButton />}
           actions={
-            group ? (
-              <IconButton
-                icon="ajustes"
-                label={t('messages.groupInfo')}
-                onPress={() =>
-                  router.push({ pathname: '/mensajes/grupo/[id]', params: { id: peerId } })
-                }
-              />
-            ) : (
-              <IconButton
-                icon="ajustes"
-                label={t('messages.contactInfo')}
-                onPress={() =>
-                  router.push({
-                    pathname: '/mensajes/contacto/[id]',
-                    params: { id: peerId, modo: mode },
-                  })
-                }
-              />
-            )
+            <>
+              <CallButtons peerId={peerId} mode={mode} />
+              {group ? (
+                <IconButton
+                  icon="ajustes"
+                  label={t('messages.groupInfo')}
+                  onPress={() =>
+                    router.push({ pathname: '/mensajes/grupo/[id]', params: { id: peerId } })
+                  }
+                />
+              ) : (
+                <IconButton
+                  icon="ajustes"
+                  label={t('messages.contactInfo')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/mensajes/contacto/[id]',
+                      params: { id: peerId, modo: mode },
+                    })
+                  }
+                />
+              )}
+            </>
           }
         />
       }

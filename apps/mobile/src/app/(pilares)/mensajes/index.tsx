@@ -126,6 +126,11 @@ export default function Mensajes() {
           actions={
             <>
               <IconButton
+                icon="telefono"
+                label={t('calls.calls')}
+                onPress={() => router.push('/mensajes/llamadas')}
+              />
+              <IconButton
                 icon="candado"
                 label={t('messages.privacy')}
                 onPress={() => router.push('/mensajes/privacidad')}

@@ -6,6 +6,7 @@ import {
   createMessaging,
   MemoryBlobStore,
   MESSAGING_MIGRATIONS,
+  type CallMedia,
   type DeliveryNotifier,
   type IdentityPort,
   type MessagingDb,
@@ -41,6 +42,14 @@ export class FakeIdentity implements IdentityPort {
   }
 }
 
+/** Servidor de llamadas simulado: el pase dice para qué sala y quién es. */
+export class FakeCallMedia implements CallMedia {
+  readonly url = 'wss://llamadas.test';
+  async joinToken(room: string, accountId: string) {
+    return `${room}:${accountId}`;
+  }
+}
+
 export class RecordingNotifier implements DeliveryNotifier {
   readonly calls: string[] = [];
   notify(accountId: string, deviceId: number) {
@@ -57,6 +66,7 @@ export async function createTestMessaging(
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: MESSAGING_MIGRATIONS });
   const blobs = new MemoryBlobStore();
+  const media = new FakeCallMedia();
   /** Reloj que las pruebas pueden adelantar (caducidades). */
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const messaging = createMessaging({
@@ -64,9 +74,10 @@ export async function createTestMessaging(
     identity,
     notifier,
     blobs,
+    media,
     clock,
   });
-  return { messaging, notifier, blobs, clock, close: () => client.close() };
+  return { messaging, notifier, blobs, media, clock, close: () => client.close() };
 }
 
 export async function setupMessaging() {

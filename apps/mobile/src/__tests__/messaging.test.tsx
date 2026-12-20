@@ -1,11 +1,13 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import * as Notifications from 'expo-notifications';
 import { backupNow } from '@/messaging/backup';
+import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { forwardLimit, type MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
+import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
@@ -519,5 +521,123 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
       messages: [{ text: 'Mensaje ofensivo' }],
     });
     expect(calls.find((c) => c.path === '/v1/blocks')?.body).toEqual({ accountId: LAIA });
+  });
+});
+
+describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
+  let media: FakeCallServer;
+  let jordi: MessagingRuntime;
+  const callsOf = (runtime: MessagingRuntime, id: string, now?: () => Date) =>
+    new CallManager({ runtime, api: media.api(id), engine: media.engine, ...(now ? { now } : {}) });
+  let martaCalls: CallManager;
+  let laiaCalls: CallManager;
+
+  beforeEach(async () => {
+    media = new FakeCallServer();
+    jordi = await server.runtime(JORDI, PROFILES);
+    martaCalls = callsOf(marta, TEST_ACCOUNT.id);
+    laiaCalls = callsOf(laia, LAIA);
+    useMessaging.setState({ calls: martaCalls });
+  });
+
+  test('llamada de voz desde el chat: suena, se contesta con la misma clave y se cuelga', async () => {
+    await openChat();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Llamada de voz' }));
+    await waitFor(() => expect(screen).toHavePathname('/llamada/actual'));
+    expect(await screen.findByText('Llamando…')).toBeTruthy();
+
+    await laia.sync();
+    expect(laiaCalls.call).toMatchObject({
+      phase: 'ringing',
+      callerId: TEST_ACCOUNT.id,
+      video: false,
+    });
+    await act(() => laiaCalls.accept());
+    expect(await screen.findByText(/Cifrada de extremo a extremo/)).toBeTruthy();
+    expect(screen.getAllByLabelText('Laia Giró').length).toBeGreaterThan(0);
+    expect(martaCalls.call?.participants).toEqual([LAIA]);
+    const keys = media.keys(martaCalls.call!.id);
+    expect(keys[LAIA]).toBeDefined();
+    expect(keys[LAIA]).toBe(keys[TEST_ACCOUNT.id]);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Colgar' }));
+    expect(martaCalls.call).toBeNull();
+    await laia.sync();
+    expect(laiaCalls.call).toBeNull();
+    expect(await marta.calls()).toMatchObject([
+      { peerId: LAIA, outcome: 'answered', direction: 'outgoing' },
+    ]);
+    expect(await laia.calls()).toMatchObject([{ peerId: TEST_ACCOUNT.id, outcome: 'answered' }]);
+  });
+
+  test('la llamada entrante abre su pantalla, avisa si no es un contacto y se puede rechazar', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    await act(() => jordiCalls.start(TEST_ACCOUNT.id, 'social', true));
+    await act(() => marta.sync());
+
+    await waitFor(() => expect(screen).toHavePathname('/llamada/entrante'));
+    expect(await screen.findByText('Videollamada entrante')).toBeTruthy();
+    expect(screen.getByText('Jordi Puig')).toBeTruthy();
+    expect(screen.getByText('LUMEN nunca te llama para pedirte códigos.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar' }));
+
+    await jordi.sync();
+    expect(jordiCalls.call).toBeNull();
+    expect(await jordi.calls()).toMatchObject([{ outcome: 'declined' }]);
+    expect(await marta.calls()).toMatchObject([{ outcome: 'declined', direction: 'incoming' }]);
+  });
+
+  test('una invitación que llega tarde no suena y queda como perdida en Llamadas', async () => {
+    const late = callsOf(
+      marta,
+      TEST_ACCOUNT.id,
+      () => new Date(Date.now() + RING_WINDOW_MS + 1000),
+    );
+    useMessaging.setState({ calls: late });
+    await laiaCalls.start(TEST_ACCOUNT.id, 'social', false);
+    await marta.sync();
+    expect(late.call).toBeNull();
+
+    await renderRouter(routes(), { initialUrl: '/mensajes/llamadas' });
+    expect(await screen.findByText('Laia Giró')).toBeTruthy();
+    expect(screen.getByText(/^Perdida · /)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver a llamar a Laia Giró' }));
+    await waitFor(() => expect(screen).toHavePathname('/llamada/actual'));
+  });
+
+  test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    const id = await marta.createGroup('social', 'Piso Lleida', [LAIA, JORDI]);
+    await laia.sync();
+    await jordi.sync();
+    await martaCalls.start(id, 'social', true);
+    await laia.sync();
+    await jordi.sync();
+    expect(laiaCalls.call).toMatchObject({ peerId: id, phase: 'ringing' });
+    await laiaCalls.accept();
+    await jordiCalls.accept();
+    expect(martaCalls.call).toMatchObject({ phase: 'active', participants: [LAIA, JORDI] });
+
+    await jordiCalls.hangUp();
+    expect(martaCalls.call?.participants).toEqual([LAIA]);
+    expect(laiaCalls.call?.phase).toBe('active');
+  });
+
+  test('por enlace se entra sin clave y solo se recibe al ser admitido', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    const room = await martaCalls.createLink('social');
+    await martaCalls.joinLink(room, 'social');
+    await jordiCalls.joinLink(room, 'social');
+    expect(jordiCalls.call?.phase).toBe('waiting');
+    expect(media.keys(room)[JORDI]).toBeUndefined();
+
+    await renderRouter(routes(), { initialUrl: '/llamada/actual' });
+    expect(await screen.findByText('Jordi Puig quiere unirse')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Admitir' }));
+    await jordi.sync();
+    expect(jordiCalls.call?.phase).toBe('active');
+    expect(media.keys(room)[JORDI]).toBe(media.keys(room)[TEST_ACCOUNT.id]);
+    expect(await jordi.requests('social')).toEqual([]);
   });
 });

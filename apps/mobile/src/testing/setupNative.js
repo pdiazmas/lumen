@@ -35,3 +35,7 @@ jest.mock('expo-video', () => ({
   useVideoPlayer: jest.fn(() => ({ play: jest.fn() })),
   VideoView: () => null,
 }));
+// LiveKit (llamadas) necesita WebRTC nativo: las pruebas usan el servidor falso de testing/calls.
+jest.mock('@/calls/livekit', () => ({
+  liveKitEngine: { connect: jest.fn(), ParticipantVideo: () => null },
+}));

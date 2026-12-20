@@ -58,6 +58,20 @@ services:
     ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
     volumes: [storage-data:/data]
 
+  # Llamadas de voz y vídeo (MSG-17): LiveKit autoalojado (Apache-2.0). Reenvía medios cifrados en los móviles.
+  calls:
+    <<: *hardening
+    image: livekit/livekit-server:v1.14.1
+    environment:
+      LIVEKIT_KEYS: '${LIVEKIT_API_KEY:?Copia .env.example a .env}: ${LIVEKIT_API_SECRET:?Genera una con openssl rand -base64 32 y ponla en .env}'
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+    ports: ['127.0.0.1:7880:7880', '127.0.0.1:7881:7881', '127.0.0.1:7882:7882/udp']
+
   server:
     <<: *hardening
     image: lumen-server
@@ -81,11 +95,15 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_BUCKET: lumen-local
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
     ports: ['127.0.0.1:3000:3000']
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       storage: { condition: service_started }
+      calls: { condition: service_started }
 
 volumes:
   postgres-data:

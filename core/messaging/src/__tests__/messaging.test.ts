@@ -209,4 +209,26 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(env.blobs.objects.size).toBe(0);
     await expect(env.messaging.attachments.download(other)).rejects.toBeInstanceOf(LumenError);
   });
+
+  test('las salas de llamada dan pase 24 horas y nunca a quien está bloqueado (MSG-17)', async () => {
+    const [marta, jordi, adrian] = [uuidv7(), uuidv7(), uuidv7()];
+    [marta, jordi, adrian].forEach((id) => env.identity.openSession(id, uuidv7()));
+    env.identity.block(marta, adrian);
+    const room = await env.messaging.calls.create(marta);
+
+    expect(await env.messaging.calls.join(room, jordi)).toEqual({
+      url: 'wss://llamadas.test',
+      token: `${room}:${jordi}`,
+    });
+    await expect(env.messaging.calls.join(room, adrian)).rejects.toBeInstanceOf(LumenError);
+    await expect(env.messaging.calls.join(uuidv7(), jordi)).rejects.toBeInstanceOf(LumenError);
+
+    env.clock.offsetMs = 25 * 3600_000;
+    await expect(env.messaging.calls.join(room, jordi)).rejects.toBeInstanceOf(LumenError);
+    await env.messaging.calls.purgeExpired();
+    env.clock.offsetMs = 0;
+    const other = await env.messaging.calls.create(marta);
+    await env.messaging.purgeAccount(marta);
+    await expect(env.messaging.calls.join(other, jordi)).rejects.toBeInstanceOf(LumenError);
+  });
 });
