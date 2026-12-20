@@ -1,0 +1,137 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  customType,
+  index,
+  integer,
+  pgSchema,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema propio del módulo de identidad, en su base de datos separada (NFR-08, SEC-20). */
+export const identity = pgSchema('identity');
+
+const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array<ArrayBuffer> }>({
+  dataType: () => 'bytea',
+});
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+export const accounts = identity.table('accounts', {
+  id: uuid('id').primaryKey(),
+  status: text('status', { enum: ['active', 'frozen'] })
+    .notNull()
+    .default('active'),
+  username: text('username').unique(),
+  displayName: text('display_name'),
+  termsVersion: text('terms_version').notNull(),
+  adultConfirmedAt: ts('adult_confirmed_at').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Teléfono o email: se busca por huella con clave y se guarda cifrado (SEC-15). */
+export const contacts = identity.table('contacts', {
+  digest: text('digest').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+  sealedValue: text('sealed_value').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const otpChallenges = identity.table(
+  'otp_challenges',
+  {
+    id: text('id').primaryKey(),
+    contactDigest: text('contact_digest').notNull(),
+    channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+    sealedDestination: text('sealed_destination').notNull(),
+    codeDigest: text('code_digest').notNull(),
+    termsVersion: text('terms_version'),
+    adultConfirmed: boolean('adult_confirmed').notNull().default(false),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: ts('expires_at').notNull(),
+    consumedAt: ts('consumed_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('otp_contact_created_idx').on(t.contactDigest, t.createdAt)],
+);
+
+/** Inicio de sesión a medias: código correcto, falta la contraseña de dos pasos. */
+export const pendingLogins = identity.table('pending_logins', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  deviceName: text('device_name').notNull(),
+  platform: text('platform').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  expiresAt: ts('expires_at').notNull(),
+});
+
+export const secondFactors = identity.table('second_factors', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  passwordHash: text('password_hash').notNull(),
+  sealedHint: text('sealed_hint'),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const passkeys = identity.table('passkeys', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  publicKey: bytea('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull(),
+  transports: text('transports')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  createdAt: ts('created_at').notNull(),
+  lastUsedAt: ts('last_used_at'),
+});
+
+export const webauthnChallenges = identity.table('webauthn_challenges', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['register', 'login'] }).notNull(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+  challenge: text('challenge').notNull(),
+  expiresAt: ts('expires_at').notNull(),
+});
+
+export const sessions = identity.table(
+  'sessions',
+  {
+    id: uuid('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    deviceName: text('device_name').notNull(),
+    platform: text('platform').notNull(),
+    createdAt: ts('created_at').notNull(),
+    lastSeenAt: ts('last_seen_at').notNull(),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('sessions_account_idx').on(t.accountId)],
+);
+
+/** Tokens opacos guardados solo como huella. Los de refresco se usan una vez (SEC-09). */
+export const sessionTokens = identity.table(
+  'session_tokens',
+  {
+    digest: text('digest').primaryKey(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['access', 'refresh'] }).notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    usedAt: ts('used_at'),
+  },
+  (t) => [index('session_tokens_session_idx').on(t.sessionId)],
+);

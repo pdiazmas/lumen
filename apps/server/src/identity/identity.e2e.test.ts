@@ -1,0 +1,102 @@
+import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
+import { setupIdentity } from '@lumen/identity/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { loadConfig } from '../config';
+import { createApp } from '../create-app';
+
+const device = { name: 'iPhone de Marta', platform: 'ios' };
+const contact = { channel: 'phone', destination: '+34612345678' };
+
+describe('rutas de identidad', () => {
+  let app: NestExpressApplication;
+  let env: Awaited<ReturnType<typeof setupIdentity>>;
+
+  beforeEach(async () => {
+    env = await setupIdentity();
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      RATE_LIMIT_PER_MINUTE: '1000',
+    });
+    app = await createApp({ config, identity: env.identity });
+  });
+  afterEach(async () => {
+    await app.close();
+    await env.close();
+  });
+
+  async function signUp() {
+    const start = await request(app.getHttpServer())
+      .post('/v1/auth/otp/start')
+      .send({ contact, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true })
+      .expect(200);
+    const verify = await request(app.getHttpServer())
+      .post('/v1/auth/otp/verify')
+      .send({ challengeId: start.body.challengeId, code: env.sender.lastCode(), device })
+      .expect(200);
+    return verify.body.tokens.accessToken as string;
+  }
+
+  test('registro, nombre de usuario y cuenta propia', async () => {
+    const token = await signUp();
+    const auth = { Authorization: `Bearer ${token}` };
+    await request(app.getHttpServer())
+      .put('/v1/account/username')
+      .set(auth)
+      .send({ username: 'marta.lleida', displayName: 'Marta' })
+      .expect(204);
+    const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
+    expect(me.body).toMatchObject({ username: 'marta.lleida', displayName: 'Marta' });
+  });
+
+  test('las rutas de cuenta exigen sesión', async () => {
+    await request(app.getHttpServer()).get('/v1/account').expect(401);
+    await request(app.getHttpServer())
+      .get('/v1/account/sessions')
+      .set({ Authorization: 'Bearer x'.repeat(4) })
+      .expect(401);
+  });
+
+  test('rechaza campos desconocidos y códigos mal formados', async () => {
+    await request(app.getHttpServer())
+      .post('/v1/auth/otp/start')
+      .send({ contact, admin: true })
+      .expect(400);
+    await request(app.getHttpServer())
+      .post('/v1/auth/otp/verify')
+      .send({ challengeId: 'a'.repeat(32), code: '12ab56', device })
+      .expect(400);
+  });
+
+  test('un código incorrecto devuelve un error genérico', async () => {
+    const start = await request(app.getHttpServer())
+      .post('/v1/auth/otp/start')
+      .send({ contact })
+      .expect(200);
+    const wrong = env.sender.lastCode() === '000000' ? '111111' : '000000';
+    const res = await request(app.getHttpServer())
+      .post('/v1/auth/otp/verify')
+      .send({ challengeId: start.body.challengeId, code: wrong, device })
+      .expect(401);
+    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  test('cerrar una sesión invalida su token', async () => {
+    const token = await signUp();
+    const auth = { Authorization: `Bearer ${token}` };
+    const sessions = await request(app.getHttpServer())
+      .get('/v1/account/sessions')
+      .set(auth)
+      .expect(200);
+    await request(app.getHttpServer())
+      .delete(`/v1/account/sessions/${sessions.body[0].id}`)
+      .set(auth)
+      .expect(204);
+    await request(app.getHttpServer()).get('/v1/account').set(auth).expect(401);
+  });
+
+  test('el buzón de desarrollo no existe fuera de desarrollo', async () => {
+    await request(app.getHttpServer()).get('/v1/dev/outbox').expect(404);
+  });
+});

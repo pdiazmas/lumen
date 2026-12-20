@@ -21,6 +21,7 @@ import {
   PaymentSheet,
   SecurityAlert,
   Switch,
+  Checkbox,
   TabBar,
   TextField,
   ThemeProvider,
@@ -125,6 +126,18 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(flat(tab).minWidth).toBeGreaterThanOrEqual(44);
     await fireEvent.press(tab);
     expect(onSelect).toHaveBeenCalledWith('social');
+  });
+
+  test('Checkbox anuncia su estado y cambia al tocar', async () => {
+    const onChange = jest.fn();
+    await wrap(
+      <Checkbox label="Confirmo que tengo 18 años o más." value={false} onChange={onChange} />,
+    );
+    const box = screen.getByRole('checkbox', { name: 'Confirmo que tengo 18 años o más.' });
+    expect(box.props.accessibilityState.checked).toBe(false);
+    expect(flat(box).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(box);
+    expect(onChange).toHaveBeenCalledWith(true);
   });
 
   test('ModeSwitcher y Chip anuncian la selección', async () => {

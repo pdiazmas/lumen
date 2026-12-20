@@ -3,13 +3,174 @@ import {
   OpenApiGeneratorV31,
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
-import { ErrorResponseSchema, HealthResponseSchema } from '@lumen/contracts';
+import {
+  AccountSchema,
+  AuthResultSchema,
+  EnableSecondFactorRequestSchema,
+  ErrorResponseSchema,
+  HealthResponseSchema,
+  OtpStartRequestSchema,
+  OtpStartResponseSchema,
+  OtpVerifyRequestSchema,
+  PasskeyLoginRequestSchema,
+  PasskeyOptionsResponseSchema,
+  PasskeyRegisterRequestSchema,
+  PasskeySchema,
+  RefreshRequestSchema,
+  SecondFactorLoginRequestSchema,
+  SessionSchema,
+  SessionTokensSchema,
+  SetUsernameRequestSchema,
+  UsernameAvailabilitySchema,
+} from '@lumen/contracts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { EnabledPillarsResponseSchema } from './flags/flags.controller';
 
 extendZodWithOpenApi(z);
+
+type Method = 'get' | 'post' | 'put' | 'delete';
+interface Route {
+  method: Method;
+  path: string;
+  summary: string;
+  body?: z.ZodType;
+  response?: z.ZodType;
+  /** Rutas privadas: exigen token de acceso. */
+  auth?: boolean;
+}
+
+/** Rutas del módulo de identidad (NUC-01 a NUC-04, NUC-11, NUC-13). */
+const IDENTITY_ROUTES: Route[] = [
+  {
+    method: 'post',
+    path: '/v1/auth/otp/start',
+    summary: 'Enviar código de un solo uso',
+    body: OtpStartRequestSchema,
+    response: OtpStartResponseSchema,
+  },
+  {
+    method: 'post',
+    path: '/v1/auth/otp/verify',
+    summary: 'Verificar el código: alta o entrada',
+    body: OtpVerifyRequestSchema,
+    response: AuthResultSchema,
+  },
+  {
+    method: 'post',
+    path: '/v1/auth/second-factor',
+    summary: 'Contraseña de dos pasos',
+    body: SecondFactorLoginRequestSchema,
+    response: AuthResultSchema,
+  },
+  {
+    method: 'post',
+    path: '/v1/auth/passkey/options',
+    summary: 'Reto para entrar con passkey',
+    response: PasskeyOptionsResponseSchema,
+  },
+  {
+    method: 'post',
+    path: '/v1/auth/passkey/verify',
+    summary: 'Entrar con passkey',
+    body: PasskeyLoginRequestSchema,
+    response: AuthResultSchema,
+  },
+  {
+    method: 'post',
+    path: '/v1/auth/refresh',
+    summary: 'Renovar tokens (rotación)',
+    body: RefreshRequestSchema,
+    response: SessionTokensSchema,
+  },
+  { method: 'get', path: '/v1/account', summary: 'Mi cuenta', response: AccountSchema, auth: true },
+  {
+    method: 'get',
+    path: '/v1/account/username-availability/{username}',
+    summary: '¿Está libre el nombre?',
+    response: UsernameAvailabilitySchema,
+    auth: true,
+  },
+  {
+    method: 'put',
+    path: '/v1/account/username',
+    summary: 'Elegir nombre de usuario',
+    body: SetUsernameRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'put',
+    path: '/v1/account/second-factor',
+    summary: 'Activar dos pasos',
+    body: EnableSecondFactorRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'delete',
+    path: '/v1/account/second-factor',
+    summary: 'Desactivar dos pasos',
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/account/passkeys',
+    summary: 'Mis passkeys',
+    response: z.array(PasskeySchema),
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/passkeys/options',
+    summary: 'Reto para crear passkey',
+    response: PasskeyOptionsResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/passkeys',
+    summary: 'Crear passkey',
+    body: PasskeyRegisterRequestSchema,
+    response: PasskeySchema,
+    auth: true,
+  },
+  { method: 'delete', path: '/v1/account/passkeys/{id}', summary: 'Eliminar passkey', auth: true },
+  {
+    method: 'get',
+    path: '/v1/account/sessions',
+    summary: 'Sesiones abiertas',
+    response: z.array(SessionSchema),
+    auth: true,
+  },
+  {
+    method: 'delete',
+    path: '/v1/account/sessions',
+    summary: 'Cerrar todas las demás sesiones',
+    auth: true,
+  },
+  { method: 'delete', path: '/v1/account/sessions/{id}', summary: 'Cerrar una sesión', auth: true },
+];
+
+const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
+
+function register(registry: OpenAPIRegistry, route: Route) {
+  const error = { description: 'Error', ...json(ErrorResponseSchema) };
+  registry.registerPath({
+    method: route.method,
+    path: route.path,
+    summary: route.summary,
+    security: route.auth ? [{ bearer: [] }] : [],
+    request: route.body ? { body: json(route.body) } : undefined,
+    responses: {
+      ...(route.response
+        ? { 200: { description: 'OK', ...json(route.response) } }
+        : { 204: { description: 'Hecho' } }),
+      400: error,
+      401: error,
+      429: error,
+    },
+  });
+}
 
 /** Documento OpenAPI generado desde los esquemas de packages/contracts. */
 export function buildOpenApi() {
@@ -35,6 +196,8 @@ export function buildOpenApi() {
       429: { description: 'Demasiadas peticiones', ...error },
     },
   });
+  registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
+  IDENTITY_ROUTES.forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },

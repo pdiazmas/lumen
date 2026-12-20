@@ -1,0 +1,107 @@
+import {
+  EnableSecondFactorRequestSchema,
+  IdSchema,
+  PasskeyRegisterRequestSchema,
+  SetUsernameRequestSchema,
+  type Account,
+  type Passkey,
+  type Session,
+} from '@lumen/contracts';
+import { describeAccount, type Identity } from '@lumen/identity';
+import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { z } from 'zod';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody, ZodPipe } from '../security/validation';
+import { IDENTITY } from './tokens';
+
+const PasskeyIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,1024}$/);
+
+/** Cuenta propia: nombre de usuario, dos pasos, passkeys y sesiones. Solo actúa sobre el usuario autenticado. */
+@Controller('v1/account')
+export class AccountController {
+  constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+
+  @Get()
+  me(@CurrentPrincipal() me: Principal): Promise<Account> {
+    return describeAccount(this.identity.ctx, me.accountId);
+  }
+
+  @Get('username-availability/:username')
+  async usernameAvailability(@Param('username', new ZodPipe(z.string().max(64))) username: string) {
+    return { available: await this.identity.usernames.isAvailable(username) };
+  }
+
+  @Put('username')
+  @HttpCode(204)
+  setUsername(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(SetUsernameRequestSchema) body: z.infer<typeof SetUsernameRequestSchema>,
+  ) {
+    return this.identity.usernames.set(me.accountId, body);
+  }
+
+  @Put('second-factor')
+  @HttpCode(204)
+  enableSecondFactor(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(EnableSecondFactorRequestSchema) body: z.infer<typeof EnableSecondFactorRequestSchema>,
+  ) {
+    return this.identity.secondFactor.enable(me.accountId, body);
+  }
+
+  @Delete('second-factor')
+  @HttpCode(204)
+  disableSecondFactor(@CurrentPrincipal() me: Principal) {
+    return this.identity.secondFactor.disable(me.accountId);
+  }
+
+  @Get('passkeys')
+  passkeys(@CurrentPrincipal() me: Principal): Promise<Passkey[]> {
+    return this.identity.passkeys.list(me.accountId);
+  }
+
+  @Post('passkeys/options')
+  @HttpCode(200)
+  passkeyOptions(@CurrentPrincipal() me: Principal) {
+    return this.identity.passkeys.registrationOptions(me.accountId);
+  }
+
+  @Post('passkeys')
+  addPasskey(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(PasskeyRegisterRequestSchema) body: z.infer<typeof PasskeyRegisterRequestSchema>,
+  ): Promise<Passkey> {
+    return this.identity.passkeys.register(
+      me.accountId,
+      body.challengeId,
+      body.name,
+      body.response,
+    );
+  }
+
+  @Delete('passkeys/:id')
+  @HttpCode(204)
+  removePasskey(
+    @CurrentPrincipal() me: Principal,
+    @Param('id', new ZodPipe(PasskeyIdSchema)) id: string,
+  ) {
+    return this.identity.passkeys.remove(me.accountId, id);
+  }
+
+  @Get('sessions')
+  sessions(@CurrentPrincipal() me: Principal): Promise<Session[]> {
+    return this.identity.sessions.list(me);
+  }
+
+  @Delete('sessions')
+  @HttpCode(204)
+  closeOtherSessions(@CurrentPrincipal() me: Principal) {
+    return this.identity.sessions.closeOthers(me);
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(204)
+  closeSession(@CurrentPrincipal() me: Principal, @Param('id', new ZodPipe(IdSchema)) id: string) {
+    return this.identity.sessions.close(me, id);
+  }
+}

@@ -1,19 +1,23 @@
-import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  createParamDecorator,
+  ExecutionContext,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { LumenError } from '@lumen/contracts';
 import type { Request } from 'express';
 import { IS_PUBLIC } from './decorators';
 
 export interface Principal {
-  userId: string;
+  accountId: string;
   sessionId: string;
-  deviceId: string;
 }
 
 /**
- * Verifica el token de acceso. La implementación real (passkeys, tokens de vida corta ligados al
- * dispositivo, SEC-09 y SEC-10) llega en la fase 1. Hasta entonces el verificador por defecto
- * rechaza todo: ninguna ruta privada es accesible.
+ * Verifica el token de acceso. En producción lo hace el módulo de identidad (tokens opacos de vida
+ * corta, SEC-09); sin él, el verificador por defecto rechaza todo.
  */
 export interface AuthVerifier {
   verify(token: string): Promise<Principal | null>;
@@ -51,3 +55,12 @@ export class AuthGuard implements CanActivate {
     return true;
   }
 }
+
+/** Usuario autenticado de la petición. Solo existe en rutas privadas. */
+export const CurrentPrincipal = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): Principal => {
+    const principal = ctx.switchToHttp().getRequest<AuthedRequest>().principal;
+    if (!principal) throw new LumenError('UNAUTHENTICATED');
+    return principal;
+  },
+);

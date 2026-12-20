@@ -1,0 +1,163 @@
+import { CURRENT_TERMS_VERSION, LumenError } from '@lumen/contracts';
+import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_SECONDS } from '../otp';
+import { DEVICE, PHONE, setupIdentity } from '../testing';
+
+type Env = Awaited<ReturnType<typeof setupIdentity>>;
+let env: Env;
+beforeEach(async () => {
+  env = await setupIdentity();
+});
+afterEach(() => env.close());
+
+const signUp = { contact: PHONE, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true };
+
+async function register() {
+  const { challengeId } = await env.identity.otp.start(signUp);
+  const result = await env.identity.access.verifyCode({
+    challengeId,
+    code: env.sender.lastCode(),
+    device: DEVICE,
+  });
+  if (result.status !== 'authenticated') throw new Error('se esperaba sesión');
+  return result;
+}
+
+const rejectsWith = (promise: Promise<unknown>, code: LumenError['code']) =>
+  expect(promise).rejects.toMatchObject({ code } satisfies Partial<LumenError>);
+
+describe('registro con código (NUC-01)', () => {
+  test('crea la cuenta y abre sesión', async () => {
+    const result = await register();
+    expect(result.created).toBe(true);
+    expect(result.account).toMatchObject({
+      username: null,
+      status: 'active',
+      secondFactor: false,
+      passkeys: 0,
+    });
+    expect(await env.identity.sessions.authenticate(result.tokens.accessToken)).toMatchObject({
+      accountId: result.account.id,
+    });
+  });
+
+  test('envía un código de seis cifras al destino', async () => {
+    await env.identity.otp.start(signUp);
+    expect(env.sender.sent[0]!.address).toBe(PHONE.destination);
+    expect(env.sender.lastCode()).toMatch(/^\d{6}$/);
+  });
+
+  test('sin aceptar términos ni mayoría de edad no hay cuenta', async () => {
+    const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    await rejectsWith(
+      env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
+      'VALIDATION_FAILED',
+    );
+  });
+
+  test('una segunda vez con el mismo teléfono entra en la cuenta existente', async () => {
+    const first = await register();
+    const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    const second = await env.identity.access.verifyCode({
+      challengeId,
+      code: env.sender.lastCode(),
+      device: DEVICE,
+    });
+    expect(second).toMatchObject({
+      status: 'authenticated',
+      created: false,
+      account: { id: first.account.id },
+    });
+  });
+
+  test('el código no se puede reutilizar', async () => {
+    const { challengeId } = await env.identity.otp.start(signUp);
+    const code = env.sender.lastCode();
+    await env.identity.access.verifyCode({ challengeId, code, device: DEVICE });
+    await rejectsWith(
+      env.identity.access.verifyCode({ challengeId, code, device: DEVICE }),
+      'INVALID_CREDENTIALS',
+    );
+  });
+
+  test('el código caduca a los diez minutos', async () => {
+    const { challengeId } = await env.identity.otp.start(signUp);
+    env.clock.advance(OTP_TTL_SECONDS + 1);
+    await rejectsWith(
+      env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
+      'CHALLENGE_EXPIRED',
+    );
+  });
+
+  test('tras cinco fallos el reto deja de valer aunque el código sea correcto', async () => {
+    const { challengeId } = await env.identity.otp.start(signUp);
+    const code = env.sender.lastCode();
+    const wrong = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < OTP_MAX_ATTEMPTS; i++) {
+      await rejectsWith(env.identity.otp.verify(challengeId, wrong), 'INVALID_CREDENTIALS');
+    }
+    await rejectsWith(env.identity.otp.verify(challengeId, code), 'INVALID_CREDENTIALS');
+  });
+
+  test('limita los códigos por destino y hora', async () => {
+    for (let i = 0; i < OTP_MAX_PER_HOUR; i++) await env.identity.otp.start(signUp);
+    await rejectsWith(env.identity.otp.start(signUp), 'RATE_LIMITED');
+    env.clock.advance(3601);
+    await expect(env.identity.otp.start(signUp)).resolves.toBeDefined();
+  });
+});
+
+describe('nombre de usuario (NUC-02)', () => {
+  test('reserva el nombre y lo rechaza para otros', async () => {
+    const { account } = await register();
+    expect(await env.identity.usernames.isAvailable('marta.lleida')).toBe(true);
+    await env.identity.usernames.set(account.id, {
+      username: 'marta.lleida',
+      displayName: 'Marta',
+    });
+    expect(await env.identity.usernames.isAvailable('marta.lleida')).toBe(false);
+    await rejectsWith(
+      env.identity.usernames.set(account.id, { username: 'marta.lleida', displayName: 'Otra' }),
+      'USERNAME_TAKEN',
+    );
+  });
+
+  test.each(['ab', 'lumen', 'lumen.oficial', 'soporte', '.marta', 'marta..ll', 'Marta!'])(
+    'rechaza «%s»',
+    async (name) => {
+      expect(await env.identity.usernames.isAvailable(name)).toBe(false);
+    },
+  );
+});
+
+describe('verificación en dos pasos (NUC-04)', () => {
+  test('pide la contraseña al entrar con código y la comprueba', async () => {
+    const { account } = await register();
+    await env.identity.secondFactor.enable(account.id, {
+      password: 'castillo-gardeny-1',
+      hint: 'el castillo',
+    });
+
+    const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    const step = await env.identity.access.verifyCode({
+      challengeId,
+      code: env.sender.lastCode(),
+      device: DEVICE,
+    });
+    expect(step).toMatchObject({ status: 'second_factor_required', hint: 'el castillo' });
+    if (step.status !== 'second_factor_required') return;
+
+    await rejectsWith(
+      env.identity.access.completeSecondFactor(step.pendingId, 'otra-cosa-12'),
+      'INVALID_CREDENTIALS',
+    );
+    const done = await env.identity.access.completeSecondFactor(
+      step.pendingId,
+      'castillo-gardeny-1',
+    );
+    expect(done).toMatchObject({ status: 'authenticated', account: { secondFactor: true } });
+    await rejectsWith(
+      env.identity.access.completeSecondFactor(step.pendingId, 'castillo-gardeny-1'),
+      'INVALID_CREDENTIALS',
+    );
+  });
+});
