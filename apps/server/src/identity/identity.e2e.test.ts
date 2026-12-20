@@ -139,6 +139,23 @@ describe('rutas de identidad', () => {
     );
   });
 
+  test('copia de datos y borrado de la cuenta (NUC-17)', async () => {
+    const auth = { Authorization: `Bearer ${await signUp()}` };
+    const copy = await request(app.getHttpServer())
+      .post('/v1/privacy/export')
+      .set(auth)
+      .send({ sections: ['account', 'posts'] })
+      .expect(200);
+    expect(Object.keys(copy.body.sections)).toEqual(['account']);
+    await request(app.getHttpServer()).delete('/v1/account').set(auth).send({}).expect(400);
+    await request(app.getHttpServer())
+      .delete('/v1/account')
+      .set(auth)
+      .send({ confirm: true })
+      .expect(204);
+    await request(app.getHttpServer()).get('/v1/account').set(auth).expect(401);
+  });
+
   test('el buzón de desarrollo no existe fuera de desarrollo', async () => {
     await request(app.getHttpServer()).get('/v1/dev/outbox').expect(404);
   });

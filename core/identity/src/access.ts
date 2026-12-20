@@ -11,7 +11,7 @@ import { assertActive, describeAccount, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { OtpService, type VerifiedChallenge } from './otp';
 import { PasskeyService } from './passkeys';
-import { accounts, contacts, pendingLogins } from './schema';
+import { accounts, consents, contacts, pendingLogins } from './schema';
 import { seal } from './sealing';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
@@ -94,6 +94,13 @@ export class AccessService {
         channel: verified.contact.channel,
         sealedValue: seal(this.ctx.keys, `contact:${accountId}`, verified.contact.destination),
         createdAt: now,
+      });
+      await tx.insert(consents).values({
+        accountId,
+        purpose: 'terms',
+        granted: true,
+        version: verified.termsVersion!,
+        decidedAt: now,
       });
     });
     return this.signIn(accountId, device, true);

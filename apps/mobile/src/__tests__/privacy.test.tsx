@@ -22,8 +22,9 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
     await renderRouter(routes(), { initialUrl: '/modos' });
     await fireEvent.press(screen.getByRole('switch', { name: 'Citas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar en LUMEN' }));
-    await waitFor(() => expect(screen).toHavePathname('/inicio'));
-    expect(calls.map((c) => [c.path, c.body])).toEqual([
+    await waitFor(() => expect(screen).toHavePathname('/consentimientos'));
+    const modeCalls = calls.filter((c) => c.path.startsWith('/v1/modes'));
+    expect(modeCalls.map((c) => [c.path, c.body])).toEqual([
       ['/v1/modes/social', { enabled: true }],
       ['/v1/modes/dating', { enabled: true }],
       ['/v1/modes/work', { enabled: false }],
@@ -69,5 +70,68 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
         body: { decisions: [{ purpose: 'cross_contacts_dating', granted: true }] },
       }),
     );
+  });
+});
+
+describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () => {
+  beforeEach(signedIn);
+
+  test('lo opcional empieza desactivado y se puede rechazar todo de un toque', async () => {
+    const calls = mockServer({ '/v1/consents': [consents(), consents()] });
+    await renderRouter(routes(), { initialUrl: '/consentimientos' });
+    const ads = await screen.findByRole('switch', { name: 'Publicidad personalizada' });
+    expect(ads.props.accessibilityState.checked).toBe(false);
+    expect(
+      screen.getByRole('switch', { name: 'Funcionamiento de la app' }).props.accessibilityState,
+    ).toMatchObject({ checked: true, disabled: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar todo lo opcional' }));
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+    expect(calls.at(-1)).toEqual({
+      path: '/v1/consents',
+      body: {
+        decisions: [
+          { purpose: 'analytics', granted: false },
+          { purpose: 'ads', granted: false },
+          { purpose: 'news', granted: false },
+        ],
+      },
+    });
+  });
+
+  test('el historial muestra cada respuesta con su versión', async () => {
+    mockServer({
+      '/v1/consents/history': [
+        {
+          history: [
+            {
+              purpose: 'terms',
+              granted: true,
+              version: '2026-12',
+              decidedAt: '2026-12-12T10:00:00Z',
+            },
+            {
+              purpose: 'analytics',
+              granted: false,
+              version: '2026-12',
+              decidedAt: '2026-12-12T10:01:00Z',
+            },
+          ],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/permisos' });
+    expect(await screen.findByText('Términos y privacidad')).toBeTruthy();
+    expect(screen.getByText(/Rechazado el .* · v2026-12/)).toBeTruthy();
+  });
+
+  test('borrar la cuenta exige escribir BORRAR y cierra la sesión', async () => {
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
+    const del = () => screen.getByRole('button', { name: 'Borrar mi cuenta' });
+    expect(del().props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'BORRAR');
+    await fireEvent.press(del());
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(calls).toEqual([{ path: '/v1/account', body: { confirm: true } }]);
   });
 });

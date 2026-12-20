@@ -1,7 +1,10 @@
 import {
+  ConsentHistoryResponseSchema,
   ConsentsResponseSchema,
+  DataExportSchema,
   ModeSettingsSchema,
   ModesResponseSchema,
+  type DataExportRequest,
   type ModeKey,
   type UpdateConsentsRequest,
   type UpdateModeRequest,
@@ -18,4 +21,9 @@ export const privacyApi = {
   decide: async (body: UpdateConsentsRequest) =>
     (await authedRequest('/v1/consents', { method: 'PUT', body, schema: ConsentsResponseSchema }))
       .consents,
+  history: async () =>
+    (await authedRequest('/v1/consents/history', { schema: ConsentHistoryResponseSchema })).history,
+  exportData: (body: DataExportRequest) =>
+    authedRequest('/v1/privacy/export', { method: 'POST', body, schema: DataExportSchema }),
+  deleteAccount: () => authedRequest('/v1/account', { method: 'DELETE', body: { confirm: true } }),
 };

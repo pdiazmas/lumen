@@ -3,6 +3,7 @@ import {
   CONSENT_VERSIONS,
   type Consent,
   type ConsentPurpose,
+  type ConsentRecord,
   type UpdateConsentsRequest,
 } from '@lumen/contracts';
 import { asc, eq } from 'drizzle-orm';
@@ -21,7 +22,12 @@ export class ConsentService {
     return CONSENT_PURPOSES.map((purpose) => {
       const version = CONSENT_VERSIONS[purpose];
       const last = history.findLast((h) => h.purpose === purpose && h.version === version);
-      return last ?? { purpose, granted: false, version, decidedAt: null };
+      return {
+        purpose,
+        version,
+        granted: last?.granted ?? false,
+        decidedAt: last?.decidedAt ?? null,
+      };
     });
   }
 
@@ -51,7 +57,7 @@ export class ConsentService {
   }
 
   /** Todas las respuestas, de la más antigua a la más reciente. */
-  async history(accountId: string): Promise<Consent[]> {
+  async history(accountId: string): Promise<ConsentRecord[]> {
     const rows = await this.ctx.db
       .select()
       .from(consents)

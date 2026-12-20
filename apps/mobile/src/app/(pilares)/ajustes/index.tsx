@@ -62,6 +62,7 @@ export default function Ajustes() {
             subtitle: t('settings.securitySub'),
             href: '/seguridad',
           },
+          { icon: 'candado', title: t('privacy.centerTitle'), href: '/privacidad' },
         ]}
       />
       <Entries

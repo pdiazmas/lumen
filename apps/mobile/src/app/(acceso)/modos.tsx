@@ -19,7 +19,7 @@ export default function Modos() {
   const [enabled, setEnabled] = useState(initial);
   const { run, busy, error } = useAction(async () => {
     await Promise.all(MODES.map((mode) => privacyApi.updateMode(mode, { enabled: enabled[mode] })));
-    router.replace('/inicio');
+    router.replace('/consentimientos');
   });
 
   return (

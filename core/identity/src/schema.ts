@@ -1,9 +1,9 @@
 import {
-  CONSENT_PURPOSES,
   LOCATION_SHARING,
   MESSAGE_PERMISSIONS,
   MODES,
   PROFILE_VISIBILITIES,
+  RECORDED_PURPOSES,
 } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
@@ -186,7 +186,7 @@ export const consents = identity.table(
     accountId: uuid('account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
-    purpose: text('purpose', { enum: CONSENT_PURPOSES }).notNull(),
+    purpose: text('purpose', { enum: RECORDED_PURPOSES }).notNull(),
     granted: boolean('granted').notNull(),
     version: text('version').notNull(),
     decidedAt: ts('decided_at').notNull(),

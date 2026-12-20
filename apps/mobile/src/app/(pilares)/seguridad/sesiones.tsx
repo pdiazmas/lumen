@@ -7,6 +7,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 
 const ICONS: Record<Session['platform'], 'perfil' | 'inicio'> = {
   ios: 'perfil',
@@ -17,7 +18,7 @@ const ICONS: Record<Session['platform'], 'perfil' | 'inicio'> = {
 
 /** Sesiones abiertas (m-nuc-sesiones, d-nuc-sesiones, NUC-13). */
 export default function Sesiones() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { data, reload } = useResource(accountApi.sessions);
   const close = useAction(async (id: string) => {
     await accountApi.closeSession(id);
@@ -27,10 +28,7 @@ export default function Sesiones() {
     await accountApi.closeOtherSessions();
     await reload();
   });
-  const when = (iso: string) =>
-    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
-      new Date(iso),
-    );
+  const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const others = (data ?? []).filter((s) => !s.current).length;
 
   return (

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema } from './common';
+import type { Pillar } from './pillars';
 
 /** Modos de perfil separados bajo una misma cuenta (NUC-09). */
 export const MODES = ['social', 'dating', 'work'] as const;
@@ -74,6 +75,12 @@ export const CONSENT_PURPOSES = [
 ] as const;
 export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);
 export type ConsentPurpose = z.infer<typeof ConsentPurposeSchema>;
+/** Seguimiento y comunicaciones opcionales (NUC-24): desactivados hasta que se aceptan. */
+export const OPTIONAL_PURPOSES = [
+  'analytics',
+  'ads',
+  'news',
+] as const satisfies readonly ConsentPurpose[];
 export const CROSSING_PURPOSES = [
   'cross_contacts_dating',
   'cross_reviews_work',
@@ -111,3 +118,43 @@ export const UpdateConsentsRequestSchema = z
   })
   .strict();
 export type UpdateConsentsRequest = z.infer<typeof UpdateConsentsRequestSchema>;
+
+/** Lo que queda en el historial: los Términos aceptados al crear la cuenta y cada consentimiento. */
+export const RECORDED_PURPOSES = ['terms', ...CONSENT_PURPOSES] as const;
+export type RecordedPurpose = (typeof RECORDED_PURPOSES)[number];
+
+export const ConsentRecordSchema = ConsentSchema.extend({
+  purpose: z.enum(RECORDED_PURPOSES),
+  decidedAt: IsoDateTimeSchema,
+}).strict();
+export type ConsentRecord = z.infer<typeof ConsentRecordSchema>;
+export const ConsentHistoryResponseSchema = z
+  .object({ history: z.array(ConsentRecordSchema) })
+  .strict();
+
+/** Partes de la copia de datos (NUC-17). Cada una existe si su pilar está compilado. */
+export const EXPORT_SECTIONS = ['account', 'posts', 'movements', 'applications', 'orders'] as const;
+export const ExportSectionSchema = z.enum(EXPORT_SECTIONS);
+export type ExportSection = z.infer<typeof ExportSectionSchema>;
+export const EXPORT_SECTION_PILLAR: Record<ExportSection, Pillar | null> = {
+  account: null,
+  posts: 'social',
+  movements: 'banco',
+  applications: 'trabajo',
+  orders: 'comida',
+};
+
+export const DataExportRequestSchema = z
+  .object({ sections: z.array(ExportSectionSchema).min(1).max(EXPORT_SECTIONS.length) })
+  .strict();
+export type DataExportRequest = z.infer<typeof DataExportRequestSchema>;
+export const DataExportSchema = z
+  .object({
+    generatedAt: IsoDateTimeSchema,
+    sections: z.partialRecord(ExportSectionSchema, z.unknown()),
+  })
+  .strict();
+export type DataExport = z.infer<typeof DataExportSchema>;
+
+/** Borrar la cuenta exige confirmarlo de forma explícita en la propia petición. */
+export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true) }).strict();
