@@ -1,5 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import * as Notifications from 'expo-notifications';
 import { backupNow } from '@/messaging/backup';
+import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
@@ -237,5 +239,119 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
       kind: 'attachment',
       attachment: { type: 'voice', durationMs: 4000 },
     });
+  });
+});
+
+describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
+  let jordi: MessagingRuntime;
+  beforeEach(async () => {
+    jordi = await server.runtime(JORDI, PROFILES);
+  });
+  const syncAll = () => Promise.all([marta.sync(), laia.sync(), jordi.sync()]);
+
+  test('crea un grupo desde la app y llega a los miembros', async () => {
+    mockServer({ '/v1/directory': [{ profiles: [PROFILES[2]] }] });
+    await renderRouter(routes(), { initialUrl: '/mensajes/grupo/nuevo' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre del grupo'), 'Piso Lleida');
+    await fireEvent.changeText(screen.getByLabelText('Nombre, @usuario o teléfono'), '@jordi');
+    await fireEvent.press(await screen.findByText('@jordipuig'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear grupo' }));
+
+    expect(await screen.findByText('Creaste el grupo')).toBeTruthy();
+    await jordi.sync();
+    const [conversation] = await jordi.conversations('social');
+    const group = await jordi.group(conversation!.peerId);
+    expect(group).toMatchObject({ name: 'Piso Lleida', left: false });
+    expect(group!.members).toEqual([
+      { accountId: TEST_ACCOUNT.id, role: 'admin' },
+      { accountId: JORDI, role: 'member' },
+    ]);
+  });
+
+  test('menciones, etiquetas y permisos de los administradores', async () => {
+    const id = await marta.createGroup('social', 'Piso Lleida', [LAIA, JORDI]);
+    await syncAll();
+    await laia.setGroupLabel(id, 'Organiza');
+    await laia.sendText(id, 'social', '¿Quién puede el sábado? @jordipuig');
+    await syncAll();
+    const mention = await last(jordi, id);
+    expect(mention).toMatchObject({ senderId: LAIA, body: { mentions: [JORDI] } });
+    expect((await jordi.group(id))!.labels).toEqual({ [LAIA]: 'Organiza' });
+
+    await marta.updateGroup(id, (g) => ({
+      ...g,
+      settings: { ...g.settings, onlyAdminsSend: true },
+    }));
+    await syncAll();
+    await expect(laia.sendText(id, 'social', 'Hola')).rejects.toThrow();
+    await expect(jordi.updateGroup(id, (g) => ({ ...g, name: 'Mío' }))).rejects.toThrow();
+
+    await marta.updateGroup(id, (g) => ({
+      ...g,
+      members: g.members.filter((m) => m.accountId !== JORDI),
+    }));
+    await syncAll();
+    expect((await jordi.group(id))!.left).toBe(true);
+
+    await renderRouter(routes(), { initialUrl: `/mensajes/${id}` });
+    expect(await screen.findByText('Laia Giró · Organiza')).toBeTruthy();
+    expect(screen.getByText('Eliminaste a Jordi Puig')).toBeTruthy();
+  });
+
+  test('vota en una encuesta y confirma asistencia a un evento con recordatorios', async () => {
+    const id = await marta.createGroup('social', 'Piso Lleida', [LAIA]);
+    await laia.sync();
+    await laia.send(id, 'social', {
+      kind: 'poll',
+      poll: { question: '¿Qué cenamos?', options: ['Sushi', 'Pizza'], multiple: false },
+    });
+    const startsAt = new Date(Date.now() + 7 * 24 * 3600_000).toISOString();
+    await laia.send(id, 'social', { kind: 'event', event: { title: 'Cena de Navidad', startsAt } });
+    await marta.sync();
+
+    await renderRouter(routes(), { initialUrl: `/mensajes/${id}` });
+    await fireEvent.press(await screen.findByLabelText('Sushi, 0 %'));
+    expect(await screen.findByLabelText('Sushi, 100 %')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Evento: Cena de Navidad' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Voy' }));
+    expect(await screen.findByText('Va')).toBeTruthy();
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+
+    await laia.sync();
+    const [poll, event] = (await laia.thread('social', id)).filter((m) => m.body.kind !== 'system');
+    expect(poll!.votes).toEqual({ [TEST_ACCOUNT.id]: [0] });
+    expect(event!.rsvps).toEqual({ [TEST_ACCOUNT.id]: 'yes' });
+  });
+});
+
+describe('Reglas de los grupos', () => {
+  const base = {
+    id: LAIA,
+    name: 'Piso',
+    revision: 1,
+    members: [
+      { accountId: TEST_ACCOUNT.id, role: 'admin' as const },
+      { accountId: JORDI, role: 'member' as const },
+    ],
+    settings: DEFAULT_GROUP_SETTINGS,
+    labels: {},
+  };
+  const next = (change: Partial<typeof base>) => ({ ...base, revision: 2, ...change });
+
+  test('un miembro no puede hacerse administrador ni cambiar permisos', () => {
+    const promoted = next({ members: base.members.map((m) => ({ ...m, role: 'admin' as const })) });
+    expect(allowedChange(base, promoted, JORDI)).toBe(false);
+    expect(
+      allowedChange(base, next({ settings: { ...base.settings, onlyAdminsSend: true } }), JORDI),
+    ).toBe(false);
+    expect(allowedChange(base, promoted, TEST_ACCOUNT.id)).toBe(true);
+  });
+
+  test('un miembro puede añadir personas si se permite, y nunca con una versión vieja', () => {
+    const added = next({ members: [...base.members, { accountId: LAIA, role: 'member' }] });
+    expect(allowedChange(base, added, JORDI)).toBe(true);
+    const closed = { ...base, settings: { ...base.settings, onlyAdminsAdd: true } };
+    expect(allowedChange(closed, { ...added, settings: closed.settings }, JORDI)).toBe(false);
+    expect(allowedChange(base, { ...added, revision: 1 }, TEST_ACCOUNT.id)).toBe(false);
   });
 });

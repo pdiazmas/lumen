@@ -66,6 +66,9 @@ const ROUTES = [
   '(pilares)/mensajes/nuevo',
   '(pilares)/mensajes/verificar/[id]',
   '(pilares)/mensajes/copia',
+  '(pilares)/mensajes/grupo/nuevo',
+  '(pilares)/mensajes/grupo/[id]',
+  '(pilares)/mensajes/evento/[id]',
 ];
 
 export function routes(): MemoryContext {

@@ -176,6 +176,63 @@ export const SharedContactSchema = z
   .strict();
 export type SharedContact = z.infer<typeof SharedContactSchema>;
 
+/**
+ * Grupos privados (MSG-02): el servidor no sabe que existen. Cada miembro guarda el estado del
+ * grupo y lo cambia solo con actualizaciones cifradas que cumplen los permisos.
+ */
+export const MAX_GROUP_MEMBERS = 256;
+export const MAX_GROUP_LABEL = 30;
+export const GroupRoleSchema = z.enum(['admin', 'member']);
+export const GroupMemberSchema = z.object({ accountId: IdSchema, role: GroupRoleSchema }).strict();
+export const GroupSettingsSchema = z
+  .object({
+    /** Quién puede enviar mensajes, añadir personas y cambiar el nombre del grupo. */
+    onlyAdminsSend: z.boolean(),
+    onlyAdminsAdd: z.boolean(),
+    onlyAdminsEdit: z.boolean(),
+  })
+  .strict();
+export const GroupLabelSchema = z.string().trim().min(1).max(MAX_GROUP_LABEL);
+export const GroupStateSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string().trim().min(1).max(100),
+    /** Sube con cada cambio: una actualización vieja no pisa una nueva. */
+    revision: z.number().int().min(0),
+    members: z
+      .array(GroupMemberSchema)
+      .min(1)
+      .max(MAX_GROUP_MEMBERS)
+      .refine((m) => new Set(m.map((x) => x.accountId)).size === m.length, 'Miembros repetidos'),
+    settings: GroupSettingsSchema,
+    /** Etiqueta de cada miembro en este grupo (MSG-03). */
+    labels: z.record(IdSchema, GroupLabelSchema),
+  })
+  .strict();
+export type GroupState = z.infer<typeof GroupStateSchema>;
+export type GroupSettings = z.infer<typeof GroupSettingsSchema>;
+
+/** Encuestas (MSG-13) y eventos con asistencia (MSG-14). */
+export const MAX_POLL_OPTIONS = 12;
+export const PollSchema = z
+  .object({
+    question: z.string().trim().min(1).max(300),
+    options: z.array(z.string().trim().min(1).max(100)).min(2).max(MAX_POLL_OPTIONS),
+    multiple: z.boolean(),
+  })
+  .strict();
+export type Poll = z.infer<typeof PollSchema>;
+export const EventSchema = z
+  .object({
+    title: z.string().trim().min(1).max(100),
+    startsAt: IsoDateTimeSchema,
+    place: z.string().trim().min(1).max(200).optional(),
+  })
+  .strict();
+export type ChatEvent = z.infer<typeof EventSchema>;
+export const RsvpSchema = z.enum(['yes', 'maybe', 'no']);
+export type Rsvp = z.infer<typeof RsvpSchema>;
+
 const envelope = {
   v: z.literal(1),
   id: IdSchema,
@@ -183,12 +240,22 @@ const envelope = {
   mode: ModeKeySchema,
   /** En los sobres a nuestros otros dispositivos, con quién es la conversación. */
   conversationWith: IdSchema.optional(),
+  /** Mensaje de un grupo: la conversación es el grupo. */
+  groupId: IdSchema.optional(),
 };
 /** Mensajes que se ven en el chat: se pueden responder y reenviar. */
 const visible = { ...envelope, replyTo: IdSchema.optional(), forwarded: z.boolean().optional() };
 
 export const ChatContentSchema = z.discriminatedUnion('kind', [
-  z.object({ ...visible, kind: z.literal('text'), text: TextSchema }).strict(),
+  z
+    .object({
+      ...visible,
+      kind: z.literal('text'),
+      text: TextSchema,
+      /** Cuentas mencionadas con @ en un grupo. */
+      mentions: z.array(IdSchema).max(MAX_GROUP_MEMBERS).optional(),
+    })
+    .strict(),
   z
     .object({
       ...visible,
@@ -210,6 +277,35 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
   z.object({ ...envelope, kind: z.literal('edit'), targetId: IdSchema, text: TextSchema }).strict(),
   /** Borrar para todos. */
   z.object({ ...envelope, kind: z.literal('delete'), targetId: IdSchema }).strict(),
+  z.object({ ...visible, kind: z.literal('poll'), poll: PollSchema }).strict(),
+  /** Voto en una encuesta: índices de las opciones; vacío lo retira. */
+  z
+    .object({
+      ...envelope,
+      kind: z.literal('vote'),
+      targetId: IdSchema,
+      choices: z
+        .array(
+          z
+            .number()
+            .int()
+            .min(0)
+            .max(MAX_POLL_OPTIONS - 1),
+        )
+        .max(MAX_POLL_OPTIONS),
+    })
+    .strict(),
+  z.object({ ...visible, kind: z.literal('event'), event: EventSchema }).strict(),
+  z
+    .object({ ...envelope, kind: z.literal('rsvp'), targetId: IdSchema, answer: RsvpSchema })
+    .strict(),
+  /** Estado completo del grupo tras crearlo o cambiarlo. */
+  z.object({ ...envelope, kind: z.literal('group'), group: GroupStateSchema }).strict(),
+  /** Un miembro cambia su propia etiqueta; null la quita. */
+  z
+    .object({ ...envelope, kind: z.literal('groupLabel'), label: GroupLabelSchema.nullable() })
+    .strict(),
+  z.object({ ...envelope, kind: z.literal('groupLeave') }).strict(),
 ]);
 export type ChatContent = z.infer<typeof ChatContentSchema>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;

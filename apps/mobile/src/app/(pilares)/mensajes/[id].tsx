@@ -6,17 +6,20 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { AttachSheet } from '@/features/messaging/AttachSheet';
+import { EventSheet, PollSheet } from '@/features/messaging/ComposeSheets';
 import { formatBytes, useBodyText } from '@/features/messaging/bodyText';
 import { MessageActions } from '@/features/messaging/MessageActions';
 import { MessageContent } from '@/features/messaging/MessageContent';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
+import { canSend } from '@/messaging/groups';
 import { FileTooLargeError } from '@/messaging/media';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
-import type { StoredMessage } from '@/messaging/store';
+import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
@@ -52,7 +55,7 @@ function Composer({
 }: ComposerProps) {
   const { t } = useTranslation();
   const bodyText = useBodyText();
-  const name = usePeerName(runtime, peerId);
+  const name = usePeerName(peerId);
   const [text, setText] = useState('');
   const [recording, setRecording] = useState(false);
   useEffect(() => {
@@ -146,15 +149,28 @@ function Composer({
 }
 
 interface ThreadProps extends ChatProps {
+  group: GroupRecord | null;
   onActions: (m: StoredMessage) => void;
 }
 
-function Thread({ runtime, peerId, mode, onActions }: ThreadProps) {
+/** En un grupo, encima de cada mensaje ajeno: «Aina · Organiza». */
+function useAuthors(group: GroupRecord | null, messages: StoredMessage[]) {
+  const senders = group ? [...new Set(messages.filter((m) => !m.mine).map((m) => m.senderId))] : [];
+  const names = useNames(senders);
+  return (m: StoredMessage) => {
+    const i = senders.indexOf(m.senderId);
+    if (!group || m.mine || i < 0) return undefined;
+    return [names[i], group.labels[m.senderId]].filter(Boolean).join(' · ');
+  };
+}
+
+function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   const { t } = useTranslation();
-  const name = usePeerName(runtime, peerId);
+  const name = usePeerName(peerId);
   const read = useCallback((r: MessagingRuntime) => r.thread(mode, peerId), [mode, peerId]);
   const messages = useMessagingData(read);
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
+  const authorOf = useAuthors(group, messages ?? []);
   const unread = messages?.some((m) => !m.read);
   useEffect(() => {
     if (unread) void runtime.markRead(mode, peerId);
@@ -182,6 +198,7 @@ function Thread({ runtime, peerId, mode, onActions }: ThreadProps) {
           key={m.id}
           runtime={runtime}
           message={m}
+          author={authorOf(m)}
           quoted={m.replyTo ? byId.get(m.replyTo) : undefined}
           onLongPress={() => onActions(m)}
         />
@@ -195,7 +212,14 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const [draft, setDraft] = useState<Draft>({ kind: 'new' });
   const [actionsFor, setActionsFor] = useState<StoredMessage | null>(null);
   const [attaching, setAttaching] = useState(false);
+  const [composing, setComposing] = useState<'poll' | 'event' | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const readGroup = useCallback((r: MessagingRuntime) => r.group(peerId), [peerId]);
+  const group = useMessagingData(readGroup);
+  const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
+    setComposing(null);
+    runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));
+  };
 
   const sendFile = async (pick: () => Promise<OutgoingFile | null>) => {
     setFileError(null);
@@ -215,33 +239,55 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
     <Screen
       header={
         <ScreenHeader
-          title={usePeerName(runtime, peerId)}
+          title={usePeerName(peerId)}
           leading={<BackButton />}
           actions={
-            <IconButton
-              icon="qr"
-              label={t('messages.verify')}
-              onPress={() =>
-                router.push({ pathname: '/mensajes/verificar/[id]', params: { id: peerId } })
-              }
-            />
+            group ? (
+              <IconButton
+                icon="ajustes"
+                label={t('messages.groupInfo')}
+                onPress={() =>
+                  router.push({ pathname: '/mensajes/grupo/[id]', params: { id: peerId } })
+                }
+              />
+            ) : (
+              <IconButton
+                icon="qr"
+                label={t('messages.verify')}
+                onPress={() =>
+                  router.push({ pathname: '/mensajes/verificar/[id]', params: { id: peerId } })
+                }
+              />
+            )
           }
         />
       }
       footer={
-        <Composer
-          runtime={runtime}
-          peerId={peerId}
-          mode={mode}
-          draft={draft}
-          onDraftDone={() => setDraft({ kind: 'new' })}
-          onAttach={() => setAttaching(true)}
-          sendFile={sendFile}
-          error={fileError}
-        />
+        group && !canSend(group, runtime.accountId) ? (
+          <Text tone="inkMuted" align="center">
+            {group.left ? t('messages.youLeft') : t('messages.onlyAdminsCanSend')}
+          </Text>
+        ) : (
+          <Composer
+            runtime={runtime}
+            peerId={peerId}
+            mode={mode}
+            draft={draft}
+            onDraftDone={() => setDraft({ kind: 'new' })}
+            onAttach={() => setAttaching(true)}
+            sendFile={sendFile}
+            error={fileError}
+          />
+        )
       }
     >
-      <Thread runtime={runtime} peerId={peerId} mode={mode} onActions={setActionsFor} />
+      <Thread
+        runtime={runtime}
+        peerId={peerId}
+        mode={mode}
+        group={group}
+        onActions={setActionsFor}
+      />
       <MessageActions
         runtime={runtime}
         message={actionsFor}
@@ -259,7 +305,21 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         onContact={() =>
           router.push({ pathname: '/mensajes/nuevo', params: { modo: mode, compartirCon: peerId } })
         }
+        onPoll={() => setComposing('poll')}
+        onEvent={() => setComposing('event')}
       />
+      {composing === 'poll' ? (
+        <PollSheet
+          onClose={() => setComposing(null)}
+          onSend={(poll) => sendRich({ kind: 'poll', poll })}
+        />
+      ) : null}
+      {composing === 'event' ? (
+        <EventSheet
+          onClose={() => setComposing(null)}
+          onSend={(event) => sendRich({ kind: 'event', event })}
+        />
+      ) : null}
     </Screen>
   );
 }

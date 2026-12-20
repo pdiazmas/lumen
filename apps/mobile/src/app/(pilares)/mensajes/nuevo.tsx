@@ -1,43 +1,13 @@
-import { DirectorySearchQuerySchema, IdSchema, type PublicProfile } from '@lumen/contracts';
-import { Avatar, EmptyState, ListItem, Text, TextField } from '@lumen/ui';
+import { IdSchema, type PublicProfile } from '@lumen/contracts';
+import { ListItem, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useChatParams } from '@/features/messaging/useChatParams';
-import { directoryApi } from '@/messaging/api';
+import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
-import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-
-const DEBOUNCE_MS = 300;
-
-/** Busca por @usuario con una pausa entre teclas, para no lanzar una petición por letra. */
-function useDirectorySearch(query: string): PublicProfile[] | null {
-  const [results, setResults] = useState<PublicProfile[] | null>(null);
-  useEffect(() => {
-    const parsed = DirectorySearchQuerySchema.safeParse({ q: query });
-    if (!parsed.success) {
-      setResults(null);
-      return;
-    }
-    const { q } = parsed.data;
-    let current = true;
-    const timer = setTimeout(() => {
-      directoryApi
-        .search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults([]));
-    }, DEBOUNCE_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [query]);
-  return results;
-}
 
 const validId = (value: string | undefined) => {
   const parsed = IdSchema.safeParse(value);
@@ -56,6 +26,7 @@ function usePurpose() {
 
   if (runtime && forwardId) {
     return {
+      mode,
       title: 'messages.forwardTo',
       choose: async (p: PublicProfile) => {
         const message = await runtime.message(forwardId);
@@ -66,6 +37,7 @@ function usePurpose() {
   }
   if (runtime && shareWith) {
     return {
+      mode,
       title: 'messages.shareContact',
       choose: async ({ accountId, username, displayName }: PublicProfile) => {
         await runtime.send(shareWith, mode, {
@@ -76,46 +48,33 @@ function usePurpose() {
       },
     };
   }
-  return { title: 'messages.newChat', choose: async (p: PublicProfile) => openChat(p.accountId) };
+  return {
+    mode,
+    title: 'messages.newChat',
+    choose: async (p: PublicProfile) => openChat(p.accountId),
+  };
 }
 
 /** Nuevo mensaje (m-msg-nuevo-chat, MSG-01): buscar a alguien en LUMEN y abrir el chat. */
 export default function NuevoChat() {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
-  const results = useDirectorySearch(query);
   const purpose = usePurpose();
   const choose = useAction(purpose.choose);
 
   return (
     <Screen header={<ScreenHeader title={t(purpose.title)} leading={<BackButton />} />}>
-      <TextField
-        label={t('messages.search')}
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoFocus
-      />
-      {results && results.length === 0 ? (
-        <EmptyState icon="buscar" title={t('messages.noResults')} />
+      {purpose.title === 'messages.newChat' ? (
+        <ListItem
+          icon="anadir"
+          title={t('messages.newGroup')}
+          chevron
+          last
+          onPress={() =>
+            router.push({ pathname: '/mensajes/grupo/nuevo', params: { modo: purpose.mode } })
+          }
+        />
       ) : null}
-      {results?.length ? (
-        <ListSection title={t('messages.contacts')}>
-          <View>
-            {results.map((p, i) => (
-              <ListItem
-                key={p.accountId}
-                leading={<Avatar name={p.displayName ?? p.username} verified={p.verified} />}
-                title={p.displayName ?? `@${p.username}`}
-                subtitle={`@${p.username}`}
-                last={i === results.length - 1}
-                onPress={choose.busy ? undefined : () => void choose.run(p)}
-              />
-            ))}
-          </View>
-        </ListSection>
-      ) : null}
+      <PeopleSearch onChoose={(p) => !choose.busy && void choose.run(p)} autoFocus />
       {choose.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
     </Screen>
   );

@@ -14,37 +14,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import type { StoredMessage } from '@/messaging/store';
+import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { formatBytes, REACTION_KEYS, useBodyText } from './bodyText';
 import { usePeerName } from './usePeerName';
+import { EventCard, PollCard, SystemNotice } from './RichContent';
 import { VoiceNote } from './VoiceNote';
 
-type WithBody<K extends StoredMessage['body']['kind']> = StoredMessage & {
-  body: Extract<StoredMessage['body'], { kind: K }>;
-};
 type AttachmentMessage = WithBody<'attachment'>;
 type ContactMessage = WithBody<'contact'>;
 
-const hasBody = <K extends StoredMessage['body']['kind']>(
-  m: StoredMessage,
-  kind: K,
-): m is WithBody<K> => m.body.kind === kind;
-
 /** Cita del mensaje al que se responde. */
-function Quote({
-  runtime,
-  quoted,
-  tone,
-}: {
-  runtime: MessagingRuntime;
-  quoted: StoredMessage;
-  tone: ColorToken;
-}) {
+function Quote({ quoted, tone }: { quoted: StoredMessage; tone: ColorToken }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const bodyText = useBodyText();
-  const author = usePeerName(runtime, quoted.peerId);
+  const author = usePeerName(quoted.senderId);
   return (
     <View
       style={{
@@ -180,17 +165,29 @@ function Reactions({ message }: { message: StoredMessage }) {
 interface MessageContentProps {
   runtime: MessagingRuntime;
   message: StoredMessage;
+  /** En un grupo, quién lo escribió y su etiqueta: «Aina · Organiza». */
+  author?: string;
   quoted?: StoredMessage;
   onLongPress?: () => void;
 }
 
 /** Un mensaje del chat con su cita, adjunto, marca de reenviado o editado y reacciones (MSG-10). */
-export function MessageContent({ runtime, message, quoted, onLongPress }: MessageContentProps) {
+export function MessageContent({
+  runtime,
+  message,
+  author,
+  quoted,
+  onLongPress,
+}: MessageContentProps) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const bodyText = useBodyText();
   const tone: ColorToken = message.mine ? 'inkInverse' : 'ink';
   const { body } = message;
+  if (body.kind === 'system') return <SystemNotice body={body} />;
+  const label = [author, message.forwarded ? t('messages.forwarded') : undefined]
+    .filter(Boolean)
+    .join(' · ');
   const text =
     body.kind === 'text' || body.kind === 'deleted'
       ? bodyText(body)
@@ -207,10 +204,10 @@ export function MessageContent({ runtime, message, quoted, onLongPress }: Messag
             : time(message.sentAt)
         }
         mine={message.mine}
-        label={message.forwarded ? t('messages.forwarded') : undefined}
+        label={label || undefined}
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
-        {quoted ? <Quote runtime={runtime} quoted={quoted} tone={tone} /> : null}
+        {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
         {hasBody(message, 'attachment') ? (
           message.body.attachment.type === 'voice' ? (
             <VoiceNote runtime={runtime} message={message} tone={tone} />
@@ -219,6 +216,10 @@ export function MessageContent({ runtime, message, quoted, onLongPress }: Messag
           )
         ) : null}
         {hasBody(message, 'contact') ? <ContactCard message={message} tone={tone} /> : null}
+        {hasBody(message, 'poll') ? (
+          <PollCard runtime={runtime} message={message} tone={tone} />
+        ) : null}
+        {hasBody(message, 'event') ? <EventCard message={message} tone={tone} /> : null}
       </ChatBubble>
       <Reactions message={message} />
     </View>

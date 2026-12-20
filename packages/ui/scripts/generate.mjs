@@ -87,6 +87,7 @@ const extra = {
     '<svg><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5zM14 3.5V8h4M9 12.5h6M9 16h6"/></svg>',
   reproducir: '<svg><path d="M8 5.5v13l11-6.5z"/></svg>',
   pausa: '<svg><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>',
+  encuesta: '<svg><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
 };
 const icons = Object.fromEntries(
   Object.entries({ ...recursos.iconos, ...extra }).map(([k, v]) => [k, parseSvg(v)]),

@@ -3,7 +3,7 @@ import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
 import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
-import type { MessagingStore, StoredMessage } from './store';
+import type { GroupRecord, MessagingStore, StoredMessage } from './store';
 
 const DB_NAME = 'lumen-mensajes.db';
 /** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
@@ -16,6 +16,7 @@ const SCHEMA = `
     id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS messages_thread ON messages (mode, peer_id, sent_at);
+  CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, data TEXT NOT NULL);
 `;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
@@ -125,6 +126,20 @@ export async function openMessagingStore(): Promise<MessagingStore> {
           );
         }
       });
+    },
+    async saveGroup(group) {
+      await db.runAsync(
+        'INSERT INTO groups (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+        group.id,
+        JSON.stringify(group),
+      );
+    },
+    async getGroup(id) {
+      const row = await db.getFirstAsync<{ data: string }>(
+        'SELECT data FROM groups WHERE id = ?',
+        id,
+      );
+      return row ? (JSON.parse(row.data) as GroupRecord) : null;
     },
   };
 }

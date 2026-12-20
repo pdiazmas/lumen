@@ -11,10 +11,19 @@ interface AttachSheetProps {
   /** Recibe cómo elegir el archivo; quien lo llama lo envía y muestra los errores. */
   onPick: (pick: () => Promise<OutgoingFile | null>) => void;
   onContact: () => void;
+  onPoll: () => void;
+  onEvent: () => void;
 }
 
 /** Compartir en un chat (m-msg-adjuntar, MSG-09 y MSG-36). */
-export function AttachSheet({ visible, onClose, onPick, onContact }: AttachSheetProps) {
+export function AttachSheet({
+  visible,
+  onClose,
+  onPick,
+  onContact,
+  onPoll,
+  onEvent,
+}: AttachSheetProps) {
   const { t } = useTranslation();
   const [hd, setHd] = useState(false);
   const options: { icon: IconName; label: string; run: () => void }[] = [
@@ -22,12 +31,14 @@ export function AttachSheet({ visible, onClose, onPick, onContact }: AttachSheet
     { icon: 'camara', label: t('messages.camera'), run: () => onPick(() => takePhoto(hd)) },
     { icon: 'documento', label: t('messages.document'), run: () => onPick(() => pickDocument(hd)) },
     { icon: 'perfil', label: t('messages.contact'), run: onContact },
+    { icon: 'encuesta', label: t('messages.poll'), run: onPoll },
+    { icon: 'calendario', label: t('messages.event'), run: onEvent },
   ];
   return (
     <Sheet visible={visible} title={t('messages.share')} onClose={onClose}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space[3] }}>
         {options.map((o) => (
-          <View key={o.icon} style={{ alignItems: 'center', gap: space[1], flex: 1 }}>
+          <View key={o.icon} style={{ alignItems: 'center', gap: space[1], width: '25%' }}>
             <IconButton
               icon={o.icon}
               label={o.label}

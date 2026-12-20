@@ -38,8 +38,14 @@ export function useBodyText() {
           return body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]);
         case 'contact':
           return body.contact.displayName ?? `@${body.contact.username}`;
+        case 'poll':
+          return `📊 ${body.poll.question}`;
+        case 'event':
+          return `📅 ${body.event.title}`;
         case 'deleted':
           return t('messages.deleted');
+        case 'system':
+          return t(`messages.groupShort.${body.event}`);
       }
     },
     [t],

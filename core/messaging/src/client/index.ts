@@ -110,6 +110,22 @@ export class MessagingClient {
     return serverTimestamp;
   }
 
+  /**
+   * Envío de grupo: un sobre cifrado por miembro con sus sesiones de siempre (el servidor no sabe
+   * que es un grupo) y una copia para nuestros otros dispositivos. Un miembro que falla (sin
+   * dispositivos o con identidad nueva sin aceptar) no frena al resto; el error se lanza al final.
+   */
+  async sendToMany(recipientIds: string[], content: ChatContent): Promise<void> {
+    const failures: unknown[] = [];
+    for (const id of new Set([
+      ...recipientIds.filter((r) => r !== this.accountId),
+      this.accountId,
+    ])) {
+      await this.sendTo(id, content, true).catch((error: unknown) => failures.push(error));
+    }
+    if (failures.length) throw failures[0];
+  }
+
   /** Descarga, descifra y valida todo lo pendiente; confirma la recepción al servidor. */
   async fetch(): Promise<FetchResult> {
     const result: FetchResult = { messages: [], identityChanges: [], undecryptable: 0 };

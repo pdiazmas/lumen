@@ -587,6 +587,14 @@ export const iconData = {
         "d": "M8.5 5.5v13M15.5 5.5v13"
       }
     }
+  ],
+  "encuesta": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5 20V11M12 20V4M19 20v-6"
+      }
+    }
   ]
 } as const;
 

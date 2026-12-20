@@ -13,18 +13,10 @@ import type { Conversation } from '@/messaging/store';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-function ConversationRow({
-  runtime,
-  conversation,
-  last,
-}: {
-  runtime: MessagingRuntime;
-  conversation: Conversation;
-  last: boolean;
-}) {
+function ConversationRow({ conversation, last }: { conversation: Conversation; last: boolean }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
-  const name = usePeerName(runtime, conversation.peerId);
+  const name = usePeerName(conversation.peerId);
   const { last: message, unread } = conversation;
   const preview = useBodyText()(message.body);
   return (
@@ -46,7 +38,7 @@ function ConversationRow({
   );
 }
 
-function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) {
+function Inbox({ mode }: { mode: ModeKey }) {
   const { t } = useTranslation();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const read = useCallback((r: MessagingRuntime) => r.conversations(mode), [mode]);
@@ -70,7 +62,6 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
           {conversations.map((c, i) => (
             <ConversationRow
               key={c.peerId}
-              runtime={runtime}
               conversation={c}
               last={i === conversations.length - 1}
             />
@@ -116,7 +107,7 @@ export default function Mensajes() {
         onChange={(key) => setMode(key as ModeKey)}
         note={t('messages.modeNote')}
       />
-      <MessagingGate>{(runtime) => <Inbox runtime={runtime} mode={mode} />}</MessagingGate>
+      <MessagingGate>{() => <Inbox mode={mode} />}</MessagingGate>
     </Screen>
   );
 }

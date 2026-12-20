@@ -1,5 +1,10 @@
 import {
   AttachmentPointerSchema,
+  EventSchema,
+  GroupStateSchema,
+  MAX_POLL_OPTIONS,
+  PollSchema,
+  RsvpSchema,
   IdSchema,
   IsoDateTimeSchema,
   MAX_TEXT_LENGTH,
@@ -15,7 +20,9 @@ const TextSchema = z.string().max(MAX_TEXT_LENGTH);
 
 /** Lo que se ve de un mensaje. Un mensaje borrado para todos se queda sin cuerpo. */
 export const MessageBodySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('text'), text: TextSchema }).strict(),
+  z
+    .object({ kind: z.literal('text'), text: TextSchema, mentions: z.array(IdSchema).optional() })
+    .strict(),
   z
     .object({
       kind: z.literal('attachment'),
@@ -24,7 +31,18 @@ export const MessageBodySchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('contact'), contact: SharedContactSchema }).strict(),
+  z.object({ kind: z.literal('poll'), poll: PollSchema }).strict(),
+  z.object({ kind: z.literal('event'), event: EventSchema }).strict(),
   z.object({ kind: z.literal('deleted') }).strict(),
+  /** Aviso del grupo: quién lo creó, añadió, quitó o salió. */
+  z
+    .object({
+      kind: z.literal('system'),
+      event: z.enum(['created', 'added', 'removed', 'left', 'renamed', 'promoted', 'demoted']),
+      actorId: IdSchema,
+      targetIds: z.array(IdSchema),
+    })
+    .strict(),
 ]);
 export type MessageBody = z.infer<typeof MessageBodySchema>;
 
@@ -35,8 +53,10 @@ export type MessageBody = z.infer<typeof MessageBodySchema>;
 export const StoredMessageSchema = z
   .object({
     id: IdSchema,
-    /** Con quién es la conversación. */
+    /** Con quién es la conversación: el contacto o el grupo. */
     peerId: IdSchema,
+    /** Quién lo escribió. */
+    senderId: IdSchema,
     mode: ModeKeySchema,
     mine: z.boolean(),
     sentAt: IsoDateTimeSchema,
@@ -49,9 +69,40 @@ export const StoredMessageSchema = z
     reactions: z.record(IdSchema, z.enum(REACTIONS)),
     /** Transcripción de una nota de voz, hecha en este móvil (MSG-04). */
     transcript: TextSchema.optional(),
+    /** Votos de una encuesta por cuenta (MSG-13). */
+    votes: z
+      .record(
+        IdSchema,
+        z.array(
+          z
+            .number()
+            .int()
+            .min(0)
+            .max(MAX_POLL_OPTIONS - 1),
+        ),
+      )
+      .optional(),
+    /** Asistencia a un evento por cuenta (MSG-14). */
+    rsvps: z.record(IdSchema, RsvpSchema).optional(),
   })
   .strict();
 export type StoredMessage = z.infer<typeof StoredMessageSchema>;
+
+/** Mensaje con un tipo de contenido concreto. */
+export type WithBody<K extends MessageBody['kind']> = StoredMessage & {
+  body: Extract<MessageBody, { kind: K }>;
+};
+export const hasBody = <K extends MessageBody['kind']>(
+  m: StoredMessage,
+  kind: K,
+): m is WithBody<K> => m.body.kind === kind;
+
+/** Grupo guardado en el móvil; `left` si ya no somos miembros (solo lectura). */
+export const GroupRecordSchema = GroupStateSchema.extend({
+  mode: ModeKeySchema,
+  left: z.boolean(),
+}).strict();
+export type GroupRecord = z.infer<typeof GroupRecordSchema>;
 
 export interface Conversation {
   peerId: string;
@@ -70,6 +121,8 @@ export interface ChatStore {
   listMessages(mode: ModeKey, peerId?: string): Promise<StoredMessage[]>;
   allMessages(): Promise<StoredMessage[]>;
   markRead(mode: ModeKey, peerId: string): Promise<void>;
+  saveGroup(group: GroupRecord): Promise<void>;
+  getGroup(id: string): Promise<GroupRecord | null>;
 }
 
 export type MessagingStore = DeviceStore & ChatStore;
@@ -90,6 +143,16 @@ export function summarize(messages: StoredMessage[]): Conversation[] {
 /** Almacén en memoria: pruebas. */
 export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore {
   private messages = new Map<string, StoredMessage>();
+  private groups = new Map<string, GroupRecord>();
+
+  async saveGroup(group: GroupRecord) {
+    this.groups.set(group.id, structuredClone(group));
+  }
+
+  async getGroup(id: string) {
+    const g = this.groups.get(id);
+    return g ? structuredClone(g) : null;
+  }
 
   async saveMessages(messages: StoredMessage[]) {
     for (const m of messages)

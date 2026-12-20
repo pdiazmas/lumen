@@ -1,4 +1,4 @@
-import { Button, IconButton, Text, radius, space, useTheme, type ColorToken } from '@lumen/ui';
+import { Button, IconButton, Text, space, type ColorToken } from '@lumen/ui';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,29 +6,13 @@ import { View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
+import { ProgressBar } from './ProgressBar';
 
 /** Duración en m:ss. */
 export const clock = (ms: number) => {
   const s = Math.max(0, Math.round(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
-
-/** Barra de progreso fina, como la del diseño (lx-bar). */
-export function ProgressBar({ value, tone }: { value: number; tone: ColorToken }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ height: 3, borderRadius: radius.full, backgroundColor: colors.border }}>
-      <View
-        style={{
-          width: `${Math.min(100, Math.max(0, value * 100))}%`,
-          height: 3,
-          borderRadius: radius.full,
-          backgroundColor: colors[tone],
-        }}
-      />
-    </View>
-  );
-}
 
 interface VoiceNoteProps {
   runtime: MessagingRuntime;

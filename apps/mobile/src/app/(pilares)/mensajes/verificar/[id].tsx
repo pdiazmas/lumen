@@ -43,7 +43,7 @@ function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
 
 function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: string }) {
   const { t } = useTranslation();
-  const name = usePeerName(runtime, peerId);
+  const name = usePeerName(peerId);
   const read = useCallback((r: MessagingRuntime) => r.safetyNumber(peerId), [peerId]);
   const safety = useMessagingData(read);
   const [scanning, setScanning] = useState(false);
