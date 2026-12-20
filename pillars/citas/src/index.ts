@@ -1,5 +1,7 @@
-import type { ByteRange, DatingPreferences } from '@lumen/contracts';
+import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contracts';
 import type { CitasContext } from './context';
+import { DiscoveryService } from './discovery';
+import { LikeService } from './likes';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
@@ -14,10 +16,16 @@ export function createCitas(ctx: CitasContext) {
   const media = new CitasMediaService(ctx);
   const preferences = new PreferencesService(ctx);
   const profiles = new ProfileService(ctx, media, preferences);
+  const likes = new LikeService(ctx, profiles);
+  const discovery = new DiscoveryService(ctx, profiles, preferences, likes);
   return {
     media,
     preferences,
     profiles,
+    likes,
+    discovery,
+    /** Ubicación aproximada para las distancias, solo con perfil propio. */
+    locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */
     openMedia: (viewerId: string, mediaId: string, range?: ByteRange) =>
       media.open(mediaId, profiles.canSeeMediaOf(viewerId), range),
@@ -28,8 +36,13 @@ export function createCitas(ctx: CitasContext) {
     },
     /** Borra las subidas de hace más de un día que nadie usa. Se llama cada hora desde el servidor. */
     purgeOrphans: () => media.purgeOrphans((ownerId) => profiles.inUse(ownerId)),
+    /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
+    onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
-    purgeAccount: (accountId: string) => profiles.remove(accountId),
+    async purgeAccount(accountId: string): Promise<void> {
+      await likes.purge(accountId);
+      await profiles.remove(accountId);
+    },
   };
 }
 export type Citas = ReturnType<typeof createCitas>;

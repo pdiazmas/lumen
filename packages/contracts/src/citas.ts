@@ -148,3 +148,54 @@ export const DatingStatusSchema = z
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
+
+/** Ubicación aproximada para calcular distancias: se redondea a unos 1 km y nunca se muestra. */
+export const LocationUpdateSchema = z
+  .object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
+  .strict();
+export type LocationUpdate = z.infer<typeof LocationUpdateSchema>;
+
+/** Like con comentario (CIT-06): 140 caracteres como máximo. */
+export const LIKE_COMMENT_MAX = 140;
+/** Like destacado (CIT-07): uno gratis cada semana. */
+export const SUPERLIKES_PER_WEEK = 1;
+
+/** Lo que gusta de un perfil: una foto o una respuesta (CIT-06). */
+export const LikedItemSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('foto'), mediaId: IdSchema }).strict(),
+  z.object({ kind: z.literal('respuesta'), prompt: PromptSchema }).strict(),
+]);
+export type LikedItem = z.infer<typeof LikedItemSchema>;
+
+export const LikeRequestSchema = z
+  .object({
+    targetId: IdSchema,
+    item: LikedItemSchema.nullable(),
+    comment: z.string().trim().min(1).max(LIKE_COMMENT_MAX).nullable(),
+    superlike: z.boolean(),
+  })
+  .strict();
+export type LikeRequest = z.infer<typeof LikeRequestSchema>;
+
+export const LikeResultSchema = z
+  .object({
+    /** El interés es mutuo: ya hay match (CIT-10). */
+    match: z.boolean(),
+    superlikesLeft: z.number().int().min(0),
+  })
+  .strict();
+export type LikeResult = z.infer<typeof LikeResultSchema>;
+
+export const PassRequestSchema = z.object({ targetId: IdSchema }).strict();
+export type PassRequest = z.infer<typeof PassRequestSchema>;
+
+/** Perfil sugerido (CIT-05), con la distancia en kilómetros enteros si las dos ubicaciones se conocen. */
+export const DiscoverCardSchema = z
+  .object({ profile: DatingProfileSchema, distanceKm: z.number().int().min(1).nullable() })
+  .strict();
+export type DiscoverCard = z.infer<typeof DiscoverCardSchema>;
+
+export const DiscoverSchema = z
+  .object({ cards: z.array(DiscoverCardSchema), superlikesLeft: z.number().int().min(0) })
+  .strict();
+export type Discover = z.infer<typeof DiscoverSchema>;

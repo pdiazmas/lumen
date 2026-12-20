@@ -1,15 +1,17 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Gender, Intention, Prompt } from '@lumen/contracts';
+import type { Gender, Intention, LikedItem, Prompt } from '@lumen/contracts';
 
 /** Esquema del pilar Citas. Nombre, usuario y verificación viven en la identidad (regla global 2). */
 export const citas = pgSchema('citas');
@@ -35,6 +37,9 @@ export const profiles = citas.table('profiles', {
   /** Fotos en el orden en que se muestran. */
   photoIds: jsonb('photo_ids').$type<string[]>().notNull(),
   answers: jsonb('answers').$type<StoredAnswer[]>().notNull(),
+  /** Ubicación redondeada a unos 1 km, solo para calcular distancias (CIT-05, CIT-34). */
+  lat: doublePrecision('lat'),
+  lon: doublePrecision('lon'),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
@@ -64,3 +69,31 @@ export const preferences = citas.table('preferences', {
   expandRange: boolean('expand_range').notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
+
+/** Likes, con la foto o respuesta que gustó y un comentario opcional (CIT-06), y destacados (CIT-07). */
+export const likes = citas.table(
+  'likes',
+  {
+    likerId: uuid('liker_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    item: jsonb('item').$type<LikedItem>(),
+    comment: text('comment'),
+    superlike: boolean('superlike').notNull().default(false),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.likerId, t.targetId] }),
+    index('likes_target').on(t.targetId, t.createdAt),
+  ],
+);
+
+/** Perfiles descartados: no vuelven a salir en Descubrir (CIT-05). */
+export const passes = citas.table(
+  'passes',
+  {
+    passerId: uuid('passer_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.passerId, t.targetId] })],
+);

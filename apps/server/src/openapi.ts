@@ -9,6 +9,11 @@ import {
   DatingProfileInputSchema,
   DatingProfileSchema,
   DatingStatusSchema,
+  DiscoverSchema,
+  LikeRequestSchema,
+  LikeResultSchema,
+  LocationUpdateSchema,
+  PassRequestSchema,
   AccountBundlesResponseSchema,
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
@@ -1002,6 +1007,31 @@ const CITAS_ROUTES: Route[] = (
       method: 'get',
       path: '/v1/citas/media/{id}',
       summary: 'Ver una foto (JPEG) u oír una nota de voz (M4A) si puedes ver el perfil',
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/location',
+      summary: 'Guardar la ubicación aproximada (redondeada a unos 1 km) para las distancias',
+      body: LocationUpdateSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/discover',
+      summary: 'Perfiles sugeridos que encajan en los dos sentidos y likes destacados que quedan',
+      response: DiscoverSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/likes',
+      summary: 'Dar me gusta a un perfil, una foto o una respuesta, con comentario o destacado',
+      body: LikeRequestSchema,
+      response: LikeResultSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/passes',
+      summary: 'Pasar un perfil: no vuelve a salir en Descubrir',
+      body: PassRequestSchema,
     },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));

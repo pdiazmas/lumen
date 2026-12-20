@@ -8,6 +8,7 @@ import {
   type DatingProfile,
   type DatingProfileInput,
   type DatingStatus,
+  type LocationUpdate,
   type PublicProfile,
 } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
@@ -16,7 +17,7 @@ import { toDatingMedia, type CitasMediaService } from './media';
 import type { PreferencesService } from './preferences';
 import { profiles, type StoredAnswer } from './schema';
 
-type ProfileRow = typeof profiles.$inferSelect;
+export type ProfileRow = typeof profiles.$inferSelect;
 
 const OLDEST = 120;
 
@@ -43,7 +44,7 @@ export class ProfileService {
 
   async status(accountId: string): Promise<DatingStatus> {
     const [account, row] = await Promise.all([this.account(accountId), this.row(accountId)]);
-    const profile = account && row ? await this.toProfile(account, row, true) : null;
+    const profile = account && row ? await this.present(account, row, true) : null;
     return {
       verified: account?.verified ?? false,
       profile,
@@ -67,7 +68,7 @@ export class ProfileService {
       .onConflictDoUpdate({ target: profiles.accountId, set: values })
       .returning();
     await this.media.removeUnused(accountId, mediaInUse(row!));
-    return this.toProfile(account, row!, true);
+    return this.present(account, row!, true);
   }
 
   /** Perfil de otra persona: solo desde un perfil de Citas propio y sin bloqueos. */
@@ -77,15 +78,26 @@ export class ProfileService {
       if (!own) throw new LumenError('NOT_FOUND');
       return own;
     }
-    const visible = await this.visible(viewerId, accountId);
+    const visible = await this.visibleTo(viewerId, accountId);
     if (!visible) throw new LumenError('NOT_FOUND');
-    return this.toProfile(visible.account, visible.row, false);
+    return this.present(visible.account, visible.row, false);
   }
 
   /** Quién puede ver las fotos y notas de voz de `ownerId`: quien puede ver su perfil. */
   canSeeMediaOf(viewerId: string) {
     return async (ownerId: string) =>
-      ownerId === viewerId || (await this.visible(viewerId, ownerId)) !== null;
+      ownerId === viewerId || (await this.visibleTo(viewerId, ownerId)) !== null;
+  }
+
+  /** Guarda la ubicación redondeada a dos decimales (unos 1 km): nunca se devuelve. */
+  async locate(accountId: string, { lat, lon }: LocationUpdate): Promise<void> {
+    const round = (n: number) => Math.round(n * 100) / 100;
+    const [row] = await this.ctx.db
+      .update(profiles)
+      .set({ lat: round(lat), lon: round(lon) })
+      .where(eq(profiles.accountId, accountId))
+      .returning({ id: profiles.accountId });
+    if (!row) throw new LumenError('NOT_FOUND');
   }
 
   async assertExists(accountId: string): Promise<void> {
@@ -121,7 +133,7 @@ export class ProfileService {
   }
 
   /** Las dos personas tienen perfil y cuenta verificada, y no hay bloqueo entre ellas. */
-  private async visible(viewerId: string, accountId: string) {
+  async visibleTo(viewerId: string, accountId: string) {
     const [viewer, account, viewerRow, row] = await Promise.all([
       this.account(viewerId),
       this.account(accountId),
@@ -133,12 +145,12 @@ export class ProfileService {
     return { account, row };
   }
 
-  private async account(accountId: string): Promise<PublicProfile | null> {
+  async account(accountId: string): Promise<PublicProfile | null> {
     const [account] = await this.ctx.identity.profiles([accountId]);
     return account ?? null;
   }
 
-  private async row(accountId: string): Promise<ProfileRow | null> {
+  async row(accountId: string): Promise<ProfileRow | null> {
     const [row] = await this.ctx.db
       .select()
       .from(profiles)
@@ -146,11 +158,7 @@ export class ProfileService {
     return row ?? null;
   }
 
-  private async toProfile(
-    account: PublicProfile,
-    row: ProfileRow,
-    own: boolean,
-  ): Promise<DatingProfile> {
+  async present(account: PublicProfile, row: ProfileRow, own: boolean): Promise<DatingProfile> {
     const media = await this.media.byIds(mediaInUse(row));
     const answers: DatingAnswer[] = row.answers.map((a) => {
       const item = a.mediaId ? media.get(a.mediaId) : undefined;

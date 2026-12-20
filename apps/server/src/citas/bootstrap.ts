@@ -20,6 +20,7 @@ export interface CitasRuntime {
 export const citasIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedIds: (id) => identity.blocks.blockedIds(id),
 });
 
 export async function bootstrapCitas(

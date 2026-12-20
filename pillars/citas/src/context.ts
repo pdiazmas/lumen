@@ -10,6 +10,8 @@ export interface IdentityPort {
   profiles(ids: string[]): Promise<PublicProfile[]>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
+  /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */
+  blockedIds(accountId: string): Promise<string[]>;
 }
 
 export interface Clock {

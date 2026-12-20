@@ -40,6 +40,7 @@ import { SOCIAL } from './social/tokens';
 import type { Social } from '@lumen/social';
 import type { Citas } from '@lumen/citas';
 import { CitasController } from './citas/citas.controller';
+import { CitasDiscoveryController } from './citas/discovery.controller';
 import { CITAS } from './citas/tokens';
 
 export interface AppModuleOptions {
@@ -89,7 +90,9 @@ export class AppModule {
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
     ];
-    const blockListeners: BlockListener[] = social ? [(a, b) => social.onBlocked(a, b)] : [];
+    const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
+      pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
+    );
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
@@ -128,7 +131,7 @@ export class AppModule {
         ...identityControllers,
         ...messagingControllers,
         ...socialControllers,
-        ...(citas ? [CitasController] : []),
+        ...(citas ? [CitasController, CitasDiscoveryController] : []),
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
       ],

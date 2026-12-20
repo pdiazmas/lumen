@@ -29,6 +29,12 @@ export class FakeIdentity implements IdentityPort {
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(pair(a, b));
   }
+  async blockedIds(accountId: string) {
+    return [...this.blocks].flatMap((key) => {
+      const ids = key.split(':');
+      return ids.includes(accountId) ? ids.filter((id) => id !== accountId) : [];
+    });
+  }
 }
 
 /** Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */

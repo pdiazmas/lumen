@@ -7,7 +7,7 @@ import { createApp } from '../create-app';
 import { PIXEL, signUpUser, verifyIdentity } from '../testing/e2e';
 import { citasIdentityPort } from './bootstrap';
 
-describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-34)', () => {
+describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-34)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
@@ -108,6 +108,56 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-34)', () => {
     await upload(marta.auth, 'voice', Buffer.from('no soy un audio')).expect(400);
     await http().delete('/v1/citas/profile').set(marta.auth).expect(204);
     await http().get(`/v1/citas/profiles/${marta.accountId}`).set(laia.auth).expect(404);
+  });
+
+  test('Descubrir con distancia, like con comentario, match y bloqueo', async () => {
+    await start();
+    const datingUser = async (username: string, location: { lat: number; lon: number }) => {
+      const person = await user(username);
+      await verifyIdentity(app, person.auth);
+      await http()
+        .put('/v1/citas/profile')
+        .set(person.auth)
+        .send(await profileOf(person.auth))
+        .expect(200);
+      await http().put('/v1/citas/location').set(person.auth).send(location).expect(204);
+      return person;
+    };
+    const marta = await datingUser('martasoler', { lat: 41.6176, lon: 0.62 });
+    const laia = await datingUser('laiagiro', { lat: 41.62, lon: 0.64 });
+
+    const discover = await http().get('/v1/citas/discover').set(marta.auth).expect(200);
+    expect(discover.body).toMatchObject({
+      superlikesLeft: 1,
+      cards: [{ distanceKm: 2, profile: { accountId: laia.accountId } }],
+    });
+    const like = (auth: Record<string, string>, targetId: string, superlike = false) =>
+      http()
+        .post('/v1/citas/likes')
+        .set(auth)
+        .send({
+          targetId,
+          item: { kind: 'respuesta', prompt: 'domingo' },
+          comment: 'Yo también soy de vermut',
+          superlike,
+        });
+    expect((await like(marta.auth, laia.accountId, true).expect(200)).body).toEqual({
+      match: false,
+      superlikesLeft: 0,
+    });
+    await http()
+      .post('/v1/citas/likes')
+      .set(laia.auth)
+      .send({ targetId: marta.accountId, item: null, comment: 'x'.repeat(141), superlike: false })
+      .expect(400);
+    expect((await like(laia.auth, marta.accountId).expect(200)).body.match).toBe(true);
+
+    await http().post('/v1/blocks').set(laia.auth).send({ accountId: marta.accountId }).expect(204);
+    await http()
+      .post('/v1/citas/passes')
+      .set(marta.auth)
+      .send({ targetId: laia.accountId })
+      .expect(404);
   });
 
   test('con el pilar apagado las rutas no existen', async () => {

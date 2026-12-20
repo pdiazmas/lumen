@@ -8,25 +8,14 @@ import {
   type DatingStatus,
 } from '@lumen/contracts';
 import type { Citas } from '@lumen/citas';
-import {
-  Controller,
-  Delete,
-  Get,
-  Header,
-  Headers,
-  HttpCode,
-  Inject,
-  Put,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Delete, Get, Header, Headers, HttpCode, Inject, Put, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
 import { ZodBody } from '../security/validation';
+import { CitasRoutes } from './routes';
 import { CITAS } from './tokens';
 
 /** Las fotos y los audios se vuelven a codificar: cuestan CPU. */
@@ -36,8 +25,7 @@ const PROFILE_THROTTLE = perHour(120);
 const MEDIA_THROTTLE = perHour(5000);
 
 /** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
-@Controller('v1/citas')
-@PillarRoute('citas')
+@CitasRoutes()
 export class CitasController {
   constructor(@Inject(CITAS) private readonly citas: Citas) {}
 

@@ -4,7 +4,7 @@ import {
   GenderSchema,
   type DatingPreferences,
 } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import { preferences } from './schema';
 
@@ -19,18 +19,39 @@ export const defaultPreferences = (age: number | null): DatingPreferences => ({
   expandRange: true,
 });
 
+const toPreferences = ({
+  interestedIn,
+  ageMin,
+  ageMax,
+  maxDistanceKm,
+  expandRange,
+}: typeof preferences.$inferSelect): DatingPreferences => ({
+  interestedIn,
+  ageMin,
+  ageMax,
+  maxDistanceKm,
+  expandRange,
+});
+
 /** A quién quiere ver cada persona (CIT-34). */
 export class PreferencesService {
   constructor(private readonly ctx: CitasContext) {}
 
   async get(accountId: string, age: number | null): Promise<DatingPreferences> {
-    const [row] = await this.ctx.db
-      .select()
-      .from(preferences)
-      .where(eq(preferences.accountId, accountId));
-    if (!row) return defaultPreferences(age);
-    const { interestedIn, ageMin, ageMax, maxDistanceKm, expandRange } = row;
-    return { interestedIn, ageMin, ageMax, maxDistanceKm, expandRange };
+    const found = await this.many(new Map([[accountId, age]]));
+    return found.get(accountId)!;
+  }
+
+  /** Preferencias de varias personas a la vez, por id, con las de por defecto según su edad. */
+  async many(ages: Map<string, number | null>): Promise<Map<string, DatingPreferences>> {
+    const ids = [...ages.keys()];
+    const rows = ids.length
+      ? await this.ctx.db.select().from(preferences).where(inArray(preferences.accountId, ids))
+      : [];
+    const stored = new Map(rows.map((r) => [r.accountId, toPreferences(r)]));
+    return new Map(
+      ids.map((id) => [id, stored.get(id) ?? defaultPreferences(ages.get(id) ?? null)]),
+    );
   }
 
   async set(accountId: string, change: DatingPreferences): Promise<DatingPreferences> {
