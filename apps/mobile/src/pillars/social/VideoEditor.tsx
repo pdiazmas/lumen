@@ -131,7 +131,18 @@ export default function VideoEditor() {
   if (!video || !edit) {
     return (
       <Screen header={header}>
-        <EmptyState icon="video" title={t('social.noVideo')} />
+        <EmptyState
+          icon="video"
+          title={t('social.noVideo')}
+          action={
+            <Button
+              label={t('social.camera')}
+              icon="camara"
+              variant="secondary"
+              onPress={() => router.replace('/social/camara')}
+            />
+          }
+        />
       </Screen>
     );
   }
@@ -169,7 +180,11 @@ export default function VideoEditor() {
         <IconButton icon="reproducir" label={t('social.play')} onPress={() => player.play()} />
         <IconButton icon="pausa" label={t('social.pause')} onPress={() => player.pause()} />
       </View>
-      <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[2] }}
+      >
         {TOOLS.map((item) => (
           <Chip
             key={item.key}

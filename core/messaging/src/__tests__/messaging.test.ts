@@ -8,7 +8,7 @@ import { setupMessaging } from '../testing';
 type Env = Awaited<ReturnType<typeof setupMessaging>>;
 
 /** Un móvil de prueba: el cliente real con Olm en WebAssembly, llamando directamente a los servicios. */
-async function phone(env: Env, accountId = uuidv7()) {
+async function phone(env: Env, accountId = uuidv7(), store = new MemoryDeviceStore()) {
   const caller = env.identity.openSession(accountId, uuidv7());
   const { devices, messages } = env.messaging;
   const api: MessagingApi = {
@@ -20,7 +20,6 @@ async function phone(env: Env, accountId = uuidv7()) {
     inbox: () => messages.inbox(caller),
     ack: (ids) => messages.ack(caller, ids),
   };
-  const store = new MemoryDeviceStore();
   const client = new MessagingClient(accountId, createNodeOlmEngine(), api, store);
   await client.start();
   return { accountId, caller, client, store, deviceId: client.deviceId! };
@@ -137,6 +136,20 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const { devices } = await env.messaging.devices.bundles(marta.caller, jordi.accountId);
     expect(devices).toEqual([]);
     await expect(env.messaging.messages.inbox(jordi.caller)).rejects.toBeInstanceOf(LumenError);
+  });
+
+  test('al volver a entrar en el mismo móvil, el dispositivo se da de alta otra vez', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'Hola');
+    expect(await receive(jordi)).toEqual(['Hola']);
+    env.identity.closeSession(jordi.accountId, jordi.caller.sessionId);
+
+    const again = await phone(env, jordi.accountId, jordi.store);
+    await send(marta, again, '¿Sigues ahí?');
+    expect(await receive(again)).toEqual(['¿Sigues ahí?']);
+    await send(again, marta, 'Sí');
+    expect(await receive(marta)).toEqual(['Sí']);
   });
 
   test('no se puede escribir con bloqueo ni a cuentas congeladas, y se responde igual', async () => {

@@ -15,7 +15,11 @@ export function Highlights({ accountId, own }: { accountId: string; own?: boolea
   const highlights = data?.highlights ?? [];
   if (!own && !highlights.length) return null;
   return (
-    <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+    <ScrollView
+      horizontal
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ gap: space[2] }}
+    >
       {own ? (
         <StoryBubble
           name={t('social.newHighlight')}

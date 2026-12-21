@@ -69,6 +69,8 @@ function Composer({
   const name = usePeerName(peerId);
   const [text, setText] = useState('');
   const [recording, setRecording] = useState(false);
+  // iOS no encoge un campo de varias líneas al vaciarlo: tras enviar se monta de nuevo, con el foco.
+  const [sent, setSent] = useState(0);
   useEffect(() => {
     setText(
       draft.kind === 'edit' && draft.target.body.kind === 'text' ? draft.target.body.text : '',
@@ -92,6 +94,7 @@ function Composer({
         draft.kind === 'reply' ? draft.target.id : undefined,
       );
     setText('');
+    setSent((n) => n + 1);
     onDraftDone();
   });
   const blocked = runtime.identityChanges.has(peerId);
@@ -115,9 +118,9 @@ function Composer({
             <Text variant="caption" tone="inkMuted">
               {draft.kind === 'edit'
                 ? t('messages.editing')
-                : t('messages.replyingTo', {
-                    name: draft.target.mine ? t('messages.youName') : name,
-                  })}
+                : draft.target.mine
+                  ? t('messages.replyingToYou')
+                  : t('messages.replyingTo', { name })}
             </Text>
             <Text variant="bodySm" numberOfLines={1}>
               {bodyText(draft.target.body)}
@@ -136,6 +139,8 @@ function Composer({
         )}
         <View style={{ flex: 1 }}>
           <TextField
+            key={sent}
+            autoFocus={sent > 0}
             pill
             label={t('messages.compose')}
             value={text}
@@ -282,6 +287,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
 
   return (
     <Screen
+      followEnd
       header={
         <ScreenHeader
           title={usePeerName(peerId)}

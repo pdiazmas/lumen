@@ -45,7 +45,11 @@ export default function Saved() {
       }
     >
       <TextField label={t('social.searchSaved')} value={query} onChangeText={setQuery} />
-      <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[2] }}
+      >
         <Chip
           label={t('social.collectionCount', {
             name: t('social.all'),

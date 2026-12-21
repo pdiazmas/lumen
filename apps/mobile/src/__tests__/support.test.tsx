@@ -169,10 +169,12 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
-  test('las licencias incluyen el cifrado (vodozemac, Apache-2.0)', async () => {
+  test('las licencias incluyen el cifrado y se leen enteras, con su copyright', async () => {
     await renderRouter(routes(), { initialUrl: '/legal/licencias' });
-    expect(await screen.findByText('vodozemac')).toBeTruthy();
-    expect(screen.getAllByText('Apache-2.0').length).toBeGreaterThan(0);
+    await fireEvent.press(await screen.findByText('vodozemac'));
+    expect(await screen.findByText('Licencia de vodozemac')).toBeTruthy();
+    expect(screen.getByText(/0\.12\.0 · Apache-2\.0/)).toBeTruthy();
+    expect(screen.getByText(/Apache License/)).toBeTruthy();
   });
 
   test('el aviso de la DSA se envía sin sesión, con nombre y correo opcionales', async () => {
@@ -191,6 +193,10 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: 'Creo de buena fe que la información es correcta y completa',
       }),
     );
+    expect(
+      screen.getByRole('button', { name: 'Enviar aviso' }).props.accessibilityState.disabled,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Trata de abuso sexual infantil' }));
     await fireEvent.press(screen.getByText('Enviar aviso'));
     expect(await screen.findByText('Aviso recibido')).toBeTruthy();
     expect(calls[0]).toMatchObject({
@@ -198,6 +204,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
       body: {
         url: 'https://lumen.example/p/123',
         explanation: 'Vende entradas falsas para un concierto.',
+        childAbuse: true,
         name: null,
         email: null,
         goodFaith: true,

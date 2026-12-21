@@ -75,6 +75,8 @@
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
     "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "details": "Detalles",
     "and": "y"
   },
   "auth": {
@@ -140,6 +142,7 @@
     "protected": "Tu cuenta está protegida",
     "protectedText": "Passkey activa, verificación en dos pasos y {{count}} dispositivos de confianza.",
     "improve": "Refuerza tu cuenta",
+    "improveTextNoPasskey": "Activa la verificación en dos pasos.",
     "improveText": "Activa una passkey y la verificación en dos pasos.",
     "access": "Acceso",
     "passkeys": "Passkeys",
@@ -265,7 +268,8 @@
     "analyticsSub": "Nos ayuda a mejorar. Sin tu nombre.",
     "adsSub": "Desactivada por defecto.",
     "newsSub": "Por notificación o correo.",
-    "consentsNote": "Puedes cambiarlo en Ajustes › Centro de privacidad. Guardamos la fecha y la versión de cada respuesta.",
+    "consentsNote": "Guardamos la fecha y la versión de cada respuesta.",
+    "consentsWhere": "Puedes cambiarlo en Ajustes › Centro de privacidad.",
     "saveContinue": "Guardar y continuar",
     "rejectAll": "Rechazar todo lo opcional",
     "save": "Guardar",
@@ -340,6 +344,13 @@
     "paymentsStopped": "Pagos y transferencias parados",
     "sessionsClosed": "Todas las sesiones cerradas",
     "sessionsClosedSub": "Menos este dispositivo",
+    "emergencySubCore": "Cierra todas las sesiones y congela la cuenta",
+    "frozenTextCore": "Desde el {{date}}. Nadie puede iniciar sesión ni usar tu cuenta.",
+    "freezeConfirm": "¿Congelar tu cuenta?",
+    "freezeNoteNoFactor": "Para reactivarla necesitarás un selfie y la contraseña de dos pasos, que aún no tienes.",
+    "noFactorTitle": "Sin forma de reactivarla",
+    "noFactorText": "Activa la contraseña de dos pasos antes: sin ella no podrás reactivar la cuenta tú mismo.",
+    "noFactorAction": "Activar dos pasos",
     "freezeNow": "Congelar ahora",
     "freezeNote": "Podrás reactivarla con tu passkey y un selfie.",
     "frozenTitle": "Cuenta congelada",
@@ -430,7 +441,7 @@
     "identityChangedText": "Puede que haya cambiado de móvil. Compruébalo antes de seguir escribiendo.",
     "accept": "Aceptar y seguir",
     "verify": "Verificar cifrado",
-    "search": "Nombre, @usuario o teléfono",
+    "search": "Buscar por @usuario",
     "contacts": "Personas en LUMEN",
     "noResults": "Nadie con ese nombre de usuario",
     "verifyIntro": "Compara este código con el de {{name}}, en persona o por otra vía. Si coincide, nadie más puede leer vuestros mensajes.",
@@ -482,6 +493,11 @@
     "edit": "Editar",
     "editSub": "Hasta 15 minutos después",
     "deleteAll": "Borrar para todos",
+    "replyingToYou": "Respondiendo a tu mensaje",
+    "message": "Mensaje",
+    "deleteAllConfirm": "¿Borrar para todos?",
+    "deleteAllConfirmText": "El mensaje desaparece de este chat para todos. No se puede deshacer.",
+    "moreActions": "Más acciones",
     "replyingTo": "Respondiendo a {{name}}",
     "editing": "Editando el mensaje",
     "cancel": "Cancelar",
@@ -501,6 +517,7 @@
     "transcribe": "Transcribir",
     "transcriptNote": "Transcripción automática hecha en tu móvil. Puede tener errores y no sale de él.",
     "transcriptUnavailable": "Este móvil no puede transcribir sin enviar el audio fuera, así que no se transcribe.",
+    "micUnavailable": "No se puede usar el micrófono",
     "micPermission": "Permite el micrófono para grabar notas de voz.",
     "forwardTo": "Reenviar a",
     "shareContact": "Enviar un contacto",
@@ -525,6 +542,8 @@
     "onlyAdminsSend": "Solo los administradores envían mensajes",
     "onlyAdminsAdd": "Solo los administradores añaden personas",
     "onlyAdminsEdit": "Solo los administradores cambian el nombre",
+    "leaveGroupConfirm": "¿Salir del grupo?",
+    "leaveGroupConfirmText": "Dejarás de recibir sus mensajes. Para volver, alguien del grupo tendrá que añadirte.",
     "leaveGroup": "Salir del grupo",
     "makeAdmin": "Hacer administrador",
     "removeAdmin": "Quitar de administrador",
@@ -640,6 +659,7 @@
     "unverified": "Sin verificar",
     "decline": "Borrar",
     "block": "Bloquear",
+    "blockConfirmText": "No podrá escribirte, verte ni encontrarte en ningún pilar, y dejaréis de seguiros. Si le desbloqueas, tendréis que volver a seguiros.",
     "blockName": "Bloquear a {{name}}",
     "report": "Denunciar",
     "contactInfo": "Info del contacto",
@@ -777,6 +797,7 @@
     "suggested": "Sugeridos",
     "addFriend": "Añadir a {{name}}",
     "removeFriend": "Quitar a {{name}}",
+    "postGone": "Esta publicación no existe o se ha borrado",
     "loadFailed": "No se ha podido cargar",
     "notFound": "Este perfil no está disponible",
     "more": "Más",
@@ -1464,7 +1485,7 @@
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
-          "a": "Abre su perfil y toca Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
+          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
         },
         "delete": {
           "q": "Cómo descargar o borrar mis datos",
@@ -1520,11 +1541,13 @@
     "version": "Versión de diciembre de 2026",
     "draftTitle": "Borrador de prueba",
     "draft": "Este texto es provisional. La versión definitiva la revisará una asesoría legal antes del lanzamiento.",
-    "report": "Avisar de contenido ilegal",
+    "report": "Contenido ilegal",
     "about": "Sobre LUMEN",
     "appVersion": "Versión de la app",
     "licenses": "Licencias de software libre",
     "licensesIntro": "LUMEN usa estas piezas de software libre. Sus licencias permiten usarlas en una app cuyo código no es público.",
+    "licensesCount": "{{count}} piezas, con el texto completo de cada licencia.",
+    "licenseOf": "Licencia de {{name}}",
     "notice": {
       "title": "Avisar de contenido ilegal",
       "sub": "También sin cuenta",
@@ -1534,7 +1557,8 @@
       "explanationHelp": "Al menos 20 caracteres",
       "name": "Tu nombre",
       "email": "Tu correo",
-      "contactHelp": "Solo puedes dejarlos en blanco si avisas de abuso sexual infantil.",
+      "contactHelp": "Obligatorios salvo si avisas de abuso sexual infantil.",
+      "childAbuse": "Trata de abuso sexual infantil",
       "goodFaith": "Creo de buena fe que la información es correcta y completa",
       "send": "Enviar aviso",
       "sentTitle": "Aviso recibido",
@@ -1546,7 +1570,7 @@
         "sections": [
           {
             "heading": "Qué es LUMEN",
-            "text": "LUMEN es una app con una cuenta única para Social, Banco, Trabajo, Citas y Comida. Cada pilar puede tener condiciones propias que se suman a estas."
+            "text": "LUMEN es una app con una cuenta única para {{pillars}}. Cada pilar puede tener condiciones propias que se suman a estas."
           },
           {
             "heading": "Tu cuenta",
@@ -1628,12 +1652,19 @@
       },
       "comisiones": {
         "title": "Comisiones y garantía de fondos",
+        "titleCore": "Comisiones",
         "sections": [
           {
             "heading": "Comisiones",
-            "text": "Enviar dinero a amigos no tiene comisión. Antes de cualquier pago con coste te mostraremos el importe exacto."
+            "text": "Antes de cualquier pago con coste te mostraremos el importe exacto."
           },
           {
+            "pillar": "banco",
+            "heading": "Enviar dinero",
+            "text": "Enviar dinero a amigos no tiene comisión."
+          },
+          {
+            "pillar": "banco",
             "heading": "Tus fondos",
             "text": "El dinero del pilar Banco lo custodia una entidad autorizada y está protegido por el sistema de garantía que corresponda. El pilar Banco aún no está disponible."
           }

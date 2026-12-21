@@ -65,24 +65,28 @@ export default function CaseChat() {
         </View>
       }
     >
+      {kase ? (
+        <View style={{ gap: space[1] }}>
+          <Text variant="titleSm">{kase.subject}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+            <Badge label={t(`support.status.${kase.status}`)} tone="neutral" />
+            <Text variant="bodySm" tone="inkMuted">
+              {t('support.openedAt', { date: day(kase.openedAt) })}
+            </Text>
+          </View>
+        </View>
+      ) : null}
       <SecurityAlert tone="info" title={t('support.safeTitle')} text={t('support.safeText')} />
       {data?.messages.map((m) => (
         <ChatBubble
           key={m.id}
           mine={m.from === 'persona'}
+          speaker={m.from === 'persona' ? t('messages.youName') : t('support.title')}
           label={m.staffName ? t('support.staff', { name: m.staffName }) : undefined}
           text={m.text}
           time={time(m.sentAt)}
         />
       ))}
-      {kase ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Badge label={t(`support.status.${kase.status}`)} tone="neutral" />
-          <Text variant="bodySm" tone="inkMuted">
-            {t('support.openedAt', { date: day(kase.openedAt) })}
-          </Text>
-        </View>
-      ) : null}
     </Screen>
   );
 }

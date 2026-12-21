@@ -181,6 +181,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .send({
         url: 'https://lumen.example/social/p/1',
         explanation: 'Vende entradas falsas para un concierto que no existe.',
+        childAbuse: false,
         name: 'Rosa Ferrer',
         email: 'rosa@example.com',
         goodFaith: true,

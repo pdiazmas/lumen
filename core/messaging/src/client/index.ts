@@ -89,9 +89,15 @@ export class MessagingClient {
     return this.state?.deviceId ?? null;
   }
 
-  /** Abre el motor con el estado guardado o da de alta el dispositivo la primera vez. */
+  /**
+   * Abre el motor con el estado guardado o da de alta el dispositivo. El servidor ata cada
+   * dispositivo a una sesión, así que tras cerrar sesión y volver a entrar hay que darlo de alta otra
+   * vez aunque el móvil conserve su estado.
+   */
   async start(): Promise<void> {
-    this.state = (await this.store.loadState()) ?? (await this.registerDevice());
+    const saved = await this.store.loadState();
+    this.state =
+      saved && (await this.isRegistered()) ? saved : await this.registerDevice(saved !== null);
     await this.engine.open({
       identity: this.state.identity,
       address: { name: this.accountId, deviceId: this.state.deviceId },
@@ -219,8 +225,24 @@ export class MessagingClient {
     }
   }
 
-  private async registerDevice(): Promise<DeviceState> {
+  private async isRegistered(): Promise<boolean> {
+    try {
+      await this.api.keyCount();
+      return true;
+    } catch (error) {
+      if ((error as { code?: unknown }).code === 'NOT_FOUND') return false;
+      throw error;
+    }
+  }
+
+  /** Con una identidad nueva, las sesiones de la anterior ya no sirven: se abren de nuevo al enviar. */
+  private async registerDevice(replacing: boolean): Promise<DeviceState> {
     const { result: identity, changes } = await this.engine.createIdentity();
+    if (replacing) {
+      for (const key of Object.keys(await this.store.loadRecords())) {
+        if (key.startsWith('session:')) changes[key] = null;
+      }
+    }
     await this.store.applyChanges(changes);
     await this.engine.open({
       identity,

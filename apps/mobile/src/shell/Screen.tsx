@@ -1,4 +1,5 @@
 import { Text, useTheme, space } from '@lumen/ui';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,7 +36,7 @@ export function ScreenHeader({
         variant={big ? 'titleLg' : 'titleMd'}
         accessibilityRole="header"
         style={{ flex: 1 }}
-        numberOfLines={1}
+        numberOfLines={big ? 1 : 2}
       >
         {title}
       </Text>
@@ -44,12 +45,16 @@ export function ScreenHeader({
   );
 }
 
+/** Margen para dar por hecho que se está al final de la lista. */
+const END_SLACK = 48;
+
 /** Pantalla con cabecera fija y cuerpo desplazable. En ordenador, columna de 640 px y panel lateral opcional. */
 export function Screen({
   header,
   children,
   aside,
   footer,
+  followEnd,
   testID,
 }: {
   header?: ReactNode;
@@ -57,8 +62,11 @@ export function Screen({
   aside?: ReactNode;
   /** Acciones fijas al pie (lx-foot), fuera de la zona desplazable. */
   footer?: ReactNode;
+  /** Chats: empieza abajo y baja con lo nuevo mientras se esté al final. */
+  followEnd?: boolean;
   testID?: string;
 }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
@@ -66,6 +74,7 @@ export function Screen({
   // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
   const [scrolled, setScrolled] = useState(false);
   const reveal = useRevealFocusedInput(scroll);
+  const atEnd = useRef(true);
   // Si hay contenido debajo del pie, la barra de desplazamiento lo indica al entrar.
   useEffect(() => {
     const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 400);
@@ -101,9 +110,19 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
-            onContentSizeChange={(_w, h) => reveal.onContentHeight(h)}
+            // Si el pie crece (campo de texto de varias líneas), la lista se acorta: sigue al final.
+            onLayout={() => {
+              if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            }}
+            onContentSizeChange={(_w, h) => {
+              reveal.onContentHeight(h);
+              if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            }}
             onScroll={(e) => {
-              reveal.onScrollY(e.nativeEvent.contentOffset.y);
+              const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+              reveal.onScrollY(contentOffset.y);
+              atEnd.current =
+                contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
               const now = e.nativeEvent.contentOffset.y > 0;
               if (now !== scrolled) setScrolled(now);
             }}
@@ -119,7 +138,7 @@ export function Screen({
           </ScrollView>
           {desktop && aside ? (
             <View
-              accessibilityLabel="Detalles"
+              accessibilityLabel={t('common.details')}
               style={{
                 width: 360,
                 borderLeftWidth: 1,

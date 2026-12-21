@@ -27,6 +27,11 @@ describe('Bloqueo de emergencia (NUC-25)', () => {
     const calls = mockServer({ '/v1/account': [frozen], '/v1/account/sessions': [[]] });
     await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
     await fireEvent.press(screen.getByRole('button', { name: 'Congelar ahora' }));
+    // Se confirma en la hoja: congelar cierra todas las sesiones.
+    expect(screen.getByText('¿Congelar tu cuenta?')).toBeTruthy();
+    // La hoja va dentro del cuerpo, antes del pie: su botón es el primero.
+    const [confirm] = screen.getAllByRole('button', { name: 'Congelar ahora' });
+    await fireEvent.press(confirm!);
     expect(await screen.findByText('Tu cuenta está congelada')).toBeTruthy();
     expect(calls[0]!.path).toBe('/v1/account/freeze');
   });

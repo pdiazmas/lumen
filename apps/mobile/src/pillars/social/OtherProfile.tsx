@@ -1,5 +1,5 @@
 import { IconButton, ListItem, Sheet, Text, Button, EmptyState, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -13,6 +13,7 @@ import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSession } from '@/state/session';
 
 function MoreSheet({
   accountId,
@@ -34,6 +35,24 @@ function MoreSheet({
     onClose();
   });
   const error = block.error ?? restrict.error;
+  // Bloquear deja de seguiros y no se recupera al desbloquear: se confirma.
+  const [confirmingBlock, setConfirmingBlock] = useState(false);
+  if (confirmingBlock) {
+    return (
+      <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
+        <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
+        {error ? <Text tone="danger">{error}</Text> : null}
+        <Button
+          label={t('messages.block')}
+          variant="danger"
+          block
+          loading={block.busy}
+          onPress={() => void block.run()}
+        />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet visible title={name} onClose={onClose}>
       <View>
@@ -58,7 +77,7 @@ function MoreSheet({
           icon="cerrar"
           title={t('messages.blockName', { name })}
           last
-          onPress={block.busy ? undefined : () => void block.run()}
+          onPress={() => setConfirmingBlock(true)}
         />
       </View>
       {error ? <Text tone="danger">{error}</Text> : null}
@@ -66,10 +85,16 @@ function MoreSheet({
   );
 }
 
-/** Perfil de otra persona (m-soc-perfil-ajeno, SOC-01, SOC-02). */
+/** Perfil de otra persona (m-soc-perfil-ajeno, SOC-01, SOC-02); el propio se abre en su vista, con Editar en vez de Seguir. */
 export default function OtherProfile() {
-  const { t } = useTranslation();
   const username = useLocalSearchParams<{ usuario?: string }>().usuario ?? '';
+  const mine = useSession((s) => s.account?.username);
+  if (mine && username.toLowerCase() === mine) return <Redirect href="/social/perfil" />;
+  return <Profile username={username} />;
+}
+
+function Profile({ username }: { username: string }) {
+  const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
   const { data: profile, failed, reload } = useFocusedResource(load);
   const [more, setMore] = useState(false);

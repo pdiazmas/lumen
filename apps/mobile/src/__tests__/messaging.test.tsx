@@ -89,7 +89,7 @@ describe('Chat cifrado (MSG-01)', () => {
   test('busca por @usuario y abre el chat', async () => {
     mockServer({ '/v1/directory': [{ profiles: [PROFILES[1]] }] });
     await renderRouter(routes(), { initialUrl: '/mensajes/nuevo' });
-    await fireEvent.changeText(screen.getByLabelText('Nombre, @usuario o teléfono'), '@laia');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@laia');
     await fireEvent.press(await screen.findByText('@laiagiro'));
     await waitFor(() => expect(screen).toHavePathname(`/mensajes/${LAIA}`));
   });
@@ -220,7 +220,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Contacto' }));
     expect(await screen.findByText('Enviar un contacto')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Nombre, @usuario o teléfono'), '@jordi');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@jordi');
     await fireEvent.press(await screen.findByText('@jordipuig'));
 
     expect(await screen.findByText('Contacto de LUMEN')).toBeTruthy();
@@ -259,7 +259,7 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     mockServer({ '/v1/directory': [{ profiles: [PROFILES[2]] }] });
     await renderRouter(routes(), { initialUrl: '/mensajes/grupo/nuevo' });
     await fireEvent.changeText(await screen.findByLabelText('Nombre del grupo'), 'Piso Lleida');
-    await fireEvent.changeText(screen.getByLabelText('Nombre, @usuario o teléfono'), '@jordi');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), '@jordi');
     await fireEvent.press(await screen.findByText('@jordipuig'));
     await fireEvent.press(screen.getByRole('button', { name: 'Crear grupo' }));
 

@@ -89,7 +89,11 @@ export function Notices() {
       }
     >
       {topics.length > 1 ? (
-        <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+        <ScrollView
+          horizontal
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: space[2] }}
+        >
           <Chip label={t('center.all')} selected={!topic} onPress={() => setTopic(null)} />
           {topics.map((k) => (
             <Chip

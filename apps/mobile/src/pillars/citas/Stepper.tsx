@@ -39,7 +39,7 @@ export function Stepper({ label, value, min, max, step = 1, format, onChange }: 
         label={t('citas.less', { label })}
         onPress={value > min ? () => onChange(Math.max(min, value - step)) : undefined}
       />
-      <Text variant="bodySm" tone="inkMuted" style={{ minWidth: 56, textAlign: 'center' }}>
+      <Text variant="bodySm" style={{ minWidth: 56, textAlign: 'center' }}>
         {shown}
       </Text>
       <IconButton

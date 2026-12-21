@@ -100,6 +100,7 @@ function Options({
         <ListItem
           title={t('citas.hideContacts')}
           subtitle={t('citas.hiddenCount', { count: hidden.contacts })}
+          chevron
           onPress={() => setSheet('contacts')}
         />
         <ListItem

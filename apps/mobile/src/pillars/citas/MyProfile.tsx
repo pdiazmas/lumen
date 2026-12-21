@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ProgressBar } from '@/shell/ProgressBar';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { ProfileView } from './ProfileView';
@@ -17,6 +18,7 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
       header={
         <ScreenHeader
           title={t('citas.seeYou')}
+          leading={<BackButton />}
           actions={
             <IconButton
               icon="ajustes"

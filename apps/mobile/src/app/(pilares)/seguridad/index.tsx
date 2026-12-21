@@ -7,6 +7,8 @@ import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { passkeysSupported } from '@/api/passkeys';
+import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -35,7 +37,9 @@ export default function Seguridad() {
     await safetyApi.cancelRecovery();
     await reload();
   });
-  const strong = !!data && data.account.passkeys > 0 && data.account.secondFactor;
+  // Donde no se pueden crear passkeys (iOS y Android, D-21), basta con los dos pasos.
+  const passkeys = passkeysSupported();
+  const strong = !!data && data.account.secondFactor && (!passkeys || data.account.passkeys > 0);
   return (
     <Screen header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}>
       {data?.recovery.pending ? (
@@ -63,7 +67,7 @@ export default function Seguridad() {
           text={
             strong
               ? t('security.protectedText', { count: data.sessions })
-              : t('security.improveText')
+              : t(passkeys ? 'security.improveText' : 'security.improveTextNoPasskey')
           }
         />
       ) : null}
@@ -100,7 +104,7 @@ export default function Seguridad() {
       </ListSection>
       <ListSection title={t('security.devices')}>
         <ListItem
-          icon="perfil"
+          icon="movil"
           title={t('security.sessions')}
           trailing={<Text tone="inkMuted">{String(data?.sessions ?? '')}</Text>}
           chevron
@@ -112,7 +116,9 @@ export default function Seguridad() {
         <ListItem
           icon="escudo-alerta"
           title={t('safety.emergencyTitle')}
-          subtitle={t('safety.emergencySub')}
+          subtitle={t(
+            compiledPillars().includes('banco') ? 'safety.emergencySub' : 'safety.emergencySubCore',
+          )}
           chevron
           onPress={() => router.push('/seguridad/emergencia')}
         />

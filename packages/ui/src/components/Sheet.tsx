@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Text } from './Text';
@@ -29,13 +29,16 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable
-          accessibilityLabel="Cerrar"
-          accessibilityRole="button"
-          onPress={onClose}
+        {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onStartShouldSetResponder={() => true}
+          onResponderRelease={onClose}
           style={{ flex: 1, backgroundColor: colors.scrim }}
         />
         <View
+          onAccessibilityEscape={onClose}
           accessibilityRole="none"
           style={{
             backgroundColor: colors.surface1,

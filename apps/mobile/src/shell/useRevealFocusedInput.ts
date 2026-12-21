@@ -13,7 +13,15 @@ export function useRevealFocusedInput(scroll: RefObject<ComponentRef<typeof Scro
   const offset = useRef(0);
   const contentHeight = useRef(0);
   useEffect(() => {
+    // iOS repite keyboardDidShow al cambiar la barra de sugerencias mientras se escribe: solo se
+    // desplaza la primera vez que aparece el teclado, para no mover el campo con cada letra.
+    let shown = false;
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      shown = false;
+    });
     const sub = Keyboard.addListener('keyboardDidShow', () => {
+      if (shown) return;
+      shown = true;
       const input = TextInput.State.currentlyFocusedInput();
       const view = scroll.current;
       if (!input || !view) return;
@@ -26,7 +34,10 @@ export function useRevealFocusedInput(scroll: RefObject<ComponentRef<typeof Scro
         }),
       );
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      hide.remove();
+    };
   }, [scroll]);
   return {
     onScrollY: (y: number) => {

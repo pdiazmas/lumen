@@ -11,7 +11,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 const DEVICE: { key: 'camera' | 'contacts' | 'location' | 'notifications'; icon: IconName }[] = [
-  { key: 'camera', icon: 'ver' },
+  { key: 'camera', icon: 'camara' },
   { key: 'contacts', icon: 'perfil' },
   { key: 'location', icon: 'ubicacion' },
   { key: 'notifications', icon: 'notificacion' },

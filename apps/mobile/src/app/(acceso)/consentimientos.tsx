@@ -40,7 +40,7 @@ export default function Consentimientos() {
         </>
       }
     >
-      <ConsentChoices choices={consent.choices} set={consent.set} />
+      <ConsentChoices choices={consent.choices} set={consent.set} onboarding />
     </AuthScreen>
   );
 }

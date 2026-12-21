@@ -33,6 +33,7 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
         label={t('social.changePhoto')}
         variant="ghost"
         small
+        centered
         loading={change.busy}
         onPress={() => void change.run()}
       />
@@ -41,6 +42,7 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
           label={t('social.removeProfilePhoto')}
           variant="ghost"
           small
+          centered
           loading={remove.busy}
           onPress={() => void remove.run()}
         />

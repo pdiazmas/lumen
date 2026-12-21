@@ -9,11 +9,11 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-const ICONS: Record<Session['platform'], 'perfil' | 'inicio'> = {
-  ios: 'perfil',
-  android: 'perfil',
-  web: 'inicio',
-  desktop: 'inicio',
+const ICONS: Record<Session['platform'], 'movil' | 'ordenador'> = {
+  ios: 'movil',
+  android: 'movil',
+  web: 'ordenador',
+  desktop: 'ordenador',
 };
 
 /** Sesiones abiertas (m-nuc-sesiones, d-nuc-sesiones, NUC-13). */

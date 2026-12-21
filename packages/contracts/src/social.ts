@@ -11,7 +11,17 @@ export const BEST_FRIENDS_MAX = 100;
 export const LinkSchema = z
   .url({ protocol: /^https$/, hostname: z.regexes.domain })
   .max(200)
-  .refine((url) => !new URL(url).username && !new URL(url).password);
+  .refine(withoutCredentials);
+
+/** Zod sigue comprobando aunque el formato ya haya fallado: una URL inválida no debe lanzar. */
+function withoutCredentials(url: string) {
+  try {
+    const { username, password } = new URL(url);
+    return !username && !password;
+  } catch {
+    return false;
+  }
+}
 
 /** Lo que se edita del perfil social. El nombre vive en la cuenta (identidad). */
 export const SocialProfileUpdateSchema = z

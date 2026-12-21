@@ -159,7 +159,16 @@ export function PostActions({ card }: { card: PostCardState }) {
 }
 
 /** Publicación del feed y del detalle (m-soc-feed, m-soc-publicacion, SOC-17). */
-export function PostCard({ post: initial, onRemoved }: { post: Post; onRemoved?: () => void }) {
+export function PostCard({
+  post: initial,
+  onRemoved,
+  inDetail,
+}: {
+  post: Post;
+  onRemoved?: () => void;
+  /** En el detalle los comentarios ya están debajo: no se repite el enlace. */
+  inDetail?: boolean;
+}) {
   const { t } = useTranslation();
   const timeAgo = useTimeAgo();
   const card = usePostCard(initial, onRemoved);
@@ -186,7 +195,7 @@ export function PostCard({ post: initial, onRemoved }: { post: Post; onRemoved?:
           )
         }
       />
-      {post.comments ? (
+      {post.comments && !inDetail ? (
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={t('social.comments', { count: post.comments })}

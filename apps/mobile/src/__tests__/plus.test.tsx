@@ -102,4 +102,12 @@ describe('Invitaciones (TRV-13)', () => {
     await waitFor(() => expect(screen).toHavePathname('/registro'));
     expect(usePendingInvite.getState().code).toBe('martasoler');
   });
+
+  test('con una cuenta ya abierta, el enlace de invitación no se usa', async () => {
+    signedIn();
+    usePendingInvite.setState({ code: null });
+    await renderRouter(routes(), { initialUrl: '/i/martasoler' });
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+    expect(usePendingInvite.getState().code).toBeNull();
+  });
 });

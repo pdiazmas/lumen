@@ -36,6 +36,12 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
     if (!loaded) {
       player.replace({ uri: await local() });
       setLoaded(true);
+    } else if (
+      status.didJustFinish ||
+      (status.duration > 0 && status.currentTime >= status.duration)
+    ) {
+      // Al acabar se queda al final: volver a escuchar empieza desde el principio.
+      await player.seekTo(0);
     }
     player.play();
   }
@@ -61,6 +67,8 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
         <IconButton
           icon={status.playing ? 'pausa' : 'reproducir'}
           label={status.playing ? t('messages.pause') : t('messages.play')}
+          // Con relleno se ve igual sobre la burbuja clara propia que sobre la oscura del otro.
+          filled
           onPress={() => void toggle().catch(() => setNote(t('messages.openFailed')))}
         />
         <View style={{ flex: 1, gap: space[1] }}>

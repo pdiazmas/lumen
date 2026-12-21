@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { useResource } from '@/api/useResource';
+import { compiledPillars } from '@/pillars/registry';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -39,9 +40,12 @@ export default function Congelada() {
         tone="danger"
         icon="candado"
         title={t('safety.frozenAlert')}
-        text={t('safety.frozenText', {
-          date: account?.frozenAt ? date(account.frozenAt) : '',
-        })}
+        text={t(
+          compiledPillars().includes('banco') ? 'safety.frozenText' : 'safety.frozenTextCore',
+          {
+            date: account?.frozenAt ? date(account.frozenAt) : '',
+          },
+        )}
       />
       <ListSection title={t('safety.state')}>
         {status.map(([title, value], i) => (

@@ -75,6 +75,8 @@
     "save": "Save",
     "saveFailed": "Couldn't save",
     "cancel": "Cancel",
+    "retry": "Try again",
+    "details": "Details",
     "and": "and"
   },
   "auth": {
@@ -140,6 +142,7 @@
     "protected": "Your account is protected",
     "protectedText": "Passkey on, two-step verification and {{count}} trusted devices.",
     "improve": "Strengthen your account",
+    "improveTextNoPasskey": "Turn on two-step verification.",
     "improveText": "Turn on a passkey and two-step verification.",
     "access": "Access",
     "passkeys": "Passkeys",
@@ -265,7 +268,8 @@
     "analyticsSub": "Helps us improve. Without your name.",
     "adsSub": "Off by default.",
     "newsSub": "By notification or email.",
-    "consentsNote": "You can change this in Settings › Privacy center. We keep the date and version of every answer.",
+    "consentsNote": "We keep the date and version of every answer.",
+    "consentsWhere": "You can change this in Settings › Privacy center.",
     "saveContinue": "Save and continue",
     "rejectAll": "Reject all optional",
     "save": "Save",
@@ -340,6 +344,13 @@
     "paymentsStopped": "Payments and transfers stopped",
     "sessionsClosed": "All sessions closed",
     "sessionsClosedSub": "Except this device",
+    "emergencySubCore": "Signs out everywhere and freezes the account",
+    "frozenTextCore": "Since {{date}}. Nobody can sign in or use your account.",
+    "freezeConfirm": "Freeze your account?",
+    "freezeNoteNoFactor": "To reactivate it you'll need a selfie and a two-step password, which you don't have yet.",
+    "noFactorTitle": "No way to reactivate it",
+    "noFactorText": "Turn on a two-step password first: without it you can't reactivate the account yourself.",
+    "noFactorAction": "Turn on two-step",
     "freezeNow": "Freeze now",
     "freezeNote": "You can reactivate it with your passkey and a selfie.",
     "frozenTitle": "Account frozen",
@@ -430,7 +441,7 @@
     "identityChangedText": "They may have a new phone. Check before you keep writing.",
     "accept": "Accept and continue",
     "verify": "Verify encryption",
-    "search": "Name, @username or phone",
+    "search": "Search by @username",
     "contacts": "People on LUMEN",
     "noResults": "Nobody with that username",
     "verifyIntro": "Compare this code with {{name}}’s, in person or another way. If it matches, nobody else can read your messages.",
@@ -482,6 +493,11 @@
     "edit": "Edit",
     "editSub": "Up to 15 minutes later",
     "deleteAll": "Delete for everyone",
+    "replyingToYou": "Replying to your message",
+    "message": "Message",
+    "deleteAllConfirm": "Delete for everyone?",
+    "deleteAllConfirmText": "The message disappears from this chat for everyone. This can't be undone.",
+    "moreActions": "More actions",
     "replyingTo": "Replying to {{name}}",
     "editing": "Editing message",
     "cancel": "Cancel",
@@ -501,6 +517,7 @@
     "transcribe": "Transcribe",
     "transcriptNote": "Automatic transcript made on your phone. It may contain errors and never leaves it.",
     "transcriptUnavailable": "This phone can't transcribe without sending the audio elsewhere, so it isn't transcribed.",
+    "micUnavailable": "The microphone isn't available",
     "micPermission": "Allow the microphone to record voice notes.",
     "forwardTo": "Forward to",
     "shareContact": "Send a contact",
@@ -525,6 +542,8 @@
     "onlyAdminsSend": "Only admins send messages",
     "onlyAdminsAdd": "Only admins add people",
     "onlyAdminsEdit": "Only admins change the name",
+    "leaveGroupConfirm": "Leave the group?",
+    "leaveGroupConfirmText": "You'll stop getting its messages. To come back, someone in the group will have to add you.",
     "leaveGroup": "Leave group",
     "makeAdmin": "Make admin",
     "removeAdmin": "Remove as admin",
@@ -640,6 +659,7 @@
     "unverified": "Not verified",
     "decline": "Delete",
     "block": "Block",
+    "blockConfirmText": "They won't be able to message, see or find you in any pillar, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
     "blockName": "Block {{name}}",
     "report": "Report",
     "contactInfo": "Contact info",
@@ -777,6 +797,7 @@
     "suggested": "Suggested",
     "addFriend": "Add {{name}}",
     "removeFriend": "Remove {{name}}",
+    "postGone": "This post doesn't exist or was deleted",
     "loadFailed": "Couldn't load",
     "notFound": "This profile isn't available",
     "more": "More",
@@ -1464,7 +1485,7 @@
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile and tap Block. The block applies to every pillar: they can't message, see or find you."
+          "a": "Open their profile, tap More (the three dots) and then Block. The block applies to every pillar: they can't message, see or find you."
         },
         "delete": {
           "q": "How to download or delete my data",
@@ -1520,11 +1541,13 @@
     "version": "December 2026 version",
     "draftTitle": "Test draft",
     "draft": "This text is provisional. A legal advisor will review the final version before launch.",
-    "report": "Report illegal content",
+    "report": "Illegal content",
     "about": "About LUMEN",
     "appVersion": "App version",
     "licenses": "Open source licenses",
     "licensesIntro": "LUMEN uses these open source components. Their licences allow them in an app whose code is not public.",
+    "licensesCount": "{{count}} components, with the full text of each licence.",
+    "licenseOf": "Licence for {{name}}",
     "notice": {
       "title": "Report illegal content",
       "sub": "No account needed",
@@ -1534,7 +1557,8 @@
       "explanationHelp": "At least 20 characters",
       "name": "Your name",
       "email": "Your email",
-      "contactHelp": "You can only leave them blank if you're reporting child sexual abuse.",
+      "contactHelp": "Required unless you're reporting child sexual abuse.",
+      "childAbuse": "This is about child sexual abuse",
       "goodFaith": "I believe in good faith that this information is accurate and complete",
       "send": "Send report",
       "sentTitle": "Report received",
@@ -1546,7 +1570,7 @@
         "sections": [
           {
             "heading": "What LUMEN is",
-            "text": "LUMEN is an app with a single account for Social, Bank, Work, Dating and Food. Each pillar may have its own conditions on top of these."
+            "text": "LUMEN is an app with a single account for {{pillars}}. Each pillar may have its own conditions on top of these."
           },
           {
             "heading": "Your account",
@@ -1628,12 +1652,19 @@
       },
       "comisiones": {
         "title": "Fees and deposit guarantee",
+        "titleCore": "Fees",
         "sections": [
           {
             "heading": "Fees",
-            "text": "Sending money to friends is free. Before any payment with a cost we'll show you the exact amount."
+            "text": "Before any payment with a cost we'll show you the exact amount."
           },
           {
+            "pillar": "banco",
+            "heading": "Sending money",
+            "text": "Sending money to friends is free."
+          },
+          {
+            "pillar": "banco",
             "heading": "Your funds",
             "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
           }

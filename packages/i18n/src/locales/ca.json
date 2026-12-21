@@ -75,6 +75,8 @@
     "save": "Desa",
     "saveFailed": "No s'ha pogut desar",
     "cancel": "Cancel·lar",
+    "retry": "Torna-ho a provar",
+    "details": "Detalls",
     "and": "i"
   },
   "auth": {
@@ -140,6 +142,7 @@
     "protected": "El teu compte està protegit",
     "protectedText": "Passkey activa, verificació en dos passos i {{count}} dispositius de confiança.",
     "improve": "Reforça el teu compte",
+    "improveTextNoPasskey": "Activa la verificació en dos passos.",
     "improveText": "Activa una passkey i la verificació en dos passos.",
     "access": "Accés",
     "passkeys": "Passkeys",
@@ -265,7 +268,8 @@
     "analyticsSub": "Ens ajuda a millorar. Sense el teu nom.",
     "adsSub": "Desactivada per defecte.",
     "newsSub": "Per notificació o correu.",
-    "consentsNote": "Ho pots canviar a Configuració › Centre de privadesa. Guardem la data i la versió de cada resposta.",
+    "consentsNote": "Guardem la data i la versió de cada resposta.",
+    "consentsWhere": "Ho pots canviar a Configuració › Centre de privadesa.",
     "saveContinue": "Desar i continuar",
     "rejectAll": "Rebutjar tot l’opcional",
     "save": "Desar",
@@ -340,6 +344,13 @@
     "paymentsStopped": "Pagaments i transferències aturats",
     "sessionsClosed": "Totes les sessions tancades",
     "sessionsClosedSub": "Menys aquest dispositiu",
+    "emergencySubCore": "Tanca totes les sessions i congela el compte",
+    "frozenTextCore": "Des del {{date}}. Ningú no pot iniciar sessió ni fer servir el teu compte.",
+    "freezeConfirm": "Vols congelar el compte?",
+    "freezeNoteNoFactor": "Per reactivar-lo necessitaràs una selfie i la contrasenya de dos passos, que encara no tens.",
+    "noFactorTitle": "Sense manera de reactivar-lo",
+    "noFactorText": "Activa abans la contrasenya de dos passos: sense ella no podràs reactivar el compte tu mateix.",
+    "noFactorAction": "Activar dos passos",
     "freezeNow": "Congelar ara",
     "freezeNote": "El podràs reactivar amb la teva passkey i un selfie.",
     "frozenTitle": "Compte congelat",
@@ -430,7 +441,7 @@
     "identityChangedText": "Potser ha canviat de mòbil. Comprova-ho abans de continuar escrivint.",
     "accept": "Accepta i continua",
     "verify": "Verifica el xifratge",
-    "search": "Nom, @usuari o telèfon",
+    "search": "Cerca per @usuari",
     "contacts": "Persones a LUMEN",
     "noResults": "Ningú amb aquest nom d’usuari",
     "verifyIntro": "Compara aquest codi amb el de {{name}}, en persona o per una altra via. Si coincideix, ningú més pot llegir els vostres missatges.",
@@ -482,6 +493,11 @@
     "edit": "Editar",
     "editSub": "Fins a 15 minuts després",
     "deleteAll": "Esborrar per a tothom",
+    "replyingToYou": "Responent al teu missatge",
+    "message": "Missatge",
+    "deleteAllConfirm": "Vols esborrar-lo per a tothom?",
+    "deleteAllConfirmText": "El missatge desapareix d'aquest xat per a tothom. No es pot desfer.",
+    "moreActions": "Més accions",
     "replyingTo": "Responent a {{name}}",
     "editing": "Editant el missatge",
     "cancel": "Cancel·lar",
@@ -501,6 +517,7 @@
     "transcribe": "Transcriure",
     "transcriptNote": "Transcripció automàtica feta al teu mòbil. Pot tenir errors i no en surt.",
     "transcriptUnavailable": "Aquest mòbil no pot transcriure sense enviar l'àudio fora, així que no es transcriu.",
+    "micUnavailable": "No es pot fer servir el micròfon",
     "micPermission": "Permet el micròfon per gravar notes de veu.",
     "forwardTo": "Reenviar a",
     "shareContact": "Enviar un contacte",
@@ -525,6 +542,8 @@
     "onlyAdminsSend": "Només els administradors envien missatges",
     "onlyAdminsAdd": "Només els administradors afegeixen persones",
     "onlyAdminsEdit": "Només els administradors canvien el nom",
+    "leaveGroupConfirm": "Vols sortir del grup?",
+    "leaveGroupConfirmText": "Deixaràs de rebre'n els missatges. Per tornar-hi, algú del grup t'haurà d'afegir.",
     "leaveGroup": "Sortir del grup",
     "makeAdmin": "Fer administrador",
     "removeAdmin": "Treure d'administrador",
@@ -640,6 +659,7 @@
     "unverified": "Sense verificar",
     "decline": "Esborrar",
     "block": "Bloquejar",
+    "blockConfirmText": "No et podrà escriure, veure ni trobar en cap pilar, i deixareu de seguir-vos. Si el desbloqueges, us haureu de tornar a seguir.",
     "blockName": "Bloquejar {{name}}",
     "report": "Denunciar",
     "contactInfo": "Info del contacte",
@@ -777,6 +797,7 @@
     "suggested": "Suggerits",
     "addFriend": "Afegeix {{name}}",
     "removeFriend": "Treu {{name}}",
+    "postGone": "Aquesta publicació no existeix o s'ha esborrat",
     "loadFailed": "No s'ha pogut carregar",
     "notFound": "Aquest perfil no està disponible",
     "more": "Més",
@@ -1464,7 +1485,7 @@
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
-          "a": "Obre el seu perfil i toca Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
+          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
         },
         "delete": {
           "q": "Com descarregar o esborrar les meves dades",
@@ -1520,11 +1541,13 @@
     "version": "Versió de desembre de 2026",
     "draftTitle": "Esborrany de prova",
     "draft": "Aquest text és provisional. La versió definitiva la revisarà una assessoria legal abans del llançament.",
-    "report": "Avisar de contingut il·legal",
+    "report": "Contingut il·legal",
     "about": "Sobre LUMEN",
     "appVersion": "Versió de l'app",
     "licenses": "Llicències de programari lliure",
     "licensesIntro": "LUMEN fa servir aquestes peces de programari lliure. Les seves llicències permeten fer-les servir en una app el codi de la qual no és públic.",
+    "licensesCount": "{{count}} peces, amb el text complet de cada llicència.",
+    "licenseOf": "Llicència de {{name}}",
     "notice": {
       "title": "Avisar de contingut il·legal",
       "sub": "També sense compte",
@@ -1534,7 +1557,8 @@
       "explanationHelp": "Com a mínim 20 caràcters",
       "name": "El teu nom",
       "email": "El teu correu",
-      "contactHelp": "Només els pots deixar en blanc si avises d'abús sexual infantil.",
+      "contactHelp": "Obligatoris tret que avisis d'abús sexual infantil.",
+      "childAbuse": "Tracta d'abús sexual infantil",
       "goodFaith": "Crec de bona fe que la informació és correcta i completa",
       "send": "Enviar l'avís",
       "sentTitle": "Avís rebut",
@@ -1546,7 +1570,7 @@
         "sections": [
           {
             "heading": "Què és LUMEN",
-            "text": "LUMEN és una app amb un compte únic per a Social, Banc, Feina, Cites i Menjar. Cada pilar pot tenir condicions pròpies que se sumen a aquestes."
+            "text": "LUMEN és una app amb un compte únic per a {{pillars}}. Cada pilar pot tenir condicions pròpies que se sumen a aquestes."
           },
           {
             "heading": "El teu compte",
@@ -1628,12 +1652,19 @@
       },
       "comisiones": {
         "title": "Comissions i garantia de fons",
+        "titleCore": "Comissions",
         "sections": [
           {
             "heading": "Comissions",
-            "text": "Enviar diners a amics no té comissió. Abans de qualsevol pagament amb cost et mostrarem l'import exacte."
+            "text": "Abans de qualsevol pagament amb cost et mostrarem l'import exacte."
           },
           {
+            "pillar": "banco",
+            "heading": "Enviar diners",
+            "text": "Enviar diners a amics no té comissió."
+          },
+          {
+            "pillar": "banco",
             "heading": "Els teus fons",
             "text": "Els diners del pilar Banc els custodia una entitat autoritzada i estan protegits pel sistema de garantia que correspongui. El pilar Banc encara no està disponible."
           }

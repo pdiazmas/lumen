@@ -62,7 +62,10 @@ const HEADER_LINKS: { icon: IconName; label: string; href: Href }[] = [
  */
 function GettingStarted() {
   const { t } = useTranslation();
-  const verified = useSession((s) => s.account?.verified ?? true);
+  // Solo se invita a verificar a quien no lo ha intentado o tiene que repetir.
+  const canStart = useSession((s) =>
+    ['none', 'rejected'].includes(s.account?.verification ?? 'approved'),
+  );
   const pillars = compiledPillars();
   const needsKyc = VERIFIED_PILLARS.filter((p) => pillars.includes(p));
   return (
@@ -83,7 +86,7 @@ function GettingStarted() {
           ))}
         </View>
       </ListSection>
-      {!verified && needsKyc.length ? (
+      {canStart && needsKyc.length ? (
         <SecurityAlert
           tone="info"
           icon="verificado"

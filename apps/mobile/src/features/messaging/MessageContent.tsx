@@ -11,9 +11,9 @@ import {
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { isViewOnce } from '@/messaging/store';
@@ -52,6 +52,43 @@ function Quote({ quoted, tone }: { quoted: StoredMessage; tone: ColorToken }) {
   );
 }
 
+const PREVIEW_WIDTH = 240;
+
+/** Foto descifrada dentro de la burbuja, con su proporción. Si no se puede bajar, queda la fila. */
+function PhotoPreview({
+  runtime,
+  message,
+}: {
+  runtime: MessagingRuntime;
+  message: AttachmentMessage;
+}) {
+  const { attachment } = message.body;
+  const [uri, setUri] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    runtime
+      .openAttachment(attachment)
+      .then((u) => active && setUri(u))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [runtime, attachment]);
+  if (!uri) return null;
+  const ratio = attachment.width && attachment.height ? attachment.width / attachment.height : 1;
+  return (
+    <Image
+      source={{ uri }}
+      accessibilityIgnoresInvertColors
+      style={{
+        width: PREVIEW_WIDTH,
+        height: PREVIEW_WIDTH / Math.max(0.5, Math.min(2, ratio)),
+        borderRadius: radius.md,
+      }}
+    />
+  );
+}
+
 /** Foto, vídeo o documento: se baja, se descifra y se abre con las apps del móvil. */
 function FileRow({
   runtime,
@@ -70,28 +107,26 @@ function FileRow({
   const open = async () => {
     setFailed(false);
     const uri = await runtime.openAttachment(attachment);
-    await Sharing.shareAsync(uri, { mimeType: attachment.mime });
+    await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: label });
   };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('messages.open', { name: label })}
       onPress={() => void open().catch(() => setFailed(true))}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[2],
-        paddingVertical: space[1],
-      }}
+      style={{ gap: space[2], paddingVertical: space[1] }}
     >
-      <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
-      <View style={{ flexShrink: 1 }}>
-        <Text variant="bodySm" tone={tone} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text variant="caption" tone={tone}>
-          {failed ? t('messages.openFailed') : formatBytes(attachment.size)}
-        </Text>
+      {attachment.type === 'image' ? <PhotoPreview runtime={runtime} message={message} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
+        <View style={{ flexShrink: 1 }}>
+          <Text variant="bodySm" tone={tone} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text variant="caption" tone={tone}>
+            {failed ? t('messages.openFailed') : formatBytes(attachment.size)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -292,10 +327,13 @@ export function MessageContent({
         text={text}
         time={status.filter(Boolean).join(' · ')}
         mine={message.mine}
+        speaker={message.mine ? t('messages.youName') : (author ?? t('messages.message'))}
+        actionsLabel={t('messages.moreActions')}
+        deleted={body.kind === 'deleted'}
         label={label || undefined}
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
-        {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
+        {quoted && body.kind !== 'deleted' ? <Quote quoted={quoted} tone={tone} /> : null}
         {hidden.kind ? (
           <HiddenRow
             label={t(hidden.kind === 'media' ? 'messages.hiddenMedia' : 'messages.hiddenOffensive')}
