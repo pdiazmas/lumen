@@ -22,3 +22,4 @@ sbom*.json
 dist-test/
 backups/
 apps/mobile/modules/lumen-signal/ios/LibSignalFfi.xcframework/
+.data/
