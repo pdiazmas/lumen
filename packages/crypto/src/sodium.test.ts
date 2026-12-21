@@ -65,6 +65,13 @@ describe('libsodium', () => {
     assert.equal(dec.decode(decrypt(key, unpackSealed(packed))), 'hola');
   });
 
+  test('el empaquetado es base64url sin relleno, como el que ya hay guardado', () => {
+    const sealed = { nonce: new Uint8Array([0xfb, 0xff]), ciphertext: new Uint8Array([0xbf]) };
+    assert.equal(packSealed(sealed), '-_-_');
+    assert.deepEqual(unpackSealed(`${'A'.repeat(32)}-_8`).ciphertext, new Uint8Array([0xfb, 0xff]));
+    assert.throws(() => unpackSealed('a=b'));
+  });
+
   test('junta nonce y texto cifrado en un solo bloque binario', () => {
     const key = generateKey();
     const raw = joinSealed(encrypt(key, enc.encode('foto'), 'media:1'));

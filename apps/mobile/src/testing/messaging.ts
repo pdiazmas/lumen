@@ -5,7 +5,7 @@ import type {
   RegisterDeviceRequest,
 } from '@lumen/contracts';
 import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto';
-import { NodeSignalEngine } from '@lumen/crypto/signal';
+import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
 import type { AttachmentFiles } from '@/messaging/attachments';
 import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
@@ -57,29 +57,25 @@ export class FakeMessagingServer {
         this.devices.set(accountId, { ...req, deviceId: 1 });
         return { deviceId: 1 };
       },
-      uploadPreKeys: async ({ preKeys, kyberPreKeys }) => {
+      uploadKeys: async ({ oneTimeKeys, fallbackKey }) => {
         const d = this.devices.get(accountId)!;
-        d.preKeys.push(...preKeys);
-        d.kyberPreKeys.push(...kyberPreKeys);
+        d.oneTimeKeys.push(...oneTimeKeys);
+        if (fallbackKey) d.fallbackKey = fallbackKey;
       },
-      preKeyCount: async () => {
-        const d = this.devices.get(accountId)!;
-        return { preKeys: d.preKeys.length, kyberPreKeys: d.kyberPreKeys.length };
-      },
+      keyCount: async () => ({ oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length }),
       bundles: async (target): Promise<AccountBundles> => {
         const d = target === accountId ? undefined : this.devices.get(target);
         if (!d) return { accountId: target, devices: [] };
-        const preKey = d.preKeys.shift();
+        const oneTimeKey = d.oneTimeKeys.shift();
         return {
           accountId: target,
           devices: [
             {
               deviceId: d.deviceId,
-              registrationId: d.registrationId,
               identityKey: d.identityKey,
-              signedPreKey: d.signedPreKey,
-              kyberPreKey: d.kyberPreKeys.shift() ?? d.lastResortKyberPreKey,
-              ...(preKey ? { preKey } : {}),
+              signingKey: d.signingKey,
+              fallbackKey: d.fallbackKey,
+              ...(oneTimeKey ? { oneTimeKey } : {}),
             },
           ],
         };
@@ -107,7 +103,7 @@ export class FakeMessagingServer {
     };
   }
 
-  /** Mensajería real (libsignal de Node) de una cuenta contra este servidor. */
+  /** Mensajería real (Olm en WebAssembly) de una cuenta contra este servidor. */
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
@@ -115,7 +111,7 @@ export class FakeMessagingServer {
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
-      engine: await NodeSignalEngine.create(),
+      engine: createNodeOlmEngine(),
       api: this.api(accountId),
       store: new MemoryMessagingStore(),
       files: this.files(),

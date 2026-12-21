@@ -18,7 +18,9 @@ export const isLegalDocument = (doc: string): doc is LegalDocument =>
 
 /** Licencias de las piezas de software libre que van dentro de la app. */
 export const LICENSES = [
-  { name: 'libsignal', license: 'AGPL-3.0-only' },
+  { name: 'vodozemac', license: 'Apache-2.0' },
+  { name: 'dryoc', license: 'MIT' },
+  { name: 'libsodium', license: 'ISC' },
   { name: 'React y React Native', license: 'MIT' },
   { name: 'Expo', license: 'MIT' },
   { name: 'LiveKit', license: 'Apache-2.0' },
@@ -31,6 +33,3 @@ export const LICENSES = [
   { name: 'SimpleWebAuthn', license: 'MIT' },
   { name: 'node-qrcode', license: 'MIT' },
 ] as const;
-
-/** Código fuente de LUMEN, que la AGPL de libsignal obliga a ofrecer (D-05). */
-export const SOURCE_URL = 'https://github.com/pdiazmas/lumen';

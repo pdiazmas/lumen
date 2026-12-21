@@ -19,7 +19,8 @@ const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS signal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  DROP TABLE IF EXISTS signal_records;
+  CREATE TABLE IF NOT EXISTS e2e_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
   );
@@ -46,7 +47,7 @@ async function loadOrCreateKey(): Promise<string> {
 }
 
 /**
- * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado Signal e historial.
+ * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
  * Todas las consultas van parametrizadas.
  */
 export async function openMessagingStore(): Promise<MessagingStore> {
@@ -71,17 +72,17 @@ export async function openMessagingStore(): Promise<MessagingStore> {
     },
     async loadRecords() {
       const rows = await db.getAllAsync<{ key: string; value: string }>(
-        'SELECT key, value FROM signal_records',
+        'SELECT key, value FROM e2e_records',
       );
       return Object.fromEntries(rows.map((r) => [r.key, r.value]));
     },
     async applyChanges(changes: RecordChanges) {
       await db.withExclusiveTransactionAsync(async (tx) => {
         for (const [k, v] of Object.entries(changes)) {
-          if (v === null) await tx.runAsync('DELETE FROM signal_records WHERE key = ?', k);
+          if (v === null) await tx.runAsync('DELETE FROM e2e_records WHERE key = ?', k);
           else
             await tx.runAsync(
-              'INSERT OR REPLACE INTO signal_records (key, value) VALUES (?, ?)',
+              'INSERT OR REPLACE INTO e2e_records (key, value) VALUES (?, ?)',
               k,
               v,
             );

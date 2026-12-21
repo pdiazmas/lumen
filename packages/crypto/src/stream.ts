@@ -1,3 +1,4 @@
+import { SIZES } from './backend';
 import { lib } from './load';
 import { initCrypto } from './sodium';
 
@@ -8,46 +9,52 @@ import { initCrypto } from './sodium';
  */
 export const STREAM_CHUNK_BYTES = 64 * 1024;
 
-export const streamHeaderBytes = () => lib().crypto_secretstream_xchacha20poly1305_HEADERBYTES;
+export const streamHeaderBytes = () => SIZES.streamHeader;
 /** Tamaño de un trozo cifrado completo: lo que hay que leer para descifrar uno. */
-export const streamCipherChunkBytes = () =>
-  STREAM_CHUNK_BYTES + lib().crypto_secretstream_xchacha20poly1305_ABYTES;
+export const streamCipherChunkBytes = () => STREAM_CHUNK_BYTES + SIZES.streamOverhead;
 
 export interface StreamEncryptor {
   header: Uint8Array;
   push(chunk: Uint8Array, last: boolean): Uint8Array;
+  /** Libera el estado si se abandona antes del último trozo. */
+  close(): void;
 }
 
 export function streamEncryptor(key: Uint8Array): StreamEncryptor {
-  const s = lib();
-  const { state, header } = s.crypto_secretstream_xchacha20poly1305_init_push(key);
+  const { handle, header } = lib().streamPushInit(key);
   return {
     header,
     push: (chunk, last) => {
       if (chunk.length > STREAM_CHUNK_BYTES) throw new RangeError('Trozo demasiado grande');
-      const tag = last
-        ? s.crypto_secretstream_xchacha20poly1305_TAG_FINAL
-        : s.crypto_secretstream_xchacha20poly1305_TAG_MESSAGE;
-      return s.crypto_secretstream_xchacha20poly1305_push(state, chunk, null, tag);
+      return lib().streamPush(handle, chunk, last);
     },
+    close: () => lib().streamFree(handle),
   };
 }
 
 export interface StreamDecryptor {
   pull(chunk: Uint8Array): { data: Uint8Array; last: boolean };
+  /** Libera el estado si se abandona antes del último trozo. */
+  close(): void;
 }
 
 export function streamDecryptor(key: Uint8Array, header: Uint8Array): StreamDecryptor {
-  const s = lib();
-  const state = s.crypto_secretstream_xchacha20poly1305_init_pull(header, key);
+  if (header.length !== SIZES.streamHeader) throw new Error('No se ha podido descifrar');
+  const handle = lib().streamPullInit(key, header);
   let done = false;
   return {
     pull: (chunk) => {
-      const out = done ? false : s.crypto_secretstream_xchacha20poly1305_pull(state, chunk, null);
-      if (!out) throw new Error('No se ha podido descifrar');
-      done = out.tag === s.crypto_secretstream_xchacha20poly1305_TAG_FINAL;
-      return { data: out.message, last: done };
+      if (done) throw new Error('No se ha podido descifrar');
+      try {
+        const out = lib().streamPull(handle, chunk);
+        done = out.last;
+        return out;
+      } catch {
+        done = true;
+        throw new Error('No se ha podido descifrar');
+      }
     },
+    close: () => lib().streamFree(handle),
   };
 }
 
@@ -72,11 +79,15 @@ export async function decryptStream(key: Uint8Array, data: Uint8Array): Promise<
   const dec = streamDecryptor(key, data.subarray(0, headerBytes));
   const parts: Uint8Array[] = [];
   let last = false;
-  for (let at = headerBytes; at < data.length; at += chunkBytes) {
-    if (last) throw new Error('No se ha podido descifrar');
-    const out = dec.pull(data.subarray(at, at + chunkBytes));
-    parts.push(out.data);
-    last = out.last;
+  try {
+    for (let at = headerBytes; at < data.length; at += chunkBytes) {
+      if (last) throw new Error('No se ha podido descifrar');
+      const out = dec.pull(data.subarray(at, at + chunkBytes));
+      parts.push(out.data);
+      last = out.last;
+    }
+  } finally {
+    if (!last) dec.close();
   }
   if (!last) throw new Error('No se ha podido descifrar');
   return concat(parts);

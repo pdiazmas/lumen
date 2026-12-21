@@ -4,7 +4,6 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   View,
 } from 'react-native';
@@ -73,9 +72,9 @@ export function Screen({
       style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
     >
       {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
-      <Pressable accessible={false} onPress={Keyboard.dismiss}>
+      <View onStartShouldSetResponder={() => true} onResponderRelease={Keyboard.dismiss}>
         {header}
-      </Pressable>
+      </View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
       <KeyboardAvoidingView

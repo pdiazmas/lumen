@@ -12972,33 +12972,32 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "registrationId": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 16380
-                  },
                   "identityKey": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 64
+                    "minLength": 44,
+                    "maxLength": 44
                   },
-                  "signedPreKey": {
+                  "signingKey": {
+                    "type": "string",
+                    "minLength": 44,
+                    "maxLength": 44
+                  },
+                  "fallbackKey": {
                     "type": "object",
                     "properties": {
                       "keyId": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 16777215
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9+/]{1,16}$"
                       },
                       "publicKey": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "minLength": 44,
+                        "maxLength": 44
                       },
                       "signature": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 128
+                        "minLength": 88,
+                        "maxLength": 88
                       }
                     },
                     "required": [
@@ -13008,75 +13007,24 @@
                     ],
                     "additionalProperties": false
                   },
-                  "lastResortKyberPreKey": {
-                    "type": "object",
-                    "properties": {
-                      "keyId": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 16777215
-                      },
-                      "publicKey": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2200
-                      },
-                      "signature": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 128
-                      }
-                    },
-                    "required": [
-                      "keyId",
-                      "publicKey",
-                      "signature"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "preKeys": {
+                  "oneTimeKeys": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "keyId": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 16777215
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9+/]{1,16}$"
                         },
                         "publicKey": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
-                        }
-                      },
-                      "required": [
-                        "keyId",
-                        "publicKey"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "maxItems": 100
-                  },
-                  "kyberPreKeys": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "keyId": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 16777215
-                        },
-                        "publicKey": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2200
+                          "minLength": 44,
+                          "maxLength": 44
                         },
                         "signature": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 128
+                          "minLength": 88,
+                          "maxLength": 88
                         }
                       },
                       "required": [
@@ -13090,12 +13038,10 @@
                   }
                 },
                 "required": [
-                  "registrationId",
                   "identityKey",
-                  "signedPreKey",
-                  "lastResortKyberPreKey",
-                  "preKeys",
-                  "kyberPreKeys"
+                  "signingKey",
+                  "fallbackKey",
+                  "oneTimeKeys"
                 ],
                 "additionalProperties": false
               }
@@ -13342,9 +13288,9 @@
         }
       }
     },
-    "/v1/messaging/prekeys": {
+    "/v1/messaging/one-time-keys": {
       "post": {
-        "summary": "Subir más prekeys",
+        "summary": "Subir más claves de un solo uso",
         "security": [
           {
             "bearer": []
@@ -13356,23 +13302,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "signedPreKey": {
+                  "fallbackKey": {
                     "type": "object",
                     "properties": {
                       "keyId": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 16777215
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9+/]{1,16}$"
                       },
                       "publicKey": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 64
+                        "minLength": 44,
+                        "maxLength": 44
                       },
                       "signature": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 128
+                        "minLength": 88,
+                        "maxLength": 88
                       }
                     },
                     "required": [
@@ -13382,49 +13327,24 @@
                     ],
                     "additionalProperties": false
                   },
-                  "preKeys": {
+                  "oneTimeKeys": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "keyId": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 16777215
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9+/]{1,16}$"
                         },
                         "publicKey": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 64
-                        }
-                      },
-                      "required": [
-                        "keyId",
-                        "publicKey"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "maxItems": 100
-                  },
-                  "kyberPreKeys": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "keyId": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "maximum": 16777215
-                        },
-                        "publicKey": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2200
+                          "minLength": 44,
+                          "maxLength": 44
                         },
                         "signature": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 128
+                          "minLength": 88,
+                          "maxLength": 88
                         }
                       },
                       "required": [
@@ -13438,8 +13358,7 @@
                   }
                 },
                 "required": [
-                  "preKeys",
-                  "kyberPreKeys"
+                  "oneTimeKeys"
                 ],
                 "additionalProperties": false
               }
@@ -13669,7 +13588,7 @@
         }
       },
       "get": {
-        "summary": "Prekeys que quedan",
+        "summary": "Claves de un solo uso que quedan",
         "security": [
           {
             "bearer": []
@@ -13683,16 +13602,12 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "preKeys": {
-                      "type": "integer"
-                    },
-                    "kyberPreKeys": {
+                    "oneTimeKeys": {
                       "type": "integer"
                     }
                   },
                   "required": [
-                    "preKeys",
-                    "kyberPreKeys"
+                    "oneTimeKeys"
                   ],
                   "additionalProperties": false
                 }
@@ -13947,31 +13862,32 @@
                             "type": "integer",
                             "minimum": 1
                           },
-                          "registrationId": {
-                            "type": "integer"
-                          },
                           "identityKey": {
                             "type": "string",
-                            "minLength": 1,
-                            "maxLength": 64
+                            "minLength": 44,
+                            "maxLength": 44
                           },
-                          "signedPreKey": {
+                          "signingKey": {
+                            "type": "string",
+                            "minLength": 44,
+                            "maxLength": 44
+                          },
+                          "fallbackKey": {
                             "type": "object",
                             "properties": {
                               "keyId": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 16777215
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9+/]{1,16}$"
                               },
                               "publicKey": {
                                 "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
+                                "minLength": 44,
+                                "maxLength": 44
                               },
                               "signature": {
                                 "type": "string",
-                                "minLength": 1,
-                                "maxLength": 128
+                                "minLength": 88,
+                                "maxLength": 88
                               }
                             },
                             "required": [
@@ -13981,59 +13897,37 @@
                             ],
                             "additionalProperties": false
                           },
-                          "kyberPreKey": {
+                          "oneTimeKey": {
                             "type": "object",
                             "properties": {
                               "keyId": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 16777215
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9+/]{1,16}$"
                               },
                               "publicKey": {
                                 "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2200
+                                "minLength": 44,
+                                "maxLength": 44
                               },
                               "signature": {
                                 "type": "string",
-                                "minLength": 1,
-                                "maxLength": 128
+                                "minLength": 88,
+                                "maxLength": 88
                               }
                             },
                             "required": [
                               "keyId",
                               "publicKey",
                               "signature"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "preKey": {
-                            "type": "object",
-                            "properties": {
-                              "keyId": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 16777215
-                              },
-                              "publicKey": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 64
-                              }
-                            },
-                            "required": [
-                              "keyId",
-                              "publicKey"
                             ],
                             "additionalProperties": false
                           }
                         },
                         "required": [
                           "deviceId",
-                          "registrationId",
                           "identityKey",
-                          "signedPreKey",
-                          "kyberPreKey"
+                          "signingKey",
+                          "fallbackKey"
                         ],
                         "additionalProperties": false
                       }
@@ -14294,14 +14188,16 @@
                           "type": "integer",
                           "minimum": 1
                         },
-                        "registrationId": {
-                          "type": "integer"
+                        "identityKey": {
+                          "type": "string",
+                          "minLength": 44,
+                          "maxLength": 44
                         },
                         "type": {
                           "type": "string",
                           "enum": [
                             "prekey",
-                            "whisper"
+                            "message"
                           ]
                         },
                         "body": {
@@ -14312,7 +14208,7 @@
                       },
                       "required": [
                         "deviceId",
-                        "registrationId",
+                        "identityKey",
                         "type",
                         "body"
                       ],
@@ -14606,7 +14502,7 @@
                             "type": "string",
                             "enum": [
                               "prekey",
-                              "whisper"
+                              "message"
                             ]
                           },
                           "body": {

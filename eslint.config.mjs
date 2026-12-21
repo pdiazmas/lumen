@@ -10,7 +10,7 @@ const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'];
 const CRYPTO_PATHS = [
   { name: 'libsodium-wrappers-sumo', message: 'Usa @lumen/crypto.' },
   { name: 'libsodium-wrappers', message: 'Usa @lumen/crypto.' },
-  { name: '@signalapp/libsignal-client', message: 'Usa @lumen/crypto/signal.' },
+  { name: 'vodozemac', message: 'Usa @lumen/crypto/engine.' },
   { name: 'crypto-js', message: 'Prohibido: usa @lumen/crypto.' },
   { name: 'md5', message: 'Prohibido.' },
 ];
@@ -47,6 +47,8 @@ export default tseslint.config(
       '**/.expo/**',
       '**/web-build/**',
       '**/*.generated.ts',
+      'packages/crypto/wasm/**',
+      'packages/crypto/rust/target/**',
       'apps/mobile/expo-env.d.ts',
       '**/.turbo/**',
       '**/.next/**',

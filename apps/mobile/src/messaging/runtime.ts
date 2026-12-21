@@ -12,7 +12,7 @@ import {
   type Rsvp,
 } from '@lumen/contracts';
 import { hashPassword, initCrypto, uuidv7, verifyPassword } from '@lumen/crypto';
-import type { SignalEngine } from '@lumen/crypto/engine';
+import type { OlmEngine } from '@lumen/crypto/engine';
 import { MessagingClient, type MessagingApi } from '@lumen/messaging/client';
 import type { AttachmentFiles } from './attachments';
 import {
@@ -77,7 +77,7 @@ export type ModeRulesByMode = Partial<Record<ModeKey, ModeRules>>;
 
 export interface RuntimeDeps {
   accountId: string;
-  engine: SignalEngine;
+  engine: OlmEngine;
   api: MessagingApi;
   store: MessagingStore;
   files: AttachmentFiles;

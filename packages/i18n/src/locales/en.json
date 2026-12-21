@@ -1516,8 +1516,7 @@
     "about": "About LUMEN",
     "appVersion": "App version",
     "licenses": "Open source licenses",
-    "licensesIntro": "LUMEN uses open source software. Chat encryption uses libsignal, licensed under the AGPL, so LUMEN's code is public.",
-    "source": "See LUMEN's code",
+    "licensesIntro": "LUMEN uses these open source components. Their licences allow them in an app whose code is not public.",
     "notice": {
       "title": "Report illegal content",
       "sub": "No account needed",

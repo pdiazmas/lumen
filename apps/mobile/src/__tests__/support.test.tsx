@@ -169,10 +169,10 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
-  test('las licencias incluyen libsignal (AGPL)', async () => {
+  test('las licencias incluyen el cifrado (vodozemac, Apache-2.0)', async () => {
     await renderRouter(routes(), { initialUrl: '/legal/licencias' });
-    expect(await screen.findByText('libsignal')).toBeTruthy();
-    expect(screen.getByText('AGPL-3.0-only')).toBeTruthy();
+    expect(await screen.findByText('vodozemac')).toBeTruthy();
+    expect(screen.getAllByText('Apache-2.0').length).toBeGreaterThan(0);
   });
 
   test('el aviso de la DSA se envía sin sesión, con nombre y correo opcionales', async () => {

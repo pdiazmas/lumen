@@ -1516,8 +1516,7 @@
     "about": "Sobre LUMEN",
     "appVersion": "Versió de l'app",
     "licenses": "Llicències de programari lliure",
-    "licensesIntro": "LUMEN fa servir programari lliure. El xifratge dels xats fa servir libsignal, amb llicència AGPL, així que el codi de LUMEN és públic.",
-    "source": "Veure el codi de LUMEN",
+    "licensesIntro": "LUMEN fa servir aquestes peces de programari lliure. Les seves llicències permeten fer-les servir en una app el codi de la qual no és públic.",
     "notice": {
       "title": "Avisar de contingut il·legal",
       "sub": "També sense compte",

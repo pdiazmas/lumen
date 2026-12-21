@@ -1,4 +1,4 @@
-import type { SignalEngine } from '@lumen/crypto/engine';
+import type { OlmEngine } from '@lumen/crypto/engine';
 import { callsApi } from '@/calls/api';
 import { liveKitEngine } from '@/calls/livekit';
 import { CallManager } from '@/calls/manager';
@@ -18,7 +18,7 @@ const PURGE_MS = 60_000;
  * Mensajería cifrada en marcha: base local, alta del dispositivo, llamadas, copia, purga de
  * temporales y aviso de mensajes nuevos. `state.ts` lo carga solo cuando hay módulo nativo.
  */
-export async function startEncryptedMessaging(accountId: string, engine: SignalEngine) {
+export async function startEncryptedMessaging(accountId: string, engine: OlmEngine) {
   const runtime = new MessagingRuntime({
     accountId,
     engine,

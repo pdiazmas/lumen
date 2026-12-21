@@ -75,7 +75,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
 
   const signUp = (username: string) => signUpUser(app, identityEnv, username);
 
-  /** El cliente real de la app con libsignal de Node, hablando HTTP con el servidor. */
+  /** El cliente real de la app con Olm en WebAssembly, hablando HTTP con el servidor. */
   async function phone(username: string) {
     const user = await signUp(username);
     return { ...user, client: await messagingPhone(app.getHttpServer(), user) };

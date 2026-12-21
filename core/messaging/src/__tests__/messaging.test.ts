@@ -1,5 +1,5 @@
 import { LumenError, type ChatContent } from '@lumen/contracts';
-import { NodeSignalEngine } from '@lumen/crypto/signal';
+import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { Readable } from 'node:stream';
 import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '../client';
@@ -7,21 +7,21 @@ import { setupMessaging } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupMessaging>>;
 
-/** Un móvil de prueba: el cliente real con libsignal de Node, llamando directamente a los servicios. */
+/** Un móvil de prueba: el cliente real con Olm en WebAssembly, llamando directamente a los servicios. */
 async function phone(env: Env, accountId = uuidv7()) {
   const caller = env.identity.openSession(accountId, uuidv7());
   const { devices, messages } = env.messaging;
   const api: MessagingApi = {
     register: async (req) => ({ deviceId: await devices.register(caller, req) }),
-    uploadPreKeys: (req) => devices.uploadPreKeys(caller, req),
-    preKeyCount: () => devices.preKeyCount(caller),
+    uploadKeys: (req) => devices.uploadKeys(caller, req),
+    keyCount: () => devices.keyCount(caller),
     bundles: (id) => devices.bundles(caller, id),
     send: async (req) => ({ serverTimestamp: (await messages.send(caller, req)).toISOString() }),
     inbox: () => messages.inbox(caller),
     ack: (ids) => messages.ack(caller, ids),
   };
   const store = new MemoryDeviceStore();
-  const client = new MessagingClient(accountId, await NodeSignalEngine.create(), api, store);
+  const client = new MessagingClient(accountId, createNodeOlmEngine(), api, store);
   await client.start();
   return { accountId, caller, client, store, deviceId: client.deviceId! };
 }
@@ -67,19 +67,30 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(await receive(marta)).toEqual(['Sí, a las 21:00']);
   });
 
-  test('cada paquete gasta una prekey de un solo uso', async () => {
+  test('cada paquete gasta una clave de un solo uso y, agotadas, queda la de reserva', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);
-    expect(await env.messaging.devices.preKeyCount(jordi.caller)).toEqual({
-      preKeys: 100,
-      kyberPreKeys: 100,
-    });
+    expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 50 });
     const first = await env.messaging.devices.bundles(marta.caller, jordi.accountId);
-    expect(first.devices[0]).toMatchObject({ preKey: { keyId: 1 }, kyberPreKey: { keyId: 2 } });
-    expect(await env.messaging.devices.preKeyCount(jordi.caller)).toEqual({
-      preKeys: 99,
-      kyberPreKeys: 99,
-    });
+    const second = await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    expect(first.devices[0]!.oneTimeKey).toBeDefined();
+    expect(second.devices[0]!.oneTimeKey!.keyId).not.toBe(first.devices[0]!.oneTimeKey!.keyId);
+    expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 48 });
+
+    for (let i = 0; i < 48; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    const [spent] = (await env.messaging.devices.bundles(marta.caller, jordi.accountId)).devices;
+    expect(spent).not.toHaveProperty('oneTimeKey');
+    expect(spent!.fallbackKey).toEqual(first.devices[0]!.fallbackKey);
+    await send(marta, jordi, 'con la clave de reserva');
+    expect(await receive(jordi)).toEqual(['con la clave de reserva']);
+  });
+
+  test('al quedar pocas claves de un solo uso, el dispositivo sube más al arrancar', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    for (let i = 0; i < 40; i++) await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    await jordi.client.start();
+    expect(await env.messaging.devices.keyCount(jordi.caller)).toEqual({ oneTimeKeys: 60 });
   });
 
   test('lo enviado llega también a nuestros otros dispositivos', async () => {
@@ -107,7 +118,14 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await expect(
       env.messaging.messages.send(marta.caller, {
         recipientId: jordi.accountId,
-        envelopes: [{ deviceId: jordi.deviceId, registrationId: 1, type: 'whisper', body: 'AA==' }],
+        envelopes: [
+          {
+            deviceId: jordi.deviceId,
+            identityKey: jordi.store.state!.identity.identityKey,
+            type: 'message',
+            body: 'AA==',
+          },
+        ],
       }),
     ).rejects.toMatchObject({ code: 'DEVICES_CHANGED' });
   });
@@ -168,12 +186,10 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(again.deviceId).toBe(2);
     const fresh = await phone(env);
     const id = await env.messaging.devices.register(jordi.caller, {
-      registrationId: 7,
-      identityKey: fresh.store.state!.identity.publicKey,
-      signedPreKey: { keyId: 9, publicKey: 'AQ==', signature: 'AQ==' },
-      lastResortKyberPreKey: { keyId: 9, publicKey: 'AQ==', signature: 'AQ==' },
-      preKeys: [],
-      kyberPreKeys: [],
+      ...fresh.store.state!.identity,
+      fallbackKey: (await env.messaging.devices.bundles(marta.caller, fresh.accountId)).devices[0]!
+        .fallbackKey,
+      oneTimeKeys: [],
     });
     expect(id).toBe(jordi.deviceId);
     expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(0);

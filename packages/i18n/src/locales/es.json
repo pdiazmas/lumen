@@ -1516,8 +1516,7 @@
     "about": "Sobre LUMEN",
     "appVersion": "Versión de la app",
     "licenses": "Licencias de software libre",
-    "licensesIntro": "LUMEN usa software libre. El cifrado de los chats usa libsignal, con licencia AGPL, así que el código de LUMEN es público.",
-    "source": "Ver el código de LUMEN",
+    "licensesIntro": "LUMEN usa estas piezas de software libre. Sus licencias permiten usarlas en una app cuyo código no es público.",
     "notice": {
       "title": "Avisar de contenido ilegal",
       "sub": "También sin cuenta",

@@ -2,6 +2,8 @@
 FROM node:24-alpine AS build
 WORKDIR /repo
 RUN corepack enable
+# El servidor no usa el motor de mensajería del móvil: no hace falta Rust para compilar la imagen.
+ENV LUMEN_CRYPTO_WASM=skip
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@lumen/server..." \
  && pnpm --filter "@lumen/server..." build \
