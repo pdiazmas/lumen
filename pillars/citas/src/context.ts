@@ -1,5 +1,6 @@
 import type { BlobStore, PublicProfile } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import type { CitasKeys } from './sealing';
 import * as schema from './schema';
 
 export type CitasDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -25,4 +26,5 @@ export interface CitasContext {
   identity: IdentityPort;
   blobs: BlobStore;
   clock: Clock;
+  keys: CitasKeys;
 }

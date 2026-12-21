@@ -48,6 +48,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       city: 'Lleida',
       photoIds,
       answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta' }],
+      sensitiveConsent: true,
     };
   };
 

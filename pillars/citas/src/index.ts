@@ -11,6 +11,7 @@ import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
 
 export * from './context';
+export { deriveCitasKeys, type CitasKeys } from './sealing';
 export * as citasSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `citas`. */

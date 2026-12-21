@@ -38986,6 +38986,10 @@
                     "minLength": 1,
                     "maxLength": 140,
                     "default": null
+                  },
+                  "sensitiveConsent": {
+                    "type": "boolean",
+                    "enum": [true]
                   }
                 },
                 "required": [

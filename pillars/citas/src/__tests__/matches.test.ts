@@ -1,4 +1,5 @@
 import { LumenError } from '@lumen/contracts';
+import { citasSchema } from '../index';
 import { createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
 
 const { marta, laia, jordi } = PEOPLE;
@@ -86,7 +87,7 @@ describe('Deshacer un match (CIT-38)', () => {
 });
 
 describe('Denuncias (CIT-24)', () => {
-  test('se guarda con los mensajes adjuntados y las dos personas dejan de verse', async () => {
+  test('se guarda cifrada con los mensajes adjuntados y las dos personas dejan de verse', async () => {
     await like(laia, marta);
     await like(marta, laia);
     const messages = [{ sentAt: '2026-12-20T20:00:00.000Z', text: 'Mensaje de prueba' }];
@@ -96,7 +97,9 @@ describe('Denuncias (CIT-24)', () => {
       details: null,
       messages,
     });
-    expect(id).toBeTruthy();
+    expect(await env.citas.safety.evidence(id)).toEqual({ details: null, messages });
+    const [stored] = await env.db.select().from(citasSchema.reports);
+    expect(JSON.stringify(stored)).not.toContain('Mensaje de prueba');
     expect((await env.citas.matches.list(marta)).matches).toEqual([]);
     expect(await discoverIds(laia)).not.toContain(marta);
     expect(await discoverIds(marta)).toEqual([jordi]);

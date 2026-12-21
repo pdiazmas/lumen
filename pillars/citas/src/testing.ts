@@ -1,12 +1,19 @@
 /** Utilidades de prueba: Citas sobre PGlite en memoria. */
 import { PGlite } from '@electric-sql/pglite';
 import type { DatingProfileInput, PublicProfile } from '@lumen/contracts';
+import { generateKey, initCrypto } from '@lumen/crypto';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { Readable } from 'node:stream';
 import sharp from 'sharp';
-import { CITAS_MIGRATIONS, createCitas, type CitasDb, type IdentityPort } from './index';
+import {
+  CITAS_MIGRATIONS,
+  createCitas,
+  deriveCitasKeys,
+  type CitasDb,
+  type IdentityPort,
+} from './index';
 import * as schema from './schema';
 
 const pair = (a: string, b: string) => [a, b].sort().join(':');
@@ -49,8 +56,10 @@ export async function createTestCitas(identity: IdentityPort) {
   await migrate(db, { migrationsFolder: CITAS_MIGRATIONS });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const blobs = new MemoryBlobStore();
-  const citas = createCitas({ db: db as unknown as CitasDb, identity, blobs, clock });
-  return { citas, clock, blobs, close: () => client.close() };
+  await initCrypto();
+  const keys = deriveCitasKeys(generateKey());
+  const citas = createCitas({ db: db as unknown as CitasDb, identity, blobs, clock, keys });
+  return { citas, clock, blobs, db, close: () => client.close() };
 }
 
 /** Cuentas sintéticas para las pruebas del pilar. */
@@ -100,6 +109,7 @@ export async function createDatingProfile(
     photoIds,
     answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta' }],
     opener: null,
+    sensitiveConsent: true,
     ...change,
   });
 }

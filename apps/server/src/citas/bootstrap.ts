@@ -2,10 +2,12 @@ import {
   CITAS_MIGRATIONS,
   citasSchema,
   createCitas,
+  deriveCitasKeys,
   type Citas,
   type CitasDb,
   type IdentityPort,
 } from '@lumen/citas';
+import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -29,12 +31,14 @@ export async function bootstrapCitas(
   identity?: Identity,
 ): Promise<CitasRuntime> {
   if (!config.citas || !identity) return {};
+  await initCrypto();
   const { db, close } = await openDatabase(config.citas.databaseUrl, citasSchema, CITAS_MIGRATIONS);
   const citas = createCitas({
     db: db as unknown as CitasDb,
     identity: citasIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },
+    keys: deriveCitasKeys(config.citas.masterKey),
   });
   return { citas, close };
 }

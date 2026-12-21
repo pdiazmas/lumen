@@ -4,7 +4,10 @@ import { eq } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import type { LikeService } from './likes';
 import type { ProfileService } from './profiles';
-import { reports } from './schema';
+import { reports, type ReportEvidence } from './schema';
+import { sealJson, unsealJson } from './sealing';
+
+const purpose = (reportId: string) => `citas.report:${reportId}`;
 
 /**
  * Denuncias de Citas (CIT-24): se guardan para que las revise una persona del equipo (TRV-22) y,
@@ -28,12 +31,18 @@ export class SafetyService {
       reporterId,
       targetId,
       reason,
-      details,
-      messages,
+      evidence: sealJson<ReportEvidence>(this.ctx.keys.field, purpose(id), { details, messages }),
       createdAt: this.ctx.clock.now(),
     });
     await this.likes.separate(reporterId, targetId);
     return { id };
+  }
+
+  /** Detalle y mensajes de una denuncia, para la cola de moderación (TRV-22). */
+  async evidence(reportId: string): Promise<ReportEvidence> {
+    const [row] = await this.ctx.db.select().from(reports).where(eq(reports.id, reportId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return unsealJson<ReportEvidence>(this.ctx.keys.field, purpose(row.id), row.evidence);
   }
 
   /** Al borrar la cuenta se borran las denuncias que hizo; las recibidas siguen para moderación. */

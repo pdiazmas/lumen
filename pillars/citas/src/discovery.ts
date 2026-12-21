@@ -115,7 +115,7 @@ export class DiscoveryService {
       ...(await this.ctx.identity.blockedIds(viewerId)),
       ...(await this.hidden.apart(viewerId)),
     ];
-    return db
+    const rows = await db
       .select()
       .from(profiles)
       .where(
@@ -129,6 +129,7 @@ export class DiscoveryService {
       )
       .orderBy(desc(profiles.updatedAt))
       .limit(CANDIDATES);
+    return rows.map((row) => this.profiles.open(row));
   }
 
   /** Solo cuentas activas y verificadas (CIT-03). */

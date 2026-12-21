@@ -6,7 +6,8 @@ import {
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
-import { preferences } from './schema';
+import { preferences, type SensitivePreferences } from './schema';
+import { sealJson, unsealJson } from './sealing';
 
 const clampAge = (age: number) => Math.min(DATING_AGE_MAX, Math.max(DATING_AGE_MIN, age));
 
@@ -20,25 +21,27 @@ export const defaultPreferences = (age: number | null): DatingPreferences => ({
   intentions: [],
 });
 
-const toPreferences = ({
-  interestedIn,
-  ageMin,
-  ageMax,
-  maxDistanceKm,
-  expandRange,
-  intentions,
-}: typeof preferences.$inferSelect): DatingPreferences => ({
-  interestedIn,
-  ageMin,
-  ageMax,
-  maxDistanceKm,
-  expandRange,
-  intentions,
-});
+const purpose = (accountId: string) => `citas.preferences:${accountId}`;
 
-/** A quién quiere ver cada persona (CIT-34). */
+/** A quién quiere ver cada persona (CIT-34), con lo sensible cifrado (SEC-15). */
 export class PreferencesService {
   constructor(private readonly ctx: CitasContext) {}
+
+  private open({
+    accountId,
+    sensitive,
+    ageMin,
+    ageMax,
+    maxDistanceKm,
+    expandRange,
+  }: typeof preferences.$inferSelect): DatingPreferences {
+    const { interestedIn, intentions } = unsealJson<SensitivePreferences>(
+      this.ctx.keys.field,
+      purpose(accountId),
+      sensitive,
+    );
+    return { interestedIn, ageMin, ageMax, maxDistanceKm, expandRange, intentions };
+  }
 
   async get(accountId: string, age: number | null): Promise<DatingPreferences> {
     const found = await this.many(new Map([[accountId, age]]));
@@ -51,14 +54,23 @@ export class PreferencesService {
     const rows = ids.length
       ? await this.ctx.db.select().from(preferences).where(inArray(preferences.accountId, ids))
       : [];
-    const stored = new Map(rows.map((r) => [r.accountId, toPreferences(r)]));
+    const stored = new Map(rows.map((r) => [r.accountId, this.open(r)]));
     return new Map(
       ids.map((id) => [id, stored.get(id) ?? defaultPreferences(ages.get(id) ?? null)]),
     );
   }
 
   async set(accountId: string, change: DatingPreferences): Promise<DatingPreferences> {
-    const values = { ...change, updatedAt: this.ctx.clock.now() };
+    const { interestedIn, intentions, ageMin, ageMax, maxDistanceKm, expandRange } = change;
+    const sensitive: SensitivePreferences = { interestedIn, intentions };
+    const values = {
+      sensitive: sealJson(this.ctx.keys.field, purpose(accountId), sensitive),
+      ageMin,
+      ageMax,
+      maxDistanceKm,
+      expandRange,
+      updatedAt: this.ctx.clock.now(),
+    };
     await this.ctx.db
       .insert(preferences)
       .values({ accountId, ...values })
