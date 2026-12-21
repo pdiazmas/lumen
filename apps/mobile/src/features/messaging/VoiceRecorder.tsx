@@ -16,6 +16,8 @@ import { clock } from '@/shell/clock';
 
 /** Las notas de voz tienen un tope, como en las apps de referencia: 15 minutos. */
 const MAX_VOICE_MS = 15 * 60_000;
+/** Si en este tiempo no ha empezado a grabar, el micrófono no está disponible. */
+const START_TIMEOUT_MS = 4000;
 
 interface VoiceRecorderProps {
   onCancel: () => void;
@@ -37,6 +39,7 @@ export function VoiceRecorder({
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const { durationMillis, isRecording } = useAudioRecorderState(recorder, 250);
   const [denied, setDenied] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,16 +55,24 @@ export function VoiceRecorder({
     };
   }, [recorder, maxMs]);
 
+  useEffect(() => {
+    if (isRecording || denied) return;
+    const timer = setTimeout(() => setUnavailable(true), START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isRecording, denied]);
+
   async function stop() {
     if (isRecording) await recorder.stop();
     await setAudioModeAsync({ allowsRecording: false });
     return recorder.uri;
   }
 
-  async function cancel() {
-    const uri = await stop();
-    if (uri) new File(uri).delete();
+  /** Cierra la barra al momento; el audio se libera después y, si falla, no deja la pantalla atrapada. */
+  function cancel() {
     onCancel();
+    stop()
+      .then((uri) => uri && new File(uri).delete())
+      .catch(() => undefined);
   }
 
   async function send() {
@@ -72,11 +83,15 @@ export function VoiceRecorder({
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-      <IconButton icon="cerrar" label={t('messages.cancel')} onPress={() => void cancel()} />
+      <IconButton icon="cerrar" label={t('messages.cancel')} onPress={cancel} />
       <View style={{ flex: 1, gap: space[1] }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <Text variant="bodySm">
-            {denied ? t('messages.micPermission') : t('messages.recording')}
+            {denied
+              ? t('messages.micPermission')
+              : unavailable
+                ? t('messages.micUnavailable')
+                : t('messages.recording')}
           </Text>
           <Text variant="bodySm" tone="inkMuted">
             {clock(durationMillis)}

@@ -169,9 +169,16 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <>
         <E2eNotice />
-        <ChatBubble text="¿Cenamos el viernes?" time="20:14" mine />
-        <ChatBubble amount="12,50 €" text="Pizza" time="20:15" />
-        <ChatBubble text="Hola" time="20:16" label="Reenviado" onLongPress={onLongPress} />
+        <ChatBubble speaker="Tú" text="¿Cenamos el viernes?" time="20:14" mine />
+        <ChatBubble speaker="Mensaje" amount="12,50 €" text="Pizza" time="20:15" />
+        <ChatBubble
+          speaker="Mensaje"
+          actionsLabel="Acciones"
+          text="Hola"
+          time="20:16"
+          label="Reenviado"
+          onLongPress={onLongPress}
+        />
       </>,
     );
     await fireEvent(screen.getByLabelText('Mensaje: Reenviado. Hola, 20:16'), 'longPress');

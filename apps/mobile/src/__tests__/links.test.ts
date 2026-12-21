@@ -13,4 +13,10 @@ describe('enlaces profundos (TRV-17)', () => {
     expect(resolveLink('/citas/planes')).toBe('/inicio');
     expect(resolveLink('https://lumen.app/banco/enviar?importe=500')).toBe('/inicio');
   });
+
+  test('no abre pasos sueltos del acceso o del alta', () => {
+    expect(resolveLink('lumen://passkey')).toBe('/inicio');
+    expect(resolveLink('/pilares')).toBe('/inicio');
+    expect(resolveLink('https://lumen.app/recuperar/espera')).toBe('/inicio');
+  });
 });

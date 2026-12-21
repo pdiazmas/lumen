@@ -70,6 +70,7 @@ export default function CaseChat() {
         <ChatBubble
           key={m.id}
           mine={m.from === 'persona'}
+          speaker={m.from === 'persona' ? t('messages.youName') : t('support.title')}
           label={m.staffName ? t('support.staff', { name: m.staffName }) : undefined}
           text={m.text}
           time={time(m.sentAt)}

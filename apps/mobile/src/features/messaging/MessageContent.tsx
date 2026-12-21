@@ -292,10 +292,13 @@ export function MessageContent({
         text={text}
         time={status.filter(Boolean).join(' · ')}
         mine={message.mine}
+        speaker={message.mine ? t('messages.youName') : (author ?? t('messages.message'))}
+        actionsLabel={t('messages.moreActions')}
+        deleted={body.kind === 'deleted'}
         label={label || undefined}
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
-        {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
+        {quoted && body.kind !== 'deleted' ? <Quote quoted={quoted} tone={tone} /> : null}
         {hidden.kind ? (
           <HiddenRow
             label={t(hidden.kind === 'media' ? 'messages.hiddenMedia' : 'messages.hiddenOffensive')}

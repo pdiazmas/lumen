@@ -1,5 +1,5 @@
 import { CURRENT_TERMS_VERSION, DestinationSchema, type Destination } from '@lumen/contracts';
-import { Button, Checkbox, ModeSwitcher, Text, TextField } from '@lumen/ui';
+import { Button, Checkbox, ModeSwitcher, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -78,11 +78,7 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
           />
           <Checkbox label={t('auth.confirmAdult')} value={adult} onChange={setAdult} />
         </>
-      ) : (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('auth.codeHelp')}
-        </Text>
-      )}
+      ) : null}
     </AuthScreen>
   );
 }
