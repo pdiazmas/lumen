@@ -1,7 +1,8 @@
 module.exports = {
   preset: 'jest-expo',
-  // Cada prueba crea móviles con libsignal y sus claves: en el CI la primera supera los 5 s.
-  testTimeout: 30_000,
+  // Cada prueba crea móviles con libsignal y sus claves, y la primera carga el cifrado bajo demanda:
+  // en el CI puede pasar de 30 s (mismo margen que el servidor).
+  testTimeout: 90_000,
   setupFiles: ['<rootDir>/src/testing/setupNative.js'],
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)'],
   moduleNameMapper: {
