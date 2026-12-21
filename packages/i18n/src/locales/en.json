@@ -1280,7 +1280,9 @@
     "pausedText": "Nobody sees you in Discover. Your matches and chats are still here.",
     "unpause": "Show me again",
     "intentionFilter": "Looking for",
-    "intentionFilterPlus": "Filter by what they're looking for · Plus"
+    "intentionFilterPlus": "Filter by what they're looking for · Plus",
+    "planFromPlusTitle": "Included in LUMEN Plus",
+    "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription."
   },
   "center": {
     "topic": {
@@ -1625,5 +1627,60 @@
         ]
       }
     }
+  },
+  "purchase": {
+    "title": "Confirm subscription",
+    "plan": "Plan",
+    "today": "Today",
+    "from": "From {{date}}",
+    "perMonth": "{{price}} a month",
+    "method": "Payment",
+    "simulated": "Simulated purchase, no charge",
+    "confirm": "Confirm purchase"
+  },
+  "plus": {
+    "title": "LUMEN Plus",
+    "tier": {
+      "gratis": "Free",
+      "plus": "Plus",
+      "total": "Plus Total"
+    },
+    "perMonth": "{{price}} a month",
+    "free": "€0 a month",
+    "freeText": "All of LUMEN's essentials, for free.",
+    "trialBadge": "First month free",
+    "current": "Your plan",
+    "includes": "Includes",
+    "perk": {
+      "citas": {
+        "plus": "See who liked you, filter by intention and 5 super likes a week",
+        "total": "Everything in Plus, 10 super likes a week and your likes show first"
+      }
+    },
+    "more": "Perks for the other pillars arrive with each pillar.",
+    "renewNote": "Renews every month. Cancel anytime from here.",
+    "tryFree": "Try {{plan}} free",
+    "subscribe": "Subscribe",
+    "cancel": "Cancel subscription",
+    "cancelledTitle": "Subscription cancelled",
+    "cancelled": "You keep the perks until {{date}}. It won't renew.",
+    "trialUntil": "Free trial until {{date}}.",
+    "renewsOn": "Renews on {{date}}."
+  },
+  "invite": {
+    "title": "Invite your friends",
+    "reward": "for you and for each friend who gets verified",
+    "needUsername": "Choose your @username to get an invite link.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "share": "Share",
+    "message": "Join me on LUMEN: {{link}}",
+    "yours": "Your invitations",
+    "status": {
+      "pendiente": "Waiting for verification",
+      "verificada": "Verified"
+    },
+    "pending": "Pending",
+    "walletNote": "The reward reaches your wallet when Bank is available in your city."
   }
 }

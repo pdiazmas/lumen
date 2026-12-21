@@ -9,7 +9,7 @@ import {
   LikeResultSchema,
   MatchesSchema,
   ReceivedLikesSchema,
-  type DatingPlan,
+  type PlanChange,
   type DatingPreferences,
   type DatingProfileInput,
   type DatingReport,
@@ -69,7 +69,7 @@ export const citasApi = {
   showPerson: (accountId: string) =>
     authedRequest(`${BASE}/hidden/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   /** Compra simulada: no se cobra nada (CIT-30). */
-  setPlan: (plan: DatingPlan) => authedRequest(`${BASE}/plan`, { method: 'PUT', body: { plan } }),
+  setPlan: (body: PlanChange) => authedRequest(`${BASE}/plan`, { method: 'PUT', body }),
 };
 
 /** Foto o nota de voz de Citas; se pide con la sesión en la cabecera. */

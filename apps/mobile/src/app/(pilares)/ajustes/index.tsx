@@ -63,6 +63,8 @@ export default function Ajustes() {
             href: '/seguridad',
           },
           { icon: 'candado', title: t('privacy.centerTitle'), href: '/privacidad' },
+          { icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' },
+          { icon: 'compartir', title: t('invite.title'), href: '/ajustes/invitar' },
         ]}
       />
       <Entries

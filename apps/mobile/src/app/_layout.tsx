@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
+import { acceptPendingInvite } from '@/features/plus/invite';
 import { i18n } from '@/shell/i18n';
 import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
@@ -61,6 +62,9 @@ export default function RootLayout() {
         .then(useSession.getState().setAccount)
         .catch(() => undefined);
   }, [sessionStatus, hasAccount]);
+  useEffect(() => {
+    if (sessionStatus === 'signedIn') void acceptPendingInvite();
+  }, [sessionStatus]);
   useEffect(() => {
     if (loaded && sessionStatus !== 'loading') void SplashScreen.hideAsync();
   }, [loaded, sessionStatus]);

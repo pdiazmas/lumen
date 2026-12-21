@@ -1280,7 +1280,9 @@
     "pausedText": "Ningú et veu a Descobrir. Els teus matches i xats continuen aquí.",
     "unpause": "Tornar a aparèixer",
     "intentionFilter": "Què busquen",
-    "intentionFilterPlus": "Filtrar pel que busquen · Plus"
+    "intentionFilterPlus": "Filtrar pel que busquen · Plus",
+    "planFromPlusTitle": "Inclòs a LUMEN Plus",
+    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus."
   },
   "center": {
     "topic": {
@@ -1625,5 +1627,60 @@
         ]
       }
     }
+  },
+  "purchase": {
+    "title": "Confirmar la subscripció",
+    "plan": "Pla",
+    "today": "Avui",
+    "from": "Des del {{date}}",
+    "perMonth": "{{price}} al mes",
+    "method": "Pagament",
+    "simulated": "Compra simulada, sense cobrament",
+    "confirm": "Confirmar la compra"
+  },
+  "plus": {
+    "title": "LUMEN Plus",
+    "tier": {
+      "gratis": "Gratis",
+      "plus": "Plus",
+      "total": "Plus Total"
+    },
+    "perMonth": "{{price}} al mes",
+    "free": "0 € al mes",
+    "freeText": "Tot l'essencial de LUMEN, sense pagar res.",
+    "trialBadge": "Primer mes gratis",
+    "current": "El teu pla",
+    "includes": "Inclou",
+    "perk": {
+      "citas": {
+        "plus": "Veure qui t'ha fet like, filtrar per intenció i 5 likes destacats per setmana",
+        "total": "El de Plus, 10 likes destacats per setmana i els teus likes surten abans"
+      }
+    },
+    "more": "Els avantatges dels altres pilars arribaran amb cada pilar.",
+    "renewNote": "Es renova cada mes. Cancel·la quan vulguis des d'aquí.",
+    "tryFree": "Provar {{plan}} gratis",
+    "subscribe": "Subscriure'm",
+    "cancel": "Cancel·lar la subscripció",
+    "cancelledTitle": "Subscripció cancel·lada",
+    "cancelled": "Continues amb els avantatges fins al {{date}}. No es renovarà.",
+    "trialUntil": "Prova gratis fins al {{date}}.",
+    "renewsOn": "Es renova el {{date}}."
+  },
+  "invite": {
+    "title": "Convida els teus amics",
+    "reward": "per a tu i per a cada amic que es verifiqui",
+    "needUsername": "Tria el teu @usuari per tenir enllaç d'invitació.",
+    "copy": "Copiar l'enllaç",
+    "copied": "Copiat",
+    "share": "Compartir",
+    "message": "Uneix-te a LUMEN amb mi: {{link}}",
+    "yours": "Les teves invitacions",
+    "status": {
+      "pendiente": "Pendent de verificar",
+      "verificada": "Verificat"
+    },
+    "pending": "Pendent",
+    "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat."
   }
 }

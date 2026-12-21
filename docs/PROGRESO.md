@@ -188,17 +188,20 @@ Revisión de AppSec del pilar: `security/reviews/citas-fase4.md`.
 | TRV-10 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Accesibilidad: alto contraste (textos secundarios y bordes al máximo), texto en negrita, reducir movimiento (sin animaciones ni vídeos que empiecen solos), subtítulos y transcripción automática de notas de voz. Tamaño del texto del sistema hasta 200 % (ya estaba). Las preferencias aún no se guardan con la cuenta. |
 | TRV-11 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Panel interno `apps/admin` con llave física: Resumen, Usuarios, Ficha con acceso temporal, Verificación, Moderación, Activación por fases (solo lectura) y Registro de accesos. Empresas, Fraude y Soporte, visibles como no disponibles (D-99).                                                                           |
 | TRV-22 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Colas de verificación y moderación con objetivo de respuesta y estado. Cada acción del personal queda en un registro encadenado que la base no deja cambiar (D-101). Fraude y soporte llegan con Banco y el centro de ayuda.                                                                                               |
+| TRV-13 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Invitaciones con tu enlace (lumen.app/i/<usuario>), copiar y compartir, y estado de cada una. Cuentan al verificarse la persona invitada: 5 € para cada parte, como mucho 20, que llegan a la cartera con Banco.                                                                                                           |
 | TRV-15 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Guías por pilar con preguntas frecuentes (cuenta y seguridad, Social y mensajes, Citas) y búsqueda sin tildes desde «¿En qué te ayudamos?». Solo salen las guías de los pilares compilados.                                                                                                                                |
 | TRV-16 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Información legal pública (también sin cuenta y en la web): términos, privacidad, cookies, accesibilidad, normas y comisiones como borradores de prueba, versión de la app, licencias de software libre con libsignal (AGPL) y enlace al código. Enlace desde el registro.                                                 |
 | CUM-02 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Motivos de cada decisión, «Tus denuncias», reclamación durante 6 meses resuelta por otra persona, datos de transparencia y canal de avisos de contenido ilegal: `POST /v1/illegal-content` y su formulario público en /legal/aviso (app y web, sin cuenta).                                                                |
+| NUC-21 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | LUMEN Plus por niveles (Gratis, Plus y Plus Total) con primer mes gratis una vez, cancelación hasta fin de periodo y la hoja de pago. Cada compra la confirma la tienda del servidor (simulada, sin cobro). Plus da Plus en Citas y Plus Total, Premium; las ventajas de los demás pilares llegan con ellos.               |
 
 ## Tareas de la fase 5 en el tablero
 
-| Tarea | Estado | Nota                                                        |
-| ----- | ------ | ----------------------------------------------------------- |
-| t031  | hecho  | TRV-02, TRV-04, TRV-05.                                     |
-| t032  | hecho  | TRV-07, TRV-11, TRV-22, CUM-02 (formulario web con TRV-16). |
-| t033  | hecho  | TRV-08, TRV-10, TRV-15, TRV-16 y cierre de CUM-02.          |
+| Tarea | Estado | Nota                                                                  |
+| ----- | ------ | --------------------------------------------------------------------- |
+| t031  | hecho  | TRV-02, TRV-04, TRV-05.                                               |
+| t032  | hecho  | TRV-07, TRV-11, TRV-22, CUM-02 (formulario web con TRV-16).           |
+| t033  | hecho  | TRV-08, TRV-10, TRV-15, TRV-16 y cierre de CUM-02.                    |
+| t034  | hecho  | NUC-21, TRV-13 y compra de planes de Citas confirmada en el servidor. |
 
 ## Cómo comprobarlo
 

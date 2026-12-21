@@ -1,18 +1,18 @@
 import { PLUS_PRODUCTS, simulatedReceipt } from '@lumen/contracts';
 import { DEVICE, setupIdentity, signUp } from '../testing';
 
+const DAY = 86_400;
+const buy = (tier: 'plus' | 'total') => ({
+  tier,
+  purchase: { platform: 'ios' as const, receipt: simulatedReceipt(PLUS_PRODUCTS[tier]) },
+});
+
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
 let env: Env;
 beforeEach(async () => {
   env = await setupIdentity();
 });
 afterEach(() => env.close());
-
-const DAY = 86_400;
-const buy = (tier: 'plus' | 'total') => ({
-  tier,
-  purchase: { platform: 'ios' as const, receipt: simulatedReceipt(PLUS_PRODUCTS[tier]) },
-});
 
 describe('LUMEN Plus (NUC-21)', () => {
   test('el primer mes es gratis una sola vez y la tienda confirma cada compra', async () => {

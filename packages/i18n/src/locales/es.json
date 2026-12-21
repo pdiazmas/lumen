@@ -1280,7 +1280,9 @@
     "pausedText": "Nadie te ve en Descubrir. Tus matches y chats siguen aquí.",
     "unpause": "Volver a aparecer",
     "intentionFilter": "Qué buscan",
-    "intentionFilterPlus": "Filtrar por lo que buscan · Plus"
+    "intentionFilterPlus": "Filtrar por lo que buscan · Plus",
+    "planFromPlusTitle": "Incluido en LUMEN Plus",
+    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus."
   },
   "center": {
     "topic": {
@@ -1625,5 +1627,60 @@
         ]
       }
     }
+  },
+  "purchase": {
+    "title": "Confirmar suscripción",
+    "plan": "Plan",
+    "today": "Hoy",
+    "from": "Desde el {{date}}",
+    "perMonth": "{{price}} al mes",
+    "method": "Pago",
+    "simulated": "Compra simulada, sin cobro",
+    "confirm": "Confirmar compra"
+  },
+  "plus": {
+    "title": "LUMEN Plus",
+    "tier": {
+      "gratis": "Gratis",
+      "plus": "Plus",
+      "total": "Plus Total"
+    },
+    "perMonth": "{{price}} al mes",
+    "free": "0 € al mes",
+    "freeText": "Todo lo esencial de LUMEN, sin pagar nada.",
+    "trialBadge": "Primer mes gratis",
+    "current": "Tu plan",
+    "includes": "Incluye",
+    "perk": {
+      "citas": {
+        "plus": "Ver quién te ha dado like, filtrar por intención y 5 likes destacados por semana",
+        "total": "Lo de Plus, 10 likes destacados por semana y tus likes salen antes"
+      }
+    },
+    "more": "Las ventajas de los demás pilares llegarán con cada pilar.",
+    "renewNote": "Se renueva cada mes. Cancela cuando quieras desde aquí.",
+    "tryFree": "Probar {{plan}} gratis",
+    "subscribe": "Suscribirme",
+    "cancel": "Cancelar suscripción",
+    "cancelledTitle": "Suscripción cancelada",
+    "cancelled": "Sigues con las ventajas hasta el {{date}}. No se renovará.",
+    "trialUntil": "Prueba gratis hasta el {{date}}.",
+    "renewsOn": "Se renueva el {{date}}."
+  },
+  "invite": {
+    "title": "Invita a tus amigos",
+    "reward": "para ti y para cada amigo que se verifique",
+    "needUsername": "Elige tu @usuario para tener enlace de invitación.",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "share": "Compartir",
+    "message": "Únete a LUMEN conmigo: {{link}}",
+    "yours": "Tus invitaciones",
+    "status": {
+      "pendiente": "Pendiente de verificar",
+      "verificada": "Verificado"
+    },
+    "pending": "Pendiente",
+    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
   }
 }
