@@ -143,6 +143,8 @@ export function PostAuthor({
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       {/* La foto también lleva al perfil; para el lector de pantalla basta el enlace del nombre. */}
       <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={name}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onPress={toProfile}
