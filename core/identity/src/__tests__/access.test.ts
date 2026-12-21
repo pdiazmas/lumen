@@ -37,8 +37,19 @@ describe('registro con código (NUC-01)', () => {
     expect(env.sender.lastCode()).toMatch(/^\d{6}$/);
   });
 
-  test('sin aceptar términos ni mayoría de edad no hay cuenta', async () => {
+  test('entrar con un contacto sin cuenta avisa de que no la tiene y no la crea', async () => {
     const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    await rejectsWith(
+      env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
+      'ACCOUNT_NOT_FOUND',
+    );
+  });
+
+  test('sin confirmar la mayoría de edad no hay cuenta', async () => {
+    const { challengeId } = await env.identity.otp.start({
+      contact: PHONE,
+      termsVersion: signUpRequest.termsVersion,
+    });
     await rejectsWith(
       env.identity.access.verifyCode({ challengeId, code: env.sender.lastCode(), device: DEVICE }),
       'VALIDATION_FAILED',

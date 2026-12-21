@@ -59,7 +59,7 @@ describe('Crear cuenta (NUC-01)', () => {
     expect(screen.getByText(/Caduca en 10 minutos/)).toBeTruthy();
     expect(screen.getByText('LUMEN nunca te pedirá este código')).toBeTruthy();
 
-    await fireEvent.changeText(screen.getByLabelText('Código de verificación, 1 de 6'), '123456');
+    await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
     await waitFor(() => expect(screen).toHavePathname('/usuario'));
     expect(calls[1]!.body).toMatchObject({ code: '123456', device: { platform: 'ios' } });
@@ -83,9 +83,29 @@ describe('Crear cuenta (NUC-01)', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/codigo'));
-    await fireEvent.changeText(screen.getByLabelText('Código de verificación, 1 de 6'), '000000');
+    await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
     expect(await screen.findByText('El código no es correcto.')).toBeTruthy();
+  });
+  test('entrar con un número sin cuenta lo dice y lleva a crearla', async () => {
+    global.fetch = jest.fn(async (url: string) =>
+      url.endsWith('/otp/start')
+        ? { ok: true, status: 200, json: async () => challenge }
+        : {
+            ok: false,
+            status: 404,
+            json: async () => ({ error: { code: 'ACCOUNT_NOT_FOUND', message: 'x' } }),
+          },
+    ) as unknown as typeof fetch;
+    await renderRouter(routes(), { initialUrl: '/entrar-con-codigo' });
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '+34 612 345 678');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await waitFor(() => expect(screen).toHavePathname('/codigo'));
+    await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
+    expect(await screen.findByText(/aún no tiene cuenta/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
+    await waitFor(() => expect(screen).toHavePathname('/registro'));
   });
 });
 

@@ -1,5 +1,5 @@
 import { Button, OtpField, SecurityAlert, Text } from '@lumen/ui';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
@@ -23,7 +23,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 /** Introduce el código (m-nuc-codigo). */
 export default function Codigo() {
   const { t } = useTranslation();
-  const { contact, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
+  const { contact, challengeId, resendAfterSeconds, setChallenge, reset } = useAccessFlow();
   const [code, setCode] = useState('');
   const left = useCountdown(resendAfterSeconds);
 
@@ -56,6 +56,16 @@ export default function Codigo() {
         <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
           {verify.error ?? resend.error}
         </Text>
+      ) : null}
+      {verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
+        <Button
+          label={t('welcome.createAccount')}
+          variant="secondary"
+          onPress={() => {
+            reset();
+            router.replace('/registro');
+          }}
+        />
       ) : null}
       {left > 0 ? (
         <Text variant="bodySm" tone="inkMuted">

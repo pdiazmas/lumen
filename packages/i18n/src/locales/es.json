@@ -130,6 +130,7 @@
     "cantSignIn": "No puedo entrar",
     "signInTitle": "Entrar",
     "invalidCode": "El código no es correcto.",
+    "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
     "expired": "Ha caducado. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
     "readTerms": "Leer los términos y la privacidad"

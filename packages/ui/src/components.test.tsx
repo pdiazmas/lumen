@@ -256,10 +256,10 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onAction).toHaveBeenCalled();
   });
 
-  test('OtpField acepta pegar el código entero', async () => {
+  test('OtpField acepta pegar el código entero y descarta lo que no son cifras', async () => {
     const onChange = jest.fn();
     await wrap(<OtpField label="Código" value="" onChange={onChange} />);
-    await fireEvent.changeText(screen.getByLabelText('Código, 1 de 6'), '123456');
+    await fireEvent.changeText(screen.getByLabelText('Código'), ' 123-456 7');
     expect(onChange).toHaveBeenCalledWith('123456');
   });
 

@@ -130,6 +130,7 @@
     "cantSignIn": "I can't sign in",
     "signInTitle": "Sign in",
     "invalidCode": "That code isn't right.",
+    "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "It has expired. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
     "readTerms": "Read the terms and privacy policy"

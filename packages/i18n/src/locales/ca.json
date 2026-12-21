@@ -130,6 +130,7 @@
     "cantSignIn": "No puc entrar",
     "signInTitle": "Entra",
     "invalidCode": "El codi no és correcte.",
+    "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Ha caducat. Demana'n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
     "readTerms": "Llegir els termes i la privadesa"
