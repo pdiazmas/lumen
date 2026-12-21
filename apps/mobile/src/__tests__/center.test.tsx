@@ -55,7 +55,7 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(screen).toHavePathname('/citas/matches');
   });
 
-  test('sin nada destacado, el estado vacío de siempre', async () => {
+  test('sin nada destacado, accesos a los pilares para empezar', async () => {
     mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -63,7 +63,8 @@ describe('Inicio unificado (TRV-02)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    expect(await screen.findByText('Tu día empieza aquí')).toBeTruthy();
+    expect(await screen.findByText('Para empezar')).toBeTruthy();
+    expect(screen.getByText('Publica, comparte historias y chatea')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy();
   });
 });
