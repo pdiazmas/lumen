@@ -50018,105 +50018,213 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "staff": {
+                  "type": "object",
+                  "properties": {
+                    "pending": {
+                      "type": "array",
+                      "items": {
                         "type": "object",
                         "properties": {
                           "id": {
                             "type": "string",
                             "format": "uuid"
                           },
-                          "name": {
+                          "staff": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "operaciones",
+                                  "moderacion",
+                                  "verificacion",
+                                  "soporte",
+                                  "fraude",
+                                  "seguridad"
+                                ]
+                              }
+                            },
+                            "required": ["id", "name", "role"],
+                            "additionalProperties": false
+                          },
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": ["caso", "contacto"]
+                          },
+                          "caseRef": {
                             "type": "string"
                           },
-                          "role": {
+                          "justification": {
+                            "type": "string"
+                          },
+                          "status": {
                             "type": "string",
-                            "enum": [
-                              "operaciones",
-                              "moderacion",
-                              "verificacion",
-                              "soporte",
-                              "fraude",
-                              "seguridad"
-                            ]
+                            "enum": ["pendiente", "activo", "rechazado", "caducado"]
+                          },
+                          "approvedBy": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "operaciones",
+                                  "moderacion",
+                                  "verificacion",
+                                  "soporte",
+                                  "fraude",
+                                  "seguridad"
+                                ]
+                              }
+                            },
+                            "required": ["id", "name", "role"],
+                            "additionalProperties": false
+                          },
+                          "expiresAt": {
+                            "type": ["string", "null"],
+                            "format": "date-time"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
                         },
-                        "required": ["id", "name", "role"],
+                        "required": [
+                          "id",
+                          "staff",
+                          "accountId",
+                          "scope",
+                          "caseRef",
+                          "justification",
+                          "status",
+                          "approvedBy",
+                          "expiresAt",
+                          "createdAt"
+                        ],
                         "additionalProperties": false
-                      },
-                      "accountId": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "scope": {
-                        "type": "string",
-                        "enum": ["caso", "contacto"]
-                      },
-                      "caseRef": {
-                        "type": "string"
-                      },
-                      "justification": {
-                        "type": "string"
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": ["pendiente", "activo", "rechazado", "caducado"]
-                      },
-                      "approvedBy": {
-                        "type": ["object", "null"],
+                      }
+                    },
+                    "mine": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
                         "properties": {
                           "id": {
                             "type": "string",
                             "format": "uuid"
                           },
-                          "name": {
+                          "staff": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "operaciones",
+                                  "moderacion",
+                                  "verificacion",
+                                  "soporte",
+                                  "fraude",
+                                  "seguridad"
+                                ]
+                              }
+                            },
+                            "required": ["id", "name", "role"],
+                            "additionalProperties": false
+                          },
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": ["caso", "contacto"]
+                          },
+                          "caseRef": {
                             "type": "string"
                           },
-                          "role": {
+                          "justification": {
+                            "type": "string"
+                          },
+                          "status": {
                             "type": "string",
-                            "enum": [
-                              "operaciones",
-                              "moderacion",
-                              "verificacion",
-                              "soporte",
-                              "fraude",
-                              "seguridad"
-                            ]
+                            "enum": ["pendiente", "activo", "rechazado", "caducado"]
+                          },
+                          "approvedBy": {
+                            "type": ["object", "null"],
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "operaciones",
+                                  "moderacion",
+                                  "verificacion",
+                                  "soporte",
+                                  "fraude",
+                                  "seguridad"
+                                ]
+                              }
+                            },
+                            "required": ["id", "name", "role"],
+                            "additionalProperties": false
+                          },
+                          "expiresAt": {
+                            "type": ["string", "null"],
+                            "format": "date-time"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
                         },
-                        "required": ["id", "name", "role"],
+                        "required": [
+                          "id",
+                          "staff",
+                          "accountId",
+                          "scope",
+                          "caseRef",
+                          "justification",
+                          "status",
+                          "approvedBy",
+                          "expiresAt",
+                          "createdAt"
+                        ],
                         "additionalProperties": false
-                      },
-                      "expiresAt": {
-                        "type": ["string", "null"],
-                        "format": "date-time"
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
                       }
-                    },
-                    "required": [
-                      "id",
-                      "staff",
-                      "accountId",
-                      "scope",
-                      "caseRef",
-                      "justification",
-                      "status",
-                      "approvedBy",
-                      "expiresAt",
-                      "createdAt"
-                    ],
-                    "additionalProperties": false
-                  }
+                    }
+                  },
+                  "required": ["pending", "mine"],
+                  "additionalProperties": false
                 }
               }
             }
