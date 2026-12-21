@@ -30,6 +30,7 @@ describe('LUMEN Plus (NUC-21)', () => {
     expect(screen.getByText(/Ver quién te ha dado like/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Probar Plus gratis' }));
     expect(screen.getByText('Compra simulada, sin cobro')).toBeTruthy();
+    expect(screen.getByText(/Precio final con IVA incluido/)).toBeTruthy();
     expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar compra' }));
     await waitFor(() =>

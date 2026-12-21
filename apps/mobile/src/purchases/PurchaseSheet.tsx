@@ -6,7 +6,8 @@ import { useEuros } from './useEuros';
 
 /**
  * Confirmar una suscripción (m-nuc-plus-pago) con la hoja de pago, la única vía para pagar
- * (regla 3). La compra es simulada: se dice siempre en la hoja.
+ * (regla 3). La compra es simulada: se dice siempre en la hoja. Precio final con IVA y
+ * desistimiento a la vista antes de confirmar (CUM-09).
  */
 export function PurchaseSheet({
   title,
@@ -50,6 +51,7 @@ export function PurchaseSheet({
       ]}
       confirmLabel={t('purchase.confirm')}
       error={confirm.error}
+      note={t('purchase.consumerNote')}
       cancelLabel={t('common.cancel')}
       loading={confirm.busy}
       onConfirm={() => void confirm.run()}

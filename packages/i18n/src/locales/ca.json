@@ -494,7 +494,7 @@
     "play": "Reproduir",
     "pause": "Pausa",
     "transcribe": "Transcriure",
-    "transcriptNote": "Transcripció feta al teu mòbil. No en surt.",
+    "transcriptNote": "Transcripció automàtica feta al teu mòbil. Pot tenir errors i no en surt.",
     "transcriptUnavailable": "Aquest mòbil no pot transcriure sense enviar l'àudio fora, així que no es transcriu.",
     "micPermission": "Permet el micròfon per gravar notes de veu.",
     "forwardTo": "Reenviar a",
@@ -1636,7 +1636,8 @@
     "perMonth": "{{price}} al mes",
     "method": "Pagament",
     "simulated": "Compra simulada, sense cobrament",
-    "confirm": "Confirmar la compra"
+    "confirm": "Confirmar la compra",
+    "consumerNote": "Preu final amb IVA inclòs. Pots desistir en els 14 dies següents des d'Ajuda i et retornem la part que no hagis fet servir."
   },
   "plus": {
     "title": "LUMEN Plus",
