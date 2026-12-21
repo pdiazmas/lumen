@@ -23,7 +23,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 /** Introduce el código (m-nuc-codigo). */
 export default function Codigo() {
   const { t } = useTranslation();
-  const { contact, challengeId, resendAfterSeconds, setChallenge, reset } = useAccessFlow();
+  const { contact, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
   const [code, setCode] = useState('');
   const left = useCountdown(resendAfterSeconds);
 
@@ -61,10 +61,7 @@ export default function Codigo() {
         <Button
           label={t('welcome.createAccount')}
           variant="secondary"
-          onPress={() => {
-            reset();
-            router.replace('/registro');
-          }}
+          onPress={() => router.replace('/registro')}
         />
       ) : null}
       {left > 0 ? (

@@ -1,6 +1,13 @@
 import { Text, useTheme, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDesktop } from './useLayout';
 
@@ -65,7 +72,10 @@ export function Screen({
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
     >
-      {header}
+      {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
+      <Pressable accessible={false} onPress={Keyboard.dismiss}>
+        {header}
+      </Pressable>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
       <KeyboardAvoidingView
@@ -76,7 +86,7 @@ export function Screen({
           <ScrollView
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={{
               paddingHorizontal: desktop ? space[8] : space[5],
               paddingVertical: space[4],

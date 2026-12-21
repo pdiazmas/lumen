@@ -106,6 +106,7 @@ describe('Crear cuenta (NUC-01)', () => {
     expect(await screen.findByText(/aún no tiene cuenta/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Crear cuenta' }));
     await waitFor(() => expect(screen).toHavePathname('/registro'));
+    expect(await screen.findByDisplayValue('+34612345678')).toBeTruthy();
   });
 });
 

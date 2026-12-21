@@ -13,8 +13,10 @@ type Channel = Destination['channel'];
 /** Formulario de contacto: crear cuenta (m-nuc-registro, d-nuc-registro) o entrar con código. */
 export function ContactForm({ signUp }: { signUp: boolean }) {
   const { t } = useTranslation();
-  const [channel, setChannel] = useState<Channel>('phone');
-  const [destination, setDestination] = useState('');
+  // Si se viene de intentar entrar sin cuenta, el contacto ya escrito se conserva.
+  const previous = useAccessFlow((s) => s.contact);
+  const [channel, setChannel] = useState<Channel>(previous?.channel ?? 'phone');
+  const [destination, setDestination] = useState(previous?.destination ?? '');
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
   const contact = DestinationSchema.safeParse({
