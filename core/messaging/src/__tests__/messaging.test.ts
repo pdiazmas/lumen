@@ -147,6 +147,19 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(1);
   });
 
+  test('un sobre que nadie recoge se borra a los 30 días (SEC-32)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'nunca llega');
+    env.clock.offsetMs = 29 * 24 * 3600_000;
+    await env.messaging.messages.purgeUndelivered();
+    expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(1);
+    env.clock.offsetMs = 31 * 24 * 3600_000;
+    await env.messaging.messages.purgeUndelivered();
+    env.clock.offsetMs = 0;
+    expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toEqual([]);
+  });
+
   test('volver a dar de alta el dispositivo conserva el número y vacía lo pendiente', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);

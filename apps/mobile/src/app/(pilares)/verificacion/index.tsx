@@ -8,6 +8,7 @@ import { KYC_STEPS } from '@/features/kyc/CaptureScreen';
 import { StepDots } from '@/features/kyc/StepDots';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 
 /** Verifica tu identidad (m-nuc-kyc-intro, NUC-05): qué se pide y qué se hace con los datos. */
 export default function VerificacionIntro() {
@@ -23,7 +24,7 @@ export default function VerificacionIntro() {
       footer={<Button label={t('kyc.start')} block loading={busy} onPress={() => void run()} />}
     >
       <StepDots current={1} total={KYC_STEPS} />
-      <Text tone="inkMuted">{t('kyc.intro')}</Text>
+      <Text tone="inkMuted">{t('kyc.intro', { pillars: pillarList(t, VERIFIED_PILLARS) })}</Text>
       <View>
         <ListItem icon="tarjeta" title={t('kyc.doc')} subtitle={t('kyc.docSub')} />
         <ListItem icon="perfil" title={t('kyc.selfie')} subtitle={t('kyc.selfieSub')} />

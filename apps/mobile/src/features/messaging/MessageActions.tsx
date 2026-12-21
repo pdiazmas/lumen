@@ -3,7 +3,8 @@ import { Chip, ListItem, Sheet, space, type IconName } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { isViewOnce, type MessagingRuntime } from '@/messaging/runtime';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { isViewOnce } from '@/messaging/store';
 import type { StoredMessage } from '@/messaging/store';
 import { REACTION_KEYS } from './bodyText';
 

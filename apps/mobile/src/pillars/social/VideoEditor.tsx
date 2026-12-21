@@ -1,5 +1,5 @@
 import { OVERLAY_MAX, VIDEO_MAX_SECONDS, type SubtitleCue } from '@lumen/contracts';
-import { Button, Chip, EmptyState, IconButton, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, IconButton, Text, TextField, onMedia, space } from '@lumen/ui';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -155,7 +155,7 @@ export default function VideoEditor() {
               top: space[6],
               left: space[4],
               right: space[4],
-              color: '#fff',
+              ...onMedia,
             }}
           >
             {edit.overlay}

@@ -10,6 +10,7 @@
     ".": {
       "types": "./dist/index.d.ts",
       "react-native": "./src/index.ts",
+      "browser": "./src/index.ts",
       "default": "./dist/index.js"
     },
     "./signal": {

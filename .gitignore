@@ -20,3 +20,4 @@ apps/mobile/android/
 .DS_Store
 sbom*.json
 dist-test/
+backups/

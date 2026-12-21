@@ -15,6 +15,9 @@ export const ANALYTICS_EVENTS = [
   'invitacion.compartida',
   /** Paso de un pilar a otro desde un acceso directo (TRV-06). */
   'recorrido.cruzado',
+  /** Primera pantalla en menos o más de 2 s desde que carga la app (NFR-04). */
+  'app.arranque-rapido',
+  'app.arranque-lento',
 ] as const;
 export const AnalyticsEventNameSchema = z.enum(ANALYTICS_EVENTS);
 export type AnalyticsEventName = z.infer<typeof AnalyticsEventNameSchema>;

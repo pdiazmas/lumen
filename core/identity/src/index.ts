@@ -12,6 +12,7 @@ import { NotificationPrefsService } from './notification-prefs';
 import { OtpService } from './otp';
 import { PasskeyService } from './passkeys';
 import { PlusService } from './plus';
+import { RetentionService } from './retention';
 import { PrivacyService } from './privacy';
 import { RecoveryService } from './recovery';
 import { SecondFactorService } from './second-factor';
@@ -26,6 +27,7 @@ export { describeAccount } from './accounts';
 export type { Principal } from './sessions';
 export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
+export { IDENTITY_RETENTION_DAYS } from './retention';
 
 /** Carpeta con las migraciones SQL del esquema `identity`. */
 export const IDENTITY_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -67,6 +69,8 @@ export async function createIdentity(ctx: IdentityContext) {
     staff: new StaffViewService(ctx, sessions),
     /** Avisos de seguridad para el centro de avisos (TRV-04). */
     center: identityCenterSource(ctx),
+    /** Plazos de conservación (SEC-32). */
+    retention: new RetentionService(ctx),
   };
 }
 export type Identity = Awaited<ReturnType<typeof createIdentity>>;

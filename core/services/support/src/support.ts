@@ -145,6 +145,11 @@ export class SupportService {
   }
 
   /** Pendientes de respuesta del equipo y cuánto lleva el más antiguo (d-adm-resumen). */
+  /** Borra los casos de una cuenta que se ha borrado, con sus mensajes (SEC-32). */
+  async purgeAccount(accountId: string): Promise<void> {
+    await this.ctx.db.delete(cases).where(eq(cases.accountId, accountId));
+  }
+
   async stats(): Promise<{ pending: number; oldestMinutes: number | null }> {
     const [row] = await this.ctx.db
       .select({ n: count(), oldest: min(cases.waitingSince) })

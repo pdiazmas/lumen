@@ -5,6 +5,9 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   HOST: z.string().default('127.0.0.1'),
+  /** Puerto interno de las métricas Prometheus (NFR-12). Vacío = sin métricas. */
+  METRICS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  METRICS_HOST: z.string().default('127.0.0.1'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   LUMEN_PILLARS: z.string().optional(),
   /** Peticiones por minuto y por cliente (SEC-12). */
@@ -63,6 +66,7 @@ export interface AppConfig {
   env: 'development' | 'test' | 'production';
   port: number;
   host: string;
+  metrics?: { port: number; host: string };
   logLevel: string;
   pillars: Pillar[];
   rateLimitPerMinute: number;
@@ -174,6 +178,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     env: e.NODE_ENV,
     port: e.PORT,
     host: e.HOST,
+    metrics: e.METRICS_PORT ? { port: e.METRICS_PORT, host: e.METRICS_HOST } : undefined,
     logLevel: e.LOG_LEVEL,
     pillars: parsePillarList(e.LUMEN_PILLARS),
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,

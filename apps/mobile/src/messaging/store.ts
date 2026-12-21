@@ -1,6 +1,7 @@
 import {
   AttachmentPointerSchema,
   EventSchema,
+  FREQUENTLY_FORWARDED,
   GroupStateSchema,
   MAX_POLL_OPTIONS,
   PollSchema,
@@ -299,3 +300,10 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore
       if (m.mode === mode && m.peerId === peerId) m.read = true;
   }
 }
+
+/** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
+export const forwardLimit = (m: StoredMessage) =>
+  (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
+/** Lo de una sola vez no se reenvía ni se copia (MSG-05). */
+export const isViewOnce = (m: StoredMessage) =>
+  m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);

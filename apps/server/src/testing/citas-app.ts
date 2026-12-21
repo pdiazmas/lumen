@@ -18,7 +18,7 @@ import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
-import { signUpUser, verifyIdentity } from './e2e';
+import { seedUser, signUpUser, verifyIdentity } from './e2e';
 import { messagingPhone } from './phone';
 
 interface CitasApp {
@@ -139,7 +139,15 @@ export function citasAppHarness() {
       return { Authorization: `Bearer ${member.token}` };
     },
     http: () => request(current().app.getHttpServer()),
+    /** Arranca el servidor en un puerto libre y da su dirección (pruebas de carga con fetch). */
+    listen: async () => {
+      const { app } = current();
+      await app.listen(0, '127.0.0.1');
+      return app.getUrl();
+    },
     user: (username: string) => signUpUser(current().app, current().identityEnv, username),
+    /** Alta sin el límite de altas por IP, para sembrar muchas personas (pruebas de carga). */
+    seed: (username: string) => seedUser(current().app, current().identityEnv, username),
     /** Móvil con la mensajería cifrada de la app para una persona ya dada de alta. */
     phone: (person: { accountId: string; auth: Record<string, string> }) =>
       messagingPhone(current().app.getHttpServer(), person),

@@ -2,7 +2,7 @@
   "app": {
     "name": "lumen",
     "tagline": "Tot el teu dia, en un sol lloc",
-    "pitch": "Social, banc, feina, cites i menjar amb un sol compte verificat.",
+    "pitch": "{{pillars}} amb un sol compte verificat.",
     "adultsOnly": "Només per a majors de 18 anys."
   },
   "welcome": {
@@ -51,6 +51,9 @@
   },
   "settings": {
     "title": "Configuració",
+    "data": "Dades",
+    "dataSaver": "Estalvi de dades",
+    "dataSaverHelp": "Els vídeos no comencen sols: es carreguen en prémer-los.",
     "languageTheme": "Idioma i aparença",
     "language": "Idioma",
     "appearance": "Aparença",
@@ -71,7 +74,8 @@
     "continue": "Continua",
     "save": "Desa",
     "saveFailed": "No s'ha pogut desar",
-    "cancel": "Cancel·lar"
+    "cancel": "Cancel·lar",
+    "and": "i"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -157,7 +161,7 @@
   },
   "kyc": {
     "title": "Verifica la teva identitat",
-    "intro": "Necessària per a Banc, Cites i Feina. Triga uns dos minuts.",
+    "intro": "Necessària per a {{pillars}}. Triga uns dos minuts.",
     "doc": "El teu DNI o NIE",
     "docSub": "Foto de les dues cares",
     "selfie": "Un selfie en moviment",
@@ -177,7 +181,7 @@
     "step": "Pas {{current}} de {{total}}",
     "stateTitle": "Verificació",
     "approved": "Identitat verificada",
-    "approvedText": "Ja pots fer servir Banc, Cites i Feina. La teva insígnia apareix al costat del nom.",
+    "approvedText": "Ja pots fer servir {{pillars}}. La teva insígnia apareix al costat del nom.",
     "pending": "En revisió",
     "pendingText": "Sol trigar menys de 10 minuts.",
     "rejected": "No t'hem pogut verificar",
@@ -306,7 +310,7 @@
       "orders": "Comandes i reserves"
     },
     "deleteWarn": "Això no es pot desfer",
-    "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de Cites i Feina.",
+    "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
     "beforeDelete": "Abans d’esborrar",
     "legalKeep": "Dades que la llei obliga a conservar",
     "legalKeepSub": "Moviments bancaris, 10 anys",
@@ -1032,7 +1036,7 @@
   "citas": {
     "welcomeTitle": "Comença a Cites",
     "welcomeHeadline": "Aquí tothom és qui diu ser",
-    "welcomeText": "Per entrar cal tenir la identitat verificada. El teu perfil de Cites és independent del de Social i del de Feina.",
+    "welcomeText": "Per entrar cal tenir la identitat verificada. El teu perfil de Cites és independent dels teus altres perfils.",
     "lookingFor": "Què busques?",
     "intention": {
       "pareja": "Parella estable",

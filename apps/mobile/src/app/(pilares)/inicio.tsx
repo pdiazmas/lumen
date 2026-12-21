@@ -4,6 +4,7 @@ import {
   IconButton,
   ListItem,
   Text,
+  fontFamily,
   radius,
   size,
   space,
@@ -126,7 +127,7 @@ export default function Inicio() {
         </ListSection>
       ) : (
         <View>
-          <Text variant="bodySm" tone="inkMuted" style={{ fontFamily: 'Geist_600SemiBold' }}>
+          <Text variant="bodySm" tone="inkMuted" style={{ fontFamily: fontFamily('sans', '600') }}>
             {t('home.forYou')}
           </Text>
           <EmptyState icon="inicio" title={t('home.emptyTitle')} text={t('home.emptyText')} />

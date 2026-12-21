@@ -70,7 +70,10 @@ services:
           tcp_port: 7881
           udp_port: 7882
           use_external_ip: false
-    ports: ['127.0.0.1:7880:7880', '127.0.0.1:7881:7881', '127.0.0.1:7882:7882/udp']
+    ports:
+      - '${LAN_BIND:-127.0.0.1}:7880:7880'
+      - '${LAN_BIND:-127.0.0.1}:7881:7881'
+      - '${LAN_BIND:-127.0.0.1}:7882:7882/udp'
 
   server:
     <<: *hardening
@@ -108,7 +111,8 @@ services:
       LIVEKIT_URL: ${LIVEKIT_URL:-ws://localhost:7880}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
-    ports: ['127.0.0.1:3000:3000']
+    # Para probar desde el móvil en la red de casa, LAN_BIND=0.0.0.0 en .env (docs/PROBAR.md).
+    ports: ['${LAN_BIND:-127.0.0.1}:3000:3000']
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

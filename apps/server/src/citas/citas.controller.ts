@@ -15,6 +15,7 @@ import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
 import { CitasEndpoints, CitasRoutes } from './routes';
+import { ProfileReads } from '../security/throttling';
 
 /** Las fotos y los audios se vuelven a codificar: cuestan CPU. */
 const PHOTO_THROTTLE = perHour(120);
@@ -45,6 +46,7 @@ export class CitasController extends CitasEndpoints {
     await this.citas.profiles.remove(me.accountId);
   }
 
+  @ProfileReads()
   @Get('profiles/:accountId')
   profile(
     @CurrentPrincipal() me: Principal,

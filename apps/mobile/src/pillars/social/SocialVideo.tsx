@@ -1,29 +1,16 @@
 import type { Media } from '@lumen/contracts';
-import { Text, space, useTheme } from '@lumen/ui';
+import { IconButton, Text, onMedia, space, useTheme } from '@lumen/ui';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { usePreferences } from '@/state/preferences';
+import { MediaImage } from './MediaImage';
 import { useMediaSource } from './mediaUrl';
 
-const caption = {
-  color: '#fff',
-  textShadowColor: 'rgba(0,0,0,0.8)',
-  textShadowRadius: 4,
-  textAlign: 'center' as const,
-};
+const caption = { ...onMedia, textAlign: 'center' as const };
 
-/**
- * Vídeo de Social en bucle, con su texto encima y los subtítulos al pie (SOC-05, SOC-06). Con
- * «Reducir movimiento» no empieza solo: se reproduce con los controles del sistema (TRV-10).
- */
-export function SocialVideo({
-  media,
-  active,
-  muted = true,
-  label,
-  style,
-}: {
+interface SocialVideoProps {
   media: Media;
   /** Solo se reproduce el que está a la vista. */
   active: boolean;
@@ -31,7 +18,35 @@ export function SocialVideo({
   muted?: boolean;
   label: string;
   style?: StyleProp<ViewStyle>;
-}) {
+}
+
+/**
+ * Con «Ahorro de datos» (NFR-18) se ve la portada y el vídeo no se descarga hasta pulsar
+ * reproducir; después se comporta como siempre.
+ */
+export function SocialVideo(props: SocialVideoProps) {
+  const { t } = useTranslation();
+  const dataSaver = usePreferences((s) => s.dataSaver);
+  const [requested, setRequested] = useState(false);
+  if (!dataSaver || requested) return <VideoPlayer {...props} />;
+  return (
+    <View style={[props.style, { alignItems: 'center', justifyContent: 'center' }]}>
+      <MediaImage
+        id={props.media.id}
+        poster
+        label={props.label}
+        style={{ position: 'absolute', width: '100%', height: '100%' }}
+      />
+      <IconButton icon="reproducir" label={t('social.play')} onPress={() => setRequested(true)} />
+    </View>
+  );
+}
+
+/**
+ * Vídeo de Social en bucle, con su texto encima y los subtítulos al pie (SOC-05, SOC-06). Con
+ * «Reducir movimiento» no empieza solo: se reproduce con los controles del sistema (TRV-10).
+ */
+function VideoPlayer({ media, active, muted = true, label, style }: SocialVideoProps) {
   const { reduceMotion } = useTheme();
   const captions = usePreferences((s) => s.accessibility.captions);
   const source = useMediaSource(media.id);

@@ -1,6 +1,7 @@
 /** Utilidades de prueba: Social sobre PGlite en memoria. */
 import { PGlite } from '@electric-sql/pglite';
 import type { PostCreate, PublicProfile } from '@lumen/contracts';
+import { initCrypto } from '@lumen/crypto';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -61,6 +62,7 @@ export class FakeIdentity implements IdentityPort {
 
 /** Social sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
 export async function createTestSocial(identity: IdentityPort) {
+  await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: SOCIAL_MIGRATIONS });

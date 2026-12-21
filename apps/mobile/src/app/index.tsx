@@ -1,6 +1,7 @@
 import { Button, Logo, Text } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { pillarList } from '@/pillars/names';
 import { HeroScreen } from '@/shell/HeroScreen';
 import { useSession } from '@/state/session';
 
@@ -32,7 +33,7 @@ export default function Welcome() {
     >
       <Logo height={44} />
       <Text variant="displayXl">{t('app.tagline')}</Text>
-      <Text tone="inkMuted">{t('app.pitch')}</Text>
+      <Text tone="inkMuted">{t('app.pitch', { pillars: pillarList(t) })}</Text>
     </HeroScreen>
   );
 }

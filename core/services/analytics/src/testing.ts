@@ -9,6 +9,14 @@ export async function createTestAnalytics() {
   const client = new PGlite();
   const db = drizzle({ client, schema });
   await migrate(db, { migrationsFolder: ANALYTICS_MIGRATIONS });
-  const clock = { now: () => new Date('2026-12-21T10:00:00Z') };
-  return { analytics: createAnalytics({ db, clock }), close: () => client.close() };
+  let today = new Date('2026-12-21T10:00:00Z');
+  const clock = { now: () => today };
+  return {
+    analytics: createAnalytics({ db, clock }),
+    /** Mueve el reloj unos días hacia delante. */
+    advanceDays: (days: number) => {
+      today = new Date(today.getTime() + days * 86_400_000);
+    },
+    close: () => client.close(),
+  };
 }

@@ -5,6 +5,8 @@ import { execSync, spawnSync } from 'node:child_process';
 const versions = { gitleaks: '8.30.1', semgrep: '1.190.0', osv: '2.8.0' };
 const steps = [
   ['Tokens del sistema de diseño', 'node packages/ui/scripts/generate.mjs --check'],
+  ['Dependencias fijadas', 'pnpm deps:pinned'],
+  ['Sistema de diseño y accesibilidad', 'pnpm design:check'],
   ['Formato', 'pnpm format:check'],
   ['Lint', 'pnpm lint'],
   ['Código duplicado', 'pnpm duplicates'],

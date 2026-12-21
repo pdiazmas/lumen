@@ -29,6 +29,13 @@ export function fontFamily(family: 'sans' | 'mono', weight: string): string {
   return fontFiles.sans[w];
 }
 
+/** Texto sobre fotos y vídeos: claro y con sombra en cualquier tema, para que se lea sobre la imagen. */
+export const onMedia = {
+  color: colors.dark.ink,
+  textShadowColor: colors.dark.scrim,
+  textShadowRadius: 4,
+} as const;
+
 /** Con «Texto en negrita» (accesibilidad), cada peso sube un escalón. */
 const BOLDER: Record<string, string> = { '400': '600', '500': '600', '600': '700', '700': '700' };
 

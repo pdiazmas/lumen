@@ -8,6 +8,7 @@ import { bootstrapSocial } from './social/bootstrap';
 import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
+import { startMetricsServer } from './observability/metrics';
 
 const PURGE_EVERY_MS = 3_600_000;
 
@@ -38,19 +39,25 @@ async function main() {
     devOutbox,
   });
   await app.listen(config.port, config.host);
+  if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
   }
-  // Los adjuntos caducan a los 30 días y las salas de llamada a las 24 horas: se borran cada hora.
+  // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas:
+  // se borran cada hora.
   if (messaging)
     setInterval(() => {
       void messaging.attachments.purgeExpired().catch(() => undefined);
       void messaging.calls.purgeExpired().catch(() => undefined);
+      void messaging.messages.purgeUndelivered().catch(() => undefined);
     }, PURGE_EVERY_MS).unref();
-  // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31).
+  // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31), y lo que pasa su
+  // plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
   setInterval(() => {
     void social?.media.purgeOrphans().catch(() => undefined);
     void citas?.purgeOrphans().catch(() => undefined);
+    void identity?.retention.purgeExpired().catch(() => undefined);
+    void analytics?.purgeExpired().catch(() => undefined);
   }, PURGE_EVERY_MS).unref();
 }
 

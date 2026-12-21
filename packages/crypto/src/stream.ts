@@ -1,4 +1,4 @@
-import sodium from 'libsodium-wrappers-sumo';
+import { lib } from './load';
 import { initCrypto } from './sodium';
 
 /**
@@ -7,13 +7,6 @@ import { initCrypto } from './sodium';
  * el último lleva la marca final, así que un archivo cortado o reordenado no se descifra.
  */
 export const STREAM_CHUNK_BYTES = 64 * 1024;
-
-const lib = () => {
-  if (!sodium.crypto_secretstream_xchacha20poly1305_init_push) {
-    throw new Error('Llama a initCrypto() antes de usar @lumen/crypto');
-  }
-  return sodium;
-};
 
 export const streamHeaderBytes = () => lib().crypto_secretstream_xchacha20poly1305_HEADERBYTES;
 /** Tamaño de un trozo cifrado completo: lo que hay que leer para descifrar uno. */

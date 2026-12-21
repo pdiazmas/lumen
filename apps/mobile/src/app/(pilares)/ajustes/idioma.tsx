@@ -19,7 +19,15 @@ const THEMES: {
 /** Idioma y apariencia (diseño m-nuc-idioma-tema): temas oscuro y claro, y los tres idiomas (NFR-14). */
 export default function IdiomaApariencia() {
   const { t, i18n } = useTranslation();
-  const { theme, setTheme, setLanguage, systemTextSize, setSystemTextSize } = usePreferences();
+  const {
+    theme,
+    setTheme,
+    setLanguage,
+    systemTextSize,
+    setSystemTextSize,
+    dataSaver,
+    setDataSaver,
+  } = usePreferences();
   const current = i18n.language as Language;
   return (
     <Screen header={<ScreenHeader title={t('settings.languageTheme')} leading={<BackButton />} />}>
@@ -52,6 +60,15 @@ export default function IdiomaApariencia() {
           description={t('settings.systemTextSizeHelp')}
           value={systemTextSize}
           onChange={setSystemTextSize}
+          last
+        />
+      </ListSection>
+      <ListSection title={t('settings.data')}>
+        <Switch
+          label={t('settings.dataSaver')}
+          description={t('settings.dataSaverHelp')}
+          value={dataSaver}
+          onChange={setDataSaver}
           last
         />
       </ListSection>

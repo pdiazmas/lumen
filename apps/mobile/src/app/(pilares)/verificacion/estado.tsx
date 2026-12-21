@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 
 const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
   approved: 'verificado',
@@ -31,7 +32,11 @@ export default function VerificacionEstado() {
         />
       }
     >
-      <EmptyState icon={ICONS[state]} title={t(`kyc.${state}`)} text={t(`kyc.${state}Text`)} />
+      <EmptyState
+        icon={ICONS[state]}
+        title={t(`kyc.${state}`)}
+        text={t(`kyc.${state}Text`, { pillars: pillarList(t, VERIFIED_PILLARS) })}
+      />
     </Screen>
   );
 }

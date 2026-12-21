@@ -28,6 +28,7 @@ import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
+import { ProfileReads } from '../security/throttling';
 
 const SEARCH_THROTTLE = perHour(600);
 const CHANGE_THROTTLE = perHour(200);
@@ -45,6 +46,7 @@ export class SocialDiscoveryController {
     return this.social.feed.explore(me.accountId, query.interest, query.cursor);
   }
 
+  @ProfileReads()
   @Get('explore/search')
   @Throttle(SEARCH_THROTTLE)
   search(

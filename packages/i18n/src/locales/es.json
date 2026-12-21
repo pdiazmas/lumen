@@ -2,7 +2,7 @@
   "app": {
     "name": "lumen",
     "tagline": "Todo tu día, en un solo sitio",
-    "pitch": "Social, banco, trabajo, citas y comida con una sola cuenta verificada.",
+    "pitch": "{{pillars}} con una sola cuenta verificada.",
     "adultsOnly": "Solo para mayores de 18 años."
   },
   "welcome": {
@@ -51,6 +51,9 @@
   },
   "settings": {
     "title": "Ajustes",
+    "data": "Datos",
+    "dataSaver": "Ahorro de datos",
+    "dataSaverHelp": "Los vídeos no empiezan solos: se cargan al pulsarlos.",
     "languageTheme": "Idioma y apariencia",
     "language": "Idioma",
     "appearance": "Apariencia",
@@ -71,7 +74,8 @@
     "continue": "Continuar",
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "and": "y"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -157,7 +161,7 @@
   },
   "kyc": {
     "title": "Verifica tu identidad",
-    "intro": "Necesaria para Banco, Citas y Trabajo. Tarda unos dos minutos.",
+    "intro": "Necesaria para {{pillars}}. Tarda unos dos minutos.",
     "doc": "Tu DNI o NIE",
     "docSub": "Foto de las dos caras",
     "selfie": "Un selfie en movimiento",
@@ -177,7 +181,7 @@
     "step": "Paso {{current}} de {{total}}",
     "stateTitle": "Verificación",
     "approved": "Identidad verificada",
-    "approvedText": "Ya puedes usar Banco, Citas y Trabajo. Tu insignia aparece junto a tu nombre.",
+    "approvedText": "Ya puedes usar {{pillars}}. Tu insignia aparece junto a tu nombre.",
     "pending": "En revisión",
     "pendingText": "Suele tardar menos de 10 minutos.",
     "rejected": "No hemos podido verificarte",
@@ -306,7 +310,7 @@
       "orders": "Pedidos y reservas"
     },
     "deleteWarn": "Esto no se puede deshacer",
-    "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de Citas y Trabajo.",
+    "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
     "beforeDelete": "Antes de borrar",
     "legalKeep": "Datos que la ley obliga a conservar",
     "legalKeepSub": "Movimientos bancarios, 10 años",
@@ -1032,7 +1036,7 @@
   "citas": {
     "welcomeTitle": "Empieza en Citas",
     "welcomeHeadline": "Aquí todo el mundo es quien dice ser",
-    "welcomeText": "Para entrar hace falta la identidad verificada. Tu perfil de Citas es independiente del de Social y del de Trabajo.",
+    "welcomeText": "Para entrar hace falta la identidad verificada. Tu perfil de Citas es independiente de tus otros perfiles.",
     "lookingFor": "¿Qué buscas?",
     "intention": {
       "pareja": "Pareja estable",
