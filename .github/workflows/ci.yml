@@ -34,7 +34,10 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: ffmpeg para las pruebas de vídeo de Social
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        # Un repositorio ajeno del runner (Microsoft) a veces responde 403: no debe tumbar el CI.
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Tokens del sistema de diseño al día
         run: node packages/ui/scripts/generate.mjs --check
       - name: Dependencias fijadas (SEC-04)
