@@ -1,4 +1,7 @@
 import type {
+  CardCategory,
+  CardKind,
+  CardStatus,
   EmploymentStatus,
   MoneyRequestStatus,
   MovementKind,
@@ -6,6 +9,7 @@ import type {
 } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -65,9 +69,12 @@ export const transfers = wallet.table(
     source: text('source').$type<TopupSource>(),
     /** Referencia de la operación en la entidad socia. */
     providerRef: text('provider_ref').notNull(),
+    /** Tarjeta con la que se pagó, en las compras. */
+    cardId: uuid('card_id'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [
+    index('transfers_card_idx').on(t.cardId, t.createdAt),
     uniqueIndex('transfers_idempotency_idx').on(t.initiatorId, t.idempotencyKey),
     index('transfers_debit_idx').on(t.debitAccountId, t.id),
     index('transfers_credit_idx').on(t.creditAccountId, t.id),
@@ -114,5 +121,59 @@ export const requests = wallet.table(
     index('requests_payer_idx').on(t.payerId, t.status),
     index('requests_requester_idx').on(t.requesterId, t.id),
     check('requests_amount_positive', sql`${t.amountCents} > 0`),
+  ],
+);
+
+/**
+ * Huchas (BAN-13). Cada una es una cuenta más del libro, sin titular directo: su `id` es el de su
+ * fila en `accounts` y el dinero entra y sale con asientos, como en cualquier otra cuenta.
+ */
+export const pots = wallet.table(
+  'pots',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .references(() => accounts.id),
+    ownerId: uuid('owner_id').notNull(),
+    name: text('name').notNull(),
+    goalCents: integer('goal_cents'),
+    createdAt: at('created_at').notNull(),
+    closedAt: at('closed_at'),
+  },
+  (t) => [index('pots_owner_idx').on(t.ownerId)],
+);
+
+/**
+ * Tarjetas (BAN-03 a BAN-06). Aquí solo viven las cuatro últimas cifras y los controles: el número
+ * completo y el código de seguridad se quedan en la entidad socia.
+ */
+export const cards = wallet.table(
+  'cards',
+  {
+    id: uuid('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    ownerId: uuid('owner_id').notNull(),
+    kind: text('kind').$type<CardKind>().notNull(),
+    status: text('status').$type<CardStatus>().notNull(),
+    last4: text('last4').notNull(),
+    /** Caducidad, `MM/AA`. */
+    expiry: text('expiry').notNull(),
+    providerRef: text('provider_ref').notNull(),
+    /** Solo en la tarjeta física: nombre impreso y dirección de envío. */
+    nameOnCard: text('name_on_card'),
+    shippingAddress: text('shipping_address'),
+    online: boolean('online').notNull(),
+    contactless: boolean('contactless').notNull(),
+    abroad: boolean('abroad').notNull(),
+    atm: boolean('atm').notNull(),
+    monthlyLimitCents: integer('monthly_limit_cents').notNull(),
+    blockedCategories: text('blocked_categories').array().$type<CardCategory[]>().notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [
+    index('cards_owner_idx').on(t.ownerId),
+    check('cards_limit_not_negative', sql`${t.monthlyLimitCents} >= 0`),
   ],
 );

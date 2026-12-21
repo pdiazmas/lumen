@@ -27,7 +27,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     await start('', { banco: true });
     const marta = await user('martasoler');
     const before = await http().get('/v1/banco/account').set(marta.auth).expect(200);
-    expect(before.body).toEqual({ account: null, verified: false });
+    expect(before.body).toEqual({ account: null, verified: false, sandbox: true });
     await http().post('/v1/banco/account').set(marta.auth).send(OPENING).expect(403);
     await verify(marta.auth);
     await http()
@@ -138,5 +138,91 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const marta = await user('martasoler');
     const off = await http().get('/v1/banco/account').set(marta.auth).expect(404);
     expect(off.body.error.code).toBe('PILLAR_DISABLED');
+  });
+
+  test('huchas: apartar, sacar y cerrar devuelve el dinero', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const pot = await http()
+      .post('/v1/banco/pots')
+      .set(marta.auth)
+      .send({ name: 'Viaje a Menorca', goalCents: 90_000 })
+      .expect(201);
+    const move = (path: string, amountCents: number, n: number, auth = marta.auth) =>
+      http()
+        .post(`/v1/banco/pots/${pot.body.id}/${path}`)
+        .set(auth)
+        .send({ amountCents, idempotencyKey: KEY(n) });
+    await move('deposits', 3000, 2).expect(201);
+    await move('deposits', 3000, 2).expect(201);
+    await move('deposits', 9000, 3).expect(402);
+    await move('withdrawals', 500, 4, laia.auth).expect(404);
+    const after = await move('withdrawals', 500, 5).expect(201);
+    expect(after.body.balanceCents).toBe(2500);
+    const list = await http().get('/v1/banco/pots').set(marta.auth).expect(200);
+    expect(list.body).toMatchObject({ totalCents: 2500, pots: [{ name: 'Viaje a Menorca' }] });
+    await http().delete(`/v1/banco/pots/${pot.body.id}`).set(marta.auth).expect(204);
+    const account = await http().get('/v1/banco/account').set(marta.auth).expect(200);
+    expect(account.body.account.balanceCents).toBe(5000);
+    await http().post('/v1/banco/pots').set(marta.auth).send({ name: '' }).expect(400);
+  });
+
+  test('tarjetas: crear, ver datos, congelar, controles y compra simulada', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const card = await http()
+      .post('/v1/banco/cards')
+      .set(marta.auth)
+      .send({ kind: 'virtual' })
+      .expect(201);
+    const path = `/v1/banco/cards/${card.body.id}`;
+    await http().post('/v1/banco/cards').set(marta.auth).send({ kind: 'fisica' }).expect(400);
+    const details = await http().post(`${path}/details`).set(marta.auth).expect(200);
+    expect(details.body.pan.slice(-4)).toBe(card.body.last4);
+    expect(details.headers['cache-control']).toBe('no-store');
+    await http().post(`${path}/details`).set(laia.auth).expect(404);
+    await http().get(path).set(laia.auth).expect(404);
+
+    const purchase = (n: number, change: Record<string, unknown> = {}) =>
+      http()
+        .post(`${path}/purchases`)
+        .set(marta.auth)
+        .send({
+          amountCents: 1200,
+          merchant: 'Librería Laie',
+          channel: 'online',
+          abroad: false,
+          category: null,
+          idempotencyKey: KEY(n),
+          ...change,
+        });
+    await http().put(path).set(marta.auth).send({ frozen: true }).expect(200);
+    const declined = await purchase(2).expect(402);
+    expect(declined.body.error.code).toBe('CARD_DECLINED');
+    const blocked = { frozen: false, controls: { blockedCategories: ['juego'] } };
+    const updated = await http().put(path).set(marta.auth).send(blocked).expect(200);
+    expect(updated.body).toMatchObject({ status: 'activa', controls: { online: true } });
+    await http()
+      .put(path)
+      .set(marta.auth)
+      .send({ controls: { pin: '1234' } })
+      .expect(400);
+    await purchase(3, { category: 'juego' }).expect(402);
+    const bought = await purchase(4).expect(201);
+    expect(bought.body).toMatchObject({ kind: 'tarjeta', amountCents: -1200 });
+    const account = await http().get('/v1/banco/account').set(marta.auth).expect(200);
+    expect(account.body.account.balanceCents).toBe(3800);
+
+    const order = { nameOnCard: 'Marta Soler', address: 'Carrer Major 1, Lleida' };
+    const physical = await http()
+      .post('/v1/banco/cards/physical')
+      .set(marta.auth)
+      .send(order)
+      .expect(201);
+    expect(physical.body.status).toBe('pedida');
+    await http().post(`/v1/banco/cards/${physical.body.id}/activation`).set(marta.auth).expect(201);
+    await http().delete(path).set(marta.auth).expect(204);
+    const list = await http().get('/v1/banco/cards').set(marta.auth).expect(200);
+    expect(list.body.cards).toMatchObject([{ kind: 'fisica', status: 'activa' }]);
   });
 });

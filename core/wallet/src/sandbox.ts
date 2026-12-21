@@ -1,5 +1,5 @@
 import type { BankingProvider } from '@lumen/contracts';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 /** Entidad y oficina que no existen: los IBAN del banco simulado no son de ningún banco real. */
 const BANK = '9999';
@@ -33,12 +33,42 @@ export function isValidIban(iban: string): boolean {
   return BigInt(digits) % 97n === 1n;
 }
 
+/** Prefijo que no pertenece a ninguna red de tarjetas: los números simulados no son de nadie. */
+const CARD_PREFIX = '999999';
+const CARD_BODY_DIGITS = 9n;
+const CARD_REF = 'sandbox:card:';
+
+/** Dígito de control de Luhn para un número de tarjeta sin él. */
+function luhnDigit(digits: string): number {
+  const sum = [...digits].reverse().reduce((acc, d, i) => {
+    const doubled = Number(d) * (i % 2 === 0 ? 2 : 1);
+    return acc + (doubled > 9 ? doubled - 9 : doubled);
+  }, 0);
+  return (10 - (sum % 10)) % 10;
+}
+
+/**
+ * Número y código de una tarjeta simulada. Salen de su referencia, así que no hace falta guardarlos
+ * en ningún sitio. No es criptografía ni lo necesita: no son tarjetas reales.
+ */
+export function sandboxCardSecrets(cardRef: string): { pan: string; cvv: string } {
+  const seed = BigInt(`0x${cardRef.slice(CARD_REF.length).replaceAll('-', '')}`);
+  const range = 10n ** CARD_BODY_DIGITS;
+  const body = `${CARD_PREFIX}${String(seed % range).padStart(Number(CARD_BODY_DIGITS), '0')}`;
+  return {
+    pan: `${body}${luhnDigit(body)}`,
+    cvv: String((seed / range) % 1000n).padStart(3, '0'),
+  };
+}
+
 /**
  * Banco simulado (STACK.md, coste cero): abre cuentas con un IBAN inventado y acepta todas las
  * transferencias sin mover dinero real. El libro contable es el de la Cartera. El adaptador de la
  * entidad socia real lo sustituirá cuando haya acuerdo.
  */
 export class SandboxBank implements BankingProvider {
+  readonly sandbox = true;
+
   async openAccount(userRef: string) {
     const account = String(randomInt(10 ** ACCOUNT_DIGITS)).padStart(ACCOUNT_DIGITS, '0');
     return { accountRef: `sandbox:${userRef}`, iban: sandboxIban(account) };
@@ -47,5 +77,14 @@ export class SandboxBank implements BankingProvider {
   /** La referencia sale de la clave: repetir la operación devuelve la misma. */
   async transfer({ idempotencyKey }: { idempotencyKey: string }) {
     return { transferRef: `sandbox:${idempotencyKey}` };
+  }
+
+  async issueCard() {
+    const cardRef = `${CARD_REF}${randomUUID()}`;
+    return { cardRef, last4: sandboxCardSecrets(cardRef).pan.slice(-4) };
+  }
+
+  async cardSecrets(cardRef: string) {
+    return sandboxCardSecrets(cardRef);
   }
 }

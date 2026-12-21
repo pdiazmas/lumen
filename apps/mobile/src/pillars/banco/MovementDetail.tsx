@@ -37,7 +37,7 @@ export default function MovementDetail() {
           <Details
             rows={[
               { label: t('banco.date'), value: date(movement.at) },
-              ...(movement.concept ? [{ label: t('banco.concept'), value: movement.concept }] : []),
+              ...(shown.note ? [{ label: t('banco.concept'), value: shown.note }] : []),
               { label: t('banco.reference'), value: movement.reference },
             ]}
           />

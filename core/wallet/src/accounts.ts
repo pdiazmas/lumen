@@ -60,7 +60,11 @@ export class AccountService {
       this.find(ownerId),
       this.ctx.identity.profiles([ownerId]),
     ]);
-    return { account: row ? await this.view(row) : null, verified: profile?.verified ?? false };
+    return {
+      account: row ? await this.view(row) : null,
+      verified: profile?.verified ?? false,
+      sandbox: this.ctx.bank.sandbox,
+    };
   }
 
   /** Abre la cuenta en la entidad socia. Exige identidad verificada, que incluye la edad (NUC-06). */
@@ -85,6 +89,12 @@ export class AccountService {
     // Dos altas a la vez: gana la primera y la segunda se entera.
     if (!row) throw new LumenError('CONFLICT');
     return this.view(row);
+  }
+
+  /** Fila de cualquier cuenta del libro por su identificador (huchas incluidas). */
+  async byId(id: string): Promise<AccountRow | null> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.id, id));
+    return row ?? null;
   }
 
   async view(row: AccountRow): Promise<BankAccount> {

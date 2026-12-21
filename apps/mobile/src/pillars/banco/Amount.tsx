@@ -10,6 +10,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
@@ -84,6 +85,8 @@ export default function Amount() {
     );
   }
   const balance = data.status.account?.balanceCents ?? 0;
+  // El saldo se comprueba al escribir: no hace falta llegar a confirmar para saberlo.
+  const short = !asking && cents !== null && cents > balance;
   const onContinue = asking ? () => void ask.run() : () => setConfirming(true);
   return (
     <Screen
@@ -98,7 +101,7 @@ export default function Amount() {
           label={t(asking ? 'banco.sendRequest' : 'banco.continue')}
           block
           loading={ask.busy}
-          onPress={cents ? onContinue : undefined}
+          onPress={cents && !short ? onContinue : undefined}
         />
       }
     >
@@ -108,16 +111,14 @@ export default function Amount() {
         subtitle={`@${person.username} · ${t(person.verified ? 'banco.verifiedPerson' : 'banco.unverifiedPerson')}`}
         last
       />
-      <TextField
-        label={t('banco.amount')}
+      <AmountField
         help={asking ? t('banco.amountHelp') : t('banco.available', { amount: euros(balance) })}
+        error={short ? t('banco.noFunds') : undefined}
         value={amount}
         onChangeText={(text) => {
           setAmount(text);
           key.current = newOperationKey();
         }}
-        keyboardType="decimal-pad"
-        maxLength={8}
         autoFocus
       />
       <TextField

@@ -11,10 +11,17 @@ export function useMovementText() {
   return (m: Movement) => {
     const incoming = m.amountCents > 0;
     const name = m.counterparty ? personName(m.counterparty) : t('banco.someone');
-    const person = t(incoming ? 'banco.receivedFrom' : 'banco.sentTo', { name });
+    const titles = {
+      recarga: m.source ? t(`banco.topupFrom.${m.source}`) : t('banco.kind.recarga'),
+      pago: t(incoming ? 'banco.receivedFrom' : 'banco.sentTo', { name }),
+      hucha: t(incoming ? 'banco.potOut' : 'banco.potIn', { name: m.concept }),
+      tarjeta: m.concept,
+    };
     return {
       incoming,
-      title: m.kind === 'recarga' && m.source ? t(`banco.topupFrom.${m.source}`) : person,
+      title: titles[m.kind],
+      /** El concepto solo es texto libre en los pagos entre personas. */
+      note: m.kind === 'pago' ? m.concept : '',
       amount: `${incoming ? '+' : '−'}${euros(Math.abs(m.amountCents))}`,
     };
   };

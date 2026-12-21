@@ -1,16 +1,27 @@
 import {
   BankAccountSchema,
   BankStatusSchema,
+  CardDetailsSchema,
+  CardListSchema,
+  CardSchema,
   MoneyRequestListSchema,
   MoneyRequestSchema,
   MovementPageSchema,
   MovementSchema,
   PayeeSchema,
   PayeesSchema,
+  PotListSchema,
+  PotSchema,
   type BankAccountOpen,
+  type CardCreate,
+  type CardPurchase,
+  type CardUpdate,
   type MoneyRequestCreate,
   type MovementFilter,
   type PaymentCreate,
+  type PhysicalCardOrder,
+  type PotCreate,
+  type PotMove,
   type TopupCreate,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
@@ -18,7 +29,7 @@ import { authedRequest } from '@/state/session';
 const BASE = '/v1/banco';
 const id = encodeURIComponent;
 
-/** Cuenta, movimientos, recargas, pagos entre personas y peticiones de dinero. */
+/** Cuenta, movimientos, recargas, pagos entre personas, peticiones, huchas y tarjetas. */
 export const bancoApi = {
   status: () => authedRequest(`${BASE}/account`, { schema: BankStatusSchema }),
   open: (body: BankAccountOpen) =>
@@ -50,4 +61,37 @@ export const bancoApi = {
     authedRequest(`${BASE}/requests/${id(requestId)}/decline`, { method: 'POST' }),
   cancelRequest: (requestId: string) =>
     authedRequest(`${BASE}/requests/${id(requestId)}`, { method: 'DELETE' }),
+  pots: () => authedRequest(`${BASE}/pots`, { schema: PotListSchema }),
+  createPot: (body: PotCreate) =>
+    authedRequest(`${BASE}/pots`, { method: 'POST', body, schema: PotSchema }),
+  movePot: (potId: string, direction: 'deposits' | 'withdrawals', body: PotMove) =>
+    authedRequest(`${BASE}/pots/${id(potId)}/${direction}`, {
+      method: 'POST',
+      body,
+      schema: PotSchema,
+    }),
+  closePot: (potId: string) => authedRequest(`${BASE}/pots/${id(potId)}`, { method: 'DELETE' }),
+  cards: () => authedRequest(`${BASE}/cards`, { schema: CardListSchema }),
+  card: (cardId: string) => authedRequest(`${BASE}/cards/${id(cardId)}`, { schema: CardSchema }),
+  createCard: (body: CardCreate) =>
+    authedRequest(`${BASE}/cards`, { method: 'POST', body, schema: CardSchema }),
+  orderCard: (body: PhysicalCardOrder) =>
+    authedRequest(`${BASE}/cards/physical`, { method: 'POST', body, schema: CardSchema }),
+  updateCard: (cardId: string, body: CardUpdate) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}`, { method: 'PUT', body, schema: CardSchema }),
+  activateCard: (cardId: string) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}/activation`, { method: 'POST', schema: CardSchema }),
+  cancelCard: (cardId: string) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}`, { method: 'DELETE' }),
+  cardDetails: (cardId: string) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}/details`, {
+      method: 'POST',
+      schema: CardDetailsSchema,
+    }),
+  purchase: (cardId: string, body: CardPurchase) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}/purchases`, {
+      method: 'POST',
+      body,
+      schema: MovementSchema,
+    }),
 };

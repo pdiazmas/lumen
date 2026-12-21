@@ -1,5 +1,5 @@
 import { LumenError, type Movement, type MovementPage, type MovementQuery } from '@lumen/contracts';
-import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, ne, or } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
 import type { AccountRow, TransferRow } from './ledger';
@@ -22,10 +22,12 @@ export class MovementService {
     const account = await this.accounts.require(ownerId);
     const outgoing = eq(transfers.debitAccountId, account.id);
     const incoming = eq(transfers.creditAccountId, account.id);
+    // Apartar dinero en una hucha propia no es ni un gasto ni un ingreso.
+    const notSaving = ne(transfers.kind, 'hucha');
     const mine = {
       todo: or(outgoing, incoming),
-      gastos: outgoing,
-      ingresos: incoming,
+      gastos: and(outgoing, notSaving),
+      ingresos: and(incoming, notSaving),
       personas: and(or(outgoing, incoming), eq(transfers.kind, 'pago')),
     }[query.filter];
     const rows = await this.ctx.db

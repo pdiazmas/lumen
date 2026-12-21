@@ -17,6 +17,8 @@ export interface Posting {
   amountCents: number;
   concept: string;
   source?: TopupSource;
+  /** Tarjeta con la que se paga, en las compras. */
+  cardId?: string;
 }
 
 const sameOperation = (row: TransferRow, p: Posting) =>
@@ -44,6 +46,17 @@ export class Ledger {
     return Number(row?.total ?? 0);
   }
 
+  /** El asiento que una persona ya escribió con esa clave de operación, si lo hay. */
+  async find(initiatorId: string, idempotencyKey: string, db: WalletDb | WalletTx = this.ctx.db) {
+    const [row] = await db
+      .select()
+      .from(transfers)
+      .where(
+        and(eq(transfers.initiatorId, initiatorId), eq(transfers.idempotencyKey, idempotencyKey)),
+      );
+    return row ?? null;
+  }
+
   /**
    * Escribe un asiento dentro de la transacción de quien llama. Es idempotente: la misma clave con
    * la misma operación devuelve el asiento que ya había; con otra operación, se rechaza. Las cuentas
@@ -61,15 +74,7 @@ export class Ledger {
       .where(inArray(accounts.id, [posting.debit.id, posting.credit.id]))
       .orderBy(asc(accounts.id))
       .for('update');
-    const [existing] = await tx
-      .select()
-      .from(transfers)
-      .where(
-        and(
-          eq(transfers.initiatorId, posting.initiatorId),
-          eq(transfers.idempotencyKey, posting.idempotencyKey),
-        ),
-      );
+    const existing = await this.find(posting.initiatorId, posting.idempotencyKey, tx);
     if (existing) {
       if (sameOperation(existing, posting)) return existing;
       throw new LumenError('CONFLICT');
@@ -97,6 +102,7 @@ export class Ledger {
         amountCents: posting.amountCents,
         concept: posting.concept,
         source: posting.source ?? null,
+        cardId: posting.cardId ?? null,
         providerRef: transferRef,
         createdAt,
       })

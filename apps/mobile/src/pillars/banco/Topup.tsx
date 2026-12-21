@@ -1,14 +1,5 @@
 import { TOPUP_SOURCES, type Movement, type TopupSource } from '@lumen/contracts';
-import {
-  Button,
-  Chip,
-  ListItem,
-  PaymentSheet,
-  Text,
-  TextField,
-  space,
-  type IconName,
-} from '@lumen/ui';
+import { Button, Chip, ListItem, PaymentSheet, Text, space, type IconName } from '@lumen/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -17,6 +8,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
 import { newOperationKey, parseAmount } from './money';
@@ -63,16 +55,13 @@ export default function Topup() {
         />
       }
     >
-      <TextField
-        label={t('banco.amount')}
+      <AmountField
         help={t('banco.amountHelp')}
         value={amount}
         onChangeText={(text) => {
           setAmount(text);
           key.current = newOperationKey();
         }}
-        keyboardType="decimal-pad"
-        maxLength={8}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {QUICK_EUROS.map((value) => (

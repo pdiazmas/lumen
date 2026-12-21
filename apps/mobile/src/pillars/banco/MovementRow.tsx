@@ -12,8 +12,8 @@ export function MovementRow({ movement, last }: { movement: Movement; last: bool
     hour: '2-digit',
     minute: '2-digit',
   });
-  const { title, amount, incoming } = useMovementText()(movement);
-  const { counterparty, concept, at } = movement;
+  const { title, amount, incoming, note } = useMovementText()(movement);
+  const { counterparty, at } = movement;
   return (
     <ListItem
       icon={counterparty ? undefined : 'tarjeta'}
@@ -23,7 +23,7 @@ export function MovementRow({ movement, last }: { movement: Movement; last: bool
         ) : undefined
       }
       title={title}
-      subtitle={concept ? `${date(at)} · ${concept}` : date(at)}
+      subtitle={note ? `${date(at)} · ${note}` : date(at)}
       amount={amount}
       incoming={incoming}
       last={last}

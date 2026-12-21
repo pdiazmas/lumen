@@ -127,6 +127,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -305,6 +306,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -378,6 +380,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -451,6 +454,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -732,6 +736,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -805,6 +810,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -878,6 +884,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1135,6 +1142,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1208,6 +1216,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1281,6 +1290,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1386,6 +1396,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1459,6 +1470,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1532,6 +1544,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1813,6 +1826,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1886,6 +1900,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -1959,6 +1974,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2093,6 +2109,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2166,6 +2183,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2239,6 +2257,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2397,6 +2416,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2470,6 +2490,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2543,6 +2564,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2650,6 +2672,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2723,6 +2746,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2796,6 +2820,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2900,6 +2925,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -2973,6 +2999,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3046,6 +3073,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3159,6 +3187,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3232,6 +3261,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3305,6 +3335,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3418,6 +3449,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3491,6 +3523,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3564,6 +3597,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3650,6 +3684,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3723,6 +3758,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3796,6 +3832,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3920,6 +3957,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -3993,6 +4031,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4066,6 +4105,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4216,6 +4256,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4289,6 +4330,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4362,6 +4404,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4471,6 +4514,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4544,6 +4588,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4617,6 +4662,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4705,6 +4751,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4778,6 +4825,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4851,6 +4899,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -4987,6 +5036,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5060,6 +5110,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5133,6 +5184,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5219,6 +5271,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5292,6 +5345,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5365,6 +5419,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5453,6 +5508,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5526,6 +5582,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5599,6 +5656,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5704,6 +5762,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5777,6 +5836,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5850,6 +5910,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -5961,6 +6022,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6034,6 +6096,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6107,6 +6170,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6259,6 +6323,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6332,6 +6397,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6405,6 +6471,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6584,6 +6651,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6657,6 +6725,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6730,6 +6799,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6870,6 +6940,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -6943,6 +7014,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7016,6 +7088,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7198,6 +7271,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7271,6 +7345,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7344,6 +7419,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7482,6 +7558,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7555,6 +7632,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7628,6 +7706,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7776,6 +7855,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7849,6 +7929,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -7922,6 +8003,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8058,6 +8140,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8131,6 +8214,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8204,6 +8288,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8309,6 +8394,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8382,6 +8468,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8455,6 +8542,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8543,6 +8631,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8616,6 +8705,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8689,6 +8779,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8829,6 +8920,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8902,6 +8994,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -8975,6 +9068,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9167,6 +9261,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9240,6 +9335,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9313,6 +9409,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9401,6 +9498,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9474,6 +9572,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9547,6 +9646,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9707,6 +9807,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9780,6 +9881,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9853,6 +9955,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -9965,6 +10068,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10038,6 +10142,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10111,6 +10216,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10197,6 +10303,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10270,6 +10377,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10343,6 +10451,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10468,6 +10577,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10541,6 +10651,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10614,6 +10725,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10748,6 +10860,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10821,6 +10934,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -10894,6 +11008,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11028,6 +11143,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11101,6 +11217,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11174,6 +11291,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11449,6 +11567,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11522,6 +11641,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11595,6 +11715,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11775,6 +11896,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11848,6 +11970,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -11921,6 +12044,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12130,6 +12254,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12203,6 +12328,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12276,6 +12402,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12364,6 +12491,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12437,6 +12565,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12510,6 +12639,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12642,6 +12772,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12715,6 +12846,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12788,6 +12920,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12908,6 +13041,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -12981,6 +13115,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13054,6 +13189,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13241,6 +13377,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13314,6 +13451,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13387,6 +13525,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13544,6 +13683,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13617,6 +13757,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13690,6 +13831,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13792,6 +13934,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13865,6 +14008,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -13938,6 +14082,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14123,6 +14268,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14196,6 +14342,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14269,6 +14416,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14432,6 +14580,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14505,6 +14654,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14578,6 +14728,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14726,6 +14877,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14799,6 +14951,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14872,6 +15025,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -14984,6 +15138,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15057,6 +15212,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15130,6 +15286,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15252,6 +15409,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15325,6 +15483,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15398,6 +15557,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15486,6 +15646,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15559,6 +15720,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15632,6 +15794,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15718,6 +15881,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15791,6 +15955,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15864,6 +16029,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -15950,6 +16116,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16023,6 +16190,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16096,6 +16264,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16201,6 +16370,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16274,6 +16444,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16347,6 +16518,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16435,6 +16607,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16508,6 +16681,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16581,6 +16755,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16740,6 +16915,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16813,6 +16989,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16886,6 +17063,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -16991,6 +17169,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17064,6 +17243,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17137,6 +17317,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17247,6 +17428,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17320,6 +17502,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17393,6 +17576,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17615,6 +17799,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17688,6 +17873,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -17761,6 +17947,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18030,6 +18217,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18103,6 +18291,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18176,6 +18365,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18398,6 +18588,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18471,6 +18662,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18544,6 +18736,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18700,6 +18893,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18773,6 +18967,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -18846,6 +19041,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19002,6 +19198,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19075,6 +19272,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19148,6 +19346,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19257,6 +19456,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19330,6 +19530,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19403,6 +19604,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19489,6 +19691,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19562,6 +19765,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19635,6 +19839,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19723,6 +19928,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19796,6 +20002,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -19869,6 +20076,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20025,6 +20233,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20098,6 +20307,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20171,6 +20381,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20259,6 +20470,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20332,6 +20544,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20405,6 +20618,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20491,6 +20705,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20564,6 +20779,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20637,6 +20853,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20817,6 +21034,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20890,6 +21108,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -20963,6 +21182,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21164,6 +21384,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21237,6 +21458,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21310,6 +21532,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21554,6 +21777,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21627,6 +21851,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21700,6 +21925,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21863,6 +22089,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -21936,6 +22163,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22009,6 +22237,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22097,6 +22326,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22170,6 +22400,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22243,6 +22474,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22406,6 +22638,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22479,6 +22712,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22552,6 +22786,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22767,6 +23002,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22840,6 +23076,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -22913,6 +23150,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23001,6 +23239,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23074,6 +23313,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23147,6 +23387,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23506,6 +23747,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23579,6 +23821,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -23652,6 +23895,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24011,6 +24255,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24084,6 +24329,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24157,6 +24403,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24567,6 +24814,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24640,6 +24888,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -24713,6 +24962,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25053,6 +25303,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25126,6 +25377,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25199,6 +25451,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25603,6 +25856,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25676,6 +25930,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25749,6 +26004,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25835,6 +26091,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25908,6 +26165,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -25981,6 +26239,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26340,6 +26599,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26413,6 +26673,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26486,6 +26747,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26845,6 +27107,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26918,6 +27181,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -26991,6 +27255,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27102,6 +27367,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27175,6 +27441,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27248,6 +27515,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27357,6 +27625,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27430,6 +27699,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27503,6 +27773,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27689,6 +27960,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27762,6 +28034,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -27835,6 +28108,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28020,6 +28294,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28093,6 +28368,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28166,6 +28442,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28254,6 +28531,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28327,6 +28605,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28400,6 +28679,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28488,6 +28768,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28561,6 +28842,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28634,6 +28916,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28720,6 +29003,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28793,6 +29077,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28866,6 +29151,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -28976,6 +29262,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29049,6 +29336,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29122,6 +29410,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29208,6 +29497,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29281,6 +29571,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29354,6 +29645,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29508,6 +29800,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29581,6 +29874,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -29654,6 +29948,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30013,6 +30308,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30086,6 +30382,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30159,6 +30456,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30300,6 +30598,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30373,6 +30672,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30446,6 +30746,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30534,6 +30835,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30607,6 +30909,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30680,6 +30983,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30792,6 +31096,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30865,6 +31170,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -30938,6 +31244,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31297,6 +31604,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31370,6 +31678,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31443,6 +31752,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31555,6 +31865,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31628,6 +31939,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31701,6 +32013,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31811,6 +32124,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31884,6 +32198,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -31957,6 +32272,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -32470,6 +32786,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -32543,6 +32860,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -32616,6 +32934,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33213,6 +33532,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33286,6 +33606,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33359,6 +33680,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33843,6 +34165,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33916,6 +34239,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -33989,6 +34313,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -34420,6 +34745,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -34493,6 +34819,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -34566,6 +34893,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -34997,6 +35325,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35070,6 +35399,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35143,6 +35473,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35562,6 +35893,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35635,6 +35967,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35708,6 +36041,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35794,6 +36128,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35867,6 +36202,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -35940,6 +36276,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36028,6 +36365,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36101,6 +36439,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36174,6 +36513,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36612,6 +36952,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36685,6 +37026,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36758,6 +37100,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36866,6 +37209,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -36939,6 +37283,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37012,6 +37357,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37220,6 +37566,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37293,6 +37640,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37366,6 +37714,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37499,6 +37848,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37572,6 +37922,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -37645,6 +37996,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38097,6 +38449,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38170,6 +38523,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38243,6 +38597,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38723,6 +39078,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38796,6 +39152,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38869,6 +39226,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -38955,6 +39313,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -39028,6 +39387,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -39101,6 +39461,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -39583,6 +39944,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -39656,6 +40018,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -39729,6 +40092,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40088,6 +40452,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40161,6 +40526,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40234,6 +40600,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40414,6 +40781,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40487,6 +40855,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40560,6 +40929,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40919,6 +41289,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -40992,6 +41363,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41065,6 +41437,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41175,6 +41548,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41248,6 +41622,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41321,6 +41696,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41407,6 +41783,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41480,6 +41857,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41553,6 +41931,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -41933,6 +42312,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42006,6 +42386,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42079,6 +42460,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42438,6 +42820,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42511,6 +42894,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42584,6 +42968,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -42947,6 +43332,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43020,6 +43406,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43093,6 +43480,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43199,6 +43587,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43272,6 +43661,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43345,6 +43735,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43703,6 +44094,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43776,6 +44168,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -43849,6 +44242,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44208,6 +44602,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44281,6 +44676,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44354,6 +44750,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44525,6 +44922,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44598,6 +44996,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44671,6 +45070,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44904,6 +45304,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -44977,6 +45378,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45050,6 +45452,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45242,6 +45645,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45315,6 +45719,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45388,6 +45793,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45528,6 +45934,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45601,6 +46008,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45674,6 +46082,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45779,6 +46188,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45852,6 +46262,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -45925,6 +46336,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46013,6 +46425,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46086,6 +46499,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46159,6 +46573,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46304,6 +46719,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46377,6 +46793,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46450,6 +46867,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46813,6 +47231,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46886,6 +47305,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -46959,6 +47379,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47403,6 +47824,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47476,6 +47898,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47549,6 +47972,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47635,6 +48059,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47708,6 +48133,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -47781,6 +48207,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48039,6 +48466,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48112,6 +48540,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48185,6 +48614,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48399,6 +48829,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48472,6 +48903,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48545,6 +48977,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48665,6 +49098,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48738,6 +49172,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48811,6 +49246,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -48931,6 +49367,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49004,6 +49441,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49077,6 +49515,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49165,6 +49604,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49238,6 +49678,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49311,6 +49752,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49425,6 +49867,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49498,6 +49941,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49571,6 +50015,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49863,6 +50308,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -49936,6 +50382,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50009,6 +50456,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50207,6 +50655,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50280,6 +50729,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50353,6 +50803,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50460,6 +50911,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50533,6 +50985,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50606,6 +51059,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -50959,6 +51413,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51032,6 +51487,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51105,6 +51561,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51193,6 +51650,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51266,6 +51724,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51339,6 +51798,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51509,6 +51969,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51582,6 +52043,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51655,6 +52117,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51765,6 +52228,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51838,6 +52302,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -51911,6 +52376,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52270,6 +52736,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52343,6 +52810,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52416,6 +52884,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52553,6 +53022,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52626,6 +53096,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52699,6 +53170,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52804,6 +53276,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52877,6 +53350,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -52950,6 +53424,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53110,6 +53585,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53183,6 +53659,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53256,6 +53733,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53342,6 +53820,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53415,6 +53894,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53488,6 +53968,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53576,6 +54057,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53649,6 +54131,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53722,6 +54205,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53856,6 +54340,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -53929,6 +54414,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54002,6 +54488,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54144,6 +54631,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54217,6 +54705,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54290,6 +54779,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54653,6 +55143,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54726,6 +55217,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54799,6 +55291,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54923,6 +55416,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -54996,6 +55490,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55069,6 +55564,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55224,6 +55720,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55297,6 +55794,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55370,6 +55868,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55503,6 +56002,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55576,6 +56076,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55649,6 +56150,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55826,6 +56328,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55899,6 +56402,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -55972,6 +56476,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56105,6 +56610,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56178,6 +56684,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56251,6 +56758,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56421,6 +56929,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56494,6 +57003,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56567,6 +57077,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56674,6 +57185,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56747,6 +57259,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56820,6 +57333,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -56976,6 +57490,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57049,6 +57564,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57122,6 +57638,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57287,6 +57804,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57360,6 +57878,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57433,6 +57952,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57641,6 +58161,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57714,6 +58235,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57787,6 +58309,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -57999,6 +58522,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58072,6 +58596,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58145,6 +58670,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58253,6 +58779,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58326,6 +58853,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58399,6 +58927,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58505,6 +59034,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58578,6 +59108,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58651,6 +59182,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58819,6 +59351,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58892,6 +59425,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -58965,6 +59499,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59098,6 +59633,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59171,6 +59707,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59244,6 +59781,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59330,6 +59868,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59403,6 +59942,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59476,6 +60016,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59602,6 +60143,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59675,6 +60217,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59748,6 +60291,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59862,6 +60406,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -59935,6 +60480,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60008,6 +60554,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60143,6 +60690,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60216,6 +60764,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60289,6 +60838,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60423,6 +60973,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60496,6 +61047,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60569,6 +61121,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60752,6 +61305,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60825,6 +61379,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -60898,6 +61453,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61013,6 +61569,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61086,6 +61643,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61159,6 +61717,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61315,6 +61874,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61388,6 +61948,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61461,6 +62022,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61607,6 +62169,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61680,6 +62243,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61753,6 +62317,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -61991,6 +62556,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62064,6 +62630,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62137,6 +62704,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62388,6 +62956,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62461,6 +63030,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62534,6 +63104,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62880,6 +63451,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -62953,6 +63525,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63026,6 +63599,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63255,6 +63829,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63328,6 +63903,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63401,6 +63977,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63552,6 +64129,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63625,6 +64203,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63698,6 +64277,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63809,6 +64389,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63882,6 +64463,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -63955,6 +64537,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64156,6 +64739,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64229,6 +64813,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64302,6 +64887,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64688,6 +65274,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64761,6 +65348,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64834,6 +65422,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -64961,6 +65550,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65034,6 +65624,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65107,6 +65698,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65308,6 +65900,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65381,6 +65974,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65454,6 +66048,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65570,6 +66165,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65643,6 +66239,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65716,6 +66313,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65894,6 +66492,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -65967,6 +66566,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66040,6 +66640,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66265,6 +66866,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66338,6 +66940,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66411,6 +67014,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66519,6 +67123,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66592,6 +67197,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66665,6 +67271,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66753,6 +67360,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66826,6 +67434,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -66899,6 +67508,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -67112,6 +67722,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -67185,6 +67796,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },
@@ -67258,6 +67870,7 @@
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
                             "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
                             "INTERNAL"
                           ]
                         },

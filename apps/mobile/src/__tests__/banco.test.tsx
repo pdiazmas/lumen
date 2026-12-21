@@ -1,7 +1,7 @@
-import type { BankStatus, MoneyRequest, Movement } from '@lumen/contracts';
+import type { BankStatus, Card, MoneyRequest, Movement, Pot } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { maskIban, parseAmount } from '@/pillars/banco/money';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 // En las pruebas no hay módulo nativo: la clave de operación sale del generador de Node.
 jest.mock('expo-crypto', () => ({
@@ -17,6 +17,7 @@ const LAIA = {
 };
 const ACCOUNT: BankStatus = {
   verified: true,
+  sandbox: true,
   account: {
     iban: 'ES1299990001001234564417',
     balanceCents: 24_860,
@@ -54,8 +55,36 @@ const request = (change: Partial<MoneyRequest> = {}): MoneyRequest => ({
   at: '2026-12-21T09:00:00.000Z',
   ...change,
 });
+const card = (change: Partial<Card> = {}): Card => ({
+  id: '01900000-0000-7000-8000-0000000003c1',
+  kind: 'virtual',
+  status: 'activa',
+  last4: '4417',
+  expiry: '12/30',
+  holder: 'MARTA SOLER',
+  controls: {
+    online: true,
+    contactless: false,
+    abroad: false,
+    atm: false,
+    monthlyLimitCents: 150_000,
+    blockedCategories: [],
+  },
+  spentThisMonthCents: 1200,
+  createdAt: '2026-12-21T09:00:00.000Z',
+  ...change,
+});
+const CARD_PATH = `/v1/banco/cards/${card().id}`;
+const pot = (change: Partial<Pot> = {}): Pot => ({
+  id: '01900000-0000-7000-8000-0000000003d1',
+  name: 'Viaje a Menorca',
+  goalCents: 90_000,
+  balanceCents: 62_000,
+  createdAt: '2026-12-21T09:00:00.000Z',
+  ...change,
+});
 const UUID = /^[0-9a-f-]{36}$/;
-const NO_ACCOUNT = { account: null, verified: true };
+const NO_ACCOUNT = { account: null, verified: true, sandbox: true };
 /** Las pantallas que recargan al volver piden dos veces al abrirse. */
 const twice = <T,>(value: T) => [value, value];
 
@@ -77,7 +106,7 @@ describe('importes (regla de Banco: céntimos enteros)', () => {
 
 describe('Abrir la cuenta (BAN-01)', () => {
   test('sin identidad verificada lleva a verificarla', async () => {
-    mockServer({ '/v1/banco/account': [{ account: null, verified: false }] });
+    mockServer({ '/v1/banco/account': [{ account: null, verified: false, sandbox: true }] });
     await renderRouter(routes(), { initialUrl: '/banco' });
     expect(await screen.findByText(/primero tienes que verificar/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Verificar mi identidad' })).toBeTruthy();
@@ -122,7 +151,8 @@ describe('Portada y movimientos (BAN-02)', () => {
     expect(screen.getByText('−12,50 €')).toBeTruthy();
     expect(screen.getByText('Recarga con tarjeta')).toBeTruthy();
     expect(screen.getByText('+50,00 €')).toBeTruthy();
-    expect(screen.getByText('1 petición espera tu respuesta')).toBeTruthy();
+    expect(screen.getByText('Laia Giró te pide 3,00 €')).toBeTruthy();
+    expect(screen.getByText('Café')).toBeTruthy();
   });
 
   test('la lista se filtra y el detalle enseña la referencia', async () => {
@@ -213,6 +243,15 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     expect(screen.getByText('LUM-000003A1')).toBeTruthy();
   });
 
+  test('avisa de que no hay saldo al escribir el importe, sin llegar a confirmar', async () => {
+    mockServer({ ...payee(), '/v1/banco/account': [ACCOUNT] });
+    await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
+    await fireEvent.changeText(await screen.findByLabelText('Importe'), '500');
+    expect(screen.getByText('No tienes saldo suficiente.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByText('Confirmar pago')).toBeNull();
+  });
+
   test('pedir no pasa por la hoja de pago: decide la otra persona', async () => {
     const calls = mockServer({
       ...payee(),
@@ -257,5 +296,145 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/banco/requests/${mine.id}`)).toBe(true),
     );
+  });
+});
+
+describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
+  test('la lista enseña las tarjetas y deja crear una desechable y pedir la física', async () => {
+    const disposable = card({ id: '01900000-0000-7000-8000-0000000003c2', kind: 'desechable' });
+    const calls = mockServer({
+      '/v1/banco/cards': [...twice({ cards: [card()] }), disposable, { cards: [card()] }],
+      [`/v1/banco/cards/${disposable.id}`]: [disposable],
+      '/v1/banco/account': [ACCOUNT],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/tarjetas' });
+    expect(await screen.findByText('Virtual •••• 4417')).toBeTruthy();
+    expect(screen.getByText('MARTA SOLER')).toBeTruthy();
+    expect(screen.queryByText('Tarjeta virtual')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pedir tarjeta física' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear' }));
+    await waitFor(() => expect(calls.find((c) => c.body)?.body).toEqual({ kind: 'desechable' }));
+    expect(await screen.findByText('Tarjeta desechable')).toBeTruthy();
+  });
+
+  test('congelar, cambiar controles y ver los datos, que se ocultan al pulsar otra vez', async () => {
+    const calls = mockServer({
+      [CARD_PATH]: [
+        card(),
+        card({ status: 'congelada' }),
+        card({ controls: { ...card().controls, abroad: true } }),
+        card({ controls: { ...card().controls, blockedCategories: ['juego'] } }),
+      ],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/details`]: [{ pan: '9999991234564417', expiry: '12/30', cvv: '123' }],
+    });
+    const sent = () => calls.filter((c) => c.path === CARD_PATH && c.body).map((c) => c.body);
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    expect(await screen.findByText('Gastado este mes: 12,00 € de 1500,00 €')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Congelar' }));
+    expect(await screen.findByRole('button', { name: 'Descongelar' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Pagos en el extranjero' }));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Juego y apuestas' }));
+    await waitFor(() =>
+      expect(sent()).toEqual([
+        { frozen: true },
+        { controls: { abroad: true } },
+        { controls: { blockedCategories: ['juego'] } },
+      ]),
+    );
+    expect(screen.queryByText('9999 9912 3456 4417')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver datos' }));
+    expect(await screen.findByText('9999 9912 3456 4417')).toBeTruthy();
+    expect(screen.getByText('123')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
+    expect(screen.queryByText('9999 9912 3456 4417')).toBeNull();
+  });
+
+  test('la compra simulada manda los controles elegidos y enseña el rechazo', async () => {
+    const calls = mockServer({
+      [CARD_PATH]: [card(), card()],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/purchases`]: [
+        serverFailure(402, 'CARD_DECLINED'),
+        movement({ kind: 'tarjeta', counterparty: null, amountCents: -1200 }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Simular una compra' }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'En el extranjero' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 12,00 €' }));
+    expect(await screen.findByText(/ha rechazado el pago/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('switch', { name: 'En el extranjero' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 12,00 €' }));
+    expect(await screen.findByText('Compra aceptada: 12,00 €')).toBeTruthy();
+    const [first, second] = calls.filter((c) => c.path.endsWith('/purchases')).map((c) => c.body);
+    expect(first).toMatchObject({ amountCents: 1200, channel: 'online', abroad: true });
+    expect(second).toMatchObject({ abroad: false, category: null });
+    expect((second as { idempotencyKey: string }).idempotencyKey).not.toBe(
+      (first as { idempotencyKey: string }).idempotencyKey,
+    );
+  });
+
+  test('la tarjeta física se pide con nombre y dirección y se activa al llegar', async () => {
+    const physical = card({ kind: 'fisica', status: 'pedida' });
+    const calls = mockServer({
+      '/v1/banco/cards/physical': [physical],
+      [CARD_PATH]: [physical],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/activation`]: [card({ kind: 'fisica' })],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/tarjeta-fisica' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre en la tarjeta'), 'Marta Soler');
+    await fireEvent.changeText(screen.getByLabelText('Dirección de envío'), 'Carrer Major 1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir tarjeta' }));
+    expect(await screen.findByText(/Actívala cuando llegue/)).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      nameOnCard: 'Marta Soler',
+      address: 'Carrer Major 1',
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    expect(screen.queryByRole('button', { name: 'Congelar' })).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ya la tengo' }));
+    expect(await screen.findByRole('button', { name: 'Congelar' })).toBeTruthy();
+  });
+});
+
+describe('Huchas (BAN-13)', () => {
+  test('enseña lo ahorrado y crea una hucha con objetivo', async () => {
+    const created = pot({ id: '01900000-0000-7000-8000-0000000003d2', name: 'Piso' });
+    const calls = mockServer({
+      '/v1/banco/pots': [
+        ...twice({ pots: [pot()], totalCents: 62_000 }),
+        created,
+        ...twice({ pots: [pot(), created], totalCents: 62_000 }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/huchas' });
+    expect(await screen.findByText('Viaje a Menorca')).toBeTruthy();
+    expect(screen.getByText('620,00 € de 900,00 €')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Nueva hucha' }));
+    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Piso');
+    await fireEvent.changeText(screen.getByLabelText('Objetivo (opcional)'), '600');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear hucha' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.body)?.body).toEqual({ name: 'Piso', goalCents: 60_000 }),
+    );
+  });
+
+  test('añadir dinero manda una clave de operación y actualiza la hucha', async () => {
+    const calls = mockServer({
+      '/v1/banco/pots': [{ pots: [pot()], totalCents: 62_000 }],
+      [`/v1/banco/pots/${pot().id}/deposits`]: [pot({ balanceCents: 64_000 })],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/hucha/${pot().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Añadir dinero' }));
+    await fireEvent.changeText(screen.getByLabelText('Importe'), '20');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir 20,00 €' }));
+    expect(await screen.findByText('640,00 € de 900,00 €')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      amountCents: 2000,
+      idempotencyKey: expect.stringMatching(UUID),
+    });
   });
 });

@@ -1,15 +1,17 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { AccountService } from './accounts';
+import { CardService } from './cards';
 import { walletCenterSource } from './center';
 import type { WalletContext } from './context';
 import { Ledger } from './ledger';
 import { MovementService } from './movements';
 import { PaymentService } from './payments';
+import { PotService } from './pots';
 import { RequestService } from './requests';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
-export { isValidIban, SandboxBank, sandboxIban } from './sandbox';
+export { isValidIban, SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
 export * as walletSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `wallet`. */
@@ -28,6 +30,8 @@ export function createWallet(ctx: WalletContext) {
   const movements = new MovementService(ctx, accounts);
   const payments = new PaymentService(ctx, accounts, ledger, movements);
   const requests = new RequestService(ctx, payments, movements);
+  const pots = new PotService(ctx, accounts, ledger);
+  const cards = new CardService(ctx, accounts, ledger, movements);
   return {
     ctx,
     ledger,
@@ -35,12 +39,14 @@ export function createWallet(ctx: WalletContext) {
     movements,
     payments,
     requests,
+    pots,
+    cards,
     center: walletCenterSource(ctx, accounts, movements, requests),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
 
-    /** Copia de los datos de Banco de una cuenta (NUC-13): cuenta, movimientos y peticiones. */
+    /** Copia de los datos de Banco de una cuenta (NUC-13): cuenta, movimientos, peticiones, huchas y tarjetas. */
     async exportAccount(accountId: string) {
       const row = await accounts.find(accountId);
       if (!row) return null;
@@ -63,6 +69,8 @@ export function createWallet(ctx: WalletContext) {
         },
         movements: history,
         requests: (await requests.list(accountId)).requests,
+        pots: (await pots.list(accountId)).pots,
+        cards: (await cards.list(accountId)).cards,
       };
     },
 
@@ -73,6 +81,8 @@ export function createWallet(ctx: WalletContext) {
      */
     async purgeAccount(accountId: string): Promise<void> {
       await requests.cancelAll(accountId);
+      await pots.purge(accountId);
+      await cards.purge(accountId);
       await ctx.db
         .update(accountsTable)
         .set({ closedAt: ctx.clock.now(), address: null, employment: null })

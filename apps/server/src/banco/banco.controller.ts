@@ -27,10 +27,9 @@ import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodQuery } from '../security/validation';
+import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
-/** Mover dinero es poco frecuente: un límite bajo frena pruebas automáticas y errores en bucle. */
-const MONEY_THROTTLE = perHour(60);
 const OPEN_THROTTLE = perHour(10);
 /** Buscar destinatarios recorre el directorio (NUC-19). */
 const SEARCH_THROTTLE = perHour(300);

@@ -285,12 +285,19 @@ Banco trabaja solo contra la entidad simulada: no hay dinero real. Modelo de ame
 | BAN-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Saldo, cambio de la semana, movimientos con filtros y detalle con referencia. Falta: ahorro e inversiones.             |
 | BAN-09 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Enviar y pedir dinero entre personas, con peticiones que se pagan, rechazan o cancelan. Falta: desde el chat (MSG-29). |
 | BAN-11 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Recargar con tarjeta o monedero simulados. Falta: por transferencia.                                                   |
+| BAN-03 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjeta virtual al instante con «Ver datos». Falta: añadirla al monedero del móvil (entidad real).                     |
+| BAN-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir la tarjeta física y activarla al llegar. Falta: envío real y PIN.                                                |
+| BAN-05 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjetas desechables que se destruyen tras su primer pago (hasta 5 a la vez).                                          |
+| BAN-06 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Congelar, límite mensual y pagos por internet, sin contacto, en el extranjero y en cajeros, aplicados al autorizar.    |
+| BAN-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Huchas con objetivo: meter, sacar y cerrar. Falta: tarjetas o recibos vinculados.                                      |
+| BAN-42 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Bloqueo de juego, contenido para adultos y criptoactivos por tarjeta.                                                  |
+| BAN-44 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Retirada en cajeros como canal con su control. Falta: límite gratuito mensual y comisiones.                            |
 
 ## Tareas de la fase 7 en el tablero
 
-| Tarea | Estado   | Nota                                                                                                                                                                 |
-| ----- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| t040  | en curso | Primera entrega de Banco: cartera con libro de doble entrada, cuenta, movimientos, recargas, pagos y peticiones. Faltan tarjetas, transferencias, huchas y lo demás. |
+| Tarea | Estado   | Nota                                                                                                                                                                                                                              |
+| ----- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| t040  | en curso | Primera entrega de Banco: cartera con libro de doble entrada, cuenta, movimientos, recargas, pagos y peticiones. Después, huchas y tarjetas con sus controles (D-131). Faltan transferencias, recibos, dividir gastos y lo demás. |
 
 ## Cómo comprobarlo
 

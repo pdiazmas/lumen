@@ -33,7 +33,10 @@ function RequestRow({
     <View style={{ gap: space[2], paddingBottom: pending ? space[3] : 0 }}>
       <ListItem
         leading={<Avatar name={name} verified={request.person.verified} />}
-        title={t(request.mine ? 'banco.youAsked' : 'banco.asksYou', { name, amount })}
+        title={t(request.mine ? 'banco.youAsked' : pending ? 'banco.asksYou' : 'banco.askedYou', {
+          name,
+          amount,
+        })}
         subtitle={request.concept || undefined}
         trailing={
           pending ? undefined : <Badge label={t(`banco.requestStatus.${request.status}`)} />

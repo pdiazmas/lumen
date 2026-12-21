@@ -95,6 +95,11 @@ const ROUTES = [
   '(pilares)/banco/enviar',
   '(pilares)/banco/importe',
   '(pilares)/banco/peticiones',
+  '(pilares)/banco/tarjetas',
+  '(pilares)/banco/tarjeta/[id]',
+  '(pilares)/banco/tarjeta-fisica',
+  '(pilares)/banco/huchas',
+  '(pilares)/banco/hucha/[id]',
   '(pilares)/trabajo',
   '(pilares)/citas/ajustes',
   '(pilares)/citas/cita/[id]',
@@ -185,6 +190,15 @@ export function signedOut() {
   useAccessFlow.getState().reset();
 }
 
+class ServerFailure {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {}
+}
+/** Respuesta de error del servidor para `mockServer`, con el código del contrato. */
+export const serverFailure = (status: number, code: string) => new ServerFailure(status, code);
+
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */
 export function mockServer(responses: Record<string, unknown[]>) {
   /** `query` solo aparece si la URL lleva parámetros. */
@@ -195,6 +209,10 @@ export function mockServer(responses: Record<string, unknown[]>) {
     calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
+    if (next instanceof ServerFailure) {
+      const error = { code: next.code, message: '' };
+      return { ok: false, status: next.status, json: async () => ({ error }) };
+    }
     return { ok: true, status: 200, json: async () => next };
   }) as unknown as typeof fetch;
   return calls;

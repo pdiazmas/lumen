@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   'ACCOUNT_FROZEN',
   'DEVICES_CHANGED',
   'INSUFFICIENT_FUNDS',
+  'CARD_DECLINED',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -54,6 +55,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   ACCOUNT_FROZEN: 423,
   DEVICES_CHANGED: 409,
   INSUFFICIENT_FUNDS: 402,
+  CARD_DECLINED: 402,
   INTERNAL: 500,
 };
 
@@ -75,6 +77,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ACCOUNT_FROZEN: 'La cuenta está congelada.',
   DEVICES_CHANGED: 'Los dispositivos del destinatario han cambiado.',
   INSUFFICIENT_FUNDS: 'No hay saldo suficiente.',
+  CARD_DECLINED: 'La tarjeta ha rechazado el pago.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

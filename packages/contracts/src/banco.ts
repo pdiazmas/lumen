@@ -53,6 +53,8 @@ export const BankStatusSchema = z
     account: BankAccountSchema.nullable(),
     /** Sin identidad verificada no se puede abrir la cuenta (NUC-06). */
     verified: z.boolean(),
+    /** Entidad simulada: no hay dinero real y se pueden simular compras con tarjeta. */
+    sandbox: z.boolean(),
   })
   .strict();
 export type BankStatus = z.infer<typeof BankStatusSchema>;
@@ -61,7 +63,8 @@ export const TOPUP_SOURCES = ['tarjeta', 'monedero'] as const;
 export const TopupSourceSchema = z.enum(TOPUP_SOURCES);
 export type TopupSource = z.infer<typeof TopupSourceSchema>;
 
-export const MOVEMENT_KINDS = ['recarga', 'pago'] as const;
+/** `hucha` mueve dinero entre la cuenta y una hucha propia; `tarjeta` es una compra o un cajero. */
+export const MOVEMENT_KINDS = ['recarga', 'pago', 'hucha', 'tarjeta'] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
 
@@ -76,6 +79,7 @@ export const MovementSchema = z
     counterparty: PublicProfileSchema.nullable(),
     /** De dónde vino una recarga. */
     source: TopupSourceSchema.nullable(),
+    /** Texto libre de un pago; el nombre de la hucha o del comercio en los demás. */
     concept: z.string(),
     reference: z.string(),
     at: IsoDateTimeSchema,
@@ -166,3 +170,132 @@ export type MoneyRequestList = z.infer<typeof MoneyRequestListSchema>;
 
 export const MoneyRequestPaySchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
 export type MoneyRequestPay = z.infer<typeof MoneyRequestPaySchema>;
+
+/** Huchas (BAN-13, m-ban-huchas): subcuentas propias para apartar dinero. */
+export const POT_NAME_MAX = 40;
+export const POTS_MAX = 20;
+export const PotCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(POT_NAME_MAX),
+    /** Objetivo de ahorro, si lo hay. */
+    goalCents: CentsSchema.nullable(),
+  })
+  .strict();
+export type PotCreate = z.infer<typeof PotCreateSchema>;
+
+export const PotSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    goalCents: z.number().int().nullable(),
+    balanceCents: z.number().int(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Pot = z.infer<typeof PotSchema>;
+
+export const PotListSchema = z
+  .object({ pots: z.array(PotSchema), totalCents: z.number().int() })
+  .strict();
+export type PotList = z.infer<typeof PotListSchema>;
+
+/** Meter dinero en una hucha o sacarlo de ella. */
+export const PotMoveSchema = z
+  .object({ amountCents: CentsSchema, idempotencyKey: IdempotencyKeySchema })
+  .strict();
+export type PotMove = z.infer<typeof PotMoveSchema>;
+
+/** Tarjetas (BAN-03 a BAN-06, BAN-42, BAN-44). */
+export const CARD_KINDS = ['virtual', 'desechable', 'fisica'] as const;
+export const CardKindSchema = z.enum(CARD_KINDS);
+export type CardKind = z.infer<typeof CardKindSchema>;
+
+/** `pedida`: tarjeta física de camino, aún sin activar. */
+export const CARD_STATUSES = ['activa', 'congelada', 'pedida', 'cancelada'] as const;
+export const CardStatusSchema = z.enum(CARD_STATUSES);
+export type CardStatus = z.infer<typeof CardStatusSchema>;
+
+/** Categorías de comercio que se pueden bloquear (BAN-42). */
+export const CARD_CATEGORIES = ['juego', 'adultos', 'cripto'] as const;
+export const CardCategorySchema = z.enum(CARD_CATEGORIES);
+export type CardCategory = z.infer<typeof CardCategorySchema>;
+
+export const CARD_LIMIT_DEFAULT_CENTS = 150_000;
+export const CARD_LIMIT_OPTIONS_CENTS = [50_000, 150_000, 300_000, 500_000] as const;
+export const DISPOSABLE_CARDS_MAX = 5;
+
+/** Controles de una tarjeta (BAN-06, m-ban-tarjeta). */
+export const CardControlsSchema = z
+  .object({
+    online: z.boolean(),
+    contactless: z.boolean(),
+    abroad: z.boolean(),
+    atm: z.boolean(),
+    monthlyLimitCents: z.number().int().min(0).max(MONEY_MAX_CENTS),
+    blockedCategories: z.array(CardCategorySchema).max(CARD_CATEGORIES.length),
+  })
+  .strict();
+export type CardControls = z.infer<typeof CardControlsSchema>;
+
+export const CardSchema = z
+  .object({
+    id: IdSchema,
+    kind: CardKindSchema,
+    status: CardStatusSchema,
+    last4: z.string().regex(/^\d{4}$/),
+    /** Caducidad, `MM/AA`. */
+    expiry: z.string(),
+    /** Nombre impreso en la tarjeta. */
+    holder: z.string(),
+    controls: CardControlsSchema,
+    spentThisMonthCents: z.number().int(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Card = z.infer<typeof CardSchema>;
+
+export const CardListSchema = z.object({ cards: z.array(CardSchema) }).strict();
+export type CardList = z.infer<typeof CardListSchema>;
+
+/** Crear una tarjeta virtual o una desechable de un solo uso (BAN-03, BAN-05). */
+export const CardCreateSchema = z.object({ kind: z.enum(['virtual', 'desechable']) }).strict();
+export type CardCreate = z.infer<typeof CardCreateSchema>;
+
+export const CARD_NAME_MAX = 26;
+/** Pedir la tarjeta física (BAN-04, m-ban-tarjeta-fisica). */
+export const PhysicalCardOrderSchema = z
+  .object({
+    nameOnCard: z.string().trim().min(2).max(CARD_NAME_MAX),
+    address: z.string().trim().min(5).max(200),
+  })
+  .strict();
+export type PhysicalCardOrder = z.infer<typeof PhysicalCardOrderSchema>;
+
+/** Congelar o descongelar y cambiar controles: solo viaja lo que cambia. */
+export const CardUpdateSchema = z
+  .object({ frozen: z.boolean().optional(), controls: CardControlsSchema.partial().optional() })
+  .strict();
+export type CardUpdate = z.infer<typeof CardUpdateSchema>;
+
+/** Datos completos de la tarjeta, que solo se piden al pulsar «Ver datos» y nunca se guardan. */
+export const CardDetailsSchema = z
+  .object({ pan: z.string(), expiry: z.string(), cvv: z.string() })
+  .strict();
+export type CardDetails = z.infer<typeof CardDetailsSchema>;
+
+export const CARD_CHANNELS = ['online', 'contactless', 'cajero'] as const;
+export const CardChannelSchema = z.enum(CARD_CHANNELS);
+export type CardChannel = z.infer<typeof CardChannelSchema>;
+
+/** Una compra con tarjeta tal como la manda la red de tarjetas; en el banco simulado, la app. */
+export const CardPurchaseSchema = z
+  .object({
+    amountCents: CentsSchema,
+    merchant: z.string().trim().min(1).max(60),
+    channel: CardChannelSchema,
+    abroad: z.boolean(),
+    category: CardCategorySchema.nullable(),
+    idempotencyKey: IdempotencyKeySchema,
+  })
+  .strict();
+export type CardPurchase = z.infer<typeof CardPurchaseSchema>;

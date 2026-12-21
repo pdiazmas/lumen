@@ -15,6 +15,13 @@
       "when": 1797884167310,
       "tag": "0001_libro_inmutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797886160280,
+      "tag": "0002_huchas_tarjetas",
+      "breakpoints": true
     }
   ]
 }

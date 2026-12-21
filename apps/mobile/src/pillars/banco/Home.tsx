@@ -4,6 +4,7 @@ import {
   Button,
   EmptyState,
   IconButton,
+  ListItem,
   SecurityAlert,
   Text,
   space,
@@ -20,6 +21,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { maskIban } from './money';
 import { MovementRow } from './MovementRow';
+import { personName } from './useMovementText';
 
 const LATEST = 5;
 
@@ -44,10 +46,11 @@ export function Home({ account }: { account: BankAccount }) {
     ]);
     return {
       movements: page.movements.slice(0, LATEST),
-      pending: requests.filter((r) => !r.mine && r.status === 'pendiente').length,
+      pending: requests.filter((r) => !r.mine && r.status === 'pendiente'),
     };
   }, []);
   const { data } = useFocusedResource(load);
+  const pending = data?.pending ?? [];
   const delta = account.weekDeltaCents;
   return (
     <Screen
@@ -57,9 +60,9 @@ export function Home({ account }: { account: BankAccount }) {
           big
           actions={
             <IconButton
-              icon="notificacion"
+              icon="descargar"
               label={t('banco.requests')}
-              dot={!!data?.pending}
+              dot={!!pending.length}
               onPress={() => router.push('/banco/peticiones')}
             />
           }
@@ -93,12 +96,34 @@ export function Home({ account }: { account: BankAccount }) {
           </View>
         ))}
       </View>
-      {data?.pending ? (
+      <View>
+        <ListItem
+          icon="tarjeta"
+          title={t('banco.cards')}
+          chevron
+          onPress={() => router.push('/banco/tarjetas')}
+        />
+        <ListItem
+          icon="guardar"
+          title={t('banco.pots')}
+          chevron
+          last
+          onPress={() => router.push('/banco/huchas')}
+        />
+      </View>
+      {pending[0] ? (
         <SecurityAlert
           tone="info"
-          icon="notificacion"
-          title={t('banco.pendingRequests', { count: data.pending })}
-          text={t('banco.requestsToPay')}
+          icon="descargar"
+          title={
+            pending.length === 1
+              ? t('banco.asksYou', {
+                  name: personName(pending[0].person),
+                  amount: euros(pending[0].amountCents),
+                })
+              : t('banco.pendingRequests', { count: pending.length })
+          }
+          text={pending[0].concept || t('banco.requestsToPay')}
           actions={
             <Button
               label={t('banco.requests')}
