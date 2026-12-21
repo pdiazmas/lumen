@@ -1,0 +1,14 @@
+{
+  "name": "@lumen/journeys",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Recorridos de extremo a extremo de LUMEN: puertas de fase con el servidor entero y la mensajer\u00eda real",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+  },
+  "devDependencies": {
+    "@lumen/contracts": "workspace:*",
+    "@lumen/server": "workspace:*"
+  }
+}

@@ -1,8 +1,7 @@
-import { enrollMember } from '@lumen/staff/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('analítica con consentimiento (TRV-12)', () => {
-  const { start, http, user, staff } = citasAppHarness();
+  const { start, http, user, staffAuth } = citasAppHarness();
   const events = { events: [{ name: 'pilar.abierto', area: 'citas' }] };
 
   test('sin consentimiento se descarta; con él se cuenta sin la cuenta', async () => {
@@ -21,10 +20,9 @@ describe('analítica con consentimiento (TRV-12)', () => {
       .send({ events: [{ name: 'texto libre', area: 'citas' }] })
       .expect(400);
 
-    const boss = await enrollMember(staff(), await staff().keys.bootstrapInvite('Rosa F.'));
     const usage = await http()
       .get('/v1/admin/platform/usage')
-      .set({ Authorization: `Bearer ${boss.token}` })
+      .set(await staffAuth())
       .expect(200);
     expect(usage.body).toMatchObject([{ name: 'pilar.abierto', area: 'citas', count: 1 }]);
     expect(JSON.stringify(usage.body)).not.toContain(marta.accountId);

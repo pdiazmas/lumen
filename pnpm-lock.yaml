@@ -564,6 +564,15 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
 
+  e2e/journeys:
+    devDependencies:
+      '@lumen/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@lumen/server':
+        specifier: workspace:*
+        version: link:../../apps/server
+
   packages/contracts:
     dependencies:
       '@asteasolutions/zod-to-openapi':
