@@ -40,10 +40,12 @@ export function resolveLink(path: string): string {
   // En https:// lo primero es el dominio; en lumen:// ya es la ruta.
   const withoutOrigin = path.replace(/^https?:\/\/[^/]*/i, '').replace(/^[a-z]+:\/\//i, '');
   const clean = `/${withoutOrigin.replace(/^\/+/, '').replace(/[?#].*$/, '')}`;
+  // Los parámetros (lugar?nombre=…) se conservan; el fragmento no lo usa ninguna pantalla.
+  const query = /\?[^#]*/.exec(withoutOrigin)?.[0] ?? '';
   const under = (p: string) => clean === p || clean.startsWith(`${p}/`);
   if (PAYMENT_PREFIXES.some(under) || ACCESS_STEPS.some(under)) return HOME;
   const [, prefix = '', id] = clean.split('/');
   const short = SHORT_LINKS[prefix];
   if (short && id) return compiledPillars().includes(short.pillar) ? short.to(id) : HOME;
-  return clean;
+  return clean + query;
 }

@@ -75,6 +75,7 @@
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
     "cancel": "Cancelar",
+    "retry": "Reintentar",
     "details": "Detalles",
     "and": "y"
   },
@@ -795,6 +796,7 @@
     "suggested": "Sugeridos",
     "addFriend": "Añadir a {{name}}",
     "removeFriend": "Quitar a {{name}}",
+    "postGone": "Esta publicación no existe o se ha borrado",
     "loadFailed": "No se ha podido cargar",
     "notFound": "Este perfil no está disponible",
     "more": "Más",
@@ -1564,7 +1566,7 @@
         "sections": [
           {
             "heading": "Qué es LUMEN",
-            "text": "LUMEN es una app con una cuenta única para Social, Banco, Trabajo, Citas y Comida. Cada pilar puede tener condiciones propias que se suman a estas."
+            "text": "LUMEN es una app con una cuenta única para {{pillars}}. Cada pilar puede tener condiciones propias que se suman a estas."
           },
           {
             "heading": "Tu cuenta",
@@ -1646,12 +1648,14 @@
       },
       "comisiones": {
         "title": "Comisiones y garantía de fondos",
+        "titleCore": "Comisiones",
         "sections": [
           {
             "heading": "Comisiones",
             "text": "Enviar dinero a amigos no tiene comisión. Antes de cualquier pago con coste te mostraremos el importe exacto."
           },
           {
+            "pillar": "banco",
             "heading": "Tus fondos",
             "text": "El dinero del pilar Banco lo custodia una entidad autorizada y está protegido por el sistema de garantía que corresponda. El pilar Banco aún no está disponible."
           }

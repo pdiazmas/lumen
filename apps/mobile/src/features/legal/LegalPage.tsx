@@ -2,13 +2,17 @@ import { SecurityAlert, Text, space } from '@lumen/ui';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { pillarList } from '@/pillars/names';
+import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { isLegalDocument } from './documents';
+import { isLegalDocument, legalTitleKey } from './documents';
 
 interface Section {
   heading: string;
   text: string;
+  /** Solo vale si este binario trae ese pilar. */
+  pillar?: string;
 }
 
 /** Un documento legal, por apartados. */
@@ -16,14 +20,20 @@ export default function LegalPage() {
   const { t } = useTranslation();
   const { doc } = useLocalSearchParams<{ doc: string }>();
   if (!isLegalDocument(doc)) return <Redirect href="/legal" />;
-  const sections = t(`legal.doc.${doc}.sections`, { returnObjects: true }) as Section[];
+  // Los textos nombran solo los pilares de esta versión (TRV-18).
+  const sections = t(`legal.doc.${doc}.sections`, {
+    returnObjects: true,
+    pillars: pillarList(t),
+  }) as Section[];
+  const pillars: readonly string[] = compiledPillars();
+  const shown = sections.filter((s) => !s.pillar || pillars.includes(s.pillar));
   return (
-    <Screen header={<ScreenHeader title={t(`legal.doc.${doc}.title`)} leading={<BackButton />} />}>
+    <Screen header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}>
       <SecurityAlert tone="info" title={t('legal.draftTitle')} text={t('legal.draft')} />
       <Text variant="bodySm" tone="inkMuted">
         {t('legal.version')}
       </Text>
-      {sections.map((s) => (
+      {shown.map((s) => (
         <View key={s.heading} style={{ gap: space[1] }}>
           <Text variant="titleSm" accessibilityRole="header">
             {s.heading}

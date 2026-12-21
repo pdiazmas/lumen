@@ -75,6 +75,7 @@
     "save": "Desa",
     "saveFailed": "No s'ha pogut desar",
     "cancel": "Cancel·lar",
+    "retry": "Torna-ho a provar",
     "details": "Detalls",
     "and": "i"
   },
@@ -795,6 +796,7 @@
     "suggested": "Suggerits",
     "addFriend": "Afegeix {{name}}",
     "removeFriend": "Treu {{name}}",
+    "postGone": "Aquesta publicació no existeix o s'ha esborrat",
     "loadFailed": "No s'ha pogut carregar",
     "notFound": "Aquest perfil no està disponible",
     "more": "Més",
@@ -1564,7 +1566,7 @@
         "sections": [
           {
             "heading": "Què és LUMEN",
-            "text": "LUMEN és una app amb un compte únic per a Social, Banc, Feina, Cites i Menjar. Cada pilar pot tenir condicions pròpies que se sumen a aquestes."
+            "text": "LUMEN és una app amb un compte únic per a {{pillars}}. Cada pilar pot tenir condicions pròpies que se sumen a aquestes."
           },
           {
             "heading": "El teu compte",
@@ -1646,12 +1648,14 @@
       },
       "comisiones": {
         "title": "Comissions i garantia de fons",
+        "titleCore": "Comissions",
         "sections": [
           {
             "heading": "Comissions",
             "text": "Enviar diners a amics no té comissió. Abans de qualsevol pagament amb cost et mostrarem l'import exacte."
           },
           {
+            "pillar": "banco",
             "heading": "Els teus fons",
             "text": "Els diners del pilar Banc els custodia una entitat autoritzada i estan protegits pel sistema de garantia que correspongui. El pilar Banc encara no està disponible."
           }

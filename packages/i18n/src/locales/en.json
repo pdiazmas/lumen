@@ -75,6 +75,7 @@
     "save": "Save",
     "saveFailed": "Couldn't save",
     "cancel": "Cancel",
+    "retry": "Try again",
     "details": "Details",
     "and": "and"
   },
@@ -795,6 +796,7 @@
     "suggested": "Suggested",
     "addFriend": "Add {{name}}",
     "removeFriend": "Remove {{name}}",
+    "postGone": "This post doesn't exist or was deleted",
     "loadFailed": "Couldn't load",
     "notFound": "This profile isn't available",
     "more": "More",
@@ -1564,7 +1566,7 @@
         "sections": [
           {
             "heading": "What LUMEN is",
-            "text": "LUMEN is an app with a single account for Social, Bank, Work, Dating and Food. Each pillar may have its own conditions on top of these."
+            "text": "LUMEN is an app with a single account for {{pillars}}. Each pillar may have its own conditions on top of these."
           },
           {
             "heading": "Your account",
@@ -1646,12 +1648,14 @@
       },
       "comisiones": {
         "title": "Fees and deposit guarantee",
+        "titleCore": "Fees",
         "sections": [
           {
             "heading": "Fees",
             "text": "Sending money to friends is free. Before any payment with a cost we'll show you the exact amount."
           },
           {
+            "pillar": "banco",
             "heading": "Your funds",
             "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
           }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { LEGAL_DOCUMENTS } from './documents';
+import { LEGAL_DOCUMENTS, legalTitleKey } from './documents';
 
 /** Información legal (m-trv-legal, TRV-16). Pública: también se abre sin cuenta y en la web. */
 export default function LegalIndex() {
@@ -17,7 +17,7 @@ export default function LegalIndex() {
           <ListItem
             key={doc}
             icon="documento"
-            title={t(`legal.doc.${doc}.title`)}
+            title={t(legalTitleKey(doc))}
             subtitle={doc === 'terminos' ? t('legal.version') : undefined}
             chevron
             last={i === LEGAL_DOCUMENTS.length - 1}
