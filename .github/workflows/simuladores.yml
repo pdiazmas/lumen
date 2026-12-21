@@ -2,18 +2,10 @@ name: Simuladores
 
 # La app compilada de verdad (módulos nativos incluidos) en el simulador de iPhone, con el servidor
 # de desarrollo y PostgreSQL en el mismo Mac, y los recorridos de e2e/maestro con capturas.
-# Los Mac de GitHub son gratis en repositorios públicos (coste cero).
+# Solo se lanza a mano: en un repositorio privado los Mac de GitHub gastan minutos de pago
+# (cuentan x10), y las pruebas en simulador se hacen en el Mac de desarrollo.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'apps/mobile/**'
-      - 'apps/server/**'
-      - 'packages/**'
-      - 'core/**'
-      - 'pillars/**'
-      - 'e2e/maestro/**'
-      - '.github/workflows/simuladores.yml'
 
 permissions:
   contents: read
