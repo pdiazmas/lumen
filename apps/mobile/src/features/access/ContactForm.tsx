@@ -68,6 +68,12 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
       {signUp ? (
         <>
           <Checkbox label={t('auth.acceptTerms')} value={terms} onChange={setTerms} />
+          <Button
+            label={t('auth.readTerms')}
+            variant="ghost"
+            small
+            onPress={() => router.push('/legal')}
+          />
           <Checkbox label={t('auth.confirmAdult')} value={adult} onChange={setAdult} />
         </>
       ) : (

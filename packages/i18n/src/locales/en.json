@@ -62,7 +62,8 @@
     "systemTextSizeHelp": "Up to 200%",
     "account": "Account",
     "preferences": "Preferences",
-    "securitySub": "Passkeys, sessions, two-step"
+    "securitySub": "Passkeys, sessions, two-step",
+    "help": "Help"
   },
   "common": {
     "back": "Back",
@@ -126,7 +127,8 @@
     "signInTitle": "Sign in",
     "invalidCode": "That code isn't right.",
     "expired": "It has expired. Request a new one.",
-    "tooMany": "Too many attempts. Wait a moment."
+    "tooMany": "Too many attempts. Wait a moment.",
+    "readTerms": "Read the terms and privacy policy"
   },
   "security": {
     "title": "Security",
@@ -1304,7 +1306,9 @@
       "follow": "{{name}} started following you",
       "collab": "{{name}} invited you to post together",
       "decision": "We reviewed a report",
-      "decisionSub": "See what we did"
+      "decisionSub": "See what we did",
+      "support": "Support replied to your case",
+      "supportSub": "See the reply"
     },
     "home": {
       "matches_one": "1 new match",
@@ -1395,5 +1399,231 @@
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
     "empty": "No reports",
     "emptyText": "Your reports and what we did about them will show up here."
+  },
+  "support": {
+    "title": "Help and support",
+    "search": "How can we help?",
+    "results": "Answers",
+    "noResults": "No answers for “{{query}}”. Write to us and we'll help.",
+    "cases": "Your cases",
+    "guides": "Guides by pillar",
+    "contact": "Talk to support",
+    "status": {
+      "abierto": "Open",
+      "en-revision": "In review",
+      "resuelto": "Resolved"
+    },
+    "waitingTeam": "{{status}} · Reply within 24 h",
+    "waitingYou": "{{status}} · You have a reply",
+    "resolvedOn": "Resolved on {{date}}",
+    "caseTitle": "Case {{ref}}",
+    "safeTitle": "Support will never ask for codes or passwords",
+    "safeText": "It can't see or change them either.",
+    "staff": "{{name}}, from support",
+    "openedAt": "Case opened on {{date}}",
+    "compose": "Write to support",
+    "send": "Send",
+    "reopenHint": "If you write, we'll reopen the case.",
+    "newTopic": "What do you need help with?",
+    "newSubject": "Subject",
+    "newText": "Tell us what's happening",
+    "newHint": "A person on the team reads it. Don't include codes, passwords or card details.",
+    "newSend": "Open case",
+    "tooManyTitle": "You have 5 open cases",
+    "tooMany": "Write in one of them or wait until we resolve it.",
+    "guide": {
+      "nucleo": "Account and security",
+      "social": "Social and messages",
+      "citas": "Dating and safety"
+    },
+    "faq": {
+      "nucleo": {
+        "code": {
+          "q": "My code doesn't arrive",
+          "a": "Wait a minute and ask for another one. Check that the number or email is right and look in your spam folder. If you sign in with a passkey, you don't need a code."
+        },
+        "lost": {
+          "q": "My phone was stolen or lost",
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. You'll need your passkey to reactivate it."
+        },
+        "blocked": {
+          "q": "How to block someone across LUMEN",
+          "a": "Open their profile and tap Block. The block applies to every pillar: they can't message, see or find you."
+        },
+        "delete": {
+          "q": "How to download or delete my data",
+          "a": "In Settings › Privacy center you can download a full copy of your data or delete your account."
+        }
+      },
+      "social": {
+        "private": {
+          "q": "How to make my profile private",
+          "a": "In Settings › Modes and privacy choose who sees you in Social: public or private profile."
+        },
+        "report": {
+          "q": "How to report a post",
+          "a": "Open the post menu and choose Report. Your report is anonymous and a person on the team reviews it."
+        },
+        "encryption": {
+          "q": "Can anyone read my messages?",
+          "a": "No. Chats are end-to-end encrypted: neither LUMEN nor support can read them. That's why there's no chat on the web yet."
+        }
+      },
+      "citas": {
+        "verify": {
+          "q": "Why do I have to verify myself",
+          "a": "Dating only has people verified with their ID. That keeps fake profiles out."
+        },
+        "date": {
+          "q": "How to meet up safely",
+          "a": "Before meeting, open Date safety from the chat to tell someone you trust where and with whom you're meeting. Meet in public places."
+        },
+        "hide": {
+          "q": "How to hide from someone",
+          "a": "In Dating settings you can hide from your contacts or from specific people without them knowing."
+        }
+      }
+    }
+  },
+  "accessibility": {
+    "title": "Accessibility",
+    "see": "Seeing",
+    "highContrast": "High contrast",
+    "reduceMotion": "Reduce motion",
+    "reduceMotionHelp": "No animations or autoplaying videos",
+    "boldText": "Bold text",
+    "textSize": "Text size",
+    "textSizeFixed": "LUMEN size",
+    "hear": "Hearing and reading",
+    "captions": "Automatic captions on videos",
+    "autoTranscribe": "Transcribe voice messages"
+  },
+  "legal": {
+    "title": "Legal information",
+    "documents": "Documents",
+    "version": "December 2026 version",
+    "draftTitle": "Test draft",
+    "draft": "This text is provisional. A legal advisor will review the final version before launch.",
+    "report": "Report illegal content",
+    "about": "About LUMEN",
+    "appVersion": "App version",
+    "licenses": "Open source licenses",
+    "licensesIntro": "LUMEN uses open source software. Chat encryption uses libsignal, licensed under the AGPL, so LUMEN's code is public.",
+    "source": "See LUMEN's code",
+    "notice": {
+      "title": "Report illegal content",
+      "sub": "No account needed",
+      "intro": "If you think something posted on LUMEN is illegal, tell us where it is and why. A person on the team reviews it and we'll reply.",
+      "url": "Link to the content",
+      "explanation": "Why it's illegal",
+      "explanationHelp": "At least 20 characters",
+      "name": "Your name",
+      "email": "Your email",
+      "contactHelp": "You can only leave them blank if you're reporting child sexual abuse.",
+      "goodFaith": "I believe in good faith that this information is accurate and complete",
+      "send": "Send report",
+      "sentTitle": "Report received",
+      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided."
+    },
+    "doc": {
+      "terminos": {
+        "title": "Terms and conditions",
+        "sections": [
+          {
+            "heading": "What LUMEN is",
+            "text": "LUMEN is an app with a single account for Social, Bank, Work, Dating and Food. Each pillar may have its own conditions on top of these."
+          },
+          {
+            "heading": "Your account",
+            "text": "You must be 18 or older. The account is personal and can't be transferred. You're responsible for what you post and for keeping your passkeys safe."
+          },
+          {
+            "heading": "Rules and moderation",
+            "text": "If you break the Community guidelines we may remove content or restrict the account. We'll always tell you why and you can appeal."
+          },
+          {
+            "heading": "Changes",
+            "text": "If we change these terms we'll tell you in advance and ask you to accept them again."
+          }
+        ]
+      },
+      "privacidad": {
+        "title": "Privacy policy",
+        "sections": [
+          {
+            "heading": "What data we process",
+            "text": "Your contact, your profile and what you post. Messages are end-to-end encrypted and we can't read them. Dating data is encrypted separately and never leaves Dating."
+          },
+          {
+            "heading": "What for",
+            "text": "To provide the service, keep it secure and comply with the law. We never sell your data or use it for advertising without your permission."
+          },
+          {
+            "heading": "Your rights",
+            "text": "You can download, correct or delete your data from Privacy. You can also complain to the Spanish Data Protection Agency."
+          }
+        ]
+      },
+      "cookies": {
+        "title": "Cookies and tracking",
+        "sections": [
+          {
+            "heading": "Only what's needed",
+            "text": "We only use what's needed to keep your session open and secure."
+          },
+          {
+            "heading": "No tracking",
+            "text": "We don't use advertising or third-party cookies. If we ever measure app usage, we'll ask you first."
+          }
+        ]
+      },
+      "accesibilidad": {
+        "title": "Accessibility statement",
+        "sections": [
+          {
+            "heading": "Our goal",
+            "text": "LUMEN aims to meet WCAG 2.2 level AA in the app and on the web."
+          },
+          {
+            "heading": "What you can adjust",
+            "text": "Text size up to 200%, high contrast, bold text, reduced motion, captions and voice note transcription."
+          },
+          {
+            "heading": "Tell us",
+            "text": "If something isn't accessible to you, write to us from Help and support. We reply within 24 hours."
+          }
+        ]
+      },
+      "normas": {
+        "title": "Community guidelines",
+        "sections": [
+          {
+            "heading": "Respect",
+            "text": "No harassment, threats, hate or unwanted sexual content."
+          },
+          {
+            "heading": "Authenticity",
+            "text": "Don't impersonate anyone or use LUMEN to scam."
+          },
+          {
+            "heading": "Legality",
+            "text": "Don't post illegal content. Anyone can report it to us, even without an account."
+          }
+        ]
+      },
+      "comisiones": {
+        "title": "Fees and deposit guarantee",
+        "sections": [
+          {
+            "heading": "Fees",
+            "text": "Sending money to friends is free. Before any payment with a cost we'll show you the exact amount."
+          },
+          {
+            "heading": "Your funds",
+            "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
+          }
+        ]
+      }
+    }
   }
 }

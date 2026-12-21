@@ -31,6 +31,8 @@ export function noticeText(notice: Notice, t: TFunction) {
       };
     case 'seguridad.decision':
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
+    case 'seguridad.soporte':
+      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -55,6 +57,8 @@ export function noticeTarget(notice: Notice): Href {
       return '/seguridad/sesiones';
     case 'seguridad.decision':
       return '/seguridad/denuncias';
+    case 'seguridad.soporte':
+      return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
     case 'citas.match':
       return notice.ref
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }

@@ -1,8 +1,9 @@
 import type { Media } from '@lumen/contracts';
-import { Text, space } from '@lumen/ui';
+import { Text, space, useTheme } from '@lumen/ui';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { usePreferences } from '@/state/preferences';
 import { useMediaSource } from './mediaUrl';
 
 const caption = {
@@ -12,7 +13,10 @@ const caption = {
   textAlign: 'center' as const,
 };
 
-/** Vídeo de Social en bucle, con su texto encima y los subtítulos al pie (SOC-05, SOC-06). */
+/**
+ * Vídeo de Social en bucle, con su texto encima y los subtítulos al pie (SOC-05, SOC-06). Con
+ * «Reducir movimiento» no empieza solo: se reproduce con los controles del sistema (TRV-10).
+ */
 export function SocialVideo({
   media,
   active,
@@ -28,6 +32,8 @@ export function SocialVideo({
   label: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { reduceMotion } = useTheme();
+  const captions = usePreferences((s) => s.accessibility.captions);
   const source = useMediaSource(media.id);
   const [ms, setMs] = useState(0);
   const player = useVideoPlayer(source, (p) => {
@@ -38,23 +44,23 @@ export function SocialVideo({
     player.muted = muted;
   }, [muted, player]);
   useEffect(() => {
-    if (active) player.play();
+    if (active && !reduceMotion) player.play();
     else player.pause();
-  }, [active, player]);
+  }, [active, reduceMotion, player]);
   useEffect(() => {
     const subscription = player.addListener('timeUpdate', ({ currentTime }) =>
       setMs(currentTime * 1000),
     );
     return () => subscription.remove();
   }, [player]);
-  const cue = media.subtitles.find((c) => ms >= c.startMs && ms < c.endMs);
+  const cue = captions ? media.subtitles.find((c) => ms >= c.startMs && ms < c.endMs) : undefined;
   return (
     <View style={style}>
       <VideoView
         player={player}
         accessibilityLabel={label}
         contentFit="cover"
-        nativeControls={false}
+        nativeControls={reduceMotion}
         style={{ width: '100%', height: '100%' }}
       />
       {media.overlay ? (

@@ -74,6 +74,14 @@ export default function Ajustes() {
             href: '/ajustes/notificaciones',
           },
           { icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' },
+          { icon: 'ver', title: t('accessibility.title'), href: '/ajustes/accesibilidad' },
+        ]}
+      />
+      <Entries
+        title={t('settings.help')}
+        entries={[
+          { icon: 'chat', title: t('support.title'), href: '/ayuda' },
+          { icon: 'documento', title: t('legal.title'), href: '/legal' },
         ]}
       />
     </Screen>

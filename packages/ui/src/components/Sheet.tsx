@@ -13,12 +13,12 @@ export interface SheetProps {
 
 /** Hoja modal inferior: la única superficie de LUMEN con sombra. */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
-  const { colors, shadowSheet } = useTheme();
+  const { colors, shadowSheet, reduceMotion } = useTheme();
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
       accessibilityViewIsModal
     >
