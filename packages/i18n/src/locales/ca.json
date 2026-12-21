@@ -307,9 +307,12 @@
     "downloadIntro": "Tria què vols incloure. El fitxer es prepara a l’instant.",
     "downloadButton": "Demanar el meu fitxer",
     "downloadReady": "El teu fitxer és a punt.",
+    "messagesSection": "Missatges desats en aquest mòbil",
+    "messagesSectionHelp": "Estan xifrats d'extrem a extrem: només aquest mòbil els té, així que surten d'aquí i no del servidor.",
     "section": {
       "account": "Compte i configuració",
       "posts": "Publicacions i històries",
+      "dating": "Perfil i activitat de Cites",
       "movements": "Moviments i justificants",
       "applications": "Candidatures i CV",
       "orders": "Comandes i reserves"

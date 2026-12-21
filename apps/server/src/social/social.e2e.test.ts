@@ -147,6 +147,18 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
     ]);
     const mentioned = await http().get('/v1/social/activity').set(laia.auth).expect(200);
     expect(mentioned.body.items).toEqual([expect.objectContaining({ kind: 'mention' })]);
+
+    // La copia de datos lleva lo de Social: lo publicado y lo que se ha hecho con lo de otros.
+    const copy = await http()
+      .post('/v1/privacy/export')
+      .set(laia.auth)
+      .send({ sections: ['posts'] })
+      .expect(200);
+    expect(copy.body.sections.posts.comments).toEqual([
+      expect.objectContaining({ body: '¡Qué luz!' }),
+    ]);
+    expect(copy.body.sections.posts.likes).toHaveLength(1);
+    expect(copy.body.sections.posts.saves).toHaveLength(1);
   });
 
   test('historia con encuesta, vistas, respuestas y destacada', async () => {

@@ -15,9 +15,11 @@ import { AuthController } from './identity/auth.controller';
 import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import {
+  ACCOUNT_EXPORTERS,
   ACCOUNT_PURGERS,
   BLOCK_LISTENERS,
   IDENTITY,
+  type AccountExporters,
   type AccountPurger,
   type BlockListener,
 } from './identity/tokens';
@@ -126,6 +128,10 @@ export class AppModule {
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
     ];
+    const exporters: AccountExporters = {
+      ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
+      ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
+    };
     const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
@@ -162,6 +168,7 @@ export class AppModule {
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          { provide: ACCOUNT_EXPORTERS, useValue: exporters },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
           { provide: CENTER_SOURCES, useValue: centerSources },
         ]

@@ -307,9 +307,12 @@
     "downloadIntro": "Elige qué quieres incluir. El archivo se prepara al momento.",
     "downloadButton": "Pedir mi archivo",
     "downloadReady": "Tu archivo está listo.",
+    "messagesSection": "Mensajes guardados en este móvil",
+    "messagesSectionHelp": "Están cifrados de extremo a extremo: solo este móvil los tiene, así que salen de aquí y no del servidor.",
     "section": {
       "account": "Cuenta y ajustes",
       "posts": "Publicaciones e historias",
+      "dating": "Perfil y actividad de Citas",
       "movements": "Movimientos y justificantes",
       "applications": "Candidaturas y CV",
       "orders": "Pedidos y reservas"

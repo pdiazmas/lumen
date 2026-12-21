@@ -3,7 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { findLicense } from './licenses';
+import { findLicense } from './openSourceLicenses';
 
 /** Texto completo de una licencia, con su aviso de copyright tal como viene en el paquete. */
 export default function LicenseText() {
