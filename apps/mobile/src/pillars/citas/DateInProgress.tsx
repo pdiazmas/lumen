@@ -10,7 +10,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { activeDate, endDate, helpLocation, type DatePlan } from './dateSafety';
+import { activeDate, endDate, helpLocation, type DatePlan } from './datePlan';
 
 /** Número de emergencias de la UE: funciona en toda Europa. */
 const EMERGENCY = 'tel:112';

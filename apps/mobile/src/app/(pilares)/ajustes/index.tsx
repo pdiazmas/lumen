@@ -2,6 +2,7 @@ import { Avatar, ListItem, Text, space } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -40,7 +41,7 @@ export default function Ajustes() {
   const handle = account?.username ? `@${account.username}` : '';
 
   return (
-    <Screen header={<ScreenHeader title={t('settings.title')} big />}>
+    <Screen header={<ScreenHeader title={t('settings.title')} big leading={<BackButton />} />}>
       {account ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
           <Avatar name={name} verified={account.verified} />

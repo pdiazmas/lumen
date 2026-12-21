@@ -1,6 +1,7 @@
-import { Avatar, Chip, ListItem } from '@lumen/ui';
+import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import type { Conversation } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useBodyText } from './bodyText';
@@ -25,7 +26,12 @@ export function ConversationRow({
       title={name}
       subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
       trailing={
-        <Chip label={unread > 0 ? String(unread) : time(message.sentAt)} selected={unread > 0} />
+        <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+          <Text variant="bodySm" tone="inkMuted">
+            {time(message.sentAt)}
+          </Text>
+          {unread > 0 ? <Badge label={String(unread)} /> : null}
+        </View>
       }
       last={last}
       onPress={() =>

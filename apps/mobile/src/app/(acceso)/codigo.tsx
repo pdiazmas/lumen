@@ -1,5 +1,5 @@
 import { Button, OtpField, SecurityAlert, Text } from '@lumen/ui';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
@@ -56,6 +56,13 @@ export default function Codigo() {
         <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
           {verify.error ?? resend.error}
         </Text>
+      ) : null}
+      {verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
+        <Button
+          label={t('welcome.createAccount')}
+          variant="secondary"
+          onPress={() => router.replace('/registro')}
+        />
       ) : null}
       {left > 0 ? (
         <Text variant="bodySm" tone="inkMuted">

@@ -3,7 +3,7 @@ import {
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
   InboxResponseSchema,
-  PreKeyCountResponseSchema,
+  KeyCountResponseSchema,
   PublicProfileSchema,
   RegisterDeviceResponseSchema,
   CreatedResponseSchema,
@@ -20,8 +20,8 @@ const BASE = '/v1/messaging';
 export const messagingApi: MessagingApi = {
   register: (body) =>
     authedRequest(`${BASE}/device`, { method: 'PUT', body, schema: RegisterDeviceResponseSchema }),
-  uploadPreKeys: (body) => authedRequest(`${BASE}/prekeys`, { method: 'POST', body }),
-  preKeyCount: () => authedRequest(`${BASE}/prekeys`, { schema: PreKeyCountResponseSchema }),
+  uploadKeys: (body) => authedRequest(`${BASE}/one-time-keys`, { method: 'POST', body }),
+  keyCount: () => authedRequest(`${BASE}/one-time-keys`, { schema: KeyCountResponseSchema }),
   bundles: (accountId) =>
     authedRequest(`${BASE}/keys/${encodeURIComponent(accountId)}`, {
       schema: AccountBundlesResponseSchema,

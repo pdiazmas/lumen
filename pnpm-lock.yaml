@@ -5,9 +5,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@signalapp/types>zod': 4.6.7
-  '@signalapp/types>uuid': 13.0.1
-  '@signalapp/types>semver': 7.8.6
   '@esbuild-kit/core-utils>esbuild': 0.25.12
 
 importers:
@@ -168,6 +165,9 @@ importers:
       expo-contacts:
         specifier: 58.0.12
         version: 58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      expo-crypto:
+        specifier: 58.0.9
+        version: 58.0.9(expo@58.1.4)
       expo-font:
         specifier: 58.0.12
         version: 58.0.12(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -590,9 +590,6 @@ importers:
 
   packages/crypto:
     dependencies:
-      '@signalapp/libsignal-client':
-        specifier: 0.110.0
-        version: 0.110.0
       '@simplewebauthn/server':
         specifier: 14.2.1
         version: 14.2.1
@@ -2940,25 +2937,6 @@ packages:
       '@types/react':
         optional: true
 
-  '@signalapp/libsignal-client-darwin@0.110.0':
-    resolution: {integrity: sha512-Eez8dnS5I0uxtKnTCqPsnyldB+Hk46DNDN+Ga0NlnP50+apEshSEgcTRaSzGFbR8ToE+tCGijiQkjPklz9zHLQ==}
-    os: [darwin]
-
-  '@signalapp/libsignal-client-linux@0.110.0':
-    resolution: {integrity: sha512-vxuIcefGBRVw0z8yNNLtT//wb+2piYIGxqAQqzHwRqJIFWze7L49x2jF0LwZJOch7RopU/YsC2KVVF5CfAuzeA==}
-    os: [linux]
-
-  '@signalapp/libsignal-client-win32@0.110.0':
-    resolution: {integrity: sha512-z7tmGoi4Ww6DDz86hCOR2YKu8csr/OsNhwKyP9qXVEdJ2AQFh6oxS2IS3yrG94EXnCMASrgsIr0Vf9GHgUmZ6A==}
-    os: [win32]
-
-  '@signalapp/libsignal-client@0.110.0':
-    resolution: {integrity: sha512-N3Ns3+4jpy1AEj8RSHfx7Fgtcb2R/NQ9Uda7zkr8lWyILOpAeXjAcMNvsx0IjjBPFit1wG7BsX273WlhNJhoBA==}
-
-  '@signalapp/types@0.3.0':
-    resolution: {integrity: sha512-76xr2s0aNbcGOUY9ciy1Qc7t8alGkNYQrpgGmtoBbFl2YGoww+ZW48J8joQit4VmvDV5oLvWk1DGddWwdEAxzQ==}
-    engines: {node: '>=24.18.1'}
-
   '@simplewebauthn/browser@14.2.0':
     resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
 
@@ -3731,9 +3709,6 @@ packages:
   buffer@5.6.0:
     resolution: {integrity: sha512-/gDYp/UtU0eA1ys8bOs9J6a+E/KWIY+DZ+Q2WESNUA0jFRsJOc0SNUO6xJ5SGA1xueg3NL65W6s+NY5l9cunuw==}
 
-  buffer@6.0.3:
-    resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
-
   busboy@1.6.0:
     resolution: {integrity: sha512-8SFQbg/0hQ9xy3UNTB0YEnsNBbWfhf7RtnzpL7TkBiTBRfrQ9Fxcnz7VJsleJpyp6rVLvXiuORqjlHi5q+PYuA==}
     engines: {node: '>=10.16.0'}
@@ -4448,6 +4423,11 @@ packages:
       expo: '*'
       react: '*'
       react-native: '*'
+
+  expo-crypto@58.0.9:
+    resolution: {integrity: sha512-+3IFQfHZKpGBxdtKQuCGB24HfnL7ZPq1HAVTjlO5LXwu+cqt4dvgRIDrCs07HPMj+a+ZRQnVrKDbXoo1Yq+PxQ==}
+    peerDependencies:
+      expo: '*'
 
   expo-file-system@58.0.18:
     resolution: {integrity: sha512-x8gMl8RBXXyJQQ1LYQj3QzIJEwwyKuu3FSzbUTeQRyk5qBjAZ8BfiDT2qJob45mPx5iBCPzCiQkmw4xeI3SR4Q==}
@@ -6014,10 +5994,6 @@ packages:
     resolution: {integrity: sha512-z5BfO63F15VDXH2JaidFCClCyILPNIKoy1IewBTLXecAmQGNsSGbepQR+jOpam3QXvs94vj1VP6j6i4QtOojmA==}
     engines: {node: '>= 6.13.0'}
 
-  node-gyp-build@4.8.4:
-    resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
-    hasBin: true
-
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
 
@@ -7031,10 +7007,6 @@ packages:
     resolution: {integrity: sha512-eNRKgb3z66Yp3D2CixVujOUvXLFUTij/zVnV8KRyvFdQwpz7I5DS8UfRkTeLzb64u+dkzDSdelE24izu+zSSUg==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
-  tagged-tag@1.0.0:
-    resolution: {integrity: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==}
-    engines: {node: '>=20'}
-
   tdigest@0.1.3:
     resolution: {integrity: sha512-zbRt+lT+/H4fRItHshczHErVCQnitJk8MfMT24MqFJf3YL7SJJPqGIGeuOdvxXxM/AHFzKBl7WoyaYwqO9s3Kw==}
 
@@ -7191,14 +7163,6 @@ packages:
     resolution: {integrity: sha512-TeTSQ6H5YHvpqVwBRcnLDCBnDOHWYu7IvGbHT6N8AOymcr9PJGjc1GTtiWZTYg0NCgYwvnYWEkVChQAr9bjfwA==}
     engines: {node: '>=16'}
 
-  type-fest@5.10.0:
-    resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
-    engines: {node: '>=20'}
-
-  type-fest@5.5.0:
-    resolution: {integrity: sha512-PlBfpQwiUvGViBNX84Yxwjsdhd1TUlXr6zjX7eoirtCPIr08NAmxwa+fcYBTeRQxHo9YC9wwF3m9i700sHma8g==}
-    engines: {node: '>=20'}
-
   type-is@1.6.18:
     resolution: {integrity: sha512-TkRKr9sUTxEH8MdfuCSP7VizJyzRNMjj2J2do2Jr3Kym598JVdEksuzPQCnlFPW4ky9Q+iA+ma9BGm06XQBy8g==}
     engines: {node: '>= 0.6'}
@@ -7315,10 +7279,6 @@ packages:
   utils-merge@1.0.1:
     resolution: {integrity: sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA==}
     engines: {node: '>= 0.4.0'}
-
-  uuid@13.0.1:
-    resolution: {integrity: sha512-9ezox2roIft6ExBVTVqibSd5dc5/47Sw/uY6b4SjQUT2TzQ0tltNquWA46y4xPQmdZYqvnio22SgWd41M86+jw==}
-    hasBin: true
 
   v8-to-istanbul@9.3.0:
     resolution: {integrity: sha512-kiGUalWN+rgBJ/1OHZsBtU4rXZOfj/7rKQxULKlIzwzQSvMJUUNgPwJEEh7gU6xEVxC0ahoOBvN2YI8GH6FNgA==}
@@ -10158,40 +10118,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@signalapp/libsignal-client-darwin@0.110.0':
-    dependencies:
-      node-gyp-build: 4.8.4
-    optional: true
-
-  '@signalapp/libsignal-client-linux@0.110.0':
-    dependencies:
-      node-gyp-build: 4.8.4
-    optional: true
-
-  '@signalapp/libsignal-client-win32@0.110.0':
-    dependencies:
-      node-gyp-build: 4.8.4
-    optional: true
-
-  '@signalapp/libsignal-client@0.110.0':
-    dependencies:
-      '@signalapp/types': 0.3.0
-      node-gyp-build: 4.8.4
-      type-fest: 5.10.0
-      zod: 4.6.7
-    optionalDependencies:
-      '@signalapp/libsignal-client-darwin': 0.110.0
-      '@signalapp/libsignal-client-linux': 0.110.0
-      '@signalapp/libsignal-client-win32': 0.110.0
-
-  '@signalapp/types@0.3.0':
-    dependencies:
-      buffer: 6.0.3
-      semver: 7.8.6
-      type-fest: 5.5.0
-      uuid: 13.0.1
-      zod: 4.6.7
-
   '@simplewebauthn/browser@14.2.0': {}
 
   '@simplewebauthn/server@14.2.1':
@@ -11077,11 +11003,6 @@ snapshots:
       base64-js: 1.5.1
       ieee754: 1.2.1
 
-  buffer@6.0.3:
-    dependencies:
-      base64-js: 1.5.1
-      ieee754: 1.2.1
-
   busboy@1.6.0:
     dependencies:
       streamsearch: 1.1.0
@@ -11814,6 +11735,10 @@ snapshots:
       expo: 58.1.4(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)
+
+  expo-crypto@58.0.9(expo@58.1.4):
+    dependencies:
+      expo: 58.1.4(@babel/core@7.29.21)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
   expo-file-system@58.0.18(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0)):
     dependencies:
@@ -13894,8 +13819,6 @@ snapshots:
 
   node-forge@1.4.5: {}
 
-  node-gyp-build@4.8.4: {}
-
   node-int64@0.4.0: {}
 
   node-releases@2.0.70: {}
@@ -15072,8 +14995,6 @@ snapshots:
     dependencies:
       '@pkgr/core': 0.3.6
 
-  tagged-tag@1.0.0: {}
-
   tdigest@0.1.3:
     dependencies:
       bintrees: 1.0.2
@@ -15224,14 +15145,6 @@ snapshots:
 
   type-fest@4.41.0: {}
 
-  type-fest@5.10.0:
-    dependencies:
-      tagged-tag: 1.0.0
-
-  type-fest@5.5.0:
-    dependencies:
-      tagged-tag: 1.0.0
-
   type-is@1.6.18:
     dependencies:
       media-typer: 0.3.0
@@ -15377,8 +15290,6 @@ snapshots:
   util-deprecate@1.0.2: {}
 
   utils-merge@1.0.1: {}
-
-  uuid@13.0.1: {}
 
   v8-to-istanbul@9.3.0:
     dependencies:

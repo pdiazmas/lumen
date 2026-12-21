@@ -19,7 +19,8 @@ const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS signal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  DROP TABLE IF EXISTS signal_records;
+  CREATE TABLE IF NOT EXISTS e2e_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
   );
@@ -46,7 +47,7 @@ async function loadOrCreateKey(): Promise<string> {
 }
 
 /**
- * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado Signal e historial.
+ * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
  * Todas las consultas van parametrizadas.
  */
 export async function openMessagingStore(): Promise<MessagingStore> {
@@ -55,6 +56,15 @@ export async function openMessagingStore(): Promise<MessagingStore> {
   // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   await db.execAsync(SCHEMA);
+
+  // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
+  // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
+  let queue: Promise<unknown> = Promise.resolve();
+  const transaction = (run: (tx: SQLite.SQLiteDatabase) => Promise<void>): Promise<void> => {
+    const next = queue.then(() => db.withTransactionAsync(() => run(db)));
+    queue = next.catch(() => undefined);
+    return next;
+  };
 
   return {
     async loadState() {
@@ -71,17 +81,17 @@ export async function openMessagingStore(): Promise<MessagingStore> {
     },
     async loadRecords() {
       const rows = await db.getAllAsync<{ key: string; value: string }>(
-        'SELECT key, value FROM signal_records',
+        'SELECT key, value FROM e2e_records',
       );
       return Object.fromEntries(rows.map((r) => [r.key, r.value]));
     },
     async applyChanges(changes: RecordChanges) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const [k, v] of Object.entries(changes)) {
-          if (v === null) await tx.runAsync('DELETE FROM signal_records WHERE key = ?', k);
+          if (v === null) await tx.runAsync('DELETE FROM e2e_records WHERE key = ?', k);
           else
             await tx.runAsync(
-              'INSERT OR REPLACE INTO signal_records (key, value) VALUES (?, ?)',
+              'INSERT OR REPLACE INTO e2e_records (key, value) VALUES (?, ?)',
               k,
               v,
             );
@@ -89,7 +99,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       });
     },
     async saveMessages(messages) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const m of messages) {
           await tx.runAsync(
             'INSERT OR IGNORE INTO messages (id, peer_id, mode, sent_at, data) VALUES (?, ?, ?, ?, ?)',
@@ -123,7 +133,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
     },
     async markRead(mode, peerId) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         const rows = await tx.getAllAsync<{ data: string }>(
           `${SELECT} WHERE mode = ? AND peer_id = ?`,
           mode,
@@ -153,7 +163,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.data) as GroupRecord) : null;
     },
     async deleteMessages(ids) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
       });
     },

@@ -173,7 +173,9 @@ export function signedIn() {
 
 export function signedOut() {
   const { useSession } = require('@/state/session');
+  const { useAccessFlow } = require('@/state/accessFlow');
   useSession.setState({ status: 'signedOut', tokens: null, account: null });
+  useAccessFlow.getState().reset();
 }
 
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */

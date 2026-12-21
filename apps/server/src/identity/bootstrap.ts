@@ -1,4 +1,5 @@
 import { FakeStoreBilling, type MessageSender } from '@lumen/contracts';
+import { initCrypto } from '@lumen/crypto';
 import {
   createIdentity,
   deriveIdentityKeys,
@@ -30,6 +31,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
       'No hay proveedor de SMS y email configurado: la identidad solo arranca en desarrollo.',
     );
   }
+  await initCrypto();
   const { db, close } = await openDatabase(
     config.identity.databaseUrl,
     identitySchema,

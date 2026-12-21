@@ -30,7 +30,8 @@ export function Button({
 }: ButtonProps) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
-  const off = disabled || loading;
+  // Sin acción (p. ej. formulario incompleto) también se ve apagado, no solo con `disabled`.
+  const off = disabled || loading || !rest.onPress;
   const palette = {
     primary: { bg: colors.brand, fg: colors.brandInk, border: 'transparent' },
     solid: { bg: colors.ink, fg: colors.inkInverse, border: 'transparent' },

@@ -18,6 +18,7 @@
     "openapi": "pnpm --filter @lumen/server openapi",
     "duplicates": "jscpd",
     "deps:pinned": "node scripts/check-pinned.mjs",
+    "case:check": "node scripts/check-case.mjs",
     "design:check": "node scripts/check-design.mjs",
     "web:perf": "node scripts/measure-web.mjs"
   },

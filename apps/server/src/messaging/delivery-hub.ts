@@ -1,6 +1,6 @@
 import { StreamClientMessageSchema, type StreamServerMessage } from '@lumen/contracts';
 import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
 
@@ -32,8 +32,10 @@ export class DeliveryHub implements DeliveryNotifier {
       server: http,
       path: STREAM_PATH,
       maxPayload: MAX_MESSAGE_BYTES,
-      // La app móvil no envía Origin; un navegador solo desde los orígenes permitidos.
-      verifyClient: ({ origin }: { origin?: string }) => !origin || allowedOrigins.includes(origin),
+      // Un navegador, solo desde los orígenes permitidos. La app de iOS manda como Origin el del
+      // propio servidor (o ninguno): ese no viene de otra web. El token va en el primer mensaje.
+      verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
+        !origin || allowedOrigins.includes(origin) || sameHost(origin, req.headers.host),
     });
     this.server.on('connection', (socket) => this.accept(socket, verifier, messaging));
   }
@@ -73,5 +75,13 @@ export class DeliveryHub implements DeliveryNotifier {
 
   private sendTo(socket: WebSocket, message: StreamServerMessage) {
     if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  }
+}
+
+function sameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return host !== undefined && new URL(origin).host === host;
+  } catch {
+    return false;
   }
 }

@@ -7,7 +7,7 @@ import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
 import { useSession } from '@/state/session';
 import { postsApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { ReportSheet } from './ReportSheet';
 
 function CommentRow({

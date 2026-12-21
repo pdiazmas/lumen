@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { nativeSignalEngine } from '../../modules/lumen-signal';
+import { setCryptoBackend } from '@lumen/crypto';
+import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
 import { useSession } from '@/state/session';
 import type { MessagingRuntime } from './runtime';
@@ -24,15 +25,17 @@ export const useMessaging = create<MessagingState>(() => ({
 }));
 
 async function start(accountId: string): Promise<() => void> {
-  const engine = nativeSignalEngine();
-  if (!engine) {
+  const core = nativeCryptoCore();
+  if (!core) {
     useMessaging.setState({ status: 'unavailable' });
     return () => undefined;
   }
+  // Hermes no tiene WebAssembly: todo el cifrado del móvil va por el núcleo nativo.
+  setCryptoBackend(core.backend);
   useMessaging.setState({ status: 'starting' });
   // Cifrado, base local y llamadas se cargan solo donde hay chat: en el navegador no se descargan.
   const { startEncryptedMessaging } = await import('./session');
-  const { runtime, calls, stop } = await startEncryptedMessaging(accountId, engine);
+  const { runtime, calls, stop } = await startEncryptedMessaging(accountId, core.engine);
   useMessaging.setState({ status: 'ready', runtime, calls });
   return stop;
 }
@@ -51,7 +54,11 @@ export function useMessagingLifecycle() {
     let cancelled = false;
     start(accountId)
       .then((s) => (cancelled ? s() : (stop = s)))
-      .catch(() => useMessaging.setState({ status: 'failed' }));
+      .catch((error: unknown) => {
+        // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
+        console.warn('No se ha podido arrancar la mensajería', String(error));
+        useMessaging.setState({ status: 'failed' });
+      });
     return () => {
       cancelled = true;
       stop?.();

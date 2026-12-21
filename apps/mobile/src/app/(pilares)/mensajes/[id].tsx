@@ -136,6 +136,7 @@ function Composer({
         )}
         <View style={{ flex: 1 }}>
           <TextField
+            pill
             label={t('messages.compose')}
             value={text}
             onChangeText={setText}
@@ -393,7 +394,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   );
 }
 
-/** Chat (m-msg-chat, MSG-01): cifrado de extremo a extremo con el protocolo Signal. */
+/** Chat (m-msg-chat, MSG-01): cifrado de extremo a extremo con Olm (doble trinquete). */
 export default function Chat() {
   const { t } = useTranslation();
   const { peerId, mode } = useChatParams();

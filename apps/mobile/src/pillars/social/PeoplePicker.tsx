@@ -6,7 +6,7 @@ import { Pressable, ScrollView } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { useSession } from '@/state/session';
 import { socialApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 /** Elegir entre la gente que sigues, con búsqueda: compartir y coautores. */
 export function PeoplePicker({

@@ -10,7 +10,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 function People({
   title,

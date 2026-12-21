@@ -8,6 +8,7 @@ import {
   streamEncryptor,
   streamHeaderBytes,
   uuidv7,
+  type StreamDecryptor,
 } from '@lumen/crypto';
 import { fromBase64, toBase64 } from '@lumen/messaging/client';
 import { Directory, File, FileMode, Paths, UploadType, type FileHandle } from 'expo-file-system';
@@ -68,8 +69,8 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     sealed.create();
     const source = new File(uri).open(FileMode.ReadOnly);
     const target = sealed.open(FileMode.WriteOnly);
+    const enc = streamEncryptor(key);
     try {
-      const enc = streamEncryptor(key);
       await target.writeBytes(enc.header);
       await pipeChunks(source, STREAM_CHUNK_BYTES, (chunk, last) =>
         target.writeBytes(enc.push(chunk, last)),
@@ -86,6 +87,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       });
       return { id: result.id, key: toBase64(key), size };
     } finally {
+      enc.close();
       source.close();
       target.close();
       sealed.delete();
@@ -113,14 +115,16 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     const source = sealed.open(FileMode.ReadOnly);
     plain.create();
     const target = plain.open(FileMode.WriteOnly);
+    let dec: StreamDecryptor | null = null;
     try {
-      const dec = streamDecryptor(
+      const opened = streamDecryptor(
         fromBase64(pointer.key),
         await source.readBytes(streamHeaderBytes()),
       );
+      dec = opened;
       let finished = false;
       await pipeChunks(source, streamCipherChunkBytes(), async (chunk, last) => {
-        const out = dec.pull(chunk);
+        const out = opened.pull(chunk);
         if (out.last !== last) throw new Error('Archivo dañado');
         finished = out.last;
         await target.writeBytes(out.data);
@@ -132,6 +136,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       plain.delete();
       throw error;
     } finally {
+      dec?.close();
       source.close();
       target.close();
       sealed.delete();

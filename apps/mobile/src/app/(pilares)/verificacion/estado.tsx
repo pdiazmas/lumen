@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
+import { verificationExit } from '@/features/kyc/exit';
 
 const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
   approved: 'verificado',
@@ -16,7 +17,7 @@ const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
 /** Resultado de la verificación (m-nuc-kyc-estado). */
 export default function VerificacionEstado() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ verification: string }>();
+  const params = useLocalSearchParams<{ verification: string; volver?: string }>();
   const parsed = VerificationStateSchema.safeParse(params.verification);
   const state = parsed.success && parsed.data !== 'none' ? parsed.data : 'pending';
   const retry = state === 'rejected';
@@ -28,7 +29,13 @@ export default function VerificacionEstado() {
         <Button
           label={t(retry ? 'kyc.retry' : 'common.continue')}
           block
-          onPress={() => router.replace(retry ? '/verificacion' : '/inicio')}
+          onPress={() =>
+            router.replace(
+              retry
+                ? { pathname: '/verificacion', params: { volver: params.volver } }
+                : verificationExit(params.volver),
+            )
+          }
         />
       }
     >

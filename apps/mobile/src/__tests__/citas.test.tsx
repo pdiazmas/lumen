@@ -10,7 +10,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useMessaging } from '@/messaging/state';
-import { activeDate } from '@/pillars/citas/dateSafety';
+import { activeDate } from '@/pillars/citas/datePlan';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
@@ -90,9 +90,11 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Crear mi perfil' }));
 
     expect(await screen.findByText('Paso 1 de 3')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Fecha de nacimiento'), '2015-01-01');
+    await fireEvent.changeText(screen.getByLabelText('Día'), '2');
+    await fireEvent.changeText(screen.getByLabelText('Mes'), '3');
+    await fireEvent.changeText(screen.getByLabelText('Año'), '2015');
     expect(screen.getByText('Tienes que tener 18 años o más.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Fecha de nacimiento'), '2000-03-02');
+    await fireEvent.changeText(screen.getByLabelText('Año'), '2000');
     await fireEvent.press(screen.getByRole('button', { name: 'Mujer' }));
     await fireEvent.changeText(screen.getByLabelText('Profesión'), 'Enfermera');
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));

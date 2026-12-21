@@ -5,13 +5,13 @@ import {
   RegisterDeviceRequestSchema,
   ReportRequestSchema,
   SendMessageRequestSchema,
-  UploadPreKeysRequestSchema,
+  UploadKeysRequestSchema,
   type AccountBundles,
   type AckRequest,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
   type SendMessageRequest,
-  type UploadPreKeysRequest,
+  type UploadKeysRequest,
   type ReportRequest,
 } from '@lumen/contracts';
 import type { Messaging } from '@lumen/messaging';
@@ -56,18 +56,18 @@ export class MessagingController {
     return { deviceId: await this.messaging.devices.register(me, body) };
   }
 
-  @Post('prekeys')
+  @Post('one-time-keys')
   @HttpCode(204)
-  uploadPreKeys(
+  uploadKeys(
     @CurrentPrincipal() me: Principal,
-    @ZodBody(UploadPreKeysRequestSchema) body: UploadPreKeysRequest,
+    @ZodBody(UploadKeysRequestSchema) body: UploadKeysRequest,
   ) {
-    return this.messaging.devices.uploadPreKeys(me, body);
+    return this.messaging.devices.uploadKeys(me, body);
   }
 
-  @Get('prekeys')
-  preKeyCount(@CurrentPrincipal() me: Principal) {
-    return this.messaging.devices.preKeyCount(me);
+  @Get('one-time-keys')
+  keyCount(@CurrentPrincipal() me: Principal) {
+    return this.messaging.devices.keyCount(me);
   }
 
   @Get('keys/:accountId')

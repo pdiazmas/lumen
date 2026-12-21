@@ -2,12 +2,12 @@ import type { HomeItem, Notice, PublicProfile } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 import type { Href } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { joinList } from '@/shell/joinList';
 
 const nameOf = (p: PublicProfile) => p.displayName?.split(' ')[0] ?? `@${p.username}`;
 
 /** «Laia y Carla», con la conjunción de cada idioma. */
-const listOf = (people: PublicProfile[], language: string) =>
-  new Intl.ListFormat(language, { type: 'conjunction' }).format(people.map(nameOf));
+const listOf = (people: PublicProfile[], t: TFunction) => joinList(people.map(nameOf), t);
 
 export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   seguridad: 'candado',
@@ -77,8 +77,8 @@ export function noticeTarget(notice: Notice): Href {
 }
 
 /** Una fila de «Para ti» en Inicio (m-trv-inicio). */
-export function homeItemText(item: HomeItem, t: TFunction, language: string) {
-  const names = listOf(item.actors, language);
+export function homeItemText(item: HomeItem, t: TFunction) {
+  const names = listOf(item.actors, t);
   switch (item.kind) {
     case 'citas.matches':
       return {

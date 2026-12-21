@@ -1,4 +1,6 @@
-// Primero: marca el inicio de la carga para medir el arranque (NFR-04).
+// Antes que nada que cifre: el generador de números aleatorios seguro en Hermes.
+import '@/shell/secureRandom';
+// Enseguida: marca el inicio de la carga para medir el arranque (NFR-04).
 import { reportStartup } from '@/analytics/startup';
 // Un import por peso: el índice del paquete arrastraría al binario los 36 archivos de Geist (NFR-17).
 import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
@@ -17,7 +19,7 @@ import { I18nextProvider } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
-import { acceptPendingInvite } from '@/features/plus/invite';
+import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
 import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';

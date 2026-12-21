@@ -53,6 +53,8 @@ const EnvSchema = z.object({
     .optional(),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
+  /** Solo en desarrollo sin S3: carpeta donde se guardan los archivos subidos. */
+  DEV_BLOB_DIR: z.string().min(1).default('.data/blobs'),
   /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
   LIVEKIT_URL: z.url().optional(),
   LIVEKIT_API_KEY: z.string().min(3).optional(),
@@ -90,6 +92,7 @@ export interface AppConfig {
     webauthn: { rpId: string; rpName: string; origins: string[] };
   };
   s3?: S3Config;
+  devBlobDir: string;
   livekit?: LiveKitConfig;
 }
 
@@ -193,6 +196,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
     s3: s3Config(e),
+    devBlobDir: e.DEV_BLOB_DIR,
     livekit: liveKitConfig(e),
   };
 }

@@ -1,6 +1,7 @@
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { iconData } from '../icons.generated';
 import { useTheme } from '../theme';
+import { svgA11y } from './svgA11y';
 import { size as sizes, type ColorToken } from '../tokens';
 
 export type IconName = keyof typeof iconData;
@@ -50,10 +51,7 @@ export function Icon({
       strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      accessible={!!label}
-      accessibilityLabel={label}
-      accessibilityElementsHidden={!label}
-      importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
+      {...svgA11y(label)}
       testID={`icon-${name}`}
     >
       {iconData[name].map((el, i) => {

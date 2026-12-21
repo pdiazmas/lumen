@@ -12,7 +12,7 @@ const platforms = (process.env.VERIFY_PLATFORMS ?? 'web,ios').split(',');
 const MB = 1024 * 1024;
 /**
  * NFR-17 pide una descarga de menos de 60 MB. El JavaScript y los recursos tienen 12 MB; el resto
- * es para la parte nativa (React Native, Hermes, libsignal y WebRTC), que se mide al compilar en Mac.
+ * es para la parte nativa (React Native, Hermes, el núcleo criptográfico y WebRTC), que se mide al compilar en Mac.
  */
 const BUDGET_BYTES = { ios: 12 * MB, web: 12 * MB };
 

@@ -29,7 +29,7 @@
     "greetingAnon": "Hola",
     "searchPlaceholder": "Buscar en LUMEN",
     "forYou": "Para ti",
-    "emptyTitle": "Tu día empieza aquí",
+    "start": "Para empezar",
     "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
     "today": "Hoy",
     "todayEmpty": "Nada para hoy todavía."
@@ -130,6 +130,7 @@
     "cantSignIn": "No puedo entrar",
     "signInTitle": "Entrar",
     "invalidCode": "El código no es correcto.",
+    "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
     "expired": "Ha caducado. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
     "readTerms": "Leer los términos y la privacidad"
@@ -201,7 +202,7 @@
     "work": "Trabajo",
     "workSub": "Tu perfil profesional y tu CV",
     "compartments": "Tu vida, en compartimentos",
-    "compartmentsText": "Nadie de Trabajo ve tu perfil de Citas, y al revés.",
+    "compartmentsText": "Cada modo es un perfil aparte: lo que muestras en uno no se ve en los demás.",
     "enter": "Entrar en LUMEN",
     "privacyTitle": "Modos y privacidad",
     "viewing": "Estás viendo los ajustes del modo {{mode}}.",
@@ -319,7 +320,7 @@
     "cancel": "Cancelar"
   },
   "onboarding": {
-    "title": "Cinco pilares, una cuenta",
+    "title": "Tus pilares, una sola cuenta",
     "intro": "Activa solo lo que quieras usar. Podrás cambiarlo cuando quieras.",
     "social": "Publica, comparte historias y chatea",
     "banco": "Cuenta, tarjeta y pagos entre amigos",
@@ -631,6 +632,7 @@
     "hiddenShown": "Estás viendo los chats ocultos",
     "hideAgain": "Ocultar",
     "requests": "Solicitudes de mensaje",
+    "requestsEmpty": "Sin solicitudes",
     "requestsIntro": "Personas a las que no has escrito. No saben si has leído el mensaje hasta que aceptas.",
     "requestsCount_one": "{{count}} solicitud",
     "requestsCount_other": "{{count}} solicitudes",
@@ -802,6 +804,7 @@
     "deleteComment": "Borrar comentario",
     "commentFailed": "No se ha podido enviar el comentario",
     "pickPhotos": "Elegir fotos",
+    "carouselTitle": "Crea una publicación",
     "pickPhotosText": "Elige hasta 10 fotos para tu carrusel.",
     "addPhoto": "Añadir foto",
     "removePhoto": "Quitar foto",
@@ -1050,7 +1053,13 @@
     "profileTitle": "Tu perfil de Citas",
     "step": "Paso {{current}} de {{total}}",
     "birthDate": "Fecha de nacimiento",
-    "birthDateHelp": "AAAA-MM-DD. En tu perfil solo se ve la edad.",
+    "birthDateHelp": "En tu perfil solo se ve la edad.",
+    "birthDay": "Día",
+    "birthMonth": "Mes",
+    "birthYear": "Año",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "AAAA",
     "birthDateInvalid": "Tienes que tener 18 años o más.",
     "gender": "Soy",
     "genders": {
@@ -1286,7 +1295,8 @@
     "intentionFilter": "Qué buscan",
     "intentionFilterPlus": "Filtrar por lo que buscan · Plus",
     "planFromPlusTitle": "Incluido en LUMEN Plus",
-    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus."
+    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus.",
+    "photosStepMissing": "Para seguir, añade al menos {{photos}} fotos y responde al menos una pregunta."
   },
   "center": {
     "topic": {
@@ -1514,8 +1524,7 @@
     "about": "Sobre LUMEN",
     "appVersion": "Versión de la app",
     "licenses": "Licencias de software libre",
-    "licensesIntro": "LUMEN usa software libre. El cifrado de los chats usa libsignal, con licencia AGPL, así que el código de LUMEN es público.",
-    "source": "Ver el código de LUMEN",
+    "licensesIntro": "LUMEN usa estas piezas de software libre. Sus licencias permiten usarlas en una app cuyo código no es público.",
     "notice": {
       "title": "Avisar de contenido ilegal",
       "sub": "También sin cuenta",
@@ -1687,5 +1696,16 @@
     },
     "pending": "Pendiente",
     "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
+  },
+  "time": {
+    "justNow": "ahora",
+    "ago": "hace {{value}} {{unit}}",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "sem",
+      "year": "a"
+    }
   }
 }

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { useSession } from '@/state/session';
 import { storiesApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { StoryBubble } from './StoryBubble';
 import { useFocusedResource } from '@/api/useFocusedResource';
 

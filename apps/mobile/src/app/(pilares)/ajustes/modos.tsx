@@ -1,6 +1,5 @@
 import {
   MODE_OPTIONS,
-  MODES,
   type ModeKey,
   type ModeSettings,
   type UpdateModeRequest,
@@ -16,6 +15,7 @@ import { OptionSheet } from '@/features/privacy/OptionSheet';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { compiledModes } from '@/pillars/registry';
 
 type Choice = keyof (typeof MODE_OPTIONS)[ModeKey];
 const CHOICES: { key: Choice; icon: 'perfil' | 'chat' | 'ubicacion' }[] = [
@@ -43,7 +43,7 @@ export default function ModosPrivacidad() {
   return (
     <Screen header={<ScreenHeader title={t('modes.privacyTitle')} leading={<BackButton />} />}>
       <ModeSwitcher
-        modes={MODES.map((key) => ({ key, label: t(`modes.${key}`) }))}
+        modes={compiledModes().map((key) => ({ key, label: t(`modes.${key}`) }))}
         active={active}
         onChange={(key) => setActive(key as ModeKey)}
         note={t('modes.viewing', { mode: modeName })}

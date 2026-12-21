@@ -32,7 +32,12 @@ export class AccessService {
   async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
     const verified = await this.otp.verify(req.challengeId, req.code);
     const accountId = await this.accountFor(verified.contactDigest);
-    if (!accountId) return this.register(verified, req.device);
+    if (!accountId) {
+      // Quien entra con un contacto sin cuenta ya ha demostrado que es suyo: se le dice que la
+      // cree. Un reto de inicio de sesión no lleva los Términos aceptados, así que no sirve.
+      if (verified.termsVersion === null) throw new LumenError('ACCOUNT_NOT_FOUND');
+      return this.register(verified, req.device);
+    }
 
     assertActive(await findAccount(this.ctx, accountId));
     if (await this.secondFactor.isEnabled(accountId))

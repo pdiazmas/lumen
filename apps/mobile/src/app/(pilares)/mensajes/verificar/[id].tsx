@@ -14,7 +14,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
 
-/** Las 60 cifras en bloques de cinco, seis por línea, como las muestra Signal. */
+/** Las 60 cifras en bloques de cinco, seis por línea. */
 const formatDigits = (digits: string) =>
   (digits.match(/.{1,30}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
 

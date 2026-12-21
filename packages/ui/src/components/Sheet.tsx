@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Text } from './Text';
@@ -11,7 +11,10 @@ export interface SheetProps {
   children: ReactNode;
 }
 
-/** Hoja modal inferior: la única superficie de LUMEN con sombra. */
+/**
+ * Hoja modal inferior: la única superficie de LUMEN con sombra. El teclado la empuja hacia arriba
+ * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza.
+ */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const { colors, shadowSheet, reduceMotion } = useTheme();
   return (
@@ -22,39 +25,51 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
       onRequestClose={onClose}
       accessibilityViewIsModal
     >
-      <Pressable
-        accessibilityLabel="Cerrar"
-        accessibilityRole="button"
-        onPress={onClose}
-        style={{ flex: 1, backgroundColor: colors.scrim }}
-      />
-      <View
-        accessibilityRole="none"
-        style={{
-          backgroundColor: colors.surface1,
-          borderTopLeftRadius: radius.xl,
-          borderTopRightRadius: radius.xl,
-          paddingTop: space[3],
-          paddingHorizontal: space[5],
-          paddingBottom: space[6],
-          gap: space[4],
-          boxShadow: shadowSheet,
-        }}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View
-          style={{
-            alignSelf: 'center',
-            width: 36,
-            height: 4,
-            borderRadius: radius.full,
-            backgroundColor: colors.borderStrong,
-          }}
+        <Pressable
+          accessibilityLabel="Cerrar"
+          accessibilityRole="button"
+          onPress={onClose}
+          style={{ flex: 1, backgroundColor: colors.scrim }}
         />
-        <Text variant="titleMd" accessibilityRole="header">
-          {title}
-        </Text>
-        {children}
-      </View>
+        <View
+          accessibilityRole="none"
+          style={{
+            backgroundColor: colors.surface1,
+            borderTopLeftRadius: radius.xl,
+            borderTopRightRadius: radius.xl,
+            paddingTop: space[3],
+            paddingHorizontal: space[5],
+            paddingBottom: space[6],
+            gap: space[4],
+            maxHeight: '90%',
+            boxShadow: shadowSheet,
+          }}
+        >
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 36,
+              height: 4,
+              borderRadius: radius.full,
+              backgroundColor: colors.borderStrong,
+            }}
+          />
+          <Text variant="titleMd" accessibilityRole="header">
+            {title}
+          </Text>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: space[4] }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

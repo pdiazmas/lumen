@@ -29,7 +29,7 @@
     "greetingAnon": "Hi",
     "searchPlaceholder": "Search LUMEN",
     "forYou": "For you",
-    "emptyTitle": "Your day starts here",
+    "start": "Get started",
     "emptyText": "Once you use LUMEN's pillars, you'll see what matters most from each one here.",
     "today": "Today",
     "todayEmpty": "Nothing for today yet."
@@ -130,6 +130,7 @@
     "cantSignIn": "I can't sign in",
     "signInTitle": "Sign in",
     "invalidCode": "That code isn't right.",
+    "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "It has expired. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
     "readTerms": "Read the terms and privacy policy"
@@ -201,7 +202,7 @@
     "work": "Work",
     "workSub": "Your professional profile and CV",
     "compartments": "Your life, in compartments",
-    "compartmentsText": "Nobody in Work sees your Dating profile, and vice versa.",
+    "compartmentsText": "Each mode is a separate profile: what you show in one isn't seen in the others.",
     "enter": "Enter LUMEN",
     "privacyTitle": "Modes and privacy",
     "viewing": "You’re viewing the settings for {{mode}} mode.",
@@ -319,7 +320,7 @@
     "cancel": "Cancel"
   },
   "onboarding": {
-    "title": "Five pillars, one account",
+    "title": "Your pillars, one account",
     "intro": "Turn on only what you want to use. You can change it any time.",
     "social": "Post, share stories and chat",
     "banco": "Account, card and payments with friends",
@@ -631,6 +632,7 @@
     "hiddenShown": "You are seeing hidden chats",
     "hideAgain": "Hide",
     "requests": "Message requests",
+    "requestsEmpty": "No requests",
     "requestsIntro": "People you haven't written to. They don't know you've read their message until you accept.",
     "requestsCount_one": "{{count}} request",
     "requestsCount_other": "{{count}} requests",
@@ -802,6 +804,7 @@
     "deleteComment": "Delete comment",
     "commentFailed": "Couldn't post the comment",
     "pickPhotos": "Choose photos",
+    "carouselTitle": "Create a post",
     "pickPhotosText": "Choose up to 10 photos for your carousel.",
     "addPhoto": "Add photo",
     "removePhoto": "Remove photo",
@@ -1050,7 +1053,13 @@
     "profileTitle": "Your Dating profile",
     "step": "Step {{current}} of {{total}}",
     "birthDate": "Date of birth",
-    "birthDateHelp": "YYYY-MM-DD. Only your age is shown on your profile.",
+    "birthDateHelp": "Only your age is shown on your profile.",
+    "birthDay": "Day",
+    "birthMonth": "Month",
+    "birthYear": "Year",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "YYYY",
     "birthDateInvalid": "You must be 18 or older.",
     "gender": "I am",
     "genders": {
@@ -1286,7 +1295,8 @@
     "intentionFilter": "Looking for",
     "intentionFilterPlus": "Filter by what they're looking for · Plus",
     "planFromPlusTitle": "Included in LUMEN Plus",
-    "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription."
+    "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription.",
+    "photosStepMissing": "To continue, add at least {{photos}} photos and answer at least one question."
   },
   "center": {
     "topic": {
@@ -1514,8 +1524,7 @@
     "about": "About LUMEN",
     "appVersion": "App version",
     "licenses": "Open source licenses",
-    "licensesIntro": "LUMEN uses open source software. Chat encryption uses libsignal, licensed under the AGPL, so LUMEN's code is public.",
-    "source": "See LUMEN's code",
+    "licensesIntro": "LUMEN uses these open source components. Their licences allow them in an app whose code is not public.",
     "notice": {
       "title": "Report illegal content",
       "sub": "No account needed",
@@ -1687,5 +1696,16 @@
     },
     "pending": "Pending",
     "walletNote": "The reward reaches your wallet when Bank is available in your city."
+  },
+  "time": {
+    "justNow": "now",
+    "ago": "{{value}} {{unit}} ago",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "wk",
+      "year": "yr"
+    }
   }
 }

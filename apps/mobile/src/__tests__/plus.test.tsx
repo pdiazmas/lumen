@@ -1,6 +1,6 @@
 import type { Invitations, PlusStatus } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { usePendingInvite } from '@/features/plus/invite';
+import { usePendingInvite } from '@/features/plus/pendingInvite';
 import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
 
 const free: PlusStatus = {

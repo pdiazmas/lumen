@@ -1,23 +1,23 @@
 /**
- * Cliente del protocolo de mensajería, común a la app y a las pruebas. Junta el motor Signal
- * (nativo en el móvil, libsignal de Node en las pruebas), la API y el almacén local cifrado.
+ * Cliente del protocolo de mensajería, común a la app y a las pruebas. Junta el motor Olm (con el
+ * núcleo nativo en el móvil y en WebAssembly en las pruebas), la API y el almacén local cifrado.
  * No importa nada de servidor: se puede empaquetar en la app.
  */
 import {
   ChatContentSchema,
-  PREKEY_REFILL_THRESHOLD,
+  ONE_TIME_KEY_REFILL_THRESHOLD,
   type AccountBundles,
   type ChatContent,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
-  type UploadPreKeysRequest,
+  type UploadKeysRequest,
 } from '@lumen/contracts';
 import {
-  SignalError,
+  E2eError,
+  type E2eAddress,
   type LocalIdentity,
+  type OlmEngine,
   type RecordChanges,
-  type SignalAddress,
-  type SignalEngine,
 } from '@lumen/crypto/engine';
 import { fromBase64, toBase64, utf8Decode, utf8Encode } from './bytes';
 import { pad, unpad } from './padding';
@@ -27,15 +27,15 @@ export * from './bytes';
 /** Llamadas al servidor. La app las hace con su cliente HTTP; las pruebas, contra el servidor real. */
 export interface MessagingApi {
   register(req: RegisterDeviceRequest): Promise<{ deviceId: number }>;
-  uploadPreKeys(req: UploadPreKeysRequest): Promise<void>;
-  preKeyCount(): Promise<{ preKeys: number; kyberPreKeys: number }>;
+  uploadKeys(req: UploadKeysRequest): Promise<void>;
+  keyCount(): Promise<{ oneTimeKeys: number }>;
   bundles(accountId: string): Promise<AccountBundles>;
   send(req: {
     recipientId: string;
     envelopes: {
       deviceId: number;
-      registrationId: number;
-      type: 'prekey' | 'whisper';
+      identityKey: string;
+      type: 'prekey' | 'message';
       body: string;
     }[];
   }): Promise<{ serverTimestamp: string }>;
@@ -47,8 +47,6 @@ export interface MessagingApi {
 export interface DeviceState {
   identity: LocalIdentity;
   deviceId: number;
-  nextPreKeyId: number;
-  nextKyberPreKeyId: number;
 }
 
 export interface DeviceStore {
@@ -73,7 +71,8 @@ export interface FetchResult {
   undecryptable: number;
 }
 
-const PREKEY_BATCH = 100;
+/** vodozemac guarda como mucho 100 claves privadas de un solo uso: se suben de 50 en 50. */
+const ONE_TIME_KEY_BATCH = 50;
 const PLACEHOLDER_DEVICE = 1;
 
 export class MessagingClient {
@@ -81,7 +80,7 @@ export class MessagingClient {
 
   constructor(
     private readonly accountId: string,
-    private readonly engine: SignalEngine,
+    private readonly engine: OlmEngine,
     private readonly api: MessagingApi,
     private readonly store: DeviceStore,
   ) {}
@@ -98,7 +97,7 @@ export class MessagingClient {
       address: { name: this.accountId, deviceId: this.state.deviceId },
       records: await this.store.loadRecords(),
     });
-    await this.refillPreKeys();
+    await this.refillOneTimeKeys();
   }
 
   /** Cifra y envía a todos los dispositivos del destinatario y a nuestros otros dispositivos. */
@@ -164,7 +163,7 @@ export class MessagingClient {
       const { devices } = await this.api.bundles(recipientId);
       if (!devices.length) {
         if (optional) return { serverTimestamp: content.sentAt };
-        throw new SignalError('INVALID_MESSAGE', 'El destinatario no tiene dispositivos.');
+        throw new E2eError('INVALID_MESSAGE', 'El destinatario no tiene dispositivos.');
       }
       const envelopes = [];
       for (const bundle of devices) {
@@ -175,7 +174,7 @@ export class MessagingClient {
         const envelope = await this.persist(this.engine.encrypt(address, plaintext));
         envelopes.push({
           deviceId: bundle.deviceId,
-          registrationId: bundle.registrationId,
+          identityKey: bundle.identityKey,
           ...envelope,
         });
       }
@@ -189,7 +188,7 @@ export class MessagingClient {
   }
 
   private async open(envelope: IncomingEnvelope, result: FetchResult) {
-    const from: SignalAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
+    const from: E2eAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
     try {
       const plaintext = await this.persist(this.engine.decrypt(from, envelope));
       const parsed = ChatContentSchema.safeParse(
@@ -211,7 +210,7 @@ export class MessagingClient {
         content: parsed.data,
       });
     } catch (error) {
-      if (error instanceof SignalError && error.code === 'UNTRUSTED_IDENTITY') {
+      if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
         if (!result.identityChanges.includes(envelope.senderId))
           result.identityChanges.push(envelope.senderId);
       } else {
@@ -221,56 +220,27 @@ export class MessagingClient {
   }
 
   private async registerDevice(): Promise<DeviceState> {
-    const identity = await this.engine.createIdentity();
+    const { result: identity, changes } = await this.engine.createIdentity();
+    await this.store.applyChanges(changes);
     await this.engine.open({
       identity,
       address: { name: this.accountId, deviceId: PLACEHOLDER_DEVICE },
-      records: {},
+      records: await this.store.loadRecords(),
     });
-    const signedPreKey = await this.persist(this.engine.generateSignedPreKey(1));
-    const [lastResort] = await this.persist(this.engine.generateKyberPreKeys(1, 1, true));
-    const preKeys = await this.persist(this.engine.generatePreKeys(1, PREKEY_BATCH));
-    const kyberPreKeys = await this.persist(
-      this.engine.generateKyberPreKeys(2, PREKEY_BATCH, false),
-    );
-    const { deviceId } = await this.api.register({
-      registrationId: identity.registrationId,
-      identityKey: identity.publicKey,
-      signedPreKey,
-      lastResortKyberPreKey: lastResort!,
-      preKeys,
-      kyberPreKeys,
-    });
-    const state: DeviceState = {
-      identity,
-      deviceId,
-      nextPreKeyId: PREKEY_BATCH + 1,
-      nextKyberPreKeyId: PREKEY_BATCH + 2,
-    };
+    const fallbackKey = await this.persist(this.engine.rotateFallbackKey());
+    const oneTimeKeys = await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));
+    const { deviceId } = await this.api.register({ ...identity, fallbackKey, oneTimeKeys });
+    const state: DeviceState = { identity, deviceId };
     await this.store.saveState(state);
     return state;
   }
 
-  /** Sube más prekeys cuando quedan pocas, para que nadie tenga que usar la de último recurso. */
-  private async refillPreKeys() {
-    const state = this.requireState();
-    const counts = await this.api.preKeyCount();
-    const upload: UploadPreKeysRequest = { preKeys: [], kyberPreKeys: [] };
-    if (counts.preKeys < PREKEY_REFILL_THRESHOLD) {
-      upload.preKeys = await this.persist(
-        this.engine.generatePreKeys(state.nextPreKeyId, PREKEY_BATCH),
-      );
-      state.nextPreKeyId += PREKEY_BATCH;
-    }
-    if (counts.kyberPreKeys < PREKEY_REFILL_THRESHOLD) {
-      upload.kyberPreKeys = await this.persist(
-        this.engine.generateKyberPreKeys(state.nextKyberPreKeyId, PREKEY_BATCH, false),
-      );
-      state.nextKyberPreKeyId += PREKEY_BATCH;
-    }
-    if (!upload.preKeys.length && !upload.kyberPreKeys.length) return;
-    await this.store.saveState(state);
-    await this.api.uploadPreKeys(upload);
+  /** Sube más claves de un solo uso cuando quedan pocas, para no depender de la de reserva. */
+  private async refillOneTimeKeys() {
+    const { oneTimeKeys: left } = await this.api.keyCount();
+    if (left >= ONE_TIME_KEY_REFILL_THRESHOLD) return;
+    const oneTimeKeys = await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));
+    await this.api.uploadKeys({ oneTimeKeys });
   }
 
   private async remoteIdentityKey(accountId: string): Promise<string | null> {
@@ -284,11 +254,6 @@ export class MessagingClient {
     const { result, changes } = await op;
     if (Object.keys(changes).length) await this.store.applyChanges(changes);
     return result;
-  }
-
-  private requireState(): DeviceState {
-    if (!this.state) throw new Error('Mensajería sin iniciar');
-    return this.state;
   }
 }
 

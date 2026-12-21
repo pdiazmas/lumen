@@ -1,7 +1,9 @@
 import { Text, useTheme, space } from '@lumen/ui';
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardVisible } from './useKeyboardVisible';
+import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 
 /** Cabecera de pantalla (lx-top). big = cabecera de inicio y de pilar con título grande. */
@@ -60,56 +62,99 @@ export function Screen({
   const { colors } = useTheme();
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
+  const [scrolled, setScrolled] = useState(false);
+  const reveal = useRevealFocusedInput(scroll);
+  // Si hay contenido debajo del pie, la barra de desplazamiento lo indica al entrar.
+  useEffect(() => {
+    const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 400);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <View
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
     >
-      {header}
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingHorizontal: desktop ? space[8] : space[5],
-            paddingVertical: space[4],
-            gap: space[6],
-            maxWidth: desktop ? 640 + 2 * space[8] : undefined,
-            width: '100%',
-          }}
-        >
-          {children}
-        </ScrollView>
-        {desktop && aside ? (
-          <View
-            accessibilityLabel="Detalles"
-            style={{
-              width: 360,
-              borderLeftWidth: 1,
-              borderLeftColor: colors.border,
-              padding: space[6],
-              gap: space[4],
+      {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
+      <View
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={Keyboard.dismiss}
+        style={{
+          borderBottomWidth: 1,
+          borderBottomColor: scrolled && header ? colors.border : 'transparent',
+        }}
+      >
+        {header}
+      </View>
+      {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
+          toque en un botón con el teclado abierto ya pulsa el botón. */}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <ScrollView
+            ref={scroll}
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            scrollEventThrottle={32}
+            onContentSizeChange={(_w, h) => reveal.onContentHeight(h)}
+            onScroll={(e) => {
+              reveal.onScrollY(e.nativeEvent.contentOffset.y);
+              const now = e.nativeEvent.contentOffset.y > 0;
+              if (now !== scrolled) setScrolled(now);
+            }}
+            contentContainerStyle={{
+              paddingHorizontal: desktop ? space[8] : space[5],
+              paddingVertical: space[4],
+              gap: space[6],
+              maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+              width: '100%',
             }}
           >
-            {aside}
-          </View>
-        ) : null}
-      </View>
-      {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+            {children}
+          </ScrollView>
+          {desktop && aside ? (
+            <View
+              accessibilityLabel="Detalles"
+              style={{
+                width: 360,
+                borderLeftWidth: 1,
+                borderLeftColor: colors.border,
+                padding: space[6],
+                gap: space[4],
+              }}
+            >
+              {aside}
+            </View>
+          ) : null}
+        </View>
+        {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 /** Pie con las acciones principales, respetando la zona segura inferior. */
 export function ScreenFooter({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardVisible();
   return (
     <View
       style={{
         gap: space[3],
         paddingHorizontal: desktop ? space[8] : space[5],
         paddingTop: space[3],
-        paddingBottom: insets.bottom + space[4],
+        paddingBottom: (keyboard ? 0 : insets.bottom) + space[3],
+        // Separador de 1 px: deja claro que lo de encima sigue y se puede desplazar.
+        borderTopWidth: 1,
+        borderTopColor: colors.border,
+        backgroundColor: colors.surface0,
         maxWidth: desktop ? 640 + 2 * space[8] : undefined,
         width: '100%',
       }}

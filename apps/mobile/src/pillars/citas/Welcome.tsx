@@ -26,7 +26,7 @@ export function Welcome({ verified }: { verified: boolean }) {
           <Button
             label={t('citas.verifyFirst')}
             block
-            onPress={() => router.push('/verificacion')}
+            onPress={() => router.push({ pathname: '/verificacion', params: { volver: '/citas' } })}
           />
         )
       }

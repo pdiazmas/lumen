@@ -10,7 +10,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostActions, PostAuthor, usePostCard } from './PostCard';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { RichText } from './RichText';
 import { SocialVideo } from './SocialVideo';
 

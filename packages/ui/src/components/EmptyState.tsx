@@ -46,7 +46,7 @@ export function EmptyState({
           {text}
         </Text>
       ) : null}
-      {action}
+      {action ? <View style={{ alignSelf: 'center' }}>{action}</View> : null}
     </View>
   );
 }

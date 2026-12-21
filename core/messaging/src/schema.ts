@@ -31,14 +31,12 @@ export const devices = messaging.table(
     deviceId: integer('device_id').notNull(),
     /** Sesión de identidad del dispositivo: al cerrarla, el dispositivo deja de recibir. */
     sessionId: uuid('session_id').notNull().unique(),
-    registrationId: integer('registration_id').notNull(),
+    /** Curve25519 de identidad y Ed25519 de firma de la cuenta Olm del dispositivo. */
     identityKey: bytea('identity_key').notNull(),
-    signedPreKeyId: integer('signed_pre_key_id').notNull(),
-    signedPreKey: bytea('signed_pre_key').notNull(),
-    signedPreKeySignature: bytea('signed_pre_key_signature').notNull(),
-    lastResortKyberId: integer('last_resort_kyber_id').notNull(),
-    lastResortKyber: bytea('last_resort_kyber').notNull(),
-    lastResortKyberSignature: bytea('last_resort_kyber_signature').notNull(),
+    signingKey: bytea('signing_key').notNull(),
+    fallbackKeyId: text('fallback_key_id').notNull(),
+    fallbackKey: bytea('fallback_key').notNull(),
+    fallbackKeySignature: bytea('fallback_key_signature').notNull(),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.deviceId] })],
@@ -51,28 +49,16 @@ const ofDevice = (accountId: AnyPgColumn, deviceId: AnyPgColumn) =>
     foreignColumns: [devices.accountId, devices.deviceId],
   }).onDelete('cascade');
 
-export const preKeys = messaging.table(
-  'pre_keys',
+/** Claves de un solo uso: cada una abre una sesión y se borra al entregarla. */
+export const oneTimeKeys = messaging.table(
+  'one_time_keys',
   {
     accountId: uuid('account_id').notNull(),
     deviceId: integer('device_id').notNull(),
-    keyId: integer('key_id').notNull(),
-    publicKey: bytea('public_key').notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.accountId, t.deviceId, t.keyId] }),
-    ofDevice(t.accountId, t.deviceId),
-  ],
-);
-
-export const kyberPreKeys = messaging.table(
-  'kyber_pre_keys',
-  {
-    accountId: uuid('account_id').notNull(),
-    deviceId: integer('device_id').notNull(),
-    keyId: integer('key_id').notNull(),
+    keyId: text('key_id').notNull(),
     publicKey: bytea('public_key').notNull(),
     signature: bytea('signature').notNull(),
+    createdAt: ts('created_at').notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.accountId, t.deviceId, t.keyId] }),
@@ -89,7 +75,7 @@ export const envelopes = messaging.table(
     recipientDeviceId: integer('recipient_device_id').notNull(),
     senderId: uuid('sender_id').notNull(),
     senderDeviceId: integer('sender_device_id').notNull(),
-    type: text('type', { enum: ['prekey', 'whisper'] }).notNull(),
+    type: text('type', { enum: ['prekey', 'message'] }).notNull(),
     body: bytea('body').notNull(),
     createdAt: ts('created_at').notNull(),
   },

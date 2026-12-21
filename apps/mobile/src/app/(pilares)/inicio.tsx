@@ -1,11 +1,11 @@
 import {
-  EmptyState,
+  Button,
   Icon,
   IconButton,
   ListItem,
   Text,
-  fontFamily,
   radius,
+  SecurityAlert,
   size,
   space,
   useTheme,
@@ -17,6 +17,8 @@ import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { centerApi } from '@/center/api';
 import { homeItemText, TOPIC_ICONS } from '@/center/text';
+import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
+import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useIsDesktop } from '@/shell/useLayout';
@@ -55,11 +57,58 @@ const HEADER_LINKS: { icon: IconName; label: string; href: Href }[] = [
 ];
 
 /**
+ * Sin nada destacado todavía: accesos a los pilares de esta versión y, si falta, la verificación
+ * que piden algunos de ellos.
+ */
+function GettingStarted() {
+  const { t } = useTranslation();
+  const verified = useSession((s) => s.account?.verified ?? true);
+  const pillars = compiledPillars();
+  const needsKyc = VERIFIED_PILLARS.filter((p) => pillars.includes(p));
+  return (
+    <>
+      <Text tone="inkMuted">{t('home.emptyText')}</Text>
+      <ListSection title={t('home.start')}>
+        <View>
+          {pillars.map((p, i) => (
+            <ListItem
+              key={p}
+              icon={PILLAR_ICONS[p]}
+              title={t(`nav.${p}`)}
+              subtitle={t(`onboarding.${p}`)}
+              chevron
+              last={i === pillars.length - 1}
+              onPress={() => router.navigate(`/${p}` as Href)}
+            />
+          ))}
+        </View>
+      </ListSection>
+      {!verified && needsKyc.length ? (
+        <SecurityAlert
+          tone="info"
+          icon="verificado"
+          title={t('kyc.title')}
+          text={t('kyc.intro', { pillars: pillarList(t, needsKyc) })}
+          actions={
+            <Button
+              label={t('kyc.start')}
+              variant="solid"
+              small
+              onPress={() => router.push('/verificacion')}
+            />
+          }
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
  * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): lo destacado de cada
  * pilar encendido y un punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   const name = useSession((s) => s.account?.displayName);
   const { data } = useFocusedResource(centerApi.home);
@@ -110,7 +159,7 @@ export default function Inicio() {
         <ListSection title={t('home.forYou')}>
           <View>
             {items.map((item, i) => {
-              const { title, subtitle, href } = homeItemText(item, t, i18n.language);
+              const { title, subtitle, href } = homeItemText(item, t);
               return (
                 <ListItem
                   key={item.kind}
@@ -126,12 +175,7 @@ export default function Inicio() {
           </View>
         </ListSection>
       ) : (
-        <View>
-          <Text variant="bodySm" tone="inkMuted" style={{ fontFamily: fontFamily('sans', '600') }}>
-            {t('home.forYou')}
-          </Text>
-          <EmptyState icon="inicio" title={t('home.emptyTitle')} text={t('home.emptyText')} />
-        </View>
+        <GettingStarted />
       )}
     </Screen>
   );

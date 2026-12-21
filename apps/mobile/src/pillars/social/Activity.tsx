@@ -9,7 +9,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
 const DAY = 86_400_000;

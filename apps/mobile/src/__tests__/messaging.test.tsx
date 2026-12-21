@@ -94,7 +94,7 @@ describe('Chat cifrado (MSG-01)', () => {
     await waitFor(() => expect(screen).toHavePathname(`/mensajes/${LAIA}`));
   });
 
-  test('sin libsignal nativo (navegador) no hay chat y se explica', async () => {
+  test('sin núcleo criptográfico nativo (navegador) no hay chat y se explica', async () => {
     useMessaging.setState({ status: 'unavailable', runtime: null });
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     expect(await screen.findByText('El chat cifrado está en la app')).toBeTruthy();

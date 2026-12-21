@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './client';
 
 const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   INVALID_CREDENTIALS: 'auth.invalidCode',
+  ACCOUNT_NOT_FOUND: 'auth.noAccount',
   CHALLENGE_EXPIRED: 'auth.expired',
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
@@ -11,26 +12,37 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   NETWORK: 'errors.offline',
 };
 
-/** Ejecuta una acción con estado de carga y un mensaje de error traducido y genérico. */
+/**
+ * Ejecuta una acción con estado de carga y un mensaje de error traducido y genérico. Mientras
+ * una ejecución está en curso, las demás se ignoran: varios toques seguidos no repiten la acción.
+ */
 export function useAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<ApiError['code'] | null>(null);
+  const running = useRef(false);
 
   const run = useCallback(
     async (...args: A) => {
+      if (running.current) return;
+      running.current = true;
       setBusy(true);
       setError(null);
+      setErrorCode(null);
       try {
         await action(...args);
       } catch (e) {
-        const key = e instanceof ApiError ? MESSAGE_KEYS[e.code] : undefined;
-        setError(t(key ?? 'errors.generic'));
+        const code = e instanceof ApiError ? e.code : null;
+        setErrorCode(code);
+        setError(t((code && MESSAGE_KEYS[code]) ?? 'errors.generic'));
       } finally {
+        running.current = false;
         setBusy(false);
       }
     },
     [action, t],
   );
-  return { run, busy, error };
+  /** errorCode deja a la pantalla ofrecer una salida según el fallo (p. ej. crear la cuenta). */
+  return { run, busy, error, errorCode };
 }

@@ -9,7 +9,8 @@ import { useResource } from '@/api/useResource';
 import { socialApi } from './api';
 import { EditScreen } from '@/shell/EditScreen';
 import { pickPhotos, uploadPhoto } from './photos';
-import { nameOf, ProfileAvatar } from './ProfileHeader';
+import { ProfileAvatar } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 /** Foto de perfil: se elige en la galería, se limpia y se sube (SOC-01, SEC-31). */
 function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {

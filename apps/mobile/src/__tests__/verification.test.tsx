@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
 
 const SESSION_ID = 'sesion-kyc-0123456789';
@@ -47,5 +48,12 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
     await renderRouter(routes(), { initialUrl: '/verificacion/estado?verification=rejected' });
     await fireEvent.press(screen.getByRole('button', { name: 'Repetir' }));
     await waitFor(() => expect(screen.getByText('Qué hacemos con tus datos')).toBeTruthy());
+  });
+
+  test('al terminar vuelve a la pantalla que la pidió, solo si es de la app', () => {
+    expect(verificationExit('/citas')).toBe('/citas');
+    expect(verificationExit(undefined)).toBe('/inicio');
+    expect(verificationExit('https://ejemplo.com')).toBe('/inicio');
+    expect(verificationExit('//ejemplo.com')).toBe('/inicio');
   });
 });

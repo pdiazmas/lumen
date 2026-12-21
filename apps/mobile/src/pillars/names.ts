@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { joinList } from '@/shell/joinList';
 import { compiledPillars, type AppPillar } from './registry';
 
 /** Pilares que exigen la identidad verificada (NUC-06). */
@@ -12,6 +13,5 @@ export function pillarList(t: TFunction, only?: readonly AppPillar[]): string {
   const names = compiledPillars()
     .filter((p) => !only || only.includes(p))
     .map((p) => t(`nav.${p}`));
-  if (names.length < 2) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} ${t('common.and')} ${names.at(-1)}`;
+  return joinList(names, t);
 }

@@ -9,8 +9,9 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { isCompiled } from '@/pillars/registry';
 import { plusApi } from './api';
-import { inviteLink } from './invite';
+import { inviteLink } from './pendingInvite';
 
 /** Invita a tus amigos (m-trv-invitar, TRV-13): tu enlace y en qué punto está cada invitación. */
 export default function Invite() {
@@ -85,9 +86,11 @@ export default function Invite() {
           ))}
         </ListSection>
       ) : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('invite.walletNote')}
-      </Text>
+      {isCompiled('banco') ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('invite.walletNote')}
+        </Text>
+      ) : null}
     </Screen>
   );
 }

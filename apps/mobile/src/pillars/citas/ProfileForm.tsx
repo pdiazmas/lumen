@@ -5,6 +5,7 @@ import {
   DATING_ANSWERS_MAX,
   DATING_CITY_MAX,
   DATING_JOB_MAX,
+  DATING_PHOTOS_MIN,
   DatingProfileInputSchema,
   GenderSchema,
   IntentionSchema,
@@ -38,6 +39,7 @@ import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AnswerSheet } from './AnswerSheet';
+import { BirthDateField } from './BirthDateField';
 import { citasApi } from './api';
 import { IntentionList } from './IntentionList';
 import { PhotoSlots } from './PhotoSlots';
@@ -65,23 +67,13 @@ const toInput = (answer: DatingAnswer): AnswerInput =>
 const isAdult = (birthDate: string) =>
   BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
 
-/** Paso 1: qué buscas, fecha de nacimiento, género, trabajo y ciudad. */
+/** Paso 1: qué buscas, género, fecha de nacimiento, trabajo y ciudad. */
 function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
   const typed = draft.birthDate.length === 10;
   return (
     <View style={{ gap: space[6] }}>
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
-      <TextField
-        label={t('citas.birthDate')}
-        help={t('citas.birthDateHelp')}
-        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
-        placeholder="1999-05-14"
-        value={draft.birthDate}
-        onChangeText={(birthDate) => set({ birthDate })}
-        maxLength={10}
-        keyboardType="numbers-and-punctuation"
-      />
       <ListSection radiogroup title={t('citas.gender')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {GenderSchema.options.map((gender) => (
@@ -94,6 +86,11 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
           ))}
         </View>
       </ListSection>
+      <BirthDateField
+        value={draft.birthDate}
+        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
+        onChange={(birthDate) => set({ birthDate })}
+      />
       <TextField
         label={t('citas.job')}
         value={draft.job}
@@ -237,6 +234,11 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       footer={
         <View style={{ gap: space[2] }}>
           {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+          {step === 2 && !ready ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })}
+            </Text>
+          ) : null}
           <Button
             label={last ? t('common.save') : t('common.continue')}
             block

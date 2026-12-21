@@ -78,13 +78,13 @@ export class MessageService {
     };
   }
 
-  /** Borra los sobres recibidos. Solo los de este dispositivo, aunque lleguen otros ids. */
   /** Borra los sobres que ningún dispositivo ha recogido en su plazo. */
   async purgeUndelivered(): Promise<void> {
     const before = new Date(this.ctx.clock.now().getTime() - ENVELOPE_RETENTION_MS);
     await this.ctx.db.delete(envelopes).where(lt(envelopes.createdAt, before));
   }
 
+  /** Borra los sobres recibidos. Solo los de este dispositivo, aunque lleguen otros ids. */
   async ack(caller: Caller, ids: string[]): Promise<void> {
     const device = await this.devices.requireOwn(caller);
     await this.ctx.db
@@ -99,19 +99,21 @@ export class MessageService {
   }
 
   /**
-   * Un sobre por dispositivo, con el número de registro vigente. Si no cuadra, el remitente tiene
+   * Un sobre por dispositivo, cifrado para su identidad vigente. Si no cuadra, el remitente tiene
    * una lista vieja y debe pedir los paquetes otra vez.
    */
   private assertCoversExactly(
-    targets: { deviceId: number; registrationId: number }[],
+    targets: { deviceId: number; identityKey: Uint8Array }[],
     req: SendMessageRequest,
   ) {
-    const expected = new Map(targets.map((d) => [d.deviceId, d.registrationId]));
+    const expected = new Map(
+      targets.map((d) => [d.deviceId, Buffer.from(d.identityKey).toString('base64')]),
+    );
     const given = new Set(req.envelopes.map((e) => e.deviceId));
     const matches =
       given.size === req.envelopes.length &&
       given.size === expected.size &&
-      req.envelopes.every((e) => expected.get(e.deviceId) === e.registrationId);
+      req.envelopes.every((e) => expected.get(e.deviceId) === e.identityKey);
     if (!matches) throw new LumenError('DEVICES_CHANGED');
   }
 }

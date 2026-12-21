@@ -29,7 +29,7 @@
     "greetingAnon": "Hola",
     "searchPlaceholder": "Cercar a LUMEN",
     "forYou": "Per a tu",
-    "emptyTitle": "El teu dia comença aquí",
+    "start": "Per començar",
     "emptyText": "Quan facis servir els pilars de LUMEN, aquí veuràs el més important de cadascun.",
     "today": "Avui",
     "todayEmpty": "Encara no hi ha res per a avui."
@@ -130,6 +130,7 @@
     "cantSignIn": "No puc entrar",
     "signInTitle": "Entra",
     "invalidCode": "El codi no és correcte.",
+    "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Ha caducat. Demana'n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
     "readTerms": "Llegir els termes i la privadesa"
@@ -201,7 +202,7 @@
     "work": "Feina",
     "workSub": "El teu perfil professional i el teu CV",
     "compartments": "La teva vida, en compartiments",
-    "compartmentsText": "Ningú de Feina veu el teu perfil de Cites, i a l’inrevés.",
+    "compartmentsText": "Cada mode és un perfil a part: el que mostres en un no es veu als altres.",
     "enter": "Entrar a LUMEN",
     "privacyTitle": "Modes i privadesa",
     "viewing": "Estàs veient els ajustos del mode {{mode}}.",
@@ -319,7 +320,7 @@
     "cancel": "Cancel·lar"
   },
   "onboarding": {
-    "title": "Cinc pilars, un compte",
+    "title": "Els teus pilars, un sol compte",
     "intro": "Activa només el que vulguis fer servir. Ho podràs canviar quan vulguis.",
     "social": "Publica, comparteix històries i xateja",
     "banco": "Compte, targeta i pagaments entre amics",
@@ -631,6 +632,7 @@
     "hiddenShown": "Estàs veient els xats amagats",
     "hideAgain": "Amagar",
     "requests": "Sol·licituds de missatge",
+    "requestsEmpty": "Cap sol·licitud",
     "requestsIntro": "Persones a qui no has escrit. No saben si has llegit el missatge fins que acceptes.",
     "requestsCount_one": "{{count}} sol·licitud",
     "requestsCount_other": "{{count}} sol·licituds",
@@ -802,6 +804,7 @@
     "deleteComment": "Esborrar el comentari",
     "commentFailed": "No s'ha pogut enviar el comentari",
     "pickPhotos": "Triar fotos",
+    "carouselTitle": "Crea una publicació",
     "pickPhotosText": "Tria fins a 10 fotos per al carrusel.",
     "addPhoto": "Afegir foto",
     "removePhoto": "Treure la foto",
@@ -1050,7 +1053,13 @@
     "profileTitle": "El teu perfil de Cites",
     "step": "Pas {{current}} de {{total}}",
     "birthDate": "Data de naixement",
-    "birthDateHelp": "AAAA-MM-DD. Al teu perfil només es veu l'edat.",
+    "birthDateHelp": "Al teu perfil només es veu l'edat.",
+    "birthDay": "Dia",
+    "birthMonth": "Mes",
+    "birthYear": "Any",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "AAAA",
     "birthDateInvalid": "Has de tenir 18 anys o més.",
     "gender": "Sóc",
     "genders": {
@@ -1286,7 +1295,8 @@
     "intentionFilter": "Què busquen",
     "intentionFilterPlus": "Filtrar pel que busquen · Plus",
     "planFromPlusTitle": "Inclòs a LUMEN Plus",
-    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus."
+    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus.",
+    "photosStepMissing": "Per continuar, afegeix com a mínim {{photos}} fotos i respon com a mínim una pregunta."
   },
   "center": {
     "topic": {
@@ -1514,8 +1524,7 @@
     "about": "Sobre LUMEN",
     "appVersion": "Versió de l'app",
     "licenses": "Llicències de programari lliure",
-    "licensesIntro": "LUMEN fa servir programari lliure. El xifratge dels xats fa servir libsignal, amb llicència AGPL, així que el codi de LUMEN és públic.",
-    "source": "Veure el codi de LUMEN",
+    "licensesIntro": "LUMEN fa servir aquestes peces de programari lliure. Les seves llicències permeten fer-les servir en una app el codi de la qual no és públic.",
     "notice": {
       "title": "Avisar de contingut il·legal",
       "sub": "També sense compte",
@@ -1687,5 +1696,16 @@
     },
     "pending": "Pendent",
     "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat."
+  },
+  "time": {
+    "justNow": "ara",
+    "ago": "fa {{value}} {{unit}}",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "setm.",
+      "year": "a"
+    }
   }
 }
