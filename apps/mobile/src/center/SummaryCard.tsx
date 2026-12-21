@@ -58,6 +58,8 @@ export function SummaryCard({
       </Pressable>
       <Pressable
         accessible={false}
+        accessibilityRole="none"
+        accessibilityLabel={accessibilityLabel}
         onPress={open}
         style={({ pressed }) => ({
           gap: space[4],
