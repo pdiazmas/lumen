@@ -1,4 +1,4 @@
-import { Icon, Text, radius, space, useTheme, type IconName } from '@lumen/ui';
+import { Icon, Text, radius, size, space, useTheme, type IconName } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -22,26 +22,52 @@ export function SummaryCard({
   children: ReactNode;
 }) {
   const { colors } = useTheme();
+  const open = () => router.push(href);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={() => router.push(href)}
-      style={({ pressed }) => ({
-        gap: space[4],
-        padding: space[5],
-        borderRadius: radius.xl,
-        backgroundColor: pressed ? colors.surface2 : colors.surface1,
-      })}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-        <Icon name={icon} size={16} tone="inkMuted" />
-        <Text variant="caption" tone="inkMuted" style={{ flex: 1, textTransform: 'uppercase' }}>
+    <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface1 }}>
+      {/* La cabecera es el enlace que oye el lector de pantalla; el cuerpo también se puede tocar,
+          pero sus botones (enviar, repetir…) siguen siendo botones aparte. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={open}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space[3],
+          padding: space[5],
+          paddingBottom: space[3],
+        }}
+      >
+        <View
+          style={{
+            width: size.avatarSm,
+            height: size.avatarSm,
+            borderRadius: radius.full,
+            backgroundColor: colors.ink,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={icon} size={16} tone="inkInverse" />
+        </View>
+        <Text variant="titleSm" style={{ flex: 1 }}>
           {label}
         </Text>
         <Icon name="siguiente" size={16} tone="inkSubtle" />
-      </View>
-      {children}
-    </Pressable>
+      </Pressable>
+      <Pressable
+        accessible={false}
+        onPress={open}
+        style={({ pressed }) => ({
+          gap: space[4],
+          padding: space[5],
+          paddingTop: space[1],
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        {children}
+      </Pressable>
+    </View>
   );
 }

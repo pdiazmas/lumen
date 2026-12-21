@@ -35,11 +35,7 @@ export function HomeCard({ item }: { item: HomeItem }) {
                 borderColor: colors.surface1,
               }}
             >
-              <Avatar
-                name={person.displayName ?? person.username}
-                verified={person.verified}
-                large
-              />
+              <Avatar name={person.displayName ?? person.username} verified={person.verified} />
             </View>
           ))}
         </View>
