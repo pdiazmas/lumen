@@ -5,10 +5,9 @@ import {
   type ChatEvent,
   type Poll,
 } from '@lumen/contracts';
-import { Button, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
+import { Button, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 interface ComposeProps<T> {
   onClose: () => void;
@@ -28,32 +27,30 @@ export function PollSheet({ onClose, onSend }: ComposeProps<Poll>) {
   });
   return (
     <Sheet visible title={t('messages.poll')} onClose={onClose}>
-      <ScrollView contentContainerStyle={{ gap: space[3] }} style={{ maxHeight: 480 }}>
+      <TextField
+        label={t('messages.question')}
+        value={question}
+        onChangeText={setQuestion}
+        maxLength={300}
+      />
+      {options.map((option, i) => (
         <TextField
-          label={t('messages.question')}
-          value={question}
-          onChangeText={setQuestion}
-          maxLength={300}
+          key={i}
+          label={t('messages.option', { n: i + 1 })}
+          value={option}
+          onChangeText={(v) => setOptions(options.map((o, j) => (j === i ? v : o)))}
+          maxLength={100}
         />
-        {options.map((option, i) => (
-          <TextField
-            key={i}
-            label={t('messages.option', { n: i + 1 })}
-            value={option}
-            onChangeText={(v) => setOptions(options.map((o, j) => (j === i ? v : o)))}
-            maxLength={100}
-          />
-        ))}
-        {options.length < MAX_POLL_OPTIONS ? (
-          <Button
-            label={t('messages.addOption')}
-            variant="ghost"
-            small
-            onPress={() => setOptions([...options, ''])}
-          />
-        ) : null}
-        <Switch label={t('messages.multiple')} value={multiple} onChange={setMultiple} last />
-      </ScrollView>
+      ))}
+      {options.length < MAX_POLL_OPTIONS ? (
+        <Button
+          label={t('messages.addOption')}
+          variant="ghost"
+          small
+          onPress={() => setOptions([...options, ''])}
+        />
+      ) : null}
+      <Switch label={t('messages.multiple')} value={multiple} onChange={setMultiple} last />
       <Button
         label={t('messages.sendPoll')}
         block

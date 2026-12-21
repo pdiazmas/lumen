@@ -12,6 +12,9 @@ import { pickPhotos, uploadPhoto, type LocalPhoto } from './photos';
 import { STICKER_LABELS, StickerForm, stickerSummary, type StickerKind } from './Stickers';
 
 const KINDS = Object.keys(STICKER_LABELS) as StickerKind[];
+/** Alto máximo de la vista previa, para que se vean debajo las pegatinas. */
+const PREVIEW_MAX_HEIGHT = 420;
+
 /** Solo una encuesta y una pregunta por historia. */
 const SINGLE: StickerKind[] = ['encuesta', 'pregunta'];
 
@@ -21,11 +24,9 @@ export default function NewStory() {
   const [photo, setPhoto] = useState<LocalPhoto | null>(null);
   const [stickers, setStickers] = useState<Sticker[]>([]);
   const [editing, setEditing] = useState<StickerKind | null>(null);
-  const [denied, setDenied] = useState(false);
   const pick = useAction(async () => {
-    const picked = await pickPhotos(1);
-    setDenied(picked === null);
-    if (picked?.[0]) setPhoto(picked[0]);
+    const [picked] = await pickPhotos(1);
+    if (picked) setPhoto(picked);
   });
   const publish = useAction(async (audience: StoryAudience) => {
     if (!photo) return;
@@ -65,7 +66,13 @@ export default function NewStory() {
           <Image
             source={{ uri: photo.uri }}
             accessibilityLabel={t('social.yourStory')}
-            style={{ width: '100%', aspectRatio: 9 / 16, maxHeight: 420, borderRadius: 16 }}
+            style={{
+              alignSelf: 'center',
+              width: '100%',
+              maxWidth: (PREVIEW_MAX_HEIGHT * 9) / 16,
+              aspectRatio: 9 / 16,
+              borderRadius: 16,
+            }}
             resizeMode="cover"
           />
           <ScrollView
@@ -114,7 +121,6 @@ export default function NewStory() {
           }
         />
       )}
-      {denied ? <Text tone="inkMuted">{t('social.photoPermission')}</Text> : null}
       {editing ? (
         <StickerForm
           kind={editing}

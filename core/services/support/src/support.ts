@@ -81,6 +81,14 @@ export class SupportService {
     return { case: toCase(row), messages: await this.messagesOf(caseId) };
   }
 
+  /** Los casos de la cuenta con su conversación, para la copia de datos (NUC-17). */
+  async export(accountId: string) {
+    const own = await this.mine(accountId);
+    return Promise.all(
+      own.map(async (item) => ({ case: item, messages: await this.messagesOf(item.id) })),
+    );
+  }
+
   /** Escribir en un caso resuelto lo vuelve a abrir. */
   async write(accountId: string, caseId: string, text: string): Promise<void> {
     const row = await this.owned(accountId, caseId);

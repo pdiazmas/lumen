@@ -16,11 +16,8 @@ import { nameOf } from './profileName';
 function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
   const { t } = useTranslation();
   const [photo, setPhoto] = useState(profile.photo);
-  const [denied, setDenied] = useState(false);
   const change = useAction(async () => {
-    const picked = await pickPhotos(1);
-    setDenied(picked === null);
-    const [first] = picked ?? [];
+    const [first] = await pickPhotos(1);
     if (!first) return;
     const media = await uploadPhoto(first);
     setPhoto((await socialApi.setPhoto(media.id)).photo);
@@ -47,7 +44,6 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
           onPress={() => void remove.run()}
         />
       ) : null}
-      {denied ? <Text tone="inkMuted">{t('social.photoPermission')}</Text> : null}
       {(change.error ?? remove.error) ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
     </View>
   );

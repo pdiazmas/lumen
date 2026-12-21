@@ -2,10 +2,10 @@ import type { DataExport } from '@lumen/contracts';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
-import type { StoredMessage } from '@/messaging/store';
+import type { ExportedMessage } from './exportMessages';
 
 /** Copia de datos: lo del servidor y, si se piden, los mensajes que solo tiene este móvil. */
-export type DeviceExport = DataExport & { messages?: StoredMessage[] };
+export type DeviceExport = DataExport & { messages?: ExportedMessage[] };
 
 const fileName = (data: DeviceExport) => `lumen-datos-${data.generatedAt.slice(0, 10)}.json`;
 

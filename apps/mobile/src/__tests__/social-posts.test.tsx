@@ -37,7 +37,9 @@ describe('Feed (SOC-11)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/social' });
     expect(await screen.findByText('Jordi Mas')).toBeTruthy();
-    expect(screen.getByText('Seu Vella, Lleida · hace 12 min')).toBeTruthy();
+    // El lugar es un enlace a lo publicado allí; el resto de la línea sigue al lado.
+    expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
+    expect(screen.getByText(' · hace 12 min')).toBeTruthy();
     expect(screen.getByText('#SeuVella')).toBeTruthy();
     expect(screen.getByText('@laiagiro')).toBeTruthy();
 

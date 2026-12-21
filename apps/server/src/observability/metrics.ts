@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
-import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client';
+import { collectDefaultMetrics, Counter, Histogram, Registry } from '@prometheus-io/client';
 
 /**
  * Métricas por pilar (NFR-12) en formato Prometheus: duración y resultado de cada petición, con el

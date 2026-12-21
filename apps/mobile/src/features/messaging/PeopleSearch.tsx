@@ -26,7 +26,8 @@ export function PeopleSearch({
 }: PeopleSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const results = useDirectorySearch(query)?.filter((p) => !exclude.includes(p.accountId));
+  const found = useDirectorySearch(query);
+  const results = found?.filter((p) => !exclude.includes(p.accountId));
   return (
     <>
       <TextField
@@ -38,9 +39,7 @@ export function PeopleSearch({
         autoCorrect={false}
         autoFocus={autoFocus}
       />
-      {results && results.length === 0 ? (
-        <EmptyState icon="buscar" title={t('messages.noResults')} />
-      ) : null}
+      {found?.length === 0 ? <EmptyState icon="buscar" title={t('messages.noResults')} /> : null}
       {results?.length ? (
         <ListSection title={sectionTitle ?? t('messages.contacts')}>
           <View>
@@ -51,7 +50,11 @@ export function PeopleSearch({
                 title={p.displayName ?? `@${p.username}`}
                 subtitle={`@${p.username}`}
                 last={i === results.length - 1}
-                onPress={() => onChoose(p)}
+                onPress={() => {
+                  // Elegida la persona, la búsqueda vuelve a empezar: no queda un «nadie» engañoso.
+                  setQuery('');
+                  onChoose(p);
+                }}
               />
             ))}
           </View>

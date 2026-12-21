@@ -109,9 +109,10 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
             />
           ))}
         </View>
-      ) : (
+      ) : data ? (
+        // Mientras se leen los chats del móvil no se dice que no hay ninguno.
         <EmptyState icon="chat" title={t('messages.empty')} text={t('messages.emptyText')} />
-      )}
+      ) : null}
     </>
   );
 }

@@ -1,16 +1,8 @@
 import type { SocialPerson } from '@lumen/contracts';
-import {
-  Avatar,
-  Button,
-  EmptyState,
-  ListItem,
-  ModeSwitcher,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Button, EmptyState, ModeSwitcher, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -20,7 +12,6 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
 import { socialApi, type PeopleList } from './api';
 import { FollowButton } from './FollowButton';
-import { nameOf } from './profileName';
 
 const TITLES: Record<PeopleList, string> = {
   seguidores: 'social.followers',
@@ -109,11 +100,9 @@ function PeopleTab({
       {loaded && !people.length ? <EmptyState icon="social" title={t(EMPTY[list])} /> : null}
       <View>
         {shown.map((p, i) => (
-          <ListItem
+          <PersonRow
             key={p.accountId}
-            leading={<Avatar name={nameOf(p)} verified={p.verified} />}
-            title={nameOf(p)}
-            subtitle={`@${p.username}`}
+            person={p}
             last={i === shown.length - 1}
             onPress={() =>
               router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: p.username } })

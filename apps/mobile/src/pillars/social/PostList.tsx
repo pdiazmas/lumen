@@ -1,6 +1,7 @@
 import type { Post, PostPage } from '@lumen/contracts';
 import { Button, EmptyState, Text, space } from '@lumen/ui';
-import { useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
@@ -12,9 +13,12 @@ export function PostList({
   load,
   grid,
   empty,
+  refreshOnFocus,
 }: {
   load: (cursor: string | null) => Promise<PostPage>;
   grid?: boolean;
+  /** Portadas: al volver a la pantalla se pide lo nuevo, salvo que ya se hayan cargado más páginas. */
+  refreshOnFocus?: boolean;
   empty: { title: string; text?: string };
 }) {
   const { t } = useTranslation();
@@ -25,7 +29,20 @@ export function PostList({
     },
     [load],
   );
-  const { items, setItems, next, loaded, failed, more } = usePaged<Post>(fetchPage);
+  const { items, setItems, next, loaded, failed, reload, more } = usePaged<Post>(fetchPage);
+  // Con más páginas cargadas no se recarga: se perdería el sitio por el que se iba leyendo.
+  const extended = useRef(false);
+  const focusedBefore = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (refreshOnFocus && focusedBefore.current && !extended.current) reload();
+      focusedBefore.current = true;
+    }, [refreshOnFocus, reload]),
+  );
+  const loadMore = () => {
+    extended.current = true;
+    more();
+  };
   const removed = (id: string) => setItems((current) => current.filter((p) => p.id !== id));
   return (
     <>
@@ -42,7 +59,7 @@ export function PostList({
           ))}
         </View>
       )}
-      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={more} /> : null}
+      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={loadMore} /> : null}
     </>
   );
 }

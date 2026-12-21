@@ -166,7 +166,7 @@ export default function MyReports() {
         <ListSection title={t('moderation.onYou')}>{decisions.map(row)}</ListSection>
       ) : null}
       {reports.length > 0 ? (
-        <ListSection title={t('moderation.mine')}>{reports.map(row)}</ListSection>
+        <ListSection title={t('moderation.sentByYou')}>{reports.map(row)}</ListSection>
       ) : null}
       {current ? <Outcome entry={current} /> : null}
       {entries.length > 0 ? (

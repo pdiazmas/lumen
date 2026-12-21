@@ -13,10 +13,11 @@ export interface LocalPhoto {
 
 const MAX_SIDE = 2048;
 
-/** Abre la galería para elegir hasta `limit` fotos. Sin permiso devuelve null; si se cancela, []. */
-export async function pickPhotos(limit: number): Promise<LocalPhoto[] | null> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return null;
+/**
+ * Abre el selector de fotos del sistema para elegir hasta `limit`. La app solo recibe las elegidas:
+ * no pide acceso a la fototeca. Si se cancela, devuelve [].
+ */
+export async function pickPhotos(limit: number): Promise<LocalPhoto[]> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: limit > 1,

@@ -10,8 +10,12 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-const DEVICE: { key: 'camera' | 'contacts' | 'location' | 'notifications'; icon: IconName }[] = [
+type DevicePermission = 'camera' | 'microphone' | 'contacts' | 'location' | 'notifications';
+
+/** Las fotos no están: el selector del sistema entrega solo las elegidas, sin permiso. */
+const DEVICE: { key: DevicePermission; icon: IconName }[] = [
   { key: 'camera', icon: 'camara' },
+  { key: 'microphone', icon: 'microfono' },
   { key: 'contacts', icon: 'perfil' },
   { key: 'location', icon: 'ubicacion' },
   { key: 'notifications', icon: 'notificacion' },

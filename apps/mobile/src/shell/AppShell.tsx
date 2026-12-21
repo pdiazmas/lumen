@@ -20,7 +20,7 @@ const ACCOUNT: { key: string; icon: NavItem['icon']; href: string }[] = [
 const IMMERSIVE = [
   /^\/mensajes\/.+/,
   /^\/llamada\//,
-  /^\/social\/(camara|editor-video|historias|nueva-historia)/,
+  /^\/social\/(camara|crear|publicar|editor-video|historias|nueva-historia)/,
   /^\/citas\/cita-en-curso/,
 ];
 

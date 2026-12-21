@@ -1,5 +1,5 @@
 import { POST_MEDIA_MAX } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, ModeSwitcher, Text } from '@lumen/ui';
+import { Button, EmptyState, IconButton, ModeSwitcher } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,11 +16,9 @@ export default function Create() {
   const { t } = useTranslation();
   const photos = usePostDraft((s) => s.photos);
   const [moving, setMoving] = useState<number | null>(null);
-  const [denied, setDenied] = useState(false);
   const add = useAction(async () => {
     const picked = await pickPhotos(POST_MEDIA_MAX - photos.length);
-    setDenied(picked === null);
-    if (picked?.length) setDraftPhotos([...photos, ...picked].slice(0, POST_MEDIA_MAX));
+    if (picked.length) setDraftPhotos([...photos, ...picked].slice(0, POST_MEDIA_MAX));
   });
   const removeAt = (index: number) => setDraftPhotos(photos.filter((_, i) => i !== index));
   return (
@@ -108,7 +106,6 @@ export default function Create() {
           }
         />
       )}
-      {denied ? <Text tone="inkMuted">{t('social.photoPermission')}</Text> : null}
     </Screen>
   );
 }

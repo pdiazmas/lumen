@@ -129,6 +129,11 @@ export class AppModule {
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
     ];
     const exporters: AccountExporters = {
+      // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
+      account: async (id: string) => ({
+        ...(moderation ? { moderation: await moderation.mine.get(id) } : {}),
+        ...(support ? { support: await support.cases.export(id) } : {}),
+      }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
     };

@@ -1,5 +1,5 @@
 import type { Post } from '@lumen/contracts';
-import { Avatar, Badge, IconButton, Text, space } from '@lumen/ui';
+import { Avatar, Badge, IconButton, Text, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,9 +15,12 @@ import { ShareSheet } from './ShareSheet';
 
 type Sheet = 'share' | 'collection' | 'menu' | null;
 
+const DOT = 6;
+
 /** Fotos del carrusel, deslizables, cuadradas (SOC-04). */
 function Carousel({ post }: { post: Post }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const total = post.media.length;
@@ -42,9 +45,28 @@ function Carousel({ post }: { post: Post }) {
         ))}
       </ScrollView>
       {total > 1 ? (
-        <Text variant="bodySm" tone="inkMuted" align="center">
-          {t('social.photoOf', { index: index + 1, total })}
-        </Text>
+        <View
+          accessible
+          accessibilityLabel={t('social.photoOf', { index: index + 1, total })}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: space[1],
+            paddingTop: space[2],
+          }}
+        >
+          {post.media.map((media, i) => (
+            <View
+              key={media.id}
+              style={{
+                width: DOT,
+                height: DOT,
+                borderRadius: DOT / 2,
+                backgroundColor: i === index ? colors.ink : colors.border,
+              }}
+            />
+          ))}
+        </View>
       ) : null}
     </View>
   );
@@ -99,31 +121,60 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
 export type PostCardState = ReturnType<typeof usePostCard>;
 
 /** Autora con su insignia, una línea de detalle y «Más». */
-export function PostAuthor({ card, meta }: { card: PostCardState; meta: string }) {
+export function PostAuthor({
+  card,
+  meta,
+  location,
+}: {
+  card: PostCardState;
+  meta: string;
+  /** Lugar de la publicación: lleva a lo publicado allí (SOC-12). */
+  location?: string | null;
+}) {
   const { t } = useTranslation();
   const { post } = card;
   const name = nameOf(post.author);
+  const toProfile = () =>
+    router.push({
+      pathname: '/social/perfil/[usuario]',
+      params: { usuario: post.author.username },
+    });
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+      {/* La foto también lleva al perfil; para el lector de pantalla basta el enlace del nombre. */}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={name}
-        onPress={() =>
-          router.push({
-            pathname: '/social/perfil/[usuario]',
-            params: { usuario: post.author.username },
-          })
-        }
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onPress={toProfile}
       >
         <Avatar name={name} verified={post.author.verified} />
-        <View style={{ flex: 1 }}>
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={toProfile}>
           <Text variant="label">{name}</Text>
-          <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
-            {meta}
+        </Pressable>
+        <View style={{ flexDirection: 'row' }}>
+          {location ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('social.postsAt', { place: location })}
+              onPress={() =>
+                router.push({ pathname: '/social/lugar', params: { nombre: location } })
+              }
+              style={{ flexShrink: 1 }}
+            >
+              <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
+                {location}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Text variant="bodySm" tone="inkMuted" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {location && meta ? ` · ${meta}` : meta}
           </Text>
         </View>
-      </Pressable>
+      </View>
       <IconButton icon="mas" label={t('social.more')} onPress={() => card.setSheet('menu')} />
     </View>
   );
@@ -175,7 +226,6 @@ export function PostCard({
   const { post } = card;
   const collaborators = post.collaborators.map((c) => `@${c.username}`).join(', ');
   const meta = [
-    post.location,
     collaborators && t('social.withCollaborators', { names: collaborators }),
     timeAgo(post.createdAt),
   ]
@@ -183,7 +233,7 @@ export function PostCard({
     .join(' · ');
   return (
     <View style={{ gap: space[2] }}>
-      <PostAuthor card={card} meta={meta} />
+      <PostAuthor card={card} meta={meta} location={post.location} />
       <Carousel post={post} />
       <PostActions card={card} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}

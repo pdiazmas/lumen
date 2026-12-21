@@ -2,6 +2,7 @@ import type { ActivityItem } from '@lumen/contracts';
 import { Avatar, Button, EmptyState, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
@@ -111,11 +112,9 @@ export default function Activity() {
         <View>
           <Text variant="titleSm">{t('social.activityRequests')}</Text>
           {data.requests.map((p, i) => (
-            <ListItem
+            <PersonRow
               key={p.accountId}
-              leading={<Avatar name={nameOf(p)} verified={p.verified} />}
-              title={nameOf(p)}
-              subtitle={`@${p.username}`}
+              person={p}
               last={i === data.requests.length - 1}
               trailing={
                 <RequestActions

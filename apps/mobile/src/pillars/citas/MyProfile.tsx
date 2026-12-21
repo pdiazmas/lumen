@@ -1,6 +1,6 @@
 import type { DatingProfile } from '@lumen/contracts';
 import { Button, IconButton, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -58,5 +58,7 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
 /** Ruta /citas/mi-perfil: carga el perfil propio y vuelve a cargarlo tras editarlo. */
 export default function MyProfileScreen() {
   const { data } = useFocusedResource(citasApi.status);
-  return data?.profile ? <MyProfile profile={data.profile} /> : null;
+  if (!data) return null;
+  // Sin perfil no hay nada que enseñar: la portada de Citas invita a crearlo.
+  return data.profile ? <MyProfile profile={data.profile} /> : <Redirect href="/citas" />;
 }
