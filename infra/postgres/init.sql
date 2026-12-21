@@ -1,8 +1,9 @@
--- Bases separadas para identidad, mensajería, Social, Citas, moderación, personal y libro contable (NFR-08, SEC-20). Solo datos sintéticos en local (SEC-38).
+-- Bases separadas para identidad, mensajería, Social, Citas, moderación, personal, soporte y libro contable (NFR-08, SEC-20). Solo datos sintéticos en local (SEC-38).
 CREATE DATABASE lumen_identity;
 CREATE DATABASE lumen_messaging;
 CREATE DATABASE lumen_social;
 CREATE DATABASE lumen_citas;
 CREATE DATABASE lumen_moderation;
 CREATE DATABASE lumen_staff;
+CREATE DATABASE lumen_support;
 CREATE DATABASE lumen_ledger;

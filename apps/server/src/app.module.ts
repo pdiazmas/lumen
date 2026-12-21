@@ -54,7 +54,10 @@ import { AdminSessionController } from './admin/session.controller';
 import { StaffGuard } from './admin/staff.guard';
 import { ReportForwarder } from './moderation/forwarder';
 import { ModerationController } from './moderation/moderation.controller';
-import { MODERATION, STAFF } from './moderation/tokens';
+import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
+import type { Support } from '@lumen/support';
+import { AdminSupportController } from './admin/support.controller';
+import { SupportController } from './support/support.controller';
 
 export interface AppModuleOptions {
   config: AppConfig;
@@ -71,6 +74,8 @@ export interface AppModuleOptions {
   moderation?: Moderation;
   /** Personal del panel interno (necesita la moderación). */
   staff?: Staff;
+  /** Soporte del Núcleo (necesita la identidad). */
+  support?: Support;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -89,6 +94,7 @@ export class AppModule {
     citas,
     moderation,
     staff,
+    support,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -118,7 +124,9 @@ export class AppModule {
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
       ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
+      ...(support ? [{ pillar: null, source: support.center }] : []),
     ];
+    const supportReady = support && identity;
     const moderationReady = moderation && identity;
     const adminControllers =
       moderationReady && staff
@@ -127,11 +135,13 @@ export class AppModule {
             AdminCasesController,
             AdminAccountsController,
             AdminPlatformController,
+            ...(supportReady ? [AdminSupportController] : []),
           ]
         : [];
     const moderationProviders: Provider[] = [
       ReportForwarder,
       ...(moderationReady ? [{ provide: MODERATION, useValue: moderation }] : []),
+      ...(supportReady ? [{ provide: SUPPORT, useValue: support }] : []),
       ...(moderationReady && staff
         ? [{ provide: STAFF, useValue: staff }, AdminAccess, StaffGuard]
         : []),
@@ -177,6 +187,7 @@ export class AppModule {
         ...socialControllers,
         ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(moderationReady ? [ModerationController] : []),
+        ...(supportReady ? [SupportController] : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,

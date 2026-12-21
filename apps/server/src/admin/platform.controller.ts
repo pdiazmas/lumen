@@ -8,10 +8,11 @@ import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff } from '@lumen/staff';
-import { Get, Inject } from '@nestjs/common';
+import type { Support } from '@lumen/support';
+import { Get, Inject, Optional } from '@nestjs/common';
 import { z } from 'zod';
 import { IDENTITY } from '../identity/tokens';
-import { MODERATION, STAFF } from '../moderation/tokens';
+import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodQuery } from '../security/validation';
 import { AdminRoutes, RequiresStaff } from './staff.guard';
 
@@ -33,6 +34,7 @@ export class AdminPlatformController {
     @Inject(MODERATION) private readonly moderation: Moderation,
     @Inject(STAFF) private readonly staff: Staff,
     private readonly flags: FlagService,
+    @Optional() @Inject(SUPPORT) private readonly support?: Support,
   ) {}
 
   @Get('summary')
@@ -40,6 +42,7 @@ export class AdminPlatformController {
     const now = Date.now();
     const kyc = await this.identity.staff.kycQueue();
     const cases = await this.moderation.cases.stats();
+    const support = await this.support?.cases.stats();
     const stat = (
       queue: QueueStats['queue'],
       pending: number,
@@ -55,9 +58,15 @@ export class AdminPlatformController {
     return [
       stat('kyc', kyc.length, kyc[0]?.createdAt ?? null),
       stat('moderation', cases.pending, cases.oldest),
-      // Fraude llega con Banco y soporte con su tarea: la cola aún no existe.
+      // Fraude llega con Banco: la cola aún no existe.
       stat('fraud', 0, null, false),
-      stat('support', 0, null, false),
+      {
+        queue: 'support',
+        pending: support?.pending ?? 0,
+        oldestMinutes: support?.oldestMinutes ?? null,
+        targetMinutes: QUEUE_TARGET_MINUTES.support,
+        available: support !== undefined,
+      },
     ];
   }
 

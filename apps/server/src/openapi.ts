@@ -148,6 +148,12 @@ import {
   StaffLoginFinishSchema,
   StaffLoginResultSchema,
   StaffSessionSchema,
+  StaffSupportCaseSchema,
+  StaffSupportThreadSchema,
+  SupportCaseSchema,
+  SupportOpenSchema,
+  SupportThreadSchema,
+  SupportWriteSchema,
   TransparencyReportSchema,
   WebAuthnChallengeSchema,
 } from '@lumen/contracts';
@@ -484,6 +490,37 @@ const MODERATION_ROUTES: Route[] = [
   },
 ];
 
+/** Ayuda y soporte con historial (TRV-08). */
+const SUPPORT_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/support/cases',
+      summary: 'Tus casos de soporte',
+      response: z.array(SupportCaseSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/support/cases',
+      summary: 'Abrir un caso de soporte',
+      body: SupportOpenSchema,
+      response: SupportCaseSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/support/cases/{id}',
+      summary: 'Conversación de un caso propio',
+      response: SupportThreadSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/support/cases/{id}/messages',
+      summary: 'Escribir en un caso (lo reabre si estaba resuelto)',
+      body: SupportWriteSchema,
+    },
+  ] satisfies Route[]
+).map((route) => ({ ...route, auth: true }));
+
 /** Panel de administración del personal (TRV-11, TRV-22): sesión con llave física y colas. */
 const ADMIN_ROUTES: Route[] = (
   [
@@ -622,6 +659,29 @@ const ADMIN_ROUTES: Route[] = (
       path: '/v1/admin/moderation/appeals/{id}',
       summary: 'Resolver una reclamación (otra persona del equipo)',
       body: AppealResolutionSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases',
+      summary: 'Cola de soporte',
+      response: z.array(StaffSupportCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/{id}',
+      summary: 'Conversación de un caso de soporte (acceso temporal)',
+      response: StaffSupportThreadSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/messages',
+      summary: 'Contestar un caso de soporte',
+      body: SupportWriteSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/resolve',
+      summary: 'Dar un caso por resuelto',
     },
     {
       method: 'get',
@@ -1398,6 +1458,7 @@ export function buildOpenApi() {
     ...SOCIAL_ROUTES,
     ...CITAS_ROUTES,
     ...MODERATION_ROUTES,
+    ...SUPPORT_ROUTES,
     ...ADMIN_ROUTES,
   ].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

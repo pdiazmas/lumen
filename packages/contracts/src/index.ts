@@ -17,3 +17,4 @@ export * from './citas';
 export * from './center';
 export * from './moderation';
 export * from './admin';
+export * from './support';

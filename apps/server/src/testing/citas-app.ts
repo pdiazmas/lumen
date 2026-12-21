@@ -5,6 +5,7 @@ import { createTestCitas } from '@lumen/citas/testing';
 import { setupIdentity } from '@lumen/identity/testing';
 import { closeTestModeration, createTestModeration } from '@lumen/moderation/testing';
 import { closeTestStaff, createTestStaff } from '@lumen/staff/testing';
+import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { citasIdentityPort } from '../citas/bootstrap';
@@ -18,6 +19,7 @@ interface CitasApp {
   citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
   moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
   staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
+  supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
 }
 
 /** Servidor con identidad y Citas reales sobre PGlite, nuevo en cada prueba (pruebas e2e). */
@@ -34,6 +36,7 @@ export function citasAppHarness() {
     await env.identityEnv.close();
     await closeTestModeration();
     await closeTestStaff();
+    await closeTestSupport();
     env = undefined;
   });
   return {
@@ -41,7 +44,7 @@ export function citasAppHarness() {
      * Arranca con los pilares de `LUMEN_PILLARS` (vacío = todos) y, si se pide, con moderación y
      * panel del personal.
      */
-    async start(pillars = '', { moderation = false } = {}) {
+    async start(pillars = '', { moderation = false, support = false } = {}) {
       const identityEnv = await setupIdentity();
       const citasEnv = await createTestCitas(citasIdentityPort(identityEnv.identity));
       const moderationEnv = moderation
@@ -51,6 +54,7 @@ export function citasAppHarness() {
           })
         : undefined;
       const staffEnv = moderation ? await createTestStaff() : undefined;
+      const supportEnv = support ? await createTestSupport() : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -63,8 +67,9 @@ export function citasAppHarness() {
         citas: citasEnv.citas,
         moderation: moderationEnv?.moderation,
         staff: staffEnv?.staff,
+        support: supportEnv?.support,
       });
-      env = { app, identityEnv, citasEnv, moderationEnv, staffEnv };
+      env = { app, identityEnv, citasEnv, moderationEnv, staffEnv, supportEnv };
     },
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
