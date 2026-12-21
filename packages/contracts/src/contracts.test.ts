@@ -5,6 +5,13 @@ import {
   parsePillarList,
   PILLARS,
   PaginationQuerySchema,
+  PostCreateSchema,
+  StickerSchema,
+  StoryCreateSchema,
+  VideoDetailsSchema,
+  VideoUploadQuerySchema,
+  extractTags,
+  splitRichText,
 } from './index';
 
 describe('Pilares (TRV-18)', () => {
@@ -44,5 +51,71 @@ describe('Errores comunes', () => {
   });
   test('un pilar apagado responde como no encontrado', () => {
     expect(new LumenError('PILLAR_DISABLED').status).toBe(404);
+  });
+});
+
+describe('Hashtags y menciones (SOC-30)', () => {
+  test('separa texto, etiquetas y menciones válidas', () => {
+    expect(splitRichText('Con @laiagiro en la #FiraDeNadal, a@b.c y @x.')).toEqual([
+      { kind: 'text', value: 'Con ' },
+      { kind: 'mention', value: 'laiagiro' },
+      { kind: 'text', value: ' en la ' },
+      { kind: 'hashtag', value: 'FiraDeNadal' },
+      { kind: 'text', value: ', a@b.c y @x.' },
+    ]);
+  });
+  test('extrae etiquetas en minúsculas y sin repetir', () => {
+    expect(extractTags('#Lleida #lleida #Nadal_2026 @Marta.Soler @marta.soler')).toEqual({
+      hashtags: ['lleida', 'nadal_2026'],
+      mentions: ['marta.soler'],
+    });
+  });
+  test('un carrusel no repite fotos ni pasa de diez', () => {
+    const id = '0190a000-0000-7000-8000-000000000001';
+    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false, music: null };
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id, id] }).success).toBe(false);
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [] }).success).toBe(false);
+    expect(PostCreateSchema.safeParse({ ...base, mediaIds: [id] }).success).toBe(true);
+  });
+});
+
+describe('Historias (SOC-08)', () => {
+  const mediaId = '0190a000-0000-7000-8000-000000000001';
+  test('una encuesta tiene de 2 a 4 opciones y solo puede haber una', () => {
+    const poll = { kind: 'encuesta', question: '¿Sushi o pizza?', options: ['Sushi', 'Pizza'] };
+    const story = (stickers: unknown[]) =>
+      StoryCreateSchema.safeParse({ mediaId, audience: 'todos', stickers }).success;
+    expect(story([poll])).toBe(true);
+    expect(story([poll, poll])).toBe(false);
+    expect(story([{ ...poll, options: ['Sushi'] }])).toBe(false);
+  });
+  test('los enlaces solo son https', () => {
+    expect(StickerSchema.safeParse({ kind: 'enlace', url: 'javascript:alert(1)' }).success).toBe(
+      false,
+    );
+    expect(StickerSchema.safeParse({ kind: 'enlace', url: 'https://lumen.app' }).success).toBe(
+      true,
+    );
+  });
+});
+
+describe('Vídeo (SOC-05, SOC-06)', () => {
+  test('el recorte termina después de empezar y los números llegan como texto', () => {
+    expect(VideoUploadQuerySchema.parse({ inicio: '1.5', fin: '4' })).toEqual({
+      filtro: 'normal',
+      inicio: 1.5,
+      fin: 4,
+    });
+    expect(VideoUploadQuerySchema.safeParse({ inicio: '4', fin: '2' }).success).toBe(false);
+    expect(VideoUploadQuerySchema.safeParse({ filtro: 'sepia' }).success).toBe(false);
+  });
+
+  test('cada subtítulo acaba después de empezar', () => {
+    const cue = (startMs: number, endMs: number) => ({
+      subtitles: [{ startMs, endMs, text: 'Hola' }],
+      overlay: null,
+    });
+    expect(VideoDetailsSchema.safeParse(cue(0, 1000)).success).toBe(true);
+    expect(VideoDetailsSchema.safeParse(cue(1000, 1000)).success).toBe(false);
   });
 });

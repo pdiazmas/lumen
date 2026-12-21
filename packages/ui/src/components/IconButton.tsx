@@ -10,11 +10,14 @@ export function IconButton({
   label,
   onPress,
   filled,
+  active,
 }: {
   icon: IconName;
   label: string;
   onPress?: () => void;
   filled?: boolean;
+  /** Interruptor encendido (me gusta, guardado): icono relleno y estado para lectores. */
+  active?: boolean;
 }) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
@@ -22,6 +25,7 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={active === undefined ? undefined : { selected: active }}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [
@@ -37,7 +41,7 @@ export function IconButton({
         focusStyle,
       ]}
     >
-      <Icon name={icon} />
+      <Icon name={icon} solid={active} />
     </Pressable>
   );
 }

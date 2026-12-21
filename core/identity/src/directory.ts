@@ -60,6 +60,15 @@ export class DirectoryService {
     if (!profile) throw new LumenError('NOT_FOUND');
     return profile;
   }
+
+  /** Cuenta activa por @usuario (perfil social, SOC-01). */
+  async byUsername(username: string): Promise<PublicProfile | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.username, username), eq(accounts.status, 'active')));
+    return row ? toProfile(row) : null;
+  }
 }
 
 function toProfile(row: typeof accounts.$inferSelect): PublicProfile {

@@ -1,4 +1,4 @@
-import { CURRENT_TERMS_VERSION, type ChatContent } from '@lumen/contracts';
+import type { ChatContent } from '@lumen/contracts';
 import { decryptStream, encryptStream, generateKey, initCrypto, uuidv7 } from '@lumen/crypto';
 import { NodeSignalEngine } from '@lumen/crypto/signal';
 import { setupIdentity } from '@lumen/identity/testing';
@@ -13,8 +13,8 @@ import { createApp } from '../create-app';
 import { SessionVerifier } from '../identity/verifier';
 import { identityPort } from './bootstrap';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
+import { signUpUser } from '../testing/e2e';
 
-const device = { name: 'iPhone', platform: 'ios' };
 const header = () => ({
   v: 1 as const,
   id: uuidv7(),
@@ -28,7 +28,6 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let messagingEnv: Awaited<ReturnType<typeof createTestMessaging>>;
   let hub: DeliveryHub;
-  let phoneNumber = 0;
 
   beforeAll(() => initCrypto());
   beforeEach(async () => {
@@ -75,31 +74,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     return res.body as Buffer;
   };
 
-  async function signUp(username: string) {
-    const start = await http()
-      .post('/v1/auth/otp/start')
-      .send({
-        contact: {
-          channel: 'phone',
-          destination: `+3461200${String(++phoneNumber).padStart(4, '0')}`,
-        },
-        termsVersion: CURRENT_TERMS_VERSION,
-        adultConfirmed: true,
-      })
-      .expect(200);
-    const verify = await http()
-      .post('/v1/auth/otp/verify')
-      .send({ challengeId: start.body.challengeId, code: identityEnv.sender.lastCode(), device })
-      .expect(200);
-    const token = verify.body.tokens.accessToken as string;
-    const auth = { Authorization: `Bearer ${token}` };
-    await http()
-      .put('/v1/account/username')
-      .set(auth)
-      .send({ username, displayName: username })
-      .expect(204);
-    return { accountId: verify.body.account.id as string, token, auth };
-  }
+  const signUp = (username: string) => signUpUser(app, identityEnv, username);
 
   /** El cliente real de la app con libsignal de Node, hablando HTTP con el servidor. */
   async function phone(username: string) {

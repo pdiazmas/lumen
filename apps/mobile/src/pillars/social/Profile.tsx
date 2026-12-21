@@ -1,0 +1,124 @@
+import { Button, EmptyState, IconButton, ListItem, Sheet, space } from '@lumen/ui';
+import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Share, View } from 'react-native';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { socialApi } from './api';
+import { Highlights } from './Highlights';
+import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { useSocialResource } from './useSocialResource';
+
+export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
+
+/** Ajustes de Social: guardados, archivo, mejores amigos, seguridad y los de la cuenta. */
+function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const go = (
+    path:
+      | '/social/guardados'
+      | '/social/archivo'
+      | '/social/mejores-amigos'
+      | '/social/seguridad'
+      | '/ajustes',
+  ) => {
+    onClose();
+    router.push(path);
+  };
+  return (
+    <Sheet visible title={t('social.settings')} onClose={onClose}>
+      <View>
+        <ListItem
+          icon="guardar"
+          title={t('social.saved')}
+          chevron
+          onPress={() => go('/social/guardados')}
+        />
+        <ListItem
+          icon="ocultar"
+          title={t('social.archiveTitle')}
+          chevron
+          onPress={() => go('/social/archivo')}
+        />
+        <ListItem
+          icon="social"
+          title={t('social.bestFriends')}
+          chevron
+          onPress={() => go('/social/mejores-amigos')}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('social.safetyTitle')}
+          chevron
+          onPress={() => go('/social/seguridad')}
+        />
+        <ListItem
+          icon="ajustes"
+          title={t('nav.ajustes')}
+          chevron
+          last
+          onPress={() => go('/ajustes')}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/** Perfil social propio (m-soc-perfil, SOC-01). */
+export default function OwnProfile() {
+  const { t } = useTranslation();
+  const { data: profile, failed } = useSocialResource(socialApi.own);
+  const [settings, setSettings] = useState(false);
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          title={profile?.username ?? t('nav.social')}
+          leading={<BackButton />}
+          actions={
+            <IconButton
+              icon="ajustes"
+              label={t('social.settings')}
+              onPress={() => setSettings(true)}
+            />
+          }
+        />
+      }
+    >
+      {failed && !profile ? (
+        <EmptyState icon="sin-conexion" title={t('social.loadFailed')} />
+      ) : null}
+      {profile ? (
+        <>
+          <ProfileHeader profile={profile}>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.editProfile')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => router.push('/social/editar')}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.shareProfile')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                />
+              </View>
+            </View>
+          </ProfileHeader>
+          <Highlights accountId={profile.accountId} own />
+          <ProfileTabs profile={profile} />
+        </>
+      ) : null}
+      {settings ? <SettingsSheet onClose={() => setSettings(false)} /> : null}
+    </Screen>
+  );
+}

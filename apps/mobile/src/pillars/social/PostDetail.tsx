@@ -1,0 +1,34 @@
+import { EmptyState } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { postsApi } from './api';
+import { CommentBox, CommentList, useComments } from './Comments';
+import { PostCard } from './PostCard';
+import { useSocialResource } from './useSocialResource';
+
+/** Publicación con sus comentarios (m-soc-publicacion, SOC-17). */
+export default function PostDetail() {
+  const { t } = useTranslation();
+  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const load = useCallback(() => postsApi.get(id), [id]);
+  const { data: post, failed, reload } = useSocialResource(load);
+  const reloadPost = useCallback(() => void reload(), [reload]);
+  const comments = useComments(id, reloadPost);
+  return (
+    <Screen
+      header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
+      footer={post ? <CommentBox postId={id} onSent={comments.changed} /> : null}
+    >
+      {failed && !post ? <EmptyState icon="sin-conexion" title={t('social.loadFailed')} /> : null}
+      {post ? (
+        <>
+          <PostCard post={post} onRemoved={() => router.back()} />
+          <CommentList count={post.comments} comments={comments} />
+        </>
+      ) : null}
+    </Screen>
+  );
+}

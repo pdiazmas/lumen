@@ -49,7 +49,30 @@ const ROUTES = [
   '(pilares)/privacidad/permisos',
   '(pilares)/privacidad/descargar',
   '(pilares)/privacidad/borrar',
-  '(pilares)/social',
+  '(pilares)/social/index',
+  '(pilares)/social/editar',
+  '(pilares)/social/mejores-amigos',
+  '(pilares)/social/perfil/[usuario]',
+  '(pilares)/social/personas/[id]',
+  '(pilares)/social/perfil/index',
+  '(pilares)/social/publicacion/[id]',
+  '(pilares)/social/editar-publicacion/[id]',
+  '(pilares)/social/etiqueta/[tag]',
+  '(pilares)/social/crear',
+  '(pilares)/social/publicar',
+  '(pilares)/social/guardados',
+  '(pilares)/social/actividad',
+  '(pilares)/social/historias',
+  '(pilares)/social/nueva-historia',
+  '(pilares)/social/destacada',
+  '(pilares)/social/camara',
+  '(pilares)/social/editor-video',
+  '(pilares)/social/reels',
+  '(pilares)/social/explorar',
+  '(pilares)/social/lugar',
+  '(pilares)/social/archivo',
+  '(pilares)/social/seguridad',
+  '(pilares)/social/restringidos',
   '(pilares)/banco',
   '(pilares)/trabajo',
   '(pilares)/citas',
@@ -127,10 +150,12 @@ export function signedOut() {
 
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */
 export function mockServer(responses: Record<string, unknown[]>) {
-  const calls: { path: string; body: unknown }[] = [];
+  /** `query` solo aparece si la URL lleva parámetros. */
+  const calls: { path: string; query?: string; body: unknown }[] = [];
   global.fetch = jest.fn(async (url: string, init?: { body?: string }) => {
-    const path = new URL(url).pathname;
-    calls.push({ path, body: init?.body ? JSON.parse(init.body) : undefined });
+    const { pathname: path, search: query } = new URL(url);
+    const body = init?.body ? JSON.parse(init.body) : undefined;
+    calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
     return { ok: true, status: 200, json: async () => next };

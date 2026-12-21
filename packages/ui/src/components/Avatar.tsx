@@ -1,4 +1,5 @@
-import { Image, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { Icon } from './Icon';
@@ -6,7 +7,8 @@ import { Text } from './Text';
 
 export interface AvatarProps {
   name: string;
-  uri?: string;
+  /** Foto (la app la carga con su sesión); sin ella, iniciales. */
+  photo?: ReactNode;
   large?: boolean;
   /** Anillo de historia disponible (SOC-08). */
   story?: boolean;
@@ -22,7 +24,7 @@ export function initials(name: string): string {
     .join('');
 }
 
-export function Avatar({ name, uri, large, story, verified }: AvatarProps) {
+export function Avatar({ name, photo, large, story, verified }: AvatarProps) {
   const { colors } = useTheme();
   const d = large ? size.avatarLg : size.avatarSm;
   const label = verified ? `${name}, verificado` : name;
@@ -43,11 +45,12 @@ export function Avatar({ name, uri, large, story, verified }: AvatarProps) {
         story ? { borderWidth: 2, borderColor: colors.ink, padding: 2 } : null,
       ]}
     >
-      {uri ? (
-        <Image
-          source={{ uri }}
-          style={{ width: '100%', height: '100%', borderRadius: radius.full }}
-        />
+      {photo ? (
+        <View
+          style={{ width: '100%', height: '100%', borderRadius: radius.full, overflow: 'hidden' }}
+        >
+          {photo}
+        </View>
       ) : (
         <Text variant="label" style={{ fontSize: large ? 26 : 13 }}>
           {initials(name)}

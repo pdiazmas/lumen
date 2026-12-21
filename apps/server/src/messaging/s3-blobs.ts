@@ -1,7 +1,7 @@
 import { DeleteObjectCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
 import { LumenError } from '@lumen/contracts';
-import type { BlobStore } from '@lumen/messaging';
+import type { BlobStore, ByteRange } from '@lumen/messaging';
 import { Readable, Transform } from 'node:stream';
 import type { S3Config } from '../config';
 
@@ -34,9 +34,13 @@ export class S3BlobStore implements BlobStore {
     return size;
   }
 
-  async get(key: string): Promise<Readable> {
+  async get(key: string, range?: ByteRange): Promise<Readable> {
     const { Body } = await this.client.send(
-      new GetObjectCommand({ Bucket: this.config.bucket, Key: key }),
+      new GetObjectCommand({
+        Bucket: this.config.bucket,
+        Key: key,
+        Range: range ? `bytes=${range.start}-${range.end}` : undefined,
+      }),
     );
     if (!(Body instanceof Readable)) throw new LumenError('NOT_FOUND');
     return Body;

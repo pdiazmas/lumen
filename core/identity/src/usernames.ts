@@ -51,4 +51,9 @@ export class UsernameService {
       throw new LumenError('USERNAME_TAKEN');
     }
   }
+
+  /** Nombre visible, editable desde el perfil social (SOC-01). */
+  async setDisplayName(accountId: string, displayName: string | null): Promise<void> {
+    await this.ctx.db.update(accounts).set({ displayName }).where(eq(accounts.id, accountId));
+  }
 }

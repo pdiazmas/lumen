@@ -32,7 +32,11 @@ jest.mock('expo-notifications', () => ({
 }));
 jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }));
 jest.mock('expo-video', () => ({
-  useVideoPlayer: jest.fn(() => ({ play: jest.fn() })),
+  useVideoPlayer: jest.fn(() => ({
+    play: jest.fn(),
+    pause: jest.fn(),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  })),
   VideoView: () => null,
 }));
 // LiveKit (llamadas) necesita WebRTC nativo: las pruebas usan el servidor falso de testing/calls.

@@ -3,7 +3,7 @@
   "minTokens": 60,
   "threshold": 0,
   "reporters": ["console"],
-  "path": ["apps", "packages", "core", "scripts"],
+  "path": ["apps", "packages", "core", "pillars", "scripts"],
   "ignore": [
     "**/node_modules/**",
     "**/dist/**",

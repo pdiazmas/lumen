@@ -7,7 +7,7 @@ Repositorio privado. Las reglas de trabajo están en [AGENTS.md](AGENTS.md).
 ## Empezar
 
 ```sh
-nvm use                 # Node 24
+nvm use                 # Node 24 (y ffmpeg instalado para las pruebas de vídeo)
 corepack enable && pnpm install
 pnpm check              # todas las comprobaciones
 docker compose up       # entorno local (copia antes .env.example a .env)

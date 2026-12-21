@@ -12,7 +12,13 @@ import { AccountController } from './identity/account.controller';
 import { AuthController } from './identity/auth.controller';
 import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
-import { ACCOUNT_PURGERS, IDENTITY, type AccountPurger } from './identity/tokens';
+import {
+  ACCOUNT_PURGERS,
+  BLOCK_LISTENERS,
+  IDENTITY,
+  type AccountPurger,
+  type BlockListener,
+} from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
 import { RecoveryController } from './identity/recovery.controller';
 import { SafetyController } from './identity/safety.controller';
@@ -24,6 +30,14 @@ import { loggerParams } from './security/logging';
 import { PillarGuard } from './security/pillar.guard';
 import { MessagingController } from './messaging/messaging.controller';
 import { MESSAGING } from './messaging/tokens';
+import { SocialDiscoveryController } from './social/discovery.controller';
+import { SocialMediaController } from './social/media.controller';
+import { SocialPostsController } from './social/posts.controller';
+import { SocialSafetyController } from './social/safety.controller';
+import { SocialController } from './social/social.controller';
+import { SocialStoriesController } from './social/stories.controller';
+import { SOCIAL } from './social/tokens';
+import type { Social } from '@lumen/social';
 
 export interface AppModuleOptions {
   config: AppConfig;
@@ -32,6 +46,8 @@ export interface AppModuleOptions {
   identity?: Identity;
   /** Mensajería cifrada (necesita la identidad). */
   messaging?: Messaging;
+  /** Pilar Social (necesita la identidad). */
+  social?: Social;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -46,6 +62,7 @@ export class AppModule {
     verifier,
     identity,
     messaging,
+    social,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -61,14 +78,30 @@ export class AppModule {
           DirectoryController,
         ]
       : [];
-    const purgers: AccountPurger[] = messaging ? [(id) => messaging.purgeAccount(id)] : [];
+    const purgers: AccountPurger[] = [
+      ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
+      ...(social ? [(id: string) => social.purgeAccount(id)] : []),
+    ];
+    const blockListeners: BlockListener[] = social ? [(a, b) => social.onBlocked(a, b)] : [];
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          { provide: BLOCK_LISTENERS, useValue: blockListeners },
         ]
       : [];
     const messagingControllers = messaging ? [MessagingController] : [];
+    const socialControllers = social
+      ? [
+          SocialController,
+          SocialMediaController,
+          SocialPostsController,
+          SocialStoriesController,
+          SocialDiscoveryController,
+          SocialSafetyController,
+        ]
+      : [];
+    const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]
       : [];
@@ -86,6 +119,7 @@ export class AppModule {
         FlagsController,
         ...identityControllers,
         ...messagingControllers,
+        ...socialControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
       ],
@@ -98,6 +132,7 @@ export class AppModule {
         },
         ...identityProviders,
         ...messagingProviders,
+        ...socialProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         // Orden: límite de peticiones → pilar apagado (404) → autenticación obligatoria.

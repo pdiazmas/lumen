@@ -43,4 +43,14 @@ describe('directorio de personas (NUC-02)', () => {
     await env.identity.sessions.closeAll(marta.id);
     expect(await env.identity.sessions.openIds(marta.id)).toEqual([]);
   });
+
+  test('el perfil social busca por @usuario exacto y cambia el nombre visible', async () => {
+    const marta = await user('marta', '+34600000001');
+    expect(await env.identity.directory.byUsername('marta')).toMatchObject({ accountId: marta.id });
+    expect(await env.identity.directory.byUsername('mart')).toBeNull();
+    await env.identity.usernames.setDisplayName(marta.id, 'Marta Soler');
+    expect(await env.identity.directory.profile(marta.id)).toMatchObject({
+      displayName: 'Marta Soler',
+    });
+  });
 });

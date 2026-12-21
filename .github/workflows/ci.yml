@@ -33,6 +33,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: ffmpeg para las pruebas de vídeo de Social
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Tokens del sistema de diseño al día
         run: node packages/ui/scripts/generate.mjs --check
       - run: pnpm format:check

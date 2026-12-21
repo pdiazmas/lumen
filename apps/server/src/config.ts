@@ -26,6 +26,8 @@ const EnvSchema = z.object({
   /** Resultado del proveedor de verificación simulado (solo desarrollo). */
   /** Base de datos de la mensajería, separada (NFR-08). Necesita la identidad. */
   MESSAGING_DATABASE_URL: z.url().optional(),
+  /** Base de datos del pilar Social, con su propio esquema (NFR-08). Necesita la identidad. */
+  SOCIAL_DATABASE_URL: z.url().optional(),
   /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default('us-east-1'),
@@ -60,6 +62,7 @@ export interface AppConfig {
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
   };
   messaging?: { databaseUrl: string };
+  social?: { databaseUrl: string };
   s3?: S3Config;
   livekit?: LiveKitConfig;
 }
@@ -125,6 +128,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     corsOrigins: list(e.CORS_ORIGINS),
     identity: identityConfig(e),
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
+    social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     s3: s3Config(e),
     livekit: liveKitConfig(e),
   };
