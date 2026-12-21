@@ -6,12 +6,13 @@ import {
   type LikeRequest,
   type LikeResult,
   type LocationUpdate,
+  type Matches,
   type PassRequest,
 } from '@lumen/contracts';
 import type { Citas } from '@lumen/citas';
-import { Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { perHour } from '../http/routes';
+import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
 import { CitasRoutes } from './routes';
@@ -21,7 +22,7 @@ const DISCOVER_THROTTLE = perHour(600);
 const SWIPE_THROTTLE = perHour(600);
 const LOCATION_THROTTLE = perHour(60);
 
-/** Descubrir, likes con comentario, like destacado y pasar (CIT-05, CIT-06, CIT-07). */
+/** Descubrir, likes con comentario, like destacado, pasar y matches (CIT-05 a CIT-07, CIT-10, CIT-38). */
 @CitasRoutes()
 export class CitasDiscoveryController {
   constructor(@Inject(CITAS) private readonly citas: Citas) {}
@@ -61,5 +62,22 @@ export class CitasDiscoveryController {
     @ZodBody(LocationUpdateSchema) body: LocationUpdate,
   ): Promise<void> {
     await this.citas.locate(me.accountId, body);
+  }
+
+  @Get('matches')
+  @Throttle(DISCOVER_THROTTLE)
+  matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
+    return this.citas.matches.list(me.accountId);
+  }
+
+  /** Deshacer el match: los dos dejan de verse y el chat de Citas se borra en los dos móviles. */
+  @Delete('matches/:accountId')
+  @HttpCode(204)
+  @Throttle(SWIPE_THROTTLE)
+  async unmatch(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    await this.citas.matches.unmatch(me.accountId, accountId);
   }
 }

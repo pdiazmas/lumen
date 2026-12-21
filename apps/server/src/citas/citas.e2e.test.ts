@@ -7,7 +7,7 @@ import { createApp } from '../create-app';
 import { PIXEL, signUpUser, verifyIdentity } from '../testing/e2e';
 import { citasIdentityPort } from './bootstrap';
 
-describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-34)', () => {
+describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10, CIT-34, CIT-38)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
@@ -110,7 +110,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-34
     await http().get(`/v1/citas/profiles/${marta.accountId}`).set(laia.auth).expect(404);
   });
 
-  test('Descubrir con distancia, like con comentario, match y bloqueo', async () => {
+  test('Descubrir con distancia, like con comentario, match, deshacerlo y bloqueo', async () => {
     await start();
     const datingUser = async (username: string, location: { lat: number; lon: number }) => {
       const person = await user(username);
@@ -151,7 +151,16 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-34
       .send({ targetId: marta.accountId, item: null, comment: 'x'.repeat(141), superlike: false })
       .expect(400);
     expect((await like(laia.auth, marta.accountId).expect(200)).body.match).toBe(true);
+    const matches = await http().get('/v1/citas/matches').set(marta.auth).expect(200);
+    expect(matches.body).toMatchObject({
+      likesReceived: 0,
+      matches: [
+        { profile: { accountId: laia.accountId }, theirComment: 'Yo también soy de vermut' },
+      ],
+    });
 
+    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
+    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
     await http().post('/v1/blocks').set(laia.auth).send({ accountId: marta.accountId }).expect(204);
     await http()
       .post('/v1/citas/passes')

@@ -60,8 +60,18 @@ export class ProfileService {
     if (age < DATING_AGE_MIN || age > OLDEST) throw new LumenError('VALIDATION_FAILED');
     const answers = await this.checkMedia(accountId, input);
     const now = this.ctx.clock.now();
-    const { photoIds, birthDate, gender, intention, job, city } = input;
-    const values = { birthDate, gender, intention, job, city, photoIds, answers, updatedAt: now };
+    const { photoIds, birthDate, gender, intention, job, city, opener } = input;
+    const values = {
+      birthDate,
+      gender,
+      intention,
+      job,
+      city,
+      photoIds,
+      answers,
+      opener,
+      updatedAt: now,
+    };
     const [row] = await this.ctx.db
       .insert(profiles)
       .values({ accountId, ...values, createdAt: now })
@@ -179,6 +189,7 @@ export class ProfileService {
       city: row.city,
       photos: row.photoIds,
       answers,
+      opener: row.opener,
       completeness: completeness(row),
       own,
     };

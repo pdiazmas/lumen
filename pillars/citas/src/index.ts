@@ -2,6 +2,7 @@ import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contra
 import type { CitasContext } from './context';
 import { DiscoveryService } from './discovery';
 import { LikeService } from './likes';
+import { MatchService } from './matches';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
@@ -17,13 +18,15 @@ export function createCitas(ctx: CitasContext) {
   const preferences = new PreferencesService(ctx);
   const profiles = new ProfileService(ctx, media, preferences);
   const likes = new LikeService(ctx, profiles);
-  const discovery = new DiscoveryService(ctx, profiles, preferences, likes);
+  const matches = new MatchService(ctx, profiles);
+  const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches);
   return {
     media,
     preferences,
     profiles,
     likes,
     discovery,
+    matches,
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
     locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */

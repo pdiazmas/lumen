@@ -37,6 +37,8 @@ export const profiles = citas.table('profiles', {
   /** Fotos en el orden en que se muestran. */
   photoIds: jsonb('photo_ids').$type<string[]>().notNull(),
   answers: jsonb('answers').$type<StoredAnswer[]>().notNull(),
+  /** Pregunta para empezar que responde cada match (CIT-11). */
+  opener: text('opener'),
   /** Ubicación redondeada a unos 1 km, solo para calcular distancias (CIT-05, CIT-34). */
   lat: doublePrecision('lat'),
   lon: doublePrecision('lon'),

@@ -6,12 +6,13 @@ import {
   type DiscoverCard,
   type Gender,
 } from '@lumen/contracts';
-import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
+import { and, desc, ne, notInArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
-import type { LikeService } from './likes';
+import { answeredBy, type LikeService } from './likes';
+import type { MatchService } from './matches';
 import type { PreferencesService } from './preferences';
 import type { ProfileRow, ProfileService } from './profiles';
-import { likes, passes, profiles } from './schema';
+import { profiles } from './schema';
 
 const PAGE = 20;
 const CANDIDATES = 300;
@@ -48,7 +49,8 @@ const fits = (prefs: Range, gender: Gender, age: number, km: number | null) =>
 
 /**
  * Descubrir (CIT-05): perfiles verificados que encajan con tus preferencias y tú con las suyas,
- * sin bloqueos ni gente a la que ya diste like o pasaste. Los más recientes primero.
+ * sin bloqueos ni gente a la que ya diste like o pasaste. Primero quien te ha dado like y luego los
+ * perfiles cambiados más recientemente.
  */
 export class DiscoveryService {
   constructor(
@@ -56,6 +58,7 @@ export class DiscoveryService {
     private readonly profiles: ProfileService,
     private readonly preferences: PreferencesService,
     private readonly likes: LikeService,
+    private readonly matches: MatchService,
   ) {}
 
   async discover(viewerId: string): Promise<Discover> {
@@ -83,17 +86,15 @@ export class DiscoveryService {
       });
     let chosen = pick(false);
     if (!chosen.length && myPrefs.expandRange) chosen = pick(true);
+    const admirers = await this.matches.admirers(viewerId);
+    chosen.sort((a, b) => Number(admirers.has(b.accountId)) - Number(admirers.has(a.accountId)));
     return { cards: await this.cards(me, chosen.slice(0, PAGE)), superlikesLeft };
   }
 
   /** Perfiles con los que aún no has hecho nada, sin bloqueos, del más reciente al más antiguo. */
   private async candidates(viewerId: string): Promise<ProfileRow[]> {
     const db = this.ctx.db;
-    const liked = db.select({ id: likes.targetId }).from(likes).where(eq(likes.likerId, viewerId));
-    const passed = db
-      .select({ id: passes.targetId })
-      .from(passes)
-      .where(eq(passes.passerId, viewerId));
+    const { liked, passed } = answeredBy(db, viewerId);
     const blocked = await this.ctx.identity.blockedIds(viewerId);
     return db
       .select()

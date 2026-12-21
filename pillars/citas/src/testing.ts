@@ -94,6 +94,7 @@ export async function createDatingProfile(
     city: '',
     photoIds,
     answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta' }],
+    opener: null,
     ...change,
   });
 }

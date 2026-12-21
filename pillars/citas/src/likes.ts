@@ -5,8 +5,8 @@ import {
   type LikeRequest,
   type LikeResult,
 } from '@lumen/contracts';
-import { and, count, eq, gte, or } from 'drizzle-orm';
-import type { CitasContext } from './context';
+import { and, count, eq, gte, or, type SQLWrapper } from 'drizzle-orm';
+import type { CitasContext, CitasDb } from './context';
 import type { ProfileRow, ProfileService } from './profiles';
 import { likes, passes } from './schema';
 
@@ -17,6 +17,15 @@ const inProfile = (row: ProfileRow, item: LikedItem) =>
   item.kind === 'foto'
     ? row.photoIds.includes(item.mediaId) || row.answers.some((a) => a.mediaId === item.mediaId)
     : row.answers.some((a) => a.prompt === item.prompt);
+
+/** Subconsultas con los perfiles a los que `accountId` ya dio like o pasó. */
+export const answeredBy = (
+  db: CitasDb,
+  accountId: string,
+): { liked: SQLWrapper; passed: SQLWrapper } => ({
+  liked: db.select({ id: likes.targetId }).from(likes).where(eq(likes.likerId, accountId)),
+  passed: db.select({ id: passes.targetId }).from(passes).where(eq(passes.passerId, accountId)),
+});
 
 /** Likes con comentario (CIT-06), likes destacados (CIT-07) y pasar (CIT-05). */
 export class LikeService {

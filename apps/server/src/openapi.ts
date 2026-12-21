@@ -13,6 +13,7 @@ import {
   LikeRequestSchema,
   LikeResultSchema,
   LocationUpdateSchema,
+  MatchesSchema,
   PassRequestSchema,
   AccountBundlesResponseSchema,
   ArchiveRequestSchema,
@@ -1032,6 +1033,17 @@ const CITAS_ROUTES: Route[] = (
       path: '/v1/citas/passes',
       summary: 'Pasar un perfil: no vuelve a salir en Descubrir',
       body: PassRequestSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches',
+      summary: 'Matches con lo que le gustó de tu perfil, y likes recibidos sin contestar',
+      response: MatchesSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/citas/matches/{accountId}',
+      summary: 'Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas',
     },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));

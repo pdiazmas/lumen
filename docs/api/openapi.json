@@ -38548,6 +38548,9 @@
                             "additionalProperties": false
                           }
                         },
+                        "opener": {
+                          "type": ["string", "null"]
+                        },
                         "completeness": {
                           "type": "integer",
                           "minimum": 0,
@@ -38570,6 +38573,7 @@
                         "city",
                         "photos",
                         "answers",
+                        "opener",
                         "completeness",
                         "own"
                       ],
@@ -38950,6 +38954,12 @@
                     },
                     "minItems": 1,
                     "maxItems": 3
+                  },
+                  "opener": {
+                    "type": ["string", "null"],
+                    "minLength": 1,
+                    "maxLength": 140,
+                    "default": null
                   }
                 },
                 "required": [
@@ -39063,6 +39073,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "opener": {
+                      "type": ["string", "null"]
+                    },
                     "completeness": {
                       "type": "integer",
                       "minimum": 0,
@@ -39085,6 +39098,7 @@
                     "city",
                     "photos",
                     "answers",
+                    "opener",
                     "completeness",
                     "own"
                   ],
@@ -39592,6 +39606,9 @@
                         "additionalProperties": false
                       }
                     },
+                    "opener": {
+                      "type": ["string", "null"]
+                    },
                     "completeness": {
                       "type": "integer",
                       "minimum": 0,
@@ -39614,6 +39631,7 @@
                     "city",
                     "photos",
                     "answers",
+                    "opener",
                     "completeness",
                     "own"
                   ],
@@ -41092,6 +41110,9 @@
                                   "additionalProperties": false
                                 }
                               },
+                              "opener": {
+                                "type": ["string", "null"]
+                              },
                               "completeness": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -41114,6 +41135,7 @@
                               "city",
                               "photos",
                               "answers",
+                              "opener",
                               "completeness",
                               "own"
                             ],
@@ -41649,6 +41671,615 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/citas/matches": {
+      "get": {
+        "summary": "Matches con lo que le gustó de tu perfil, y likes recibidos sin contestar",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "profile": {
+                            "type": "object",
+                            "properties": {
+                              "accountId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": ["string", "null"]
+                              },
+                              "verified": {
+                                "type": "boolean"
+                              },
+                              "age": {
+                                "type": "integer"
+                              },
+                              "birthDate": {
+                                "type": ["string", "null"],
+                                "format": "date"
+                              },
+                              "gender": {
+                                "type": "string",
+                                "enum": ["mujer", "hombre", "no-binario"]
+                              },
+                              "intention": {
+                                "type": "string",
+                                "enum": ["pareja", "casual", "nolose", "amistad"]
+                              },
+                              "job": {
+                                "type": "string"
+                              },
+                              "city": {
+                                "type": "string"
+                              },
+                              "photos": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                }
+                              },
+                              "answers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "prompt": {
+                                      "type": "string",
+                                      "enum": [
+                                        "domingo",
+                                        "peor-cita",
+                                        "me-conquistas",
+                                        "no-negociable",
+                                        "plan-ideal",
+                                        "dato-curioso",
+                                        "cancion",
+                                        "viaje"
+                                      ]
+                                    },
+                                    "kind": {
+                                      "type": "string",
+                                      "enum": ["texto", "foto", "voz"]
+                                    },
+                                    "text": {
+                                      "type": ["string", "null"]
+                                    },
+                                    "media": {
+                                      "type": ["object", "null"],
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "format": "uuid"
+                                        },
+                                        "kind": {
+                                          "type": "string",
+                                          "enum": ["foto", "voz"]
+                                        },
+                                        "durationMs": {
+                                          "type": ["integer", "null"]
+                                        }
+                                      },
+                                      "required": ["id", "kind", "durationMs"],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": ["prompt", "kind", "text", "media"],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "opener": {
+                                "type": ["string", "null"]
+                              },
+                              "completeness": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100
+                              },
+                              "own": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "accountId",
+                              "username",
+                              "displayName",
+                              "verified",
+                              "age",
+                              "birthDate",
+                              "gender",
+                              "intention",
+                              "job",
+                              "city",
+                              "photos",
+                              "answers",
+                              "opener",
+                              "completeness",
+                              "own"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "matchedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "theirItem": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["foto"]
+                                  },
+                                  "mediaId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["kind", "mediaId"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["respuesta"]
+                                  },
+                                  "prompt": {
+                                    "type": "string",
+                                    "enum": [
+                                      "domingo",
+                                      "peor-cita",
+                                      "me-conquistas",
+                                      "no-negociable",
+                                      "plan-ideal",
+                                      "dato-curioso",
+                                      "cancion",
+                                      "viaje"
+                                    ]
+                                  }
+                                },
+                                "required": ["kind", "prompt"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "theirComment": {
+                            "type": ["string", "null"]
+                          }
+                        },
+                        "required": ["profile", "matchedAt", "theirItem", "theirComment"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "likesReceived": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": ["matches", "likesReceived"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["path", "message"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["code", "message"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/citas/matches/{accountId}": {
+      "delete": {
+        "summary": "Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "responses": {
           "204": {
             "description": "Hecho"

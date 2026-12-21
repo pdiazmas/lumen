@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema } from './common';
+import { IdSchema, IsoDateTimeSchema } from './common';
 import { PublicProfileSchema } from './identity';
 
 /** Perfil de Citas (CIT-01): entre 3 y 6 fotos donde se vea la cara (m-cit-crear-perfil). */
@@ -67,6 +67,10 @@ export function ageOn(birthDate: string, today: Date): number {
 
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
 
+/** Primer mensaje predefinido (CIT-11): una pregunta de 140 caracteres como máximo. */
+export const OPENER_MAX = 140;
+const OpenerSchema = z.string().trim().min(1).max(OPENER_MAX);
+
 export const DatingProfileInputSchema = z
   .object({
     birthDate: BirthDateSchema,
@@ -84,6 +88,8 @@ export const DatingProfileInputSchema = z
       .min(1)
       .max(DATING_ANSWERS_MAX)
       .refine((answers) => unique(answers.map((a) => a.prompt)), 'Preguntas repetidas'),
+    /** Pregunta propia que responde cada match para empezar (CIT-11). */
+    opener: OpenerSchema.nullable().default(null),
   })
   .strict();
 export type DatingProfileInput = z.infer<typeof DatingProfileInputSchema>;
@@ -119,6 +125,7 @@ export const DatingProfileSchema = PublicProfileSchema.extend({
   city: z.string(),
   photos: z.array(IdSchema),
   answers: z.array(DatingAnswerSchema),
+  opener: z.string().nullable(),
   /** Lo completo que está el perfil, de 0 a 100 (m-cit-mi-perfil). */
   completeness: z.number().int().min(0).max(100),
   own: z.boolean(),
@@ -199,3 +206,24 @@ export const DiscoverSchema = z
   .object({ cards: z.array(DiscoverCardSchema), superlikesLeft: z.number().int().min(0) })
   .strict();
 export type Discover = z.infer<typeof DiscoverSchema>;
+
+/** Match (CIT-10): lo que te gustó de su perfil y lo que le gustó del tuyo, con sus mensajes. */
+export const MatchSchema = z
+  .object({
+    profile: DatingProfileSchema,
+    matchedAt: IsoDateTimeSchema,
+    /** Lo que le gustó de tu perfil, o null si le gustó el perfil entero. */
+    theirItem: LikedItemSchema.nullable(),
+    theirComment: z.string().nullable(),
+  })
+  .strict();
+export type Match = z.infer<typeof MatchSchema>;
+
+export const MatchesSchema = z
+  .object({
+    matches: z.array(MatchSchema),
+    /** Personas que te han dado like y aún no has contestado (salen antes en Descubrir). */
+    likesReceived: z.number().int().min(0),
+  })
+  .strict();
+export type Matches = z.infer<typeof MatchesSchema>;

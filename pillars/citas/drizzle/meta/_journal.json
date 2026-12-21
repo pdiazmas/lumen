@@ -15,6 +15,13 @@
       "when": 1797810224153,
       "tag": "0001_descubrir",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797811085094,
+      "tag": "0002_primer_mensaje",
+      "breakpoints": true
     }
   ]
 }
