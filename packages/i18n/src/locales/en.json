@@ -1653,7 +1653,12 @@
         "sections": [
           {
             "heading": "Fees",
-            "text": "Sending money to friends is free. Before any payment with a cost we'll show you the exact amount."
+            "text": "Before any payment with a cost we'll show you the exact amount."
+          },
+          {
+            "pillar": "banco",
+            "heading": "Sending money",
+            "text": "Sending money to friends is free."
           },
           {
             "pillar": "banco",

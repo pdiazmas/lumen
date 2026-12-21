@@ -40,6 +40,8 @@ export function VoiceRecorder({
   const { durationMillis, isRecording } = useAudioRecorderState(recorder, 250);
   const [denied, setDenied] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  // En algunos equipos el estado tarda en marcar isRecording aunque la duración ya avance.
+  const started = isRecording || durationMillis > 0;
 
   useEffect(() => {
     let active = true;
@@ -56,13 +58,13 @@ export function VoiceRecorder({
   }, [recorder, maxMs]);
 
   useEffect(() => {
-    if (isRecording || denied) return;
+    if (started || denied) return;
     const timer = setTimeout(() => setUnavailable(true), START_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [isRecording, denied]);
+  }, [started, denied]);
 
   async function stop() {
-    if (isRecording) await recorder.stop();
+    if (started) await recorder.stop();
     await setAudioModeAsync({ allowsRecording: false });
     return recorder.uri;
   }
@@ -89,7 +91,7 @@ export function VoiceRecorder({
           <Text variant="bodySm">
             {denied
               ? t('messages.micPermission')
-              : unavailable
+              : unavailable && !started
                 ? t('messages.micUnavailable')
                 : t('messages.recording')}
           </Text>
@@ -103,7 +105,7 @@ export function VoiceRecorder({
         icon="enviar"
         label={sendLabel ?? t('messages.sendVoice')}
         filled
-        onPress={isRecording ? () => void send() : undefined}
+        onPress={started ? () => void send() : undefined}
       />
     </View>
   );

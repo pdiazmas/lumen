@@ -1,6 +1,6 @@
 import type { VerificationState } from '@lumen/contracts';
 import { Button, EmptyState, type IconName } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -19,8 +19,9 @@ const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
 export default function VerificacionEstado() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ volver?: string }>();
-  const verification = useSession((s) => s.account?.verification ?? 'none');
-  const state = verification === 'none' ? 'pending' : verification;
+  const state = useSession((s) => s.account?.verification ?? 'none');
+  if (state === 'none')
+    return <Redirect href={{ pathname: '/verificacion', params: { volver: params.volver } }} />;
   const retry = state === 'rejected';
 
   return (

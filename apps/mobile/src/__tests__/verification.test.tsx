@@ -55,6 +55,7 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
   test('el resultado sale de la cuenta, no del enlace', async () => {
     await renderRouter(routes(), { initialUrl: '/verificacion/estado?verification=approved' });
     expect(screen.queryByText('Identidad verificada')).toBeNull();
+    expect(await screen.findByText('Qué hacemos con tus datos')).toBeTruthy();
   });
 
   test('al terminar vuelve a la pantalla que la pidió, solo si es de la app', () => {

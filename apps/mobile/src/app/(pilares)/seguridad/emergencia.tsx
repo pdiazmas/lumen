@@ -41,6 +41,22 @@ export default function Emergencia() {
         </>
       }
     >
+      {/* Arriba, para que se vea y se pueda pulsar antes de congelar. */}
+      {canReactivate ? null : (
+        <SecurityAlert
+          tone="warning"
+          title={t('safety.noFactorTitle')}
+          text={t('safety.noFactorText')}
+          actions={
+            <Button
+              label={t('safety.noFactorAction')}
+              variant="solid"
+              small
+              onPress={() => router.push('/seguridad/dos-pasos')}
+            />
+          }
+        />
+      )}
       <EmptyState icon="candado" title={t('safety.freezeTitle')} text={t('safety.freezeText')} />
       <ListSection title={t('safety.whatHappens')}>
         {bank ? (
@@ -60,21 +76,6 @@ export default function Emergencia() {
           last
         />
       </ListSection>
-      {canReactivate ? null : (
-        <SecurityAlert
-          tone="warning"
-          title={t('safety.noFactorTitle')}
-          text={t('safety.noFactorText')}
-          actions={
-            <Button
-              label={t('safety.noFactorAction')}
-              variant="solid"
-              small
-              onPress={() => router.push('/seguridad/dos-pasos')}
-            />
-          }
-        />
-      )}
       {error ? (
         <Text variant="bodySm" tone="danger">
           {error}

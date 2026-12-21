@@ -1653,7 +1653,12 @@
         "sections": [
           {
             "heading": "Comisiones",
-            "text": "Enviar dinero a amigos no tiene comisión. Antes de cualquier pago con coste te mostraremos el importe exacto."
+            "text": "Antes de cualquier pago con coste te mostraremos el importe exacto."
+          },
+          {
+            "pillar": "banco",
+            "heading": "Enviar dinero",
+            "text": "Enviar dinero a amigos no tiene comisión."
           },
           {
             "pillar": "banco",
