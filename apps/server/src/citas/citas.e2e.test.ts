@@ -1,36 +1,8 @@
-import { createTestCitas } from '@lumen/citas/testing';
-import { setupIdentity } from '@lumen/identity/testing';
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
-import { loadConfig } from '../config';
-import { createApp } from '../create-app';
-import { PIXEL, signUpUser, verifyIdentity } from '../testing/e2e';
-import { citasIdentityPort } from './bootstrap';
+import { citasAppHarness } from '../testing/citas-app';
+import { PIXEL } from '../testing/e2e';
 
 describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10, CIT-24, CIT-34, CIT-38)', () => {
-  let app: NestExpressApplication;
-  let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
-  let citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
-
-  const start = async (pillars = '') => {
-    identityEnv = await setupIdentity();
-    citasEnv = await createTestCitas(citasIdentityPort(identityEnv.identity));
-    const config = loadConfig({
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'silent',
-      RATE_LIMIT_PER_MINUTE: '1000',
-      LUMEN_PILLARS: pillars,
-    });
-    app = await createApp({ config, identity: identityEnv.identity, citas: citasEnv.citas });
-  };
-  afterEach(async () => {
-    await app.close();
-    await citasEnv.close();
-    await identityEnv.close();
-  });
-
-  const http = () => request(app.getHttpServer());
-  const user = (username: string) => signUpUser(app, identityEnv, username);
+  const { start, http, user, verify } = citasAppHarness();
   const upload = (auth: Record<string, string>, path = 'photo', body = PIXEL) =>
     http()
       .put(`/v1/citas/media/${path}`)
@@ -65,8 +37,8 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .send(await profileOf(marta.auth))
       .expect(403);
 
-    await verifyIdentity(app, marta.auth);
-    await verifyIdentity(app, laia.auth);
+    await verify(marta.auth);
+    await verify(laia.auth);
     const created = await http()
       .put('/v1/citas/profile')
       .set(marta.auth)
@@ -115,7 +87,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     await start();
     const datingUser = async (username: string, location: { lat: number; lon: number }) => {
       const person = await user(username);
-      await verifyIdentity(app, person.auth);
+      await verify(person.auth);
       await http()
         .put('/v1/citas/profile')
         .set(person.auth)
@@ -179,7 +151,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     await start();
     const datingUser = async (username: string) => {
       const person = await user(username);
-      await verifyIdentity(app, person.auth);
+      await verify(person.auth);
       await http()
         .put('/v1/citas/profile')
         .set(person.auth)

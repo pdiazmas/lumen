@@ -4,6 +4,8 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  HomeSchema,
+  NoticesSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
   DatingProfileInputSchema,
@@ -394,6 +396,30 @@ const IDENTITY_ROUTES: Route[] = [
     summary: 'Terminar y entrar',
     body: RecoveryFinishRequestSchema,
     response: AuthResultSchema,
+  },
+];
+
+/** Inicio unificado y centro de avisos del Núcleo (TRV-02, TRV-04). */
+const CENTER_ROUTES: Route[] = [
+  {
+    method: 'get',
+    path: '/v1/home',
+    summary: 'Lo destacado de cada pilar encendido y cuántos avisos quedan por ver',
+    response: HomeSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/notices',
+    summary: 'Avisos de todos los pilares encendidos, del más reciente al más antiguo',
+    response: NoticesSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/notices/seen',
+    summary: 'Marcar el centro de avisos como visto',
+    auth: true,
   },
 ];
 
@@ -1155,9 +1181,13 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES, ...CITAS_ROUTES].forEach((route) =>
-    register(registry, route),
-  );
+  [
+    ...IDENTITY_ROUTES,
+    ...CENTER_ROUTES,
+    ...MESSAGING_ROUTES,
+    ...SOCIAL_ROUTES,
+    ...CITAS_ROUTES,
+  ].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },

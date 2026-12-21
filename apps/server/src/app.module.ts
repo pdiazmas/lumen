@@ -5,6 +5,7 @@ import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
 import { LoggerModule } from 'nestjs-pino';
+import { CENTER_SOURCES, CenterController, type PillarSource } from './center/center.controller';
 import { APP_CONFIG, type AppConfig } from './config';
 import { FlagsController } from './flags/flags.controller';
 import { HealthController } from './health/health.controller';
@@ -84,6 +85,7 @@ export class AppModule {
           SafetyController,
           RecoveryController,
           DirectoryController,
+          CenterController,
         ]
       : [];
     const purgers: AccountPurger[] = [
@@ -94,11 +96,17 @@ export class AppModule {
     const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
+    const centerSources: PillarSource[] = [
+      ...(identity ? [{ pillar: null, source: identity.center }] : []),
+      ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
+      ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
+    ];
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
+          { provide: CENTER_SOURCES, useValue: centerSources },
         ]
       : [];
     const messagingControllers = messaging ? [MessagingController] : [];
