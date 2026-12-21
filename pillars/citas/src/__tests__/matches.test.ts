@@ -115,3 +115,41 @@ describe('Denuncias (CIT-24)', () => {
     ).rejects.toEqual(new LumenError('NOT_FOUND'));
   });
 });
+
+describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
+  const viewer = (accountId: string) => ({ accountId, sessionId: 'sesion' });
+
+  test('avisa de los matches y de los likes; sin plan, no dice de quién es el like', async () => {
+    await like(laia, marta);
+    await like(marta, laia);
+    await like(jordi, marta);
+    const notices = await env.citas.center.notices!(viewer(marta));
+    expect(notices.map((n) => [n.kind, n.actors.map((a) => a.username), n.others])).toEqual([
+      ['citas.like', [], 1],
+      ['citas.match', ['laiagiro'], 0],
+    ]);
+    await env.citas.plans.change(marta, 'plus');
+    const [likeNotice] = await env.citas.center.notices!(viewer(marta));
+    expect(likeNotice!.actors.map((a) => a.username)).toEqual(['jordimas']);
+  });
+
+  test('en Inicio, los matches de la última semana y los likes por contestar', async () => {
+    await like(laia, marta);
+    await like(marta, laia);
+    await like(jordi, marta);
+    const items = await env.citas.center.homeItems!(viewer(marta));
+    expect(items.map((i) => [i.kind, i.count])).toEqual([
+      ['citas.matches', 1],
+      ['citas.likes', 1],
+    ]);
+    env.clock.offsetMs = 8 * 24 * 3600_000;
+    expect((await env.citas.center.homeItems!(viewer(marta))).map((i) => i.kind)).toEqual([
+      'citas.likes',
+    ]);
+  });
+
+  test('sin perfil de Citas no aporta nada', async () => {
+    expect(await env.citas.center.notices!(viewer(PEOPLE.aina))).toEqual([]);
+    expect(await env.citas.center.homeItems!(viewer(PEOPLE.aina))).toEqual([]);
+  });
+});

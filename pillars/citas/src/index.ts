@@ -1,5 +1,6 @@
 import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contracts';
 import type { CitasContext } from './context';
+import { citasCenterSource } from './center';
 import { DiscoveryService } from './discovery';
 import { HiddenService } from './hidden';
 import { LikeService } from './likes';
@@ -37,6 +38,8 @@ export function createCitas(ctx: CitasContext) {
     safety,
     plans,
     hidden,
+    /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
+    center: citasCenterSource(ctx, profiles, matches),
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
     locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */

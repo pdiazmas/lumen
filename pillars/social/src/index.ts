@@ -1,4 +1,5 @@
 import { ActivityService } from './activity';
+import { socialCenterSource } from './center';
 import { BestFriendsService } from './best-friends';
 import { CollaborationService } from './collaborations';
 import type { SocialContext } from './context';
@@ -57,6 +58,8 @@ export function createSocial(ctx: SocialContext) {
     collaborations,
     reposts,
     search,
+    /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
+    center: socialCenterSource(ctx, activity),
     /**
      * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
      * coautorías, reposts y restricciones entre las dos (NUC-19).

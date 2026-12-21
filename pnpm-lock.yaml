@@ -246,6 +246,9 @@ importers:
       '@aws-sdk/lib-storage':
         specifier: 3.1194.0
         version: 3.1194.0
+      '@lumen/center':
+        specifier: workspace:*
+        version: link:../../core/services/center
       '@lumen/citas':
         specifier: workspace:*
         version: link:../../pillars/citas
@@ -393,6 +396,12 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+
+  core/services/center:
+    dependencies:
+      '@lumen/contracts':
+        specifier: workspace:*
+        version: link:../../../packages/contracts
 
   core/services/flags:
     dependencies:

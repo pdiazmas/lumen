@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import { IsoDateTimeSchema } from './common';
+import { PublicProfileSchema } from './identity';
+
+/**
+ * Centro transversal del Núcleo: avisos de todos los pilares (TRV-04) y lo destacado de cada uno
+ * en Inicio (TRV-02). El Núcleo no guarda nada de los pilares: cada uno aporta sus avisos al
+ * pedirlos, y el Núcleo solo los junta y recuerda cuándo se vieron por última vez (D-93).
+ */
+export const NOTICE_TOPICS = ['seguridad', 'social', 'citas'] as const;
+export const NoticeTopicSchema = z.enum(NOTICE_TOPICS);
+export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
+
+export const NOTICE_KINDS = [
+  'seguridad.session',
+  'social.like',
+  'social.comment',
+  'social.mention',
+  'social.follow',
+  'social.collab',
+  'citas.match',
+  'citas.like',
+] as const;
+export const NoticeKindSchema = z.enum(NOTICE_KINDS);
+export type NoticeKind = z.infer<typeof NoticeKindSchema>;
+
+/** Un aviso. El texto lo pone el móvil según `kind`; aquí no viaja contenido de los pilares. */
+export const NoticeSchema = z
+  .object({
+    /** Estable entre peticiones: `kind:ref`. */
+    id: z.string().max(200),
+    topic: NoticeTopicSchema,
+    kind: NoticeKindSchema,
+    /** Quién lo ha hecho, si se puede decir (un like de Citas sin plan no lo dice). */
+    actors: z.array(PublicProfileSchema).max(3),
+    /** Cuántas personas más, además de `actors`. */
+    others: z.number().int().min(0),
+    /** A qué lleva: publicación, cuenta, historia o sesión, según `kind`. */
+    ref: z.string().max(100).nullable(),
+    /** Dato corto sin contenido privado, como el nombre del aparato de una sesión nueva. */
+    detail: z.string().max(100).nullable(),
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type Notice = z.infer<typeof NoticeSchema>;
+
+export const NoticesSchema = z
+  .object({
+    notices: z.array(NoticeSchema),
+    /** Avisos posteriores a la última vez que se abrió el centro. */
+    unread: z.number().int().min(0),
+  })
+  .strict();
+export type Notices = z.infer<typeof NoticesSchema>;
+
+export const HOME_ITEM_KINDS = ['citas.matches', 'citas.likes', 'social.posts'] as const;
+export const HomeItemKindSchema = z.enum(HOME_ITEM_KINDS);
+export type HomeItemKind = z.infer<typeof HomeItemKindSchema>;
+
+/** Lo relevante de un pilar para «Para ti» en Inicio (m-trv-inicio). */
+export const HomeItemSchema = z
+  .object({
+    topic: NoticeTopicSchema,
+    kind: HomeItemKindSchema,
+    actors: z.array(PublicProfileSchema).max(3),
+    count: z.number().int().min(1),
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type HomeItem = z.infer<typeof HomeItemSchema>;
+
+export const HomeSchema = z
+  .object({ items: z.array(HomeItemSchema), unread: z.number().int().min(0) })
+  .strict();
+export type Home = z.infer<typeof HomeSchema>;
+
+/** Quién pide: su cuenta y su sesión (para no avisarle de la sesión que está usando). */
+export interface CenterViewer {
+  accountId: string;
+  sessionId: string;
+}
+
+/** Lo que cada pilar o módulo aporta al centro. Cada uno filtra bloqueos y visibilidad. */
+export interface CenterSource {
+  topic: NoticeTopic;
+  notices?(viewer: CenterViewer): Promise<Notice[]>;
+  homeItems?(viewer: CenterViewer): Promise<HomeItem[]>;
+}

@@ -222,6 +222,8 @@ export const notificationPrefs = identity.table('notification_prefs', {
     .primaryKey()
     .references(() => accounts.id, { onDelete: 'cascade' }),
   prefs: jsonb('prefs').$type<NotificationPrefs>().notNull(),
+  /** Última vez que abrió el centro de avisos (TRV-04). */
+  seenAt: ts('seen_at'),
   updatedAt: ts('updated_at').notNull(),
 });
 

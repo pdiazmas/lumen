@@ -14,3 +14,4 @@ export * from './social-safety';
 export * from './social-explore';
 export type * from './storage';
 export * from './citas';
+export * from './center';

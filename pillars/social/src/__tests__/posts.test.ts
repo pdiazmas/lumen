@@ -270,3 +270,36 @@ describe('Borrado de cuenta (NUC-24)', () => {
     expect(env().blobs.objects.size).toBe(1);
   });
 });
+
+describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
+  const viewer = (accountId: string) => ({ accountId, sessionId: 'sesion' });
+
+  test('la actividad llega como avisos, sin el texto de los comentarios', async () => {
+    const post = await publish(JORDI);
+    await social().interactions.comment(LAIA, post.id, 'Comentario privado');
+    await social().interactions.like(LAIA, post.id);
+    const notices = await social().center.notices!(viewer(JORDI));
+    expect(notices.map((n) => [n.kind, n.ref])).toEqual(
+      expect.arrayContaining([
+        ['social.like', post.id],
+        ['social.comment', post.id],
+      ]),
+    );
+    expect(JSON.stringify(notices)).not.toContain('Comentario privado');
+  });
+
+  test('en Inicio, quién de la gente que sigues ha publicado en el último día', async () => {
+    await social().follows.follow(MARTA, JORDI);
+    await social().follows.follow(MARTA, LAIA);
+    expect(await social().center.homeItems!(viewer(MARTA))).toEqual([]);
+    await publish(JORDI);
+    later(HOUR);
+    await publish(LAIA);
+    await publish(AINA);
+    const [item] = await social().center.homeItems!(viewer(MARTA));
+    expect(item).toMatchObject({ kind: 'social.posts', count: 2 });
+    expect(item!.actors.map((a) => a.username)).toEqual(['laiagiro', 'jordimas']);
+    later(25 * HOUR);
+    expect(await social().center.homeItems!(viewer(MARTA))).toEqual([]);
+  });
+});

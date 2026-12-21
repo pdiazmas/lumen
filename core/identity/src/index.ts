@@ -1,6 +1,7 @@
 import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
 import { BlockService } from './blocks';
+import { identityCenterSource } from './center';
 import { ConsentService } from './consents';
 import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
@@ -52,6 +53,8 @@ export async function createIdentity(ctx: IdentityContext) {
     notificationPrefs: new NotificationPrefsService(ctx),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),
+    /** Avisos de seguridad para el centro de avisos (TRV-04). */
+    center: identityCenterSource(ctx),
   };
 }
 export type Identity = Awaited<ReturnType<typeof createIdentity>>;

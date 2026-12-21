@@ -67,3 +67,25 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
+
+describe('avisos de seguridad para el centro (TRV-04)', () => {
+  test('avisa de las sesiones nuevas en otros aparatos, no de la que se está usando', async () => {
+    const phone = await signUp(env);
+    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
+    const notices = await env.identity.center.notices!(principal);
+    expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
+    await env.identity.sessions.closeOthers(principal);
+    expect(await env.identity.center.notices!(principal)).toEqual([]);
+  });
+
+  test('recuerda cuándo se vio el centro sin tocar las preferencias', async () => {
+    const { tokens } = await signUp(env);
+    const { accountId } = (await env.identity.sessions.authenticate(tokens.accessToken))!;
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toBeNull();
+    const at = new Date('2026-12-21T10:00:00Z');
+    await env.identity.notificationPrefs.markSeen(accountId, at);
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toEqual(at);
+    expect((await env.identity.notificationPrefs.get(accountId)).topics.social).toBe(true);
+  });
+});
