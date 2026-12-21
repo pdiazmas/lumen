@@ -43,7 +43,11 @@ const ANDROID_ABIS = { 'arm64-v8a': 'aarch64-linux-android', x86_64: 'x86_64-lin
 
 const run = (cmd, args, env = {}) =>
   execFileSync(cmd, args, { cwd: crate, stdio: 'inherit', env: { ...process.env, ...env } });
-const cargo = (args, env) => run('cargo', [...args, '--locked', '--release'], env);
+// Lo de después de `--` es para el binario que se ejecuta: las opciones de cargo van antes.
+const cargo = (args, env) => {
+  const at = args.includes('--') ? args.indexOf('--') : args.length;
+  return run('cargo', [...args.slice(0, at), '--locked', '--release', ...args.slice(at)], env);
+};
 const lib = (target, file) => join(crate, 'target', target ?? '', 'release', file);
 
 function crateHash() {
