@@ -1,4 +1,4 @@
-import type { IdentityVerifier, MessageSender } from '@lumen/contracts';
+import type { IdentityVerifier, MessageSender, StoreBilling } from '@lumen/contracts';
 import { deriveSubkey } from '@lumen/crypto';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
@@ -38,6 +38,8 @@ export interface IdentityContext {
   sender: MessageSender;
   verifier: IdentityVerifier;
   webauthn: WebAuthnConfig;
+  /** Tienda que confirma las compras de LUMEN Plus (simulada mientras no haya tiendas). */
+  billing: StoreBilling;
 }
 
 export const addSeconds = (date: Date, seconds: number) =>

@@ -29,8 +29,11 @@ export function fontFamily(family: 'sans' | 'mono', weight: string): string {
   return fontFiles.sans[w];
 }
 
+/** Con «Texto en negrita» (accesibilidad), cada peso sube un escalón. */
+const BOLDER: Record<string, string> = { '400': '600', '500': '600', '600': '700', '700': '700' };
+
 /** Estilo de texto de React Native para una variante tipográfica del sistema. */
-export function textStyle(variant: TypeVariant) {
+export function textStyle(variant: TypeVariant, bold = false) {
   const t = typography[variant] as {
     family: 'sans' | 'mono';
     fontSize: number;
@@ -40,7 +43,7 @@ export function textStyle(variant: TypeVariant) {
     tabular?: boolean;
   };
   return {
-    fontFamily: fontFamily(t.family, t.fontWeight),
+    fontFamily: fontFamily(t.family, bold ? (BOLDER[t.fontWeight] ?? '700') : t.fontWeight),
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     ...(t.letterSpacingEm ? { letterSpacing: t.letterSpacingEm * t.fontSize } : {}),

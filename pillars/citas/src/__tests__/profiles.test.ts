@@ -57,6 +57,7 @@ describe('perfil de Citas', () => {
       },
       visibility: { paused: false, incognito: false },
       plan: 'gratis',
+      planFromPlus: false,
     });
   });
 

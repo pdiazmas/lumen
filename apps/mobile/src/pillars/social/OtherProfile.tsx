@@ -11,7 +11,6 @@ import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { Highlights } from './Highlights';
 import { nameOf, ProfileHeader, ProfileTabs } from './ProfileHeader';
-import { ReportSheet } from './ReportSheet';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
 function MoreSheet({
@@ -24,7 +23,6 @@ function MoreSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [report, setReport] = useState(false);
   const block = useAction(async () => {
     await safetyApi.block(accountId);
     onClose();
@@ -34,8 +32,6 @@ function MoreSheet({
     await controlsApi.restrict(accountId, true);
     onClose();
   });
-  if (report)
-    return <ReportSheet target={{ kind: 'cuenta', targetId: accountId }} onClose={onClose} />;
   const error = block.error ?? restrict.error;
   return (
     <Sheet visible title={name} onClose={onClose}>
@@ -49,7 +45,13 @@ function MoreSheet({
         <ListItem
           icon="escudo-alerta"
           title={t('social.report.cuenta')}
-          onPress={() => setReport(true)}
+          onPress={() => {
+            onClose();
+            router.push({
+              pathname: '/seguridad/denunciar/[cuenta]',
+              params: { cuenta: accountId },
+            });
+          }}
         />
         <ListItem
           icon="cerrar"

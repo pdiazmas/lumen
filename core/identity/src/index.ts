@@ -1,18 +1,22 @@
 import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
 import { BlockService } from './blocks';
+import { identityCenterSource } from './center';
 import { ConsentService } from './consents';
 import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
 import { EmergencyService } from './emergency';
+import { InvitationService } from './invitations';
 import { ModeService } from './modes';
 import { NotificationPrefsService } from './notification-prefs';
 import { OtpService } from './otp';
 import { PasskeyService } from './passkeys';
+import { PlusService } from './plus';
 import { PrivacyService } from './privacy';
 import { RecoveryService } from './recovery';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
+import { StaffViewService } from './staff-view';
 import { UsernameService } from './usernames';
 import { VerificationService } from './verification';
 
@@ -20,6 +24,7 @@ export * from './context';
 export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
 export { describeAccount } from './accounts';
 export type { Principal } from './sessions';
+export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `identity`. */
@@ -35,6 +40,8 @@ export async function createIdentity(ctx: IdentityContext) {
   const modes = new ModeService(ctx);
   const consents = new ConsentService(ctx);
   const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys);
+  const directory = new DirectoryService(ctx);
+  const plus = new PlusService(ctx);
   return {
     ctx,
     otp,
@@ -45,13 +52,21 @@ export async function createIdentity(ctx: IdentityContext) {
     verification: new VerificationService(ctx),
     modes,
     consents,
-    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys),
+    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys, plus),
     access,
     blocks: new BlockService(ctx),
-    directory: new DirectoryService(ctx),
+    directory,
+    /** LUMEN Plus por niveles (NUC-21). */
+    plus,
+    /** Invitaciones con recompensa (TRV-13). */
+    invitations: new InvitationService(ctx, directory),
     notificationPrefs: new NotificationPrefsService(ctx),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),
+    /** Lo que ve y hace el personal en el panel interno (TRV-11, TRV-22). */
+    staff: new StaffViewService(ctx, sessions),
+    /** Avisos de seguridad para el centro de avisos (TRV-04). */
+    center: identityCenterSource(ctx),
   };
 }
 export type Identity = Awaited<ReturnType<typeof createIdentity>>;

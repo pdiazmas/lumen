@@ -4,6 +4,8 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  HomeSchema,
+  NoticesSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
   DatingProfileInputSchema,
@@ -14,6 +16,12 @@ import {
   HiddenContactsSchema,
   HidePersonSchema,
   PlanChangeSchema,
+  PlusStatusSchema,
+  AnalyticsBatchSchema,
+  AnalyticsCountSchema,
+  PlusSubscribeSchema,
+  InvitationsSchema,
+  InvitationAcceptSchema,
   ReceivedLikesSchema,
   DatingStatusSchema,
   DiscoverSchema,
@@ -123,6 +131,37 @@ import {
   ProfilePhotoSchema,
   SaveRequestSchema,
   SavedOverviewSchema,
+  AccessGrantListSchema,
+  AccessGrantSchema,
+  AccessRequestSchema,
+  AccountDetailSchema,
+  AccountReportSchema,
+  AppealRequestSchema,
+  AppealResolutionSchema,
+  AuditPageSchema,
+  CaseDetailSchema,
+  DecisionRequestSchema,
+  IllegalContentNoticeSchema,
+  KycDecisionSchema,
+  KycReviewSchema,
+  ModerationCaseSchema,
+  MyModerationSchema,
+  QueueStatsSchema,
+  StaffAccountSchema,
+  StaffEnrollFinishSchema,
+  StaffEnrollStartSchema,
+  StaffInviteRequestSchema,
+  StaffLoginFinishSchema,
+  StaffLoginResultSchema,
+  StaffSessionSchema,
+  StaffSupportCaseSchema,
+  StaffSupportThreadSchema,
+  SupportCaseSchema,
+  SupportOpenSchema,
+  SupportThreadSchema,
+  SupportWriteSchema,
+  TransparencyReportSchema,
+  WebAuthnChallengeSchema,
 } from '@lumen/contracts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -138,8 +177,8 @@ interface Route {
   summary: string;
   body?: z.ZodType;
   response?: z.ZodType;
-  /** Rutas privadas: exigen token de acceso. */
-  auth?: boolean;
+  /** Rutas privadas: exigen token de acceso (`staff`: sesión del panel con llave física). */
+  auth?: boolean | 'staff';
 }
 
 /** Rutas del módulo de identidad (NUC-01 a NUC-04, NUC-11, NUC-13). */
@@ -396,6 +435,322 @@ const IDENTITY_ROUTES: Route[] = [
     response: AuthResultSchema,
   },
 ];
+
+/** Inicio unificado y centro de avisos del Núcleo (TRV-02, TRV-04). */
+const CENTER_ROUTES: Route[] = [
+  {
+    method: 'get',
+    path: '/v1/home',
+    summary: 'Lo destacado de cada pilar encendido y cuántos avisos quedan por ver',
+    response: HomeSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/notices',
+    summary: 'Avisos de todos los pilares encendidos, del más reciente al más antiguo',
+    response: NoticesSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/notices/seen',
+    summary: 'Marcar el centro de avisos como visto',
+    auth: true,
+  },
+];
+
+const CreatedIdSchema = z.object({ id: z.uuid() });
+
+/** Denuncias, decisiones de moderación y avisos de contenido ilegal (TRV-07, CUM-02). */
+const MODERATION_ROUTES: Route[] = [
+  {
+    method: 'post',
+    path: '/v1/reports',
+    summary: 'Denunciar una cuenta y, si se pide, bloquearla en todo LUMEN',
+    body: AccountReportSchema,
+    response: CreatedIdSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/moderation',
+    summary: 'Tus denuncias y las decisiones que te afectan, con su motivación',
+    response: MyModerationSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/moderation/{caseId}/appeals',
+    summary: 'Reclamar una decisión durante 6 meses',
+    body: AppealRequestSchema,
+    response: CreatedIdSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/illegal-content',
+    summary: 'Avisar de contenido ilegal (DSA art. 16), también sin cuenta',
+    body: IllegalContentNoticeSchema,
+    response: CreatedIdSchema,
+  },
+];
+
+/** Ayuda y soporte con historial (TRV-08). */
+/** LUMEN Plus (NUC-21) e invitaciones (TRV-13). */
+const PLUS_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/plus',
+      summary: 'Tu suscripción a LUMEN Plus',
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/plus',
+      summary: 'Suscribirse o cambiar de nivel (compra confirmada por la tienda)',
+      body: PlusSubscribeSchema,
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/plus/cancel',
+      summary: 'Cancelar: las ventajas siguen hasta el final del periodo',
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/invitations',
+      summary: 'Tu código y tus invitaciones',
+      response: InvitationsSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/invitations/accept',
+      summary: 'Indicar quién te invitó (una vez, los primeros 7 días)',
+      body: InvitationAcceptSchema,
+    },
+  ] satisfies Route[]
+).map((route) => ({ ...route, auth: true }));
+
+/** Analítica de producto con consentimiento (TRV-12). */
+const ANALYTICS_ROUTES: Route[] = [
+  {
+    method: 'post',
+    path: '/v1/events',
+    summary: 'Eventos de uso (se descartan sin consentimiento de analítica)',
+    body: AnalyticsBatchSchema,
+    auth: true,
+  },
+];
+
+const SUPPORT_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/support/cases',
+      summary: 'Tus casos de soporte',
+      response: z.array(SupportCaseSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/support/cases',
+      summary: 'Abrir un caso de soporte',
+      body: SupportOpenSchema,
+      response: SupportCaseSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/support/cases/{id}',
+      summary: 'Conversación de un caso propio',
+      response: SupportThreadSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/support/cases/{id}/messages',
+      summary: 'Escribir en un caso (lo reabre si estaba resuelto)',
+      body: SupportWriteSchema,
+    },
+  ] satisfies Route[]
+).map((route) => ({ ...route, auth: true }));
+
+/** Panel de administración del personal (TRV-11, TRV-22): sesión con llave física y colas. */
+const ADMIN_ROUTES: Route[] = (
+  [
+    {
+      method: 'post',
+      path: '/v1/admin/session/options',
+      summary: 'Reto para entrar con la llave de seguridad',
+      response: WebAuthnChallengeSchema,
+      auth: false,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/session',
+      summary: 'Entrar con la llave de seguridad',
+      body: StaffLoginFinishSchema,
+      response: StaffLoginResultSchema,
+      auth: false,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/session',
+      summary: 'Sesión actual',
+      response: StaffSessionSchema,
+    },
+    { method: 'delete', path: '/v1/admin/session', summary: 'Salir del panel' },
+    {
+      method: 'post',
+      path: '/v1/admin/enroll/options',
+      summary: 'Reto para registrar la llave de una invitación',
+      body: StaffEnrollStartSchema,
+      response: WebAuthnChallengeSchema,
+      auth: false,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/enroll',
+      summary: 'Registrar la llave física de una invitación',
+      body: StaffEnrollFinishSchema,
+      auth: false,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/invites',
+      summary: 'Invitar a una persona del equipo (solo seguridad)',
+      body: StaffInviteRequestSchema,
+      response: z.object({ invite: z.string() }),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/summary',
+      summary: 'Estado de las colas de revisión',
+      response: z.array(QueueStatsSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/audit',
+      summary: 'Registro de accesos encadenado',
+      response: AuditPageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/pillars',
+      summary: 'Pilares activos (solo lectura)',
+      response: EnabledPillarsResponseSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/usage',
+      summary: 'Uso de los últimos 7 días (recuentos anónimos)',
+      response: z.array(AnalyticsCountSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/people/accounts',
+      summary: 'Buscar cuentas',
+      response: z.array(StaffAccountSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/people/accounts/{id}',
+      summary: 'Ficha de una cuenta (el contacto exige acceso temporal)',
+      response: AccountDetailSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/access',
+      summary: 'Pedir acceso temporal a los datos de una persona',
+      body: AccessRequestSchema,
+      response: AccessGrantSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/people/access',
+      summary: 'Accesos temporales pedidos y por aprobar',
+      response: AccessGrantListSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/access/{id}',
+      summary: 'Aprobar o rechazar un acceso (otra persona de seguridad)',
+      body: z.object({ approve: z.boolean() }),
+      response: AccessGrantSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/people/kyc',
+      summary: 'Cola de verificación de identidad',
+      response: z.array(KycReviewSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/kyc/{sessionId}',
+      summary: 'Decidir una verificación',
+      body: KycDecisionSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases',
+      summary: 'Cola de moderación',
+      response: z.array(ModerationCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/{id}',
+      summary: 'Detalle de un caso con pruebas y decisiones',
+      response: CaseDetailSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/decision',
+      summary: 'Decisión motivada',
+      body: DecisionRequestSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/appeals',
+      summary: 'Casos con reclamaciones abiertas',
+      response: z.array(ModerationCaseSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/appeals/{id}',
+      summary: 'Resolver una reclamación (otra persona del equipo)',
+      body: AppealResolutionSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases',
+      summary: 'Cola de soporte',
+      response: z.array(StaffSupportCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/{id}',
+      summary: 'Conversación de un caso de soporte (acceso temporal)',
+      response: StaffSupportThreadSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/messages',
+      summary: 'Contestar un caso de soporte',
+      body: SupportWriteSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/resolve',
+      summary: 'Dar un caso por resuelto',
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/transparency',
+      summary: 'Datos para el informe de transparencia',
+      response: TransparencyReportSchema,
+    },
+  ] satisfies Route[]
+).map((route) => ({ ...route, auth: route.auth ?? 'staff' }));
 
 /** Directorio y mensajería cifrada (NUC-02, MSG-01, MSG-28). */
 const MESSAGING_ROUTES: Route[] = [
@@ -1103,7 +1458,7 @@ const CITAS_ROUTES: Route[] = (
     {
       method: 'put',
       path: '/v1/citas/plan',
-      summary: 'Cambiar de plan de Citas (compra simulada, sin cobro)',
+      summary: 'Cambiar de plan de Citas (la compra la confirma la tienda, hoy simulada)',
       body: PlanChangeSchema,
     },
   ] satisfies Omit<Route, 'auth'>[]
@@ -1117,7 +1472,7 @@ function register(registry: OpenAPIRegistry, route: Route) {
     method: route.method,
     path: route.path,
     summary: route.summary,
-    security: route.auth ? [{ bearer: [] }] : [],
+    security: route.auth === 'staff' ? [{ staff: [] }] : route.auth ? [{ bearer: [] }] : [],
     request: route.body ? { body: json(route.body) } : undefined,
     responses: {
       ...(route.response
@@ -1155,9 +1510,19 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES, ...CITAS_ROUTES].forEach((route) =>
-    register(registry, route),
-  );
+  registry.registerComponent('securitySchemes', 'staff', { type: 'http', scheme: 'bearer' });
+  [
+    ...IDENTITY_ROUTES,
+    ...CENTER_ROUTES,
+    ...MESSAGING_ROUTES,
+    ...SOCIAL_ROUTES,
+    ...CITAS_ROUTES,
+    ...MODERATION_ROUTES,
+    ...PLUS_ROUTES,
+    ...ANALYTICS_ROUTES,
+    ...SUPPORT_ROUTES,
+    ...ADMIN_ROUTES,
+  ].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },

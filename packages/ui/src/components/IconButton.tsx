@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { useFocusRing } from './focus';
@@ -11,6 +11,7 @@ export function IconButton({
   onPress,
   filled,
   active,
+  dot,
 }: {
   icon: IconName;
   label: string;
@@ -18,6 +19,8 @@ export function IconButton({
   filled?: boolean;
   /** Interruptor encendido (me gusta, guardado): icono relleno y estado para lectores. */
   active?: boolean;
+  /** Punto de «hay algo nuevo» (avisos sin ver). El número va en `label` para los lectores. */
+  dot?: boolean;
 }) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
@@ -42,6 +45,20 @@ export function IconButton({
       ]}
     >
       <Icon name={icon} solid={active} />
+      {dot ? (
+        <View
+          testID="icon-button-dot"
+          style={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            width: 8,
+            height: 8,
+            borderRadius: radius.full,
+            backgroundColor: colors.ink,
+          }}
+        />
+      ) : null}
     </Pressable>
   );
 }

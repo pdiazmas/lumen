@@ -1,4 +1,4 @@
-import type { MessageSender } from '@lumen/contracts';
+import { FakeStoreBilling, type MessageSender } from '@lumen/contracts';
 import {
   createIdentity,
   deriveIdentityKeys,
@@ -45,6 +45,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     sender,
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     webauthn: config.identity.webauthn,
+    billing: new FakeStoreBilling(),
   });
   return { identity, devOutbox, close };
 }

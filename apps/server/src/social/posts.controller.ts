@@ -36,6 +36,7 @@ import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { TagParam } from './routes';
 import { SOCIAL } from './tokens';
+import { ReportForwarder } from '../moderation/forwarder';
 
 const POST_THROTTLE = perHour(50);
 const COMMENT_THROTTLE = perHour(300);
@@ -45,15 +46,23 @@ const LIKE_THROTTLE = perHour(1000);
 @Controller('v1/social')
 @PillarRoute('social')
 export class SocialPostsController {
-  constructor(@Inject(SOCIAL) private readonly social: Social) {}
+  constructor(
+    @Inject(SOCIAL) private readonly social: Social,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Post('posts')
   @Throttle(POST_THROTTLE)
-  createPost(
+  async createPost(
     @CurrentPrincipal() me: Principal,
     @ZodBody(PostCreateSchema) body: PostCreate,
   ): Promise<PostView> {
-    return this.social.posts.create(me.accountId, body);
+    const post = await this.social.posts.create(me.accountId, body);
+    await this.reports.screen(
+      { origin: 'social', target: 'publicacion', targetId: post.id, accountId: me.accountId },
+      body.caption,
+    );
+    return post;
   }
 
   @Get('posts/:id')
@@ -134,12 +143,17 @@ export class SocialPostsController {
 
   @Post('posts/:id/comments')
   @Throttle(COMMENT_THROTTLE)
-  comment(
+  async comment(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(CommentCreateSchema) body: CommentCreate,
   ): Promise<Comment> {
-    return this.social.interactions.comment(me.accountId, id, body.body);
+    const comment = await this.social.interactions.comment(me.accountId, id, body.body);
+    await this.reports.screen(
+      { origin: 'social', target: 'comentario', targetId: comment.id, accountId: me.accountId },
+      body.body,
+    );
+    return comment;
   }
 
   @Delete('comments/:id')

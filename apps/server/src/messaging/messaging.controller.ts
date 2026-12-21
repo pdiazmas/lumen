@@ -1,4 +1,5 @@
 import {
+  FROM_REPORT_REASON,
   AckRequestSchema,
   IdSchema,
   RegisterDeviceRequestSchema,
@@ -31,6 +32,7 @@ import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { MESSAGING } from './tokens';
+import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
@@ -41,7 +43,10 @@ const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
 @Controller('v1/messaging')
 export class MessagingController {
-  constructor(@Inject(MESSAGING) private readonly messaging: Messaging) {}
+  constructor(
+    @Inject(MESSAGING) private readonly messaging: Messaging,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Put('device')
   async register(
@@ -97,7 +102,19 @@ export class MessagingController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(ReportRequestSchema) body: ReportRequest,
   ): Promise<{ id: string }> {
-    return { id: await this.messaging.reports.create(me.accountId, body) };
+    const id = await this.messaging.reports.create(me.accountId, body);
+    const { accountId } = body;
+    const target = {
+      origin: 'nucleo',
+      target: 'mensajes',
+      targetId: accountId,
+      accountId,
+    } as const;
+    const text = body.messages.map((m) => m.text).join('\n') || null;
+    await this.reports.report(
+      reportFrom(me.accountId, target, FROM_REPORT_REASON[body.reason], id, text),
+    );
+    return { id };
   }
 
   /** Crea una sala de llamada o un enlace para unirse (MSG-17, MSG-18). */

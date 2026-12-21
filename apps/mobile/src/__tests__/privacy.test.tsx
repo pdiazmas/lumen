@@ -84,7 +84,7 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     ).toMatchObject({ checked: true, disabled: true });
     await fireEvent.press(screen.getByRole('button', { name: 'Rechazar todo lo opcional' }));
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
-    expect(calls.at(-1)).toEqual({
+    expect(calls.filter((c) => c.path === '/v1/consents').at(-1)).toEqual({
       path: '/v1/consents',
       body: {
         decisions: [

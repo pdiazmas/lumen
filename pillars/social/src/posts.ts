@@ -91,7 +91,8 @@ export class PostService {
 
   /** Archivar o volver a mostrar (SOC-33). */
   async setArchived(authorId: string, postId: string, archived: boolean): Promise<Post> {
-    await this.visibility.ownPost(authorId, postId);
+    const post = await this.visibility.ownPost(authorId, postId);
+    if (post.removedAt) throw new LumenError('CONFLICT');
     await this.ctx.db.update(posts).set({ archived }).where(eq(posts.id, postId));
     return this.get(authorId, postId);
   }

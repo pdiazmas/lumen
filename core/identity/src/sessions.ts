@@ -23,6 +23,11 @@ export class SessionService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
+    const [account] = await this.ctx.db
+      .select({ moderation: accounts.moderation })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+    if (account?.moderation === 'cerrada') throw new LumenError('FORBIDDEN');
     const now = this.ctx.clock.now();
     const id = uuidv7(now.getTime());
     await this.ctx.db.insert(sessions).values({
@@ -39,7 +44,12 @@ export class SessionService {
   async authenticate(accessToken: string): Promise<Principal | null> {
     const now = this.ctx.clock.now();
     const [row] = await this.ctx.db
-      .select({ sessionId: sessions.id, accountId: sessions.accountId, status: accounts.status })
+      .select({
+        sessionId: sessions.id,
+        accountId: sessions.accountId,
+        status: accounts.status,
+        moderation: accounts.moderation,
+      })
       .from(sessionTokens)
       .innerJoin(sessions, eq(sessions.id, sessionTokens.sessionId))
       .innerJoin(accounts, eq(accounts.id, sessions.accountId))
@@ -51,7 +61,7 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
-    if (!row) return null;
+    if (!row || row.moderation === 'cerrada') return null;
     return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
   }
 

@@ -15,6 +15,10 @@ export interface PaymentSheetProps {
   onConfirm: () => void;
   onClose: () => void;
   loading?: boolean;
+  /** Por qué no se ha podido pagar. */
+  error?: string | null;
+  /** Aviso bajo los botones: precio final, desistimiento, próximo cobro… */
+  note?: string;
 }
 
 /** Hoja de pago: única vía para mover dinero desde cualquier pilar (regla 3 de AGENTS.md). */
@@ -28,6 +32,8 @@ export function PaymentSheet({
   onConfirm,
   onClose,
   loading,
+  error,
+  note,
 }: PaymentSheetProps) {
   return (
     <Sheet visible={visible} title={title} onClose={onClose}>
@@ -39,10 +45,20 @@ export function PaymentSheet({
           <KeyValue key={d.label} label={d.label} value={d.value} last={i === details.length - 1} />
         ))}
       </View>
+      {error ? (
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
       <View style={{ gap: space[2] }}>
         <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
         <Button label={cancelLabel} variant="secondary" block onPress={onClose} />
       </View>
+      {note ? (
+        <Text variant="bodySm" tone="inkMuted" align="center">
+          {note}
+        </Text>
+      ) : null}
     </Sheet>
   );
 }

@@ -69,6 +69,8 @@ export const profiles = citas.table('profiles', {
   paused: boolean('paused').notNull().default(false),
   /** Incógnito: en Descubrir solo lo ve quien le ha dado like (CIT-28). */
   incognito: boolean('incognito').notNull().default(false),
+  /** Retirado por moderación (TRV-07): nadie más lo ve hasta que se revoque la decisión. */
+  removedAt: ts('removed_at'),
   /** Cuándo dio el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a). */
   consentedAt: ts('consented_at').notNull(),
   /** Versión del texto que aceptó (NUC-23). */

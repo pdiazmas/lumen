@@ -45,6 +45,14 @@ export const accounts = identity.table('accounts', {
   verifiedAt: ts('verified_at'),
   /** Bloqueo de emergencia (NUC-25). */
   frozenAt: ts('frozen_at'),
+  /**
+   * Medida de moderación (TRV-07): `restringida` deja de mostrarse a los demás; `cerrada` no puede
+   * entrar. Va aparte de `status` para que el bloqueo de emergencia no la deshaga.
+   */
+  moderation: text('moderation', { enum: ['none', 'restringida', 'cerrada'] })
+    .notNull()
+    .default('none'),
+  moderatedAt: ts('moderated_at'),
   createdAt: ts('created_at').notNull(),
 });
 
@@ -222,6 +230,8 @@ export const notificationPrefs = identity.table('notification_prefs', {
     .primaryKey()
     .references(() => accounts.id, { onDelete: 'cascade' }),
   prefs: jsonb('prefs').$type<NotificationPrefs>().notNull(),
+  /** Última vez que abrió el centro de avisos (TRV-04). */
+  seenAt: ts('seen_at'),
   updatedAt: ts('updated_at').notNull(),
 });
 
@@ -241,4 +251,32 @@ export const recoveries = identity.table(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('recoveries_account_idx').on(t.accountId)],
+);
+
+/** Suscripción a LUMEN Plus (NUC-21). La compra la confirma `StoreBilling`; aquí solo el estado. */
+export const subscriptions = identity.table('subscriptions', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  tier: text('tier', { enum: ['plus', 'total'] }).notNull(),
+  startedAt: ts('started_at').notNull(),
+  /** Fin del mes de prueba; se guarda aunque se cancele para no repetirlo. */
+  trialEndsAt: ts('trial_ends_at'),
+  renewsAt: ts('renews_at').notNull(),
+  cancelledAt: ts('cancelled_at'),
+});
+
+/** Quién invitó a quién (TRV-13). Cada cuenta solo puede haber sido invitada una vez. */
+export const invitations = identity.table(
+  'invitations',
+  {
+    inviteeId: uuid('invitee_id')
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    inviterId: uuid('inviter_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    acceptedAt: ts('accepted_at').notNull(),
+  },
+  (t) => [index('invitations_inviter_idx').on(t.inviterId)],
 );

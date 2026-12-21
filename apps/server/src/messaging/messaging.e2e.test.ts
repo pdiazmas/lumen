@@ -1,8 +1,6 @@
 import type { ChatContent } from '@lumen/contracts';
 import { decryptStream, encryptStream, generateKey, initCrypto, uuidv7 } from '@lumen/crypto';
-import { NodeSignalEngine } from '@lumen/crypto/signal';
 import { setupIdentity } from '@lumen/identity/testing';
-import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '@lumen/messaging/client';
 import { createTestMessaging } from '@lumen/messaging/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AddressInfo } from 'node:net';
@@ -14,6 +12,7 @@ import { SessionVerifier } from '../identity/verifier';
 import { identityPort } from './bootstrap';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
 import { signUpUser } from '../testing/e2e';
+import { messagingPhone } from '../testing/phone';
 
 const header = () => ({
   v: 1 as const,
@@ -79,28 +78,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   /** El cliente real de la app con libsignal de Node, hablando HTTP con el servidor. */
   async function phone(username: string) {
     const user = await signUp(username);
-    const call = async (method: 'get' | 'put' | 'post', path: string, body?: object) => {
-      const res = await http()[method](`/v1/messaging${path}`).set(user.auth).send(body);
-      if (res.status >= 400) throw Object.assign(new Error(res.body.error.code), res.body.error);
-      return res.body;
-    };
-    const api: MessagingApi = {
-      register: (req) => call('put', '/device', req),
-      uploadPreKeys: (req) => call('post', '/prekeys', req),
-      preKeyCount: () => call('get', '/prekeys'),
-      bundles: (id) => call('get', `/keys/${id}`),
-      send: (req) => call('post', '/messages', req),
-      inbox: () => call('get', '/messages'),
-      ack: (ids) => call('post', '/messages/ack', { ids }),
-    };
-    const client = new MessagingClient(
-      user.accountId,
-      await NodeSignalEngine.create(),
-      api,
-      new MemoryDeviceStore(),
-    );
-    await client.start();
-    return { ...user, client };
+    return { ...user, client: await messagingPhone(app.getHttpServer(), user) };
   }
 
   test('dos móviles se escriben por la API y el servidor no ve el texto', async () => {

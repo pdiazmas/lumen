@@ -35,6 +35,9 @@ export class VerificationService {
       .from(verifications)
       .where(and(eq(verifications.id, sessionId), eq(verifications.accountId, accountId)));
     if (!session) throw new LumenError('NOT_FOUND');
+    // Ya decidida (por el proveedor o, en revisión manual, por el personal): no se vuelve a pedir.
+    if (session.status === 'approved' || session.status === 'rejected')
+      return { verification: toState({ status: session.status, isAdult: session.isAdult }) };
 
     const result = await this.ctx.verifier.result(sessionId);
     const now = this.ctx.clock.now();

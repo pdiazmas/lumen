@@ -10,13 +10,13 @@ export interface LmTextProps extends TextProps {
 
 /** Texto con las variantes tipográficas del sistema (Geist, cifras tabulares en importes). */
 export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: LmTextProps) {
-  const { colors, allowFontScaling } = useTheme();
+  const { colors, allowFontScaling, boldText } = useTheme();
   return (
     <RNText
       allowFontScaling={allowFontScaling}
       maxFontSizeMultiplier={2}
       style={[
-        textStyle(variant),
+        textStyle(variant, boldText),
         { color: colors[tone] },
         align ? { textAlign: align } : null,
         style,

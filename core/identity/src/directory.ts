@@ -6,7 +6,10 @@ import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 
-/** Búsqueda de personas por @usuario para escribirles. Sin congeladas ni bloqueos (NUC-19). */
+/** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
+const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
+
+/** Búsqueda de personas por @usuario para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {
   constructor(private readonly ctx: IdentityContext) {}
 
@@ -18,7 +21,7 @@ export class DirectoryService {
       .where(
         and(
           like(accounts.username, `${prefix}%`),
-          eq(accounts.status, 'active'),
+          visible,
           sql`${accounts.id} <> ${viewerId}`,
           notExists(
             this.ctx.db
@@ -44,7 +47,7 @@ export class DirectoryService {
     const rows = await this.ctx.db
       .select()
       .from(accounts)
-      .where(and(inArray(accounts.id, ids), eq(accounts.status, 'active')));
+      .where(and(inArray(accounts.id, ids), visible));
     return rows.filter((r) => r.username).map(toProfile);
   }
 
@@ -58,16 +61,16 @@ export class DirectoryService {
       .selectDistinct({ id: contacts.accountId })
       .from(contacts)
       .innerJoin(accounts, eq(accounts.id, contacts.accountId))
-      .where(and(inArray(contacts.digest, digests), eq(accounts.status, 'active')));
+      .where(and(inArray(contacts.digest, digests), visible));
     return rows.map((r) => r.id);
   }
 
   async isActive(accountId: string): Promise<boolean> {
     const [row] = await this.ctx.db
-      .select({ status: accounts.status })
+      .select({ id: accounts.id })
       .from(accounts)
-      .where(eq(accounts.id, accountId));
-    return row?.status === 'active';
+      .where(and(eq(accounts.id, accountId), visible));
+    return row !== undefined;
   }
 
   async profile(accountId: string): Promise<PublicProfile> {
@@ -81,7 +84,7 @@ export class DirectoryService {
     const [row] = await this.ctx.db
       .select()
       .from(accounts)
-      .where(and(eq(accounts.username, username), eq(accounts.status, 'active')));
+      .where(and(eq(accounts.username, username), visible));
     return row ? toProfile(row) : null;
   }
 }

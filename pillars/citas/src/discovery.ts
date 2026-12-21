@@ -5,7 +5,7 @@ import {
   type Discover,
   type DiscoverCard,
 } from '@lumen/contracts';
-import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, notInArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import type { HiddenService } from './hidden';
 import { answeredBy, type LikeService } from './likes';
@@ -124,6 +124,7 @@ export class DiscoveryService {
           notInArray(profiles.accountId, liked),
           notInArray(profiles.accountId, passed),
           eq(profiles.paused, false),
+          isNull(profiles.removedAt),
           apart.length ? notInArray(profiles.accountId, apart) : undefined,
         ),
       )

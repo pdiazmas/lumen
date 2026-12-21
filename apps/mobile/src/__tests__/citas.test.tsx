@@ -61,6 +61,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   preferences: PREFERENCES,
   visibility: { paused: false, incognito: false },
   plan: 'gratis',
+  planFromPlus: false,
   ...change,
 });
 const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
@@ -481,7 +482,13 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
     await fireEvent.press(screen.getByRole('button', { name: 'Ver quién me ha dado like' }));
     expect(await screen.findByText('Compra simulada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Elegir Plus' }));
-    await waitFor(() => expect(bodiesOf(calls, '/v1/citas/plan')).toEqual([{ plan: 'plus' }]));
+    expect(screen.getByText('Compra simulada, sin cobro')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar compra' }));
+    await waitFor(() =>
+      expect(bodiesOf(calls, '/v1/citas/plan')).toEqual([
+        { plan: 'plus', purchase: { platform: 'ios', receipt: 'simulado:citas.plus.mensual' } },
+      ]),
+    );
     expect(await screen.findByRole('button', { name: 'Elegir Gratis' })).toBeTruthy();
   });
 

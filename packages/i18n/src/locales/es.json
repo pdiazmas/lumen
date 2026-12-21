@@ -62,7 +62,8 @@
     "systemTextSizeHelp": "Hasta un 200 %",
     "account": "Cuenta",
     "preferences": "Preferencias",
-    "securitySub": "Passkeys, sesiones, dos pasos"
+    "securitySub": "Passkeys, sesiones, dos pasos",
+    "help": "Ayuda"
   },
   "common": {
     "back": "Atrás",
@@ -126,7 +127,8 @@
     "signInTitle": "Entrar",
     "invalidCode": "El código no es correcto.",
     "expired": "Ha caducado. Pide uno nuevo.",
-    "tooMany": "Demasiados intentos. Espera un momento."
+    "tooMany": "Demasiados intentos. Espera un momento.",
+    "readTerms": "Leer los términos y la privacidad"
   },
   "security": {
     "title": "Seguridad",
@@ -492,7 +494,7 @@
     "play": "Reproducir",
     "pause": "Pausa",
     "transcribe": "Transcribir",
-    "transcriptNote": "Transcripción hecha en tu móvil. No sale de él.",
+    "transcriptNote": "Transcripción automática hecha en tu móvil. Puede tener errores y no sale de él.",
     "transcriptUnavailable": "Este móvil no puede transcribir sin enviar el audio fuera, así que no se transcribe.",
     "micPermission": "Permite el micrófono para grabar notas de voz.",
     "forwardTo": "Reenviar a",
@@ -1278,6 +1280,408 @@
     "pausedText": "Nadie te ve en Descubrir. Tus matches y chats siguen aquí.",
     "unpause": "Volver a aparecer",
     "intentionFilter": "Qué buscan",
-    "intentionFilterPlus": "Filtrar por lo que buscan · Plus"
+    "intentionFilterPlus": "Filtrar por lo que buscan · Plus",
+    "planFromPlusTitle": "Incluido en LUMEN Plus",
+    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus."
+  },
+  "center": {
+    "topic": {
+      "seguridad": "Seguridad",
+      "social": "Social",
+      "citas": "Citas"
+    },
+    "notice": {
+      "session": "Sesión nueva en {{device}}",
+      "sessionSub": "Revisa si has sido tú",
+      "match": "Nuevo match con {{name}}",
+      "matchSub": "Di hola",
+      "datingLikeBy_zero": "A {{name}} le gusta tu perfil",
+      "datingLikeBy_one": "A {{name}} y 1 más les gusta tu perfil",
+      "datingLikeBy_other": "A {{name}} y {{count}} más les gusta tu perfil",
+      "datingLike_one": "Le gustas a 1 persona",
+      "datingLike_other": "Le gustas a {{count}} personas",
+      "like_zero": "A {{name}} le gusta tu publicación",
+      "like_one": "A {{name}} y 1 más les gusta tu publicación",
+      "like_other": "A {{name}} y {{count}} más les gusta tu publicación",
+      "comment": "{{name}} ha comentado tu publicación",
+      "mention": "{{name}} te ha mencionado",
+      "follow": "{{name}} ha empezado a seguirte",
+      "collab": "{{name}} te invita a publicar juntos",
+      "decision": "Hemos revisado una denuncia",
+      "decisionSub": "Mira qué hicimos",
+      "support": "Soporte ha contestado a tu caso",
+      "supportSub": "Mira la respuesta"
+    },
+    "home": {
+      "matches_one": "1 match nuevo",
+      "matches_other": "{{count}} matches nuevos",
+      "matchesSub_one": "{{names}} quiere hablar",
+      "matchesSub_other": "{{names}} quieren hablar",
+      "likes_one": "1 persona te ha dado like",
+      "likes_other": "{{count}} personas te han dado like",
+      "likesSub": "Descubre quién en Citas",
+      "posts_one": "{{names}} ha publicado",
+      "posts_other": "{{names}} han publicado",
+      "postsMore_one": "Y 1 persona más",
+      "postsMore_other": "Y {{count}} personas más"
+    },
+    "empty": "Sin avisos",
+    "emptyText": "Aquí verás lo que pasa en tus pilares y los avisos de seguridad.",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "earlier": "Antes",
+    "all": "Todo",
+    "settings": "Ajustes de notificaciones",
+    "unread_one": "Notificaciones, 1 sin ver",
+    "unread_other": "Notificaciones, {{count}} sin ver",
+    "searchLabel": "Busca personas por nombre o @usuario",
+    "people": "Personas",
+    "loadFailed": "No se han podido cargar los avisos."
+  },
+  "moderation": {
+    "reportTitle": "Denunciar",
+    "reportIntro": "Tu denuncia es anónima. La revisa una persona del equipo.",
+    "what": "¿Qué ocurre?",
+    "reason": {
+      "acoso": "Acoso o amenazas",
+      "suplantacion": "Suplantación de identidad",
+      "fraude": "Fraude o estafa",
+      "sexual": "Contenido sexual no deseado",
+      "odio": "Contenido violento o de odio",
+      "menor": "Es menor de edad",
+      "ilegal": "Contenido ilegal",
+      "spam": "Spam",
+      "otro": "Otro motivo"
+    },
+    "alsoBlock": "Bloquear también a esta persona en todo LUMEN",
+    "sent": "Gracias. Revisaremos tu denuncia y te contaremos qué hicimos.",
+    "done": "Hecho",
+    "mine": "Tus denuncias",
+    "target": {
+      "cuenta": "Cuenta",
+      "perfil": "Perfil",
+      "publicacion": "Publicación",
+      "comentario": "Comentario",
+      "historia": "Historia",
+      "mensajes": "Mensajes",
+      "enlace": "Enlace"
+    },
+    "origin": {
+      "nucleo": "LUMEN",
+      "social": "Social",
+      "banco": "Banco",
+      "trabajo": "Trabajo",
+      "citas": "Citas",
+      "comida": "Comida",
+      "empresas": "Empresas"
+    },
+    "item": "{{target}} en {{origin}}",
+    "sub": "{{reason}} · {{date}}",
+    "status": {
+      "review": "En revisión",
+      "resolved": "Resuelta",
+      "appealed": "Reclamada"
+    },
+    "whatWeDid": "Qué hicimos: {{item}}",
+    "outcome": {
+      "retirar": "Comprobamos que incumplía nuestras normas y retiramos el contenido.",
+      "restringir": "Comprobamos que incumplía nuestras normas y restringimos la cuenta.",
+      "cerrar": "Comprobamos que incumplía nuestras normas y cerramos la cuenta.",
+      "avisar": "Avisamos a la persona de que incumplía nuestras normas.",
+      "sin-infraccion": "Lo revisamos y no encontramos una infracción de nuestras normas."
+    },
+    "thanks": "Gracias por avisar.",
+    "onYou": "Decisiones sobre tu cuenta",
+    "onYouTitle": "Decisión sobre tu {{target}}",
+    "automated": "Se detectó de forma automática y lo decidió una persona del equipo.",
+    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses.",
+    "appeal": "Reclamar una decisión",
+    "appealLabel": "Cuéntanos por qué no estás de acuerdo",
+    "appealSend": "Enviar reclamación",
+    "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
+    "empty": "Sin denuncias",
+    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas."
+  },
+  "support": {
+    "title": "Ayuda y soporte",
+    "search": "¿En qué te ayudamos?",
+    "results": "Respuestas",
+    "noResults": "No hay respuestas para «{{query}}». Escríbenos y te ayudamos.",
+    "cases": "Tus casos",
+    "guides": "Guías por pilar",
+    "contact": "Hablar con soporte",
+    "status": {
+      "abierto": "Abierto",
+      "en-revision": "En revisión",
+      "resuelto": "Resuelto"
+    },
+    "waitingTeam": "{{status}} · Respuesta antes de 24 h",
+    "waitingYou": "{{status}} · Tienes respuesta",
+    "resolvedOn": "Resuelto el {{date}}",
+    "caseTitle": "Caso {{ref}}",
+    "safeTitle": "Soporte nunca te pedirá códigos ni contraseñas",
+    "safeText": "Tampoco puede verlos ni cambiarlos.",
+    "staff": "{{name}}, de soporte",
+    "openedAt": "Caso abierto el {{date}}",
+    "compose": "Escribe a soporte",
+    "send": "Enviar",
+    "reopenHint": "Si escribes, volvemos a abrir el caso.",
+    "newTopic": "¿Con qué necesitas ayuda?",
+    "newSubject": "Asunto",
+    "newText": "Cuéntanos qué pasa",
+    "newHint": "Lo lee una persona del equipo. No incluyas códigos, contraseñas ni datos de tarjeta.",
+    "newSend": "Abrir caso",
+    "tooManyTitle": "Tienes 5 casos abiertos",
+    "tooMany": "Escribe en uno de ellos o espera a que lo resolvamos.",
+    "guide": {
+      "nucleo": "Cuenta y seguridad",
+      "social": "Social y mensajes",
+      "citas": "Citas y seguridad"
+    },
+    "faq": {
+      "nucleo": {
+        "code": {
+          "q": "No me llega el código",
+          "a": "Espera un minuto y pide otro. Comprueba que el número o el correo están bien escritos y mira la carpeta de spam. Si entras con passkey, no necesitas código."
+        },
+        "lost": {
+          "q": "Me han robado o he perdido el móvil",
+          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra todas las sesiones. Para reactivarla necesitarás tu passkey."
+        },
+        "blocked": {
+          "q": "Cómo bloquear a alguien en todo LUMEN",
+          "a": "Abre su perfil y toca Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
+        },
+        "delete": {
+          "q": "Cómo descargar o borrar mis datos",
+          "a": "En Ajustes › Centro de privacidad puedes descargar una copia completa de tus datos o borrar tu cuenta."
+        }
+      },
+      "social": {
+        "private": {
+          "q": "Cómo hacer mi perfil privado",
+          "a": "En Ajustes › Modos y privacidad elige quién te ve en Social: perfil público o privado."
+        },
+        "report": {
+          "q": "Cómo denunciar una publicación",
+          "a": "Abre el menú de la publicación y elige Denunciar. Tu denuncia es anónima y la revisa una persona del equipo."
+        },
+        "encryption": {
+          "q": "¿Alguien puede leer mis mensajes?",
+          "a": "No. Los chats van cifrados de extremo a extremo: ni LUMEN ni soporte pueden leerlos. En la web aún no hay chat por este motivo."
+        }
+      },
+      "citas": {
+        "verify": {
+          "q": "Por qué tengo que verificarme",
+          "a": "En Citas solo hay personas verificadas con su documento. Así evitamos perfiles falsos."
+        },
+        "date": {
+          "q": "Cómo quedar con seguridad",
+          "a": "Antes de quedar, abre Seguridad en la cita desde el chat para contar a una persona de confianza dónde y con quién quedas. Queda en sitios públicos."
+        },
+        "hide": {
+          "q": "Cómo ocultarme de alguien",
+          "a": "En Ajustes de Citas puedes ocultarte de tus contactos o de personas concretas sin que lo sepan."
+        }
+      }
+    }
+  },
+  "accessibility": {
+    "title": "Accesibilidad",
+    "see": "Ver",
+    "highContrast": "Alto contraste",
+    "reduceMotion": "Reducir movimiento",
+    "reduceMotionHelp": "Sin animaciones ni vídeos automáticos",
+    "boldText": "Texto en negrita",
+    "textSize": "Tamaño del texto",
+    "textSizeFixed": "Tamaño de LUMEN",
+    "hear": "Oír y leer",
+    "captions": "Subtítulos automáticos en vídeos",
+    "autoTranscribe": "Transcribir mensajes de voz"
+  },
+  "legal": {
+    "title": "Información legal",
+    "documents": "Documentos",
+    "version": "Versión de diciembre de 2026",
+    "draftTitle": "Borrador de prueba",
+    "draft": "Este texto es provisional. La versión definitiva la revisará una asesoría legal antes del lanzamiento.",
+    "report": "Avisar de contenido ilegal",
+    "about": "Sobre LUMEN",
+    "appVersion": "Versión de la app",
+    "licenses": "Licencias de software libre",
+    "licensesIntro": "LUMEN usa software libre. El cifrado de los chats usa libsignal, con licencia AGPL, así que el código de LUMEN es público.",
+    "source": "Ver el código de LUMEN",
+    "notice": {
+      "title": "Avisar de contenido ilegal",
+      "sub": "También sin cuenta",
+      "intro": "Si crees que algo publicado en LUMEN es ilegal, cuéntanos dónde está y por qué. Lo revisa una persona del equipo y te contestamos.",
+      "url": "Enlace al contenido",
+      "explanation": "Por qué es ilegal",
+      "explanationHelp": "Al menos 20 caracteres",
+      "name": "Tu nombre",
+      "email": "Tu correo",
+      "contactHelp": "Solo puedes dejarlos en blanco si avisas de abuso sexual infantil.",
+      "goodFaith": "Creo de buena fe que la información es correcta y completa",
+      "send": "Enviar aviso",
+      "sentTitle": "Aviso recibido",
+      "sent": "Gracias. Lo revisaremos y, si nos has dejado tu correo, te contaremos qué decidimos."
+    },
+    "doc": {
+      "terminos": {
+        "title": "Términos y condiciones",
+        "sections": [
+          {
+            "heading": "Qué es LUMEN",
+            "text": "LUMEN es una app con una cuenta única para Social, Banco, Trabajo, Citas y Comida. Cada pilar puede tener condiciones propias que se suman a estas."
+          },
+          {
+            "heading": "Tu cuenta",
+            "text": "Debes tener 18 años o más. La cuenta es personal y no se puede ceder. Eres responsable de lo que publicas y de mantener tus passkeys a salvo."
+          },
+          {
+            "heading": "Normas y moderación",
+            "text": "Si incumples las Normas de la comunidad podemos retirar contenido o restringir la cuenta. Siempre te diremos el motivo y podrás reclamar."
+          },
+          {
+            "heading": "Cambios",
+            "text": "Si cambiamos estos términos te avisaremos antes y te pediremos que los aceptes de nuevo."
+          }
+        ]
+      },
+      "privacidad": {
+        "title": "Política de privacidad",
+        "sections": [
+          {
+            "heading": "Qué datos tratamos",
+            "text": "Tu contacto, tu perfil y lo que publicas. Los mensajes van cifrados de extremo a extremo y no podemos leerlos. Los datos de Citas se cifran aparte y no salen de Citas."
+          },
+          {
+            "heading": "Para qué",
+            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. Nunca vendemos tus datos ni los usamos para publicidad sin tu permiso."
+          },
+          {
+            "heading": "Tus derechos",
+            "text": "Puedes descargar tus datos, corregirlos o borrar la cuenta desde Privacidad. También puedes reclamar ante la Agencia Española de Protección de Datos."
+          }
+        ]
+      },
+      "cookies": {
+        "title": "Cookies y seguimiento",
+        "sections": [
+          {
+            "heading": "Lo imprescindible",
+            "text": "Usamos solo lo necesario para mantener tu sesión abierta y segura."
+          },
+          {
+            "heading": "Sin seguimiento",
+            "text": "No usamos cookies de publicidad ni de terceros. Si algún día medimos el uso de la app, te lo preguntaremos antes."
+          }
+        ]
+      },
+      "accesibilidad": {
+        "title": "Declaración de accesibilidad",
+        "sections": [
+          {
+            "heading": "Nuestro objetivo",
+            "text": "LUMEN quiere cumplir las pautas WCAG 2.2 de nivel AA en la app y en la web."
+          },
+          {
+            "heading": "Qué puedes ajustar",
+            "text": "Tamaño del texto hasta el 200 %, alto contraste, texto en negrita, menos movimiento, subtítulos y transcripción de notas de voz."
+          },
+          {
+            "heading": "Cuéntanos",
+            "text": "Si algo no te resulta accesible, escríbenos desde Ayuda y soporte. Respondemos en menos de 24 horas."
+          }
+        ]
+      },
+      "normas": {
+        "title": "Normas de la comunidad",
+        "sections": [
+          {
+            "heading": "Respeto",
+            "text": "Nada de acoso, amenazas, odio ni contenido sexual no deseado."
+          },
+          {
+            "heading": "Autenticidad",
+            "text": "No te hagas pasar por otra persona ni uses LUMEN para estafar."
+          },
+          {
+            "heading": "Legalidad",
+            "text": "No publiques contenido ilegal. Cualquier persona puede avisarnos, también sin cuenta."
+          }
+        ]
+      },
+      "comisiones": {
+        "title": "Comisiones y garantía de fondos",
+        "sections": [
+          {
+            "heading": "Comisiones",
+            "text": "Enviar dinero a amigos no tiene comisión. Antes de cualquier pago con coste te mostraremos el importe exacto."
+          },
+          {
+            "heading": "Tus fondos",
+            "text": "El dinero del pilar Banco lo custodia una entidad autorizada y está protegido por el sistema de garantía que corresponda. El pilar Banco aún no está disponible."
+          }
+        ]
+      }
+    }
+  },
+  "purchase": {
+    "title": "Confirmar suscripción",
+    "plan": "Plan",
+    "today": "Hoy",
+    "from": "Desde el {{date}}",
+    "perMonth": "{{price}} al mes",
+    "method": "Pago",
+    "simulated": "Compra simulada, sin cobro",
+    "confirm": "Confirmar compra",
+    "consumerNote": "Precio final con IVA incluido. Puedes desistir en los 14 días siguientes desde Ayuda y te devolvemos la parte que no hayas usado."
+  },
+  "plus": {
+    "title": "LUMEN Plus",
+    "tier": {
+      "gratis": "Gratis",
+      "plus": "Plus",
+      "total": "Plus Total"
+    },
+    "perMonth": "{{price}} al mes",
+    "free": "0 € al mes",
+    "freeText": "Todo lo esencial de LUMEN, sin pagar nada.",
+    "trialBadge": "Primer mes gratis",
+    "current": "Tu plan",
+    "includes": "Incluye",
+    "perk": {
+      "citas": {
+        "plus": "Ver quién te ha dado like, filtrar por intención y 5 likes destacados por semana",
+        "total": "Lo de Plus, 10 likes destacados por semana y tus likes salen antes"
+      }
+    },
+    "more": "Las ventajas de los demás pilares llegarán con cada pilar.",
+    "renewNote": "Se renueva cada mes. Cancela cuando quieras desde aquí.",
+    "tryFree": "Probar {{plan}} gratis",
+    "subscribe": "Suscribirme",
+    "cancel": "Cancelar suscripción",
+    "cancelledTitle": "Suscripción cancelada",
+    "cancelled": "Sigues con las ventajas hasta el {{date}}. No se renovará.",
+    "trialUntil": "Prueba gratis hasta el {{date}}.",
+    "renewsOn": "Se renueva el {{date}}."
+  },
+  "invite": {
+    "title": "Invita a tus amigos",
+    "reward": "para ti y para cada amigo que se verifique",
+    "needUsername": "Elige tu @usuario para tener enlace de invitación.",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "share": "Compartir",
+    "message": "Únete a LUMEN conmigo: {{link}}",
+    "yours": "Tus invitaciones",
+    "status": {
+      "pendiente": "Pendiente de verificar",
+      "verificada": "Verificado"
+    },
+    "pending": "Pendiente",
+    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
   }
 }

@@ -1,0 +1,148 @@
+import {
+  PLUS_PRICE_CENTS,
+  PLUS_PRODUCTS,
+  PLUS_TRIAL_DAYS,
+  PlusTierSchema,
+  type PaidPlusTier,
+  type PlusTier,
+} from '@lumen/contracts';
+import { Badge, Button, ListItem, ModeSwitcher, SecurityAlert, Text, space } from '@lumen/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { compiledPillars } from '@/pillars/registry';
+import { PurchaseSheet } from '@/purchases/PurchaseSheet';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { plusApi } from './api';
+
+const DAY_MS = 86_400_000;
+
+/** Ventajas que ya existen, por pilar compilado. Las demás llegan con su pilar (D-109). */
+function usePerks(tier: PlusTier) {
+  const { t } = useTranslation();
+  if (tier === 'gratis') return [];
+  return compiledPillars()
+    .filter((p) => p === 'citas')
+    .map((p) => ({ pillar: p, text: t(`plus.perk.${p}.${tier}`) }));
+}
+
+/** LUMEN Plus (m-nuc-plus, NUC-21): niveles, ventajas por pilar, prueba gratis y cancelación. */
+export default function Plus() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
+  const { data, reload } = useFocusedResource(plusApi.status);
+  const [chosen, setChosen] = useState<PlusTier | null>(null);
+  const [buying, setBuying] = useState(false);
+  const tier = chosen ?? (data?.tier === 'gratis' ? 'plus' : (data?.tier ?? 'plus'));
+  const paid: PaidPlusTier | null = tier === 'gratis' ? null : tier;
+  const perks = usePerks(tier);
+  const cancel = useAction(async () => {
+    await plusApi.cancel();
+    await reload();
+  });
+  const current = data?.tier === tier;
+  const trial = !!data?.trialAvailable;
+  const renewal = new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
+
+  const footer = (() => {
+    if (!data || tier === 'gratis') return undefined;
+    if (current && !data.endsAt)
+      return (
+        <Button
+          label={t('plus.cancel')}
+          variant="secondary"
+          block
+          loading={cancel.busy}
+          onPress={() => void cancel.run()}
+        />
+      );
+    return (
+      <Button
+        label={trial ? t('plus.tryFree', { plan: t(`plus.tier.${tier}`) }) : t('plus.subscribe')}
+        block
+        onPress={() => setBuying(true)}
+      />
+    );
+  })();
+
+  return (
+    <Screen
+      header={<ScreenHeader title={t('plus.title')} leading={<BackButton />} />}
+      footer={footer}
+    >
+      <ModeSwitcher
+        active={tier}
+        onChange={(key) => setChosen(key as PlusTier)}
+        modes={PlusTierSchema.options.map((key) => ({ key, label: t(`plus.tier.${key}`) }))}
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Text variant="titleMd">
+          {tier === 'gratis'
+            ? t('plus.free')
+            : t('plus.perMonth', { price: euros(PLUS_PRICE_CENTS[tier]) })}
+        </Text>
+        {tier !== 'gratis' && trial ? <Badge label={t('plus.trialBadge')} tone="success" /> : null}
+        {current ? <Badge label={t('plus.current')} tone="neutral" /> : null}
+      </View>
+      {current && data?.endsAt ? (
+        <SecurityAlert
+          tone="info"
+          title={t('plus.cancelledTitle')}
+          text={t('plus.cancelled', { date: date(data.endsAt) })}
+        />
+      ) : null}
+      {current && data?.renewsAt ? (
+        <Text tone="inkMuted">
+          {t(data.trial ? 'plus.trialUntil' : 'plus.renewsOn', { date: date(data.renewsAt) })}
+        </Text>
+      ) : null}
+      {tier === 'gratis' ? (
+        <Text tone="inkMuted">{t('plus.freeText')}</Text>
+      ) : (
+        <ListSection title={t('plus.includes')}>
+          {perks.map((p, i) => (
+            <ListItem
+              key={p.pillar}
+              icon={p.pillar}
+              title={t(`nav.${p.pillar}`)}
+              subtitle={p.text}
+              last={i === perks.length - 1}
+            />
+          ))}
+        </ListSection>
+      )}
+      {tier !== 'gratis' ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('plus.more')}
+        </Text>
+      ) : null}
+      <Text variant="bodySm" tone="inkMuted">
+        {t('plus.renewNote')}
+      </Text>
+      {cancel.error ? <Text tone="danger">{cancel.error}</Text> : null}
+      {buying && paid ? (
+        <PurchaseSheet
+          title={t('purchase.title')}
+          plan={t(`plus.tier.${paid}`)}
+          productId={PLUS_PRODUCTS[paid]}
+          todayCents={trial ? 0 : PLUS_PRICE_CENTS[paid]}
+          monthlyCents={PLUS_PRICE_CENTS[paid]}
+          renewal={date(renewal)}
+          onBought={async (purchase) => {
+            await plusApi.subscribe({ tier: paid, purchase });
+            setChosen(null);
+            await reload();
+          }}
+          onClose={() => setBuying(false)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

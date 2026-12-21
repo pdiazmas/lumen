@@ -63,6 +63,8 @@ export default function Ajustes() {
             href: '/seguridad',
           },
           { icon: 'candado', title: t('privacy.centerTitle'), href: '/privacidad' },
+          { icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' },
+          { icon: 'compartir', title: t('invite.title'), href: '/ajustes/invitar' },
         ]}
       />
       <Entries
@@ -74,6 +76,14 @@ export default function Ajustes() {
             href: '/ajustes/notificaciones',
           },
           { icon: 'luna', title: t('settings.languageTheme'), href: '/ajustes/idioma' },
+          { icon: 'ver', title: t('accessibility.title'), href: '/ajustes/accesibilidad' },
+        ]}
+      />
+      <Entries
+        title={t('settings.help')}
+        entries={[
+          { icon: 'chat', title: t('support.title'), href: '/ayuda' },
+          { icon: 'documento', title: t('legal.title'), href: '/legal' },
         ]}
       />
     </Screen>

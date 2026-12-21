@@ -5,6 +5,7 @@ import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
 import { LoggerModule } from 'nestjs-pino';
+import { CENTER_SOURCES, CenterController, type PillarSource } from './center/center.controller';
 import { APP_CONFIG, type AppConfig } from './config';
 import { FlagsController } from './flags/flags.controller';
 import { HealthController } from './health/health.controller';
@@ -21,6 +22,7 @@ import {
 } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
 import { RecoveryController } from './identity/recovery.controller';
+import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
@@ -43,6 +45,23 @@ import { CitasController } from './citas/citas.controller';
 import { CitasDiscoveryController } from './citas/discovery.controller';
 import { CitasSettingsController } from './citas/settings.controller';
 import { CITAS } from './citas/tokens';
+import type { Moderation } from '@lumen/moderation';
+import type { Staff } from '@lumen/staff';
+import { AdminAccess } from './admin/access';
+import { AdminAccountsController } from './admin/accounts.controller';
+import { AdminCasesController } from './admin/cases.controller';
+import { AdminPlatformController } from './admin/platform.controller';
+import { AdminSessionController } from './admin/session.controller';
+import { StaffGuard } from './admin/staff.guard';
+import { ReportForwarder } from './moderation/forwarder';
+import { ModerationController } from './moderation/moderation.controller';
+import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
+import type { Analytics } from '@lumen/analytics';
+import type { Support } from '@lumen/support';
+import { AnalyticsController } from './analytics/analytics.controller';
+import { ANALYTICS } from './analytics/tokens';
+import { AdminSupportController } from './admin/support.controller';
+import { SupportController } from './support/support.controller';
 
 export interface AppModuleOptions {
   config: AppConfig;
@@ -55,6 +74,14 @@ export interface AppModuleOptions {
   social?: Social;
   /** Pilar Citas (necesita la identidad). */
   citas?: Citas;
+  /** Moderación del Núcleo (necesita la identidad). */
+  moderation?: Moderation;
+  /** Personal del panel interno (necesita la moderación). */
+  staff?: Staff;
+  /** Soporte del Núcleo (necesita la identidad). */
+  support?: Support;
+  /** Analítica de producto (necesita la identidad para el consentimiento). */
+  analytics?: Analytics;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -71,6 +98,10 @@ export class AppModule {
     messaging,
     social,
     citas,
+    moderation,
+    staff,
+    support,
+    analytics,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -84,6 +115,8 @@ export class AppModule {
           SafetyController,
           RecoveryController,
           DirectoryController,
+          CenterController,
+          PlusController,
         ]
       : [];
     const purgers: AccountPurger[] = [
@@ -94,11 +127,41 @@ export class AppModule {
     const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
+    const centerSources: PillarSource[] = [
+      ...(identity ? [{ pillar: null, source: identity.center }] : []),
+      ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
+      ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
+      ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
+      ...(support ? [{ pillar: null, source: support.center }] : []),
+    ];
+    const supportReady = support && identity;
+    const analyticsReady = analytics && identity;
+    const moderationReady = moderation && identity;
+    const adminControllers =
+      moderationReady && staff
+        ? [
+            AdminSessionController,
+            AdminCasesController,
+            AdminAccountsController,
+            AdminPlatformController,
+            ...(supportReady ? [AdminSupportController] : []),
+          ]
+        : [];
+    const moderationProviders: Provider[] = [
+      ReportForwarder,
+      ...(moderationReady ? [{ provide: MODERATION, useValue: moderation }] : []),
+      ...(supportReady ? [{ provide: SUPPORT, useValue: support }] : []),
+      ...(analyticsReady ? [{ provide: ANALYTICS, useValue: analytics }] : []),
+      ...(moderationReady && staff
+        ? [{ provide: STAFF, useValue: staff }, AdminAccess, StaffGuard]
+        : []),
+    ];
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
+          { provide: CENTER_SOURCES, useValue: centerSources },
         ]
       : [];
     const messagingControllers = messaging ? [MessagingController] : [];
@@ -133,6 +196,10 @@ export class AppModule {
         ...messagingControllers,
         ...socialControllers,
         ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
+        ...(moderationReady ? [ModerationController] : []),
+        ...(supportReady ? [SupportController] : []),
+        ...(analyticsReady ? [AnalyticsController] : []),
+        ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
       ],
@@ -147,6 +214,7 @@ export class AppModule {
         ...messagingProviders,
         ...socialProviders,
         ...citasProviders,
+        ...moderationProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         // Orden: límite de peticiones → pilar apagado (404) → autenticación obligatoria.

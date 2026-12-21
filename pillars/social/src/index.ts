@@ -1,4 +1,5 @@
 import { ActivityService } from './activity';
+import { socialCenterSource } from './center';
 import { BestFriendsService } from './best-friends';
 import { CollaborationService } from './collaborations';
 import type { SocialContext } from './context';
@@ -11,6 +12,7 @@ import { PostService } from './posts';
 import { ProfileService } from './profiles';
 import { RepostService } from './reposts';
 import { SafetyService } from './safety';
+import { SocialModeration } from './moderation';
 import { SaveService } from './saves';
 import { SearchService } from './search';
 import { StoryService } from './stories';
@@ -57,6 +59,10 @@ export function createSocial(ctx: SocialContext) {
     collaborations,
     reposts,
     search,
+    /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
+    moderation: new SocialModeration(ctx),
+    /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
+    center: socialCenterSource(ctx, activity),
     /**
      * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
      * coautorías, reposts y restricciones entre las dos (NUC-19).

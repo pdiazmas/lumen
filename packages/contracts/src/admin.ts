@@ -1,0 +1,334 @@
+import { z } from 'zod';
+import { IdSchema, IsoDateTimeSchema } from './common';
+import { VerificationStateSchema } from './identity';
+import {
+  AppealStatusSchema,
+  CaseEvidenceSchema,
+  DecisionActionSchema,
+  DecisionGroundSchema,
+  DecisionSchema,
+  DetectionSchema,
+  ModerationOriginSchema,
+  ModerationReasonSchema,
+  ModerationTargetSchema,
+  STATEMENT_MAX,
+} from './moderation';
+
+/**
+ * Administración interna (TRV-11, TRV-22, SEC-21): lo que ve el personal en `apps/admin`. Nunca
+ * credenciales, mensajes cifrados ni quién denunció; teléfono y correo solo con acceso aprobado.
+ */
+
+/** Funciones del personal: cada una abre solo sus colas (mínimo privilegio, SEC-21). */
+export const STAFF_ROLES = [
+  'operaciones',
+  'moderacion',
+  'verificacion',
+  'soporte',
+  'fraude',
+  'seguridad',
+] as const;
+export const StaffRoleSchema = z.enum(STAFF_ROLES);
+export type StaffRole = z.infer<typeof StaffRoleSchema>;
+
+export const STAFF_PERMISSIONS = [
+  'moderation',
+  'kyc',
+  'support',
+  'fraud',
+  'users',
+  'access',
+  'audit',
+  'staff',
+] as const;
+export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
+
+/** Qué puede hacer cada función. `seguridad` aprueba accesos y lee el registro, sin colas. */
+export const ROLE_PERMISSIONS: Record<StaffRole, readonly StaffPermission[]> = {
+  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users'],
+  moderacion: ['moderation', 'users'],
+  verificacion: ['kyc', 'users'],
+  soporte: ['support', 'users'],
+  fraude: ['fraud', 'users'],
+  seguridad: ['access', 'audit', 'staff'],
+};
+
+export const StaffMemberSchema = z
+  .object({ id: IdSchema, name: z.string(), role: StaffRoleSchema })
+  .strict();
+export type StaffMember = z.infer<typeof StaffMemberSchema>;
+
+export const StaffSessionSchema = z
+  .object({ member: StaffMemberSchema, expiresAt: IsoDateTimeSchema })
+  .strict();
+export type StaffSession = z.infer<typeof StaffSessionSchema>;
+
+export const StaffInviteRequestSchema = z
+  .object({ name: z.string().trim().min(2).max(80), role: StaffRoleSchema })
+  .strict();
+export type StaffInviteRequest = z.infer<typeof StaffInviteRequestSchema>;
+
+/** Para dar de alta una llave hace falta la invitación de un miembro de seguridad. */
+export const StaffEnrollStartSchema = z.object({ invite: z.string().min(16).max(200) }).strict();
+export type StaffEnrollStart = z.infer<typeof StaffEnrollStartSchema>;
+
+/** Respuesta WebAuthn de la llave: la valida la librería, aquí solo se acota el tamaño. */
+export const WebAuthnPayloadSchema = z
+  .record(z.string(), z.unknown())
+  .refine((value) => JSON.stringify(value).length < 16_384, 'Demasiado grande');
+
+export const StaffEnrollFinishSchema = z
+  .object({
+    invite: z.string().min(16).max(200),
+    challengeId: IdSchema,
+    response: WebAuthnPayloadSchema,
+  })
+  .strict();
+export type StaffEnrollFinish = z.infer<typeof StaffEnrollFinishSchema>;
+export const StaffLoginFinishSchema = z
+  .object({ challengeId: IdSchema, response: WebAuthnPayloadSchema })
+  .strict();
+export type StaffLoginFinish = z.infer<typeof StaffLoginFinishSchema>;
+
+/** Reto WebAuthn para la llave: se devuelve tal cual al navegador. */
+export const WebAuthnChallengeSchema = z
+  .object({ challengeId: IdSchema, options: z.record(z.string(), z.unknown()) })
+  .strict();
+export type WebAuthnChallenge = z.infer<typeof WebAuthnChallengeSchema>;
+
+export const StaffLoginResultSchema = z
+  .object({ token: z.string(), session: StaffSessionSchema })
+  .strict();
+export type StaffLoginResult = z.infer<typeof StaffLoginResultSchema>;
+
+/**
+ * Acceso temporal a los datos de una persona (SEC-21). `caso` se concede solo si hay un caso
+ * abierto que lo justifica; `contacto` (teléfono y correo) necesita que lo apruebe seguridad.
+ */
+export const AccessScopeSchema = z.enum(['caso', 'contacto']);
+export type AccessScope = z.infer<typeof AccessScopeSchema>;
+
+export const AccessRequestSchema = z
+  .object({
+    accountId: IdSchema,
+    scope: AccessScopeSchema,
+    caseRef: z.string().trim().min(1).max(40),
+    justification: z.string().trim().min(10).max(500),
+  })
+  .strict();
+export type AccessRequest = z.infer<typeof AccessRequestSchema>;
+
+export const AccessGrantSchema = z
+  .object({
+    id: IdSchema,
+    staff: StaffMemberSchema,
+    accountId: IdSchema,
+    scope: AccessScopeSchema,
+    caseRef: z.string(),
+    justification: z.string(),
+    status: z.enum(['pendiente', 'activo', 'rechazado', 'caducado']),
+    approvedBy: StaffMemberSchema.nullable(),
+    expiresAt: IsoDateTimeSchema.nullable(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type AccessGrant = z.infer<typeof AccessGrantSchema>;
+
+export const AccessGrantListSchema = z
+  .object({ pending: z.array(AccessGrantSchema), mine: z.array(AccessGrantSchema) })
+  .strict();
+export type AccessGrantList = z.infer<typeof AccessGrantListSchema>;
+
+/** Registro de accesos (d-adm-accesos): una línea por cada acción del personal. */
+export const AuditEntrySchema = z
+  .object({
+    seq: z.number().int(),
+    at: IsoDateTimeSchema,
+    staff: StaffMemberSchema.nullable(),
+    action: z.string(),
+    /** Persona afectada, seudonimizada en el registro. */
+    subject: z.string().nullable(),
+    caseRef: z.string().nullable(),
+    approvedBy: z.string().nullable(),
+  })
+  .strict();
+export type AuditEntry = z.infer<typeof AuditEntrySchema>;
+
+export const AuditPageSchema = z
+  .object({ entries: z.array(AuditEntrySchema), intact: z.boolean() })
+  .strict();
+export type AuditPage = z.infer<typeof AuditPageSchema>;
+
+/** Colas de trabajo (d-adm-resumen): objetivo de respuesta de cada una. */
+export const QUEUES = ['kyc', 'moderation', 'fraud', 'support'] as const;
+export type QueueName = (typeof QUEUES)[number];
+export const QUEUE_TARGET_MINUTES: Record<QueueName, number> = {
+  kyc: 30,
+  moderation: 24 * 60,
+  fraud: 15,
+  support: 4 * 60,
+};
+
+export const QueueStatsSchema = z
+  .object({
+    queue: z.enum(QUEUES),
+    pending: z.number().int().min(0),
+    /** Antigüedad del pendiente más antiguo, en minutos. */
+    oldestMinutes: z.number().int().min(0).nullable(),
+    targetMinutes: z.number().int(),
+    /** `null` si la cola aún no existe (Banco y soporte llegan en sus tareas). */
+    available: z.boolean(),
+  })
+  .strict();
+export type QueueStats = z.infer<typeof QueueStatsSchema>;
+
+export const ModerationCaseSchema = z
+  .object({
+    id: IdSchema,
+    ref: z.string(),
+    origin: ModerationOriginSchema,
+    target: ModerationTargetSchema,
+    reason: ModerationReasonSchema,
+    detection: DetectionSchema,
+    urgent: z.boolean(),
+    status: z.enum(['abierto', 'resuelto']),
+    reports: z.number().int().min(0),
+    accountId: IdSchema.nullable(),
+    openedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type ModerationCase = z.infer<typeof ModerationCaseSchema>;
+
+export const StaffDecisionSchema = DecisionSchema.extend({
+  id: IdSchema,
+  staffId: IdSchema,
+});
+export type StaffDecision = z.infer<typeof StaffDecisionSchema>;
+
+export const StaffAppealSchema = z
+  .object({
+    id: IdSchema,
+    caseId: IdSchema,
+    /** Si reclama la persona afectada o quien denunció. */
+    by: z.enum(['afectada', 'denunciante']),
+    text: z.string(),
+    status: AppealStatusSchema,
+    resolution: z.string().nullable(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type StaffAppeal = z.infer<typeof StaffAppealSchema>;
+
+export const CaseDetailSchema = z
+  .object({
+    case: ModerationCaseSchema,
+    evidence: CaseEvidenceSchema,
+    /** Solo en avisos de la DSA: la dirección y la explicación de quien avisa. */
+    notice: z.object({ url: z.string(), explanation: z.string() }).strict().nullable(),
+    decisions: z.array(StaffDecisionSchema),
+    appeals: z.array(StaffAppealSchema),
+  })
+  .strict();
+export type CaseDetail = z.infer<typeof CaseDetailSchema>;
+
+export const AppealResolutionSchema = z
+  .object({
+    outcome: z.enum(['confirmada', 'revocada']),
+    resolution: z.string().trim().min(20).max(STATEMENT_MAX),
+  })
+  .strict();
+export type AppealResolution = z.infer<typeof AppealResolutionSchema>;
+
+/** Informe de transparencia (DSA art. 15 y 24) de un periodo. */
+export const TransparencyReportSchema = z
+  .object({
+    from: IsoDateTimeSchema,
+    to: IsoDateTimeSchema,
+    casesByReason: z.partialRecord(ModerationReasonSchema, z.number().int()),
+    casesByDetection: z.partialRecord(DetectionSchema, z.number().int()),
+    decisionsByAction: z.partialRecord(DecisionActionSchema, z.number().int()),
+    decisionsByGround: z.partialRecord(DecisionGroundSchema, z.number().int()),
+    /** Mediana de horas entre la apertura y la decisión. */
+    medianHoursToDecision: z.number().nullable(),
+    appeals: z.partialRecord(AppealStatusSchema, z.number().int()),
+  })
+  .strict();
+export type TransparencyReport = z.infer<typeof TransparencyReportSchema>;
+
+/** Persona vista desde el panel (d-adm-usuarios): sin teléfono, correo ni mensajes. */
+export const StaffAccountSchema = z
+  .object({
+    id: IdSchema,
+    username: z.string().nullable(),
+    status: z.enum(['activa', 'congelada', 'restringida', 'cerrada']),
+    verification: VerificationStateSchema,
+    createdAt: IsoDateTimeSchema,
+    reports: z.number().int().min(0),
+  })
+  .strict();
+export type StaffAccount = z.infer<typeof StaffAccountSchema>;
+
+export const AccountFilterSchema = z.enum(['todos', 'verificados', 'restringidos']);
+export type AccountFilter = z.infer<typeof AccountFilterSchema>;
+
+export const AccountSearchSchema = z
+  .object({
+    q: z.string().trim().max(60).default(''),
+    filter: AccountFilterSchema.default('todos'),
+  })
+  .strict();
+
+/** Ficha (d-adm-usuario): historia de la cuenta en moderación y verificación. */
+export const AccountEventSchema = z
+  .object({
+    at: IsoDateTimeSchema,
+    kind: z.enum(['denuncia', 'decision', 'verificacion']),
+    origin: ModerationOriginSchema,
+    detail: z.string(),
+  })
+  .strict();
+export type AccountEvent = z.infer<typeof AccountEventSchema>;
+
+export const AccountContactSchema = z
+  .object({ phone: z.string().nullable(), email: z.string().nullable() })
+  .strict();
+export type AccountContact = z.infer<typeof AccountContactSchema>;
+
+export const AccountDetailSchema = z
+  .object({
+    account: StaffAccountSchema,
+    events: z.array(AccountEventSchema),
+    /** Caso abierto desde el que se restringe o se cierra la cuenta, con decisión motivada. */
+    openCaseId: IdSchema.nullable(),
+    /** Solo con un acceso `contacto` aprobado y vigente. */
+    contact: AccountContactSchema.nullable(),
+  })
+  .strict();
+export type AccountDetail = z.infer<typeof AccountDetailSchema>;
+
+/** Verificación de identidad en revisión manual (d-adm-kyc). Las imágenes las sirve el proveedor. */
+export const KycChecksSchema = z
+  .object({
+    documentAuthentic: z.boolean(),
+    adult: z.boolean(),
+    faceMatch: z.number().min(0).max(1),
+    noDuplicates: z.boolean(),
+  })
+  .strict();
+export type KycChecks = z.infer<typeof KycChecksSchema>;
+
+export const KycReviewSchema = z
+  .object({
+    sessionId: z.string(),
+    accountId: IdSchema,
+    username: z.string().nullable(),
+    checks: KycChecksSchema,
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type KycReview = z.infer<typeof KycReviewSchema>;
+
+export const KycDecisionSchema = z
+  .object({ outcome: z.enum(['aprobar', 'nuevas-fotos', 'rechazar']) })
+  .strict();
+export type KycDecision = z.infer<typeof KycDecisionSchema>;

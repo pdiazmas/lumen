@@ -62,7 +62,8 @@
     "systemTextSizeHelp": "Fins a un 200 %",
     "account": "Compte",
     "preferences": "Preferències",
-    "securitySub": "Passkeys, sessions, dos passos"
+    "securitySub": "Passkeys, sessions, dos passos",
+    "help": "Ajuda"
   },
   "common": {
     "back": "Enrere",
@@ -126,7 +127,8 @@
     "signInTitle": "Entra",
     "invalidCode": "El codi no és correcte.",
     "expired": "Ha caducat. Demana'n un de nou.",
-    "tooMany": "Massa intents. Espera un moment."
+    "tooMany": "Massa intents. Espera un moment.",
+    "readTerms": "Llegir els termes i la privadesa"
   },
   "security": {
     "title": "Seguretat",
@@ -492,7 +494,7 @@
     "play": "Reproduir",
     "pause": "Pausa",
     "transcribe": "Transcriure",
-    "transcriptNote": "Transcripció feta al teu mòbil. No en surt.",
+    "transcriptNote": "Transcripció automàtica feta al teu mòbil. Pot tenir errors i no en surt.",
     "transcriptUnavailable": "Aquest mòbil no pot transcriure sense enviar l'àudio fora, així que no es transcriu.",
     "micPermission": "Permet el micròfon per gravar notes de veu.",
     "forwardTo": "Reenviar a",
@@ -1278,6 +1280,408 @@
     "pausedText": "Ningú et veu a Descobrir. Els teus matches i xats continuen aquí.",
     "unpause": "Tornar a aparèixer",
     "intentionFilter": "Què busquen",
-    "intentionFilterPlus": "Filtrar pel que busquen · Plus"
+    "intentionFilterPlus": "Filtrar pel que busquen · Plus",
+    "planFromPlusTitle": "Inclòs a LUMEN Plus",
+    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus."
+  },
+  "center": {
+    "topic": {
+      "seguridad": "Seguretat",
+      "social": "Social",
+      "citas": "Cites"
+    },
+    "notice": {
+      "session": "Sessió nova a {{device}}",
+      "sessionSub": "Revisa si has estat tu",
+      "match": "Nou match amb {{name}}",
+      "matchSub": "Digues hola",
+      "datingLikeBy_zero": "A {{name}} li agrada el teu perfil",
+      "datingLikeBy_one": "A {{name}} i 1 més els agrada el teu perfil",
+      "datingLikeBy_other": "A {{name}} i {{count}} més els agrada el teu perfil",
+      "datingLike_one": "Agrades a 1 persona",
+      "datingLike_other": "Agrades a {{count}} persones",
+      "like_zero": "A {{name}} li agrada la teva publicació",
+      "like_one": "A {{name}} i 1 més els agrada la teva publicació",
+      "like_other": "A {{name}} i {{count}} més els agrada la teva publicació",
+      "comment": "{{name}} ha comentat la teva publicació",
+      "mention": "{{name}} t'ha esmentat",
+      "follow": "{{name}} ha començat a seguir-te",
+      "collab": "{{name}} et convida a publicar junts",
+      "decision": "Hem revisat una denúncia",
+      "decisionSub": "Mira què hem fet",
+      "support": "Suport ha respost al teu cas",
+      "supportSub": "Mira la resposta"
+    },
+    "home": {
+      "matches_one": "1 match nou",
+      "matches_other": "{{count}} matches nous",
+      "matchesSub_one": "{{names}} vol parlar",
+      "matchesSub_other": "{{names}} volen parlar",
+      "likes_one": "1 persona t'ha fet like",
+      "likes_other": "{{count}} persones t'han fet like",
+      "likesSub": "Descobreix qui a Cites",
+      "posts_one": "{{names}} ha publicat",
+      "posts_other": "{{names}} han publicat",
+      "postsMore_one": "I 1 persona més",
+      "postsMore_other": "I {{count}} persones més"
+    },
+    "empty": "Sense avisos",
+    "emptyText": "Aquí veuràs el que passa als teus pilars i els avisos de seguretat.",
+    "today": "Avui",
+    "yesterday": "Ahir",
+    "earlier": "Abans",
+    "all": "Tot",
+    "settings": "Configuració de notificacions",
+    "unread_one": "Notificacions, 1 sense veure",
+    "unread_other": "Notificacions, {{count}} sense veure",
+    "searchLabel": "Cerca persones pel nom o @usuari",
+    "people": "Persones",
+    "loadFailed": "No s'han pogut carregar els avisos."
+  },
+  "moderation": {
+    "reportTitle": "Denunciar",
+    "reportIntro": "La teva denúncia és anònima. La revisa una persona de l'equip.",
+    "what": "Què passa?",
+    "reason": {
+      "acoso": "Assetjament o amenaces",
+      "suplantacion": "Suplantació d'identitat",
+      "fraude": "Frau o estafa",
+      "sexual": "Contingut sexual no desitjat",
+      "odio": "Contingut violent o d'odi",
+      "menor": "És menor d'edat",
+      "ilegal": "Contingut il·legal",
+      "spam": "Correu brossa",
+      "otro": "Un altre motiu"
+    },
+    "alsoBlock": "Bloquejar també aquesta persona a tot LUMEN",
+    "sent": "Gràcies. Revisarem la teva denúncia i t'explicarem què hem fet.",
+    "done": "Fet",
+    "mine": "Les teves denúncies",
+    "target": {
+      "cuenta": "Compte",
+      "perfil": "Perfil",
+      "publicacion": "Publicació",
+      "comentario": "Comentari",
+      "historia": "Història",
+      "mensajes": "Missatges",
+      "enlace": "Enllaç"
+    },
+    "origin": {
+      "nucleo": "LUMEN",
+      "social": "Social",
+      "banco": "Banc",
+      "trabajo": "Feina",
+      "citas": "Cites",
+      "comida": "Menjar",
+      "empresas": "Empreses"
+    },
+    "item": "{{target}} a {{origin}}",
+    "sub": "{{reason}} · {{date}}",
+    "status": {
+      "review": "En revisió",
+      "resolved": "Resolta",
+      "appealed": "Reclamada"
+    },
+    "whatWeDid": "Què hem fet: {{item}}",
+    "outcome": {
+      "retirar": "Hem comprovat que incomplia les nostres normes i hem retirat el contingut.",
+      "restringir": "Hem comprovat que incomplia les nostres normes i hem restringit el compte.",
+      "cerrar": "Hem comprovat que incomplia les nostres normes i hem tancat el compte.",
+      "avisar": "Hem avisat la persona que incomplia les nostres normes.",
+      "sin-infraccion": "Ho hem revisat i no hem trobat cap infracció de les nostres normes."
+    },
+    "thanks": "Gràcies per avisar.",
+    "onYou": "Decisions sobre el teu compte",
+    "onYouTitle": "Decisió sobre el teu {{target}}",
+    "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
+    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
+    "appeal": "Reclamar una decisió",
+    "appealLabel": "Explica'ns per què no hi estàs d'acord",
+    "appealSend": "Enviar la reclamació",
+    "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
+    "empty": "Sense denúncies",
+    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet."
+  },
+  "support": {
+    "title": "Ajuda i suport",
+    "search": "En què t'ajudem?",
+    "results": "Respostes",
+    "noResults": "No hi ha respostes per a «{{query}}». Escriu-nos i t'ajudem.",
+    "cases": "Els teus casos",
+    "guides": "Guies per pilar",
+    "contact": "Parlar amb suport",
+    "status": {
+      "abierto": "Obert",
+      "en-revision": "En revisió",
+      "resuelto": "Resolt"
+    },
+    "waitingTeam": "{{status}} · Resposta abans de 24 h",
+    "waitingYou": "{{status}} · Tens resposta",
+    "resolvedOn": "Resolt el {{date}}",
+    "caseTitle": "Cas {{ref}}",
+    "safeTitle": "Suport mai no et demanarà codis ni contrasenyes",
+    "safeText": "Tampoc no els pot veure ni canviar.",
+    "staff": "{{name}}, de suport",
+    "openedAt": "Cas obert el {{date}}",
+    "compose": "Escriu a suport",
+    "send": "Envia",
+    "reopenHint": "Si escrius, tornem a obrir el cas.",
+    "newTopic": "Amb què necessites ajuda?",
+    "newSubject": "Assumpte",
+    "newText": "Explica'ns què passa",
+    "newHint": "Ho llegeix una persona de l'equip. No hi posis codis, contrasenyes ni dades de targeta.",
+    "newSend": "Obrir el cas",
+    "tooManyTitle": "Tens 5 casos oberts",
+    "tooMany": "Escriu en un d'ells o espera que el resolguem.",
+    "guide": {
+      "nucleo": "Compte i seguretat",
+      "social": "Social i missatges",
+      "citas": "Cites i seguretat"
+    },
+    "faq": {
+      "nucleo": {
+        "code": {
+          "q": "No m'arriba el codi",
+          "a": "Espera un minut i demana'n un altre. Comprova que el número o el correu estan ben escrits i mira la carpeta de correu brossa. Si entres amb passkey, no necessites codi."
+        },
+        "lost": {
+          "q": "M'han robat o he perdut el mòbil",
+          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca totes les sessions. Per reactivar-lo necessitaràs la teva passkey."
+        },
+        "blocked": {
+          "q": "Com bloquejar algú a tot LUMEN",
+          "a": "Obre el seu perfil i toca Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
+        },
+        "delete": {
+          "q": "Com descarregar o esborrar les meves dades",
+          "a": "A Configuració › Centre de privadesa pots descarregar una còpia completa de les teves dades o esborrar el compte."
+        }
+      },
+      "social": {
+        "private": {
+          "q": "Com fer privat el meu perfil",
+          "a": "A Configuració › Modes i privadesa tria qui et veu a Social: perfil públic o privat."
+        },
+        "report": {
+          "q": "Com denunciar una publicació",
+          "a": "Obre el menú de la publicació i tria Denunciar. La denúncia és anònima i la revisa una persona de l'equip."
+        },
+        "encryption": {
+          "q": "Algú pot llegir els meus missatges?",
+          "a": "No. Els xats van xifrats d'extrem a extrem: ni LUMEN ni suport no els poden llegir. Per això al web encara no hi ha xat."
+        }
+      },
+      "citas": {
+        "verify": {
+          "q": "Per què m'he de verificar",
+          "a": "A Cites només hi ha persones verificades amb el seu document. Així evitem perfils falsos."
+        },
+        "date": {
+          "q": "Com quedar amb seguretat",
+          "a": "Abans de quedar, obre Seguretat a la cita des del xat per explicar a una persona de confiança on i amb qui quedes. Queda en llocs públics."
+        },
+        "hide": {
+          "q": "Com amagar-me d'algú",
+          "a": "Als Ajustos de Cites pots amagar-te dels teus contactes o de persones concretes sense que ho sàpiguen."
+        }
+      }
+    }
+  },
+  "accessibility": {
+    "title": "Accessibilitat",
+    "see": "Veure",
+    "highContrast": "Alt contrast",
+    "reduceMotion": "Reduir el moviment",
+    "reduceMotionHelp": "Sense animacions ni vídeos automàtics",
+    "boldText": "Text en negreta",
+    "textSize": "Mida del text",
+    "textSizeFixed": "Mida de LUMEN",
+    "hear": "Sentir i llegir",
+    "captions": "Subtítols automàtics als vídeos",
+    "autoTranscribe": "Transcriure missatges de veu"
+  },
+  "legal": {
+    "title": "Informació legal",
+    "documents": "Documents",
+    "version": "Versió de desembre de 2026",
+    "draftTitle": "Esborrany de prova",
+    "draft": "Aquest text és provisional. La versió definitiva la revisarà una assessoria legal abans del llançament.",
+    "report": "Avisar de contingut il·legal",
+    "about": "Sobre LUMEN",
+    "appVersion": "Versió de l'app",
+    "licenses": "Llicències de programari lliure",
+    "licensesIntro": "LUMEN fa servir programari lliure. El xifratge dels xats fa servir libsignal, amb llicència AGPL, així que el codi de LUMEN és públic.",
+    "source": "Veure el codi de LUMEN",
+    "notice": {
+      "title": "Avisar de contingut il·legal",
+      "sub": "També sense compte",
+      "intro": "Si creus que alguna cosa publicada a LUMEN és il·legal, explica'ns on és i per què. Ho revisa una persona de l'equip i et responem.",
+      "url": "Enllaç al contingut",
+      "explanation": "Per què és il·legal",
+      "explanationHelp": "Com a mínim 20 caràcters",
+      "name": "El teu nom",
+      "email": "El teu correu",
+      "contactHelp": "Només els pots deixar en blanc si avises d'abús sexual infantil.",
+      "goodFaith": "Crec de bona fe que la informació és correcta i completa",
+      "send": "Enviar l'avís",
+      "sentTitle": "Avís rebut",
+      "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t'explicarem què hem decidit."
+    },
+    "doc": {
+      "terminos": {
+        "title": "Termes i condicions",
+        "sections": [
+          {
+            "heading": "Què és LUMEN",
+            "text": "LUMEN és una app amb un compte únic per a Social, Banc, Feina, Cites i Menjar. Cada pilar pot tenir condicions pròpies que se sumen a aquestes."
+          },
+          {
+            "heading": "El teu compte",
+            "text": "Has de tenir 18 anys o més. El compte és personal i no es pot cedir. Ets responsable del que publiques i de mantenir les teves passkeys segures."
+          },
+          {
+            "heading": "Normes i moderació",
+            "text": "Si incompleixes les Normes de la comunitat podem retirar contingut o restringir el compte. Sempre et direm el motiu i podràs reclamar."
+          },
+          {
+            "heading": "Canvis",
+            "text": "Si canviem aquests termes t'avisarem abans i et demanarem que els tornis a acceptar."
+          }
+        ]
+      },
+      "privacidad": {
+        "title": "Política de privadesa",
+        "sections": [
+          {
+            "heading": "Quines dades tractem",
+            "text": "El teu contacte, el teu perfil i el que publiques. Els missatges van xifrats d'extrem a extrem i no els podem llegir. Les dades de Cites es xifren a part i no surten de Cites."
+          },
+          {
+            "heading": "Per a què",
+            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. Mai no venem les teves dades ni les fem servir per a publicitat sense permís."
+          },
+          {
+            "heading": "Els teus drets",
+            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Privacitat. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
+          }
+        ]
+      },
+      "cookies": {
+        "title": "Galetes i seguiment",
+        "sections": [
+          {
+            "heading": "L'imprescindible",
+            "text": "Només fem servir el necessari per mantenir la sessió oberta i segura."
+          },
+          {
+            "heading": "Sense seguiment",
+            "text": "No fem servir galetes de publicitat ni de tercers. Si algun dia mesurem l'ús de l'app, t'ho preguntarem abans."
+          }
+        ]
+      },
+      "accesibilidad": {
+        "title": "Declaració d'accessibilitat",
+        "sections": [
+          {
+            "heading": "El nostre objectiu",
+            "text": "LUMEN vol complir les pautes WCAG 2.2 de nivell AA a l'app i al web."
+          },
+          {
+            "heading": "Què pots ajustar",
+            "text": "Mida del text fins al 200 %, alt contrast, text en negreta, menys moviment, subtítols i transcripció de notes de veu."
+          },
+          {
+            "heading": "Explica'ns-ho",
+            "text": "Si alguna cosa no t'és accessible, escriu-nos des d'Ajuda i suport. Responem en menys de 24 hores."
+          }
+        ]
+      },
+      "normas": {
+        "title": "Normes de la comunitat",
+        "sections": [
+          {
+            "heading": "Respecte",
+            "text": "Res d'assetjament, amenaces, odi ni contingut sexual no desitjat."
+          },
+          {
+            "heading": "Autenticitat",
+            "text": "No et facis passar per una altra persona ni facis servir LUMEN per estafar."
+          },
+          {
+            "heading": "Legalitat",
+            "text": "No publiquis contingut il·legal. Qualsevol persona ens pot avisar, també sense compte."
+          }
+        ]
+      },
+      "comisiones": {
+        "title": "Comissions i garantia de fons",
+        "sections": [
+          {
+            "heading": "Comissions",
+            "text": "Enviar diners a amics no té comissió. Abans de qualsevol pagament amb cost et mostrarem l'import exacte."
+          },
+          {
+            "heading": "Els teus fons",
+            "text": "Els diners del pilar Banc els custodia una entitat autoritzada i estan protegits pel sistema de garantia que correspongui. El pilar Banc encara no està disponible."
+          }
+        ]
+      }
+    }
+  },
+  "purchase": {
+    "title": "Confirmar la subscripció",
+    "plan": "Pla",
+    "today": "Avui",
+    "from": "Des del {{date}}",
+    "perMonth": "{{price}} al mes",
+    "method": "Pagament",
+    "simulated": "Compra simulada, sense cobrament",
+    "confirm": "Confirmar la compra",
+    "consumerNote": "Preu final amb IVA inclòs. Pots desistir en els 14 dies següents des d'Ajuda i et retornem la part que no hagis fet servir."
+  },
+  "plus": {
+    "title": "LUMEN Plus",
+    "tier": {
+      "gratis": "Gratis",
+      "plus": "Plus",
+      "total": "Plus Total"
+    },
+    "perMonth": "{{price}} al mes",
+    "free": "0 € al mes",
+    "freeText": "Tot l'essencial de LUMEN, sense pagar res.",
+    "trialBadge": "Primer mes gratis",
+    "current": "El teu pla",
+    "includes": "Inclou",
+    "perk": {
+      "citas": {
+        "plus": "Veure qui t'ha fet like, filtrar per intenció i 5 likes destacats per setmana",
+        "total": "El de Plus, 10 likes destacats per setmana i els teus likes surten abans"
+      }
+    },
+    "more": "Els avantatges dels altres pilars arribaran amb cada pilar.",
+    "renewNote": "Es renova cada mes. Cancel·la quan vulguis des d'aquí.",
+    "tryFree": "Provar {{plan}} gratis",
+    "subscribe": "Subscriure'm",
+    "cancel": "Cancel·lar la subscripció",
+    "cancelledTitle": "Subscripció cancel·lada",
+    "cancelled": "Continues amb els avantatges fins al {{date}}. No es renovarà.",
+    "trialUntil": "Prova gratis fins al {{date}}.",
+    "renewsOn": "Es renova el {{date}}."
+  },
+  "invite": {
+    "title": "Convida els teus amics",
+    "reward": "per a tu i per a cada amic que es verifiqui",
+    "needUsername": "Tria el teu @usuari per tenir enllaç d'invitació.",
+    "copy": "Copiar l'enllaç",
+    "copied": "Copiat",
+    "share": "Compartir",
+    "message": "Uneix-te a LUMEN amb mi: {{link}}",
+    "yours": "Les teves invitacions",
+    "status": {
+      "pendiente": "Pendent de verificar",
+      "verificada": "Verificat"
+    },
+    "pending": "Pendent",
+    "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat."
   }
 }

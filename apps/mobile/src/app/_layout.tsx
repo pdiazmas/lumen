@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
+import { acceptPendingInvite } from '@/features/plus/invite';
 import { i18n } from '@/shell/i18n';
 import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
@@ -21,12 +22,16 @@ import { useSession } from '@/state/session';
 void SplashScreen.preventAutoHideAsync();
 
 function Themed() {
-  const { name, colors } = useTheme();
+  const { name, colors, reduceMotion } = useTheme();
   return (
     <>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface0 } }}
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.surface0 },
+          animation: reduceMotion ? 'none' : 'default',
+        }}
       />
     </>
   );
@@ -42,6 +47,7 @@ export default function RootLayout() {
   });
   const theme = usePreferences((s) => s.theme);
   const systemTextSize = usePreferences((s) => s.systemTextSize);
+  const { highContrast, boldText, reduceMotion } = usePreferences((s) => s.accessibility);
 
   const sessionStatus = useSession((s) => s.status);
   const hasAccount = useSession((s) => s.account !== null);
@@ -57,6 +63,9 @@ export default function RootLayout() {
         .catch(() => undefined);
   }, [sessionStatus, hasAccount]);
   useEffect(() => {
+    if (sessionStatus === 'signedIn') void acceptPendingInvite();
+  }, [sessionStatus]);
+  useEffect(() => {
     if (loaded && sessionStatus !== 'loading') void SplashScreen.hideAsync();
   }, [loaded, sessionStatus]);
 
@@ -64,7 +73,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider preference={theme} allowFontScaling={systemTextSize}>
+        <ThemeProvider
+          preference={theme}
+          allowFontScaling={systemTextSize}
+          highContrast={highContrast}
+          boldText={boldText}
+          reduceMotion={reduceMotion}
+        >
           <Themed />
         </ThemeProvider>
       </I18nextProvider>

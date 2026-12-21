@@ -1,0 +1,207 @@
+import type { SupportCase, SupportThread } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { usePreferences } from '@/state/preferences';
+import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
+
+const CASE = '01900000-0000-7000-8000-0000000000e1';
+const OLD = '01900000-0000-7000-8000-0000000000e2';
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+
+const open: SupportCase = {
+  id: CASE,
+  ref: 'S-48213',
+  topic: 'nucleo',
+  subject: 'No puedo cambiar mi usuario',
+  status: 'en-revision',
+  awaiting: 'equipo',
+  openedAt: hoursAgo(2),
+  updatedAt: hoursAgo(1),
+};
+const resolved: SupportCase = {
+  ...open,
+  id: OLD,
+  ref: 'S-48100',
+  subject: 'Error al subir una foto',
+  status: 'resuelto',
+  awaiting: 'persona',
+};
+const thread: SupportThread = {
+  case: open,
+  messages: [
+    {
+      id: '01900000-0000-7000-8000-0000000000f1',
+      from: 'persona',
+      staffName: null,
+      text: 'Me da error al cambiar el usuario.',
+      sentAt: hoursAgo(2),
+    },
+    {
+      id: '01900000-0000-7000-8000-0000000000f2',
+      from: 'equipo',
+      staffName: 'Núria',
+      text: 'Hola, Marta. Lo estoy mirando.',
+      sentAt: hoursAgo(1),
+    },
+  ],
+};
+
+describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
+  beforeEach(signedIn);
+
+  test('enseña tus casos, las guías de los pilares que existen y busca en ellas', async () => {
+    mockServer({
+      '/v1/support/cases': [
+        [open, resolved],
+        [open, resolved],
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/ayuda' });
+    expect(await screen.findByText('No puedo cambiar mi usuario')).toBeTruthy();
+    expect(screen.getByText('En revisión · Respuesta antes de 24 h')).toBeTruthy();
+    expect(screen.getByText(/^Resuelto el /)).toBeTruthy();
+    expect(screen.getByText('Cuenta y seguridad')).toBeTruthy();
+    expect(screen.getByText('Citas y seguridad')).toBeTruthy();
+    expect(screen.queryByText('Banco y pagos')).toBeNull();
+
+    await fireEvent.changeText(screen.getByLabelText('¿En qué te ayudamos?'), 'codigo');
+    await fireEvent.press(await screen.findByText('No me llega el código'));
+    expect(screen).toHavePathname('/ayuda/guia/nucleo');
+    expect(screen.getByText(/Si entras con passkey, no necesitas código/)).toBeTruthy();
+  });
+
+  test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {
+    const calls = mockServer({
+      '/v1/support/cases': [[], [], open],
+      [`/v1/support/cases/${CASE}`]: [thread, thread],
+    });
+    await renderRouter(routes(), { initialUrl: '/ayuda/nuevo' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Citas' }));
+    await fireEvent.changeText(screen.getByLabelText('Asunto'), 'No veo perfiles');
+    await fireEvent.changeText(
+      screen.getByLabelText('Cuéntanos qué pasa'),
+      'Descubrir sale vacío desde ayer.',
+    );
+    await fireEvent.press(screen.getByText('Abrir caso'));
+    expect(await screen.findByText('Caso S-48213')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/support/cases' && c.body)?.body).toEqual({
+      topic: 'citas',
+      subject: 'No veo perfiles',
+      text: 'Descubrir sale vacío desde ayer.',
+    });
+  });
+
+  test('con 5 casos abiertos no deja abrir otro', async () => {
+    const five = Array.from({ length: 5 }, (_, i) => ({ ...open, id: `${CASE.slice(0, -1)}${i}` }));
+    mockServer({ '/v1/support/cases': [five, five] });
+    await renderRouter(routes(), { initialUrl: '/ayuda/nuevo' });
+    expect(await screen.findByText('Tienes 5 casos abiertos')).toBeTruthy();
+  });
+
+  test('el chat avisa de que soporte no pide códigos y envía lo que escribes', async () => {
+    const calls = mockServer({ [`/v1/support/cases/${CASE}`]: [thread, thread, thread] });
+    await renderRouter(routes(), { initialUrl: `/ayuda/caso/${CASE}` });
+    expect(await screen.findByText('Soporte nunca te pedirá códigos ni contraseñas')).toBeTruthy();
+    expect(screen.getByText('Hola, Marta. Lo estoy mirando.')).toBeTruthy();
+    expect(screen.getByText('Núria, de soporte')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Escribe a soporte'), 'Gracias, espero.');
+    await fireEvent.press(screen.getByLabelText('Enviar'));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === `/v1/support/cases/${CASE}/messages`)?.body).toEqual({
+        text: 'Gracias, espero.',
+      }),
+    );
+  });
+
+  test('el aviso de una respuesta de soporte lleva al caso', async () => {
+    mockServer({
+      '/v1/notices': [
+        {
+          notices: [
+            {
+              id: `seguridad.soporte:${CASE}`,
+              topic: 'seguridad',
+              kind: 'seguridad.soporte',
+              actors: [],
+              others: 0,
+              ref: CASE,
+              detail: null,
+              at: hoursAgo(0),
+            },
+          ],
+          unread: 1,
+        },
+      ],
+      [`/v1/support/cases/${CASE}`]: [thread, thread],
+    });
+    await renderRouter(routes(), { initialUrl: '/notificaciones' });
+    await fireEvent.press(await screen.findByText('Soporte ha contestado a tu caso'));
+    expect(screen).toHavePathname(`/ayuda/caso/${CASE}`);
+  });
+});
+
+describe('Accesibilidad (TRV-10)', () => {
+  beforeEach(signedIn);
+
+  test('cada opción cambia la preferencia y el tamaño del texto lleva a su ajuste', async () => {
+    await renderRouter(routes(), { initialUrl: '/ajustes/accesibilidad' });
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Reducir movimiento' }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Texto en negrita' }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Subtítulos automáticos en vídeos' }));
+    expect(usePreferences.getState().accessibility).toMatchObject({
+      reduceMotion: true,
+      boldText: true,
+      captions: false,
+      highContrast: false,
+    });
+    await fireEvent.press(screen.getByText('Tamaño del texto'));
+    expect(screen).toHavePathname('/ajustes/idioma');
+  });
+});
+
+describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () => {
+  beforeEach(signedOut);
+
+  test('los documentos se leen sin cuenta y avisan de que son un borrador', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal' });
+    expect(await screen.findByText('Versión de diciembre de 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Política de privacidad'));
+    expect(await screen.findByText('Borrador de prueba')).toBeTruthy();
+    expect(screen.getByText('Tus derechos')).toBeTruthy();
+  });
+
+  test('las licencias incluyen libsignal (AGPL)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/licencias' });
+    expect(await screen.findByText('libsignal')).toBeTruthy();
+    expect(screen.getByText('AGPL-3.0-only')).toBeTruthy();
+  });
+
+  test('el aviso de la DSA se envía sin sesión, con nombre y correo opcionales', async () => {
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/legal/aviso' });
+    await fireEvent.changeText(
+      await screen.findByLabelText('Enlace al contenido'),
+      'https://lumen.example/p/123',
+    );
+    await fireEvent.changeText(
+      screen.getByLabelText('Por qué es ilegal'),
+      'Vende entradas falsas para un concierto.',
+    );
+    await fireEvent.press(
+      screen.getByRole('checkbox', {
+        name: 'Creo de buena fe que la información es correcta y completa',
+      }),
+    );
+    await fireEvent.press(screen.getByText('Enviar aviso'));
+    expect(await screen.findByText('Aviso recibido')).toBeTruthy();
+    expect(calls[0]).toMatchObject({
+      path: '/v1/illegal-content',
+      body: {
+        url: 'https://lumen.example/p/123',
+        explanation: 'Vende entradas falsas para un concierto.',
+        name: null,
+        email: null,
+        goodFaith: true,
+      },
+    });
+  });
+});

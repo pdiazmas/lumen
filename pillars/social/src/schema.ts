@@ -110,6 +110,8 @@ export const posts = social.table(
     music: jsonb('music').$type<Music>(),
     /** Archivada (SOC-33): solo la ve su autor. */
     archived: boolean('archived').notNull().default(false),
+    /** Retirada por moderación (TRV-07): archivada y sin que su autor la pueda volver a mostrar. */
+    removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
@@ -150,6 +152,8 @@ export const comments = social.table(
     body: text('body').notNull(),
     /** De una cuenta restringida o con una palabra oculta (SOC-24). */
     hidden: boolean('hidden').notNull().default(false),
+    /** Retirado por moderación (TRV-07): oculto como `hidden`. */
+    removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [
@@ -239,6 +243,8 @@ export const stories = social.table(
     authorId: uuid('author_id').notNull(),
     audience: text('audience', { enum: ['todos', 'mejores-amigos'] }).notNull(),
     stickers: jsonb('stickers').$type<Sticker[]>().notNull(),
+    /** Retirada por moderación (TRV-07): solo la ve su autora. */
+    removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
     expiresAt: ts('expires_at').notNull(),
   },

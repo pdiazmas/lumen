@@ -114,8 +114,14 @@ export default function Seguridad() {
           title={t('safety.emergencyTitle')}
           subtitle={t('safety.emergencySub')}
           chevron
-          last
           onPress={() => router.push('/seguridad/emergencia')}
+        />
+        <ListItem
+          icon="alerta"
+          title={t('moderation.mine')}
+          chevron
+          last
+          onPress={() => router.push('/seguridad/denuncias')}
         />
       </ListSection>
     </Screen>

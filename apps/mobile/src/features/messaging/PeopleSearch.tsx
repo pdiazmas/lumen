@@ -11,17 +11,26 @@ interface PeopleSearchProps {
   /** Cuentas que no se ofrecen (ya elegidas o ya en el grupo). */
   exclude?: string[];
   autoFocus?: boolean;
+  /** Texto del campo y título de la lista; por defecto, los de un chat nuevo. */
+  label?: string;
+  sectionTitle?: string;
 }
 
 /** Buscar personas de LUMEN por nombre o @usuario y elegir una. */
-export function PeopleSearch({ onChoose, exclude = [], autoFocus }: PeopleSearchProps) {
+export function PeopleSearch({
+  onChoose,
+  exclude = [],
+  autoFocus,
+  label,
+  sectionTitle,
+}: PeopleSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const results = useDirectorySearch(query)?.filter((p) => !exclude.includes(p.accountId));
   return (
     <>
       <TextField
-        label={t('messages.search')}
+        label={label ?? t('messages.search')}
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -32,7 +41,7 @@ export function PeopleSearch({ onChoose, exclude = [], autoFocus }: PeopleSearch
         <EmptyState icon="buscar" title={t('messages.noResults')} />
       ) : null}
       {results?.length ? (
-        <ListSection title={t('messages.contacts')}>
+        <ListSection title={sectionTitle ?? t('messages.contacts')}>
           <View>
             {results.map((p, i) => (
               <ListItem
