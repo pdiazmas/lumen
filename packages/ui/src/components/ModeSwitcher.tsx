@@ -48,6 +48,7 @@ function ModeButton({
       <Text
         variant="body"
         numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
         style={{
           fontFamily: 'Geist_500Medium',
           fontSize: fill ? 13 : 14,

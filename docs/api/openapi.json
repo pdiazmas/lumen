@@ -7617,13 +7617,14 @@
                       "enum": [
                         "account",
                         "posts",
+                        "dating",
                         "movements",
                         "applications",
                         "orders"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 5
+                    "maxItems": 6
                   }
                 },
                 "required": [
@@ -7651,6 +7652,7 @@
                       "properties": {
                         "account": {},
                         "posts": {},
+                        "dating": {},
                         "movements": {},
                         "applications": {},
                         "orders": {}

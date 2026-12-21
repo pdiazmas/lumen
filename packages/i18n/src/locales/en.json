@@ -307,9 +307,12 @@
     "downloadIntro": "Choose what to include. The file is prepared right away.",
     "downloadButton": "Request my file",
     "downloadReady": "Your file is ready.",
+    "messagesSection": "Messages saved on this phone",
+    "messagesSectionHelp": "They are end-to-end encrypted: only this phone has them, so they come from here and not from the server.",
     "section": {
       "account": "Account and settings",
       "posts": "Posts and stories",
+      "dating": "Dating profile and activity",
       "movements": "Transactions and receipts",
       "applications": "Applications and CV",
       "orders": "Orders and bookings"

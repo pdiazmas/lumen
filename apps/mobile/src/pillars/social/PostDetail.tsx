@@ -12,13 +12,15 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 /** Publicación con sus comentarios (m-soc-publicacion, SOC-17). */
 export default function PostDetail() {
   const { t } = useTranslation();
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  // Desde un aviso de comentario se abre abajo, donde está el último (van de más antiguo a más nuevo).
+  const { id = '', comentarios } = useLocalSearchParams<{ id: string; comentarios?: string }>();
   const load = useCallback(() => postsApi.get(id), [id]);
   const { data: post, failed, missing, reload } = useFocusedResource(load);
   const reloadPost = useCallback(() => void reload(), [reload]);
   const comments = useComments(id, reloadPost);
   return (
     <Screen
+      followEnd={comentarios === '1'}
       header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
       footer={post ? <CommentBox postId={id} onSent={comments.changed} /> : null}
     >

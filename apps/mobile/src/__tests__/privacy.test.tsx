@@ -1,6 +1,7 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
+import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
 
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
@@ -136,5 +137,21 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     await fireEvent.press(del());
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(calls).toEqual([{ path: '/v1/account', body: { confirm: true } }]);
+  });
+
+  test('la copia de datos se entrega como archivo .json con las partes elegidas', async () => {
+    const calls = mockServer({
+      '/v1/privacy/export': [
+        { generatedAt: '2026-12-21T18:00:00.000Z', sections: { account: {} } },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/descargar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pedir mi archivo' }));
+    expect(await screen.findByText('Tu archivo está listo.')).toBeTruthy();
+    expect(calls[0]?.body).toEqual({ sections: expect.arrayContaining(['account']) });
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      expect.stringMatching(/lumen-datos-2026-12-21\.json$/),
+      expect.objectContaining({ mimeType: 'application/json' }),
+    );
   });
 });

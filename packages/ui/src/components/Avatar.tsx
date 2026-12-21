@@ -52,7 +52,8 @@ export function Avatar({ name, photo, large, story, verified }: AvatarProps) {
           {photo}
         </View>
       ) : (
-        <Text variant="label" style={{ fontSize: large ? 26 : 13 }}>
+        // El círculo no crece con el texto del sistema: las iniciales tampoco.
+        <Text variant="label" maxFontSizeMultiplier={1} style={{ fontSize: large ? 26 : 13 }}>
           {initials(name)}
         </Text>
       )}

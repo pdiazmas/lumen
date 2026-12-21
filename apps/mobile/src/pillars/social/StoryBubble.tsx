@@ -36,7 +36,7 @@ export function StoryBubble({
       style={{ alignItems: 'center', gap: space[1], width: 72 }}
     >
       <Avatar name={name} story={ring} photo={content} />
-      <Text variant="bodySm" numberOfLines={1}>
+      <Text variant="bodySm" numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
     </Pressable>

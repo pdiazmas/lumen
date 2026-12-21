@@ -32,6 +32,7 @@ function Tab({ item, active, onPress }: { item: TabItem; active: boolean; onPres
       <Icon name={item.icon} tone={tone} strokeWidth={active ? 2.4 : 2} />
       <Text
         variant="caption"
+        maxFontSizeMultiplier={1.3}
         style={{ fontSize: 11.5, lineHeight: 14, color: active ? colors.ink : colors.inkSubtle }}
       >
         {item.label}

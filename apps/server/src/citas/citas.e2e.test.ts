@@ -78,6 +78,16 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     const after = await http().get('/v1/citas/status').set(marta.auth).expect(200);
     expect(after.body.preferences).toEqual({ ...preferences, intentions: [] });
 
+    // La copia de datos lleva el perfil abierto (con la fecha de nacimiento) y las preferencias.
+    const copy = await http()
+      .post('/v1/privacy/export')
+      .set(marta.auth)
+      .send({ sections: ['dating'] })
+      .expect(200);
+    expect(copy.body.sections.dating.profile).toMatchObject({ own: true, job: 'Enfermera' });
+    expect(copy.body.sections.dating.profile.birthDate).not.toBeNull();
+    expect(copy.body.sections.dating.preferences).toHaveLength(1);
+
     await upload(marta.auth, 'voice', Buffer.from('no soy un audio')).expect(400);
     await http().delete('/v1/citas/profile').set(marta.auth).expect(204);
     await http().get(`/v1/citas/profiles/${marta.accountId}`).set(laia.auth).expect(404);

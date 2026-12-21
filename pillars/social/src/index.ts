@@ -2,6 +2,7 @@ import { ActivityService } from './activity';
 import { socialCenterSource } from './center';
 import { BestFriendsService } from './best-friends';
 import { CollaborationService } from './collaborations';
+import { exportSocialAccount } from './export';
 import type { SocialContext } from './context';
 import { FeedService } from './feed';
 import { FollowService } from './follows';
@@ -73,6 +74,8 @@ export function createSocial(ctx: SocialContext) {
       await reposts.removeBetween(a, b);
       await safety.removeRestrictions(a, b);
     },
+    /** Copia de los datos de la cuenta (NUC-17). */
+    exportAccount: (accountId: string) => exportSocialAccount(ctx, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await interactions.purge(accountId);

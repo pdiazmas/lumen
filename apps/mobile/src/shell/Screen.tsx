@@ -37,6 +37,8 @@ export function ScreenHeader({
         accessibilityRole="header"
         style={{ flex: 1 }}
         numberOfLines={big ? 1 : 2}
+        // El título grande ya es grande: con el texto al máximo crece menos para caber.
+        maxFontSizeMultiplier={big ? 1.3 : undefined}
       >
         {title}
       </Text>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { LICENSES } from './licenses';
+import { LICENSES } from './openSourceLicenses';
 
 /** Licencias del software libre que va dentro de la app, cada una con su texto. */
 export default function Licenses() {

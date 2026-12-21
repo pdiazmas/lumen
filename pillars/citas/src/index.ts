@@ -2,6 +2,7 @@ import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contra
 import type { CitasContext } from './context';
 import { citasCenterSource } from './center';
 import { DiscoveryService } from './discovery';
+import { exportCitasAccount } from './export';
 import { HiddenService } from './hidden';
 import { LikeService } from './likes';
 import { MatchService } from './matches';
@@ -57,6 +58,8 @@ export function createCitas(ctx: CitasContext) {
     purgeOrphans: () => media.purgeOrphans((ownerId) => profiles.inUse(ownerId)),
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
     onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
+    /** Copia de los datos de la cuenta (NUC-17). */
+    exportAccount: (accountId: string) => exportCitasAccount(ctx, profiles, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await likes.purge(accountId);
