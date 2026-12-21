@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
 import { Keyboard, TextInput, type ScrollView } from 'react-native';
 
-/** Lo que queda visible bajo el campo: su ayuda o error y la siguiente opción (p. ej. una casilla). */
-const ROOM_BELOW = 96;
+/** Lo que queda visible bajo el campo: su ayuda o error y las opciones de debajo (casillas del alta). */
+const ROOM_BELOW = 180;
 
 /**
  * Al abrirse el teclado, desplaza el cuerpo para que el campo activo y lo que tiene justo debajo
