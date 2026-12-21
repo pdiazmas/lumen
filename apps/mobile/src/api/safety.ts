@@ -1,0 +1,64 @@
+import {
+  AuthResultSchema,
+  BlockedAccountsResponseSchema,
+  NotificationPrefsSchema,
+  PendingRecoverySchema,
+  RecoveryStartResponseSchema,
+  RecoveryStatusSchema,
+  type NotificationPrefs,
+  type UnfreezeRequest,
+} from '@lumen/contracts';
+import { authedRequest } from '@/state/session';
+import { request } from './client';
+import { currentDevice } from './identity';
+
+/** Bloqueos, avisos y bloqueo de emergencia de la cuenta propia (NUC-16, NUC-19, NUC-25). */
+export const safetyApi = {
+  blocked: async () =>
+    (await authedRequest('/v1/blocks', { schema: BlockedAccountsResponseSchema })).blocked,
+  block: (accountId: string) =>
+    authedRequest('/v1/blocks', { method: 'POST', body: { accountId } }),
+  unblock: (accountId: string) =>
+    authedRequest(`/v1/blocks/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
+  notificationPrefs: () =>
+    authedRequest('/v1/notification-preferences', { schema: NotificationPrefsSchema }),
+  setNotificationPrefs: (body: NotificationPrefs) =>
+    authedRequest('/v1/notification-preferences', {
+      method: 'PUT',
+      body,
+      schema: NotificationPrefsSchema,
+    }),
+  freeze: () => authedRequest('/v1/account/freeze', { method: 'POST' }),
+  unfreeze: (body: UnfreezeRequest) =>
+    authedRequest('/v1/account/unfreeze', { method: 'POST', body }),
+  pendingRecovery: () => authedRequest('/v1/account/recovery', { schema: PendingRecoverySchema }),
+  cancelRecovery: () => authedRequest('/v1/account/recovery', { method: 'DELETE' }),
+};
+
+/** Recuperar la cuenta sin sesión (NUC-14). El identificador viaja siempre en el cuerpo. */
+export const recoveryApi = {
+  start: (username: string) =>
+    request('/v1/recovery', {
+      method: 'POST',
+      body: { username },
+      schema: RecoveryStartResponseSchema,
+    }),
+  verify: (recoveryId: string) =>
+    request('/v1/recovery/verify', {
+      method: 'POST',
+      body: { recoveryId },
+      schema: RecoveryStatusSchema,
+    }),
+  status: (recoveryId: string) =>
+    request('/v1/recovery/status', {
+      method: 'POST',
+      body: { recoveryId },
+      schema: RecoveryStatusSchema,
+    }),
+  finish: (recoveryId: string) =>
+    request('/v1/recovery/finish', {
+      method: 'POST',
+      body: { recoveryId, device: currentDevice() },
+      schema: AuthResultSchema,
+    }),
+};

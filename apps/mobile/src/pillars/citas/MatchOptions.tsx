@@ -1,0 +1,87 @@
+import type { DatingProfile } from '@lumen/contracts';
+import { Button, ListItem, Sheet } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { safetyApi } from '@/api/safety';
+import { useMessaging } from '@/messaging/state';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { citasApi } from './api';
+import { forgetMatch } from './chatRules';
+import { DatingReportSheet } from './DatingReportSheet';
+import { nameOf } from './ProfileView';
+
+type Step = 'unmatch' | 'block' | 'report';
+
+/**
+ * Opciones de un match (m-cit-deshacer-match): seguridad en la cita (CIT-23), deshacerlo (CIT-38),
+ * bloquear en todo LUMEN o denunciar (CIT-24) y consejos. Deshacer, bloquear y denunciar borran el
+ * chat de Citas en este móvil; el de la otra persona lo borra al dejar de haber match.
+ */
+export function MatchOptions({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: DatingProfile;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const runtime = useMessaging((s) => s.runtime);
+  const [step, setStep] = useState<Step | null>(null);
+  const name = nameOf(target);
+  const leave = async (action: 'unmatch' | 'block') => {
+    if (action === 'unmatch') await citasApi.unmatch(target.accountId);
+    else await safetyApi.block(target.accountId);
+    forgetMatch(target.accountId);
+    await runtime?.forget('dating', target.accountId);
+    onDone();
+  };
+  const go = (path: string) => {
+    onClose();
+    router.push(path);
+  };
+  if (step === 'report') {
+    return <DatingReportSheet target={target} onClose={() => setStep(null)} onDone={onDone} />;
+  }
+  if (step) {
+    return (
+      <ConfirmSheet
+        title={t(`citas.${step}Title`, { name })}
+        text={t(`citas.${step}Text`, { name })}
+        onConfirm={() => leave(step)}
+        onClose={() => setStep(null)}
+      />
+    );
+  }
+  return (
+    <Sheet visible title={t('citas.options')} onClose={onClose}>
+      <View>
+        <ListItem
+          title={t('citas.dateSafety')}
+          subtitle={t('citas.dateSafetyHint')}
+          onPress={() => go(`/citas/cita/${target.accountId}`)}
+        />
+        <ListItem
+          title={t('citas.unmatch')}
+          subtitle={t('citas.unmatchHint')}
+          onPress={() => setStep('unmatch')}
+        />
+        <ListItem
+          title={t('citas.block')}
+          subtitle={t('citas.blockHint')}
+          onPress={() => setStep('block')}
+        />
+        <ListItem
+          title={t('citas.report', { name })}
+          subtitle={t('citas.reportReview')}
+          onPress={() => setStep('report')}
+        />
+        <ListItem title={t('citas.tips')} chevron last onPress={() => go('/citas/consejos')} />
+      </View>
+      <Button label={t('common.cancel')} variant="secondary" block onPress={onClose} />
+    </Sheet>
+  );
+}

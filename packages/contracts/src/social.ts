@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { IdSchema } from './common';
+import { DisplayNameSchema, PublicProfileSchema } from './identity';
+
+/** Biografía del perfil social: 150 caracteres como máximo (m-soc-editar-perfil, SOC-01). */
+export const BIO_MAX = 150;
+/** Mejores amigos: una lista reducida (SOC-03). */
+export const BEST_FRIENDS_MAX = 100;
+
+/** Enlace público: solo https con dominio, sin usuario ni contraseña. */
+export const LinkSchema = z
+  .url({ protocol: /^https$/, hostname: z.regexes.domain })
+  .max(200)
+  .refine((url) => !new URL(url).username && !new URL(url).password);
+
+/** Lo que se edita del perfil social. El nombre vive en la cuenta (identidad). */
+export const SocialProfileUpdateSchema = z
+  .object({
+    displayName: DisplayNameSchema.nullable(),
+    bio: z.string().trim().max(BIO_MAX),
+    link: LinkSchema.nullable(),
+    private: z.boolean(),
+    showVerified: z.boolean(),
+    /** Etiqueta de cuenta gestionada con IA (SOC-25). */
+    aiAccount: z.boolean(),
+  })
+  .strict();
+export type SocialProfileUpdate = z.infer<typeof SocialProfileUpdateSchema>;
+
+/** Relación con quien mira: none, requested (solicitud pendiente) o following. */
+export const FollowStateSchema = z.enum(['none', 'requested', 'following']);
+export type FollowState = z.infer<typeof FollowStateSchema>;
+
+export const SocialProfileSchema = PublicProfileSchema.extend({
+  bio: z.string(),
+  link: z.string().nullable(),
+  /** Foto de perfil (SOC-01): una foto subida sin metadatos. */
+  photo: IdSchema.nullable(),
+  private: z.boolean(),
+  showVerified: z.boolean(),
+  aiAccount: z.boolean(),
+  counts: z
+    .object({ posts: z.number().int(), followers: z.number().int(), following: z.number().int() })
+    .strict(),
+  /** Vacío en el perfil propio. */
+  relation: z.object({ following: FollowStateSchema, followsYou: z.boolean() }).strict(),
+  /** Gente a la que sigues que sigue a este perfil: «Lo siguen Laia y 12 personas más». */
+  mutuals: z.object({ names: z.array(z.string()), others: z.number().int() }).strict(),
+  /** Cuenta privada que no sigues: no se ve su contenido ni sus listas. */
+  locked: z.boolean(),
+  own: z.boolean(),
+}).strict();
+export type SocialProfile = z.infer<typeof SocialProfileSchema>;
+
+export const FollowResponseSchema = z.object({ following: FollowStateSchema }).strict();
+export type FollowResponse = z.infer<typeof FollowResponseSchema>;
+
+/** Alguien en una lista de seguidores, seguidos o solicitudes, con tu relación con él. */
+export const SocialPersonSchema = PublicProfileSchema.extend({
+  following: FollowStateSchema,
+}).strict();
+export type SocialPerson = z.infer<typeof SocialPersonSchema>;
+
+export const PeoplePageSchema = z
+  .object({ people: z.array(SocialPersonSchema), next: z.string().nullable() })
+  .strict();
+export type PeoplePage = z.infer<typeof PeoplePageSchema>;
+
+/** Paginación por cursor opaco (fecha e id del último). */
+export const PageQuerySchema = z.object({ cursor: z.string().max(120).optional() }).strict();
+export type PageQuery = z.infer<typeof PageQuerySchema>;
+
+export const BestFriendsRequestSchema = z
+  .object({ accountIds: z.array(IdSchema).max(BEST_FRIENDS_MAX) })
+  .strict();
+export type BestFriendsRequest = z.infer<typeof BestFriendsRequestSchema>;
+
+export const BestFriendsSchema = z
+  .object({ friends: z.array(PublicProfileSchema), suggestions: z.array(PublicProfileSchema) })
+  .strict();
+export type BestFriends = z.infer<typeof BestFriendsSchema>;

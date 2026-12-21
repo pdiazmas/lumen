@@ -1,0 +1,192 @@
+import { ThemeProvider } from '@lumen/ui';
+import { Slot } from 'expo-router';
+import type { MemoryContext } from 'expo-router/build/testing-library/context-stubs';
+import type { ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { StyleSheet } from 'react-native';
+
+/** Utilidades de prueba compartidas: proveedores, rutas y sesión falsa. */
+function Providers({ children }: { children: ReactNode }) {
+  const { i18n } = require('@/shell/i18n');
+  const { usePreferences } = require('@/state/preferences');
+  const theme = usePreferences((s: { theme: 'dark' | 'light' | 'system' }) => s.theme);
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider preference={theme}>{children}</ThemeProvider>
+    </I18nextProvider>
+  );
+}
+
+const ROUTES = [
+  'index',
+  '(acceso)/_layout',
+  '(acceso)/registro',
+  '(acceso)/entrar',
+  '(acceso)/entrar-con-codigo',
+  '(acceso)/codigo',
+  '(acceso)/dos-pasos',
+  '(acceso)/usuario',
+  '(acceso)/passkey',
+  '(acceso)/pilares',
+  '(acceso)/modos',
+  '(acceso)/consentimientos',
+  '(acceso)/recuperar/index',
+  '(acceso)/recuperar/identidad',
+  '(acceso)/recuperar/espera',
+  '(congelada)/_layout',
+  '(congelada)/congelada',
+  '(congelada)/reactivar',
+  '(pilares)/_layout',
+  '(pilares)/inicio',
+  '(pilares)/notificaciones',
+  '(pilares)/buscar',
+  '(pilares)/ajustes/index',
+  '(pilares)/ajustes/idioma',
+  '(pilares)/ajustes/modos',
+  '(pilares)/ajustes/notificaciones',
+  '(pilares)/ajustes/accesibilidad',
+  '(pilares)/ajustes/plus',
+  '(pilares)/ajustes/invitar',
+  'i/[codigo]',
+  '(pilares)/ayuda/index',
+  '(pilares)/ayuda/nuevo',
+  '(pilares)/ayuda/caso/[id]',
+  '(pilares)/ayuda/guia/[tema]',
+  'legal/index',
+  'legal/[doc]',
+  'legal/aviso',
+  'legal/licencias',
+  '(pilares)/seguridad/emergencia',
+  '(pilares)/privacidad/bloqueados',
+  '(pilares)/privacidad/index',
+  '(pilares)/privacidad/consentimientos',
+  '(pilares)/privacidad/permisos',
+  '(pilares)/privacidad/descargar',
+  '(pilares)/privacidad/borrar',
+  '(pilares)/social/index',
+  '(pilares)/social/editar',
+  '(pilares)/social/mejores-amigos',
+  '(pilares)/social/perfil/[usuario]',
+  '(pilares)/social/personas/[id]',
+  '(pilares)/social/perfil/index',
+  '(pilares)/social/publicacion/[id]',
+  '(pilares)/social/editar-publicacion/[id]',
+  '(pilares)/social/etiqueta/[tag]',
+  '(pilares)/social/crear',
+  '(pilares)/social/publicar',
+  '(pilares)/social/guardados',
+  '(pilares)/social/actividad',
+  '(pilares)/social/historias',
+  '(pilares)/social/nueva-historia',
+  '(pilares)/social/destacada',
+  '(pilares)/social/camara',
+  '(pilares)/social/editor-video',
+  '(pilares)/social/reels',
+  '(pilares)/social/explorar',
+  '(pilares)/social/lugar',
+  '(pilares)/social/archivo',
+  '(pilares)/social/seguridad',
+  '(pilares)/social/restringidos',
+  '(pilares)/banco',
+  '(pilares)/trabajo',
+  '(pilares)/citas/ajustes',
+  '(pilares)/citas/cita/[id]',
+  '(pilares)/citas/cita-en-curso',
+  '(pilares)/citas/consejos',
+  '(pilares)/citas/index',
+  '(pilares)/citas/likes',
+  '(pilares)/citas/match/[id]',
+  '(pilares)/citas/matches',
+  '(pilares)/citas/mi-perfil',
+  '(pilares)/citas/ocultos',
+  '(pilares)/citas/perfil',
+  '(pilares)/citas/planes',
+  '(pilares)/citas/preferencias',
+  '(pilares)/comida',
+  '(pilares)/seguridad/index',
+  '(pilares)/seguridad/sesiones',
+  '(pilares)/seguridad/passkeys',
+  '(pilares)/seguridad/dos-pasos',
+  '(pilares)/seguridad/denuncias',
+  '(pilares)/seguridad/denunciar/[cuenta]',
+  '(pilares)/verificacion/index',
+  '(pilares)/verificacion/captura',
+  '(pilares)/verificacion/estado',
+  '(pilares)/mensajes/index',
+  '(pilares)/mensajes/[id]',
+  '(pilares)/mensajes/nuevo',
+  '(pilares)/mensajes/verificar/[id]',
+  '(pilares)/mensajes/copia',
+  '(pilares)/mensajes/grupo/nuevo',
+  '(pilares)/mensajes/grupo/[id]',
+  '(pilares)/mensajes/evento/[id]',
+  '(pilares)/mensajes/contacto/[id]',
+  '(pilares)/mensajes/temporales/[id]',
+  '(pilares)/mensajes/una-vez/[id]',
+  '(pilares)/mensajes/solicitudes',
+  '(pilares)/mensajes/privacidad',
+  '(pilares)/mensajes/llamadas',
+  '(pilares)/llamada/actual',
+  '(pilares)/llamada/entrante',
+  '(pilares)/llamada/[id]',
+];
+
+export function routes(): MemoryContext {
+  const table: MemoryContext = {
+    _layout: () => (
+      <Providers>
+        <Slot />
+      </Providers>
+    ),
+  };
+  for (const route of ROUTES) table[route] = require(`@/app/${route}`).default;
+  return table;
+}
+
+export const flat = (el: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+
+export const TEST_ACCOUNT = {
+  id: '01900000-0000-7000-8000-000000000001',
+  username: 'martasoler',
+  displayName: 'Marta Soler',
+  status: 'active' as const,
+  frozenAt: null,
+  verified: false,
+  verification: 'none' as const,
+  secondFactor: false,
+  passkeys: 0,
+};
+
+const future = new Date(Date.now() + 3600_000).toISOString();
+export const TEST_TOKENS = {
+  accessToken: 'acceso-de-prueba-0123456789', // gitleaks:allow (token sintético de pruebas)
+  accessExpiresAt: future,
+  refreshToken: 'refresco-de-prueba-0123456789', // gitleaks:allow (token sintético de pruebas)
+  refreshExpiresAt: future,
+};
+
+export function signedIn() {
+  const { useSession } = require('@/state/session');
+  useSession.setState({ status: 'signedIn', tokens: TEST_TOKENS, account: TEST_ACCOUNT });
+}
+
+export function signedOut() {
+  const { useSession } = require('@/state/session');
+  useSession.setState({ status: 'signedOut', tokens: null, account: null });
+}
+
+/** Respuestas falsas del servidor por ruta, en orden de llegada. */
+export function mockServer(responses: Record<string, unknown[]>) {
+  /** `query` solo aparece si la URL lleva parámetros. */
+  const calls: { path: string; query?: string; body: unknown }[] = [];
+  global.fetch = jest.fn(async (url: string, init?: { body?: unknown }) => {
+    const { pathname: path, search: query } = new URL(url);
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
+    calls.push(query ? { path, query, body } : { path, body });
+    const next = responses[path]?.shift();
+    if (next === undefined) return { ok: true, status: 204, json: async () => null };
+    return { ok: true, status: 200, json: async () => next };
+  }) as unknown as typeof fetch;
+  return calls;
+}

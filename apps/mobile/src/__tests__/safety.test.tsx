@@ -1,0 +1,103 @@
+import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { useSession } from '@/state/session';
+import { mockServer, routes, signedIn, signedOut, TEST_ACCOUNT } from '@/testing/router';
+
+const frozen = { ...TEST_ACCOUNT, status: 'frozen', frozenAt: '2026-12-20T10:02:00Z' };
+
+describe('Bienvenida (NUC-15)', () => {
+  beforeEach(signedIn);
+
+  test('presenta los pilares de esta versión y sigue a los modos', async () => {
+    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social,citas';
+    await renderRouter(routes(), { initialUrl: '/pilares' });
+    expect(screen.getByText('Cinco pilares, una cuenta')).toBeTruthy();
+    expect(screen.getByText('Solo personas verificadas')).toBeTruthy();
+    expect(screen.queryByText('Pedidos y reservas de mesa')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen).toHavePathname('/modos');
+    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
+  });
+});
+
+describe('Bloqueo de emergencia (NUC-25)', () => {
+  beforeEach(signedIn);
+
+  test('congelar lleva a la pantalla de cuenta congelada', async () => {
+    const calls = mockServer({ '/v1/account': [frozen], '/v1/account/sessions': [[]] });
+    await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Congelar ahora' }));
+    expect(await screen.findByText('Tu cuenta está congelada')).toBeTruthy();
+    expect(calls[0]!.path).toBe('/v1/account/freeze');
+  });
+
+  test('con la cuenta congelada no se puede volver a los pilares', async () => {
+    useSession.setState({ account: frozen as never });
+    mockServer({ '/v1/account/sessions': [[]] });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await waitFor(() => expect(screen).toHavePathname('/congelada'));
+  });
+});
+
+describe('Notificaciones (NUC-16)', () => {
+  beforeEach(signedIn);
+
+  test('cada interruptor se guarda al momento', async () => {
+    const calls = mockServer({
+      '/v1/notification-preferences': [
+        NOTIFICATION_DEFAULTS,
+        NOTIFICATION_DEFAULTS,
+        NOTIFICATION_DEFAULTS,
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes/notificaciones' });
+    await fireEvent.press(
+      await screen.findByRole('switch', { name: 'No molestar de 23:00 a 8:00' }),
+    );
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        path: '/v1/notification-preferences',
+        body: { ...NOTIFICATION_DEFAULTS, quietHours: true },
+      }),
+    );
+  });
+});
+
+describe('Bloqueados (NUC-19)', () => {
+  beforeEach(signedIn);
+
+  test('lista a quien bloqueaste y permite desbloquear', async () => {
+    const adrian = {
+      accountId: '01900000-0000-7000-8000-0000000000aa',
+      username: 'adrianr',
+      displayName: 'Adrián R.',
+      blockedAt: '2026-12-03T10:00:00Z',
+    };
+    const calls = mockServer({ '/v1/blocks': [{ blocked: [adrian] }, { blocked: [] }] });
+    await renderRouter(routes(), { initialUrl: '/privacidad/bloqueados' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Desbloquear' }));
+    expect(await screen.findByText('No has bloqueado a nadie')).toBeTruthy();
+    expect(calls.map((c) => c.path)).toContain(`/v1/blocks/${adrian.accountId}`);
+  });
+});
+
+describe('Recuperar la cuenta (NUC-14)', () => {
+  beforeEach(signedOut);
+
+  test('«No puedo entrar» lleva a la recuperación con verificación de identidad', async () => {
+    const calls = mockServer({
+      '/v1/recovery': [{ recoveryId: 'r'.repeat(43), sessionId: 'fake_sesion_123456' }],
+      '/v1/recovery/verify': [{ status: 'waiting', readyAt: '2026-12-21T10:00:00Z' }],
+      '/v1/recovery/status': [{ status: 'waiting', readyAt: '2026-12-21T10:00:00Z' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/entrar' });
+    await fireEvent.press(screen.getByRole('button', { name: 'No puedo entrar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /Verificar mi identidad/ }));
+    await fireEvent.changeText(screen.getByLabelText('Tu nombre de usuario'), 'MartaSoler');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    for (let i = 0; i < 3; i++)
+      await fireEvent.press(await screen.findByRole('button', { name: 'Hacer la foto' }));
+    expect(await screen.findByText(/Podrás entrar a partir del/)).toBeTruthy();
+    expect(calls[0]).toEqual({ path: '/v1/recovery', body: { username: 'martasoler' } });
+  });
+});

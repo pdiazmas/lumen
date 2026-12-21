@@ -1,0 +1,43 @@
+# Excepciones revisadas a mano. Cada una caduca y debe revisarse (AGENTS.md §6).
+# glob/minimatch: solo en herramientas de test (jest), nunca en el binario ni en el servidor.
+# css-what: lo usa react-native-svg para CSS de SVG propios; el arreglo exige un salto de versión mayor.
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-31
+reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-31
+reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-03-31
+reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-31
+reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-31
+reason = "Dependencia solo de desarrollo (jest); no llega a la app ni al servidor."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+ignoreUntil = 2027-03-31
+reason = "react-native-svg solo procesa SVG propios empaquetados; sin entrada de terceros. Revisar al subir react-native-svg."
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+ignoreUntil = 2027-03-31
+reason = "react-native-svg solo procesa SVG propios empaquetados; sin entrada de terceros. Revisar al subir react-native-svg."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+ignoreUntil = 2027-03-31
+reason = "react-native-svg solo procesa SVG propios empaquetados; sin entrada de terceros. Revisar al subir react-native-svg."

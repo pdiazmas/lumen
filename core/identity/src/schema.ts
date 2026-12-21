@@ -1,0 +1,282 @@
+import {
+  type NotificationPrefs,
+  LOCATION_SHARING,
+  MESSAGE_PERMISSIONS,
+  MODES,
+  PROFILE_VISIBILITIES,
+  RECORDED_PURPOSES,
+} from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  jsonb,
+  customType,
+  index,
+  integer,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema propio del módulo de identidad, en su base de datos separada (NFR-08, SEC-20). */
+export const identity = pgSchema('identity');
+
+const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array<ArrayBuffer> }>({
+  dataType: () => 'bytea',
+});
+export const VERIFICATION_STATES = ['none', 'pending', 'approved', 'rejected', 'underage'] as const;
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+export const accounts = identity.table('accounts', {
+  id: uuid('id').primaryKey(),
+  status: text('status', { enum: ['active', 'frozen'] })
+    .notNull()
+    .default('active'),
+  username: text('username').unique(),
+  displayName: text('display_name'),
+  termsVersion: text('terms_version').notNull(),
+  adultConfirmedAt: ts('adult_confirmed_at').notNull(),
+  /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */
+  verification: text('verification', { enum: VERIFICATION_STATES }).notNull().default('none'),
+  verifiedAt: ts('verified_at'),
+  /** Bloqueo de emergencia (NUC-25). */
+  frozenAt: ts('frozen_at'),
+  /**
+   * Medida de moderación (TRV-07): `restringida` deja de mostrarse a los demás; `cerrada` no puede
+   * entrar. Va aparte de `status` para que el bloqueo de emergencia no la deshaga.
+   */
+  moderation: text('moderation', { enum: ['none', 'restringida', 'cerrada'] })
+    .notNull()
+    .default('none'),
+  moderatedAt: ts('moderated_at'),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Sesiones de verificación con el proveedor. Solo guardan el estado y si es mayor de edad. */
+export const verifications = identity.table('verifications', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['pending', 'approved', 'rejected', 'needs_review'] }).notNull(),
+  isAdult: boolean('is_adult'),
+  createdAt: ts('created_at').notNull(),
+  completedAt: ts('completed_at'),
+});
+
+/** Teléfono o email: se busca por huella con clave y se guarda cifrado (SEC-15). */
+export const contacts = identity.table('contacts', {
+  digest: text('digest').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+  sealedValue: text('sealed_value').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const otpChallenges = identity.table(
+  'otp_challenges',
+  {
+    id: text('id').primaryKey(),
+    contactDigest: text('contact_digest').notNull(),
+    channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+    sealedDestination: text('sealed_destination').notNull(),
+    codeDigest: text('code_digest').notNull(),
+    termsVersion: text('terms_version'),
+    adultConfirmed: boolean('adult_confirmed').notNull().default(false),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: ts('expires_at').notNull(),
+    consumedAt: ts('consumed_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('otp_contact_created_idx').on(t.contactDigest, t.createdAt)],
+);
+
+/** Inicio de sesión a medias: código correcto, falta la contraseña de dos pasos. */
+export const pendingLogins = identity.table('pending_logins', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  deviceName: text('device_name').notNull(),
+  platform: text('platform').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  expiresAt: ts('expires_at').notNull(),
+});
+
+export const secondFactors = identity.table('second_factors', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  passwordHash: text('password_hash').notNull(),
+  sealedHint: text('sealed_hint'),
+  createdAt: ts('created_at').notNull(),
+});
+
+export const passkeys = identity.table('passkeys', {
+  id: text('id').primaryKey(),
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  publicKey: bytea('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number' }).notNull(),
+  transports: text('transports')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  createdAt: ts('created_at').notNull(),
+  lastUsedAt: ts('last_used_at'),
+});
+
+export const webauthnChallenges = identity.table('webauthn_challenges', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['register', 'login'] }).notNull(),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+  challenge: text('challenge').notNull(),
+  expiresAt: ts('expires_at').notNull(),
+});
+
+export const sessions = identity.table(
+  'sessions',
+  {
+    id: uuid('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    deviceName: text('device_name').notNull(),
+    platform: text('platform').notNull(),
+    createdAt: ts('created_at').notNull(),
+    lastSeenAt: ts('last_seen_at').notNull(),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('sessions_account_idx').on(t.accountId)],
+);
+
+/** Tokens opacos guardados solo como huella. Los de refresco se usan una vez (SEC-09). */
+export const sessionTokens = identity.table(
+  'session_tokens',
+  {
+    digest: text('digest').primaryKey(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['access', 'refresh'] }).notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    usedAt: ts('used_at'),
+  },
+  (t) => [index('session_tokens_session_idx').on(t.sessionId)],
+);
+
+/** Ajustes de cada modo. Sin fila, valen los valores por defecto (NUC-09, NUC-10). */
+export const modes = identity.table(
+  'modes',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    mode: text('mode', { enum: MODES }).notNull(),
+    enabled: boolean('enabled').notNull(),
+    visibility: text('visibility', { enum: PROFILE_VISIBILITIES }).notNull(),
+    messages: text('messages', { enum: MESSAGE_PERMISSIONS }).notNull(),
+    location: text('location', { enum: LOCATION_SHARING }).notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.mode] })],
+);
+
+/** Registro de consentimientos: solo se añaden filas, con versión y fecha (NUC-23). El id da el orden. */
+export const consents = identity.table(
+  'consents',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: RECORDED_PURPOSES }).notNull(),
+    granted: boolean('granted').notNull(),
+    version: text('version').notNull(),
+    decidedAt: ts('decided_at').notNull(),
+  },
+  (t) => [index('consents_account_idx').on(t.accountId, t.id)],
+);
+
+/** Bloqueo global: una fila por pareja y vale en todos los pilares (NUC-19). */
+export const blocks = identity.table(
+  'blocks',
+  {
+    blockerId: uuid('blocker_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index('blocks_blocked_idx').on(t.blockedId),
+  ],
+);
+
+/** Preferencias de avisos (NUC-16), validadas con el contrato antes de guardarse. */
+export const notificationPrefs = identity.table('notification_prefs', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  prefs: jsonb('prefs').$type<NotificationPrefs>().notNull(),
+  /** Última vez que abrió el centro de avisos (TRV-04). */
+  seenAt: ts('seen_at'),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Recuperaciones de cuenta (NUC-14). El identificador que tiene el usuario solo se guarda como huella. */
+export const recoveries = identity.table(
+  'recoveries',
+  {
+    digest: text('digest').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    verificationId: text('verification_id').notNull(),
+    status: text('status', {
+      enum: ['verifying', 'waiting', 'rejected', 'cancelled', 'completed'],
+    }).notNull(),
+    readyAt: ts('ready_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('recoveries_account_idx').on(t.accountId)],
+);
+
+/** Suscripción a LUMEN Plus (NUC-21). La compra la confirma `StoreBilling`; aquí solo el estado. */
+export const subscriptions = identity.table('subscriptions', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  tier: text('tier', { enum: ['plus', 'total'] }).notNull(),
+  startedAt: ts('started_at').notNull(),
+  /** Fin del mes de prueba; se guarda aunque se cancele para no repetirlo. */
+  trialEndsAt: ts('trial_ends_at'),
+  renewsAt: ts('renews_at').notNull(),
+  cancelledAt: ts('cancelled_at'),
+});
+
+/** Quién invitó a quién (TRV-13). Cada cuenta solo puede haber sido invitada una vez. */
+export const invitations = identity.table(
+  'invitations',
+  {
+    inviteeId: uuid('invitee_id')
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    inviterId: uuid('inviter_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    acceptedAt: ts('accepted_at').notNull(),
+  },
+  (t) => [index('invitations_inviter_idx').on(t.inviterId)],
+);

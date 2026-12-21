@@ -1,0 +1,56 @@
+// Comprueba que el binario compilado con LUMEN_PILLARS=social,citas no contiene el código
+// de los demás pilares (TRV-18, sección 12 de AGENTS.md) y que el código y los recursos de la app
+// caben en su presupuesto de tamaño (NFR-17). Exporta la app para web e iOS.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const PUBLIC = ['social', 'citas'];
+const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida'];
+const platforms = (process.env.VERIFY_PLATFORMS ?? 'web,ios').split(',');
+const MB = 1024 * 1024;
+/**
+ * NFR-17 pide una descarga de menos de 60 MB. El JavaScript y los recursos tienen 12 MB; el resto
+ * es para la parte nativa (React Native, Hermes, libsignal y WebRTC), que se mide al compilar en Mac.
+ */
+const BUDGET_BYTES = { ios: 12 * MB, web: 12 * MB };
+
+function files(dir) {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : [p];
+  });
+}
+
+let failed = false;
+for (const platform of platforms) {
+  const out = mkdtempSync(join(tmpdir(), `lumen-${platform}-`));
+  execFileSync('npx', ['expo', 'export', '--platform', platform, '--output-dir', out], {
+    cwd: 'apps/mobile',
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, LUMEN_PILLARS: PUBLIC.join(','), CI: '1', EXPO_NO_TELEMETRY: '1' },
+  });
+  const found = new Set();
+  const bytes = files(out).reduce((total, f) => total + statSync(f).size, 0);
+  console.log(`${platform}: ${(bytes / MB).toFixed(1)} MB de código y recursos`);
+  if (bytes > BUDGET_BYTES[platform]) {
+    console.error(`${platform}: supera el presupuesto de ${BUDGET_BYTES[platform] / MB} MB`);
+    failed = true;
+  }
+  for (const f of files(out)) {
+    if (!/\.(js|hbc)$/.test(f)) continue;
+    const text = readFileSync(f, 'latin1');
+    for (const p of ALL) if (text.includes(`lumen-pillar-module:${p}`)) found.add(p);
+  }
+  const leaked = [...found].filter((p) => !PUBLIC.includes(p));
+  const missing = PUBLIC.filter((p) => !found.has(p));
+  console.log(
+    `${platform}: pilares en el binario → ${[...found].sort().join(', ') || '(ninguno)'}`,
+  );
+  if (leaked.length || missing.length) {
+    console.error(`${platform}: sobran [${leaked.join(', ')}], faltan [${missing.join(', ')}]`);
+    failed = true;
+  }
+}
+process.exit(failed ? 1 : 0);

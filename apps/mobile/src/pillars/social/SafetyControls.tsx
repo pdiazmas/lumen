@@ -1,0 +1,221 @@
+import {
+  AudienceSettingSchema,
+  HIDDEN_WORD_MAX,
+  OLD_FOLLOWER_DAYS,
+  SensitiveLevelSchema,
+  type SafetyOverview,
+  type SafetySettings,
+} from '@lumen/contracts';
+import { Button, ListItem, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { controlsApi } from './api';
+import { useFocusedResource } from '@/api/useFocusedResource';
+
+type Choice = 'comments' | 'tags' | 'reposts' | 'sensitive';
+
+const OPTIONS: Record<Choice, readonly string[]> = {
+  comments: AudienceSettingSchema.options,
+  tags: AudienceSettingSchema.options,
+  reposts: AudienceSettingSchema.options,
+  sensitive: SensitiveLevelSchema.options,
+};
+const labelKey = (choice: Choice, value: string) =>
+  choice === 'sensitive' ? `social.sensitiveLevel.${value}` : `social.audience.${value}`;
+
+/** Elegir una opción: quién puede comentar, etiquetar o repostear, o el contenido sensible. */
+function ChoiceSheet({
+  choice,
+  value,
+  onPick,
+  onClose,
+}: {
+  choice: Choice;
+  value: string;
+  onPick: (value: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const options = OPTIONS[choice];
+  return (
+    <Sheet visible title={t(`social.safetyChoice.${choice}`)} onClose={onClose}>
+      <View>
+        {options.map((option, i) => (
+          <ListItem
+            key={option}
+            title={t(labelKey(choice, option))}
+            selected={option === value}
+            last={i === options.length - 1}
+            onPress={() => onPick(option)}
+          />
+        ))}
+      </View>
+      {choice === 'sensitive' ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('social.sensitiveText')}
+        </Text>
+      ) : null}
+    </Sheet>
+  );
+}
+
+/** Palabras ocultas: una por línea o separadas por comas (SOC-24). */
+function HiddenWordsSheet({
+  words,
+  onSave,
+  onClose,
+}: {
+  words: string[];
+  onSave: (words: string[]) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [text, setText] = useState(words.join(', '));
+  const parsed = text
+    .split(/[,\n]/)
+    .map((w) => w.trim())
+    .filter(Boolean);
+  const save = useAction(async () => {
+    await onSave(parsed);
+    onClose();
+  });
+  const tooLong = parsed.some((w) => w.length > HIDDEN_WORD_MAX);
+  return (
+    <Sheet visible title={t('social.hiddenWords')} onClose={onClose}>
+      <View style={{ gap: space[3] }}>
+        <TextField
+          label={t('social.hiddenWordsField')}
+          help={t('social.hiddenWordsHelp')}
+          error={tooLong ? t('social.hiddenWordTooLong', { count: HIDDEN_WORD_MAX }) : undefined}
+          value={text}
+          onChangeText={setText}
+          autoCapitalize="none"
+          multiline
+        />
+        {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+        <Button
+          label={t('social.save')}
+          block
+          loading={save.busy}
+          disabled={tooLong}
+          onPress={() => void save.run()}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: () => void }) {
+  const { t } = useTranslation();
+  const { settings } = overview;
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [words, setWords] = useState(false);
+  const update = useAction(async (change: Partial<SafetySettings>) => {
+    await controlsApi.update({ ...settings, ...change });
+    onChange();
+  });
+  const limit = useAction(async (on: boolean) => {
+    await controlsApi.limit(on ? OLD_FOLLOWER_DAYS : null);
+    onChange();
+  });
+  const row = (key: Choice, last?: boolean) => (
+    <ListItem
+      title={t(`social.safetyChoice.${key}`)}
+      trailing={
+        <Text variant="bodySm" tone="inkMuted">
+          {t(labelKey(key, settings[key]))}
+        </Text>
+      }
+      chevron
+      last={last}
+      onPress={() => setChoice(key)}
+    />
+  );
+  return (
+    <>
+      <Text variant="titleSm">{t('social.interactions')}</Text>
+      <View>
+        <ListItem
+          icon="ocultar"
+          title={t('social.hiddenWords')}
+          subtitle={t('social.hiddenWordsCount', { count: settings.hiddenWords.length })}
+          chevron
+          onPress={() => setWords(true)}
+        />
+        <ListItem
+          icon="candado"
+          title={t('social.restricted')}
+          subtitle={t('social.restrictedText')}
+          trailing={
+            <Text variant="bodySm" tone="inkMuted">
+              {String(overview.restricted)}
+            </Text>
+          }
+          chevron
+          onPress={() => router.push('/social/restringidos')}
+        />
+        <Switch
+          label={t('social.limitInteractions')}
+          description={t('social.limitText', { count: OLD_FOLLOWER_DAYS })}
+          value={!!overview.limitUntil}
+          onChange={(on) => void limit.run(on)}
+          last
+        />
+      </View>
+      <Text variant="titleSm">{t('social.whoCan')}</Text>
+      <View>
+        {row('comments')}
+        {row('tags')}
+        {row('reposts', true)}
+      </View>
+      <Text variant="titleSm">{t('social.content')}</Text>
+      <View>
+        {row('sensitive')}
+        <Switch
+          label={t('social.hideLikeCounts')}
+          value={settings.hideLikeCounts}
+          onChange={(hideLikeCounts) => void update.run({ hideLikeCounts })}
+          last
+        />
+      </View>
+      {update.error || limit.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+      {choice ? (
+        <ChoiceSheet
+          choice={choice}
+          value={settings[choice]}
+          onClose={() => setChoice(null)}
+          onPick={(value) => {
+            setChoice(null);
+            void update.run({ [choice]: value });
+          }}
+        />
+      ) : null}
+      {words ? (
+        <HiddenWordsSheet
+          words={settings.hiddenWords}
+          onClose={() => setWords(false)}
+          onSave={async (hiddenWords) => {
+            await controlsApi.update({ ...settings, hiddenWords });
+            onChange();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
+export default function SafetyControls() {
+  const { t } = useTranslation();
+  const { data, reload } = useFocusedResource(controlsApi.overview);
+  return (
+    <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
+      {data ? <Controls overview={data} onChange={() => void reload()} /> : null}
+    </Screen>
+  );
+}

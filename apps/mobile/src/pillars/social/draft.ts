@@ -1,0 +1,43 @@
+import type { Filter, Music, SubtitleCue } from '@lumen/contracts';
+import { create } from 'zustand';
+import type { LocalPhoto, LocalVideo } from './photos';
+
+/** Lo que se edita de un vídeo antes de subirlo (m-soc-editor-video, SOC-06). */
+export interface VideoEdit {
+  start: number;
+  end: number;
+  filter: Filter;
+  overlay: string;
+  music: Music | null;
+  subtitles: SubtitleCue[];
+}
+
+interface Draft {
+  photos: LocalPhoto[];
+  video: LocalVideo | null;
+  edit: VideoEdit | null;
+}
+
+/** Lo elegido entre crear, editar y publicar. Solo en memoria. */
+export const usePostDraft = create<Draft>(() => ({ photos: [], video: null, edit: null }));
+
+export const setDraftPhotos = (photos: LocalPhoto[]) => usePostDraft.setState({ photos });
+
+/** Empieza un reel: el vídeo entero, sin filtro ni texto. */
+export const setDraftVideo = (video: LocalVideo | null) =>
+  usePostDraft.setState({
+    video,
+    edit: video
+      ? {
+          start: 0,
+          end: video.durationMs / 1000,
+          filter: 'normal',
+          overlay: '',
+          music: null,
+          subtitles: [],
+        }
+      : null,
+  });
+
+export const setVideoEdit = (change: Partial<VideoEdit>) =>
+  usePostDraft.setState((s) => ({ edit: s.edit ? { ...s.edit, ...change } : null }));

@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { IdSchema, IsoDateTimeSchema } from './common';
+import {
+  DeviceInfoSchema,
+  PasskeyLoginRequestSchema,
+  SecondFactorPasswordSchema,
+  UsernameSchema,
+  VerificationSessionIdSchema,
+} from './identity';
+
+/** Bloqueo global (NUC-19): vale en todos los pilares a la vez. */
+export const BlockRequestSchema = z.object({ accountId: IdSchema }).strict();
+export type BlockRequest = z.infer<typeof BlockRequestSchema>;
+export const BlockedAccountSchema = z
+  .object({
+    accountId: IdSchema,
+    username: z.string().nullable(),
+    displayName: z.string().nullable(),
+    blockedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type BlockedAccount = z.infer<typeof BlockedAccountSchema>;
+export const BlockedAccountsResponseSchema = z
+  .object({ blocked: z.array(BlockedAccountSchema) })
+  .strict();
+
+/** Avisos por pilar y generales (NUC-16). */
+export const NOTIFICATION_TOPICS = [
+  'social',
+  'messages',
+  'banco',
+  'trabajo',
+  'citas',
+  'comida',
+] as const;
+export type NotificationTopic = (typeof NOTIFICATION_TOPICS)[number];
+export const NotificationPrefsSchema = z
+  .object({
+    topics: z.object(
+      Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, z.boolean()])) as Record<
+        NotificationTopic,
+        z.ZodBoolean
+      >,
+    ),
+    /** No molestar de 23:00 a 8:00. Los avisos de seguridad llegan siempre. */
+    quietHours: z.boolean(),
+    /** Mostrar el contenido del aviso con el móvil bloqueado. Desactivado por privacidad. */
+    lockScreenContent: z.boolean(),
+  })
+  .strict();
+export type NotificationPrefs = z.infer<typeof NotificationPrefsSchema>;
+export const NOTIFICATION_DEFAULTS: NotificationPrefs = {
+  topics: Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, true])) as Record<
+    NotificationTopic,
+    boolean
+  >,
+  quietHours: false,
+  lockScreenContent: false,
+};
+
+/** Reactivar una cuenta congelada: selfie nuevo y además passkey o contraseña de dos pasos (NUC-25). */
+export const UnfreezeRequestSchema = z
+  .object({
+    verificationSessionId: VerificationSessionIdSchema,
+    proof: z.discriminatedUnion('kind', [
+      PasskeyLoginRequestSchema.pick({ challengeId: true, response: true }).extend({
+        kind: z.literal('passkey'),
+      }),
+      z.object({ kind: z.literal('password'), password: SecondFactorPasswordSchema }).strict(),
+    ]),
+  })
+  .strict();
+export type UnfreezeRequest = z.infer<typeof UnfreezeRequestSchema>;
+
+/** Recuperación con verificación de identidad y 24 horas de espera (NUC-14). */
+export const RecoveryIdSchema = z.string().regex(/^[A-Za-z0-9_-]{32,64}$/);
+export const RecoveryStartRequestSchema = z.object({ username: UsernameSchema }).strict();
+export const RecoveryStartResponseSchema = z
+  .object({ recoveryId: RecoveryIdSchema, sessionId: VerificationSessionIdSchema })
+  .strict();
+export const RecoveryStatusSchema = z
+  .object({
+    status: z.enum(['rejected', 'waiting', 'ready', 'cancelled', 'completed']),
+    readyAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type RecoveryStatus = z.infer<typeof RecoveryStatusSchema>;
+/** El identificador va siempre en el cuerpo, nunca en la URL, para que no acabe en registros. */
+export const RecoveryRequestSchema = z.object({ recoveryId: RecoveryIdSchema }).strict();
+export const RecoveryFinishRequestSchema = RecoveryRequestSchema.extend({
+  device: DeviceInfoSchema,
+}).strict();
+export const PendingRecoverySchema = z
+  .object({ pending: z.boolean(), readyAt: IsoDateTimeSchema.nullable() })
+  .strict();
+export type PendingRecovery = z.infer<typeof PendingRecoverySchema>;
+export const RECOVERY_WAIT_SECONDS = 24 * 3600;

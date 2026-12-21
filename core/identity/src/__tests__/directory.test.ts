@@ -1,0 +1,69 @@
+import { DEVICE, setupIdentity, signUp } from '../testing';
+
+type Env = Awaited<ReturnType<typeof setupIdentity>>;
+let env: Env;
+beforeEach(async () => {
+  env = await setupIdentity();
+});
+afterEach(() => env.close());
+
+async function user(username: string, phone: string) {
+  const { account, tokens } = await signUp(env, DEVICE, phone);
+  await env.identity.usernames.set(account.id, { username, displayName: username });
+  return { id: account.id, tokens };
+}
+
+describe('directorio de personas (NUC-02)', () => {
+  test('busca por el principio del @usuario, sin uno mismo, congeladas ni bloqueos', async () => {
+    const marta = await user('marta', '+34600000001');
+    const laia = await user('laia.giro', '+34600000002');
+    const lais = await user('laia_s', '+34600000003');
+    await user('lainez', '+34600000004');
+    const names = async (q: string) =>
+      (await env.identity.directory.search(marta.id, q)).map((p) => p.username);
+
+    expect(await names('@laia')).toEqual(['laia.giro', 'laia_s']);
+    expect(await names('mar')).toEqual([]);
+    expect(await names('lai_')).toEqual([]);
+
+    await env.identity.blocks.block(lais.id, marta.id);
+    expect(await names('laia')).toEqual(['laia.giro']);
+    await env.identity.emergency.freeze(
+      (await env.identity.sessions.authenticate(laia.tokens.accessToken))!,
+    );
+    expect(await names('laia')).toEqual([]);
+    expect(await env.identity.directory.isActive(laia.id)).toBe(false);
+    expect(await env.identity.directory.isActive(marta.id)).toBe(true);
+  });
+
+  test('encuentra cuentas activas por teléfono, para ocultarse de contactos (CIT-36)', async () => {
+    await user('marta', '+34600000001');
+    const laia = await user('laia', '+34600000002');
+    expect(await env.identity.directory.byPhones(['+34600000002', '+34699999999'])).toEqual([
+      laia.id,
+    ]);
+    await env.identity.emergency.freeze(
+      (await env.identity.sessions.authenticate(laia.tokens.accessToken))!,
+    );
+    expect(await env.identity.directory.byPhones(['+34600000002'])).toEqual([]);
+    expect(await env.identity.directory.byPhones([])).toEqual([]);
+  });
+
+  test('las sesiones abiertas se listan para la mensajería', async () => {
+    const marta = await user('marta', '+34600000001');
+    const principal = (await env.identity.sessions.authenticate(marta.tokens.accessToken))!;
+    expect(await env.identity.sessions.openIds(marta.id)).toEqual([principal.sessionId]);
+    await env.identity.sessions.closeAll(marta.id);
+    expect(await env.identity.sessions.openIds(marta.id)).toEqual([]);
+  });
+
+  test('el perfil social busca por @usuario exacto y cambia el nombre visible', async () => {
+    const marta = await user('marta', '+34600000001');
+    expect(await env.identity.directory.byUsername('marta')).toMatchObject({ accountId: marta.id });
+    expect(await env.identity.directory.byUsername('mart')).toBeNull();
+    await env.identity.usernames.setDisplayName(marta.id, 'Marta Soler');
+    expect(await env.identity.directory.profile(marta.id)).toMatchObject({
+      displayName: 'Marta Soler',
+    });
+  });
+});

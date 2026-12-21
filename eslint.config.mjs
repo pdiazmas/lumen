@@ -1,0 +1,90 @@
+// ESLint común de LUMEN. Incluye los límites entre módulos de STACK.md:
+// ningún pilar importa de otro pilar; la comunicación va por packages/contracts.
+import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'];
+
+const CRYPTO_PATHS = [
+  { name: 'libsodium-wrappers-sumo', message: 'Usa @lumen/crypto.' },
+  { name: 'libsodium-wrappers', message: 'Usa @lumen/crypto.' },
+  { name: '@signalapp/libsignal-client', message: 'Usa @lumen/crypto/signal.' },
+  { name: 'crypto-js', message: 'Prohibido: usa @lumen/crypto.' },
+  { name: 'md5', message: 'Prohibido.' },
+];
+
+const pillarBoundaries = PILLARS.map((p) => ({
+  files: [`pillars/${p}/**/*.{ts,tsx}`, `apps/mobile/src/pillars/${p}/**/*.{ts,tsx}`],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        paths: CRYPTO_PATHS,
+        patterns: PILLARS.filter((o) => o !== p).flatMap((o) => [
+          {
+            group: [`@lumen/pillar-${o}`, `@lumen/pillar-${o}/*`],
+            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
+          },
+          {
+            group: [`**/pillars/${o}`, `**/pillars/${o}/**`, `@/pillars/${o}`, `@/pillars/${o}/**`],
+            message: 'Un pilar no importa de otro pilar: usa packages/contracts.',
+          },
+        ]),
+      },
+    ],
+  },
+}));
+
+export default tseslint.config(
+  {
+    ignores: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/dist-test/**',
+      '**/coverage/**',
+      '**/.expo/**',
+      '**/web-build/**',
+      '**/*.generated.ts',
+      'apps/mobile/expo-env.d.ts',
+      '**/.turbo/**',
+      '**/.next/**',
+      'apps/admin/next-env.d.ts',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+    rules: {
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}', 'apps/admin/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
+  },
+  {
+    // Solo packages/crypto puede usar librerías criptográficas (regla de código 7).
+    files: ['**/*.{ts,tsx}'],
+    ignores: ['packages/crypto/**'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: CRYPTO_PATHS }],
+    },
+  },
+  ...pillarBoundaries,
+  {
+    files: ['**/scripts/**/*.{js,mjs}', '*.mjs', '**/*.config.js', '**/metro.config.js'],
+    rules: { 'no-console': 'off' },
+  },
+);

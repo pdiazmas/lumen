@@ -1,0 +1,99 @@
+# Integración continua de LUMEN (SEC-02, SEC-04). Un hallazgo crítico o alto bloquea la fusión.
+# Las acciones van fijadas por commit. Si se agotan los minutos gratuitos, lo mismo se ejecuta en local con `pnpm check`.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, test, alpha, beta]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: '1'
+  TRIVY_VERSION: '0.77.0'
+  GITLEAKS_VERSION: '8.30.1'
+  OSV_SCANNER_VERSION: '2.8.0'
+  SEMGREP_VERSION: '1.190.0'
+
+jobs:
+  calidad:
+    name: Lint, tipos, pruebas y pilares
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: ffmpeg para las pruebas de vídeo de Social
+        # Un repositorio ajeno del runner (Microsoft) a veces responde 403: no debe tumbar el CI.
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Tokens del sistema de diseño al día
+        run: node packages/ui/scripts/generate.mjs --check
+      - name: Dependencias fijadas (SEC-04)
+        run: pnpm deps:pinned
+      - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
+        run: pnpm design:check
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm duplicates
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+      # En test y main la app y el servidor solo llevan Social y Citas: las pruebas corren también así.
+      - name: Pruebas con solo Social y Citas, como en test y main (TRV-18)
+        if: contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
+        env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
+        run: pnpm test
+      - name: Pilares excluidos del binario público (TRV-18)
+        run: pnpm pillars:verify
+
+  seguridad:
+    name: Secretos, análisis estático y dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: gitleaks (secretos en todo el historial)
+        run: docker run --rm -v "$PWD:/repo" "ghcr.io/gitleaks/gitleaks:v${GITLEAKS_VERSION}" git /repo --redact --no-banner --exit-code 1
+      - name: Semgrep (reglas de LUMEN y conjuntos públicos)
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src "semgrep/semgrep:${SEMGREP_VERSION}"
+          semgrep scan --metrics=off --error --severity ERROR --severity WARNING
+          --config security/semgrep --config p/typescript --config p/nodejs --config p/secrets --config p/docker-compose
+      - name: osv-scanner (vulnerabilidades en dependencias)
+        run: docker run --rm -v "$PWD:/src" "ghcr.io/google/osv-scanner:v${OSV_SCANNER_VERSION}" scan source --config /src/osv-scanner.toml --lockfile /src/pnpm-lock.yaml
+
+  contenedor:
+    name: SBOM y análisis del contenedor
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Construir la imagen del servidor
+        run: docker build -f infra/docker/server.Dockerfile -t lumen-server:ci .
+      - name: SBOM (syft)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          {
+            image: 'lumen-server:ci',
+            format: spdx-json,
+            output-file: sbom-server.spdx.json,
+            upload-artifact: true,
+          }
+      - name: trivy (vulnerabilidades críticas y altas bloquean)
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "aquasec/trivy:${TRIVY_VERSION}"
+          image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress lumen-server:ci

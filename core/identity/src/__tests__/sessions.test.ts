@@ -1,0 +1,102 @@
+import { ACCESS_TTL_SECONDS } from '../sessions';
+import { setupIdentity, signUp } from '../testing';
+
+type Env = Awaited<ReturnType<typeof setupIdentity>>;
+let env: Env;
+beforeEach(async () => {
+  env = await setupIdentity();
+});
+afterEach(() => env.close());
+
+describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
+  test('el token de acceso caduca a los 15 minutos', async () => {
+    const { tokens } = await signUp(env);
+    env.clock.advance(ACCESS_TTL_SECONDS + 1);
+    expect(await env.identity.sessions.authenticate(tokens.accessToken)).toBeNull();
+  });
+
+  test('el refresco rota los tokens', async () => {
+    const { tokens } = await signUp(env);
+    const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(next.refreshToken).not.toBe(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(next.accessToken)).not.toBeNull();
+  });
+
+  test('reutilizar un refresco ya usado revoca la sesión entera', async () => {
+    const { tokens } = await signUp(env);
+    const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    expect(await env.identity.sessions.authenticate(next.accessToken)).toBeNull();
+    await expect(env.identity.sessions.refresh(next.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+  });
+
+  test('dos refrescos a la vez con el mismo token: solo uno gana y la sesión se cierra (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const results = await Promise.allSettled([
+      env.identity.sessions.refresh(tokens.refreshToken),
+      env.identity.sessions.refresh(tokens.refreshToken),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const winner = results.find((r) => r.status === 'fulfilled')!;
+    expect(await env.identity.sessions.authenticate(winner.value.accessToken)).toBeNull();
+  });
+
+  test('lista los dispositivos y cierra otro', async () => {
+    const phone = await signUp(env);
+    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
+    const list = await env.identity.sessions.list(principal);
+    expect(list.map((s) => [s.deviceName, s.current])).toEqual([
+      ['iPhone de Marta', true],
+      ['MacBook Air', false],
+    ]);
+    await env.identity.sessions.close(principal, list[1]!.id);
+    expect(await env.identity.sessions.list(principal)).toHaveLength(1);
+  });
+
+  test('cerrar todas las demás deja solo la actual', async () => {
+    const phone = await signUp(env);
+    const mac = await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
+    await env.identity.sessions.closeOthers(principal);
+    expect(await env.identity.sessions.authenticate(mac.tokens.accessToken)).toBeNull();
+    expect(await env.identity.sessions.authenticate(phone.tokens.accessToken)).not.toBeNull();
+  });
+
+  test('no se puede cerrar la sesión de otra cuenta', async () => {
+    const mine = await signUp(env);
+    const principal = (await env.identity.sessions.authenticate(mine.tokens.accessToken))!;
+    await expect(
+      env.identity.sessions.close(
+        { ...principal, accountId: '01900000-0000-7000-8000-000000000000' },
+        principal.sessionId,
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('avisos de seguridad para el centro (TRV-04)', () => {
+  test('avisa de las sesiones nuevas en otros aparatos, no de la que se está usando', async () => {
+    const phone = await signUp(env);
+    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
+    const notices = await env.identity.center.notices!(principal);
+    expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
+    await env.identity.sessions.closeOthers(principal);
+    expect(await env.identity.center.notices!(principal)).toEqual([]);
+  });
+
+  test('recuerda cuándo se vio el centro sin tocar las preferencias', async () => {
+    const { tokens } = await signUp(env);
+    const { accountId } = (await env.identity.sessions.authenticate(tokens.accessToken))!;
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toBeNull();
+    const at = new Date('2026-12-21T10:00:00Z');
+    await env.identity.notificationPrefs.markSeen(accountId, at);
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toEqual(at);
+    expect((await env.identity.notificationPrefs.get(accountId)).topics.social).toBe(true);
+  });
+});

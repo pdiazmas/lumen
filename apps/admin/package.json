@@ -1,0 +1,30 @@
+{
+  "name": "@lumen/admin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Panel interno del personal de LUMEN: colas de revisión, moderación y registro de accesos (TRV-11, TRV-22)",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@lumen/contracts": "workspace:*",
+    "@lumen/ui": "workspace:*",
+    "@simplewebauthn/browser": "14.2.0",
+    "geist": "1.10.0",
+    "next": "16.5.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "jest-environment-jsdom": "30.5.2"
+  }
+}

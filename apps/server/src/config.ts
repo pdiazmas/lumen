@@ -1,0 +1,200 @@
+import { parsePillarList, type Pillar } from '@lumen/contracts';
+import { z } from 'zod';
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().default('127.0.0.1'),
+  /** Puerto interno de las métricas Prometheus (NFR-12). Vacío = sin métricas. */
+  METRICS_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  METRICS_HOST: z.string().default('127.0.0.1'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  LUMEN_PILLARS: z.string().optional(),
+  /** Peticiones por minuto y por cliente (SEC-12). */
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
+  /** Tamaño máximo del cuerpo JSON (SEC-12). */
+  BODY_LIMIT: z
+    .string()
+    .regex(/^\d+(kb|mb)$/)
+    .default('100kb'),
+  /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
+  CORS_ORIGINS: z.string().default(''),
+  /** Base de datos de identidad, separada del resto (NFR-08). */
+  IDENTITY_DATABASE_URL: z.url().optional(),
+  /** Clave maestra de identidad en base64 (32 bytes). Viene del gestor de secretos (regla 6). */
+  IDENTITY_MASTER_KEY: z.base64().optional(),
+  /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
+  WEBAUTHN_RP_ID: z.string().default('localhost'),
+  WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
+  /** Resultado del proveedor de verificación simulado (solo desarrollo). */
+  /** Base de datos de la mensajería, separada (NFR-08). Necesita la identidad. */
+  MESSAGING_DATABASE_URL: z.url().optional(),
+  /** Base de datos del pilar Social, con su propio esquema (NFR-08). Necesita la identidad. */
+  SOCIAL_DATABASE_URL: z.url().optional(),
+  /** Base de datos del pilar Citas, con su propio esquema (NFR-08). Necesita la identidad. */
+  CITAS_DATABASE_URL: z.url().optional(),
+  CITAS_MASTER_KEY: z.base64().optional(),
+  /** Moderación del Núcleo (TRV-07, CUM-02), con su propia base de datos. Necesita la identidad. */
+  MODERATION_DATABASE_URL: z.url().optional(),
+  /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
+  STAFF_DATABASE_URL: z.url().optional(),
+  SUPPORT_DATABASE_URL: z.url().optional(),
+  /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
+  ANALYTICS_DATABASE_URL: z.url().optional(),
+  STAFF_MASTER_KEY: z.base64().optional(),
+  ADMIN_WEBAUTHN_RP_ID: z.string().default('localhost'),
+  ADMIN_ORIGINS: z.string().default('http://localhost:3001'),
+  /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z
+    .string()
+    .regex(/^[a-z0-9.-]{3,63}$/)
+    .optional(),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
+  LIVEKIT_URL: z.url().optional(),
+  LIVEKIT_API_KEY: z.string().min(3).optional(),
+  LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  KYC_FAKE_OUTCOME: z
+    .enum(['approved', 'rejected', 'needs_review', 'underage'])
+    .default('approved'),
+});
+
+export interface AppConfig {
+  env: 'development' | 'test' | 'production';
+  port: number;
+  host: string;
+  metrics?: { port: number; host: string };
+  logLevel: string;
+  pillars: Pillar[];
+  rateLimitPerMinute: number;
+  bodyLimit: string;
+  corsOrigins: string[];
+  identity?: {
+    databaseUrl: string;
+    masterKey: Uint8Array;
+    webauthn: { rpId: string; rpName: string; origins: string[] };
+    fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
+  };
+  messaging?: { databaseUrl: string };
+  social?: { databaseUrl: string };
+  citas?: { databaseUrl: string; masterKey: Uint8Array };
+  moderation?: { databaseUrl: string };
+  support?: { databaseUrl: string };
+  analytics?: { databaseUrl: string };
+  staff?: {
+    databaseUrl: string;
+    masterKey: Uint8Array;
+    webauthn: { rpId: string; rpName: string; origins: string[] };
+  };
+  s3?: S3Config;
+  livekit?: LiveKitConfig;
+}
+
+export interface LiveKitConfig {
+  url: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+export interface S3Config {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
+function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
+  if (!e.S3_ENDPOINT || !e.S3_BUCKET || !e.S3_ACCESS_KEY || !e.S3_SECRET_KEY) return undefined;
+  return {
+    endpoint: e.S3_ENDPOINT,
+    region: e.S3_REGION,
+    bucket: e.S3_BUCKET,
+    accessKeyId: e.S3_ACCESS_KEY,
+    secretAccessKey: e.S3_SECRET_KEY,
+  };
+}
+
+function liveKitConfig(e: z.infer<typeof EnvSchema>): LiveKitConfig | undefined {
+  if (!e.LIVEKIT_URL || !e.LIVEKIT_API_KEY || !e.LIVEKIT_API_SECRET) return undefined;
+  return { url: e.LIVEKIT_URL, apiKey: e.LIVEKIT_API_KEY, apiSecret: e.LIVEKIT_API_SECRET };
+}
+
+const list = (value: string) =>
+  value
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Clave maestra de 32 bytes en base64, desde el gestor de secretos (SEC-16). */
+function masterKey(name: string, value: string): Uint8Array {
+  const key = Uint8Array.from(Buffer.from(value, 'base64'));
+  if (key.length !== 32) throw new Error(`${name} debe tener 32 bytes`);
+  return key;
+}
+
+function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
+  if (!e.IDENTITY_DATABASE_URL || !e.IDENTITY_MASTER_KEY) return undefined;
+  return {
+    databaseUrl: e.IDENTITY_DATABASE_URL,
+    masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
+    webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+  };
+}
+
+/** Sin clave maestra, Citas no arranca: sus datos sensibles se guardan cifrados (SEC-15). */
+function citasConfig(e: z.infer<typeof EnvSchema>): AppConfig['citas'] {
+  if (!e.CITAS_DATABASE_URL) return undefined;
+  if (!e.CITAS_MASTER_KEY) throw new Error('Falta CITAS_MASTER_KEY para el pilar Citas');
+  return {
+    databaseUrl: e.CITAS_DATABASE_URL,
+    masterKey: masterKey('CITAS_MASTER_KEY', e.CITAS_MASTER_KEY),
+  };
+}
+
+/** El panel interno exige moderación y su propia clave maestra. */
+function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
+  if (!e.STAFF_DATABASE_URL) return undefined;
+  if (!e.STAFF_MASTER_KEY) throw new Error('Falta STAFF_MASTER_KEY para el panel interno');
+  if (!e.MODERATION_DATABASE_URL) throw new Error('El panel interno necesita la moderación');
+  return {
+    databaseUrl: e.STAFF_DATABASE_URL,
+    masterKey: masterKey('STAFF_MASTER_KEY', e.STAFF_MASTER_KEY),
+    webauthn: {
+      rpId: e.ADMIN_WEBAUTHN_RP_ID,
+      rpName: 'LUMEN interno',
+      origins: list(e.ADMIN_ORIGINS),
+    },
+  };
+}
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
+  const e = EnvSchema.parse(env);
+  return {
+    env: e.NODE_ENV,
+    port: e.PORT,
+    host: e.HOST,
+    metrics: e.METRICS_PORT ? { port: e.METRICS_PORT, host: e.METRICS_HOST } : undefined,
+    logLevel: e.LOG_LEVEL,
+    pillars: parsePillarList(e.LUMEN_PILLARS),
+    rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
+    bodyLimit: e.BODY_LIMIT,
+    corsOrigins: list(e.CORS_ORIGINS),
+    identity: identityConfig(e),
+    messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
+    social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
+    citas: citasConfig(e),
+    moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
+    staff: staffConfig(e),
+    support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
+    analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
+    s3: s3Config(e),
+    livekit: liveKitConfig(e),
+  };
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

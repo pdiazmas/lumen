@@ -1,0 +1,20 @@
+{
+  "name": "@lumen/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Textos de LUMEN en castellano, catalán e inglés (NFR-14)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "i18next": "27.2.16"
+  },
+  "files": [
+    "dist"
+  ]
+}
