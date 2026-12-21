@@ -2,7 +2,7 @@
   "app": {
     "name": "lumen",
     "tagline": "Your whole day, in one place",
-    "pitch": "Social, banking, work, dating and food with one verified account.",
+    "pitch": "{{pillars}} with one verified account.",
     "adultsOnly": "Adults 18+ only."
   },
   "welcome": {
@@ -74,7 +74,8 @@
     "continue": "Continue",
     "save": "Save",
     "saveFailed": "Couldn't save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "and": "and"
   },
   "auth": {
     "createTitle": "Create account",
@@ -160,7 +161,7 @@
   },
   "kyc": {
     "title": "Verify your identity",
-    "intro": "Required for Banking, Dating and Work. Takes about two minutes.",
+    "intro": "Required for {{pillars}}. Takes about two minutes.",
     "doc": "Your ID card",
     "docSub": "Photo of both sides",
     "selfie": "A moving selfie",
@@ -180,7 +181,7 @@
     "step": "Step {{current}} of {{total}}",
     "stateTitle": "Verification",
     "approved": "Identity verified",
-    "approvedText": "You can now use Banking, Dating and Work. Your badge appears next to your name.",
+    "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
     "pendingText": "It usually takes under 10 minutes.",
     "rejected": "We couldn't verify you",
@@ -309,7 +310,7 @@
       "orders": "Orders and bookings"
     },
     "deleteWarn": "This can’t be undone",
-    "deleteWarnText": "Your profile, posts, chats and your Dating and Work data will be deleted.",
+    "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
     "beforeDelete": "Before deleting",
     "legalKeep": "Data the law requires us to keep",
     "legalKeepSub": "Bank transactions, 10 years",
@@ -1035,7 +1036,7 @@
   "citas": {
     "welcomeTitle": "Get started in Dating",
     "welcomeHeadline": "Everyone here is who they say they are",
-    "welcomeText": "You need a verified identity to join. Your Dating profile is separate from your Social and Work profiles.",
+    "welcomeText": "You need a verified identity to join. Your Dating profile is separate from your other profiles.",
     "lookingFor": "What are you looking for?",
     "intention": {
       "pareja": "A relationship",

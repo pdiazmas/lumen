@@ -47,6 +47,11 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+      # En test y main la app y el servidor solo llevan Social y Citas: las pruebas corren también así.
+      - name: Pruebas con solo Social y Citas, como en test y main (TRV-18)
+        if: contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
+        env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
+        run: pnpm test
       - name: Pilares excluidos del binario público (TRV-18)
         run: pnpm pillars:verify
 
