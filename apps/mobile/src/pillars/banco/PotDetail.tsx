@@ -1,5 +1,5 @@
 import type { Pot } from '@lumen/contracts';
-import { Button, EmptyState, Sheet, Text, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, Sheet, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -92,7 +92,21 @@ export default function PotDetail() {
   });
   return (
     <Screen
-      header={<ScreenHeader title={pot?.name ?? t('banco.pots')} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={pot?.name ?? t('banco.pots')}
+          leading={<BackButton />}
+          actions={
+            pot ? (
+              <IconButton
+                icon="papelera"
+                label={t('banco.closePot')}
+                onPress={() => setSheet('close')}
+              />
+            ) : undefined
+          }
+        />
+      }
       footer={
         pot ? (
           <View style={{ flexDirection: 'row', gap: space[3] }}>
@@ -120,8 +134,19 @@ export default function PotDetail() {
             </Text>
             <Text tone="inkMuted">{progress(pot)}</Text>
           </View>
-          {pot.goalCents ? <ProgressBar value={pot.balanceCents / pot.goalCents} /> : null}
-          <Button label={t('banco.closePot')} variant="ghost" onPress={() => setSheet('close')} />
+          {pot.goalCents ? (
+            <View style={{ gap: space[2] }}>
+              <ProgressBar value={pot.balanceCents / pot.goalCents} />
+              <Text variant="bodySm" tone="inkMuted" align="center">
+                {pot.balanceCents >= pot.goalCents
+                  ? t('banco.potReached')
+                  : t('banco.potMissing', {
+                      percent: Math.floor((pot.balanceCents * 100) / pot.goalCents),
+                      amount: euros(pot.goalCents - pot.balanceCents),
+                    })}
+              </Text>
+            </View>
+          ) : null}
         </>
       ) : null}
       {pot && (sheet === 'deposits' || sheet === 'withdrawals') ? (

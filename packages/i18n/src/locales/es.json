@@ -1963,7 +1963,9 @@
     "add": "Añadir {{amount}}",
     "take": "Retirar {{amount}}",
     "askedYou": "{{name}} te pidió {{amount}}",
-    "refundFrom": "Reembolso de {{name}}"
+    "refundFrom": "Reembolso de {{name}}",
+    "potMissing": "{{percent}} % · te faltan {{amount}}",
+    "potReached": "Objetivo conseguido"
   },
   "comida": {
     "all": "Todo",

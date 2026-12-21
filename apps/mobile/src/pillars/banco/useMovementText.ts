@@ -20,7 +20,8 @@ export function useMovementText() {
       reembolso: t('banco.refundFrom', { name: m.concept }),
     };
     return {
-      incoming,
+      /** Mover dinero a una hucha propia o sacarlo no es un ingreso: no va en verde. */
+      incoming: incoming && m.kind !== 'hucha',
       title: titles[m.kind],
       /** El concepto solo es texto libre en los pagos entre personas. */
       note: m.kind === 'pago' ? m.concept : '',

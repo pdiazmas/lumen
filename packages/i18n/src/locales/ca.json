@@ -1963,7 +1963,9 @@
     "add": "Afegeix {{amount}}",
     "take": "Retira {{amount}}",
     "askedYou": "{{name}} et va demanar {{amount}}",
-    "refundFrom": "Reemborsament de {{name}}"
+    "refundFrom": "Reemborsament de {{name}}",
+    "potMissing": "{{percent}} % · et falten {{amount}}",
+    "potReached": "Objectiu aconseguit"
   },
   "comida": {
     "all": "Tot",

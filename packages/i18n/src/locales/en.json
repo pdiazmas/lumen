@@ -1963,7 +1963,9 @@
     "add": "Add {{amount}}",
     "take": "Withdraw {{amount}}",
     "askedYou": "{{name}} asked you for {{amount}}",
-    "refundFrom": "Refund from {{name}}"
+    "refundFrom": "Refund from {{name}}",
+    "potMissing": "{{percent}}% · {{amount}} to go",
+    "potReached": "Goal reached"
   },
   "comida": {
     "all": "All",
