@@ -65,7 +65,7 @@ export function Screen({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
   const [scrolled, setScrolled] = useState(false);
-  const trackOffset = useRevealFocusedInput(scroll);
+  const reveal = useRevealFocusedInput(scroll);
   // Si hay contenido debajo del pie, la barra de desplazamiento lo indica al entrar.
   useEffect(() => {
     const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 400);
@@ -101,8 +101,9 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            onContentSizeChange={(_w, h) => reveal.onContentHeight(h)}
             onScroll={(e) => {
-              trackOffset(e.nativeEvent.contentOffset.y);
+              reveal.onScrollY(e.nativeEvent.contentOffset.y);
               const now = e.nativeEvent.contentOffset.y > 0;
               if (now !== scrolled) setScrolled(now);
             }}
