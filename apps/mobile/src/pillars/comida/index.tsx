@@ -1,5 +1,18 @@
 import { CUISINES, type Cuisine, type OrderMode, type RestaurantCard } from '@lumen/contracts';
-import { Badge, Card, Chip, EmptyState, IconButton, Text, TextField, space } from '@lumen/ui';
+import {
+  Badge,
+  Card,
+  Chip,
+  EmptyState,
+  IconButton,
+  Text,
+  TextField,
+  initials,
+  radius,
+  size,
+  space,
+  useTheme,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,19 +32,48 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
   const { t } = useTranslation();
   const euros = useEuros();
   const summary = useRestaurantSummary();
+  const { colors } = useTheme();
   return (
     <Card
-      title={restaurant.name}
-      description={summary(restaurant, mode)}
       onPress={() =>
         router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })
       }
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {restaurant.open ? null : <Badge label={t('comida.closed')} />}
-        {mode === 'domicilio' ? (
-          <Badge label={t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })} />
-        ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: size.avatarLg,
+            height: size.avatarLg,
+            borderRadius: radius.md,
+            backgroundColor: restaurant.open ? colors.ink : colors.surface2,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text variant="titleLg" tone={restaurant.open ? 'inkInverse' : 'inkSubtle'}>
+            {initials(restaurant.name)}
+          </Text>
+        </View>
+        <View style={{ flex: 1, gap: space[1] }}>
+          <Text variant="titleMd">{restaurant.name}</Text>
+          <Text variant="bodySm" tone="inkMuted">
+            {summary(restaurant, mode)}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {restaurant.open ? null : <Badge label={t('comida.closed')} />}
+            {mode === 'domicilio' ? (
+              <Badge
+                label={
+                  restaurant.deliveryFeeCents
+                    ? t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })
+                    : t('comida.freeDelivery')
+                }
+              />
+            ) : null}
+          </View>
+        </View>
       </View>
     </Card>
   );

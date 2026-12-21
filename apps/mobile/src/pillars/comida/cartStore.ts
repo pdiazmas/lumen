@@ -20,14 +20,34 @@ interface Cart {
   restaurantId: string | null;
   mode: OrderMode;
   lines: CartLine[];
+  /** Dónde entregar: se conserva entre pedidos mientras la app sigue abierta. */
+  delivery: Delivery;
 }
 
-const EMPTY: Cart = { restaurantId: null, mode: 'domicilio', lines: [] };
+export interface Delivery {
+  address: string;
+  instructions: string;
+  contactless: boolean;
+}
+
+const EMPTY: Cart = {
+  restaurantId: null,
+  mode: 'domicilio',
+  lines: [],
+  delivery: { address: '', instructions: '', contactless: false },
+};
 
 /** Carrito del pedido en curso. Solo vive en memoria: no guarda nada de la persona en el móvil. */
 export const useCart = create<Cart>(() => EMPTY);
 
-export const clearCart = () => useCart.setState(EMPTY);
+/** Vacía el carrito tras pedir; la forma de pedir y la dirección se quedan para el siguiente. */
+export const clearCart = () => useCart.setState({ restaurantId: null, lines: [] });
+
+/** Deja el carrito como al abrir la app. */
+export const resetCart = () => useCart.setState(EMPTY);
+
+export const setDelivery = (change: Partial<Delivery>) =>
+  useCart.setState((cart) => ({ delivery: { ...cart.delivery, ...change } }));
 
 export const setMode = (mode: OrderMode) => useCart.setState({ mode });
 
@@ -54,7 +74,19 @@ export function repeatOrder(order: Order) {
   const lines = order.items.flatMap((item) =>
     item.dishId ? [{ dishId: item.dishId, quantity: item.quantity, note: item.note }] : [],
   );
-  useCart.setState({ restaurantId: order.restaurantId, mode: order.mode, lines });
+  useCart.setState((cart) => ({
+    restaurantId: order.restaurantId,
+    mode: order.mode,
+    lines,
+    delivery:
+      order.mode === 'domicilio'
+        ? {
+            address: order.address,
+            instructions: order.instructions,
+            contactless: order.contactless,
+          }
+        : cart.delivery,
+  }));
 }
 
 export interface PricedLine extends CartLine {

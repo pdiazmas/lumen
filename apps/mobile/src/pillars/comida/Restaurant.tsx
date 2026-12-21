@@ -84,14 +84,9 @@ export default function Restaurant() {
           {section.dishes.map((item, i) => (
             <ListItem
               key={item.id}
-              title={item.name}
+              title={inCart.has(item.id) ? `${inCart.get(item.id)} × ${item.name}` : item.name}
               subtitle={item.description}
               amount={euros(item.priceCents)}
-              trailing={
-                inCart.has(item.id) ? (
-                  <Badge label={t('comida.inCart', { count: inCart.get(item.id) })} />
-                ) : undefined
-              }
               last={i === section.dishes.length - 1}
               onPress={() => setDish(item)}
             />

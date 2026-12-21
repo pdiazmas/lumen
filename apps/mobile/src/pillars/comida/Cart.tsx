@@ -23,7 +23,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { clearCart, priceCart, setLine, setMode, useCart } from './cartStore';
+import { clearCart, priceCart, setDelivery, setLine, setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { Stepper } from './Stepper';
 
@@ -31,6 +31,7 @@ const ADDRESS_MIN = 5;
 /** Fallos del pedido que tienen una salida concreta; el resto usa el texto general. */
 const ORDER_ERRORS: Record<string, string> = {
   CONFLICT: 'comida.cartOutdated',
+  INSUFFICIENT_FUNDS: 'comida.noFunds',
   NOT_FOUND: 'comida.needsAccount',
 };
 
@@ -50,9 +51,7 @@ export default function Cart() {
     ),
   );
   const { data: saved } = useFocusedResource(comidaApi.addresses);
-  const [address, setAddress] = useState('');
-  const [instructions, setInstructions] = useState('');
-  const [contactless, setContactless] = useState(false);
+  const { address, instructions, contactless } = cart.delivery;
   const [confirming, setConfirming] = useState(false);
   // Una clave por pedido: si la red falla y se reintenta lo mismo, no se cobra dos veces.
   const key = useRef({ signature: '', value: '' });
@@ -96,11 +95,12 @@ export default function Cart() {
       </Screen>
     );
   }
-  const use = (item: Address) => {
-    setAddress(item.line);
-    setInstructions(item.instructions);
-    setContactless(item.contactless);
-  };
+  const use = (item: Address) =>
+    setDelivery({
+      address: item.line,
+      instructions: item.instructions,
+      contactless: item.contactless,
+    });
   const ready = restaurant.open && (!delivery || order.address.length >= ADDRESS_MIN);
   const confirm = () => {
     const signature = JSON.stringify(order);
@@ -135,8 +135,11 @@ export default function Cart() {
           <ListItem
             key={line.dishId}
             title={line.dish.name}
-            subtitle={line.note || undefined}
-            amount={euros(line.dish.priceCents * line.quantity)}
+            subtitle={
+              line.note
+                ? `${euros(line.dish.priceCents * line.quantity)} · ${line.note}`
+                : euros(line.dish.priceCents * line.quantity)
+            }
             trailing={
               <Stepper
                 name={line.dish.name}
@@ -169,7 +172,7 @@ export default function Cart() {
           <TextField
             label={t('comida.address')}
             value={address}
-            onChangeText={setAddress}
+            onChangeText={(text) => setDelivery({ address: text })}
             maxLength={ADDRESS_MAX}
             autoComplete="street-address"
           />
@@ -177,14 +180,14 @@ export default function Cart() {
             label={t('comida.instructions')}
             help={t('comida.instructionsHelp')}
             value={instructions}
-            onChangeText={setInstructions}
+            onChangeText={(text) => setDelivery({ instructions: text })}
             maxLength={ORDER_NOTE_MAX}
           />
           <Switch
             label={t('comida.contactless')}
             description={t('comida.contactlessText')}
             value={contactless}
-            onChange={setContactless}
+            onChange={(value) => setDelivery({ contactless: value })}
             last
           />
           <Button
@@ -208,7 +211,7 @@ export default function Cart() {
         title={t('comida.confirmOrder')}
         amount={euros(priced.totalCents)}
         details={[
-          { label: t('comida.to'), value: restaurant.name },
+          { label: t('comida.restaurant'), value: restaurant.name },
           { label: t('comida.payment'), value: t('comida.wallet') },
           {
             label: t(delivery ? 'comida.delivery' : 'comida.pickupAt'),

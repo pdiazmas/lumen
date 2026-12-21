@@ -1996,7 +1996,6 @@
     "update": "Update cart",
     "remove": "Remove from cart",
     "otherRestaurant": "Your cart is from another restaurant. Adding this dish empties it.",
-    "inCart": "{{count}} in cart",
     "viewCart": "View cart · {{amount}}",
     "cart": "Your order",
     "emptyCart": "Your cart is empty",
@@ -2015,7 +2014,6 @@
     "total": "Total",
     "pay": "Pay {{amount}}",
     "confirmOrder": "Confirm order",
-    "to": "To",
     "payment": "Payment",
     "wallet": "LUMEN Wallet",
     "cancellation": "Cancellation",
@@ -2096,6 +2094,10 @@
       "altramuces": "Lupin",
       "moluscos": "Molluscs"
     },
-    "confirmPay": "Pay now"
+    "confirmPay": "Pay now",
+    "noFunds": "You don't have enough balance. Top up your Wallet in Bank and try again.",
+    "restaurant": "Restaurant",
+    "cancelNoRefundText": "The kitchen has started: if you cancel now, nothing is refunded.",
+    "freeDelivery": "Free delivery"
   }
 }

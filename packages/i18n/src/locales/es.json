@@ -1996,7 +1996,6 @@
     "update": "Actualizar el carrito",
     "remove": "Quitar del carrito",
     "otherRestaurant": "Tu carrito es de otro restaurante. Si añades este plato, se vacía.",
-    "inCart": "{{count}} en el carrito",
     "viewCart": "Ver carrito · {{amount}}",
     "cart": "Tu pedido",
     "emptyCart": "Tu carrito está vacío",
@@ -2015,7 +2014,6 @@
     "total": "Total",
     "pay": "Pagar {{amount}}",
     "confirmOrder": "Confirmar pedido",
-    "to": "A",
     "payment": "Pago",
     "wallet": "Cartera de LUMEN",
     "cancellation": "Cancelación",
@@ -2096,6 +2094,10 @@
       "altramuces": "Altramuces",
       "moluscos": "Moluscos"
     },
-    "confirmPay": "Pagar ahora"
+    "confirmPay": "Pagar ahora",
+    "noFunds": "No tienes saldo suficiente. Recarga tu Cartera en Banco y vuelve a intentarlo.",
+    "restaurant": "Restaurante",
+    "cancelNoRefundText": "La cocina ya ha empezado: si cancelas ahora, no se devuelve nada.",
+    "freeDelivery": "Envío gratis"
   }
 }

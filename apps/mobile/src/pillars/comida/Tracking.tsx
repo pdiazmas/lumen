@@ -1,5 +1,17 @@
 import type { Order } from '@lumen/contracts';
-import { Button, EmptyState, Icon, KeyValue, ListItem, Sheet, Text, space } from '@lumen/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  KeyValue,
+  ListItem,
+  Sheet,
+  Text,
+  radius,
+  size,
+  space,
+  useTheme,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,20 +32,28 @@ const REFRESH_MS = 20_000;
 
 /** Los pasos de un pedido con la hora a la que empieza cada uno. */
 function stepsOf(order: Order) {
-  const last = order.mode === 'domicilio' ? 'en-camino' : 'listo';
-  return [
+  const start = [
     { status: 'recibido', at: order.createdAt },
     { status: 'en-cocina', at: order.acceptedAt },
-    { status: last, at: order.readyAt },
-    { status: 'entregado', at: order.etaAt },
   ] as const;
+  // Para recoger no hay reparto: el pedido acaba cuando está listo.
+  return order.mode === 'domicilio'
+    ? ([
+        ...start,
+        { status: 'en-camino', at: order.readyAt },
+        { status: 'entregado', at: order.etaAt },
+      ] as const)
+    : ([...start, { status: 'listo', at: order.readyAt }] as const);
 }
 
 function Steps({ order }: { order: Order }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const steps = stepsOf(order);
-  const current = steps.findIndex((step) => step.status === order.status);
+  const { colors } = useTheme();
+  const found = steps.findIndex((step) => step.status === order.status);
+  // Un pedido ya recogido no tiene paso propio: todos están hechos.
+  const current = found < 0 ? steps.length - 1 : found;
   return (
     <View style={{ gap: space[4] }}>
       <ProgressBar value={(current + 1) / steps.length} tone="ink" />
@@ -42,10 +62,20 @@ function Steps({ order }: { order: Order }) {
           <ListItem
             key={step.status}
             leading={
-              <Icon
-                name={i <= current ? 'confirmar' : 'siguiente'}
-                tone={i <= current ? 'ink' : 'inkSubtle'}
-              />
+              i <= current ? (
+                <Icon name="confirmar" />
+              ) : (
+                <View style={{ width: size.avatarSm / 2, alignItems: 'center' }}>
+                  <View
+                    style={{
+                      width: space[2],
+                      height: space[2],
+                      borderRadius: radius.full,
+                      backgroundColor: colors.border,
+                    }}
+                  />
+                </View>
+              )
             }
             title={t(`comida.status.${step.status}`)}
             subtitle={t(i <= current ? 'comida.stepAt' : 'comida.stepAround', {
@@ -58,6 +88,11 @@ function Steps({ order }: { order: Order }) {
       </View>
     </View>
   );
+}
+
+function cancelText({ cancellation, totalCents }: Order) {
+  if (cancellation.refundCents === totalCents) return 'comida.cancelFreeText';
+  return cancellation.refundCents ? 'comida.cancelLateText' : 'comida.cancelNoRefundText';
 }
 
 /** Cancelar (m-com-cancelar; COM-38): antes de confirmar se dice cuánto vuelve y cuánto no. */
@@ -76,9 +111,7 @@ function CancelSheet({
   const { refundCents } = order.cancellation;
   return (
     <Sheet visible title={t('comida.cancelTitle')} onClose={onClose}>
-      <Text tone="inkMuted">
-        {t(refundCents === order.totalCents ? 'comida.cancelFreeText' : 'comida.cancelLateText')}
-      </Text>
+      <Text tone="inkMuted">{t(cancelText(order))}</Text>
       <View>
         <KeyValue label={t('comida.refunded')} value={euros(refundCents)} />
         <KeyValue

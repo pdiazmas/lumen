@@ -59,6 +59,7 @@ describe('Restaurantes y carta (COM-02, COM-04, COM-23)', () => {
     ]);
     expect(await names({ q: 'arroz' })).toEqual(['Can Segre']);
     expect(await names({ q: 'nori' })).toEqual(['Nori Sushi']);
+    expect(await names({ q: 'pizza' })).toEqual(['Forno Ponent']);
     expect(await names({ q: '100%' })).toEqual([]);
     // De madrugada solo quedan los que no cierran, y los cerrados van al final.
     later(15 * HOUR);

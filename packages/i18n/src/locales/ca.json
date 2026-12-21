@@ -1996,7 +1996,6 @@
     "update": "Actualitza el cistell",
     "remove": "Treu del cistell",
     "otherRestaurant": "El teu cistell és d'un altre restaurant. Si hi afegeixes aquest plat, es buida.",
-    "inCart": "{{count}} al cistell",
     "viewCart": "Veure el cistell · {{amount}}",
     "cart": "La teva comanda",
     "emptyCart": "El teu cistell és buit",
@@ -2015,7 +2014,6 @@
     "total": "Total",
     "pay": "Paga {{amount}}",
     "confirmOrder": "Confirma la comanda",
-    "to": "A",
     "payment": "Pagament",
     "wallet": "Cartera de LUMEN",
     "cancellation": "Cancel·lació",
@@ -2096,6 +2094,10 @@
       "altramuces": "Tramussos",
       "moluscos": "Mol·luscs"
     },
-    "confirmPay": "Paga ara"
+    "confirmPay": "Paga ara",
+    "noFunds": "No tens prou saldo. Recarrega la Cartera a Banc i torna-ho a provar.",
+    "restaurant": "Restaurant",
+    "cancelNoRefundText": "La cuina ja ha començat: si cancel·les ara, no es torna res.",
+    "freeDelivery": "Enviament gratis"
   }
 }

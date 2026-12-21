@@ -1,4 +1,4 @@
-import { IconButton, Text, space } from '@lumen/ui';
+import { IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { clampQuantity } from './cartStore';
@@ -16,9 +16,18 @@ export function Stepper({
   onChange: (value: number) => void;
 }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const step = (delta: number) => onChange(Math.max(min, clampQuantity(value + delta)));
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[1],
+        borderRadius: radius.full,
+        backgroundColor: colors.surface1,
+      }}
+    >
       <IconButton
         icon="menos"
         label={t('comida.less', { name })}
@@ -27,7 +36,7 @@ export function Stepper({
       <Text variant="titleSm" accessibilityLabel={t('comida.quantity', { count: value })}>
         {value}
       </Text>
-      <IconButton icon="mas" label={t('comida.more', { name })} onPress={() => step(1)} />
+      <IconButton icon="anadir" label={t('comida.more', { name })} onPress={() => step(1)} />
     </View>
   );
 }

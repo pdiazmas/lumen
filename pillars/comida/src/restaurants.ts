@@ -71,7 +71,7 @@ export class RestaurantService {
     };
   }
 
-  /** Los abiertos primero. La búsqueda mira el nombre del restaurante y el de sus platos. */
+  /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
   async list(query: RestaurantQuery): Promise<RestaurantCard[]> {
     const dishOf = (condition: ReturnType<typeof eq>) =>
       exists(
@@ -92,7 +92,11 @@ export class RestaurantService {
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
           pattern
-            ? or(ilike(restaurants.name, pattern), dishOf(ilike(dishes.name, pattern)))
+            ? or(
+                ilike(restaurants.name, pattern),
+                ilike(restaurants.description, pattern),
+                dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
+              )
             : undefined,
         ),
       )

@@ -1,7 +1,7 @@
 import type { Address, Order, Restaurant, RestaurantCard } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import {
-  clearCart,
+  resetCart,
   modeFor,
   priceCart,
   repeatOrder,
@@ -107,7 +107,7 @@ const twice = <T,>(value: T) => [value, value];
 
 beforeEach(() => {
   signedIn();
-  clearCart();
+  resetCart();
 });
 
 describe('carrito (los precios los pone la carta de ahora)', () => {
@@ -146,10 +146,17 @@ describe('carrito (los precios los pone la carta de ahora)', () => {
       dishId: null,
     };
     repeatOrder(order({ mode: 'recoger', items: [...order().items, gone] }));
-    expect(useCart.getState()).toEqual({
+    expect(useCart.getState()).toMatchObject({
       restaurantId: CARD.id,
       mode: 'recoger',
       lines: [{ dishId: FRICANDO.id, quantity: 2, note: 'Sin sal' }],
+      delivery: { address: '' },
+    });
+    repeatOrder(order());
+    expect(useCart.getState().delivery).toEqual({
+      address: 'Carrer Nou 3, 2n 1a',
+      instructions: 'Timbre 2-1',
+      contactless: false,
     });
   });
 });
@@ -202,7 +209,7 @@ describe('Carta y plato (COM-04, COM-23)', () => {
       { dishId: FRICANDO.id, quantity: 2, note: 'Sin sal' },
     ]);
     expect(await screen.findByRole('button', { name: 'Ver carrito · 29,00 €' })).toBeTruthy();
-    expect(screen.getByText('2 en el carrito')).toBeTruthy();
+    expect(screen.getByText('2 × Fricandó amb moixernons')).toBeTruthy();
   });
 
   test('un plato sin alérgenos lo dice, y con el restaurante cerrado no se puede pedir', async () => {
@@ -297,7 +304,7 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     await fireEvent.press(confirm());
     expect(await screen.findByText(/La carta o el horario han cambiado/)).toBeTruthy();
     await fireEvent.press(confirm());
-    expect(await screen.findByText('No tienes saldo suficiente.')).toBeTruthy();
+    expect(await screen.findByText(/No tienes saldo suficiente. Recarga/)).toBeTruthy();
     const keys = calls
       .filter((c) => c.body)
       .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
