@@ -1,4 +1,5 @@
 import { CONSENT_PURPOSES } from '@lumen/contracts';
+import { reportStartup, STARTUP_BUDGET_MS } from '@/analytics/startup';
 import { flushAnalytics, forgetAnalyticsConsent, track } from '@/analytics/track';
 import { mockServer, signedIn } from '@/testing/router';
 
@@ -37,6 +38,16 @@ describe('analítica con consentimiento (TRV-12)', () => {
           { name: 'recorrido.cruzado', area: 'citas', to: 'nucleo' },
         ],
       },
+    });
+  });
+
+  test('el arranque se cuenta una vez, solo como rápido o lento (NFR-04)', async () => {
+    const calls = mockServer({ '/v1/consents': [consents(true)] });
+    reportStartup(performance.now() + STARTUP_BUDGET_MS);
+    reportStartup();
+    await flushAnalytics();
+    expect(calls.at(-1)?.body).toEqual({
+      events: [{ name: 'app.arranque-lento', area: 'nucleo' }],
     });
   });
 });

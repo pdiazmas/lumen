@@ -1,6 +1,5 @@
 import {
   EDIT_WINDOW_MS,
-  FREQUENTLY_FORWARDED,
   MAX_FORWARD_SCORE,
   type DisappearingTimer,
   type AttachmentPointer,
@@ -31,6 +30,7 @@ import {
 } from './groups';
 import {
   defaultChatSettings,
+  isViewOnce,
   summarize,
   type CallRecord,
   type ChatSettings,
@@ -48,12 +48,6 @@ const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', '
 
 /** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
 const opensChat = (content: ChatContent) => content.kind !== 'call' || content.action === 'invite';
-/** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
-export const forwardLimit = (m: StoredMessage) =>
-  (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
-/** Lo de una sola vez no se reenvía ni se copia (MSG-05). */
-export const isViewOnce = (m: StoredMessage) =>
-  m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);
 type VisibleExtra = Pick<StoredMessage, 'replyTo' | 'forwarded' | 'expiresAt'>;
 
 /** Aviso de llamada recibido por el chat cifrado: invitación, clave, rechazo o fin (MSG-17). */

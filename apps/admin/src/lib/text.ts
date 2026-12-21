@@ -34,6 +34,8 @@ export const USAGE_EVENT: Record<AnalyticsEventName, string> = {
   'plus.suscrito': 'Suscripción a Plus',
   'invitacion.compartida': 'Invitación compartida',
   'recorrido.cruzado': 'Recorrido entre pilares',
+  'app.arranque-rapido': 'Arranque en menos de 2 s',
+  'app.arranque-lento': 'Arranque de 2 s o más',
 };
 
 export const REASON: Record<ModerationReason, string> = {

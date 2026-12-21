@@ -51,6 +51,9 @@
   },
   "settings": {
     "title": "Configuració",
+    "data": "Dades",
+    "dataSaver": "Estalvi de dades",
+    "dataSaverHelp": "Els vídeos no comencen sols: es carreguen en prémer-los.",
     "languageTheme": "Idioma i aparença",
     "language": "Idioma",
     "appearance": "Aparença",

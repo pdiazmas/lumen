@@ -1,24 +1,12 @@
-import sodium from 'libsodium-wrappers-sumo';
+import { lib, loadSodium } from './load';
 
 /**
  * Envoltorio de libsodium. Es la única puerta a la criptografía simétrica, hashes y derivación de claves
  * en LUMEN (regla de código 7 de AGENTS.md). No expone algoritmos débiles ni permite claves fijas.
  */
 
-let ready: Promise<void> | null = null;
-
 /** Inicializa libsodium una sola vez. Llamar antes de cualquier otra función. */
-export function initCrypto(): Promise<void> {
-  ready ??= sodium.ready;
-  return ready;
-}
-
-function lib() {
-  if (!sodium.crypto_aead_xchacha20poly1305_ietf_encrypt) {
-    throw new Error('Llama a initCrypto() antes de usar @lumen/crypto');
-  }
-  return sodium;
-}
+export const initCrypto = loadSodium;
 
 export const KEY_BYTES = 32;
 

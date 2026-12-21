@@ -249,11 +249,27 @@ Estado de cada requisito SEC, con lo que falta, en `docs/SEGURIDAD.md`.
 | SEC-37 | hecho     | claude/project-thread-39avgz | —   | 2026-12-21 | Cada dependencia nueva se revisa (decisiones en `docs/DECISIONES.md`), SBOM por versión, osv-scanner y versiones exactas.                                                                                                                                    |
 | SEC-39 | no aplica | claude/project-thread-39avgz | —   | 2026-12-21 | Hoy el servidor es un solo servicio, sin llamadas entre servicios. Falta: identidad por servicio con mTLS de corta duración si se separa.                                                                                                                    |
 
+Estado de cada requisito NFR, con lo que falta y su coste, en `docs/RENDIMIENTO.md`.
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                        |
+| ------ | -------- | ---------------------------- | --- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-03 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | Prueba de latencia y carga en `apps/server/src/performance`: p95 de 5 a 29 ms por ruta, sin fallos con 16 a la vez. Alerta `LatenciaAlta`.     |
+| NFR-04 | en curso | claude/project-thread-39avgz | #9  | 2026-12-21 | Cada arranque se cuenta como rápido o lento en la analítica (con consentimiento). Falta: la cifra real en un iPhone (t038).                    |
+| NFR-12 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | Métricas Prometheus por área en un puerto interno y alertas en `infra/observability/alerts.yml`.                                               |
+| NFR-13 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | `pnpm design:check` en el CI: todo lo pulsable con rol y etiqueta.                                                                             |
+| NFR-16 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | Copias cifradas de cada base y prueba de restauración que compara tablas y filas (`backup`, `backup:check`). Falta: programarlas al desplegar. |
+| NFR-17 | en curso | claude/project-thread-39avgz | #9  | 2026-12-21 | JavaScript y recursos de 12 a 8,8 MB en iOS con presupuesto de 12 MB en `pillars:verify`. Falta: medir la parte nativa en Mac (t038).          |
+| NFR-18 | en curso | claude/project-thread-39avgz | #9  | 2026-12-21 | «Ahorro de datos»: los vídeos no se descargan hasta pulsarlos. Falta: medir la batería en el iPhone (t038).                                    |
+| NFR-19 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | iOS 16.4 o superior (Expo SDK 58, D-120) y Android 7 o superior.                                                                               |
+| NFR-20 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | `pnpm web:perf`: LCP de 3,2 a 2,2 s e INP 32 ms con CPU ×4 y 4G; cifrado y llamadas se cargan solo donde hay chat.                             |
+| NFR-21 | hecho    | claude/project-thread-39avgz | #9  | 2026-12-21 | `pnpm design:check` en el CI: sin colores ni fuentes escritos a mano.                                                                          |
+
 ## Tareas de la fase 6 en el tablero
 
 | Tarea | Estado | Nota                                                                                                                  |
 | ----- | ------ | --------------------------------------------------------------------------------------------------------------------- |
 | t035  | hecho  | SEC-01 a SEC-39 revisados: lo que se puede programar sin coste, hecho; lo demás, con su coste en `docs/SEGURIDAD.md`. |
+| t036  | hecho  | NFR-01 a NFR-21 medidos y corregidos; lo que necesita despliegue o el iPhone, con su coste en `docs/RENDIMIENTO.md`.  |
 
 ## Cómo comprobarlo
 

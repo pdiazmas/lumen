@@ -1,12 +1,13 @@
-import {
-  Geist_400Regular,
-  Geist_500Medium,
-  Geist_600SemiBold,
-  Geist_700Bold,
-  useFonts,
-} from '@expo-google-fonts/geist';
-import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
+// Primero: marca el inicio de la carga para medir el arranque (NFR-04).
+import { reportStartup } from '@/analytics/startup';
+// Un import por peso: el índice del paquete arrastraría al binario los 36 archivos de Geist (NFR-17).
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
+import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
 import { ThemeProvider, useTheme } from '@lumen/ui';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
@@ -69,11 +70,16 @@ export default function RootLayout() {
   useEffect(() => {
     if (sessionStatus === 'signedIn') void acceptPendingInvite();
   }, [sessionStatus]);
+  // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
+  // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio.
+  const ready = (loaded || Platform.OS === 'web') && sessionStatus !== 'loading';
   useEffect(() => {
-    if (loaded && sessionStatus !== 'loading') void SplashScreen.hideAsync();
-  }, [loaded, sessionStatus]);
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+    reportStartup();
+  }, [ready]);
 
-  if (!loaded || sessionStatus === 'loading') return null;
+  if (!ready) return null;
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>

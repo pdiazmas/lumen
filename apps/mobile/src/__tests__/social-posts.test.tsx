@@ -1,5 +1,6 @@
 import type { Activity, Story } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
@@ -281,6 +282,7 @@ describe('Destacadas (SOC-09)', () => {
 });
 
 describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
+  beforeEach(() => usePreferences.setState({ dataSaver: false }));
   const VIDEO_ID = '01900000-0000-7000-8000-0000000000d1';
   const reel = post({
     reel: true,
@@ -308,6 +310,19 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/social/posts/${POST_ID}/like`)).toBe(true),
     );
+  });
+
+  test('con ahorro de datos el vídeo no se carga hasta pulsar reproducir (NFR-18)', async () => {
+    const { useVideoPlayer } = require('expo-video');
+    useVideoPlayer.mockClear();
+    usePreferences.setState({ dataSaver: true });
+    mockServer({ '/v1/social/reels': [page([reel])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    const play = await screen.findByRole('button', { name: 'Reproducir' });
+    expect(useVideoPlayer).not.toHaveBeenCalled();
+    await fireEvent.press(play);
+    expect(await screen.findByText('Hola a todos')).toBeTruthy();
+    expect(useVideoPlayer).toHaveBeenCalled();
   });
 
   test('recortar, texto, música y filtro, y publicar el reel', async () => {

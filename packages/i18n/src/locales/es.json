@@ -51,6 +51,9 @@
   },
   "settings": {
     "title": "Ajustes",
+    "data": "Datos",
+    "dataSaver": "Ahorro de datos",
+    "dataSaverHelp": "Los vídeos no empiezan solos: se cargan al pulsarlos.",
     "languageTheme": "Idioma y apariencia",
     "language": "Idioma",
     "appearance": "Apariencia",

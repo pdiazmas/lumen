@@ -22,6 +22,9 @@ interface Preferences {
   setTheme: (t: ThemePreference) => void;
   setLanguage: (l: Language) => void;
   setSystemTextSize: (v: boolean) => void;
+  /** Ahorro de datos (NFR-18): los vídeos no empiezan solos ni se descargan hasta pulsarlos. */
+  dataSaver: boolean;
+  setDataSaver: (v: boolean) => void;
   accessibility: Accessibility;
   setAccessibility: (key: keyof Accessibility, value: boolean) => void;
 }
@@ -36,6 +39,8 @@ export const usePreferences = create<Preferences>((set) => ({
     set({ language });
   },
   setSystemTextSize: (systemTextSize) => set({ systemTextSize }),
+  dataSaver: false,
+  setDataSaver: (dataSaver) => set({ dataSaver }),
   accessibility: {
     highContrast: false,
     reduceMotion: false,

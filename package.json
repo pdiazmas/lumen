@@ -17,7 +17,9 @@
     "pillars:verify": "node scripts/verify-pillars.mjs",
     "openapi": "pnpm --filter @lumen/server openapi",
     "duplicates": "jscpd",
-    "deps:pinned": "node scripts/check-pinned.mjs"
+    "deps:pinned": "node scripts/check-pinned.mjs",
+    "design:check": "node scripts/check-design.mjs",
+    "web:perf": "node scripts/measure-web.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -29,6 +31,7 @@
     "globals": "17.15.0",
     "jest": "30.5.2",
     "jscpd": "4.3.0",
+    "playwright": "1.63.0",
     "prettier": "3.10.3",
     "test-renderer": "1.3.3",
     "ts-jest": "29.4.15",

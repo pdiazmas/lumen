@@ -51,6 +51,9 @@
   },
   "settings": {
     "title": "Settings",
+    "data": "Data",
+    "dataSaver": "Data saver",
+    "dataSaverHelp": "Videos don't play on their own: they load when you tap them.",
     "languageTheme": "Language and appearance",
     "language": "Language",
     "appearance": "Appearance",

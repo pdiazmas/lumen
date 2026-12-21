@@ -1,20 +1,9 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { nativeSignalEngine } from '../../modules/lumen-signal';
-import { callsApi } from '@/calls/api';
-import { liveKitEngine } from '@/calls/livekit';
-import { CallManager } from '@/calls/manager';
-import { pillarChatRules } from '@/pillars/chatRules';
+import type { CallManager } from '@/calls/manager';
 import { useSession } from '@/state/session';
-import { directoryApi, messagingApi } from './api';
-import { nativeAttachmentFiles } from './attachments';
-import { backupIfDue } from './backup';
-import { MessagingRuntime } from './runtime';
-import { openMessagingStore, wipeMessagingStore } from './sqliteStore';
-import { connectStream } from './stream';
-
-/** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
-const PURGE_MS = 60_000;
+import type { MessagingRuntime } from './runtime';
 
 /**
  * unavailable: sin módulo nativo (navegador, Expo Go): no hay chat cifrado (D-29).
@@ -41,28 +30,11 @@ async function start(accountId: string): Promise<() => void> {
     return () => undefined;
   }
   useMessaging.setState({ status: 'starting' });
-  const runtime = new MessagingRuntime({
-    accountId,
-    engine,
-    api: messagingApi,
-    store: await openMessagingStore(),
-    files: nativeAttachmentFiles,
-    profiles: directoryApi.profile,
-    rules: pillarChatRules(),
-  });
-  await runtime.start();
-  const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
+  // Cifrado, base local y llamadas se cargan solo donde hay chat: en el navegador no se descargan.
+  const { startEncryptedMessaging } = await import('./session');
+  const { runtime, calls, stop } = await startEncryptedMessaging(accountId, engine);
   useMessaging.setState({ status: 'ready', runtime, calls });
-  void backupIfDue(runtime).catch(() => undefined);
-  const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
-  const disconnect = connectStream(
-    () => useSession.getState().tokens?.accessToken ?? null,
-    () => void runtime.sync().catch(() => undefined),
-  );
-  return () => {
-    clearInterval(purge);
-    disconnect();
-  };
+  return stop;
 }
 
 /**
@@ -89,7 +61,7 @@ export function useMessagingLifecycle() {
   useEffect(() => {
     if (!signedOut || useMessaging.getState().status === 'idle') return;
     useMessaging.setState({ status: 'idle', runtime: null, calls: null });
-    void wipeMessagingStore();
+    void import('./sqliteStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
   }, [signedOut]);
 }
 
