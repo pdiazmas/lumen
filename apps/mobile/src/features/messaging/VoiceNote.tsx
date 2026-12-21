@@ -61,6 +61,8 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
         <IconButton
           icon={status.playing ? 'pausa' : 'reproducir'}
           label={status.playing ? t('messages.pause') : t('messages.play')}
+          // Con relleno se ve igual sobre la burbuja clara propia que sobre la oscura del otro.
+          filled
           onPress={() => void toggle().catch(() => setNote(t('messages.openFailed')))}
         />
         <View style={{ flex: 1, gap: space[1] }}>

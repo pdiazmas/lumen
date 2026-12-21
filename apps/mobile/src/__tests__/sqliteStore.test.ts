@@ -1,4 +1,4 @@
-import { openMessagingStore } from '@/messaging/sqliteStore';
+import { openMessagingStore, wipeMessagingStore } from '@/messaging/sqliteStore';
 
 /** Conexión falsa de expo-sqlite: apunta qué se ejecuta y en qué orden. */
 const mockLog: string[] = [];
@@ -13,8 +13,12 @@ const mockDb = {
     mockLog.push('COMMIT');
   }),
   withExclusiveTransactionAsync: jest.fn(),
+  closeAsync: jest.fn(async () => void mockLog.push('CLOSE')),
 };
-jest.mock('expo-sqlite', () => ({ openDatabaseAsync: jest.fn(async () => mockDb) }));
+jest.mock('expo-sqlite', () => ({
+  openDatabaseAsync: jest.fn(async () => mockDb),
+  deleteDatabaseAsync: jest.fn(async () => void mockLog.push('DROP')),
+}));
 
 describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
   test('las transacciones van por la conexión con la clave y una detrás de otra', async () => {
@@ -27,5 +31,23 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
     ]);
     expect(mockDb.withExclusiveTransactionAsync).not.toHaveBeenCalled();
     expect(mockLog).toEqual(['BEGIN', 'INSERT', 'DELETE', 'COMMIT', 'BEGIN', 'DELETE', 'COMMIT']);
+  });
+
+  test('un fichero de otra sesión que no abre con la clave se borra y se crea de nuevo', async () => {
+    mockLog.length = 0;
+    mockDb.execAsync
+      .mockImplementationOnce(async () => void mockLog.push('PRAGMA'))
+      .mockImplementationOnce(async () => {
+        throw new Error('file is not a database');
+      });
+    await openMessagingStore();
+    expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'DROP', 'PRAGMA', 'CREATE']);
+  });
+
+  test('al salir se cierra la conexión antes de borrar el fichero', async () => {
+    await openMessagingStore();
+    mockLog.length = 0;
+    await wipeMessagingStore();
+    expect(mockLog).toEqual(['CLOSE', 'DROP']);
   });
 });

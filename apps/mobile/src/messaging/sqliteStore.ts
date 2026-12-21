@@ -46,16 +46,34 @@ async function loadOrCreateKey(): Promise<string> {
   return key;
 }
 
-/**
- * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
- * Todas las consultas van parametrizadas.
- */
-export async function openMessagingStore(): Promise<MessagingStore> {
-  const key = await loadOrCreateKey();
+/** La conexión abierta, para cerrarla antes de borrar el fichero al salir. */
+let opened: SQLite.SQLiteDatabase | null = null;
+
+async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
   // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
-  await db.execAsync(SCHEMA);
+  try {
+    await db.execAsync(SCHEMA);
+    return db;
+  } catch (error) {
+    await db.closeAsync();
+    throw error;
+  }
+}
+
+/**
+ * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
+ * Todas las consultas van parametrizadas. Si el fichero no se abre con la clave del llavero (quedó
+ * de una sesión anterior), no se puede leer: se borra y se empieza de cero.
+ */
+export async function openMessagingStore(): Promise<MessagingStore> {
+  const key = await loadOrCreateKey();
+  const db = await openWithKey(key).catch(async () => {
+    await SQLite.deleteDatabaseAsync(DB_NAME);
+    return openWithKey(key);
+  });
+  opened = db;
 
   // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
   // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
@@ -216,6 +234,9 @@ export async function openMessagingStore(): Promise<MessagingStore> {
 
 /** Al cerrar sesión el dispositivo deja de existir para el servidor: se borra todo lo local. */
 export async function wipeMessagingStore(): Promise<void> {
+  // Con la conexión abierta, el fichero no se puede borrar.
+  await opened?.closeAsync();
+  opened = null;
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
   await dbKey.clear();
 }
