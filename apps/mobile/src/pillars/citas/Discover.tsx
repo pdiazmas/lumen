@@ -1,4 +1,4 @@
-import type { DatingProfile, LikedItem } from '@lumen/contracts';
+import type { DatingProfile, DatingVisibility, LikedItem } from '@lumen/contracts';
 import { Button, EmptyState, IconButton, SecurityAlert, Toast, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { citasApi } from './api';
 import { activeDate } from './dateSafety';
 import { DatingReportSheet } from './DatingReportSheet';
 import { LikeSheet } from './LikeSheet';
@@ -37,7 +38,14 @@ function Decision({
 }
 
 /** Descubrir (m-cit-descubrir, m-cit-perfil-ajeno): un perfil cada vez, entero, para decidir (CIT-05). */
-export function Discover() {
+export function Discover({
+  visibility,
+  onResume,
+}: {
+  visibility: DatingVisibility;
+  onResume: () => void;
+}) {
+  const { paused } = visibility;
   const { t } = useTranslation();
   const discover = useDiscover();
   const [liking, setLiking] = useState<LikedItem | null | undefined>(undefined);
@@ -47,6 +55,11 @@ export function Discover() {
   const like = async (profile: DatingProfile, choice: LikeChoice) => {
     if (await discover.like(profile, choice)) router.push(`/citas/match/${profile.accountId}`);
   };
+  /** Quitar la pausa: incógnito se queda como estaba. */
+  const resume = useAction(async () => {
+    await citasApi.setVisibility({ ...visibility, paused: false });
+    onResume();
+  });
   const quick = useAction(async (action: 'like' | 'pass') => {
     if (!target) return;
     if (action === 'pass') await discover.pass(target);
@@ -73,8 +86,8 @@ export function Discover() {
               />
               <IconButton
                 icon="ajustes"
-                label={t('citas.preferencesTitle')}
-                onPress={() => router.push('/citas/preferencias')}
+                label={t('citas.settings')}
+                onPress={() => router.push('/citas/ajustes')}
               />
             </>
           }
@@ -142,7 +155,19 @@ export function Discover() {
           />
         </>
       ) : null}
-      {discover.loaded && !target ? (
+      {paused ? (
+        <>
+          <EmptyState icon="ocultar" title={t('citas.pausedTitle')} text={t('citas.pausedText')} />
+          <Button
+            label={t('citas.unpause')}
+            variant="solid"
+            block
+            loading={resume.busy}
+            onPress={() => void resume.run()}
+          />
+        </>
+      ) : null}
+      {discover.loaded && !target && !paused ? (
         <>
           <EmptyState icon="citas" title={t('citas.emptyTitle')} text={t('citas.emptyText')} />
           <Button

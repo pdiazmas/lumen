@@ -1,5 +1,6 @@
 import {
   CreatedResponseSchema,
+  DatingHiddenSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
   DatingProfileSchema,
@@ -7,9 +8,12 @@ import {
   DiscoverSchema,
   LikeResultSchema,
   MatchesSchema,
+  ReceivedLikesSchema,
+  type DatingPlan,
   type DatingPreferences,
   type DatingProfileInput,
   type DatingReport,
+  type DatingVisibility,
   type LikeRequest,
   type LocationUpdate,
   type PassRequest,
@@ -19,11 +23,12 @@ import { authedRequest } from '@/state/session';
 
 const BASE = '/v1/citas';
 
-/** Perfil de Citas, preferencias, fotos y notas de voz, Descubrir, likes y matches (CIT-01 a CIT-11, CIT-24, CIT-34, CIT-38). */
+/** Perfil de Citas, preferencias, media, Descubrir, likes, matches, denuncias, visibilidad y planes. */
 export const citasApi = {
   status: () => authedRequest(`${BASE}/status`, { schema: DatingStatusSchema }),
   save: (body: DatingProfileInput) =>
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: DatingProfileSchema }),
+  removeProfile: () => authedRequest(`${BASE}/profile`, { method: 'DELETE' }),
   profile: (accountId: string) =>
     authedRequest(`${BASE}/profiles/${encodeURIComponent(accountId)}`, {
       schema: DatingProfileSchema,
@@ -48,6 +53,23 @@ export const citasApi = {
     authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   report: (body: DatingReport) =>
     authedRequest(`${BASE}/reports`, { method: 'POST', body, schema: CreatedResponseSchema }),
+  setVisibility: (body: DatingVisibility) =>
+    authedRequest(`${BASE}/visibility`, { method: 'PUT', body }),
+  receivedLikes: () => authedRequest(`${BASE}/likes/received`, { schema: ReceivedLikesSchema }),
+  hidden: () => authedRequest(`${BASE}/hidden`, { schema: DatingHiddenSchema }),
+  hideContacts: (phones: string[]) =>
+    authedRequest(`${BASE}/hidden/contacts`, {
+      method: 'PUT',
+      body: { phones },
+      schema: DatingHiddenSchema,
+    }),
+  showContacts: () => authedRequest(`${BASE}/hidden/contacts`, { method: 'DELETE' }),
+  hidePerson: (accountId: string) =>
+    authedRequest(`${BASE}/hidden`, { method: 'POST', body: { accountId } }),
+  showPerson: (accountId: string) =>
+    authedRequest(`${BASE}/hidden/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
+  /** Compra simulada: no se cobra nada (CIT-30). */
+  setPlan: (plan: DatingPlan) => authedRequest(`${BASE}/plan`, { method: 'PUT', body: { plan } }),
 };
 
 /** Foto o nota de voz de Citas; se pide con la sesión en la cabecera. */

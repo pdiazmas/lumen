@@ -1,5 +1,5 @@
 import type { Match } from '@lumen/contracts';
-import { EmptyState, SecurityAlert, Text, space } from '@lumen/ui';
+import { Button, EmptyState, SecurityAlert, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -77,6 +77,14 @@ export default function MatchesScreen() {
           tone="info"
           title={t('citas.likesReceivedTitle')}
           text={t('citas.likesReceived', { count: data.likesReceived })}
+          actions={
+            <Button
+              label={t('citas.open')}
+              variant="secondary"
+              small
+              onPress={() => router.push('/citas/likes')}
+            />
+          }
         />
       ) : null}
       {data && !data.matches.length ? (

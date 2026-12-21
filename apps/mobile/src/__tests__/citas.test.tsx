@@ -404,3 +404,132 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     expect(await activeDate()).toBeNull();
   });
 });
+
+describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, CIT-36)', () => {
+  const hidden = (contacts = 0, people: PublicProfile[] = []) => ({ contacts, people });
+  const bodiesOf = (calls: { path: string; body: unknown }[], path: string) =>
+    calls.filter((c) => c.path === path).map((c) => c.body);
+
+  test('pausa, incógnito y ocultarse de los contactos de la agenda', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': Array.from({ length: 3 }, () => status({ profile: PROFILE })),
+      '/v1/citas/hidden': [hidden(), hidden(), hidden(1)],
+      '/v1/citas/hidden/contacts': [hidden(1)],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/ajustes' });
+    await fireEvent.press(await screen.findByRole('switch', { name: /Pausar mi perfil/ }));
+    await fireEvent.press(screen.getByRole('switch', { name: /Modo incógnito/ }));
+    await waitFor(() =>
+      expect(bodiesOf(calls, '/v1/citas/visibility')).toEqual([
+        { paused: true, incognito: false },
+        { paused: true, incognito: true },
+      ]),
+    );
+
+    expect(screen.getByText('0 personas ocultas')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Ocultarme de mis contactos'));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ocultarme de mis contactos' }),
+    );
+    expect(await screen.findByText('1 persona oculta')).toBeTruthy();
+    expect(bodiesOf(calls, '/v1/citas/hidden/contacts')).toEqual([{ phones: ['+34600000002'] }]);
+  });
+
+  test('en pausa Descubrir lo dice y se puede volver a aparecer', async () => {
+    const paused = status({ profile: PROFILE, visibility: { paused: true, incognito: true } });
+    const calls = mockServer({
+      '/v1/citas/status': [paused, paused, status({ profile: PROFILE })],
+      '/v1/citas/discover': discoverOf([]),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    expect(await screen.findByText('Tu perfil está en pausa')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver a aparecer' }));
+    await waitFor(() =>
+      expect(bodiesOf(calls, '/v1/citas/visibility')).toEqual([{ paused: false, incognito: true }]),
+    );
+    expect(await screen.findByText('No hay más perfiles por ahora')).toBeTruthy();
+  });
+
+  test('sin Plus los likes salen difuminados; la compra simulada de Plus los enseña', async () => {
+    const blurred = {
+      profile: null,
+      item: null,
+      comment: null,
+      superlike: true,
+      likedAt: '2026-12-20T20:00:00.000Z',
+    };
+    const calls = mockServer({
+      '/v1/citas/likes/received': [
+        { visible: false, likes: [blurred] },
+        { visible: false, likes: [blurred] },
+      ],
+      '/v1/citas/status': [
+        status({ profile: PROFILE }),
+        status({ profile: PROFILE }),
+        status({ profile: PROFILE, plan: 'plus' }),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/likes' });
+    expect(await screen.findByText('Alguien te ha dado like')).toBeTruthy();
+    expect(screen.getByText('Mira quién es con Plus')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver quién me ha dado like' }));
+    expect(await screen.findByText('Compra simulada')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Elegir Plus' }));
+    await waitFor(() => expect(bodiesOf(calls, '/v1/citas/plan')).toEqual([{ plan: 'plus' }]));
+    expect(await screen.findByRole('button', { name: 'Elegir Gratis' })).toBeTruthy();
+  });
+
+  test('con Plus se ve quién te ha dado like y devolverlo es match', async () => {
+    const received = {
+      visible: true,
+      likes: [
+        {
+          profile: LAIA,
+          item: null,
+          comment: 'Hola',
+          superlike: false,
+          likedAt: '2026-12-20T20:00:00.000Z',
+        },
+      ],
+    };
+    const calls = mockServer({
+      '/v1/citas/likes/received': [received, received],
+      '/v1/citas/likes': [{ match: true, superlikesLeft: 5 }],
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/matches': matchesOf(),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/likes' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta Laia' }));
+    expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
+    expect(bodiesOf(calls, '/v1/citas/likes')).toEqual([
+      { targetId: LAIA.accountId, item: null, comment: null, superlike: false },
+    ]);
+  });
+
+  test('se oculta de una persona concreta', async () => {
+    const calls = mockServer({
+      '/v1/directory': [{ profiles: [PERE] }],
+      // El POST de ocultar comparte ruta con la lista: también consume una respuesta.
+      '/v1/citas/hidden': [hidden(), hidden(), hidden(), hidden(0, [PERE])],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/ocultos' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre, @usuario o teléfono'), 'pere');
+    await fireEvent.press(await screen.findByText('@perefont'));
+    expect(await screen.findByRole('button', { name: 'Mostrarme a Pere Font' })).toBeTruthy();
+    expect(bodiesOf(calls, '/v1/citas/hidden')).toContainEqual({ accountId: PERE.accountId });
+  });
+
+  test('con Plus filtra por lo que busca cada persona; sin plan lleva a los planes', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': [status({ profile: PROFILE, plan: 'plus' })],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/preferencias' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Amistad' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(bodiesOf(calls, '/v1/citas/preferences')).toEqual([
+        { ...PREFERENCES, intentions: ['amistad'] },
+      ]),
+    );
+  });
+});
