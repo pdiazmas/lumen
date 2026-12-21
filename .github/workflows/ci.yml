@@ -39,6 +39,8 @@ jobs:
         run: node packages/ui/scripts/generate.mjs --check
       - name: Dependencias fijadas (SEC-04)
         run: pnpm deps:pinned
+      - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
+        run: pnpm design:check
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm duplicates

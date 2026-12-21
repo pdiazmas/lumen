@@ -187,7 +187,11 @@ export function PostCard({ post: initial, onRemoved }: { post: Post; onRemoved?:
         }
       />
       {post.comments ? (
-        <Pressable accessibilityRole="link" onPress={card.open}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('social.comments', { count: post.comments })}
+          onPress={card.open}
+        >
           <Text variant="bodySm" tone="inkMuted">
             {t('social.comments', { count: post.comments })}
           </Text>
