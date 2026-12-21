@@ -63,6 +63,8 @@ function crateHash() {
   };
   walk(join(crate, 'src'));
   for (const file of ['Cargo.toml', 'Cargo.lock']) hash.update(readFileSync(join(crate, file)));
+  // Un cambio en este script también obliga a recompilar.
+  hash.update(readFileSync(fileURLToPath(import.meta.url)));
   return `${platform}:${hash.digest('hex')}`;
 }
 
@@ -109,7 +111,9 @@ function buildIos() {
     if (!file.endsWith('.swift')) rmSync(join(generated, file));
 
   // El simulador junta sus dos arquitecturas en una sola biblioteca.
-  const simulator = join(out, 'build', 'liblumen_crypto-simulator.a');
+  // CocoaPods exige el mismo nombre de biblioteca en todas las variantes del xcframework.
+  mkdirSync(join(out, 'build', 'simulator'), { recursive: true });
+  const simulator = join(out, 'build', 'simulator', 'liblumen_crypto.a');
   run('lipo', [
     '-create',
     ...IOS_TARGETS.simulator.map((t) => lib(t, 'liblumen_crypto.a')),
