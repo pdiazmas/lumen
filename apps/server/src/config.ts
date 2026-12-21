@@ -41,6 +41,8 @@ const EnvSchema = z.object({
   SUPPORT_DATABASE_URL: z.url().optional(),
   /** Libro contable de la Cartera (BAN), en su propia base de datos (NFR-08). Necesita la identidad. */
   LEDGER_DATABASE_URL: z.url().optional(),
+  /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
+  COMIDA_DATABASE_URL: z.url().optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -89,6 +91,7 @@ export interface AppConfig {
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
   ledger?: { databaseUrl: string };
+  comida?: { databaseUrl: string };
   staff?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -199,6 +202,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
     ledger: e.LEDGER_DATABASE_URL ? { databaseUrl: e.LEDGER_DATABASE_URL } : undefined,
+    comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,
     livekit: liveKitConfig(e),

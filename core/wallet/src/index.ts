@@ -4,6 +4,7 @@ import { CardService } from './cards';
 import { walletCenterSource } from './center';
 import type { WalletContext } from './context';
 import { Ledger } from './ledger';
+import { MerchantService } from './merchants';
 import { MovementService } from './movements';
 import { PaymentService } from './payments';
 import { PotService } from './pots';
@@ -41,6 +42,8 @@ export function createWallet(ctx: WalletContext) {
     requests,
     pots,
     cards,
+    /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
+    merchants: new MerchantService(ctx, accounts, ledger, movements),
     center: walletCenterSource(ctx, accounts, movements, requests),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */

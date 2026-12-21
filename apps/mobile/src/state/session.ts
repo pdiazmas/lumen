@@ -35,15 +35,24 @@ export const useSession = create<SessionState>((set) => ({
 
 let refreshing: Promise<SessionTokens> | null = null;
 
-/** Renueva los tokens una sola vez aunque varias peticiones caduquen a la vez. */
+/**
+ * Renueva los tokens una sola vez aunque varias peticiones caduquen a la vez, y los deja guardados
+ * antes de dar la renovación por acabada: quien llegue un instante después ya ve los nuevos.
+ */
 async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
   refreshing ??= request('/v1/auth/refresh', {
     method: 'POST',
     body: { refreshToken },
     schema: SessionTokensSchema,
-  }).finally(() => {
-    refreshing = null;
-  });
+  })
+    .then(async (next) => {
+      await tokenStorage.save(next);
+      useSession.setState({ tokens: next });
+      return next;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
   return refreshing;
 }
 
@@ -60,6 +69,10 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'UNAUTHENTICATED') throw error;
   }
+  // Otra petición ya ha renovado mientras esta fallaba: se repite con los tokens nuevos. Renovar
+  // otra vez con el token viejo haría que el servidor lo tomara por robado y cerrara la sesión.
+  const current = useSession.getState().tokens;
+  if (current && current.refreshToken !== tokens.refreshToken) return call(current.accessToken);
   let next: SessionTokens;
   try {
     next = await refreshTokens(tokens.refreshToken);
@@ -68,8 +81,6 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
     if (rejected) await signOut();
     throw refreshError;
   }
-  await tokenStorage.save(next);
-  useSession.setState({ tokens: next });
   return call(next.accessToken);
 }
 

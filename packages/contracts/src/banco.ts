@@ -63,8 +63,18 @@ export const TOPUP_SOURCES = ['tarjeta', 'monedero'] as const;
 export const TopupSourceSchema = z.enum(TOPUP_SOURCES);
 export type TopupSource = z.infer<typeof TopupSourceSchema>;
 
-/** `hucha` mueve dinero entre la cuenta y una hucha propia; `tarjeta` es una compra o un cajero. */
-export const MOVEMENT_KINDS = ['recarga', 'pago', 'hucha', 'tarjeta'] as const;
+/**
+ * `hucha` mueve dinero entre la cuenta y una hucha propia; `tarjeta` es una compra o un cajero;
+ * `compra` es un pago dentro de LUMEN (un pedido de Comida, BAN-38) y `reembolso`, su devolución.
+ */
+export const MOVEMENT_KINDS = [
+  'recarga',
+  'pago',
+  'hucha',
+  'tarjeta',
+  'compra',
+  'reembolso',
+] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
 
@@ -299,3 +309,19 @@ export const CardPurchaseSchema = z
   })
   .strict();
 export type CardPurchase = z.infer<typeof CardPurchaseSchema>;
+
+/** Cobro de un pilar a la cuenta de una persona (BAN-38): lo que cuesta y a qué comercio. */
+export interface MerchantCharge {
+  amountCents: number;
+  /** Nombre del comercio, tal como saldrá en los movimientos. */
+  merchant: string;
+  idempotencyKey: string;
+}
+
+/** Devolución total o parcial de un cobro anterior. */
+export interface MerchantRefund {
+  /** Movimiento del cobro que se devuelve. */
+  movementId: string;
+  amountCents: number;
+  idempotencyKey: string;
+}

@@ -8,3 +8,4 @@ CREATE DATABASE lumen_staff;
 CREATE DATABASE lumen_support;
 CREATE DATABASE lumen_analytics;
 CREATE DATABASE lumen_ledger;
+CREATE DATABASE lumen_comida;

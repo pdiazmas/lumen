@@ -1811,7 +1811,9 @@
       "recarga": "Recàrrega",
       "pago": "Entre persones",
       "hucha": "Guardiola",
-      "tarjeta": "Targeta"
+      "tarjeta": "Targeta",
+      "compra": "Compra",
+      "reembolso": "Reemborsament"
     },
     "sendTitle": "Enviar diners",
     "requestTitle": "Demanar diners",
@@ -1960,6 +1962,7 @@
     "inPot": "A la guardiola: {{amount}}",
     "add": "Afegeix {{amount}}",
     "take": "Retira {{amount}}",
-    "askedYou": "{{name}} et va demanar {{amount}}"
+    "askedYou": "{{name}} et va demanar {{amount}}",
+    "refundFrom": "Reemborsament de {{name}}"
   }
 }

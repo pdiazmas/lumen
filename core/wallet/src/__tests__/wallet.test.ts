@@ -554,3 +554,42 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42, BAN-44)', () => {
     ]);
   });
 });
+
+describe('Cobros de los pilares (BAN-38)', () => {
+  const charge = (amountCents: number, idempotencyKey = uuidv7(), owner = MARTA) =>
+    wallet().merchants.charge(owner, { amountCents, merchant: 'Can Segre', idempotencyKey });
+  const refund = (movementId: string, amountCents: number, key = uuidv7(), owner = MARTA) =>
+    wallet().merchants.refund(owner, { movementId, amountCents, idempotencyKey: key });
+
+  test('un cobro sale del saldo una sola vez y aparece con el nombre del comercio', async () => {
+    await topup(MARTA, 5000);
+    const key = uuidv7();
+    const paid = await charge(3940, key);
+    expect((await charge(3940, key)).id).toBe(paid.id);
+    expect(paid).toMatchObject({ kind: 'compra', amountCents: -3940, concept: 'Can Segre' });
+    expect(await balance(MARTA)).toBe(1060);
+    await expect(charge(2000)).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+    await expect(charge(100, uuidv7(), NADIE)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  test('se devuelve entero o por partes, pero nunca más de lo cobrado ni lo de otra persona', async () => {
+    await topup(MARTA, 5000);
+    await topup(LAIA, 5000);
+    const paid = await charge(3940);
+    const key = uuidv7();
+    const back = await refund(paid.id, 190, key);
+    expect(back).toMatchObject({ kind: 'reembolso', amountCents: 190, concept: 'Can Segre' });
+    expect((await refund(paid.id, 190, key)).id).toBe(back.id);
+    await expect(refund(paid.id, 3751)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await refund(paid.id, 3750);
+    expect(await balance(MARTA)).toBe(5000);
+    await expect(refund(paid.id, 1)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(refund(paid.id, 100, uuidv7(), LAIA)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const other = await pay(MARTA, LAIA, 100);
+    await expect(refund(other.id, 100)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await ledgerTotal()).toBe(0);
+  });
+});

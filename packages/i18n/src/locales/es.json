@@ -1811,7 +1811,9 @@
       "recarga": "Recarga",
       "pago": "Entre personas",
       "hucha": "Hucha",
-      "tarjeta": "Tarjeta"
+      "tarjeta": "Tarjeta",
+      "compra": "Compra",
+      "reembolso": "Reembolso"
     },
     "sendTitle": "Enviar dinero",
     "requestTitle": "Pedir dinero",
@@ -1960,6 +1962,7 @@
     "inPot": "En la hucha: {{amount}}",
     "add": "Añadir {{amount}}",
     "take": "Retirar {{amount}}",
-    "askedYou": "{{name}} te pidió {{amount}}"
+    "askedYou": "{{name}} te pidió {{amount}}",
+    "refundFrom": "Reembolso de {{name}}"
   }
 }

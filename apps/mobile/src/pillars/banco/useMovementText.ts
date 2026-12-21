@@ -16,6 +16,8 @@ export function useMovementText() {
       pago: t(incoming ? 'banco.receivedFrom' : 'banco.sentTo', { name }),
       hucha: t(incoming ? 'banco.potOut' : 'banco.potIn', { name: m.concept }),
       tarjeta: m.concept,
+      compra: m.concept,
+      reembolso: t('banco.refundFrom', { name: m.concept }),
     };
     return {
       incoming,

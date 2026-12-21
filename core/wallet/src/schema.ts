@@ -30,8 +30,11 @@ export const wallet = pgSchema('wallet');
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 
-/** Cuentas del sistema. `exterior` es el resto del mundo: de ahí vienen las recargas. */
-export type SystemAccount = 'exterior';
+/**
+ * Cuentas del sistema. `exterior` es el resto del mundo: de ahí vienen las recargas. `comercios`
+ * guarda lo cobrado por los pilares hasta que se liquida a cada comercio (COM-29).
+ */
+export type SystemAccount = 'exterior' | 'comercios';
 
 export const accounts = wallet.table('accounts', {
   id: uuid('id').primaryKey(),
@@ -71,10 +74,13 @@ export const transfers = wallet.table(
     providerRef: text('provider_ref').notNull(),
     /** Tarjeta con la que se pagó, en las compras. */
     cardId: uuid('card_id'),
+    /** Cobro que devuelve este asiento, en los reembolsos. */
+    refundOf: uuid('refund_of'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [
     index('transfers_card_idx').on(t.cardId, t.createdAt),
+    index('transfers_refund_idx').on(t.refundOf),
     uniqueIndex('transfers_idempotency_idx').on(t.initiatorId, t.idempotencyKey),
     index('transfers_debit_idx').on(t.debitAccountId, t.id),
     index('transfers_credit_idx').on(t.creditAccountId, t.id),

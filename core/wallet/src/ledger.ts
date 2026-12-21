@@ -19,6 +19,8 @@ export interface Posting {
   source?: TopupSource;
   /** Tarjeta con la que se paga, en las compras. */
   cardId?: string;
+  /** Cobro que se devuelve, en los reembolsos. */
+  refundOf?: string;
 }
 
 const sameOperation = (row: TransferRow, p: Posting) =>
@@ -103,6 +105,7 @@ export class Ledger {
         concept: posting.concept,
         source: posting.source ?? null,
         cardId: posting.cardId ?? null,
+        refundOf: posting.refundOf ?? null,
         providerRef: transferRef,
         createdAt,
       })

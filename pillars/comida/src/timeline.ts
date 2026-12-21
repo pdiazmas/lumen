@@ -1,0 +1,53 @@
+import type { OrderCancellation, OrderMode, OrderStatus } from '@lumen/contracts';
+
+const MINUTE_MS = 60_000;
+/** Lo que tarda el restaurante en aceptar: hasta entonces cancelar es gratis (COM-38). */
+export const ACCEPT_MINUTES = 2;
+export const DELIVERY_MINUTES = 15;
+/** Un pedido para recoger se da por recogido media hora después de estar listo. */
+const PICKUP_WINDOW_MINUTES = 30;
+
+export interface OrderTimes {
+  mode: OrderMode;
+  createdAt: Date;
+  cancelledAt: Date | null;
+  prepMinutes: number;
+  totalCents: number;
+  deliveryFeeCents: number;
+}
+
+const plus = (date: Date, minutes: number) => new Date(date.getTime() + minutes * MINUTE_MS);
+
+/**
+ * Los pasos de un pedido salen de su hora: aún no hay panel de restaurante (COM-28) ni reparto
+ * propio (COM-30) que los marquen, así que el restaurante simulado acepta, cocina y entrega a su
+ * ritmo. Cuando existan, estos tiempos pasarán a ser estimaciones y el estado, un dato guardado.
+ */
+export function timeline(order: OrderTimes) {
+  const acceptedAt = plus(order.createdAt, ACCEPT_MINUTES);
+  const readyAt = plus(acceptedAt, order.prepMinutes);
+  const delivery = order.mode === 'domicilio';
+  const etaAt = delivery ? plus(readyAt, DELIVERY_MINUTES) : readyAt;
+  const doneAt = delivery ? etaAt : plus(readyAt, PICKUP_WINDOW_MINUTES);
+  return { acceptedAt, readyAt, etaAt, doneAt };
+}
+
+export function statusOf(order: OrderTimes, now: Date): OrderStatus {
+  if (order.cancelledAt) return 'cancelado';
+  const { acceptedAt, readyAt, doneAt } = timeline(order);
+  if (now < acceptedAt) return 'recibido';
+  if (now < readyAt) return 'en-cocina';
+  if (now < doneAt) return order.mode === 'domicilio' ? 'en-camino' : 'listo';
+  return 'entregado';
+}
+
+/**
+ * Política de cancelación (COM-38): gratis hasta que el restaurante acepta; con la comida ya en
+ * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar.
+ */
+export function cancellationOf(order: OrderTimes, now: Date): OrderCancellation {
+  const status = statusOf(order, now);
+  if (status === 'recibido') return { allowed: true, refundCents: order.totalCents };
+  if (status === 'en-cocina') return { allowed: true, refundCents: order.deliveryFeeCents };
+  return { allowed: false, refundCents: 0 };
+}

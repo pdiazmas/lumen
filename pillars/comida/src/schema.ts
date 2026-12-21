@@ -1,0 +1,133 @@
+import type { Allergen, Cuisine, Diet, OrderMode, PriceLevel } from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema de Comida, en su propia base de datos (NFR-08). */
+export const comida = pgSchema('comida');
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+export const restaurants = comida.table('restaurants', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  cuisine: text('cuisine').$type<Cuisine>().notNull(),
+  priceLevel: integer('price_level').$type<PriceLevel>().notNull(),
+  description: text('description').notNull(),
+  address: text('address').notNull(),
+  /** Minutos de cocina de un pedido normal. */
+  prepMinutes: integer('prep_minutes').notNull(),
+  deliveryFeeCents: integer('delivery_fee_cents').notNull(),
+  delivery: boolean('delivery').notNull(),
+  pickup: boolean('pickup').notNull(),
+  /** Horario en minutos desde medianoche, hora local. Si cierra antes de abrir, pasa de medianoche. */
+  opensAt: integer('opens_at').notNull(),
+  closesAt: integer('closes_at').notNull(),
+  position: integer('position').notNull(),
+  active: boolean('active').notNull().default(true),
+});
+
+export const dishes = comida.table(
+  'dishes',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    section: text('section').notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    /** Declaración obligatoria: sin alérgenos se guarda la lista vacía, nunca un nulo (COM-23). */
+    allergens: text('allergens').array().$type<Allergen[]>().notNull(),
+    traces: text('traces').array().$type<Allergen[]>().notNull(),
+    diets: text('diets').array().$type<Diet[]>().notNull(),
+    position: integer('position').notNull(),
+    available: boolean('available').notNull().default(true),
+  },
+  (t) => [
+    index('dishes_restaurant_idx').on(t.restaurantId, t.position),
+    check('dishes_price_positive', sql`${t.priceCents} > 0`),
+  ],
+);
+
+/** Direcciones guardadas de una persona (COM-33). */
+export const addresses = comida.table(
+  'addresses',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    label: text('label').notNull(),
+    line: text('line').notNull(),
+    instructions: text('instructions').notNull(),
+    contactless: boolean('contactless').notNull(),
+  },
+  (t) => [index('addresses_owner_idx').on(t.ownerId)],
+);
+
+/**
+ * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
+ * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
+ */
+export const orders = comida.table(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    restaurantName: text('restaurant_name').notNull(),
+    mode: text('mode').$type<OrderMode>().notNull(),
+    address: text('address').notNull(),
+    instructions: text('instructions').notNull(),
+    contactless: boolean('contactless').notNull(),
+    subtotalCents: integer('subtotal_cents').notNull(),
+    deliveryFeeCents: integer('delivery_fee_cents').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    prepMinutes: integer('prep_minutes').notNull(),
+    /** Movimiento de la Cartera con el que se pagó. */
+    paymentId: uuid('payment_id').notNull(),
+    /** Clave de la operación: repetirla devuelve el mismo pedido. */
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdAt: at('created_at').notNull(),
+    cancelledAt: at('cancelled_at'),
+    /** Lo que toca devolver por la cancelación y el movimiento con el que se devolvió. */
+    refundCents: integer('refund_cents').notNull().default(0),
+    refundId: uuid('refund_id'),
+  },
+  (t) => [
+    uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
+    index('orders_owner_idx').on(t.ownerId, t.id),
+    check('orders_total_positive', sql`${t.totalCents} > 0`),
+  ],
+);
+
+export const orderItems = comida.table(
+  'order_items',
+  {
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    position: integer('position').notNull(),
+    dishId: uuid('dish_id').notNull(),
+    name: text('name').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    quantity: integer('quantity').notNull(),
+    note: text('note').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orderId, t.position] }),
+    check('order_items_quantity_positive', sql`${t.quantity} > 0`),
+  ],
+);

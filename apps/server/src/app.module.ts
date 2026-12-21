@@ -60,6 +60,7 @@ import { ReportForwarder } from './moderation/forwarder';
 import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
 import type { Analytics } from '@lumen/analytics';
+import type { Comida } from '@lumen/comida';
 import type { Wallet } from '@lumen/wallet';
 import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
@@ -68,6 +69,8 @@ import { BancoController } from './banco/banco.controller';
 import { CardsController } from './banco/cards.controller';
 import { PotsController } from './banco/pots.controller';
 import { WALLET } from './banco/tokens';
+import { ComidaController } from './comida/comida.controller';
+import { COMIDA } from './comida/tokens';
 import { AdminSupportController } from './admin/support.controller';
 import { SupportController } from './support/support.controller';
 
@@ -92,6 +95,8 @@ export interface AppModuleOptions {
   analytics?: Analytics;
   /** Cartera del Núcleo con el banco simulado (necesita la identidad). */
   wallet?: Wallet;
+  /** Pilar Comida (necesita la Cartera para cobrar). */
+  comida?: Comida;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -113,6 +118,7 @@ export class AppModule {
     support,
     analytics,
     wallet,
+    comida,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -136,6 +142,7 @@ export class AppModule {
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
+      ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
     ];
     const exporters: AccountExporters = {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
@@ -146,6 +153,7 @@ export class AppModule {
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
       ...(wallet ? { movements: (id: string) => wallet.exportAccount(id) } : {}),
+      ...(comida ? { orders: (id: string) => comida.exportAccount(id) } : {}),
     };
     const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
@@ -225,6 +233,7 @@ export class AppModule {
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
         ...(walletReady ? [BancoController, PotsController, CardsController] : []),
+        ...(comida && identity ? [ComidaController] : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
@@ -241,6 +250,7 @@ export class AppModule {
         ...socialProviders,
         ...citasProviders,
         ...bancoProviders,
+        ...(comida ? [{ provide: COMIDA, useValue: comida }] : []),
         ...moderationProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

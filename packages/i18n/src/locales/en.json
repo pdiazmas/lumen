@@ -1811,7 +1811,9 @@
       "recarga": "Top-up",
       "pago": "Between people",
       "hucha": "Pot",
-      "tarjeta": "Card"
+      "tarjeta": "Card",
+      "compra": "Purchase",
+      "reembolso": "Refund"
     },
     "sendTitle": "Send money",
     "requestTitle": "Request money",
@@ -1960,6 +1962,7 @@
     "inPot": "In the pot: {{amount}}",
     "add": "Add {{amount}}",
     "take": "Withdraw {{amount}}",
-    "askedYou": "{{name}} asked you for {{amount}}"
+    "askedYou": "{{name}} asked you for {{amount}}",
+    "refundFrom": "Refund from {{name}}"
   }
 }

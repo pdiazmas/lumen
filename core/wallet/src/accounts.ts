@@ -8,7 +8,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { WalletContext } from './context';
 import type { AccountRow, Ledger } from './ledger';
-import { accounts } from './schema';
+import { accounts, type SystemAccount } from './schema';
 
 const WEEK_MS = 7 * 24 * 3600_000;
 
@@ -40,19 +40,24 @@ export class AccountService {
     return row;
   }
 
-  /** El resto del mundo: la contrapartida de recargas y retiradas. Se crea la primera vez. */
-  async exterior(): Promise<AccountRow> {
+  /** Una cuenta del sistema, que se crea la primera vez que hace falta. */
+  async system(name: SystemAccount): Promise<AccountRow> {
     await this.ctx.db
       .insert(accounts)
       .values({
         id: uuidv7(),
-        system: 'exterior',
-        providerRef: 'sandbox:exterior',
+        system: name,
+        providerRef: `sandbox:${name}`,
         openedAt: this.ctx.clock.now(),
       })
       .onConflictDoNothing();
-    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.system, 'exterior'));
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.system, name));
     return row!;
+  }
+
+  /** El resto del mundo: la contrapartida de recargas y retiradas. */
+  exterior(): Promise<AccountRow> {
+    return this.system('exterior');
   }
 
   async status(ownerId: string): Promise<BankStatus> {
