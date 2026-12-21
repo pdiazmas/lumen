@@ -1430,6 +1430,7 @@
     },
     "thanks": "Thanks for letting us know.",
     "onYou": "Decisions about your account",
+    "sentByYou": "Reports you have sent",
     "onYouTitle": "Decision about your {{target}}",
     "automated": "It was detected automatically and decided by a person on our team.",
     "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",

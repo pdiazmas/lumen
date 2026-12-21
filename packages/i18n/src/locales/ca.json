@@ -1430,6 +1430,7 @@
     },
     "thanks": "Gràcies per avisar.",
     "onYou": "Decisions sobre el teu compte",
+    "sentByYou": "Denúncies que has enviat",
     "onYouTitle": "Decisió sobre el teu {{target}}",
     "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
     "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
