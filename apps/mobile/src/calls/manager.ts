@@ -80,8 +80,12 @@ export class CallManager {
       await this.signal(peerId, 'invite');
       await this.connect();
     } catch (error) {
-      // Si no se llega a conectar, el otro móvil no debe quedarse sonando.
-      await this.hangUp();
+      // Si no se llega a conectar, el otro móvil no debe quedarse sonando. El aviso sale aunque el
+      // motor ya haya cerrado la llamada por su cuenta al fallar.
+      await this.deps.runtime
+        .send(peerId, mode, this.body('end', id, video))
+        .catch(() => undefined);
+      await this.finish();
       throw error;
     }
     this.stopRingingAfterWindow(id, () => this.hangUp());

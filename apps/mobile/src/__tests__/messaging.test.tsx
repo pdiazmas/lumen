@@ -705,8 +705,15 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
   test('si quien llama no llega a conectar, el otro móvil deja de sonar', async () => {
     const offline = new CallManager({
       runtime: laia,
-      api: { ...media.api(LAIA), join: () => Promise.reject(new Error('sin red')) },
-      engine: media.engine,
+      api: media.api(LAIA),
+      // El motor falla al conectar y, como el de verdad, da la llamada por cerrada antes de avisar.
+      engine: {
+        ...media.engine,
+        connect: ({ onDisconnected }) => {
+          onDisconnected();
+          return Promise.reject(new Error('sin red'));
+        },
+      },
     });
     await expect(offline.start(TEST_ACCOUNT.id, 'social', false)).rejects.toThrow('sin red');
     expect(offline.call).toBeNull();
