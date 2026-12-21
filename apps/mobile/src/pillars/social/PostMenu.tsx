@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSession } from '@/state/session';
 import { discoveryApi, postsApi } from './api';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ReportSheet } from './ReportSheet';
 
 /**

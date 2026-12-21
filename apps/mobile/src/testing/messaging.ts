@@ -8,7 +8,7 @@ import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto
 import { NodeSignalEngine } from '@lumen/crypto/signal';
 import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
 import type { AttachmentFiles } from '@/messaging/attachments';
-import { MessagingRuntime } from '@/messaging/runtime';
+import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
 import { MemoryMessagingStore } from '@/messaging/store';
 
 interface FakeDevice extends RegisterDeviceRequest {
@@ -111,7 +111,7 @@ export class FakeMessagingServer {
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
-    now?: () => Date,
+    options: Pick<RuntimeDeps, 'now' | 'policies'> = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
@@ -119,7 +119,7 @@ export class FakeMessagingServer {
       api: this.api(accountId),
       store: new MemoryMessagingStore(),
       files: this.files(),
-      ...(now ? { now } : {}),
+      ...options,
       profiles: async (id) => {
         const found = profiles.find((p) => p.accountId === id);
         if (!found) throw new Error('perfil desconocido');

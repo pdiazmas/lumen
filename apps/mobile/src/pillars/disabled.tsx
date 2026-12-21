@@ -4,3 +4,6 @@ import { Redirect } from 'expo-router';
 export default function DisabledPillar() {
   return <Redirect href="/inicio" />;
 }
+
+/** Un pilar apagado no aporta políticas de chat (ver src/pillars/policies.ts). */
+export const modePolicies = {};

@@ -1,4 +1,5 @@
-import { IconButton, Text, space } from '@lumen/ui';
+import type { DatingProfile } from '@lumen/contracts';
+import { Avatar, IconButton, Text, space } from '@lumen/ui';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useTranslation } from 'react-i18next';
 import { View, type ImageStyle, type StyleProp } from 'react-native';
@@ -19,6 +20,30 @@ export function CitasPhoto({
   style?: StyleProp<ImageStyle>;
 }) {
   return <AuthedImage url={citasMediaUrl(id)} label={label} style={style} />;
+}
+
+/** Avatar con la primera foto del perfil de Citas. */
+export function CitasAvatar({
+  profile,
+  name,
+  large,
+  story,
+}: {
+  profile: DatingProfile;
+  name: string;
+  large?: boolean;
+  story?: boolean;
+}) {
+  const [photo] = profile.photos;
+  return (
+    <Avatar
+      name={name}
+      large={large}
+      story={story}
+      verified={profile.verified}
+      photo={photo ? <CitasPhoto id={photo} style={{ flex: 1 }} /> : null}
+    />
+  );
 }
 
 /** Respuesta de voz (CIT-01): reproducir y pausar, con su duración. */

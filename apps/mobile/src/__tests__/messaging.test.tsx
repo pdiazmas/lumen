@@ -41,7 +41,7 @@ beforeEach(async () => {
   laiaClock = 0;
   server = new FakeMessagingServer();
   marta = await server.runtime(TEST_ACCOUNT.id, PROFILES);
-  laia = await server.runtime(LAIA, PROFILES, () => new Date(Date.now() + laiaClock));
+  laia = await server.runtime(LAIA, PROFILES, { now: () => new Date(Date.now() + laiaClock) });
   // Marta y Laia ya se conocen: sus mensajes no llegan como solicitudes (MSG-33).
   await marta.accept(LAIA);
   await laia.accept(TEST_ACCOUNT.id);
@@ -519,6 +519,33 @@ describe('Privacidad del chat (MSG-05, MSG-06, MSG-07, MSG-33, MSG-34, MSG-40, M
       messages: [{ text: 'Mensaje ofensivo' }],
     });
     expect(calls.find((c) => c.path === '/v1/blocks')?.body).toEqual({ accountId: LAIA });
+  });
+});
+
+describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38)', () => {
+  test('sin match no llega ni se envía; con match no es solicitud; al deshacerlo se borra', async () => {
+    const matches = new Set<string>();
+    const jordi = await server.runtime(JORDI, PROFILES, {
+      policies: { dating: async (peerId) => matches.has(peerId) },
+    });
+    await marta.sendText(JORDI, 'dating', 'Hola');
+    await jordi.sync();
+    expect(await jordi.conversations('dating')).toEqual([]);
+    await expect(jordi.sendText(TEST_ACCOUNT.id, 'dating', 'Hola')).rejects.toThrow();
+
+    matches.add(TEST_ACCOUNT.id);
+    await marta.sendText(JORDI, 'dating', '¿Playa o montaña?');
+    await jordi.sync();
+    expect(await jordi.requests('dating')).toEqual([]);
+    expect((await jordi.conversations('dating')).map((c) => c.peerId)).toEqual([TEST_ACCOUNT.id]);
+    await marta.sendText(JORDI, 'social', 'Esto es otro modo');
+    await jordi.sync();
+    expect(await jordi.requests('social')).toHaveLength(1);
+
+    matches.delete(TEST_ACCOUNT.id);
+    await jordi.enforcePolicies();
+    expect(await jordi.thread('dating', TEST_ACCOUNT.id)).toEqual([]);
+    expect(await jordi.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
   });
 });
 

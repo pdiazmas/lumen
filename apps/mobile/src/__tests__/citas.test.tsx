@@ -1,5 +1,7 @@
-import type { DatingProfile, DatingStatus, Discover } from '@lumen/contracts';
+import type { DatingProfile, DatingStatus, Discover, Match, Matches } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { useMessaging } from '@/messaging/state';
+import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
 jest.mock('@/media/photos', () => ({
@@ -38,6 +40,7 @@ const PROFILE: DatingProfile = {
   city: 'Lleida',
   photos: PHOTOS,
   answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta', media: null }],
+  opener: null,
   completeness: 50,
   own: true,
 };
@@ -50,6 +53,7 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
 const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
 
 beforeEach(signedIn);
+afterEach(() => useMessaging.setState({ status: 'idle', runtime: null }));
 
 describe('Alta en Citas (CIT-02, CIT-03)', () => {
   test('sin identidad verificada se pide verificarla antes de crear el perfil', async () => {
@@ -105,6 +109,7 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       city: '',
       photoIds: PHOTOS,
       answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta' }],
+      opener: null,
     });
   });
 });
@@ -162,6 +167,14 @@ const JORDI: DatingProfile = {
 const discoverOf = (cards: Discover['cards'], superlikesLeft = 1): Discover[] =>
   Array.from({ length: 3 }, () => ({ cards, superlikesLeft }));
 const withProfile = () => [status({ profile: PROFILE }), status({ profile: PROFILE })];
+const LAIA_MATCH: Match = {
+  profile: { ...LAIA, opener: '¿Playa o montaña? Justifica tu respuesta.' },
+  matchedAt: '2026-12-20T20:00:00.000Z',
+  theirItem: { kind: 'respuesta', prompt: 'domingo' },
+  theirComment: 'Yo también soy de vermut',
+};
+const matchesOf = (matches = [LAIA_MATCH], likesReceived = 0): Matches[] =>
+  Array.from({ length: 2 }, () => ({ matches, likesReceived }));
 
 describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
   test('con perfil, la portada es Descubrir: distancia y like destacado a una respuesta', async () => {
@@ -202,22 +215,89 @@ describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
     ).toBeTruthy();
   });
 
-  test('me gusta con match, pasar y sin más perfiles', async () => {
+  test('me gusta con match abre el match; pasar y sin más perfiles', async () => {
     const calls = mockServer({
-      '/v1/citas/status': withProfile(),
-      '/v1/citas/discover': discoverOf([
-        { profile: LAIA, distanceKm: null },
-        { profile: JORDI, distanceKm: null },
-      ]),
+      '/v1/citas/status': [...withProfile(), ...withProfile(), ...withProfile()],
+      '/v1/citas/discover': [
+        ...discoverOf([
+          { profile: LAIA, distanceKm: null },
+          { profile: JORDI, distanceKm: null },
+        ]),
+        ...discoverOf([{ profile: JORDI, distanceKm: null }]),
+      ],
       '/v1/citas/likes': [{ match: true, superlikesLeft: 1 }],
+      '/v1/citas/matches': matchesOf(),
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Me gusta Laia' }));
-    expect(await screen.findByText('¡Os gustáis! Tienes un match con Laia.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Pasar a Jordi' }));
+    expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Seguir descubriendo' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pasar a Jordi' }));
     expect(await screen.findByText('No hay más perfiles por ahora')).toBeTruthy();
     expect(calls.find((c) => c.path === '/v1/citas/passes')?.body).toEqual({
       targetId: JORDI.accountId,
     });
+  });
+});
+
+describe('Matches y primer mensaje (CIT-10, CIT-11, CIT-38)', () => {
+  test('el match enseña qué le gustó y su pregunta; la respuesta es el primer mensaje cifrado', async () => {
+    const server = new FakeMessagingServer();
+    const people = [PROFILE, LAIA].map(({ accountId, username, displayName, verified }) => ({
+      accountId,
+      username,
+      displayName,
+      verified,
+    }));
+    const marta = await server.runtime(TEST_ACCOUNT.id, people);
+    const laia = await server.runtime(LAIA.accountId, people);
+    useMessaging.setState({ status: 'ready', runtime: marta });
+    mockServer({ '/v1/citas/status': withProfile(), '/v1/citas/matches': matchesOf() });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    expect(
+      await screen.findByText('A Laia le gustó tu respuesta «Un domingo perfecto es…».'),
+    ).toBeTruthy();
+    expect(screen.getByText('«Yo también soy de vermut»')).toBeTruthy();
+    expect(screen.getByText('Laia te pregunta para empezar')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Tu respuesta'), 'Montaña, siempre');
+    await fireEvent.press(screen.getByRole('button', { name: 'Responder a Laia' }));
+    await waitFor(() => expect(screen).toHavePathname(`/mensajes/${LAIA.accountId}`));
+    await laia.sync();
+    const [first] = await laia.thread('dating', TEST_ACCOUNT.id);
+    expect(first?.body).toEqual({
+      kind: 'text',
+      text: '«¿Playa o montaña? Justifica tu respuesta.»\nMontaña, siempre',
+    });
+  });
+
+  test('deshacer el match pide confirmación y lo borra', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/matches': [...matchesOf(), ...matchesOf([], 2)],
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
+    await fireEvent.press(await screen.findByText('Deshacer el match'));
+    expect(
+      await screen.findByText(
+        'Laia y tú dejaréis de veros en Citas y el chat se borra en los dos móviles.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Deshacer el match' }));
+    expect(await screen.findByText('Aún no tienes matches')).toBeTruthy();
+    expect(
+      screen.getByText('2 personas esperan tu respuesta. Salen antes en Descubrir.'),
+    ).toBeTruthy();
+    expect(calls.some((c) => c.path === `/v1/citas/matches/${LAIA.accountId}`)).toBe(true);
+  });
+
+  test('la lista de matches abre cada match', async () => {
+    mockServer({
+      '/v1/citas/matches': [...matchesOf(), ...matchesOf()],
+      '/v1/citas/status': withProfile(),
+    });
+    await renderRouter(routes(), { initialUrl: '/citas/matches' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Abrir el match con Laia' }));
+    expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
   });
 });

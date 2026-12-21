@@ -1,6 +1,6 @@
 # Modelo de amenazas · Citas (fase 4, STRIDE)
 
-Alcance: perfil de Citas, preguntas con texto, foto o voz, intenciones, preferencias y verificación obligatoria, Descubrir, me gusta y like destacado (CIT-01 a CIT-07, CIT-34). Datos sintéticos.
+Alcance: perfil de Citas, preguntas con texto, foto o voz, intenciones, preferencias y verificación obligatoria, Descubrir, me gusta, like destacado, matches, chat y deshacer el match (CIT-01 a CIT-11, CIT-34, CIT-38). Datos sintéticos.
 
 | Amenaza                | Ejemplo                                                | Mitigación                                                                                                                                           |
 | ---------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,3 +19,7 @@ Alcance: perfil de Citas, preguntas con texto, foto o voz, intenciones, preferen
 | Manipulación           | Dar like a quien te ha bloqueado o no está en Citas    | Solo a perfiles que puedes ver (verificados, sin bloqueo); si no, 404. Al bloquear se borran los likes entre las dos personas.                       |
 | Manipulación           | Más likes destacados de los que tocan                  | El servidor cuenta los de los últimos 7 días; pasado el límite, 429.                                                                                 |
 | Denegación de servicio | Recorrer todos los perfiles en bucle                   | 600 consultas de Descubrir y 600 likes o pases por hora y cuenta; 20 perfiles por respuesta.                                                         |
+| Divulgación            | El servidor lee los chats de Citas                     | Van por la mensajería cifrada de extremo a extremo del Núcleo; el servidor no ve ni el texto ni el modo (SEC-18).                                    |
+| Manipulación           | Escribir por Citas a alguien sin match                 | El móvil que recibe comprueba el match y descarta el mensaje; tampoco se puede enviar sin match (D-79).                                              |
+| Divulgación            | El chat sigue tras deshacer el match                   | Cada móvil borra el chat de Citas en cuanto deja de haber match, con sus archivos; deshacer pide confirmación.                                       |
+| Manipulación           | Deshacer el match de otras personas                    | Solo se deshace un match propio que existe; si no, 404. Tras deshacerlo, ninguna de las dos vuelve a ver a la otra en Descubrir.                     |

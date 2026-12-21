@@ -21,7 +21,7 @@ import { Screen } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
 import { leave } from './navigation';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { MediaView } from './MediaView';
 import { nameOf } from './ProfileHeader';
 import { StickerView } from './Stickers';

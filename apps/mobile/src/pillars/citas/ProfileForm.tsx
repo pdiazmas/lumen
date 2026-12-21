@@ -8,6 +8,7 @@ import {
   DatingProfileInputSchema,
   GenderSchema,
   IntentionSchema,
+  OPENER_MAX,
   type AnswerInput,
   type DatingAnswer,
   type DatingPreferences,
@@ -42,6 +43,7 @@ interface Draft {
   city: string;
   photos: string[];
   answers: DatingAnswer[];
+  opener: string;
   preferences: DatingPreferences;
 }
 
@@ -98,7 +100,7 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
   );
 }
 
-/** Paso 2 (m-cit-crear-perfil): fotos y respuestas en texto, foto o voz. */
+/** Paso 2 (m-cit-crear-perfil): fotos, respuestas en texto, foto o voz y la pregunta para empezar (CIT-11). */
 function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(false);
@@ -141,6 +143,14 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
           />
         ) : null}
       </ListSection>
+      <TextField
+        label={t('citas.opener')}
+        help={t('citas.openerHelp')}
+        placeholder={t('citas.openerExample')}
+        value={draft.opener}
+        onChangeText={(opener) => set({ opener })}
+        maxLength={OPENER_MAX}
+      />
       {adding ? (
         <AnswerSheet
           used={draft.answers.map((a) => a.prompt)}
@@ -167,6 +177,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     city: profile?.city ?? '',
     photos: profile?.photos ?? [],
     answers: profile?.answers ?? [],
+    opener: profile?.opener ?? '',
     preferences: status.preferences,
   });
   const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
@@ -178,6 +189,7 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     city: draft.city,
     photoIds: draft.photos,
     answers: draft.answers.map(toInput),
+    opener: draft.opener.trim() || null,
   });
   const ready = [
     isAdult(draft.birthDate) && draft.gender !== null,

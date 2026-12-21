@@ -8,7 +8,7 @@ import { useAction } from '@/api/useAction';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { LikeSheet } from './LikeSheet';
 import { nameOf, ProfileView } from './ProfileView';
-import { useDiscover } from './useDiscover';
+import { useDiscover, type LikeChoice } from './useDiscover';
 
 /** Pasar, like destacado y me gusta, al pie del perfil (lx-foot de m-cit-descubrir). */
 function Decision({
@@ -39,10 +39,13 @@ export function Discover() {
   const discover = useDiscover();
   const [liking, setLiking] = useState<LikedItem | null | undefined>(undefined);
   const target = discover.card?.profile;
+  const like = async (profile: DatingProfile, choice: LikeChoice) => {
+    if (await discover.like(profile, choice)) router.push(`/citas/match/${profile.accountId}`);
+  };
   const quick = useAction(async (action: 'like' | 'pass') => {
     if (!target) return;
     if (action === 'pass') await discover.pass(target);
-    else await discover.like(target, { item: null, comment: null, superlike: false });
+    else await like(target, { item: null, comment: null, superlike: false });
   });
 
   return (
@@ -53,6 +56,11 @@ export function Discover() {
           title={t('nav.citas')}
           actions={
             <>
+              <IconButton
+                icon="chat"
+                label={t('citas.matchesTitle')}
+                onPress={() => router.push('/citas/matches')}
+              />
               <IconButton
                 icon="perfil"
                 label={t('citas.seeYou')}
@@ -78,9 +86,6 @@ export function Discover() {
         ) : undefined
       }
     >
-      {discover.match ? (
-        <Toast message={t('citas.match', { name: nameOf(discover.match) })} />
-      ) : null}
       {quick.error ? <Toast message={quick.error} /> : null}
       {target ? (
         <>
@@ -95,7 +100,7 @@ export function Discover() {
             superlikesLeft={discover.superlikesLeft}
             onClose={() => setLiking(undefined)}
             onSend={async (choice) => {
-              await discover.like(target, choice);
+              await like(target, choice);
               setLiking(undefined);
             }}
           />

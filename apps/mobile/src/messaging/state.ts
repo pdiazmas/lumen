@@ -4,6 +4,7 @@ import { nativeSignalEngine } from '../../modules/lumen-signal';
 import { callsApi } from '@/calls/api';
 import { liveKitEngine } from '@/calls/livekit';
 import { CallManager } from '@/calls/manager';
+import { pillarModePolicies } from '@/pillars/policies';
 import { useSession } from '@/state/session';
 import { directoryApi, messagingApi } from './api';
 import { nativeAttachmentFiles } from './attachments';
@@ -47,6 +48,7 @@ async function start(accountId: string): Promise<() => void> {
     store: await openMessagingStore(),
     files: nativeAttachmentFiles,
     profiles: directoryApi.profile,
+    policies: pillarModePolicies(),
   });
   await runtime.start();
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });

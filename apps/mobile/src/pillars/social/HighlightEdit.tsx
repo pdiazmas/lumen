@@ -9,7 +9,7 @@ import { useResource } from '@/api/useResource';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
 import { leave } from './navigation';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { EditScreen } from '@/shell/EditScreen';
 import { MediaImage } from './MediaImage';
 
