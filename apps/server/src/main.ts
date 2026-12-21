@@ -7,6 +7,7 @@ import { bootstrapCitas } from './citas/bootstrap';
 import { bootstrapSocial } from './social/bootstrap';
 import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
+import { bootstrapWallet } from './banco/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { startMetricsServer } from './observability/metrics';
 
@@ -26,6 +27,7 @@ async function main() {
   });
   const { support } = await bootstrapSupport(config);
   const { analytics } = await bootstrapAnalytics(config);
+  const { wallet } = await bootstrapWallet(config, identity);
   const app = await createApp({
     config,
     identity,
@@ -36,6 +38,7 @@ async function main() {
     staff,
     support,
     analytics,
+    wallet,
     devOutbox,
   });
   await app.listen(config.port, config.host);

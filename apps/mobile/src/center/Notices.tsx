@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -27,7 +28,7 @@ function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const { title, subtitle } = noticeText(notice, t);
+  const { title, subtitle } = noticeText(notice, t, useEuros());
   const [actor] = notice.actors;
   const when = dayOf(notice.at, new Date()) === 'earlier' ? date(notice.at) : time(notice.at);
   return (

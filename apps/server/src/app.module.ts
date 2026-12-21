@@ -60,9 +60,12 @@ import { ReportForwarder } from './moderation/forwarder';
 import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
 import type { Analytics } from '@lumen/analytics';
+import type { Wallet } from '@lumen/wallet';
 import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
+import { BancoController } from './banco/banco.controller';
+import { WALLET } from './banco/tokens';
 import { AdminSupportController } from './admin/support.controller';
 import { SupportController } from './support/support.controller';
 
@@ -85,6 +88,8 @@ export interface AppModuleOptions {
   support?: Support;
   /** Analítica de producto (necesita la identidad para el consentimiento). */
   analytics?: Analytics;
+  /** Cartera del Núcleo con el banco simulado (necesita la identidad). */
+  wallet?: Wallet;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -105,6 +110,7 @@ export class AppModule {
     staff,
     support,
     analytics,
+    wallet,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -127,6 +133,7 @@ export class AppModule {
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
     ];
     const exporters: AccountExporters = {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
@@ -136,14 +143,16 @@ export class AppModule {
       }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
+      ...(wallet ? { movements: (id: string) => wallet.exportAccount(id) } : {}),
     };
-    const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
+    const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
     const centerSources: PillarSource[] = [
       ...(identity ? [{ pillar: null, source: identity.center }] : []),
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
+      ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
       ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
       ...(support ? [{ pillar: null, source: support.center }] : []),
     ];
@@ -191,6 +200,8 @@ export class AppModule {
       : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
     const citasProviders: Provider[] = citas ? [{ provide: CITAS, useValue: citas }] : [];
+    const walletReady = wallet && identity;
+    const bancoProviders: Provider[] = walletReady ? [{ provide: WALLET, useValue: wallet }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]
       : [];
@@ -211,6 +222,7 @@ export class AppModule {
         ...(moderationReady ? [ModerationController] : []),
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
+        ...(walletReady ? [BancoController] : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
@@ -226,6 +238,7 @@ export class AppModule {
         ...messagingProviders,
         ...socialProviders,
         ...citasProviders,
+        ...bancoProviders,
         ...moderationProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

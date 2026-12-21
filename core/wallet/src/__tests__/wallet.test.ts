@@ -1,0 +1,339 @@
+import { uuidv7 } from '@lumen/crypto';
+import { sql } from 'drizzle-orm';
+import { isValidIban, sandboxIban } from '../index';
+import { PAGE_SIZE } from '../movements';
+import { setupWallet } from '../testing';
+
+const MARTA = '01900000-0000-7000-8000-000000000001';
+const LAIA = '01900000-0000-7000-8000-000000000002';
+const JORDI = '01900000-0000-7000-8000-000000000003';
+const NADIE = '01900000-0000-7000-8000-00000000000f';
+const OPENING = {
+  address: 'Carrer Major 1, Lleida',
+  employment: 'empleado',
+  acceptTerms: true,
+} as const;
+const MINUTE = 60_000;
+
+let env: Awaited<ReturnType<typeof setupWallet>>;
+const wallet = () => env.wallet;
+const later = (ms = MINUTE) => {
+  env.clock.offsetMs += ms;
+};
+const balance = async (ownerId: string) =>
+  (await wallet().accounts.status(ownerId)).account?.balanceCents;
+const topup = (ownerId: string, amountCents: number, idempotencyKey = uuidv7()) =>
+  wallet().payments.topup(ownerId, { amountCents, source: 'tarjeta', idempotencyKey });
+const pay = (from: string, to: string, amountCents: number, idempotencyKey = uuidv7()) =>
+  wallet().payments.pay(from, { to, amountCents, concept: 'Cena del viernes', idempotencyKey });
+/** Suma de todos los apuntes del libro: tiene que ser siempre cero. */
+const ledgerTotal = async () => {
+  const { rows } = await env.client.query<{ total: string }>(
+    'select coalesce(sum(amount_cents), 0) as total from wallet.entries',
+  );
+  return Number(rows[0]!.total);
+};
+
+beforeEach(async () => {
+  env = await setupWallet();
+  env.identity.add(MARTA, 'martasoler');
+  env.identity.add(LAIA, 'laiagiro');
+  env.identity.add(JORDI, 'jordimas', false);
+  await wallet().accounts.open(MARTA, OPENING);
+  await wallet().accounts.open(LAIA, OPENING);
+});
+afterEach(() => env.close());
+
+describe('Cuenta con IBAN (BAN-01)', () => {
+  test('el IBAN del banco simulado tiene los dígitos de control correctos', async () => {
+    expect(sandboxIban('0000000000')).toMatch(/^ES\d{22}$/);
+    expect(isValidIban(sandboxIban('1234567890'))).toBe(true);
+    expect(isValidIban('ES0099990001001234567890')).toBe(false);
+    expect(isValidIban('no es un iban')).toBe(false);
+    const { account } = await wallet().accounts.status(MARTA);
+    expect(isValidIban(account!.iban)).toBe(true);
+    expect(account).toMatchObject({ balanceCents: 0, weekDeltaCents: 0 });
+  });
+
+  test('sin identidad verificada no se abre; con cuenta abierta no se abre otra', async () => {
+    expect(await wallet().accounts.status(JORDI)).toEqual({ account: null, verified: false });
+    await expect(wallet().accounts.open(JORDI, OPENING)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(wallet().accounts.open(NADIE, OPENING)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(wallet().accounts.open(MARTA, OPENING)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(topup(JORDI, 1000)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('Libro contable de doble entrada (BAN-02)', () => {
+  test('una recarga repetida con la misma clave no mueve el dinero dos veces', async () => {
+    const key = uuidv7();
+    const first = await topup(MARTA, 5000, key);
+    const again = await topup(MARTA, 5000, key);
+    expect(again.id).toBe(first.id);
+    expect(first).toMatchObject({ kind: 'recarga', amountCents: 5000, source: 'tarjeta' });
+    expect(first.reference).toMatch(/^LUM-[0-9A-F]{8}$/);
+    expect(await balance(MARTA)).toBe(5000);
+    await expect(topup(MARTA, 7000, key)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  test('un pago resta a quien paga y suma a quien cobra, y el libro sigue cuadrado', async () => {
+    await topup(MARTA, 10_000);
+    const sent = await pay(MARTA, LAIA, 1250);
+    expect(sent).toMatchObject({
+      kind: 'pago',
+      amountCents: -1250,
+      concept: 'Cena del viernes',
+      counterparty: { username: 'laiagiro' },
+    });
+    expect(await balance(MARTA)).toBe(8750);
+    expect(await balance(LAIA)).toBe(1250);
+    expect((await wallet().accounts.status(LAIA)).account?.weekDeltaCents).toBe(1250);
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  test('no se puede gastar lo que no hay, ni con dos pagos a la vez', async () => {
+    await topup(MARTA, 10_000);
+    await expect(pay(MARTA, LAIA, 10_001)).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+    const results = await Promise.allSettled([pay(MARTA, LAIA, 6000), pay(MARTA, LAIA, 6000)]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(await balance(MARTA)).toBe(4000);
+    expect(await balance(LAIA)).toBe(6000);
+  });
+
+  test('importes que no son céntimos enteros positivos se rechazan', async () => {
+    await topup(MARTA, 10_000);
+    for (const amount of [0, -5, 10.5, Number.NaN]) {
+      await expect(pay(MARTA, LAIA, amount)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    }
+  });
+
+  test('la base de datos rechaza editar o borrar asientos y apuntes descuadrados', async () => {
+    const movement = await topup(MARTA, 5000);
+    const run = (query: string) => env.client.query(query);
+    await expect(run('update wallet.entries set amount_cents = 1')).rejects.toThrow(/no se edita/);
+    await expect(run('delete from wallet.entries')).rejects.toThrow(/no se edita/);
+    await expect(run('update wallet.transfers set amount_cents = 1')).rejects.toThrow(
+      /no se edita/,
+    );
+    await expect(run('delete from wallet.transfers')).rejects.toThrow(/no se edita/);
+    await expect(run('truncate wallet.entries')).rejects.toThrow(/no se edita/);
+    await expect(run('truncate wallet.transfers cascade')).rejects.toThrow(/no se edita/);
+    const account = await wallet().accounts.require(LAIA);
+    await expect(
+      wallet().ctx.db.execute(
+        sql`insert into wallet.entries (transfer_id, account_id, amount_cents, created_at)
+            values (${movement.id}, ${account.id}, 100, now())`,
+      ),
+    ).rejects.toThrow();
+    expect(await ledgerTotal()).toBe(0);
+  });
+});
+
+describe('Pagos entre personas (BAN-09)', () => {
+  test('no se paga a uno mismo, a quien no tiene cuenta ni con un bloqueo de por medio', async () => {
+    await topup(MARTA, 10_000);
+    await expect(pay(MARTA, MARTA, 100)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(pay(MARTA, JORDI, 100)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    env.identity.block(LAIA, MARTA);
+    await expect(pay(MARTA, LAIA, 100)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await balance(MARTA)).toBe(10_000);
+  });
+
+  test('destinatarios: recientes, búsqueda solo con cuenta y aviso de primera vez', async () => {
+    env.identity.add(JORDI, 'jordimas');
+    await topup(MARTA, 10_000);
+    expect(await wallet().payments.payees(MARTA, undefined)).toEqual({ recent: [], results: [] });
+    expect((await wallet().payments.payee(MARTA, LAIA)).firstTime).toBe(true);
+    await pay(MARTA, LAIA, 100);
+    expect((await wallet().payments.payee(MARTA, LAIA)).firstTime).toBe(false);
+    const found = await wallet().payments.payees(MARTA, '@jo');
+    expect(found.recent.map((p) => p.username)).toEqual(['laiagiro']);
+    expect(found.results).toEqual([]);
+    await wallet().accounts.open(JORDI, OPENING);
+    const withAccount = await wallet().payments.payees(MARTA, 'jo');
+    expect(withAccount.results.map((p) => p.username)).toEqual(['jordimas']);
+    env.identity.block(MARTA, LAIA);
+    expect((await wallet().payments.payees(MARTA, undefined)).recent).toEqual([]);
+    await expect(wallet().payments.payee(MARTA, LAIA)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    env.identity.remove(JORDI);
+    await expect(wallet().payments.payee(MARTA, JORDI)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+});
+
+describe('Movimientos (BAN-02)', () => {
+  test('se filtran por gastos, ingresos y entre personas, y uno ajeno no existe', async () => {
+    await topup(MARTA, 10_000);
+    later();
+    const sent = await pay(MARTA, LAIA, 1250);
+    later();
+    await topup(LAIA, 500);
+    later();
+    await pay(LAIA, MARTA, 300);
+    const list = async (filter: 'todo' | 'gastos' | 'ingresos' | 'personas') =>
+      (await wallet().movements.list(MARTA, { filter })).movements.map((m) => m.amountCents);
+    expect(await list('todo')).toEqual([300, -1250, 10_000]);
+    expect(await list('gastos')).toEqual([-1250]);
+    expect(await list('ingresos')).toEqual([300, 10_000]);
+    expect(await list('personas')).toEqual([300, -1250]);
+    expect((await wallet().movements.get(LAIA, sent.id)).amountCents).toBe(1250);
+    env.identity.add(JORDI, 'jordimas');
+    await wallet().accounts.open(JORDI, OPENING);
+    await expect(wallet().movements.get(JORDI, sent.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(wallet().movements.get(MARTA, uuidv7())).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    env.identity.remove(LAIA);
+    expect((await wallet().movements.get(MARTA, sent.id)).counterparty).toBeNull();
+  });
+
+  test('la lista se pagina con un cursor', async () => {
+    for (let i = 0; i < PAGE_SIZE + 2; i++) {
+      await topup(MARTA, 100 + i);
+      later(1000);
+    }
+    const first = await wallet().movements.list(MARTA, { filter: 'todo' });
+    expect(first.movements).toHaveLength(PAGE_SIZE);
+    expect(first.next).toBe(first.movements.at(-1)!.id);
+    const second = await wallet().movements.list(MARTA, { filter: 'todo', cursor: first.next! });
+    expect(second.movements.map((m) => m.amountCents)).toEqual([101, 100]);
+    expect(second.next).toBeNull();
+  });
+});
+
+describe('Peticiones de dinero (BAN-09)', () => {
+  const ask = () =>
+    wallet().requests.create(MARTA, { from: LAIA, amountCents: 1250, concept: 'Cena' });
+
+  test('quien la recibe la paga una sola vez aunque repita la operación', async () => {
+    await topup(LAIA, 5000);
+    const request = await ask();
+    expect(request).toMatchObject({ mine: true, status: 'pendiente', person: { accountId: LAIA } });
+    expect((await wallet().requests.pendingFor(LAIA))[0]).toMatchObject({ mine: false });
+    const key = uuidv7();
+    const paid = await wallet().requests.pay(LAIA, request.id, { idempotencyKey: key });
+    expect(paid).toMatchObject({ amountCents: -1250, concept: 'Cena' });
+    const again = await wallet().requests.pay(LAIA, request.id, { idempotencyKey: key });
+    expect(again.id).toBe(paid.id);
+    await expect(
+      wallet().requests.pay(LAIA, request.id, { idempotencyKey: uuidv7() }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await balance(MARTA)).toBe(1250);
+    expect((await wallet().requests.list(MARTA)).requests[0]?.status).toBe('pagada');
+    expect(await wallet().requests.pendingFor(LAIA)).toEqual([]);
+  });
+
+  test('sin saldo no se paga y la petición sigue pendiente', async () => {
+    const request = await ask();
+    await expect(
+      wallet().requests.pay(LAIA, request.id, { idempotencyKey: uuidv7() }),
+    ).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+    expect((await wallet().requests.list(LAIA)).requests[0]?.status).toBe('pendiente');
+  });
+
+  test('solo la rechaza quien la recibe y solo la retira quien la hizo', async () => {
+    const first = await ask();
+    const key = { idempotencyKey: uuidv7() };
+    await expect(wallet().requests.pay(MARTA, first.id, key)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(wallet().requests.decline(MARTA, first.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await wallet().requests.decline(LAIA, first.id);
+    await expect(wallet().requests.cancel(MARTA, first.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    later();
+    const second = await ask();
+    await expect(wallet().requests.cancel(LAIA, second.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await wallet().requests.cancel(MARTA, second.id);
+    const statuses = (await wallet().requests.list(MARTA)).requests.map((r) => r.status);
+    expect(statuses).toEqual(['cancelada', 'rechazada']);
+  });
+
+  test('no se pide a quien no tiene cuenta, y un bloqueo retira lo pendiente', async () => {
+    await expect(
+      wallet().requests.create(MARTA, { from: JORDI, amountCents: 100, concept: '' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await ask();
+    await wallet().onBlocked(LAIA, MARTA);
+    expect((await wallet().requests.list(MARTA)).requests[0]?.status).toBe('cancelada');
+    env.identity.remove(LAIA);
+    expect((await wallet().requests.list(MARTA)).requests).toEqual([]);
+  });
+});
+
+describe('Centro, copia de datos y baja (BAN-34, NUC-13, NUC-14)', () => {
+  const viewer = (accountId: string) => ({ accountId, sessionId: uuidv7() });
+
+  test('avisa del dinero recibido y de las peticiones que esperan respuesta', async () => {
+    const { center } = wallet();
+    expect(await center.notices!(viewer(JORDI))).toEqual([]);
+    expect(await center.homeItems!(viewer(LAIA))).toEqual([]);
+    await topup(MARTA, 5000);
+    const sent = await pay(MARTA, LAIA, 1250);
+    const request = await wallet().requests.create(MARTA, {
+      from: LAIA,
+      amountCents: 300,
+      concept: 'Cena',
+    });
+    expect(await center.notices!(viewer(LAIA))).toMatchObject([
+      { id: `banco.payment:${sent.id}`, kind: 'banco.payment', detail: '1250', ref: sent.id },
+      { id: `banco.request:${request.id}`, kind: 'banco.request', detail: '300' },
+    ]);
+    expect(JSON.stringify(await center.notices!(viewer(LAIA)))).not.toContain('Cena');
+    expect(await center.notices!(viewer(MARTA))).toEqual([]);
+    expect(await center.homeItems!(viewer(LAIA))).toMatchObject([
+      { kind: 'banco.requests', count: 1, actors: [{ accountId: MARTA }] },
+    ]);
+    later(8 * 24 * 60 * MINUTE);
+    expect(await center.notices!(viewer(LAIA))).toHaveLength(1);
+  });
+
+  test('la copia trae cuenta, movimientos y peticiones; sin cuenta no hay nada', async () => {
+    expect(await wallet().exportAccount(JORDI)).toBeNull();
+    await topup(MARTA, 5000);
+    later();
+    await pay(MARTA, LAIA, 1250);
+    await wallet().requests.create(MARTA, { from: LAIA, amountCents: 300, concept: 'Cena' });
+    const copy = await wallet().exportAccount(MARTA);
+    expect(copy).toMatchObject({
+      account: { balanceCents: 3750, address: OPENING.address, employment: 'empleado' },
+      movements: [{ amountCents: -1250 }, { amountCents: 5000 }],
+      requests: [{ amountCents: 300 }],
+    });
+  });
+
+  test('al darse de baja la cuenta se cierra sin datos personales y el libro se conserva', async () => {
+    await topup(MARTA, 5000);
+    await pay(MARTA, LAIA, 1250);
+    await wallet().requests.create(LAIA, { from: MARTA, amountCents: 300, concept: '' });
+    await wallet().purgeAccount(MARTA);
+    env.identity.remove(MARTA);
+    expect(await wallet().accounts.find(MARTA)).toBeNull();
+    await expect(pay(LAIA, MARTA, 100)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const { rows } = await env.client.query<{ address: string | null; n: string }>(
+      `select a.address, (select count(*) from wallet.entries) as n
+       from wallet.accounts a where a.owner_id = '${MARTA}'`,
+    );
+    expect(rows[0]).toMatchObject({ address: null });
+    expect(Number(rows[0]!.n)).toBe(4);
+    expect(await balance(LAIA)).toBe(1250);
+    expect(await ledgerTotal()).toBe(0);
+  });
+});

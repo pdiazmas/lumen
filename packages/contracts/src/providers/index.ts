@@ -60,7 +60,8 @@ export interface GeoProvider {
 }
 
 export interface BankingProvider {
-  openAccount(userRef: string): Promise<{ accountRef: string }>;
+  /** Abre la cuenta en la entidad socia, que es quien asigna el IBAN. */
+  openAccount(userRef: string): Promise<{ accountRef: string; iban: string }>;
   transfer(input: {
     fromRef: string;
     toRef: string;

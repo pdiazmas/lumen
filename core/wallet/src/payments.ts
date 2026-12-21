@@ -1,0 +1,124 @@
+import {
+  LumenError,
+  type Movement,
+  type Payee,
+  type Payees,
+  type PaymentCreate,
+  type TopupCreate,
+} from '@lumen/contracts';
+import { and, desc, eq } from 'drizzle-orm';
+import type { AccountService } from './accounts';
+import type { WalletContext, WalletTx } from './context';
+import type { AccountRow, Ledger } from './ledger';
+import type { MovementService } from './movements';
+import { accounts, transfers } from './schema';
+
+const RECENT_PAYEES = 8;
+/** Asientos recientes que se miran para sacar a quién se ha pagado. */
+const RECENT_WINDOW = 50;
+
+/** Recargas y pagos entre personas (BAN-09, BAN-11). */
+export class PaymentService {
+  constructor(
+    private readonly ctx: WalletContext,
+    private readonly accounts: AccountService,
+    private readonly ledger: Ledger,
+    private readonly movements: MovementService,
+  ) {}
+
+  /** Recarga simulada: el dinero entra desde fuera sin cobrar nada a nadie. */
+  async topup(ownerId: string, input: TopupCreate): Promise<Movement> {
+    const [account, exterior] = await Promise.all([
+      this.accounts.require(ownerId),
+      this.accounts.exterior(),
+    ]);
+    const row = await this.ctx.db.transaction((tx) =>
+      this.ledger.post(tx, {
+        kind: 'recarga',
+        initiatorId: ownerId,
+        idempotencyKey: input.idempotencyKey,
+        debit: exterior,
+        credit: account,
+        amountCents: input.amountCents,
+        concept: '',
+        source: input.source,
+      }),
+    );
+    const [movement] = await this.movements.hydrate(account, [row]);
+    return movement!;
+  }
+
+  /** Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. */
+  async parties(payerId: string, payeeId: string): Promise<{ from: AccountRow; to: AccountRow }> {
+    if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
+    const [from, to, blocked] = await Promise.all([
+      this.accounts.require(payerId),
+      this.accounts.find(payeeId),
+      this.ctx.identity.isBlockedBetween(payerId, payeeId),
+    ]);
+    // Con bloqueo o sin cuenta, la otra persona no existe para quien paga.
+    if (!to || blocked) throw new LumenError('NOT_FOUND');
+    return { from, to };
+  }
+
+  /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */
+  async transfer(tx: WalletTx, payment: PaymentCreate, from: AccountRow, to: AccountRow) {
+    return this.ledger.post(tx, {
+      kind: 'pago',
+      initiatorId: from.ownerId!,
+      idempotencyKey: payment.idempotencyKey,
+      debit: from,
+      credit: to,
+      amountCents: payment.amountCents,
+      concept: payment.concept,
+    });
+  }
+
+  async pay(ownerId: string, input: PaymentCreate): Promise<Movement> {
+    const { from, to } = await this.parties(ownerId, input.to);
+    const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to));
+    const [movement] = await this.movements.hydrate(from, [row]);
+    return movement!;
+  }
+
+  /** Cuentas a las que ya se ha pagado, de la más reciente a la más antigua. */
+  private async paidOwnerIds(account: AccountRow): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ ownerId: accounts.ownerId })
+      .from(transfers)
+      .innerJoin(accounts, eq(accounts.id, transfers.creditAccountId))
+      .where(and(eq(transfers.debitAccountId, account.id), eq(transfers.kind, 'pago')))
+      .orderBy(desc(transfers.id))
+      .limit(RECENT_WINDOW);
+    return [...new Set(rows.flatMap((r) => r.ownerId ?? []))];
+  }
+
+  /** A quién enviar o pedir: recientes y, si se busca, gente con cuenta abierta. */
+  async payees(ownerId: string, query: string | undefined): Promise<Payees> {
+    const account = await this.accounts.require(ownerId);
+    const recentIds = (await this.paidOwnerIds(account)).slice(0, RECENT_PAYEES);
+    const found = query ? await this.ctx.identity.search(ownerId, query) : [];
+    const candidateIds = [...recentIds, ...found.map((p) => p.accountId)];
+    const [recent, open, blocked] = await Promise.all([
+      this.ctx.identity.profiles(recentIds),
+      this.accounts.byOwners(candidateIds),
+      Promise.all(recentIds.map((id) => this.ctx.identity.isBlockedBetween(ownerId, id))),
+    ]);
+    const withAccount = new Set(open.map((a) => a.ownerId));
+    const hidden = new Set(recentIds.filter((_, i) => blocked[i]));
+    return {
+      recent: recent.filter((p) => withAccount.has(p.accountId) && !hidden.has(p.accountId)),
+      results: found.filter((p) => withAccount.has(p.accountId)),
+    };
+  }
+
+  async payee(ownerId: string, personId: string): Promise<Payee> {
+    const { from } = await this.parties(ownerId, personId);
+    const [[person], paid] = await Promise.all([
+      this.ctx.identity.profiles([personId]),
+      this.paidOwnerIds(from),
+    ]);
+    if (!person) throw new LumenError('NOT_FOUND');
+    return { person, firstTime: !paid.includes(personId) };
+  }
+}

@@ -1,0 +1,120 @@
+import { LumenError, type MovementKind, type TopupSource } from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
+import type { WalletContext, WalletDb, WalletTx } from './context';
+import { accounts, entries, transfers } from './schema';
+
+export type AccountRow = typeof accounts.$inferSelect;
+export type TransferRow = typeof transfers.$inferSelect;
+
+export interface Posting {
+  kind: MovementKind;
+  /** Titular que ordena la operación; con `idempotencyKey` identifica el asiento. */
+  initiatorId: string;
+  idempotencyKey: string;
+  debit: AccountRow;
+  credit: AccountRow;
+  amountCents: number;
+  concept: string;
+  source?: TopupSource;
+}
+
+const sameOperation = (row: TransferRow, p: Posting) =>
+  row.kind === p.kind &&
+  row.debitAccountId === p.debit.id &&
+  row.creditAccountId === p.credit.id &&
+  row.amountCents === p.amountCents;
+
+/**
+ * Libro contable de doble entrada (BAN-02). Cada asiento son dos apuntes que suman cero y, una vez
+ * escrito, no se toca: lo garantizan también los disparadores de la base de datos. Un error se
+ * corrige con otro asiento.
+ */
+export class Ledger {
+  constructor(private readonly ctx: WalletContext) {}
+
+  /** Saldo de una cuenta: la suma de sus apuntes, opcionalmente desde una fecha. */
+  async balance(accountId: string, db: WalletDb | WalletTx = this.ctx.db, since?: Date) {
+    const [row] = await db
+      .select({ total: sql<string>`coalesce(sum(${entries.amountCents}), 0)` })
+      .from(entries)
+      .where(
+        and(eq(entries.accountId, accountId), since ? gte(entries.createdAt, since) : undefined),
+      );
+    return Number(row?.total ?? 0);
+  }
+
+  /**
+   * Escribe un asiento dentro de la transacción de quien llama. Es idempotente: la misma clave con
+   * la misma operación devuelve el asiento que ya había; con otra operación, se rechaza. Las cuentas
+   * de usuario no pueden quedar en negativo.
+   */
+  async post(tx: WalletTx, posting: Posting): Promise<TransferRow> {
+    if (!Number.isSafeInteger(posting.amountCents) || posting.amountCents <= 0) {
+      throw new LumenError('VALIDATION_FAILED');
+    }
+    // Se bloquean las dos cuentas, siempre en el mismo orden, para que dos operaciones a la vez no
+    // gasten el mismo saldo ni se esperen la una a la otra.
+    await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(inArray(accounts.id, [posting.debit.id, posting.credit.id]))
+      .orderBy(asc(accounts.id))
+      .for('update');
+    const [existing] = await tx
+      .select()
+      .from(transfers)
+      .where(
+        and(
+          eq(transfers.initiatorId, posting.initiatorId),
+          eq(transfers.idempotencyKey, posting.idempotencyKey),
+        ),
+      );
+    if (existing) {
+      if (sameOperation(existing, posting)) return existing;
+      throw new LumenError('CONFLICT');
+    }
+    const overdraftAllowed = posting.debit.system !== null;
+    if (!overdraftAllowed && (await this.balance(posting.debit.id, tx)) < posting.amountCents) {
+      throw new LumenError('INSUFFICIENT_FUNDS');
+    }
+    const { transferRef } = await this.ctx.bank.transfer({
+      fromRef: posting.debit.providerRef,
+      toRef: posting.credit.providerRef,
+      amountCents: posting.amountCents,
+      idempotencyKey: posting.idempotencyKey,
+    });
+    const createdAt = this.ctx.clock.now();
+    const [row] = await tx
+      .insert(transfers)
+      .values({
+        id: uuidv7(createdAt.getTime()),
+        kind: posting.kind,
+        initiatorId: posting.initiatorId,
+        idempotencyKey: posting.idempotencyKey,
+        debitAccountId: posting.debit.id,
+        creditAccountId: posting.credit.id,
+        amountCents: posting.amountCents,
+        concept: posting.concept,
+        source: posting.source ?? null,
+        providerRef: transferRef,
+        createdAt,
+      })
+      .returning();
+    await tx.insert(entries).values([
+      {
+        transferId: row!.id,
+        accountId: posting.debit.id,
+        amountCents: -posting.amountCents,
+        createdAt,
+      },
+      {
+        transferId: row!.id,
+        accountId: posting.credit.id,
+        amountCents: posting.amountCents,
+        createdAt,
+      },
+    ]);
+    return row!;
+  }
+}

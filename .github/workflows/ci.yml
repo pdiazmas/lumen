@@ -74,7 +74,7 @@ jobs:
           sudo -u postgres psql -qc "alter user postgres password 'postgres'"
           url=postgres://postgres:postgres@localhost:5432
           export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
-          for module in identity messaging social citas moderation support analytics staff; do
+          for module in identity messaging social citas moderation support analytics staff ledger; do
             sudo -u postgres createdb "lumen_$module"
             export "${module^^}_DATABASE_URL=$url/lumen_$module"
           done

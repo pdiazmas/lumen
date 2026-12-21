@@ -10,8 +10,10 @@ import { createTestAnalytics } from '@lumen/analytics/testing';
 import { createTestMessaging } from '@lumen/messaging/testing';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
+import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { walletIdentityPort } from '../banco/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
@@ -31,6 +33,7 @@ interface CitasApp {
   analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
   socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
   messagingEnv?: Awaited<ReturnType<typeof createTestMessaging>>;
+  walletEnv?: Awaited<ReturnType<typeof createTestWallet>>;
 }
 
 /**
@@ -54,6 +57,7 @@ export function citasAppHarness() {
     await env.analyticsEnv?.close();
     await env.socialEnv?.close();
     await env.messagingEnv?.close();
+    await env.walletEnv?.close();
     env = undefined;
   });
   return {
@@ -69,6 +73,7 @@ export function citasAppHarness() {
         analytics = false,
         social = false,
         messaging = false,
+        banco = false,
       } = {},
     ) {
       const identityEnv = await setupIdentity();
@@ -90,6 +95,7 @@ export function citasAppHarness() {
       const staffEnv = moderation ? await createTestStaff() : undefined;
       const supportEnv = support ? await createTestSupport() : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
+      const walletEnv = banco ? await createTestWallet(walletIdentityPort(identity)) : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -106,6 +112,7 @@ export function citasAppHarness() {
         staff: staffEnv?.staff,
         support: supportEnv?.support,
         analytics: analyticsEnv?.analytics,
+        wallet: walletEnv?.wallet,
       });
       env = {
         app,
@@ -117,6 +124,7 @@ export function citasAppHarness() {
         analyticsEnv,
         socialEnv,
         messagingEnv,
+        walletEnv,
       };
     },
     citas: (): Citas => current().citasEnv.citas,

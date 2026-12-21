@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'USERNAME_TAKEN',
   'ACCOUNT_FROZEN',
   'DEVICES_CHANGED',
+  'INSUFFICIENT_FUNDS',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -52,6 +53,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   USERNAME_TAKEN: 409,
   ACCOUNT_FROZEN: 423,
   DEVICES_CHANGED: 409,
+  INSUFFICIENT_FUNDS: 402,
   INTERNAL: 500,
 };
 
@@ -72,6 +74,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   USERNAME_TAKEN: 'Ese nombre de usuario no está disponible.',
   ACCOUNT_FROZEN: 'La cuenta está congelada.',
   DEVICES_CHANGED: 'Los dispositivos del destinatario han cambiado.',
+  INSUFFICIENT_FUNDS: 'No hay saldo suficiente.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

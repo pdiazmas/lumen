@@ -22,6 +22,7 @@ las filas y los archivos, no se marcan como borrados.
 | Denuncias y decisiones de moderación          | Mientras dure la cuenta; la reclamación, 6 meses             | Moderación (`APPEAL_WINDOW_DAYS`)               |
 | Casos de soporte                              | Mientras dure la cuenta                                      | Soporte                                         |
 | Registro de accesos del personal              | Sin borrado: es el registro encadenado que exige SEC-21      | `@lumen/staff` (solo se añade)                  |
+| Libro de operaciones de Banco                 | Sin borrado; al cerrar la cuenta queda sin datos de contacto | `@lumen/wallet` (solo se añade, D-130)          |
 
 ## Pendiente
 
@@ -29,3 +30,5 @@ las filas y los archivos, no se marcan como borrados.
   cuentas activas: lo fija el DPO con el registro de tratamientos (CUM-01).
 - Copias de seguridad de las bases: con el proveedor de producción (SEC-24), cifradas y con el mismo
   plazo máximo que el dato más largo que contengan.
+- Plazo legal del libro de Banco (la normativa de blanqueo pide 10 años): lo confirma la entidad
+  socia cuando la haya.

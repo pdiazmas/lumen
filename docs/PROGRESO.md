@@ -274,6 +274,24 @@ Estado de cada requisito NFR, con lo que falta y su coste, en `docs/RENDIMIENTO.
 
 Guías de la fase: `docs/PROBAR.md` (probar en el iPhone sin coste) y `docs/LANZAMIENTO.md` (lo que habría que pagar para publicar).
 
+## Fase 7 · Banco, Comida y el resto de pilares
+
+Banco trabaja solo contra la entidad simulada: no hay dinero real. Modelo de amenazas en
+`security/threat-models/banco.md`.
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                |
+| ------ | -------- | ---------------------------- | --- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| BAN-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Abrir cuenta con IBAN de prueba tras verificar la identidad (`core/wallet`, D-130). Falta: entidad real.               |
+| BAN-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Saldo, cambio de la semana, movimientos con filtros y detalle con referencia. Falta: ahorro e inversiones.             |
+| BAN-09 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Enviar y pedir dinero entre personas, con peticiones que se pagan, rechazan o cancelan. Falta: desde el chat (MSG-29). |
+| BAN-11 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Recargar con tarjeta o monedero simulados. Falta: por transferencia.                                                   |
+
+## Tareas de la fase 7 en el tablero
+
+| Tarea | Estado   | Nota                                                                                                                                                                 |
+| ----- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| t040  | en curso | Primera entrega de Banco: cartera con libro de doble entrada, cuenta, movimientos, recargas, pagos y peticiones. Faltan tarjetas, transferencias, huchas y lo demás. |
+
 ## Cómo comprobarlo
 
 ```sh

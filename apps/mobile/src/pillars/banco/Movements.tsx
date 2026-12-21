@@ -1,0 +1,69 @@
+import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
+import { Button, Chip, EmptyState, Text, space } from '@lumen/ui';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, View } from 'react-native';
+import { usePaged } from '@/api/usePaged';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { bancoApi } from './api';
+import { MovementRow } from './MovementRow';
+
+/** Agrupa por mes sin cambiar el orden, del más reciente al más antiguo. */
+function byMonth(movements: Movement[], monthOf: (iso: string) => string) {
+  const groups: { month: string; items: Movement[] }[] = [];
+  for (const movement of movements) {
+    const month = monthOf(movement.at);
+    const last = groups.at(-1);
+    if (last?.month === month) last.items.push(movement);
+    else groups.push({ month, items: [movement] });
+  }
+  return groups;
+}
+
+/** Todos los movimientos (m-ban-movimientos, BAN-02), por meses y con filtros. */
+export default function Movements() {
+  const { t } = useTranslation();
+  const [filter, setFilter] = useState<MovementFilter>('todo');
+  const monthOf = useFormatDate({ month: 'long', year: 'numeric' });
+  const fetchPage = useCallback(
+    async (cursor: string | null) => {
+      const page = await bancoApi.movements(filter, cursor);
+      return { items: page.movements, next: page.next };
+    },
+    [filter],
+  );
+  const { items, next, loaded, failed, more } = usePaged<Movement>(fetchPage);
+  return (
+    <Screen header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space[2] }}>
+          {MOVEMENT_FILTERS.map((option) => (
+            <Chip
+              key={option}
+              label={t(`banco.filters.${option}`)}
+              selected={filter === option}
+              onPress={() => setFilter(option)}
+            />
+          ))}
+        </View>
+      </ScrollView>
+      {failed ? <Text tone="danger">{t('banco.loadFailed')}</Text> : null}
+      {loaded && !items.length ? (
+        <EmptyState icon="tarjeta" title={t('banco.noMovements')} />
+      ) : null}
+      {byMonth(items, monthOf).map(({ month, items: list }) => (
+        <ListSection key={month} title={month.charAt(0).toUpperCase() + month.slice(1)}>
+          <View>
+            {list.map((m, i) => (
+              <MovementRow key={m.id} movement={m} last={i === list.length - 1} />
+            ))}
+          </View>
+        </ListSection>
+      ))}
+      {next ? <Button label={t('banco.loadMore')} variant="ghost" onPress={more} /> : null}
+    </Screen>
+  );
+}

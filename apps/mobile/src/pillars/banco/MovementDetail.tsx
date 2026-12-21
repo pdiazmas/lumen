@@ -1,0 +1,48 @@
+import { Badge, EmptyState, Text, space } from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { bancoApi } from './api';
+import { Details } from './Details';
+import { useMovementText } from './useMovementText';
+
+/** Detalle de un movimiento (m-ban-movimiento, BAN-02). */
+export default function MovementDetail() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: movement, failed } = useResource(useCallback(() => bancoApi.movement(id), [id]));
+  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  const text = useMovementText();
+  const shown = movement ? text(movement) : null;
+  return (
+    <Screen header={<ScreenHeader title={t('banco.detail')} leading={<BackButton />} />}>
+      {failed ? <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} /> : null}
+      {movement && shown ? (
+        <>
+          <View style={{ alignItems: 'center', gap: space[2] }}>
+            <Text variant="amountXl" accessibilityRole="header">
+              {shown.amount}
+            </Text>
+            <Text>{shown.title}</Text>
+            <View style={{ flexDirection: 'row', gap: space[2] }}>
+              <Badge label={t('banco.completed')} tone="success" icon="confirmar" />
+              <Badge label={t(`banco.kind.${movement.kind}`)} />
+            </View>
+          </View>
+          <Details
+            rows={[
+              { label: t('banco.date'), value: date(movement.at) },
+              ...(movement.concept ? [{ label: t('banco.concept'), value: movement.concept }] : []),
+              { label: t('banco.reference'), value: movement.reference },
+            ]}
+          />
+        </>
+      ) : null}
+    </Screen>
+  );
+}

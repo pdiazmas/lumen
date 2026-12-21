@@ -1,0 +1,84 @@
+import { and, eq, isNull } from 'drizzle-orm';
+import { AccountService } from './accounts';
+import { walletCenterSource } from './center';
+import type { WalletContext } from './context';
+import { Ledger } from './ledger';
+import { MovementService } from './movements';
+import { PaymentService } from './payments';
+import { RequestService } from './requests';
+import { accounts as accountsTable } from './schema';
+
+export * from './context';
+export { isValidIban, SandboxBank, sandboxIban } from './sandbox';
+export * as walletSchema from './schema';
+
+/** Carpeta con las migraciones SQL del esquema `wallet`. */
+export const WALLET_MIGRATIONS = `${__dirname}/../drizzle`;
+
+/** Movimientos que entran en la copia de los datos de una cuenta (NUC-13). */
+const EXPORT_PAGES_MAX = 100;
+
+/**
+ * Cartera del Núcleo (BAN): cuentas, libro contable y pagos. Todo el dinero pasa por aquí; los
+ * pilares solo usan estas operaciones (AGENTS.md, regla 7 de Banco).
+ */
+export function createWallet(ctx: WalletContext) {
+  const ledger = new Ledger(ctx);
+  const accounts = new AccountService(ctx, ledger);
+  const movements = new MovementService(ctx, accounts);
+  const payments = new PaymentService(ctx, accounts, ledger, movements);
+  const requests = new RequestService(ctx, payments, movements);
+  return {
+    ctx,
+    ledger,
+    accounts,
+    movements,
+    payments,
+    requests,
+    center: walletCenterSource(ctx, accounts, movements, requests),
+
+    /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
+    onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
+
+    /** Copia de los datos de Banco de una cuenta (NUC-13): cuenta, movimientos y peticiones. */
+    async exportAccount(accountId: string) {
+      const row = await accounts.find(accountId);
+      if (!row) return null;
+      const history = [];
+      let cursor: string | undefined;
+      for (let page = 0; page < EXPORT_PAGES_MAX; page++) {
+        const { movements: items, next } = await movements.list(accountId, {
+          filter: 'todo',
+          cursor,
+        });
+        history.push(...items);
+        if (!next) break;
+        cursor = next;
+      }
+      return {
+        account: {
+          ...(await accounts.view(row)),
+          address: row.address,
+          employment: row.employment,
+        },
+        movements: history,
+        requests: (await requests.list(accountId)).requests,
+      };
+    },
+
+    /**
+     * Baja de la cuenta de LUMEN (NUC-14). La cuenta de pago se cierra y pierde los datos
+     * personales; los asientos se conservan, sin nombre, el tiempo que obliga la normativa de
+     * prevención del blanqueo (docs/RETENCION.md).
+     */
+    async purgeAccount(accountId: string): Promise<void> {
+      await requests.cancelAll(accountId);
+      await ctx.db
+        .update(accountsTable)
+        .set({ closedAt: ctx.clock.now(), address: null, employment: null })
+        .where(and(eq(accountsTable.ownerId, accountId), isNull(accountsTable.closedAt)));
+    },
+  };
+}
+
+export type Wallet = ReturnType<typeof createWallet>;

@@ -126,6 +126,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -303,6 +304,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -375,6 +377,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -447,6 +450,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -727,6 +731,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -799,6 +804,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -871,6 +877,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1127,6 +1134,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1199,6 +1207,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1271,6 +1280,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1375,6 +1385,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1447,6 +1458,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1519,6 +1531,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1799,6 +1812,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1871,6 +1885,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -1943,6 +1958,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2076,6 +2092,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2148,6 +2165,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2220,6 +2238,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2377,6 +2396,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2449,6 +2469,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2521,6 +2542,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2627,6 +2649,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2699,6 +2722,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2771,6 +2795,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2874,6 +2899,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -2946,6 +2972,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3018,6 +3045,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3130,6 +3158,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3202,6 +3231,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3274,6 +3304,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3386,6 +3417,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3458,6 +3490,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3530,6 +3563,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3615,6 +3649,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3687,6 +3722,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3759,6 +3795,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3882,6 +3919,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -3954,6 +3992,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4026,6 +4065,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4175,6 +4215,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4247,6 +4288,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4319,6 +4361,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4427,6 +4470,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4499,6 +4543,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4571,6 +4616,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4658,6 +4704,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4730,6 +4777,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4802,6 +4850,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -4937,6 +4986,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5009,6 +5059,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5081,6 +5132,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5166,6 +5218,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5238,6 +5291,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5310,6 +5364,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5397,6 +5452,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5469,6 +5525,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5541,6 +5598,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5645,6 +5703,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5717,6 +5776,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5789,6 +5849,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5899,6 +5960,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -5971,6 +6033,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6043,6 +6106,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6194,6 +6258,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6266,6 +6331,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6338,6 +6404,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6516,6 +6583,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6588,6 +6656,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6660,6 +6729,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6799,6 +6869,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6871,6 +6942,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -6943,6 +7015,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7124,6 +7197,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7196,6 +7270,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7268,6 +7343,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7405,6 +7481,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7477,6 +7554,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7549,6 +7627,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7696,6 +7775,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7768,6 +7848,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7840,6 +7921,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -7975,6 +8057,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8047,6 +8130,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8119,6 +8203,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8223,6 +8308,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8295,6 +8381,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8367,6 +8454,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8454,6 +8542,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8526,6 +8615,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8598,6 +8688,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8737,6 +8828,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8809,6 +8901,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -8881,6 +8974,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9072,6 +9166,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9144,6 +9239,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9216,6 +9312,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9303,6 +9400,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9375,6 +9473,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9447,6 +9546,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9606,6 +9706,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9678,6 +9779,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9750,6 +9852,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9861,6 +9964,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -9933,6 +10037,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10005,6 +10110,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10090,6 +10196,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10162,6 +10269,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10234,6 +10342,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10358,6 +10467,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10430,6 +10540,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10502,6 +10613,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10635,6 +10747,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10707,6 +10820,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10779,6 +10893,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10912,6 +11027,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -10984,6 +11100,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11056,6 +11173,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11330,6 +11448,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11402,6 +11521,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11474,6 +11594,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11547,7 +11668,8 @@
                             "enum": [
                               "seguridad",
                               "social",
-                              "citas"
+                              "citas",
+                              "banco"
                             ]
                           },
                           "kind": {
@@ -11555,7 +11677,8 @@
                             "enum": [
                               "citas.matches",
                               "citas.likes",
-                              "social.posts"
+                              "social.posts",
+                              "banco.requests"
                             ]
                           },
                           "actors": {
@@ -11651,6 +11774,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11723,6 +11847,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11795,6 +11920,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -11872,7 +11998,8 @@
                             "enum": [
                               "seguridad",
                               "social",
-                              "citas"
+                              "citas",
+                              "banco"
                             ]
                           },
                           "kind": {
@@ -11887,7 +12014,9 @@
                               "social.follow",
                               "social.collab",
                               "citas.match",
-                              "citas.like"
+                              "citas.like",
+                              "banco.payment",
+                              "banco.request"
                             ]
                           },
                           "actors": {
@@ -12000,6 +12129,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12072,6 +12202,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12144,6 +12275,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12231,6 +12363,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12303,6 +12436,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12375,6 +12509,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12506,6 +12641,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12578,6 +12714,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12650,6 +12787,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12769,6 +12907,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12841,6 +12980,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -12913,6 +13053,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13099,6 +13240,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13171,6 +13313,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13243,6 +13386,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13399,6 +13543,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13471,6 +13616,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13543,6 +13689,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13644,6 +13791,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13716,6 +13864,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13788,6 +13937,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -13972,6 +14122,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14044,6 +14195,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14116,6 +14268,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14278,6 +14431,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14350,6 +14504,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14422,6 +14577,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14569,6 +14725,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14641,6 +14798,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14713,6 +14871,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14824,6 +14983,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14896,6 +15056,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -14968,6 +15129,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15089,6 +15251,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15161,6 +15324,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15233,6 +15397,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15320,6 +15485,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15392,6 +15558,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15464,6 +15631,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15549,6 +15717,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15621,6 +15790,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15693,6 +15863,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15778,6 +15949,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15850,6 +16022,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -15922,6 +16095,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16026,6 +16200,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16098,6 +16273,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16170,6 +16346,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16257,6 +16434,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16329,6 +16507,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16401,6 +16580,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16559,6 +16739,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16631,6 +16812,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16703,6 +16885,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16807,6 +16990,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16879,6 +17063,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -16951,6 +17136,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17060,6 +17246,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17132,6 +17319,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17204,6 +17392,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17425,6 +17614,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17497,6 +17687,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17569,6 +17760,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17837,6 +18029,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17909,6 +18102,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -17981,6 +18175,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18202,6 +18397,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18274,6 +18470,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18346,6 +18543,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18501,6 +18699,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18573,6 +18772,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18645,6 +18845,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18800,6 +19001,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18872,6 +19074,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -18944,6 +19147,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19052,6 +19256,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19124,6 +19329,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19196,6 +19402,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19281,6 +19488,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19353,6 +19561,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19425,6 +19634,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19512,6 +19722,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19584,6 +19795,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19656,6 +19868,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19811,6 +20024,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19883,6 +20097,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -19955,6 +20170,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20042,6 +20258,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20114,6 +20331,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20186,6 +20404,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20271,6 +20490,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20343,6 +20563,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20415,6 +20636,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20594,6 +20816,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20666,6 +20889,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20738,6 +20962,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -20938,6 +21163,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21010,6 +21236,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21082,6 +21309,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21325,6 +21553,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21397,6 +21626,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21469,6 +21699,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21631,6 +21862,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21703,6 +21935,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21775,6 +22008,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21862,6 +22096,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -21934,6 +22169,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22006,6 +22242,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22168,6 +22405,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22240,6 +22478,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22312,6 +22551,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22526,6 +22766,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22598,6 +22839,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22670,6 +22912,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22757,6 +23000,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22829,6 +23073,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -22901,6 +23146,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23259,6 +23505,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23331,6 +23578,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23403,6 +23651,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23761,6 +24010,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23833,6 +24083,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -23905,6 +24156,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24314,6 +24566,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24386,6 +24639,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24458,6 +24712,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24797,6 +25052,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24869,6 +25125,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -24941,6 +25198,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25344,6 +25602,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25416,6 +25675,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25488,6 +25748,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25573,6 +25834,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25645,6 +25907,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -25717,6 +25980,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26075,6 +26339,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26147,6 +26412,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26219,6 +26485,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26577,6 +26844,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26649,6 +26917,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26721,6 +26990,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26831,6 +27101,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26903,6 +27174,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -26975,6 +27247,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27083,6 +27356,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27155,6 +27429,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27227,6 +27502,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27412,6 +27688,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27484,6 +27761,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27556,6 +27834,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27740,6 +28019,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27812,6 +28092,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27884,6 +28165,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -27971,6 +28253,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28043,6 +28326,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28115,6 +28399,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28202,6 +28487,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28274,6 +28560,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28346,6 +28633,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28431,6 +28719,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28503,6 +28792,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28575,6 +28865,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28684,6 +28975,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28756,6 +29048,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28828,6 +29121,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28913,6 +29207,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -28985,6 +29280,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29057,6 +29353,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29210,6 +29507,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29282,6 +29580,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29354,6 +29653,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29712,6 +30012,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29784,6 +30085,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29856,6 +30158,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -29996,6 +30299,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30068,6 +30372,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30140,6 +30445,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30227,6 +30533,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30299,6 +30606,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30371,6 +30679,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30482,6 +30791,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30554,6 +30864,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30626,6 +30937,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -30984,6 +31296,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31056,6 +31369,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31128,6 +31442,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31239,6 +31554,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31311,6 +31627,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31383,6 +31700,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31492,6 +31810,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31564,6 +31883,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -31636,6 +31956,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -32148,6 +32469,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -32220,6 +32542,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -32292,6 +32615,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -32888,6 +33212,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -32960,6 +33285,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -33032,6 +33358,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -33515,6 +33842,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -33587,6 +33915,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -33659,6 +33988,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34089,6 +34419,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34161,6 +34492,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34233,6 +34565,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34663,6 +34996,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34735,6 +35069,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -34807,6 +35142,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35225,6 +35561,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35297,6 +35634,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35369,6 +35707,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35454,6 +35793,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35526,6 +35866,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35598,6 +35939,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35685,6 +36027,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35757,6 +36100,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -35829,6 +36173,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36266,6 +36611,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36338,6 +36684,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36410,6 +36757,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36517,6 +36865,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36589,6 +36938,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36661,6 +37011,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36868,6 +37219,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -36940,6 +37292,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37012,6 +37365,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37144,6 +37498,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37216,6 +37571,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37288,6 +37644,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37739,6 +38096,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37811,6 +38169,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -37883,6 +38242,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38362,6 +38722,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38434,6 +38795,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38506,6 +38868,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38591,6 +38954,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38663,6 +39027,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -38735,6 +39100,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39216,6 +39582,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39288,6 +39655,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39360,6 +39728,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39718,6 +40087,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39790,6 +40160,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -39862,6 +40233,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40041,6 +40413,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40113,6 +40486,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40185,6 +40559,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40543,6 +40918,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40615,6 +40991,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40687,6 +41064,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40796,6 +41174,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40868,6 +41247,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -40940,6 +41320,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41025,6 +41406,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41097,6 +41479,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41169,6 +41552,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41548,6 +41932,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41620,6 +42005,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -41692,6 +42078,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42050,6 +42437,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42122,6 +42510,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42194,6 +42583,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42556,6 +42946,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42628,6 +43019,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42700,6 +43092,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42805,6 +43198,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42877,6 +43271,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -42949,6 +43344,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43306,6 +43702,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43378,6 +43775,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43450,6 +43848,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43808,6 +44207,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43880,6 +44280,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -43952,6 +44353,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44122,6 +44524,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44194,6 +44597,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44266,6 +44670,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44498,6 +44903,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44570,6 +44976,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44642,6 +45049,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44833,6 +45241,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44905,6 +45314,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -44977,6 +45387,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45116,6 +45527,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45188,6 +45600,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45260,6 +45673,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45364,6 +45778,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45436,6 +45851,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45508,6 +45924,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45595,6 +46012,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45667,6 +46085,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45739,6 +46158,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45883,6 +46303,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -45955,6 +46376,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -46027,6 +46449,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -46389,6 +46812,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -46461,6 +46885,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -46533,6 +46958,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -46976,6 +47402,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47048,6 +47475,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47120,6 +47548,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47205,6 +47634,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47277,6 +47707,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47349,6 +47780,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47606,6 +48038,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47678,6 +48111,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47750,6 +48184,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -47963,6 +48398,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48035,6 +48471,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48107,6 +48544,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48226,6 +48664,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48298,6 +48737,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48370,6 +48810,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48489,6 +48930,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48561,6 +49003,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48633,6 +49076,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48720,6 +49164,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48792,6 +49237,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48864,6 +49310,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -48977,6 +49424,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49049,6 +49497,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49121,6 +49570,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49412,6 +49862,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49484,6 +49935,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49556,6 +50008,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49753,6 +50206,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49825,6 +50279,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -49897,6 +50352,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50003,6 +50459,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50075,6 +50532,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50147,6 +50605,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50499,6 +50958,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50571,6 +51031,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50643,6 +51104,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50730,6 +51192,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50802,6 +51265,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -50874,6 +51338,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51043,6 +51508,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51115,6 +51581,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51187,6 +51654,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51296,6 +51764,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51368,6 +51837,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51440,6 +51910,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51798,6 +52269,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51870,6 +52342,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -51942,6 +52415,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52078,6 +52552,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52150,6 +52625,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52222,6 +52698,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52326,6 +52803,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52398,6 +52876,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52470,6 +52949,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52629,6 +53109,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52701,6 +53182,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52773,6 +53255,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52858,6 +53341,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -52930,6 +53414,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53002,6 +53487,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53089,6 +53575,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53161,6 +53648,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53233,6 +53721,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53366,6 +53855,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53438,6 +53928,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53510,6 +54001,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53651,6 +54143,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53723,6 +54216,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -53795,6 +54289,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54157,6 +54652,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54229,6 +54725,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54301,6 +54798,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54424,6 +54922,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54496,6 +54995,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54568,6 +55068,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54722,6 +55223,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54794,6 +55296,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54866,6 +55369,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -54998,6 +55502,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55070,6 +55575,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55142,6 +55648,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55318,6 +55825,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55390,6 +55898,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55462,6 +55971,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55594,6 +56104,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55666,6 +56177,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55738,6 +56250,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55907,6 +56420,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -55979,6 +56493,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56051,6 +56566,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56157,6 +56673,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56229,6 +56746,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56301,6 +56819,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56456,6 +56975,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56528,6 +57048,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56600,6 +57121,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56764,6 +57286,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56836,6 +57359,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -56908,6 +57432,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57115,6 +57640,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57187,6 +57713,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57259,6 +57786,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57470,6 +57998,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57542,6 +58071,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57614,6 +58144,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57721,6 +58252,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57793,6 +58325,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57865,6 +58398,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -57970,6 +58504,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58042,6 +58577,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58114,6 +58650,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58281,6 +58818,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58353,6 +58891,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58425,6 +58964,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58557,6 +59097,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58629,6 +59170,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58701,6 +59243,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58786,6 +59329,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58858,6 +59402,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -58930,6 +59475,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59055,6 +59601,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59127,6 +59674,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59199,6 +59747,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59312,6 +59861,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59384,6 +59934,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59456,6 +60007,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59590,6 +60142,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59662,6 +60215,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59734,6 +60288,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59867,6 +60422,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -59939,6 +60495,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60011,6 +60568,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60193,6 +60751,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60265,6 +60824,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60337,6 +60897,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60451,6 +61012,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60523,6 +61085,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60595,6 +61158,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60750,6 +61314,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60822,6 +61387,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -60894,6 +61460,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61039,6 +61606,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61111,6 +61679,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61183,6 +61752,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61420,6 +61990,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61492,6 +62063,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61564,6 +62136,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61814,6 +62387,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61886,6 +62460,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -61958,6 +62533,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62303,6 +62879,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62375,6 +62952,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62447,6 +63025,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62675,6 +63254,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62747,6 +63327,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62819,6 +63400,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -62969,6 +63551,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63041,6 +63624,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63113,6 +63697,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63223,6 +63808,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63295,6 +63881,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63367,6 +63954,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63567,6 +64155,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63639,6 +64228,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -63711,6 +64301,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64096,6 +64687,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64168,6 +64760,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64240,6 +64833,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64366,6 +64960,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64438,6 +65033,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64510,6 +65106,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64710,6 +65307,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64782,6 +65380,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64854,6 +65453,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -64969,6 +65569,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65041,6 +65642,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65113,6 +65715,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65290,6 +65893,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65362,6 +65966,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65434,6 +66039,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65658,6 +66264,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65730,6 +66337,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65802,6 +66410,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65909,6 +66518,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -65981,6 +66591,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66053,6 +66664,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66140,6 +66752,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66212,6 +66825,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66284,6 +66898,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66496,6 +67111,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66568,6 +67184,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },
@@ -66640,6 +67257,7 @@
                             "USERNAME_TAKEN",
                             "ACCOUNT_FROZEN",
                             "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
                             "INTERNAL"
                           ]
                         },

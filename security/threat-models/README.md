@@ -17,3 +17,4 @@ cubre.
 | [soporte.md](soporte.md)       | Ayuda, soporte y páginas legales                       |
 | [plus.md](plus.md)             | LUMEN Plus, compras e invitaciones                     |
 | [analitica.md](analitica.md)   | Analítica con consentimiento y enlaces profundos       |
+| [banco.md](banco.md)           | Banco: cuenta, pagos, peticiones y recargas            |
