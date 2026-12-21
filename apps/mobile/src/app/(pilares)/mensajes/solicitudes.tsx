@@ -18,19 +18,25 @@ export default function Solicitudes() {
   const requests = useMessagingData(read) ?? [];
   return (
     <Screen header={<ScreenHeader title={t('messages.requests')} leading={<BackButton />} />}>
-      <Text tone="inkMuted">{t('messages.requestsIntro')}</Text>
       <MessagingGate>
         {() =>
           requests.length ? (
-            <View>
-              {requests.map((c, i) => (
-                <ConversationRow key={c.peerId} conversation={c} last={i === requests.length - 1} />
-              ))}
-            </View>
+            <>
+              <Text tone="inkMuted">{t('messages.requestsIntro')}</Text>
+              <View>
+                {requests.map((c, i) => (
+                  <ConversationRow
+                    key={c.peerId}
+                    conversation={c}
+                    last={i === requests.length - 1}
+                  />
+                ))}
+              </View>
+            </>
           ) : (
             <EmptyState
               icon="chat"
-              title={t('messages.empty')}
+              title={t('messages.requestsEmpty')}
               text={t('messages.requestsIntro')}
             />
           )

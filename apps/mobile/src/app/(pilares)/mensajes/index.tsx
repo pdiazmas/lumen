@@ -18,6 +18,7 @@ import { ConversationRow } from '@/features/messaging/ConversationRow';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { compiledModes } from '@/pillars/registry';
 
@@ -45,6 +46,7 @@ function SecretSearch({ runtime }: { runtime: MessagingRuntime }) {
   }
   return (
     <TextField
+      pill
       label={t('messages.searchChats')}
       value={query}
       onChangeText={setQuery}
@@ -124,6 +126,7 @@ export default function Mensajes() {
         <ScreenHeader
           title={t('messages.title')}
           big
+          leading={<BackButton />}
           actions={
             <>
               <IconButton

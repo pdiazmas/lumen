@@ -136,6 +136,7 @@ function Composer({
         )}
         <View style={{ flex: 1 }}>
           <TextField
+            pill
             label={t('messages.compose')}
             value={text}
             onChangeText={setText}

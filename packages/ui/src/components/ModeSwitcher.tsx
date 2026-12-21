@@ -12,10 +12,12 @@ export interface Mode {
 function ModeButton({
   mode,
   active,
+  fill,
   onPress,
 }: {
   mode: Mode;
   active: boolean;
+  fill: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -32,7 +34,9 @@ function ModeButton({
       style={[
         {
           minHeight: 36,
-          paddingHorizontal: space[4],
+          paddingHorizontal: fill ? space[2] : space[4],
+          flex: fill ? 1 : undefined,
+          alignItems: 'center',
           borderRadius: radius.full,
           justifyContent: 'center',
           backgroundColor: active ? colors.ink : 'transparent',
@@ -42,6 +46,9 @@ function ModeButton({
     >
       <Text
         variant="body"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={{
           fontFamily: 'Geist_500Medium',
           fontSize: 14,
@@ -68,6 +75,8 @@ export function ModeSwitcher({
   note?: string;
 }) {
   const { colors } = useTheme();
+  // Con cuatro o más opciones ocupa todo el ancho y las reparte: si no, se sale de la pantalla.
+  const fill = modes.length >= 4;
   return (
     <View style={{ gap: space[2] }}>
       <View
@@ -78,7 +87,7 @@ export function ModeSwitcher({
           gap: 2,
           borderRadius: radius.full,
           backgroundColor: colors.surface1,
-          alignSelf: 'flex-start',
+          alignSelf: fill ? 'stretch' : 'flex-start',
         }}
       >
         {modes.map((m) => (
@@ -86,6 +95,7 @@ export function ModeSwitcher({
             key={m.key}
             mode={m}
             active={m.key === active}
+            fill={fill}
             onPress={() => onChange(m.key)}
           />
         ))}

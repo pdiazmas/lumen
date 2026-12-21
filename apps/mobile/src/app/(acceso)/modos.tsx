@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { privacyApi } from '@/api/privacy';
 import { useAction } from '@/api/useAction';
+import { ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { compiledModes } from '@/pillars/registry';
 import { AuthScreen } from '@/shell/AuthScreen';
 
@@ -28,6 +29,7 @@ export default function Modos() {
     <AuthScreen
       root
       title={t('modes.title')}
+      step={{ current: 3, total: ONBOARDING_STEPS }}
       footer={<Button label={t('modes.enter')} block loading={busy} onPress={() => void run()} />}
     >
       <Text tone="inkMuted">{t('modes.intro')}</Text>

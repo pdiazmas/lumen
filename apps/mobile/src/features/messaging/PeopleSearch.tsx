@@ -30,6 +30,7 @@ export function PeopleSearch({
   return (
     <>
       <TextField
+        pill
         label={label ?? t('messages.search')}
         value={query}
         onChangeText={setQuery}

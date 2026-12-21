@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
 import { KYC_STEPS } from '@/features/kyc/CaptureScreen';
-import { StepDots } from '@/features/kyc/StepDots';
+import { StepDots } from '@/shell/StepDots';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';

@@ -10,27 +10,35 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   help?: string;
   error?: string;
   mono?: boolean;
+  /**
+   * Campo en pastilla sin etiqueta visible (lx-search: buscar, escribir un mensaje): la etiqueta va
+   * dentro como texto de ejemplo y sigue siendo el nombre accesible.
+   */
+  pill?: boolean;
 }
 
 /** Campo de texto con etiqueta visible, ayuda y error anunciados al lector de pantalla. */
-export function TextField({ label, help, error, mono, ...rest }: TextFieldProps) {
+export function TextField({ label, help, error, mono, pill, ...rest }: TextFieldProps) {
   const { colors } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const id = useId();
   const message = error ?? help;
   return (
     <View style={{ gap: space[2], alignSelf: 'stretch' }}>
-      <Text
-        variant="bodySm"
-        tone="inkMuted"
-        nativeID={`${id}-label`}
-        style={{ fontFamily: textStyle('caption').fontFamily, fontSize: 13, lineHeight: 16 }}
-      >
-        {label}
-      </Text>
+      {pill ? null : (
+        <Text
+          variant="bodySm"
+          tone="inkMuted"
+          nativeID={`${id}-label`}
+          style={{ fontFamily: textStyle('caption').fontFamily, fontSize: 13, lineHeight: 16 }}
+        >
+          {label}
+        </Text>
+      )}
       <TextInput
         accessibilityLabel={label}
-        accessibilityLabelledBy={`${id}-label`}
+        accessibilityLabelledBy={pill ? undefined : `${id}-label`}
+        placeholder={pill ? label : undefined}
         accessibilityHint={message}
         aria-invalid={!!error}
         placeholderTextColor={colors.inkSubtle}
@@ -48,6 +56,14 @@ export function TextField({ label, help, error, mono, ...rest }: TextFieldProps)
             color: colors.ink,
           },
           mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
+          pill
+            ? {
+                minHeight: 44,
+                borderRadius: radius.full,
+                borderWidth: error ? 2 : 0,
+                paddingVertical: space[2],
+              }
+            : null,
           focusStyle,
         ]}
       />

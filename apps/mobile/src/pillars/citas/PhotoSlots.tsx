@@ -1,4 +1,4 @@
-import { DATING_PHOTOS_MAX, type DatingMedia } from '@lumen/contracts';
+import { DATING_PHOTOS_MAX, DATING_PHOTOS_MIN, type DatingMedia } from '@lumen/contracts';
 import { Icon, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { CitasPhoto } from './CitasMedia';
 const CELL = { width: '31%', aspectRatio: 4 / 5, borderRadius: radius.md } as const;
 /** La foto llena su casilla: con CELL otra vez saldría al 31 % del 31 %, diminuta. */
 const FILL = { width: '100%', height: '100%', borderRadius: radius.md } as const;
+const EMPTY = { alignItems: 'center', justifyContent: 'center', borderWidth: 1 } as const;
 
 /** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
 export async function uploadPickedPhotos(limit: number): Promise<DatingMedia[] | null> {
@@ -32,6 +33,8 @@ export function PhotoSlots({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [denied, setDenied] = useState(false);
+  // Huecos vacíos hasta el mínimo: se ve cuántas fotos faltan. Solo el primero añade.
+  const missing = Math.max(DATING_PHOTOS_MIN - photos.length - 1, 0);
   const add = useAction(async () => {
     const uploaded = await uploadPickedPhotos(DATING_PHOTOS_MAX - photos.length);
     setDenied(uploaded === null);
@@ -57,20 +60,23 @@ export function PhotoSlots({
             accessibilityRole="button"
             accessibilityLabel={t('citas.addPhoto')}
             onPress={add.busy ? undefined : () => void add.run()}
-            style={[
-              CELL,
-              {
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderStyle: 'dashed',
-                borderColor: colors.borderStrong,
-              },
-            ]}
+            style={[CELL, EMPTY, { borderStyle: 'dashed', borderColor: colors.borderStrong }]}
           >
             <Icon name="anadir" />
           </Pressable>
         ) : null}
+        {Array.from({ length: missing }, (_, i) => (
+          <View
+            key={i}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[CELL, EMPTY, { borderColor: colors.border, backgroundColor: colors.surface1 }]}
+          >
+            <Text variant="caption" tone="inkSubtle">
+              {photos.length + i + 2}
+            </Text>
+          </View>
+        ))}
       </View>
       {denied ? <Text tone="inkMuted">{t('citas.photoPermission')}</Text> : null}
       {add.error ? <Text tone="danger">{t('citas.uploadFailed')}</Text> : null}

@@ -16,6 +16,14 @@ const ACCOUNT: { key: string; icon: NavItem['icon']; href: string }[] = [
   { key: 'ajustes', icon: 'ajustes', href: '/ajustes' },
 ];
 
+/** Pantallas a pantalla completa (chat, llamada, cámara): sin barra de pilares, como en su diseño. */
+const IMMERSIVE = [
+  /^\/mensajes\/.+/,
+  /^\/llamada\//,
+  /^\/social\/(camara|editor-video|historias|nueva-historia)/,
+  /^\/citas\/cita-en-curso/,
+];
+
 /**
  * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador,
  * con Inicio y solo los pilares compilados y activos (TRV-18).
@@ -61,7 +69,9 @@ export function AppShell() {
       <View style={{ flex: 1 }}>
         <Slot />
       </View>
-      <TabBar items={pillars} active={active} onSelect={go} bottomInset={insets.bottom} />
+      {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
+        <TabBar items={pillars} active={active} onSelect={go} bottomInset={insets.bottom} />
+      )}
     </View>
   );
 }

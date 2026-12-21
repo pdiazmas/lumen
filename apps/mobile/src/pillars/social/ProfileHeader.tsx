@@ -24,7 +24,7 @@ function Count({
   const content = (
     <View style={{ alignItems: 'center' }}>
       <Text variant="titleSm">{String(value)}</Text>
-      <Text variant="bodySm" tone="inkMuted">
+      <Text variant="bodySm" tone="inkMuted" numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
     </View>

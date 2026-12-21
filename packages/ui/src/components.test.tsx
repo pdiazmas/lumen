@@ -51,7 +51,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   test('Button: variantes secundarias sin ámbar y desactivado anunciado', async () => {
     await wrap(
       <>
-        <Button label="Uno" variant="solid" />
+        <Button label="Uno" variant="solid" onPress={() => {}} />
         <Button label="Dos" variant="secondary" disabled />
       </>,
     );
@@ -278,7 +278,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {
-    await wrap(<Button label="Entrar" variant="solid" />, 'light');
+    await wrap(<Button label="Entrar" variant="solid" onPress={() => {}} />, 'light');
     expect(flat(screen.getByRole('button', { name: 'Entrar' })).backgroundColor).toBe(
       colors.light.ink,
     );

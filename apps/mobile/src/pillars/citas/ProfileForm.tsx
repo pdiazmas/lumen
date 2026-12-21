@@ -39,6 +39,7 @@ import { ListSection } from '@/shell/ListSection';
 import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AnswerSheet } from './AnswerSheet';
+import { BirthDateField } from './BirthDateField';
 import { citasApi } from './api';
 import { IntentionList } from './IntentionList';
 import { PhotoSlots } from './PhotoSlots';
@@ -73,15 +74,10 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
   return (
     <View style={{ gap: space[6] }}>
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
-      <TextField
-        label={t('citas.birthDate')}
-        help={t('citas.birthDateHelp')}
-        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
-        placeholder="1999-05-14"
+      <BirthDateField
         value={draft.birthDate}
-        onChangeText={(birthDate) => set({ birthDate })}
-        maxLength={10}
-        keyboardType="numbers-and-punctuation"
+        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
+        onChange={(birthDate) => set({ birthDate })}
       />
       <ListSection radiogroup title={t('citas.gender')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
