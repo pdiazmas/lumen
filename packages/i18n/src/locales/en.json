@@ -804,6 +804,7 @@
     "deleteComment": "Delete comment",
     "commentFailed": "Couldn't post the comment",
     "pickPhotos": "Choose photos",
+    "carouselTitle": "Create a post",
     "pickPhotosText": "Choose up to 10 photos for your carousel.",
     "addPhoto": "Add photo",
     "removePhoto": "Remove photo",
@@ -1056,6 +1057,9 @@
     "birthDay": "Day",
     "birthMonth": "Month",
     "birthYear": "Year",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "YYYY",
     "birthDateInvalid": "You must be 18 or older.",
     "gender": "I am",
     "genders": {

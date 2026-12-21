@@ -34,8 +34,9 @@ function ModeButton({
       style={[
         {
           minHeight: 36,
-          paddingHorizontal: fill ? space[2] : space[4],
-          flex: fill ? 1 : undefined,
+          paddingHorizontal: fill ? space[3] : space[4],
+          // Cada botón mide lo que su texto y reparte el sobrante: todos con la misma letra.
+          flexGrow: fill ? 1 : undefined,
           alignItems: 'center',
           borderRadius: radius.full,
           justifyContent: 'center',
@@ -47,11 +48,9 @@ function ModeButton({
       <Text
         variant="body"
         numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
         style={{
           fontFamily: 'Geist_500Medium',
-          fontSize: 14,
+          fontSize: fill ? 13 : 14,
           lineHeight: 18,
           color: active ? colors.inkInverse : colors.inkMuted,
         }}

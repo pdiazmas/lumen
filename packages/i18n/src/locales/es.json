@@ -804,6 +804,7 @@
     "deleteComment": "Borrar comentario",
     "commentFailed": "No se ha podido enviar el comentario",
     "pickPhotos": "Elegir fotos",
+    "carouselTitle": "Crea una publicación",
     "pickPhotosText": "Elige hasta 10 fotos para tu carrusel.",
     "addPhoto": "Añadir foto",
     "removePhoto": "Quitar foto",
@@ -1056,6 +1057,9 @@
     "birthDay": "Día",
     "birthMonth": "Mes",
     "birthYear": "Año",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "AAAA",
     "birthDateInvalid": "Tienes que tener 18 años o más.",
     "gender": "Soy",
     "genders": {

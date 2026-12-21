@@ -31,10 +31,12 @@ export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: 
 /**
  * Un tamaño de letra mayor que el interlineado de la variante corta las letras por arriba (las
  * casillas del código, las iniciales del avatar). Si el estilo sube el tamaño sin dar interlineado,
- * se da uno proporcionado.
+ * o con uno más bajo que la letra, se da uno proporcionado.
  */
 function roomForGlyphs(variantLineHeight: number, style: TextProps['style']) {
   const { fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
-  if (fontSize === undefined || lineHeight !== undefined) return null;
-  return fontSize > variantLineHeight * 0.8 ? { lineHeight: Math.ceil(fontSize * 1.25) } : null;
+  if (fontSize === undefined) return null;
+  const tight =
+    lineHeight === undefined ? fontSize > variantLineHeight * 0.8 : lineHeight < fontSize * 1.15;
+  return tight ? { lineHeight: Math.ceil(fontSize * 1.25) } : null;
 }

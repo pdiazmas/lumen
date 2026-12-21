@@ -67,18 +67,13 @@ const toInput = (answer: DatingAnswer): AnswerInput =>
 const isAdult = (birthDate: string) =>
   BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
 
-/** Paso 1: qué buscas, fecha de nacimiento, género, trabajo y ciudad. */
+/** Paso 1: qué buscas, género, fecha de nacimiento, trabajo y ciudad. */
 function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
   const { t } = useTranslation();
   const typed = draft.birthDate.length === 10;
   return (
     <View style={{ gap: space[6] }}>
       <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
-      <BirthDateField
-        value={draft.birthDate}
-        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
-        onChange={(birthDate) => set({ birthDate })}
-      />
       <ListSection radiogroup title={t('citas.gender')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {GenderSchema.options.map((gender) => (
@@ -91,6 +86,11 @@ function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>)
           ))}
         </View>
       </ListSection>
+      <BirthDateField
+        value={draft.birthDate}
+        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
+        onChange={(birthDate) => set({ birthDate })}
+      />
       <TextField
         label={t('citas.job')}
         value={draft.job}

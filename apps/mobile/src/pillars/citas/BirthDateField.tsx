@@ -1,7 +1,7 @@
 import { Text, TextField, space } from '@lumen/ui';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 type Parts = { day: string; month: string; year: string };
 
@@ -33,6 +33,10 @@ export function BirthDateField({
 }) {
   const { t } = useTranslation();
   const [parts, setParts] = useState(() => split(value));
+  const month = useRef<ComponentRef<typeof TextInput>>(null);
+  const year = useRef<ComponentRef<typeof TextInput>>(null);
+  // Al completar el día o el mes, el cursor pasa solo al campo siguiente.
+  const nextField = { day: month, month: year, year: null } as const;
   const update = (change: Partial<Parts>) => {
     const next = { ...parts, ...change };
     setParts(next);
@@ -41,9 +45,14 @@ export function BirthDateField({
   const field = (key: keyof Parts, maxLength: number, placeholder: string) => (
     <View style={{ flex: key === 'year' ? 1.6 : 1 }}>
       <TextField
+        ref={key === 'month' ? month : key === 'year' ? year : undefined}
         label={t(`citas.birth${key[0]!.toUpperCase()}${key.slice(1)}`)}
         value={parts[key]}
-        onChangeText={(text) => update({ [key]: digits(text) })}
+        onChangeText={(text) => {
+          const clean = digits(text);
+          update({ [key]: clean });
+          if (clean.length === maxLength) nextField[key]?.current?.focus();
+        }}
         placeholder={placeholder}
         maxLength={maxLength}
         keyboardType="number-pad"
@@ -56,9 +65,9 @@ export function BirthDateField({
         {t('citas.birthDate')}
       </Text>
       <View style={{ flexDirection: 'row', gap: space[3] }}>
-        {field('day', 2, '14')}
-        {field('month', 2, '05')}
-        {field('year', 4, '1999')}
+        {field('day', 2, t('citas.birthDayHint'))}
+        {field('month', 2, t('citas.birthMonthHint'))}
+        {field('year', 4, t('citas.birthYearHint'))}
       </View>
       <Text
         variant="bodySm"

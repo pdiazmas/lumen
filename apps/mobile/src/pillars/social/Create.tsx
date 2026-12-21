@@ -37,11 +37,14 @@ export default function Create() {
                   label={t('social.camera')}
                   onPress={() => router.push('/social/camara')}
                 />
-                <IconButton
-                  icon="anadir"
-                  label={t('social.addPhoto')}
-                  onPress={() => void add.run()}
-                />
+                {/* Sin fotos, el botón del centro ya las elige. */}
+                {photos.length ? (
+                  <IconButton
+                    icon="anadir"
+                    label={t('social.addPhoto')}
+                    onPress={() => void add.run()}
+                  />
+                ) : null}
               </>
             ) : null
           }
@@ -93,7 +96,7 @@ export default function Create() {
       ) : (
         <EmptyState
           icon="galeria"
-          title={t('social.pickPhotos')}
+          title={t('social.carouselTitle')}
           text={t('social.pickPhotosText')}
           action={
             <Button

@@ -804,6 +804,7 @@
     "deleteComment": "Esborrar el comentari",
     "commentFailed": "No s'ha pogut enviar el comentari",
     "pickPhotos": "Triar fotos",
+    "carouselTitle": "Crea una publicació",
     "pickPhotosText": "Tria fins a 10 fotos per al carrusel.",
     "addPhoto": "Afegir foto",
     "removePhoto": "Treure la foto",
@@ -1056,6 +1057,9 @@
     "birthDay": "Dia",
     "birthMonth": "Mes",
     "birthYear": "Any",
+    "birthDayHint": "DD",
+    "birthMonthHint": "MM",
+    "birthYearHint": "AAAA",
     "birthDateInvalid": "Has de tenir 18 anys o més.",
     "gender": "Sóc",
     "genders": {

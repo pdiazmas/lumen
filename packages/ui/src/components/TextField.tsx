@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size, space, textStyle } from '../tokens';
@@ -15,6 +15,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
    * dentro como texto de ejemplo y sigue siendo el nombre accesible.
    */
   pill?: boolean;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
 /** Campo de texto con etiqueta visible, ayuda y error anunciados al lector de pantalla. */
