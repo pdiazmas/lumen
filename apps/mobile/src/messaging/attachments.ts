@@ -67,15 +67,34 @@ const EXTENSIONS: Record<string, string> = {
   'application/pdf': 'pdf',
 };
 
-/** Nombre de archivo seguro para la caché: nada de rutas ni caracteres raros, y con extensión. */
-export function cacheName(pointer: Pick<AttachmentPointer, 'id' | 'name' | 'mime'>) {
-  const name = (pointer.name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
+/** Nombre que se ve al compartir un adjunto sin nombre propio. */
+const DEFAULT_NAMES: Record<AttachmentPointer['type'], string> = {
+  image: 'LUMEN foto',
+  video: 'LUMEN video',
+  voice: 'LUMEN nota de voz',
+  file: 'LUMEN archivo',
+};
+
+/**
+ * Nombre del archivo descifrado: legible (iOS lo usa de título al compartir), sin rutas ni
+ * caracteres raros y con extensión. Cada adjunto va en su carpeta, así que no hace falta el id.
+ */
+export function cacheName(pointer: Pick<AttachmentPointer, 'name' | 'mime' | 'type'>) {
+  // Sin puntos al principio: «..» o «.oculto» no pueden salir de la carpeta ni esconderse.
+  const clean = (pointer.name ?? '')
+    .replace(/[^\w .-]+/g, '_')
+    .replace(/^[. ]+/, '')
+    .slice(-80);
+  const name = clean || DEFAULT_NAMES[pointer.type];
   const extension = EXTENSIONS[pointer.mime];
-  const withExtension = /\.\w{1,5}$/.test(name) || !extension ? name : `${name}.${extension}`;
-  return `${pointer.id}-${withExtension}`;
+  return /\.\w{1,5}$/.test(name) || !extension ? name : `${name}.${extension}`;
 }
 
-const plainFile = (pointer: AttachmentPointer) => new File(cacheDir(), cacheName(pointer));
+const plainFile = (pointer: AttachmentPointer) => {
+  const dir = new Directory(cacheDir(), pointer.id);
+  if (!dir.exists) dir.create();
+  return new File(dir, cacheName(pointer));
+};
 
 export const nativeAttachmentFiles: AttachmentFiles = {
   async upload(uri) {

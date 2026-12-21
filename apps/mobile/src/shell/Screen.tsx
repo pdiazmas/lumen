@@ -110,6 +110,10 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            // Si el pie crece (campo de texto de varias líneas), la lista se acorta: sigue al final.
+            onLayout={() => {
+              if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            }}
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
