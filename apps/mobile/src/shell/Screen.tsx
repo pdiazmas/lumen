@@ -36,7 +36,7 @@ export function ScreenHeader({
         variant={big ? 'titleLg' : 'titleMd'}
         accessibilityRole="header"
         style={{ flex: 1 }}
-        numberOfLines={1}
+        numberOfLines={big ? 1 : 2}
       >
         {title}
       </Text>

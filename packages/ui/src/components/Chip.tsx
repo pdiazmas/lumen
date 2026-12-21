@@ -44,7 +44,8 @@ export function Chip({
         focusStyle,
       ]}
     >
-      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      {/* Elegido: además del relleno, una marca, para distinguirlo aunque estén todos elegidos. */}
+      {icon || selected ? <Icon name={icon ?? 'confirmar'} size={16} color={fg} /> : null}
       <Text
         variant="body"
         style={{ fontFamily: 'Geist_500Medium', fontSize: 14, lineHeight: 18, color: fg }}
