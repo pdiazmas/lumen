@@ -208,9 +208,9 @@ export class SupportService {
   }
 
   private async find(caseId: string): Promise<CaseRow> {
-    const [row] = await this.ctx.db.select().from(cases).where(eq(cases.id, caseId));
-    if (!row) throw new LumenError('NOT_FOUND');
-    return row;
+    const rows = await this.ctx.db.select().from(cases).where(eq(cases.id, caseId)).limit(1);
+    if (rows[0]) return rows[0];
+    throw new LumenError('NOT_FOUND');
   }
 
   /** Un caso ajeno responde igual que uno que no existe. */
