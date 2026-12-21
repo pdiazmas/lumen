@@ -1,0 +1,96 @@
+import type { HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import type { IconName } from '@lumen/ui';
+import type { Href } from 'expo-router';
+import type { TFunction } from 'i18next';
+
+const nameOf = (p: PublicProfile) => p.displayName?.split(' ')[0] ?? `@${p.username}`;
+
+/** «Laia y Carla», con la conjunción de cada idioma. */
+const listOf = (people: PublicProfile[], language: string) =>
+  new Intl.ListFormat(language, { type: 'conjunction' }).format(people.map(nameOf));
+
+export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
+  seguridad: 'candado',
+  social: 'social',
+  citas: 'citas',
+};
+
+type SocialKind = 'comment' | 'mention' | 'follow' | 'collab';
+
+/** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
+export function noticeText(notice: Notice, t: TFunction) {
+  const [first] = notice.actors;
+  const name = first ? nameOf(first) : '';
+  const more = notice.actors.length - 1 + notice.others;
+  const topic = t(`center.topic.${notice.topic}`);
+  switch (notice.kind) {
+    case 'seguridad.session':
+      return {
+        title: t('center.notice.session', { device: notice.detail ?? '' }),
+        subtitle: t('center.notice.sessionSub'),
+      };
+    case 'citas.match':
+      return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
+    case 'citas.like':
+      return first
+        ? { title: t('center.notice.datingLikeBy', { name, count: more }), subtitle: topic }
+        : { title: t('center.notice.datingLike', { count: notice.others }), subtitle: topic };
+    case 'social.like':
+      return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
+    default:
+      return {
+        title: t(`center.notice.${notice.kind.slice('social.'.length) as SocialKind}`, { name }),
+        subtitle: topic,
+      };
+  }
+}
+
+/** A dónde lleva tocar un aviso. */
+export function noticeTarget(notice: Notice): Href {
+  const [first] = notice.actors;
+  switch (notice.kind) {
+    case 'seguridad.session':
+      return '/seguridad/sesiones';
+    case 'citas.match':
+      return notice.ref
+        ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
+        : '/citas/matches';
+    case 'citas.like':
+      return '/citas/likes';
+    case 'social.follow':
+      return first
+        ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
+        : '/social/actividad';
+    default:
+      return notice.ref
+        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref } }
+        : '/social/actividad';
+  }
+}
+
+/** Una fila de «Para ti» en Inicio (m-trv-inicio). */
+export function homeItemText(item: HomeItem, t: TFunction, language: string) {
+  const names = listOf(item.actors, language);
+  switch (item.kind) {
+    case 'citas.matches':
+      return {
+        title: t('center.home.matches', { count: item.count }),
+        subtitle: t('center.home.matchesSub', { names, count: item.actors.length }),
+        href: '/citas/matches' as Href,
+      };
+    case 'citas.likes':
+      return {
+        title: t('center.home.likes', { count: item.count }),
+        subtitle: t('center.home.likesSub'),
+        href: '/citas/likes' as Href,
+      };
+    case 'social.posts': {
+      const extra = item.count - item.actors.length;
+      return {
+        title: t('center.home.posts', { names, count: item.actors.length }),
+        subtitle: extra ? t('center.home.postsMore', { count: extra }) : t('center.topic.social'),
+        href: '/social' as Href,
+      };
+    }
+  }
+}

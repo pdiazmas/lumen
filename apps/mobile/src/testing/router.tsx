@@ -38,6 +38,8 @@ const ROUTES = [
   '(congelada)/reactivar',
   '(pilares)/_layout',
   '(pilares)/inicio',
+  '(pilares)/notificaciones',
+  '(pilares)/buscar',
   '(pilares)/ajustes/index',
   '(pilares)/ajustes/idioma',
   '(pilares)/ajustes/modos',

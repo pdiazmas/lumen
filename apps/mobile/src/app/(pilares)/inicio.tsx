@@ -2,6 +2,7 @@ import {
   EmptyState,
   Icon,
   IconButton,
+  ListItem,
   Text,
   radius,
   size,
@@ -12,6 +13,10 @@ import {
 import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { centerApi } from '@/center/api';
+import { homeItemText, TOPIC_ICONS } from '@/center/text';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useIsDesktop } from '@/shell/useLayout';
 import { useSession } from '@/state/session';
@@ -49,13 +54,16 @@ const HEADER_LINKS: { icon: IconName; label: string; href: Href }[] = [
 ];
 
 /**
- * Inicio (TRV-01; diseños m-trv-inicio y d-trv-inicio). Vacío hasta que los pilares
- * aporten contenido (el inicio unificado completo es TRV-02, fase 5).
+ * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): lo destacado de cada
+ * pilar encendido y un punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const desktop = useIsDesktop();
   const name = useSession((s) => s.account?.displayName);
+  const { data } = useFocusedResource(centerApi.home);
+  const unread = data?.unread ?? 0;
+  const items = data?.items ?? [];
   const actions = (
     <>
       {desktop ? (
@@ -64,15 +72,19 @@ export default function Inicio() {
           onPress={() => router.navigate('/buscar')}
         />
       ) : null}
-      {HEADER_LINKS.filter((l) => !desktop || l.href !== '/ajustes').map((l) => (
-        <IconButton
-          key={l.label}
-          icon={l.icon}
-          label={t(l.label)}
-          filled={desktop}
-          onPress={() => router.navigate(l.href)}
-        />
-      ))}
+      {HEADER_LINKS.filter((l) => !desktop || l.href !== '/ajustes').map((l) => {
+        const notices = l.href === '/notificaciones' && unread > 0;
+        return (
+          <IconButton
+            key={l.label}
+            icon={l.icon}
+            label={notices ? t('center.unread', { count: unread }) : t(l.label)}
+            filled={desktop}
+            dot={notices}
+            onPress={() => router.navigate(l.href)}
+          />
+        );
+      })}
     </>
   );
   return (
@@ -93,12 +105,33 @@ export default function Inicio() {
         </>
       }
     >
-      <View>
-        <Text variant="bodySm" tone="inkMuted" style={{ fontFamily: 'Geist_600SemiBold' }}>
-          {t('home.forYou')}
-        </Text>
-        <EmptyState icon="inicio" title={t('home.emptyTitle')} text={t('home.emptyText')} />
-      </View>
+      {items.length ? (
+        <ListSection title={t('home.forYou')}>
+          <View>
+            {items.map((item, i) => {
+              const { title, subtitle, href } = homeItemText(item, t, i18n.language);
+              return (
+                <ListItem
+                  key={item.kind}
+                  icon={TOPIC_ICONS[item.topic]}
+                  title={title}
+                  subtitle={subtitle}
+                  chevron
+                  last={i === items.length - 1}
+                  onPress={() => router.push(href)}
+                />
+              );
+            })}
+          </View>
+        </ListSection>
+      ) : (
+        <View>
+          <Text variant="bodySm" tone="inkMuted" style={{ fontFamily: 'Geist_600SemiBold' }}>
+            {t('home.forYou')}
+          </Text>
+          <EmptyState icon="inicio" title={t('home.emptyTitle')} text={t('home.emptyText')} />
+        </View>
+      )}
     </Screen>
   );
 }

@@ -1279,5 +1279,55 @@
     "unpause": "Tornar a aparèixer",
     "intentionFilter": "Què busquen",
     "intentionFilterPlus": "Filtrar pel que busquen · Plus"
+  },
+  "center": {
+    "topic": {
+      "seguridad": "Seguretat",
+      "social": "Social",
+      "citas": "Cites"
+    },
+    "notice": {
+      "session": "Sessió nova a {{device}}",
+      "sessionSub": "Revisa si has estat tu",
+      "match": "Nou match amb {{name}}",
+      "matchSub": "Digues hola",
+      "datingLikeBy_zero": "A {{name}} li agrada el teu perfil",
+      "datingLikeBy_one": "A {{name}} i 1 més els agrada el teu perfil",
+      "datingLikeBy_other": "A {{name}} i {{count}} més els agrada el teu perfil",
+      "datingLike_one": "Agrades a 1 persona",
+      "datingLike_other": "Agrades a {{count}} persones",
+      "like_zero": "A {{name}} li agrada la teva publicació",
+      "like_one": "A {{name}} i 1 més els agrada la teva publicació",
+      "like_other": "A {{name}} i {{count}} més els agrada la teva publicació",
+      "comment": "{{name}} ha comentat la teva publicació",
+      "mention": "{{name}} t'ha esmentat",
+      "follow": "{{name}} ha començat a seguir-te",
+      "collab": "{{name}} et convida a publicar junts"
+    },
+    "home": {
+      "matches_one": "1 match nou",
+      "matches_other": "{{count}} matches nous",
+      "matchesSub_one": "{{names}} vol parlar",
+      "matchesSub_other": "{{names}} volen parlar",
+      "likes_one": "1 persona t'ha fet like",
+      "likes_other": "{{count}} persones t'han fet like",
+      "likesSub": "Descobreix qui a Cites",
+      "posts_one": "{{names}} ha publicat",
+      "posts_other": "{{names}} han publicat",
+      "postsMore_one": "I 1 persona més",
+      "postsMore_other": "I {{count}} persones més"
+    },
+    "empty": "Sense avisos",
+    "emptyText": "Aquí veuràs el que passa als teus pilars i els avisos de seguretat.",
+    "today": "Avui",
+    "yesterday": "Ahir",
+    "earlier": "Abans",
+    "all": "Tot",
+    "settings": "Configuració de notificacions",
+    "unread_one": "Notificacions, 1 sense veure",
+    "unread_other": "Notificacions, {{count}} sense veure",
+    "searchLabel": "Cerca persones pel nom o @usuari",
+    "people": "Persones",
+    "loadFailed": "No s'han pogut carregar els avisos."
   }
 }

@@ -1279,5 +1279,55 @@
     "unpause": "Volver a aparecer",
     "intentionFilter": "Qué buscan",
     "intentionFilterPlus": "Filtrar por lo que buscan · Plus"
+  },
+  "center": {
+    "topic": {
+      "seguridad": "Seguridad",
+      "social": "Social",
+      "citas": "Citas"
+    },
+    "notice": {
+      "session": "Sesión nueva en {{device}}",
+      "sessionSub": "Revisa si has sido tú",
+      "match": "Nuevo match con {{name}}",
+      "matchSub": "Di hola",
+      "datingLikeBy_zero": "A {{name}} le gusta tu perfil",
+      "datingLikeBy_one": "A {{name}} y 1 más les gusta tu perfil",
+      "datingLikeBy_other": "A {{name}} y {{count}} más les gusta tu perfil",
+      "datingLike_one": "Le gustas a 1 persona",
+      "datingLike_other": "Le gustas a {{count}} personas",
+      "like_zero": "A {{name}} le gusta tu publicación",
+      "like_one": "A {{name}} y 1 más les gusta tu publicación",
+      "like_other": "A {{name}} y {{count}} más les gusta tu publicación",
+      "comment": "{{name}} ha comentado tu publicación",
+      "mention": "{{name}} te ha mencionado",
+      "follow": "{{name}} ha empezado a seguirte",
+      "collab": "{{name}} te invita a publicar juntos"
+    },
+    "home": {
+      "matches_one": "1 match nuevo",
+      "matches_other": "{{count}} matches nuevos",
+      "matchesSub_one": "{{names}} quiere hablar",
+      "matchesSub_other": "{{names}} quieren hablar",
+      "likes_one": "1 persona te ha dado like",
+      "likes_other": "{{count}} personas te han dado like",
+      "likesSub": "Descubre quién en Citas",
+      "posts_one": "{{names}} ha publicado",
+      "posts_other": "{{names}} han publicado",
+      "postsMore_one": "Y 1 persona más",
+      "postsMore_other": "Y {{count}} personas más"
+    },
+    "empty": "Sin avisos",
+    "emptyText": "Aquí verás lo que pasa en tus pilares y los avisos de seguridad.",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "earlier": "Antes",
+    "all": "Todo",
+    "settings": "Ajustes de notificaciones",
+    "unread_one": "Notificaciones, 1 sin ver",
+    "unread_other": "Notificaciones, {{count}} sin ver",
+    "searchLabel": "Busca personas por nombre o @usuario",
+    "people": "Personas",
+    "loadFailed": "No se han podido cargar los avisos."
   }
 }

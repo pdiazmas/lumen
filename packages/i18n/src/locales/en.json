@@ -1279,5 +1279,55 @@
     "unpause": "Show me again",
     "intentionFilter": "Looking for",
     "intentionFilterPlus": "Filter by what they're looking for · Plus"
+  },
+  "center": {
+    "topic": {
+      "seguridad": "Security",
+      "social": "Social",
+      "citas": "Dating"
+    },
+    "notice": {
+      "session": "New session on {{device}}",
+      "sessionSub": "Check it was you",
+      "match": "New match with {{name}}",
+      "matchSub": "Say hi",
+      "datingLikeBy_zero": "{{name}} likes your profile",
+      "datingLikeBy_one": "{{name}} and 1 other like your profile",
+      "datingLikeBy_other": "{{name}} and {{count}} others like your profile",
+      "datingLike_one": "1 person likes you",
+      "datingLike_other": "{{count}} people like you",
+      "like_zero": "{{name}} likes your post",
+      "like_one": "{{name}} and 1 other like your post",
+      "like_other": "{{name}} and {{count}} others like your post",
+      "comment": "{{name}} commented on your post",
+      "mention": "{{name}} mentioned you",
+      "follow": "{{name}} started following you",
+      "collab": "{{name}} invited you to post together"
+    },
+    "home": {
+      "matches_one": "1 new match",
+      "matches_other": "{{count}} new matches",
+      "matchesSub_one": "{{names}} wants to talk",
+      "matchesSub_other": "{{names}} want to talk",
+      "likes_one": "1 person liked you",
+      "likes_other": "{{count}} people liked you",
+      "likesSub": "Find out who in Dating",
+      "posts_one": "{{names}} posted",
+      "posts_other": "{{names}} posted",
+      "postsMore_one": "And 1 more person",
+      "postsMore_other": "And {{count}} more people"
+    },
+    "empty": "No notifications",
+    "emptyText": "You'll see what happens in your pillars and security alerts here.",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier",
+    "all": "All",
+    "settings": "Notification settings",
+    "unread_one": "Notifications, 1 unseen",
+    "unread_other": "Notifications, {{count}} unseen",
+    "searchLabel": "Search people by name or @username",
+    "people": "People",
+    "loadFailed": "Couldn't load notifications."
   }
 }
