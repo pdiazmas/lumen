@@ -1,6 +1,7 @@
 import type { ModerationCase, QueueStats } from '@lumen/contracts';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueueBadge } from '@/app/(panel)/page';
+import Support from '@/app/(panel)/soporte/page';
 import AccountPage from '@/app/(panel)/usuarios/[id]/page';
 import { DecisionForm } from '@/components/DecisionForm';
 import { contentSecurityPolicy } from '@/lib/csp';
@@ -137,5 +138,56 @@ describe('colas y cabeceras', () => {
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('unsafe-inline');
     expect(csp).not.toContain('unsafe-eval');
+  });
+});
+
+describe('cola de soporte (TRV-08)', () => {
+  test('abre la conversación y contesta con la sesión del personal', async () => {
+    const supportCase = {
+      id: '0191e7a0-0000-7000-8000-000000000051',
+      ref: 'S-1',
+      topic: 'nucleo',
+      subject: 'No me llega el código',
+      status: 'abierto',
+      awaiting: 'equipo',
+      openedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      accountId: ACCOUNT,
+      waitingMinutes: 12,
+    };
+    const thread = {
+      case: supportCase,
+      messages: [
+        {
+          id: supportCase.id,
+          from: 'persona',
+          staffName: null,
+          text: 'Lo he pedido tres veces.',
+          sentAt: supportCase.openedAt,
+        },
+      ],
+    };
+    const calls = mockApi(
+      { body: [supportCase] },
+      { body: thread },
+      { status: 204 },
+      { body: thread },
+      { body: [supportCase] },
+    );
+    render(<Support />);
+    fireEvent.click(await screen.findByRole('button', { name: 'S-1' }));
+    expect(await screen.findByText('Lo he pedido tres veces.')).toBeTruthy();
+    expect(screen.getByText('No pidas ni aceptes códigos')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Respuesta'), {
+      target: { value: 'Te lo reenvío ahora.' },
+    });
+    fireEvent.click(screen.getByText('Responder'));
+    await waitFor(() =>
+      expect(calls[2]).toMatchObject({
+        method: 'POST',
+        url: expect.stringContaining(`/v1/admin/support/cases/${supportCase.id}/messages`),
+        body: { text: 'Te lo reenvío ahora.' },
+      }),
+    );
   });
 });
