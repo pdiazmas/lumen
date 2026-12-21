@@ -75,6 +75,7 @@
     "save": "Guardar",
     "saveFailed": "No se ha podido guardar",
     "cancel": "Cancelar",
+    "details": "Detalles",
     "and": "y"
   },
   "auth": {

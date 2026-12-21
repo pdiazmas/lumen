@@ -1,4 +1,5 @@
 import { Text, useTheme, space } from '@lumen/ui';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,6 +60,7 @@ export function Screen({
   footer?: ReactNode;
   testID?: string;
 }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
@@ -119,7 +121,7 @@ export function Screen({
           </ScrollView>
           {desktop && aside ? (
             <View
-              accessibilityLabel="Detalles"
+              accessibilityLabel={t('common.details')}
               style={{
                 width: 360,
                 borderLeftWidth: 1,

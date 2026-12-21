@@ -45,18 +45,21 @@ export function TabBar({
   items,
   active,
   onSelect,
+  label,
   bottomInset = 0,
 }: {
   items: TabItem[];
   active: string;
   onSelect: (key: string) => void;
+  /** Nombre de la barra para el lector de pantalla, en el idioma de la app. */
+  label: string;
   bottomInset?: number;
 }) {
   const { colors } = useTheme();
   return (
     <View
       accessibilityRole="tablist"
-      accessibilityLabel="Pilares"
+      accessibilityLabel={label}
       style={{
         flexDirection: 'row',
         height: size.tabbar + bottomInset,

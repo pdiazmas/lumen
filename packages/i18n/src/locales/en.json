@@ -75,6 +75,7 @@
     "save": "Save",
     "saveFailed": "Couldn't save",
     "cancel": "Cancel",
+    "details": "Details",
     "and": "and"
   },
   "auth": {

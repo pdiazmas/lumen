@@ -113,6 +113,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
       <TabBar
         active="inicio"
         onSelect={onSelect}
+        label="Pilares"
         items={[
           { key: 'inicio', label: 'Inicio', icon: 'inicio' },
           { key: 'social', label: 'Social', icon: 'social' },

@@ -70,7 +70,13 @@ export function AppShell() {
         <Slot />
       </View>
       {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
-        <TabBar items={pillars} active={active} onSelect={go} bottomInset={insets.bottom} />
+        <TabBar
+          items={pillars}
+          active={active}
+          onSelect={go}
+          label={t('nav.pillars')}
+          bottomInset={insets.bottom}
+        />
       )}
     </View>
   );
