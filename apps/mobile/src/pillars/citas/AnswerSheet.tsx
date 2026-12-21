@@ -24,7 +24,7 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
   const [text, setText] = useState('');
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
-    const [media] = (await uploadPickedPhotos(1)) ?? [];
+    const [media] = await uploadPickedPhotos(1);
     if (media) onDone({ prompt, kind: 'foto', text: null, media });
   });
   const voice = useAction(async (uri: string) => {

@@ -57,7 +57,7 @@ export default function Camera() {
       return;
     }
     const picked = await pickPhotos();
-    if (picked?.length) {
+    if (picked.length) {
       setDraftPhotos([...photos, ...picked.map((p) => ({ ...p, filter }))]);
       router.replace('/social/crear');
     }

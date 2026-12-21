@@ -20,9 +20,8 @@ const EMPTY = {
 } as const;
 
 /** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
-export async function uploadPickedPhotos(limit: number): Promise<DatingMedia[] | null> {
+export async function uploadPickedPhotos(limit: number): Promise<DatingMedia[]> {
   const picked = await pickPhotos(limit);
-  if (!picked) return null;
   const uploaded = [];
   for (const photo of picked) uploaded.push(await citasApi.uploadPhoto(await encodePhoto(photo)));
   return uploaded;
@@ -38,7 +37,6 @@ export function PhotoSlots({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [denied, setDenied] = useState(false);
   // Tres columnas exactas con su separación: el ancho se mide para que los márgenes queden iguales.
   const [width, setWidth] = useState(0);
   const cellWidth = width ? (width - GAP * (COLUMNS - 1)) / COLUMNS : '31%';
@@ -51,8 +49,7 @@ export function PhotoSlots({
   const missing = Math.max(DATING_PHOTOS_MIN - photos.length - 1, 0);
   const add = useAction(async () => {
     const uploaded = await uploadPickedPhotos(DATING_PHOTOS_MAX - photos.length);
-    setDenied(uploaded === null);
-    if (uploaded?.length) onChange([...photos, ...uploaded.map((m) => m.id)]);
+    if (uploaded.length) onChange([...photos, ...uploaded.map((m) => m.id)]);
   });
   return (
     <View style={{ gap: space[2] }}>
@@ -105,7 +102,6 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      {denied ? <Text tone="inkMuted">{t('citas.photoPermission')}</Text> : null}
       {add.error ? <Text tone="danger">{t('citas.uploadFailed')}</Text> : null}
     </View>
   );

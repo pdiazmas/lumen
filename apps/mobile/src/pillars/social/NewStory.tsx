@@ -21,11 +21,9 @@ export default function NewStory() {
   const [photo, setPhoto] = useState<LocalPhoto | null>(null);
   const [stickers, setStickers] = useState<Sticker[]>([]);
   const [editing, setEditing] = useState<StickerKind | null>(null);
-  const [denied, setDenied] = useState(false);
   const pick = useAction(async () => {
-    const picked = await pickPhotos(1);
-    setDenied(picked === null);
-    if (picked?.[0]) setPhoto(picked[0]);
+    const [picked] = await pickPhotos(1);
+    if (picked) setPhoto(picked);
   });
   const publish = useAction(async (audience: StoryAudience) => {
     if (!photo) return;
@@ -114,7 +112,6 @@ export default function NewStory() {
           }
         />
       )}
-      {denied ? <Text tone="inkMuted">{t('social.photoPermission')}</Text> : null}
       {editing ? (
         <StickerForm
           kind={editing}

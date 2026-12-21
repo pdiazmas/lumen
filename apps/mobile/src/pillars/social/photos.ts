@@ -18,10 +18,8 @@ export interface LocalVideo {
   durationMs: number;
 }
 
-/** Elige un vídeo de la galería. Sin permiso devuelve null; si se cancela, undefined. */
-export async function pickVideo(): Promise<LocalVideo | null | undefined> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return null;
+/** Elige un vídeo con el selector del sistema, sin pedir acceso a la fototeca. Si se cancela, undefined. */
+export async function pickVideo(): Promise<LocalVideo | undefined> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 1 });
   const asset = result.assets?.[0];
   if (result.canceled || !asset) return undefined;
