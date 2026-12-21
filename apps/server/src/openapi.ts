@@ -8,6 +8,7 @@ import {
   DatingPreferencesSchema,
   DatingProfileInputSchema,
   DatingProfileSchema,
+  DatingReportSchema,
   DatingStatusSchema,
   DiscoverSchema,
   LikeRequestSchema,
@@ -1044,6 +1045,13 @@ const CITAS_ROUTES: Route[] = (
       method: 'delete',
       path: '/v1/citas/matches/{accountId}',
       summary: 'Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas',
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/reports',
+      summary: 'Denunciar un perfil de Citas, con los últimos mensajes si se quieren adjuntar',
+      body: DatingReportSchema,
+      response: CreatedResponseSchema,
     },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));

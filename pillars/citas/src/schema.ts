@@ -11,7 +11,14 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Gender, Intention, LikedItem, Prompt } from '@lumen/contracts';
+import type {
+  DatingReport,
+  DatingReportReason,
+  Gender,
+  Intention,
+  LikedItem,
+  Prompt,
+} from '@lumen/contracts';
 
 /** Esquema del pilar Citas. Nombre, usuario y verificación viven en la identidad (regla global 2). */
 export const citas = pgSchema('citas');
@@ -98,4 +105,20 @@ export const passes = citas.table(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.passerId, t.targetId] })],
+);
+
+/** Denuncias de perfiles de Citas (CIT-24), para la cola de moderación (TRV-22). */
+export const reports = citas.table(
+  'reports',
+  {
+    id: uuid('id').primaryKey(),
+    reporterId: uuid('reporter_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    reason: text('reason').$type<DatingReportReason>().notNull(),
+    details: text('details'),
+    /** Mensajes que quien denuncia decidió adjuntar. */
+    messages: jsonb('messages').$type<DatingReport['messages']>().notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('reports_target').on(t.targetId, t.createdAt)],
 );

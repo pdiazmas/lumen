@@ -84,3 +84,31 @@ describe('Deshacer un match (CIT-38)', () => {
     expect((await env.citas.matches.list(marta)).matches).toEqual([]);
   });
 });
+
+describe('Denuncias (CIT-24)', () => {
+  test('se guarda con los mensajes adjuntados y las dos personas dejan de verse', async () => {
+    await like(laia, marta);
+    await like(marta, laia);
+    const messages = [{ sentAt: '2026-12-20T20:00:00.000Z', text: 'Mensaje de prueba' }];
+    const { id } = await env.citas.safety.report(marta, {
+      targetId: laia,
+      reason: 'mensajes',
+      details: null,
+      messages,
+    });
+    expect(id).toBeTruthy();
+    expect((await env.citas.matches.list(marta)).matches).toEqual([]);
+    expect(await discoverIds(laia)).not.toContain(marta);
+    expect(await discoverIds(marta)).toEqual([jordi]);
+  });
+
+  test('no a una misma ni a quien no está en Citas', async () => {
+    const report = { reason: 'otro' as const, details: null, messages: [] };
+    await expect(env.citas.safety.report(marta, { ...report, targetId: marta })).rejects.toEqual(
+      new LumenError('VALIDATION_FAILED'),
+    );
+    await expect(
+      env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina }),
+    ).rejects.toEqual(new LumenError('NOT_FOUND'));
+  });
+});

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
 import { PublicProfileSchema } from './identity';
+import { ReportRequestSchema } from './messaging';
 
 /** Perfil de Citas (CIT-01): entre 3 y 6 fotos donde se vea la cara (m-cit-crear-perfil). */
 export const DATING_PHOTOS_MIN = 3;
@@ -227,3 +228,27 @@ export const MatchesSchema = z
   })
   .strict();
 export type Matches = z.infer<typeof MatchesSchema>;
+
+/** Denuncia de un perfil de Citas (CIT-24); la revisa una persona del equipo (TRV-22). */
+export const DatingReportReasonSchema = z.enum([
+  'perfil-falso',
+  'fotos',
+  'mensajes',
+  'acoso',
+  'menor',
+  'estafa',
+  'otro',
+]);
+export type DatingReportReason = z.infer<typeof DatingReportReasonSchema>;
+export const DATING_REPORT_DETAILS_MAX = 500;
+
+export const DatingReportSchema = z
+  .object({
+    targetId: IdSchema,
+    reason: DatingReportReasonSchema,
+    details: z.string().trim().min(1).max(DATING_REPORT_DETAILS_MAX).nullable(),
+    /** Últimos mensajes del chat de Citas, solo si quien denuncia decide adjuntarlos. */
+    messages: ReportRequestSchema.shape.messages,
+  })
+  .strict();
+export type DatingReport = z.infer<typeof DatingReportSchema>;

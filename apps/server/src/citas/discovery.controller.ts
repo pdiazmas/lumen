@@ -1,7 +1,9 @@
 import {
+  DatingReportSchema,
   LikeRequestSchema,
   LocationUpdateSchema,
   PassRequestSchema,
+  type DatingReport,
   type Discover,
   type LikeRequest,
   type LikeResult,
@@ -21,8 +23,9 @@ import { CITAS } from './tokens';
 const DISCOVER_THROTTLE = perHour(600);
 const SWIPE_THROTTLE = perHour(600);
 const LOCATION_THROTTLE = perHour(60);
+const REPORT_THROTTLE = perHour(20);
 
-/** Descubrir, likes con comentario, like destacado, pasar y matches (CIT-05 a CIT-07, CIT-10, CIT-38). */
+/** Descubrir, likes, pasar, matches y denuncias (CIT-05 a CIT-07, CIT-10, CIT-24, CIT-38). */
 @CitasRoutes()
 export class CitasDiscoveryController {
   constructor(@Inject(CITAS) private readonly citas: Citas) {}
@@ -79,5 +82,15 @@ export class CitasDiscoveryController {
     @IdParam('accountId') accountId: string,
   ): Promise<void> {
     await this.citas.matches.unmatch(me.accountId, accountId);
+  }
+
+  /** Denunciar un perfil: queda para moderación y las dos personas dejan de verse en Citas. */
+  @Post('reports')
+  @Throttle(REPORT_THROTTLE)
+  report(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(DatingReportSchema) body: DatingReport,
+  ): Promise<{ id: string }> {
+    return this.citas.safety.report(me.accountId, body);
   }
 }

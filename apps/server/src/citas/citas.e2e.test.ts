@@ -7,7 +7,7 @@ import { createApp } from '../create-app';
 import { PIXEL, signUpUser, verifyIdentity } from '../testing/e2e';
 import { citasIdentityPort } from './bootstrap';
 
-describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10, CIT-34, CIT-38)', () => {
+describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10, CIT-24, CIT-34, CIT-38)', () => {
   let app: NestExpressApplication;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
@@ -161,6 +161,11 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
 
     await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
     await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
+    await http()
+      .post('/v1/citas/reports')
+      .set(laia.auth)
+      .send({ targetId: marta.accountId, reason: 'acoso', details: null, messages: [] })
+      .expect(201);
     await http().post('/v1/blocks').set(laia.auth).send({ accountId: marta.accountId }).expect(204);
     await http()
       .post('/v1/citas/passes')

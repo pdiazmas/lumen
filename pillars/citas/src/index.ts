@@ -3,6 +3,7 @@ import type { CitasContext } from './context';
 import { DiscoveryService } from './discovery';
 import { LikeService } from './likes';
 import { MatchService } from './matches';
+import { SafetyService } from './safety';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
@@ -18,7 +19,8 @@ export function createCitas(ctx: CitasContext) {
   const preferences = new PreferencesService(ctx);
   const profiles = new ProfileService(ctx, media, preferences);
   const likes = new LikeService(ctx, profiles);
-  const matches = new MatchService(ctx, profiles);
+  const matches = new MatchService(ctx, profiles, likes);
+  const safety = new SafetyService(ctx, profiles, likes);
   const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches);
   return {
     media,
@@ -27,6 +29,7 @@ export function createCitas(ctx: CitasContext) {
     likes,
     discovery,
     matches,
+    safety,
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
     locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */
@@ -44,6 +47,7 @@ export function createCitas(ctx: CitasContext) {
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await likes.purge(accountId);
+      await safety.purge(accountId);
       await profiles.remove(accountId);
     },
   };

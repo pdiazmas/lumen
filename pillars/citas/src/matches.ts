@@ -1,10 +1,10 @@
 import { LumenError, type Match, type Matches } from '@lumen/contracts';
-import { and, desc, eq, notInArray, or } from 'drizzle-orm';
+import { and, desc, eq, notInArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
 import type { ProfileService } from './profiles';
-import { answeredBy } from './likes';
-import { likes, passes } from './schema';
+import { answeredBy, between, type LikeService } from './likes';
+import { likes } from './schema';
 
 const theirs = alias(likes, 'theirs');
 
@@ -17,6 +17,7 @@ export class MatchService {
   constructor(
     private readonly ctx: CitasContext,
     private readonly profiles: ProfileService,
+    private readonly likes: LikeService,
   ) {}
 
   async list(viewerId: string): Promise<Matches> {
@@ -56,23 +57,12 @@ export class MatchService {
   }
 
   async unmatch(viewerId: string, otherId: string): Promise<void> {
-    const pair = (a: string, b: string) => and(eq(likes.likerId, a), eq(likes.targetId, b));
     const found = await this.ctx.db
       .select({ id: likes.likerId })
       .from(likes)
-      .where(or(pair(viewerId, otherId), pair(otherId, viewerId)));
+      .where(between(viewerId, otherId));
     if (found.length < 2) throw new LumenError('NOT_FOUND');
-    const createdAt = this.ctx.clock.now();
-    await this.ctx.db.transaction(async (tx) => {
-      await tx.delete(likes).where(or(pair(viewerId, otherId), pair(otherId, viewerId)));
-      await tx
-        .insert(passes)
-        .values([
-          { passerId: viewerId, targetId: otherId, createdAt },
-          { passerId: otherId, targetId: viewerId, createdAt },
-        ])
-        .onConflictDoNothing();
-    });
+    await this.likes.separate(viewerId, otherId);
   }
 
   /** Likes recibidos que aún no has devuelto ni pasado. */

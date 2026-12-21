@@ -18,6 +18,13 @@ const inProfile = (row: ProfileRow, item: LikedItem) =>
     ? row.photoIds.includes(item.mediaId) || row.answers.some((a) => a.mediaId === item.mediaId)
     : row.answers.some((a) => a.prompt === item.prompt);
 
+/** Los likes entre dos personas, en los dos sentidos. */
+export const between = (a: string, b: string) =>
+  or(
+    and(eq(likes.likerId, a), eq(likes.targetId, b)),
+    and(eq(likes.likerId, b), eq(likes.targetId, a)),
+  );
+
 /** Subconsultas con los perfiles a los que `accountId` ya dio like o pasó. */
 export const answeredBy = (
   db: CitasDb,
@@ -79,16 +86,27 @@ export class LikeService {
     return !!row;
   }
 
+  /**
+   * Separa a dos personas para siempre en Citas: sin likes entre ellas y sin volver a verse en
+   * Descubrir (deshacer un match, denunciar).
+   */
+  async separate(a: string, b: string): Promise<void> {
+    const createdAt = this.ctx.clock.now();
+    await this.ctx.db.transaction(async (tx) => {
+      await tx.delete(likes).where(between(a, b));
+      await tx
+        .insert(passes)
+        .values([
+          { passerId: a, targetId: b, createdAt },
+          { passerId: b, targetId: a, createdAt },
+        ])
+        .onConflictDoNothing();
+    });
+  }
+
   /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
   async removeBetween(a: string, b: string): Promise<void> {
-    await this.ctx.db
-      .delete(likes)
-      .where(
-        or(
-          and(eq(likes.likerId, a), eq(likes.targetId, b)),
-          and(eq(likes.likerId, b), eq(likes.targetId, a)),
-        ),
-      );
+    await this.ctx.db.delete(likes).where(between(a, b));
   }
 
   async purge(accountId: string): Promise<void> {
