@@ -16,6 +16,7 @@ import type { GroupRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
 
 interface Props {
   runtime: MessagingRuntime;
@@ -67,6 +68,8 @@ function Members({ runtime, group }: Props) {
   const { t } = useTranslation();
   const ids = memberIds(group);
   const names = useNames(ids);
+  // En la lista se lee «Tú», pero el avatar lleva las iniciales del nombre propio.
+  const myName = useSession((s) => s.account?.displayName ?? s.account?.username);
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const add = useAction((accountId: string) =>
@@ -83,7 +86,9 @@ function Members({ runtime, group }: Props) {
           {ids.map((id, i) => (
             <ListItem
               key={id}
-              leading={<Avatar name={names[i] ?? ''} />}
+              leading={
+                <Avatar name={(id === runtime.accountId ? myName : names[i]) ?? names[i] ?? ''} />
+              }
               title={names[i] ?? ''}
               subtitle={group.labels[id]}
               trailing={isAdmin(group, id) ? <Badge label={t('messages.admin')} /> : undefined}

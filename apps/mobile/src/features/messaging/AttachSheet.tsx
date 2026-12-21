@@ -5,6 +5,9 @@ import { View } from 'react-native';
 import { pickDocument, pickFromGallery, takePhoto } from '@/messaging/media';
 import type { OutgoingFile } from '@/messaging/runtime';
 
+/** Lo que tarda la hoja en cerrarse con su animación. */
+const SHEET_CLOSE_MS = 400;
+
 interface AttachSheetProps {
   visible: boolean;
   onClose: () => void;
@@ -61,7 +64,9 @@ export function AttachSheet({
               filled
               onPress={() => {
                 onClose();
-                o.run();
+                // iOS descarta un selector (galería, cámara, documento) que se abre mientras la hoja
+                // aún se está cerrando: se abre cuando ha terminado de bajar.
+                setTimeout(o.run, SHEET_CLOSE_MS);
               }}
             />
             <Text variant="caption" tone="inkMuted" importantForAccessibility="no">

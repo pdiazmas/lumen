@@ -431,7 +431,7 @@
     "identityChangedText": "Potser ha canviat de mòbil. Comprova-ho abans de continuar escrivint.",
     "accept": "Accepta i continua",
     "verify": "Verifica el xifratge",
-    "search": "Nom, @usuari o telèfon",
+    "search": "Cerca per @usuari",
     "contacts": "Persones a LUMEN",
     "noResults": "Ningú amb aquest nom d’usuari",
     "verifyIntro": "Compara aquest codi amb el de {{name}}, en persona o per una altra via. Si coincideix, ningú més pot llegir els vostres missatges.",

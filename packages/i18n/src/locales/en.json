@@ -431,7 +431,7 @@
     "identityChangedText": "They may have a new phone. Check before you keep writing.",
     "accept": "Accept and continue",
     "verify": "Verify encryption",
-    "search": "Name, @username or phone",
+    "search": "Search by @username",
     "contacts": "People on LUMEN",
     "noResults": "Nobody with that username",
     "verifyIntro": "Compare this code with {{name}}’s, in person or another way. If it matches, nobody else can read your messages.",

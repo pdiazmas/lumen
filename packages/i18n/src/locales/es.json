@@ -431,7 +431,7 @@
     "identityChangedText": "Puede que haya cambiado de móvil. Compruébalo antes de seguir escribiendo.",
     "accept": "Aceptar y seguir",
     "verify": "Verificar cifrado",
-    "search": "Nombre, @usuario o teléfono",
+    "search": "Buscar por @usuario",
     "contacts": "Personas en LUMEN",
     "noResults": "Nadie con ese nombre de usuario",
     "verifyIntro": "Compara este código con el de {{name}}, en persona o por otra vía. Si coincide, nadie más puede leer vuestros mensajes.",
