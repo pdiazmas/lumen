@@ -8,6 +8,7 @@ import { bootstrapSocial } from './social/bootstrap';
 import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
+import { startMetricsServer } from './observability/metrics';
 
 const PURGE_EVERY_MS = 3_600_000;
 
@@ -38,6 +39,7 @@ async function main() {
     devOutbox,
   });
   await app.listen(config.port, config.host);
+  if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
   }

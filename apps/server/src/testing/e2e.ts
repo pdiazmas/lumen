@@ -1,5 +1,5 @@
 import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
-import type { setupIdentity } from '@lumen/identity/testing';
+import { signUp, type setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 
@@ -9,7 +9,7 @@ export const PIXEL = Buffer.from(
   'base64',
 );
 
-const device = { name: 'iPhone', platform: 'ios' };
+const device = { name: 'iPhone', platform: 'ios' as const };
 let phoneNumber = 0;
 
 /** Alta por la API con código de un solo uso y @usuario, como en la app (pruebas e2e). */
@@ -19,7 +19,7 @@ export async function signUpUser(
   username: string,
 ) {
   const http = () => request(app.getHttpServer());
-  const phone = `+3461200${String(++phoneNumber).padStart(4, '0')}`;
+  const phone = nextPhone();
   const start = await http()
     .post('/v1/auth/otp/start')
     .send({
@@ -32,14 +32,39 @@ export async function signUpUser(
     .post('/v1/auth/otp/verify')
     .send({ challengeId: start.body.challengeId, code: identityEnv.sender.lastCode(), device })
     .expect(200);
-  const token = verify.body.tokens.accessToken as string;
+  return withUsername(app, verify.body.account.id, verify.body.tokens.accessToken, username, phone);
+}
+
+/**
+ * Alta directa en Identidad, sin pasar por el límite de altas por IP de la API: para sembrar
+ * muchas personas en las pruebas de carga. El @usuario se elige por la API, como en la app.
+ */
+export async function seedUser(
+  app: NestExpressApplication,
+  identityEnv: Awaited<ReturnType<typeof setupIdentity>>,
+  username: string,
+) {
+  const phone = nextPhone();
+  const session = await signUp(identityEnv, device, phone);
+  return withUsername(app, session.account.id, session.tokens.accessToken, username, phone);
+}
+
+const nextPhone = () => `+3461200${String(++phoneNumber).padStart(4, '0')}`;
+
+async function withUsername(
+  app: NestExpressApplication,
+  accountId: string,
+  token: string,
+  username: string,
+  phone: string,
+) {
   const auth = { Authorization: `Bearer ${token}` };
-  await http()
+  await request(app.getHttpServer())
     .put('/v1/account/username')
     .set(auth)
     .send({ username, displayName: username })
     .expect(204);
-  return { accountId: verify.body.account.id as string, token, auth, phone };
+  return { accountId, token, auth, phone };
 }
 
 /** Verificación de identidad con el proveedor simulado (aprobada por defecto en las pruebas). */

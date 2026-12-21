@@ -5,6 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule, type AppModuleOptions } from './app.module';
+import { metricsMiddleware } from './observability/metrics';
 import { expressErrorHandler } from './security/errors';
 
 const MESSAGING_BODY_LIMIT = '2mb';
@@ -18,6 +19,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   });
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
+  app.use(metricsMiddleware);
   app.set('trust proxy', config.env === 'production' ? 1 : false);
   app.use(
     helmet({
