@@ -54,12 +54,28 @@ async function pipeChunks(
   }
 }
 
-/** Nombre de archivo seguro para la caché: nada de rutas ni caracteres raros. */
-const safeName = (name: string | undefined) =>
-  (name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
+/** Extensión por tipo: los reproductores de iOS no abren un archivo que no la tiene. */
+const EXTENSIONS: Record<string, string> = {
+  'audio/mp4': 'm4a',
+  'audio/mpeg': 'mp3',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/heic': 'heic',
+  'image/webp': 'webp',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'application/pdf': 'pdf',
+};
 
-const plainFile = (pointer: AttachmentPointer) =>
-  new File(cacheDir(), `${pointer.id}-${safeName(pointer.name)}`);
+/** Nombre de archivo seguro para la caché: nada de rutas ni caracteres raros, y con extensión. */
+export function cacheName(pointer: Pick<AttachmentPointer, 'id' | 'name' | 'mime'>) {
+  const name = (pointer.name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
+  const extension = EXTENSIONS[pointer.mime];
+  const withExtension = /\.\w{1,5}$/.test(name) || !extension ? name : `${name}.${extension}`;
+  return `${pointer.id}-${withExtension}`;
+}
+
+const plainFile = (pointer: AttachmentPointer) => new File(cacheDir(), cacheName(pointer));
 
 export const nativeAttachmentFiles: AttachmentFiles = {
   async upload(uri) {
