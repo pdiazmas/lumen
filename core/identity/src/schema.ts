@@ -45,6 +45,14 @@ export const accounts = identity.table('accounts', {
   verifiedAt: ts('verified_at'),
   /** Bloqueo de emergencia (NUC-25). */
   frozenAt: ts('frozen_at'),
+  /**
+   * Medida de moderación (TRV-07): `restringida` deja de mostrarse a los demás; `cerrada` no puede
+   * entrar. Va aparte de `status` para que el bloqueo de emergencia no la deshaga.
+   */
+  moderation: text('moderation', { enum: ['none', 'restringida', 'cerrada'] })
+    .notNull()
+    .default('none'),
+  moderatedAt: ts('moderated_at'),
   createdAt: ts('created_at').notNull(),
 });
 

@@ -1,4 +1,4 @@
-import type { IdentityVerifier, VerificationStatus } from '@lumen/contracts';
+import type { IdentityVerifier, VerificationChecks, VerificationStatus } from '@lumen/contracts';
 import { randomToken } from '@lumen/crypto';
 
 export type FakeOutcome = 'approved' | 'rejected' | 'needs_review' | 'underage';
@@ -24,5 +24,16 @@ export class FakeIdentityVerifier implements IdentityVerifier {
     if (!this.sessions.has(sessionId)) return { status: 'rejected', isAdult: null };
     if (this.outcome === 'underage') return { status: 'approved', isAdult: false };
     return { status: this.outcome, isAdult: this.outcome === 'approved' ? true : null };
+  }
+
+  /** En revisión, el parecido facial queda por debajo del umbral (d-adm-kyc: 71 %). */
+  async checks(): Promise<VerificationChecks> {
+    const review = this.outcome === 'needs_review';
+    return {
+      documentAuthentic: true,
+      adult: this.outcome !== 'underage',
+      faceMatch: review ? 0.71 : 0.98,
+      noDuplicates: true,
+    };
   }
 }

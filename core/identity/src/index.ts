@@ -14,6 +14,7 @@ import { PrivacyService } from './privacy';
 import { RecoveryService } from './recovery';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
+import { StaffViewService } from './staff-view';
 import { UsernameService } from './usernames';
 import { VerificationService } from './verification';
 
@@ -21,6 +22,7 @@ export * from './context';
 export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
 export { describeAccount } from './accounts';
 export type { Principal } from './sessions';
+export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `identity`. */
@@ -53,6 +55,8 @@ export async function createIdentity(ctx: IdentityContext) {
     notificationPrefs: new NotificationPrefsService(ctx),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),
+    /** Lo que ve y hace el personal en el panel interno (TRV-11, TRV-22). */
+    staff: new StaffViewService(ctx, sessions),
     /** Avisos de seguridad para el centro de avisos (TRV-04). */
     center: identityCenterSource(ctx),
   };

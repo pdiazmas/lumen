@@ -1,13 +1,7 @@
 import { LumenError, type Passkey } from '@lumen/contracts';
 import { randomToken } from '@lumen/crypto';
-import {
-  generateAuthenticationOptions,
-  generateRegistrationOptions,
-  verifyAuthenticationResponse,
-  verifyRegistrationResponse,
-  type AuthenticationResponseJSON,
-  type RegistrationResponseJSON,
-} from '@simplewebauthn/server';
+import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
+import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { and, eq, gt } from 'drizzle-orm';
 import { findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
@@ -46,16 +40,10 @@ export class PasskeyService {
     response: unknown,
   ): Promise<Passkey> {
     const challenge = await this.takeChallenge(challengeId, 'register', accountId);
-    const result = await verifyRegistrationResponse({
-      response: response as RegistrationResponseJSON,
-      expectedChallenge: challenge,
-      expectedOrigin: this.ctx.webauthn.origins,
-      expectedRPID: this.ctx.webauthn.rpId,
-      requireUserVerification: true,
-    }).catch(() => ({ verified: false as const, registrationInfo: undefined }));
-    if (!result.verified || !result.registrationInfo) throw new LumenError('INVALID_CREDENTIALS');
+    const info = await verifyRegistration(this.ctx.webauthn, challenge, response);
+    if (!info) throw new LumenError('INVALID_CREDENTIALS');
 
-    const { credential } = result.registrationInfo;
+    const { credential } = info;
     const now = this.ctx.clock.now();
     await this.ctx.db.insert(passkeys).values({
       id: credential.id,
@@ -81,31 +69,18 @@ export class PasskeyService {
   /** Comprueba la firma y devuelve la cuenta dueña de la passkey. */
   async authenticate(challengeId: string, response: unknown): Promise<string> {
     const challenge = await this.takeChallenge(challengeId, 'login', null);
-    const assertion = response as AuthenticationResponseJSON;
     const [stored] = await this.ctx.db
       .select()
       .from(passkeys)
-      .where(eq(passkeys.id, String(assertion?.id)));
+      .where(eq(passkeys.id, assertionCredentialId(response)));
     if (!stored) throw new LumenError('INVALID_CREDENTIALS');
 
-    const result = await verifyAuthenticationResponse({
-      response: assertion,
-      expectedChallenge: challenge,
-      expectedOrigin: this.ctx.webauthn.origins,
-      expectedRPID: this.ctx.webauthn.rpId,
-      credential: {
-        id: stored.id,
-        publicKey: stored.publicKey,
-        counter: stored.counter,
-        transports: stored.transports,
-      },
-      requireUserVerification: true,
-    }).catch(() => ({ verified: false as const, authenticationInfo: undefined }));
-    if (!result.verified || !result.authenticationInfo) throw new LumenError('INVALID_CREDENTIALS');
+    const counter = await verifyAssertion(this.ctx.webauthn, challenge, response, stored);
+    if (counter === null) throw new LumenError('INVALID_CREDENTIALS');
 
     await this.ctx.db
       .update(passkeys)
-      .set({ counter: result.authenticationInfo.newCounter, lastUsedAt: this.ctx.clock.now() })
+      .set({ counter, lastUsedAt: this.ctx.clock.now() })
       .where(eq(passkeys.id, stored.id));
     return stored.accountId;
   }
