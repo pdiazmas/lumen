@@ -610,8 +610,21 @@ describe('Detección de lenguaje ofensivo en el móvil', () => {
 describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
   let media: FakeCallServer;
   let jordi: MessagingRuntime;
-  const callsOf = (runtime: MessagingRuntime, id: string, now?: () => Date) =>
-    new CallManager({ runtime, api: media.api(id), engine: media.engine, ...(now ? { now } : {}) });
+  const managers: CallManager[] = [];
+  const callsOf = (runtime: MessagingRuntime, id: string, now?: () => Date) => {
+    const manager = new CallManager({
+      runtime,
+      api: media.api(id),
+      engine: media.engine,
+      ...(now ? { now } : {}),
+    });
+    managers.push(manager);
+    return manager;
+  };
+  // Una llamada a medias deja su temporizador de «deja de sonar»: se cuelga al acabar cada prueba.
+  afterEach(async () => {
+    await Promise.all(managers.splice(0).map((m) => m.hangUp().catch(() => undefined)));
+  });
   let martaCalls: CallManager;
   let laiaCalls: CallManager;
 
@@ -687,6 +700,35 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     expect(screen.getByText(/^Perdida · /)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Volver a llamar a Laia Giró' }));
     await waitFor(() => expect(screen).toHavePathname('/llamada/actual'));
+  });
+
+  test('si quien llama no llega a conectar, el otro móvil deja de sonar', async () => {
+    const offline = new CallManager({
+      runtime: laia,
+      api: { ...media.api(LAIA), join: () => Promise.reject(new Error('sin red')) },
+      engine: media.engine,
+    });
+    await expect(offline.start(TEST_ACCOUNT.id, 'social', false)).rejects.toThrow('sin red');
+    expect(offline.call).toBeNull();
+    await marta.sync();
+    expect(martaCalls.call).toBeNull();
+    expect(await marta.calls()).toMatchObject([{ outcome: 'missed' }]);
+  });
+
+  test('una llamada que nadie contesta ni cuelga deja de sonar sola', async () => {
+    jest.useFakeTimers();
+    try {
+      await laiaCalls.start(TEST_ACCOUNT.id, 'social', false);
+      await marta.sync();
+      expect(martaCalls.call?.phase).toBe('ringing');
+      // Aunque el aviso de colgar no llegue, cada móvil corta por su cuenta al acabar la ventana.
+      await jest.advanceTimersByTimeAsync(RING_WINDOW_MS);
+    } finally {
+      jest.useRealTimers();
+    }
+    await waitFor(() => expect(martaCalls.call).toBeNull());
+    expect(laiaCalls.call).toBeNull();
+    expect(await marta.calls()).toMatchObject([{ outcome: 'missed' }]);
   });
 
   test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {
