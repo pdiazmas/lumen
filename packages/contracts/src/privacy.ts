@@ -1,0 +1,160 @@
+import { z } from 'zod';
+import { IsoDateTimeSchema } from './common';
+import type { Pillar } from './pillars';
+
+/** Modos de perfil separados bajo una misma cuenta (NUC-09). */
+export const MODES = ['social', 'dating', 'work'] as const;
+export const ModeKeySchema = z.enum(MODES);
+export type ModeKey = z.infer<typeof ModeKeySchema>;
+
+export const PROFILE_VISIBILITIES = ['public', 'private', 'verified'] as const;
+export const MESSAGE_PERMISSIONS = ['everyone', 'followers', 'matches', 'nobody'] as const;
+export const LOCATION_SHARING = ['nobody', 'approximate'] as const;
+
+/** Quién ve cada modo y quién puede escribir en él (NUC-10). */
+export const ModeSettingsSchema = z
+  .object({
+    mode: ModeKeySchema,
+    enabled: z.boolean(),
+    visibility: z.enum(PROFILE_VISIBILITIES),
+    messages: z.enum(MESSAGE_PERMISSIONS),
+    location: z.enum(LOCATION_SHARING),
+  })
+  .strict();
+export type ModeSettings = z.infer<typeof ModeSettingsSchema>;
+type ModeChoices = Pick<ModeSettings, 'visibility' | 'messages' | 'location'>;
+
+/** Valores permitidos en cada modo: en Citas solo te ven personas verificadas y solo te escriben tus matches. */
+export const MODE_OPTIONS: Record<
+  ModeKey,
+  { [K in keyof ModeChoices]: readonly ModeChoices[K][] }
+> = {
+  social: {
+    visibility: ['public', 'private'],
+    messages: ['everyone', 'followers', 'nobody'],
+    location: ['nobody', 'approximate'],
+  },
+  dating: {
+    visibility: ['verified'],
+    messages: ['matches', 'nobody'],
+    location: ['nobody', 'approximate'],
+  },
+  work: {
+    visibility: ['public', 'private'],
+    messages: ['everyone', 'followers', 'nobody'],
+    location: ['nobody', 'approximate'],
+  },
+};
+
+/** Valores por defecto: solo Social activo y nada de ubicación (privacidad por defecto, SEC-15). */
+export const MODE_DEFAULTS: Record<ModeKey, Omit<ModeSettings, 'mode'>> = {
+  social: { enabled: true, visibility: 'public', messages: 'followers', location: 'nobody' },
+  dating: { enabled: false, visibility: 'verified', messages: 'matches', location: 'nobody' },
+  work: { enabled: false, visibility: 'public', messages: 'followers', location: 'nobody' },
+};
+
+export const ModesResponseSchema = z.object({ modes: z.array(ModeSettingsSchema) }).strict();
+
+export const UpdateModeRequestSchema = ModeSettingsSchema.omit({ mode: true })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Indica al menos un ajuste.' });
+export type UpdateModeRequest = z.infer<typeof UpdateModeRequestSchema>;
+
+/**
+ * Finalidades que piden consentimiento (NUC-10, NUC-23, NUC-24). Lo opcional empieza desactivado;
+ * cada cruce entre modos se pide por separado y se puede retirar.
+ */
+export const CONSENT_PURPOSES = [
+  'analytics',
+  'ads',
+  'news',
+  'cross_contacts_dating',
+  'cross_reviews_work',
+  'cross_orders_food',
+] as const;
+export const ConsentPurposeSchema = z.enum(CONSENT_PURPOSES);
+export type ConsentPurpose = z.infer<typeof ConsentPurposeSchema>;
+/** Seguimiento y comunicaciones opcionales (NUC-24): desactivados hasta que se aceptan. */
+export const OPTIONAL_PURPOSES = [
+  'analytics',
+  'ads',
+  'news',
+] as const satisfies readonly ConsentPurpose[];
+export const CROSSING_PURPOSES = [
+  'cross_contacts_dating',
+  'cross_reviews_work',
+  'cross_orders_food',
+] as const satisfies readonly ConsentPurpose[];
+
+/** Versión vigente del texto de cada finalidad. Si cambia, la respuesta anterior deja de valer. */
+export const CONSENT_VERSIONS: Record<ConsentPurpose, string> = {
+  analytics: '2026-12',
+  ads: '2026-12',
+  news: '2026-12',
+  cross_contacts_dating: '2026-12',
+  cross_reviews_work: '2026-12',
+  cross_orders_food: '2026-12',
+};
+
+export const ConsentSchema = z
+  .object({
+    purpose: ConsentPurposeSchema,
+    granted: z.boolean(),
+    version: z.string(),
+    decidedAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type Consent = z.infer<typeof ConsentSchema>;
+
+export const ConsentsResponseSchema = z.object({ consents: z.array(ConsentSchema) }).strict();
+
+export const UpdateConsentsRequestSchema = z
+  .object({
+    decisions: z
+      .array(z.object({ purpose: ConsentPurposeSchema, granted: z.boolean() }).strict())
+      .min(1)
+      .max(CONSENT_PURPOSES.length),
+  })
+  .strict();
+export type UpdateConsentsRequest = z.infer<typeof UpdateConsentsRequestSchema>;
+
+/** Lo que queda en el historial: los Términos aceptados al crear la cuenta y cada consentimiento. */
+export const RECORDED_PURPOSES = ['terms', ...CONSENT_PURPOSES] as const;
+export type RecordedPurpose = (typeof RECORDED_PURPOSES)[number];
+
+export const ConsentRecordSchema = ConsentSchema.extend({
+  purpose: z.enum(RECORDED_PURPOSES),
+  decidedAt: IsoDateTimeSchema,
+}).strict();
+export type ConsentRecord = z.infer<typeof ConsentRecordSchema>;
+export const ConsentHistoryResponseSchema = z
+  .object({ history: z.array(ConsentRecordSchema) })
+  .strict();
+
+/** Partes de la copia de datos (NUC-17). Cada una existe si su pilar está compilado. */
+export const EXPORT_SECTIONS = ['account', 'posts', 'movements', 'applications', 'orders'] as const;
+export const ExportSectionSchema = z.enum(EXPORT_SECTIONS);
+export type ExportSection = z.infer<typeof ExportSectionSchema>;
+export const EXPORT_SECTION_PILLAR: Record<ExportSection, Pillar | null> = {
+  account: null,
+  posts: 'social',
+  movements: 'banco',
+  applications: 'trabajo',
+  orders: 'comida',
+};
+
+export const DataExportRequestSchema = z
+  .object({ sections: z.array(ExportSectionSchema).min(1).max(EXPORT_SECTIONS.length) })
+  .strict();
+export type DataExportRequest = z.infer<typeof DataExportRequestSchema>;
+export const DataExportSchema = z
+  .object({
+    generatedAt: IsoDateTimeSchema,
+    sections: z.partialRecord(ExportSectionSchema, z.unknown()),
+  })
+  .strict();
+export type DataExport = z.infer<typeof DataExportSchema>;
+
+/** Borrar la cuenta exige confirmarlo de forma explícita en la propia petición. */
+export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true) }).strict();

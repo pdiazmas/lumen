@@ -1,0 +1,156 @@
+import type { Citas } from '@lumen/citas';
+import type { Identity } from '@lumen/identity';
+import type { StaffRole } from '@lumen/contracts';
+import type { Staff } from '@lumen/staff';
+import { createTestCitas } from '@lumen/citas/testing';
+import { setupIdentity } from '@lumen/identity/testing';
+import { closeTestModeration, createTestModeration } from '@lumen/moderation/testing';
+import { closeTestStaff, createTestStaff, enrollMember } from '@lumen/staff/testing';
+import { createTestAnalytics } from '@lumen/analytics/testing';
+import { createTestMessaging } from '@lumen/messaging/testing';
+import { createTestSocial } from '@lumen/social/testing';
+import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { citasIdentityPort } from '../citas/bootstrap';
+import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
+import { DeliveryHub } from '../messaging/delivery-hub';
+import { socialIdentityPort } from '../social/bootstrap';
+import { loadConfig } from '../config';
+import { createApp } from '../create-app';
+import { seedUser, signUpUser, verifyIdentity } from './e2e';
+import { messagingPhone } from './phone';
+
+interface CitasApp {
+  app: NestExpressApplication;
+  identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
+  citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
+  moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
+  staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
+  supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
+  analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
+  socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
+  messagingEnv?: Awaited<ReturnType<typeof createTestMessaging>>;
+}
+
+/**
+ * Servidor con identidad y Citas reales sobre PGlite, nuevo en cada prueba, y si se pide con Social,
+ * mensajería, moderación, soporte y analítica (pruebas e2e y recorridos de `e2e/journeys`).
+ */
+export function citasAppHarness() {
+  let env: CitasApp | undefined;
+  const current = () => {
+    if (!env) throw new Error('Llama a start() al empezar la prueba');
+    return env;
+  };
+  afterEach(async () => {
+    if (!env) return;
+    await env.app.close();
+    await env.citasEnv.close();
+    await env.identityEnv.close();
+    await closeTestModeration();
+    await closeTestStaff();
+    await closeTestSupport();
+    await env.analyticsEnv?.close();
+    await env.socialEnv?.close();
+    await env.messagingEnv?.close();
+    env = undefined;
+  });
+  return {
+    /**
+     * Arranca con los pilares de `LUMEN_PILLARS` (vacío = todos) y, si se pide, con moderación y
+     * panel del personal, soporte, analítica, Social y mensajería.
+     */
+    async start(
+      pillars = '',
+      {
+        moderation = false,
+        support = false,
+        analytics = false,
+        social = false,
+        messaging = false,
+      } = {},
+    ) {
+      const identityEnv = await setupIdentity();
+      const { identity } = identityEnv;
+      const citasEnv = await createTestCitas(citasIdentityPort(identity));
+      const socialEnv = social ? await createTestSocial(socialIdentityPort(identity)) : undefined;
+      const messagingEnv = messaging
+        ? await createTestMessaging(messagingIdentityPort(identity), new DeliveryHub())
+        : undefined;
+      const moderationEnv = moderation
+        ? await createTestModeration({
+            accounts: identity.staff,
+            enforcers: {
+              citas: citasEnv.citas.moderation,
+              ...(socialEnv && { social: socialEnv.social.moderation }),
+            },
+          })
+        : undefined;
+      const staffEnv = moderation ? await createTestStaff() : undefined;
+      const supportEnv = support ? await createTestSupport() : undefined;
+      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
+      const config = loadConfig({
+        NODE_ENV: 'test',
+        LOG_LEVEL: 'silent',
+        RATE_LIMIT_PER_MINUTE: '1000',
+        LUMEN_PILLARS: pillars,
+      });
+      const app = await createApp({
+        config,
+        identity,
+        citas: citasEnv.citas,
+        social: socialEnv?.social,
+        messaging: messagingEnv?.messaging,
+        moderation: moderationEnv?.moderation,
+        staff: staffEnv?.staff,
+        support: supportEnv?.support,
+        analytics: analyticsEnv?.analytics,
+      });
+      env = {
+        app,
+        identityEnv,
+        citasEnv,
+        moderationEnv,
+        staffEnv,
+        supportEnv,
+        analyticsEnv,
+        socialEnv,
+        messagingEnv,
+      };
+    },
+    citas: (): Citas => current().citasEnv.citas,
+    identity: (): Identity => current().identityEnv.identity,
+    staff: (): Staff => current().staffEnv!.staff,
+    /**
+     * Sesión del personal con llave (con moderación): la primera persona de Seguridad y, si se pide
+     * otro rol, alguien que ella invita con ese rol.
+     */
+    staffAuth: async (role: StaffRole = 'seguridad') => {
+      const staff = current().staffEnv!.staff;
+      const boss = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+      const member =
+        role === 'seguridad'
+          ? boss
+          : await enrollMember(
+              staff,
+              await staff.keys.invite(boss.memberId, { name: 'Núria V.', role }),
+            );
+      return { Authorization: `Bearer ${member.token}` };
+    },
+    http: () => request(current().app.getHttpServer()),
+    /** Arranca el servidor en un puerto libre y da su dirección (pruebas de carga con fetch). */
+    listen: async () => {
+      const { app } = current();
+      await app.listen(0, '127.0.0.1');
+      return app.getUrl();
+    },
+    user: (username: string) => signUpUser(current().app, current().identityEnv, username),
+    /** Alta sin el límite de altas por IP, para sembrar muchas personas (pruebas de carga). */
+    seed: (username: string) => seedUser(current().app, current().identityEnv, username),
+    /** Móvil con la mensajería cifrada de la app para una persona ya dada de alta. */
+    phone: (person: { accountId: string; auth: Record<string, string> }) =>
+      messagingPhone(current().app.getHttpServer(), person),
+    verify: (auth: Record<string, string>) => verifyIdentity(current().app, auth),
+  };
+}

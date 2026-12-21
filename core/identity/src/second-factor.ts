@@ -1,0 +1,50 @@
+import { LumenError, type EnableSecondFactorRequest } from '@lumen/contracts';
+import { hashPassword, verifyPassword } from '@lumen/crypto';
+import { eq } from 'drizzle-orm';
+import type { IdentityContext } from './context';
+import { secondFactors } from './schema';
+import { seal, unseal } from './sealing';
+
+/** Contraseña de la verificación en dos pasos, guardada con Argon2id (NUC-04). */
+export class SecondFactorService {
+  constructor(private readonly ctx: IdentityContext) {}
+
+  async enable(accountId: string, req: EnableSecondFactorRequest): Promise<void> {
+    const values = {
+      passwordHash: hashPassword(req.password),
+      sealedHint: req.hint ? seal(this.ctx.keys, `hint:${accountId}`, req.hint) : null,
+      createdAt: this.ctx.clock.now(),
+    };
+    await this.ctx.db
+      .insert(secondFactors)
+      .values({ accountId, ...values })
+      .onConflictDoUpdate({ target: secondFactors.accountId, set: values });
+  }
+
+  async disable(accountId: string): Promise<void> {
+    await this.ctx.db.delete(secondFactors).where(eq(secondFactors.accountId, accountId));
+  }
+
+  async isEnabled(accountId: string): Promise<boolean> {
+    return (await this.find(accountId)) !== undefined;
+  }
+
+  async hint(accountId: string): Promise<string | null> {
+    const row = await this.find(accountId);
+    return row?.sealedHint ? unseal(this.ctx.keys, `hint:${accountId}`, row.sealedHint) : null;
+  }
+
+  async check(accountId: string, password: string): Promise<void> {
+    const row = await this.find(accountId);
+    if (!row || !verifyPassword(row.passwordHash, password))
+      throw new LumenError('INVALID_CREDENTIALS');
+  }
+
+  private async find(accountId: string) {
+    const [row] = await this.ctx.db
+      .select()
+      .from(secondFactors)
+      .where(eq(secondFactors.accountId, accountId));
+    return row;
+  }
+}

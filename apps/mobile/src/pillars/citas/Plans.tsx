@@ -1,0 +1,130 @@
+import { DATING_PRODUCTS, DatingPlanSchema, PLAN_PERKS, type DatingPlan } from '@lumen/contracts';
+import { Badge, Button, Card, SecurityAlert, Text, space } from '@lumen/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
+import { PurchaseSheet } from '@/purchases/PurchaseSheet';
+import { useEuros } from '@/purchases/useEuros';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { citasApi } from './api';
+
+/** Ventajas de cada plan, en el orden en que se enseñan. */
+function usePerks() {
+  const { t } = useTranslation();
+  return (plan: DatingPlan) => {
+    const perks = PLAN_PERKS[plan];
+    return [
+      t('citas.perkSuperlikes', { count: perks.superlikesPerWeek }),
+      perks.seeLikes ? t('citas.perkSeeLikes') : null,
+      perks.filters ? t('citas.perkFilters') : null,
+      perks.priority ? t('citas.perkPriority') : null,
+    ].filter((perk): perk is string => perk !== null);
+  };
+}
+
+function PlanCard({
+  plan,
+  current,
+  onChoose,
+  busy,
+}: {
+  plan: DatingPlan;
+  current: boolean;
+  onChoose: () => void;
+  busy: boolean;
+}) {
+  const { t } = useTranslation();
+  const perks = usePerks();
+  const { priceCents } = PLAN_PERKS[plan];
+  const price = useEuros()(priceCents);
+  const name = t(`citas.planNames.${plan}`);
+  return (
+    <Card title={name} description={priceCents ? t('citas.perMonth', { price }) : t('citas.free')}>
+      <View style={{ gap: space[2] }}>
+        {perks(plan).map((perk) => (
+          <Text key={perk} variant="bodySm">
+            · {perk}
+          </Text>
+        ))}
+        {current ? (
+          <Badge label={t('citas.currentPlan')} tone="success" />
+        ) : (
+          <Button
+            label={t('citas.choosePlan', { plan: name })}
+            variant={plan === 'gratis' ? 'secondary' : 'solid'}
+            small
+            loading={busy}
+            onPress={onChoose}
+          />
+        )}
+      </View>
+    </Card>
+  );
+}
+
+const inAMonth = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+/**
+ * Planes de Citas (CIT-30). Un plan de pago se confirma con la hoja de pago y el servidor comprueba
+ * la compra, simulada hasta que haya tienda. LUMEN Plus también da plan de Citas (NUC-21).
+ */
+export default function Plans() {
+  const { t } = useTranslation();
+  const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
+  const { data, reload } = useFocusedResource(citasApi.status);
+  const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
+  const choose = useAction(async (plan: DatingPlan) => {
+    if (plan !== 'gratis') return setBuying(plan);
+    await citasApi.setPlan({ plan });
+    await reload();
+  });
+  return (
+    <Screen header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}>
+      <View style={{ gap: space[4] }}>
+        <SecurityAlert
+          tone="info"
+          title={t('citas.simulatedTitle')}
+          text={t('citas.simulatedText')}
+        />
+        {data?.planFromPlus ? (
+          <SecurityAlert
+            tone="success"
+            title={t('citas.planFromPlusTitle')}
+            text={t('citas.planFromPlus', { plan: t(`citas.planNames.${data.plan}`) })}
+          />
+        ) : null}
+        {choose.error ? <Text tone="danger">{choose.error}</Text> : null}
+        {data
+          ? DatingPlanSchema.options.map((plan) => (
+              <PlanCard
+                key={plan}
+                plan={plan}
+                current={data.plan === plan}
+                busy={choose.busy}
+                onChoose={() => void choose.run(plan)}
+              />
+            ))
+          : null}
+      </View>
+      {buying ? (
+        <PurchaseSheet
+          title={t('purchase.title')}
+          plan={t(`citas.planNames.${buying}`)}
+          productId={DATING_PRODUCTS[buying]}
+          todayCents={PLAN_PERKS[buying].priceCents}
+          monthlyCents={PLAN_PERKS[buying].priceCents}
+          renewal={date(inAMonth())}
+          onBought={async (purchase) => {
+            await citasApi.setPlan({ plan: buying, purchase });
+            await reload();
+          }}
+          onClose={() => setBuying(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

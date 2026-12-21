@@ -1,0 +1,135 @@
+import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
+import { DEVICE, setupIdentity, signUp } from '../testing';
+
+type Env = Awaited<ReturnType<typeof setupIdentity>>;
+let env: Env;
+beforeEach(async () => {
+  env = await setupIdentity();
+});
+afterEach(() => env.close());
+
+const principalOf = async (accessToken: string) =>
+  (await env.identity.sessions.authenticate(accessToken))!;
+
+async function verifiedUser(username = 'martasoler') {
+  const { account, tokens } = await signUp(env);
+  await env.identity.usernames.set(account.id, { username, displayName: 'Marta Soler' });
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  return { account, tokens };
+}
+
+describe('bloqueo global (NUC-19)', () => {
+  test('bloquear vale en los dos sentidos y se puede deshacer', async () => {
+    const marta = (await signUp(env)).account.id;
+    const adrian = (await signUp(env, DEVICE, '+34600000002')).account.id;
+    await env.identity.blocks.block(marta, adrian);
+    await env.identity.blocks.block(marta, adrian);
+    expect(await env.identity.blocks.isBlockedBetween(adrian, marta)).toBe(true);
+    expect(await env.identity.blocks.list(marta)).toHaveLength(1);
+    expect(await env.identity.blocks.blockedIds(adrian)).toEqual([marta]);
+    expect(await env.identity.blocks.blockedIds(marta)).toEqual([adrian]);
+    await env.identity.blocks.unblock(marta, adrian);
+    expect(await env.identity.blocks.isBlockedBetween(marta, adrian)).toBe(false);
+  });
+
+  test('nadie puede bloquearse a sí mismo', async () => {
+    const marta = (await signUp(env)).account.id;
+    await expect(env.identity.blocks.block(marta, marta)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+  });
+});
+
+describe('avisos (NUC-16)', () => {
+  test('por defecto todo avisa y el contenido no se ve con el móvil bloqueado', async () => {
+    const marta = (await signUp(env)).account.id;
+    const prefs = await env.identity.notificationPrefs.get(marta);
+    expect(prefs.lockScreenContent).toBe(false);
+    await env.identity.notificationPrefs.set(marta, { ...prefs, quietHours: true });
+    expect((await env.identity.notificationPrefs.get(marta)).quietHours).toBe(true);
+  });
+});
+
+describe('bloqueo de emergencia (NUC-25)', () => {
+  test('congela la cuenta, cierra las demás sesiones e impide entrar', async () => {
+    const { account, tokens } = await signUp(env);
+    const other = await signUp(env, { name: 'MacBook', platform: 'desktop' });
+    const me = await principalOf(tokens.accessToken);
+    await env.identity.emergency.freeze(me);
+    expect((await principalOf(tokens.accessToken)).frozen).toBe(true);
+    expect(await env.identity.sessions.authenticate(other.tokens.accessToken)).toBeNull();
+    await expect(signUp(env)).rejects.toMatchObject({ code: 'ACCOUNT_FROZEN' });
+    expect(account.id).toBe(me.accountId);
+  });
+
+  test('reactivar exige un selfie posterior al bloqueo y la contraseña de dos pasos', async () => {
+    const { account, tokens } = await verifiedUser();
+    await env.identity.secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
+    const before = await env.identity.verification.start(account.id);
+    await env.identity.verification.complete(account.id, before.sessionId);
+    env.clock.advance(60);
+    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
+    const proof = { kind: 'password' as const, password: 'castillo-gardeny-1' };
+
+    await expect(
+      env.identity.emergency.unfreeze(account.id, {
+        verificationSessionId: before.sessionId,
+        proof,
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+
+    env.clock.advance(60);
+    const selfie = await env.identity.verification.start(account.id);
+    await env.identity.verification.complete(account.id, selfie.sessionId);
+    await expect(
+      env.identity.emergency.unfreeze(account.id, {
+        verificationSessionId: selfie.sessionId,
+        proof: { kind: 'password', password: 'otra-contrasena-9' },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    await env.identity.emergency.unfreeze(account.id, {
+      verificationSessionId: selfie.sessionId,
+      proof,
+    });
+    expect((await principalOf(tokens.accessToken)).frozen).toBe(false);
+  });
+});
+
+describe('recuperación de la cuenta (NUC-14)', () => {
+  test('tras verificar la identidad espera 24 horas, avisa al dueño y abre una sesión nueva', async () => {
+    const { tokens } = await verifiedUser();
+    const { recoveryId } = await env.identity.recovery.start('MartaSoler');
+    const waiting = await env.identity.recovery.verify(recoveryId);
+    expect(waiting.status).toBe('waiting');
+    expect(env.sender.sent.at(-1)).toMatchObject({ template: 'recovery_started' });
+    await expect(env.identity.recovery.finish(recoveryId, DEVICE)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+
+    env.clock.advance(RECOVERY_WAIT_SECONDS);
+    const result = await env.identity.recovery.finish(recoveryId, DEVICE);
+    expect(result.status).toBe('authenticated');
+    expect(await env.identity.sessions.authenticate(tokens.accessToken)).toBeNull();
+  });
+
+  test('el dueño puede cancelarla desde una sesión abierta', async () => {
+    const { account } = await verifiedUser();
+    const { recoveryId } = await env.identity.recovery.start('martasoler');
+    await env.identity.recovery.verify(recoveryId);
+    expect((await env.identity.recovery.pending(account.id)).pending).toBe(true);
+    await env.identity.recovery.cancel(account.id);
+    env.clock.advance(RECOVERY_WAIT_SECONDS);
+    expect((await env.identity.recovery.status(recoveryId)).status).toBe('cancelled');
+  });
+
+  test('un usuario que no existe o no está verificado obtiene la misma respuesta', async () => {
+    await signUp(env);
+    const unknown = await env.identity.recovery.start('nadie_existe');
+    expect(unknown.recoveryId).toHaveLength(43);
+    expect(await env.identity.recovery.verify(unknown.recoveryId)).toEqual({
+      status: 'rejected',
+      readyAt: null,
+    });
+  });
+});

@@ -1,0 +1,20 @@
+{
+  "name": "@lumen/flags",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Interruptores por pilar de compilación y de ejecución, compatibles con OpenFeature (TRV-18)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@lumen/contracts": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ]
+}

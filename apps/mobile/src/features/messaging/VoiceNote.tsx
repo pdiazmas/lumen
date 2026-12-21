@@ -1,0 +1,98 @@
+import { Button, IconButton, Text, space, type ColorToken } from '@lumen/ui';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import type { StoredMessage } from '@/messaging/store';
+import { transcribeOnDevice } from '@/messaging/transcribe';
+import { clock } from '@/shell/clock';
+import { ProgressBar } from '@/shell/ProgressBar';
+import { usePreferences } from '@/state/preferences';
+
+interface VoiceNoteProps {
+  runtime: MessagingRuntime;
+  message: StoredMessage & { body: Extract<StoredMessage['body'], { kind: 'attachment' }> };
+  tone: ColorToken;
+}
+
+/**
+ * Nota de voz (m-msg-voz, MSG-04): reproducir y transcribir solo en el móvil. Con «Transcribir
+ * mensajes de voz» (TRV-10) la transcripción se hace sola al mostrarla.
+ */
+export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
+  const { t, i18n } = useTranslation();
+  const { attachment } = message.body;
+  const player = useAudioPlayer(null);
+  const status = useAudioPlayerStatus(player);
+  const [loaded, setLoaded] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const durationMs = attachment.durationMs ?? status.duration * 1000;
+
+  const local = () => runtime.openAttachment(attachment);
+
+  async function toggle() {
+    if (status.playing) return player.pause();
+    if (!loaded) {
+      player.replace({ uri: await local() });
+      setLoaded(true);
+    }
+    player.play();
+  }
+
+  async function transcribe() {
+    const text = await transcribeOnDevice(await local(), i18n.language);
+    if (text) await runtime.saveTranscript(message, text);
+    else setNote(t('messages.transcriptUnavailable'));
+  }
+  const startTranscribing = () => void transcribe().catch(() => setNote(t('messages.openFailed')));
+
+  const autoTranscribe = usePreferences((s) => s.accessibility.autoTranscribe);
+  const transcribeOnShow = useEffectEvent(() => {
+    if (!message.transcript) startTranscribing();
+  });
+  useEffect(() => {
+    if (autoTranscribe) transcribeOnShow();
+  }, [autoTranscribe, message.id]);
+
+  return (
+    <View style={{ gap: space[1], minWidth: 200 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <IconButton
+          icon={status.playing ? 'pausa' : 'reproducir'}
+          label={status.playing ? t('messages.pause') : t('messages.play')}
+          onPress={() => void toggle().catch(() => setNote(t('messages.openFailed')))}
+        />
+        <View style={{ flex: 1, gap: space[1] }}>
+          <ProgressBar
+            value={durationMs ? (status.currentTime * 1000) / durationMs : 0}
+            tone={tone}
+          />
+          <Text variant="caption" tone={tone}>
+            {clock(durationMs)}
+          </Text>
+        </View>
+      </View>
+      {message.transcript ? (
+        <>
+          <Text variant="bodySm" tone={tone}>{`«${message.transcript}»`}</Text>
+          <Text variant="caption" tone={tone}>
+            {t('messages.transcriptNote')}
+          </Text>
+        </>
+      ) : (
+        <Button
+          label={t('messages.transcribe')}
+          variant="ghost"
+          small
+          onPress={startTranscribing}
+        />
+      )}
+      {note ? (
+        <Text variant="caption" tone={tone}>
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}

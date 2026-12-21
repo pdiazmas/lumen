@@ -1,0 +1,94 @@
+import type { ExpoConfig } from 'expo/config';
+
+// LUMEN_PILLARS decide qué pilares entran en el binario (TRV-18). Se lee aquí y en metro.config.js.
+const pillars = process.env.LUMEN_PILLARS ?? '';
+
+const CAMERA_TEXT =
+  'LUMEN usa la cámara para escanear códigos de seguridad y para hacer fotos que envías en un chat.';
+const MICROPHONE_TEXT = 'LUMEN usa el micrófono para grabar notas de voz y vídeos que envías.';
+
+const config: ExpoConfig = {
+  name: 'LUMEN',
+  slug: 'lumen',
+  scheme: 'lumen',
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  userInterfaceStyle: 'automatic',
+  backgroundColor: '#000000',
+  ios: {
+    bundleIdentifier: 'app.lumen.dev',
+    supportsTablet: false,
+    config: { usesNonExemptEncryption: true },
+  },
+  android: {
+    package: 'app.lumen.dev',
+    adaptiveIcon: {
+      backgroundColor: '#000000',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+    },
+    allowBackup: false,
+  },
+  web: { output: 'single', favicon: './assets/images/favicon.png', bundler: 'metro' },
+  plugins: [
+    'expo-router',
+    'expo-secure-store',
+    'expo-localization',
+    // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).
+    ['expo-sqlite', { useSQLCipher: true }],
+    [
+      'expo-camera',
+      {
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        cameraPermission: CAMERA_TEXT,
+        microphonePermission: MICROPHONE_TEXT,
+      },
+    ],
+    ['expo-audio', { microphonePermission: MICROPHONE_TEXT }],
+    // Citas solo guarda una ubicación aproximada (unos 1 km) para mostrar distancias (CIT-05).
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas.',
+      },
+    ],
+    [
+      'expo-contacts',
+      {
+        contactsPermission:
+          'LUMEN usa los teléfonos de tu agenda solo para ocultarte de esas personas en Citas. No se guardan.',
+      },
+    ],
+    // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission: MICROPHONE_TEXT,
+        speechRecognitionPermission:
+          'LUMEN transcribe tus notas de voz en el propio móvil. El audio no se envía a nadie.',
+      },
+    ],
+    // Llamadas de voz y vídeo con LiveKit y medios cifrados en el móvil (MSG-17).
+    '@livekit/react-native-expo-plugin',
+    [
+      '@config-plugins/react-native-webrtc',
+      { cameraPermission: CAMERA_TEXT, microphonePermission: MICROPHONE_TEXT },
+    ],
+    [
+      'expo-splash-screen',
+      { backgroundColor: '#000000', image: './assets/images/splash-icon.png', imageWidth: 96 },
+    ],
+  ],
+  experiments: { typedRoutes: true, reactCompiler: true },
+  extra: { pillars },
+};
+
+export default config;

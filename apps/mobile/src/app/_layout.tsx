@@ -1,0 +1,98 @@
+// Primero: marca el inicio de la carga para medir el arranque (NFR-04).
+import { reportStartup } from '@/analytics/startup';
+// Un import por peso: el índice del paquete arrastraría al binario los 36 archivos de Geist (NFR-17).
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
+import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
+import { ThemeProvider, useTheme } from '@lumen/ui';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { accountApi } from '@/api/identity';
+import { acceptPendingInvite } from '@/features/plus/invite';
+import { i18n } from '@/shell/i18n';
+import { usePreferences } from '@/state/preferences';
+import { useSession } from '@/state/session';
+
+void SplashScreen.preventAutoHideAsync();
+// En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
+if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => undefined);
+
+function Themed() {
+  const { name, colors, reduceMotion } = useTheme();
+  return (
+    <>
+      <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.surface0 },
+          animation: reduceMotion ? 'none' : 'default',
+        }}
+      />
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [loaded] = useFonts({
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
+    Geist_700Bold,
+    GeistMono_500Medium,
+  });
+  const theme = usePreferences((s) => s.theme);
+  const systemTextSize = usePreferences((s) => s.systemTextSize);
+  const { highContrast, boldText, reduceMotion } = usePreferences((s) => s.accessibility);
+
+  const sessionStatus = useSession((s) => s.status);
+  const hasAccount = useSession((s) => s.account !== null);
+
+  useEffect(() => {
+    void useSession.getState().restore();
+  }, []);
+  useEffect(() => {
+    if (sessionStatus === 'signedIn' && !hasAccount)
+      accountApi
+        .me()
+        .then(useSession.getState().setAccount)
+        .catch(() => undefined);
+  }, [sessionStatus, hasAccount]);
+  useEffect(() => {
+    if (sessionStatus === 'signedIn') void acceptPendingInvite();
+  }, [sessionStatus]);
+  // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
+  // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio.
+  const ready = (loaded || Platform.OS === 'web') && sessionStatus !== 'loading';
+  useEffect(() => {
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+    reportStartup();
+  }, [ready]);
+
+  if (!ready) return null;
+  return (
+    <SafeAreaProvider>
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider
+          preference={theme}
+          allowFontScaling={systemTextSize}
+          highContrast={highContrast}
+          boldText={boldText}
+          reduceMotion={reduceMotion}
+        >
+          <Themed />
+        </ThemeProvider>
+      </I18nextProvider>
+    </SafeAreaProvider>
+  );
+}

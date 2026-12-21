@@ -1,0 +1,16 @@
+import type { ImageStyle, StyleProp } from 'react-native';
+import { AuthedImage } from '@/media/AuthedImage';
+import { mediaUrl } from './mediaUrl';
+
+export interface MediaImageProps {
+  id: string;
+  label?: string;
+  /** Miniatura: la portada si es un vídeo, la propia foto si no. */
+  poster?: boolean;
+  style?: StyleProp<ImageStyle>;
+}
+
+/** Foto de Social, pedida con la sesión. */
+export function MediaImage({ id, label, poster, style }: MediaImageProps) {
+  return <AuthedImage url={mediaUrl(id, poster)} label={label} style={style} />;
+}

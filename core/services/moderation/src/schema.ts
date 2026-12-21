@@ -1,0 +1,137 @@
+import type {
+  AppealStatus,
+  DecisionAction,
+  DecisionGround,
+  Detection,
+  ModerationOrigin,
+  ModerationReason,
+  ModerationTarget,
+} from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgSchema,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema de la moderación. No guarda contenido de los pilares: solo a qué apunta cada caso. */
+export const moderation = pgSchema('moderation');
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/**
+ * Un caso por contenido o cuenta denunciados. Mientras está abierto, las denuncias nuevas sobre lo
+ * mismo se suman a él en vez de abrir otro.
+ */
+export const cases = moderation.table(
+  'cases',
+  {
+    id: uuid('id').primaryKey(),
+    /** Número corto para hablar del caso: M-<seq>. */
+    seq: serial('seq').notNull(),
+    origin: text('origin').$type<ModerationOrigin>().notNull(),
+    target: text('target').$type<ModerationTarget>().notNull(),
+    targetId: uuid('target_id').notNull(),
+    /** Cuenta afectada por la decisión; no hay en un aviso de un enlace aún sin identificar. */
+    accountId: uuid('account_id'),
+    reason: text('reason').$type<ModerationReason>().notNull(),
+    detection: text('detection').$type<Detection>().notNull(),
+    /** 1 = urgente (menores o la revisión automática coincide con la denuncia). */
+    priority: integer('priority').notNull().default(0),
+    status: text('status', { enum: ['abierto', 'resuelto'] })
+      .notNull()
+      .default('abierto'),
+    openedAt: ts('opened_at').notNull(),
+    closedAt: ts('closed_at'),
+  },
+  (t) => [
+    uniqueIndex('cases_open_once')
+      .on(t.origin, t.target, t.targetId)
+      .where(sql`${t.status} = 'abierto'`),
+    index('cases_queue').on(t.status, t.priority, t.openedAt),
+    index('cases_account').on(t.accountId),
+  ],
+);
+
+/**
+ * Quién denunció qué, una vez por persona y caso. Quien denuncia es anónimo para el equipo: el
+ * panel solo ve el recuento.
+ */
+export const reports = moderation.table(
+  'reports',
+  {
+    id: uuid('id').primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    /** Vacío en los avisos de la DSA de personas sin cuenta. */
+    reporterId: uuid('reporter_id'),
+    reason: text('reason').$type<ModerationReason>().notNull(),
+    /** Denuncia original en el pilar, para que el pilar enseñe sus pruebas. */
+    sourceId: uuid('source_id'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('reports_once').on(t.caseId, t.reporterId),
+    index('reports_reporter').on(t.reporterId),
+  ],
+);
+
+/** Avisos de contenido ilegal (DSA art. 16). Nombre y correo sirven solo para responder. */
+export const notices = moderation.table('notices', {
+  id: uuid('id').primaryKey(),
+  caseId: uuid('case_id')
+    .notNull()
+    .references(() => cases.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  explanation: text('explanation').notNull(),
+  name: text('name'),
+  email: text('email'),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Decisiones con su motivación (DSA art. 17). La última de cada caso es la que vale. */
+export const decisions = moderation.table(
+  'decisions',
+  {
+    id: uuid('id').primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    action: text('action').$type<DecisionAction>().notNull(),
+    ground: text('ground').$type<DecisionGround>().notNull(),
+    statement: text('statement').notNull(),
+    automatedDetection: boolean('automated_detection').notNull(),
+    staffId: uuid('staff_id').notNull(),
+    decidedAt: ts('decided_at').notNull(),
+  },
+  (t) => [index('decisions_case').on(t.caseId, t.decidedAt)],
+);
+
+/** Reclamaciones internas (DSA art. 20). Las resuelve otra persona del equipo. */
+export const appeals = moderation.table(
+  'appeals',
+  {
+    id: uuid('id').primaryKey(),
+    decisionId: uuid('decision_id')
+      .notNull()
+      .references(() => decisions.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id').notNull(),
+    text: text('text').notNull(),
+    status: text('status').$type<AppealStatus>().notNull().default('abierta'),
+    resolution: text('resolution'),
+    resolvedBy: uuid('resolved_by'),
+    createdAt: ts('created_at').notNull(),
+    resolvedAt: ts('resolved_at'),
+  },
+  (t) => [
+    uniqueIndex('appeals_once').on(t.decisionId, t.accountId),
+    index('appeals_queue').on(t.status, t.createdAt),
+  ],
+);

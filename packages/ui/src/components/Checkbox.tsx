@@ -1,0 +1,56 @@
+import { Pressable, View } from 'react-native';
+import { useTheme } from '../theme';
+import { radius, size, space } from '../tokens';
+import { useFocusRing } from './focus';
+import { Icon } from './Icon';
+import { Text } from './Text';
+
+export interface CheckboxProps {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}
+
+/** Casilla con texto (aceptar términos, confirmar edad). Toda la fila es la zona táctil. */
+export function Checkbox({ label, value, onChange }: CheckboxProps) {
+  const { colors } = useTheme();
+  const { focusProps, focusStyle } = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      aria-checked={value}
+      onPress={() => onChange(!value)}
+      {...focusProps}
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'flex-start',
+          gap: space[3],
+          minHeight: size.touch,
+          paddingVertical: space[2],
+        },
+        focusStyle,
+      ]}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: radius.sm,
+          borderWidth: 1.5,
+          borderColor: value ? colors.ink : colors.borderStrong,
+          backgroundColor: value ? colors.ink : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {value ? <Icon name="confirmar" size={16} color={colors.inkInverse} /> : null}
+      </View>
+      <Text variant="bodySm" style={{ flex: 1 }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

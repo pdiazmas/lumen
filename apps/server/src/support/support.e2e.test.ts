@@ -1,0 +1,51 @@
+import { enrollMember } from '@lumen/staff/testing';
+import { citasAppHarness } from '../testing/citas-app';
+
+describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
+  const { start, http, user, staff } = citasAppHarness();
+
+  test('la persona abre un caso, soporte contesta desde el panel y le llega el aviso', async () => {
+    await start('', { moderation: true, support: true });
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const opened = await http()
+      .post('/v1/support/cases')
+      .set(marta.auth)
+      .send({ topic: 'nucleo', subject: 'No me llega el código', text: 'Lo he pedido tres veces.' })
+      .expect(201);
+    expect(opened.body).toMatchObject({ ref: 'S-1', awaiting: 'equipo' });
+    await http().get(`/v1/support/cases/${opened.body.id}`).set(laia.auth).expect(404);
+
+    const boss = await enrollMember(staff(), await staff().keys.bootstrapInvite('Rosa F.'));
+    const agent = await enrollMember(
+      staff(),
+      await staff().keys.invite(boss.memberId, { name: 'Núria Vidal', role: 'soporte' }),
+    );
+    const bossAuth = { Authorization: `Bearer ${boss.token}` };
+    const auth = { Authorization: `Bearer ${agent.token}` };
+    await http().get('/v1/admin/support/cases').set(bossAuth).expect(403);
+    const queue = await http().get('/v1/admin/support/cases').set(auth).expect(200);
+    expect(queue.body).toMatchObject([{ id: opened.body.id, accountId: marta.accountId }]);
+    await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth).expect(200);
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/messages`)
+      .set(auth)
+      .send({ text: 'Hola, Marta. Te lo reenvío ahora.' })
+      .expect(204);
+
+    const thread = await http()
+      .get(`/v1/support/cases/${opened.body.id}`)
+      .set(marta.auth)
+      .expect(200);
+    expect(thread.body.messages.at(-1)).toMatchObject({ from: 'equipo', staffName: 'Núria' });
+    const notices = await http().get('/v1/notices').set(marta.auth).expect(200);
+    expect(notices.body.notices).toMatchObject([
+      { kind: 'seguridad.soporte', ref: opened.body.id },
+    ]);
+
+    const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
+    expect(audit.body.entries.map((e: { action: string }) => e.action)).toContain(
+      'Caso de soporte',
+    );
+  });
+});

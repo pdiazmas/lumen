@@ -1,0 +1,73 @@
+import { Button, ListItem, SecurityAlert, TextField } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { privacyApi } from '@/api/privacy';
+import { useAction } from '@/api/useAction';
+import { compiledPillars } from '@/pillars/registry';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
+
+/** Borrar mi cuenta (m-nuc-borrar-cuenta, NUC-17): hay que escribir la palabra de confirmación. */
+export default function BorrarCuenta() {
+  const { t } = useTranslation();
+  const word = t('privacy.confirmWord');
+  const [typed, setTyped] = useState('');
+  const { run, busy, error } = useAction(async () => {
+    await privacyApi.deleteAccount();
+    await useSession.getState().signOut();
+    router.replace('/');
+  });
+
+  return (
+    <Screen
+      header={<ScreenHeader title={t('privacy.delete')} leading={<BackButton />} />}
+      footer={
+        <>
+          <Button
+            label={t('privacy.delete')}
+            variant="danger"
+            block
+            disabled={typed.trim() !== word}
+            loading={busy}
+            onPress={() => void run()}
+          />
+          <Button
+            label={t('privacy.cancel')}
+            variant="secondary"
+            block
+            onPress={() => router.back()}
+          />
+        </>
+      }
+    >
+      <SecurityAlert
+        tone="danger"
+        icon="alerta"
+        title={t('privacy.deleteWarn')}
+        text={t('privacy.deleteWarnText')}
+      />
+      {compiledPillars().includes('banco') ? (
+        <ListSection title={t('privacy.beforeDelete')}>
+          <ListItem
+            icon="banco"
+            title={t('privacy.legalKeep')}
+            subtitle={t('privacy.legalKeepSub')}
+            last
+          />
+        </ListSection>
+      ) : null}
+      <TextField
+        label={t('privacy.confirmLabel', { word })}
+        value={typed}
+        onChangeText={setTyped}
+        placeholder={word}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        error={error ?? undefined}
+      />
+    </Screen>
+  );
+}

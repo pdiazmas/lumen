@@ -1,0 +1,1 @@
+ALTER TABLE "citas"."profiles" ADD COLUMN "opener" text;

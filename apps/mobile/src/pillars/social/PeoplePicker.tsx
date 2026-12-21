@@ -1,0 +1,61 @@
+import type { SocialPerson } from '@lumen/contracts';
+import { Avatar, Text, TextField, space } from '@lumen/ui';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView } from 'react-native';
+import { useResource } from '@/api/useResource';
+import { useSession } from '@/state/session';
+import { socialApi } from './api';
+import { nameOf } from './ProfileHeader';
+
+/** Elegir entre la gente que sigues, con búsqueda: compartir y coautores. */
+export function PeoplePicker({
+  selected,
+  onChange,
+  max,
+}: {
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  max?: number;
+}) {
+  const { t } = useTranslation();
+  const me = useSession((s) => s.account?.id ?? '');
+  const load = useCallback(() => socialApi.people(me, 'seguidos'), [me]);
+  const { data } = useResource(load);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase().replace(/^@/, '');
+  const people = (data?.people ?? []).filter(
+    (p: SocialPerson) => p.username.includes(q) || (p.displayName ?? '').toLowerCase().includes(q),
+  );
+  const toggle = (id: string) => {
+    if (selected.includes(id)) return onChange(selected.filter((x) => x !== id));
+    if (max === undefined || selected.length < max) onChange([...selected, id]);
+  };
+  return (
+    <>
+      <TextField
+        label={t('social.searchPeople')}
+        value={query}
+        onChangeText={setQuery}
+        autoCapitalize="none"
+      />
+      <ScrollView horizontal contentContainerStyle={{ gap: space[3] }}>
+        {people.map((p) => (
+          <Pressable
+            key={p.accountId}
+            accessibilityRole="checkbox"
+            accessibilityLabel={nameOf(p)}
+            accessibilityState={{ checked: selected.includes(p.accountId) }}
+            onPress={() => toggle(p.accountId)}
+            style={{ alignItems: 'center', gap: space[1], width: 64 }}
+          >
+            <Avatar name={nameOf(p)} story={selected.includes(p.accountId)} />
+            <Text variant="bodySm" numberOfLines={1}>
+              {p.displayName?.split(' ')[0] ?? p.username}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </>
+  );
+}

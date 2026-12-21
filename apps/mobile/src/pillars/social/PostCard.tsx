@@ -1,0 +1,203 @@
+import type { Post } from '@lumen/contracts';
+import { Avatar, Badge, IconButton, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useTimeAgo } from '@/shell/useFormatDate';
+import { postsApi } from './api';
+import { CollectionSheet } from './CollectionSheet';
+import { MediaView } from './MediaView';
+import { PostMenu } from './PostMenu';
+import { nameOf } from './ProfileHeader';
+import { RichText } from './RichText';
+import { ShareSheet } from './ShareSheet';
+
+type Sheet = 'share' | 'collection' | 'menu' | null;
+
+/** Fotos del carrusel, deslizables, cuadradas (SOC-04). */
+function Carousel({ post }: { post: Post }) {
+  const { t } = useTranslation();
+  const [width, setWidth] = useState(0);
+  const [index, setIndex] = useState(0);
+  const total = post.media.length;
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) =>
+          width && setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+        }
+      >
+        {post.media.map((media, i) => (
+          <MediaView
+            key={media.id}
+            media={media}
+            active={i === index}
+            label={t('social.photoOf', { index: i + 1, total })}
+            style={{ width, height: width }}
+          />
+        ))}
+      </ScrollView>
+      {total > 1 ? (
+        <Text variant="bodySm" tone="inkMuted" align="center">
+          {t('social.photoOf', { index: index + 1, total })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Estado de una publicación en pantalla: me gusta, guardado y las hojas de compartir y más. */
+export function usePostCard(initial: Post, onRemoved?: () => void) {
+  const [post, setPost] = useState(initial);
+  useEffect(() => setPost(initial), [initial]);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const open = () => router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
+  const like = async () => {
+    const result = await postsApi.like(post.id, !post.liked);
+    setPost((p) => ({ ...p, ...result }));
+  };
+  const toggleSave = async () => {
+    if (!post.saved) return setSheet('collection');
+    await postsApi.unsave(post.id);
+    setPost((p) => ({ ...p, saved: false }));
+  };
+  const close = () => setSheet(null);
+  const sheets = (
+    <>
+      {sheet === 'share' ? (
+        <ShareSheet
+          post={post}
+          onClose={close}
+          onSaveTo={() => setSheet('collection')}
+          onReposted={(reposted) => setPost((p) => ({ ...p, reposted }))}
+        />
+      ) : null}
+      {sheet === 'collection' ? (
+        <CollectionSheet
+          postId={post.id}
+          onClose={close}
+          onSaved={() => setPost((p) => ({ ...p, saved: true }))}
+        />
+      ) : null}
+      {sheet === 'menu' ? (
+        <PostMenu
+          post={post}
+          onClose={close}
+          onShare={() => setSheet('share')}
+          onRemoved={onRemoved}
+        />
+      ) : null}
+    </>
+  );
+  return { post, open, like, toggleSave, setSheet, sheets };
+}
+
+export type PostCardState = ReturnType<typeof usePostCard>;
+
+/** Autora con su insignia, una línea de detalle y «Más». */
+export function PostAuthor({ card, meta }: { card: PostCardState; meta: string }) {
+  const { t } = useTranslation();
+  const { post } = card;
+  const name = nameOf(post.author);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={name}
+        onPress={() =>
+          router.push({
+            pathname: '/social/perfil/[usuario]',
+            params: { usuario: post.author.username },
+          })
+        }
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] }}
+      >
+        <Avatar name={name} verified={post.author.verified} />
+        <View style={{ flex: 1 }}>
+          <Text variant="label">{name}</Text>
+          <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
+            {meta}
+          </Text>
+        </View>
+      </Pressable>
+      <IconButton icon="mas" label={t('social.more')} onPress={() => card.setSheet('menu')} />
+    </View>
+  );
+}
+
+/** Me gusta, comentar, compartir y guardar (SOC-17). */
+export function PostActions({ card }: { card: PostCardState }) {
+  const { t } = useTranslation();
+  const { post } = card;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <IconButton
+        icon="me-gusta"
+        label={t('social.like')}
+        active={post.liked}
+        onPress={() => void card.like().catch(() => undefined)}
+      />
+      <IconButton icon="chat" label={t('social.comment')} onPress={card.open} />
+      <IconButton
+        icon="compartir"
+        label={t('social.share')}
+        onPress={() => card.setSheet('share')}
+      />
+      <View style={{ flex: 1 }} />
+      <IconButton
+        icon="guardar"
+        label={t('social.savePost')}
+        active={post.saved}
+        onPress={() => void card.toggleSave().catch(() => undefined)}
+      />
+    </View>
+  );
+}
+
+/** Publicación del feed y del detalle (m-soc-feed, m-soc-publicacion, SOC-17). */
+export function PostCard({ post: initial, onRemoved }: { post: Post; onRemoved?: () => void }) {
+  const { t } = useTranslation();
+  const timeAgo = useTimeAgo();
+  const card = usePostCard(initial, onRemoved);
+  const { post } = card;
+  const collaborators = post.collaborators.map((c) => `@${c.username}`).join(', ');
+  const meta = [
+    post.location,
+    collaborators && t('social.withCollaborators', { names: collaborators }),
+    timeAgo(post.createdAt),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <View style={{ gap: space[2] }}>
+      <PostAuthor card={card} meta={meta} />
+      <Carousel post={post} />
+      <PostActions card={card} />
+      {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
+      <RichText
+        text={post.caption}
+        prefix={
+          post.likes === null ? null : (
+            <Text variant="label">{`${t('social.likes', { count: post.likes })}${post.caption ? ' · ' : ''}`}</Text>
+          )
+        }
+      />
+      {post.comments ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t('social.comments', { count: post.comments })}
+          onPress={card.open}
+        >
+          <Text variant="bodySm" tone="inkMuted">
+            {t('social.comments', { count: post.comments })}
+          </Text>
+        </Pressable>
+      ) : null}
+      {card.sheets}
+    </View>
+  );
+}

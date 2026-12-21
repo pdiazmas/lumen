@@ -1,0 +1,99 @@
+import { LumenError, type PublicProfile } from '@lumen/contracts';
+import { and, eq, inArray, like, notExists, or, sql } from 'drizzle-orm';
+import type { IdentityContext } from './context';
+import { contactDigest } from './otp';
+import { accounts, blocks, contacts } from './schema';
+
+const SEARCH_LIMIT = 20;
+
+/** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
+const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
+
+/** Búsqueda de personas por @usuario para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
+export class DirectoryService {
+  constructor(private readonly ctx: IdentityContext) {}
+
+  async search(viewerId: string, query: string): Promise<PublicProfile[]> {
+    const prefix = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    const rows = await this.ctx.db
+      .select()
+      .from(accounts)
+      .where(
+        and(
+          like(accounts.username, `${prefix}%`),
+          visible,
+          sql`${accounts.id} <> ${viewerId}`,
+          notExists(
+            this.ctx.db
+              .select({ one: sql`1` })
+              .from(blocks)
+              .where(
+                or(
+                  and(eq(blocks.blockerId, viewerId), eq(blocks.blockedId, accounts.id)),
+                  and(eq(blocks.blockerId, accounts.id), eq(blocks.blockedId, viewerId)),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(accounts.username)
+      .limit(SEARCH_LIMIT);
+    return rows.map(toProfile);
+  }
+
+  /** Perfiles públicos por id; los que no existen o están congelados no se devuelven. */
+  async profiles(ids: string[]): Promise<PublicProfile[]> {
+    if (!ids.length) return [];
+    const rows = await this.ctx.db
+      .select()
+      .from(accounts)
+      .where(and(inArray(accounts.id, ids), visible));
+    return rows.filter((r) => r.username).map(toProfile);
+  }
+
+  /** Cuentas activas con alguno de estos teléfonos. Se buscan por su huella con clave (SEC-15). */
+  async byPhones(phones: string[]): Promise<string[]> {
+    if (!phones.length) return [];
+    const digests = phones.map((destination) =>
+      contactDigest(this.ctx, { channel: 'phone', destination }),
+    );
+    const rows = await this.ctx.db
+      .selectDistinct({ id: contacts.accountId })
+      .from(contacts)
+      .innerJoin(accounts, eq(accounts.id, contacts.accountId))
+      .where(and(inArray(contacts.digest, digests), visible));
+    return rows.map((r) => r.id);
+  }
+
+  async isActive(accountId: string): Promise<boolean> {
+    const [row] = await this.ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(eq(accounts.id, accountId), visible));
+    return row !== undefined;
+  }
+
+  async profile(accountId: string): Promise<PublicProfile> {
+    const [profile] = await this.profiles([accountId]);
+    if (!profile) throw new LumenError('NOT_FOUND');
+    return profile;
+  }
+
+  /** Cuenta activa por @usuario (perfil social, SOC-01). */
+  async byUsername(username: string): Promise<PublicProfile | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.username, username), visible));
+    return row ? toProfile(row) : null;
+  }
+}
+
+function toProfile(row: typeof accounts.$inferSelect): PublicProfile {
+  return {
+    accountId: row.id,
+    username: row.username ?? '',
+    displayName: row.displayName,
+    verified: row.verification === 'approved',
+  };
+}
