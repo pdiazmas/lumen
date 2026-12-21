@@ -77,7 +77,7 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
     expect(screen.queryByRole('button', { name: 'Crear mi perfil' })).toBeNull();
   });
 
-  test('crea el perfil en tres pasos: sobre ti, fotos y respuestas, y preferencias (CIT-01, CIT-34)', async () => {
+  test('crea el perfil en tres pasos: sobre ti, fotos y respuestas, y preferencias con consentimiento (CIT-01, CIT-34)', async () => {
     const calls = mockServer({
       '/v1/citas/status': [status(), status(), status()],
       '/v1/citas/media/photo': PHOTOS.map(photoMedia),
@@ -108,6 +108,11 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
     expect(await screen.findByText('Paso 3 de 3')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hombres' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(calls.some((c) => c.path === '/v1/citas/profile')).toBe(false);
+    await fireEvent.press(
+      screen.getByRole('checkbox', { name: /^Consiento que LUMEN use mi género/ }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/citas/preferences')?.body).toEqual({
         ...PREFERENCES,
@@ -123,6 +128,7 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
       photoIds: PHOTOS,
       answers: [{ prompt: 'domingo', kind: 'texto', text: 'Mercado, vermut y siesta' }],
       opener: null,
+      sensitiveConsent: true,
     });
   });
 });

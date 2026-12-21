@@ -1039,6 +1039,7 @@
       "amistad": "Amistat"
     },
     "createProfile": "Crear el meu perfil",
+    "sensitiveConsent": "Consento que LUMEN faci servir el meu gènere, qui vull veure i les meves fotos només per a Cites. Es desen xifrats i mai surten a altres modes. Puc retirar-ho esborrant el perfil.",
     "verifyFirst": "Verificar la meva identitat",
     "profileTitle": "El teu perfil de Cites",
     "step": "Pas {{current}} de {{total}}",

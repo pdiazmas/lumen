@@ -1039,6 +1039,7 @@
       "amistad": "Friendship"
     },
     "createProfile": "Create my profile",
+    "sensitiveConsent": "I agree that LUMEN may use my gender, who I want to see and my photos only for Dating. They are stored encrypted and never leave Dating. I can withdraw by deleting my profile.",
     "verifyFirst": "Verify my identity",
     "profileTitle": "Your Dating profile",
     "step": "Step {{current}} of {{total}}",
