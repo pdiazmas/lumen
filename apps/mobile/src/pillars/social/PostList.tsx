@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
+import { PostSkeleton } from './PostSkeleton';
 
 /** Cada cuántas publicaciones se intercala una tarjeta de `between`. */
 const BETWEEN_EVERY = 2;
@@ -54,6 +55,7 @@ export function PostList({
   return (
     <>
       {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {!loaded && !failed && !grid ? <PostSkeleton /> : null}
       {loaded && !items.length ? (
         isValidElement(empty) ? (
           empty

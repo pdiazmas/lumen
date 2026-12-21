@@ -19,6 +19,9 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   loading?: boolean;
 }
 
+/** Cuánto encoge un control mientras se pulsa. */
+export const PRESSED_SCALE = 0.97;
+
 /** Botón en pastilla. Altura de control 52 px (36 px en pequeño, con zona táctil de 44 px). */
 export function Button({
   label,
@@ -67,6 +70,8 @@ export function Button({
           justifyContent: 'center',
           gap: space[2],
           opacity: pressed ? 0.8 : 1,
+          // Se hunde un poco al tocarlo: responde al dedo antes de que pase nada más.
+          transform: [{ scale: pressed ? PRESSED_SCALE : 1 }],
           alignSelf: block ? 'stretch' : centered ? 'center' : 'flex-start',
         },
         focusStyle,

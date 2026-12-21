@@ -1,7 +1,12 @@
 import { Icon, useTheme } from '@lumen/ui';
-import { useState } from 'react';
-import { Image, View, type ImageStyle, type StyleProp } from 'react-native';
+import { useRef, useState } from 'react';
+import { Animated, View, type ImageStyle, type StyleProp } from 'react-native';
 import { useAuthedSource } from './authedSource';
+
+/** Lo que tarda una foto en aparecer al terminar de cargar. */
+const FADE_MS = 220;
+/** No parte de cero: una foto del todo transparente no existe para el lector de pantalla. */
+const FADE_FROM = 0.3;
 
 export interface AuthedImageProps {
   url: string;
@@ -14,8 +19,9 @@ export interface AuthedImageProps {
  * (borrada, sin conexión), ocupa su sitio un hueco con un icono en vez de un bloque negro.
  */
 export function AuthedImage({ url, label, style }: AuthedImageProps) {
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const source = useAuthedSource(url);
+  const opacity = useRef(new Animated.Value(FADE_FROM)).current;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (failedUrl === url) {
     return (
@@ -32,13 +38,18 @@ export function AuthedImage({ url, label, style }: AuthedImageProps) {
     );
   }
   return (
-    <Image
+    <Animated.Image
       source={source ?? undefined}
       accessible={!!label}
       accessibilityLabel={label}
       resizeMode="cover"
+      onLoad={() => {
+        if (reduceMotion) return opacity.setValue(1);
+        Animated.timing(opacity, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
+      }}
       onError={() => setFailedUrl(url)}
-      style={style}
+      // Mientras llega la foto se ve su hueco; al llegar aparece suave en vez de de golpe.
+      style={[{ backgroundColor: colors.surface1 }, style, { opacity }]}
     />
   );
 }

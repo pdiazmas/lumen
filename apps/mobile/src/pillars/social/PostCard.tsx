@@ -1,10 +1,11 @@
 import type { Post } from '@lumen/contracts';
-import { Avatar, Badge, IconButton, Text, space, useTheme } from '@lumen/ui';
+import { Avatar, Badge, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTimeAgo } from '@/shell/useFormatDate';
+import { useIsDesktop } from '@/shell/useLayout';
 import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
 import { MediaView } from './MediaView';
@@ -21,11 +22,18 @@ const DOT = 6;
 function Carousel({ post }: { post: Post }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const desktop = useIsDesktop();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const total = post.media.length;
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    // En el móvil la foto va de borde a borde de la pantalla, sin el margen del texto.
+    <View
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={
+        desktop ? { borderRadius: radius.lg, overflow: 'hidden' } : { marginHorizontal: -space[5] }
+      }
+    >
       <ScrollView
         horizontal
         pagingEnabled

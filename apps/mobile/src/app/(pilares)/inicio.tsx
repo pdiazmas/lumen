@@ -3,6 +3,7 @@ import {
   Icon,
   IconButton,
   ListItem,
+  Logo,
   Text,
   radius,
   SecurityAlert,
@@ -21,9 +22,12 @@ import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
 import SocialHomeFeed from '@/pillars/social/HomeFeed';
 import { ListSection } from '@/shell/ListSection';
-import { Screen, ScreenHeader } from '@/shell/Screen';
+import { HEADER_MIN_HEIGHT, Screen } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
 import { useSession } from '@/state/session';
+
+const LOGO_HEIGHT = 24;
 
 function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -116,6 +120,9 @@ export default function Inicio() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
   const name = useSession((s) => s.account?.displayName);
+  const today = useFormatDate({ weekday: 'long', day: 'numeric', month: 'long' })(
+    new Date().toISOString(),
+  );
   const { data } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
@@ -149,11 +156,21 @@ export default function Inicio() {
   return (
     <Screen
       header={
-        <ScreenHeader
-          big
-          title={name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
-          actions={actions}
-        />
+        // La marca arriba y el saludo, grande, abriendo el feed.
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space[1],
+            minHeight: HEADER_MIN_HEIGHT,
+            paddingHorizontal: desktop ? space[8] : space[5],
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Logo height={LOGO_HEIGHT} />
+          </View>
+          {actions}
+        </View>
       }
       aside={
         <>
@@ -164,6 +181,12 @@ export default function Inicio() {
         </>
       }
     >
+      <View style={{ gap: space[1] }}>
+        <Text variant="displayLg" accessibilityRole="header">
+          {name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
+        </Text>
+        <Text tone="inkMuted">{today.charAt(0).toUpperCase() + today.slice(1)}</Text>
+      </View>
       {social ? (
         <SocialHomeFeed cards={cards} empty={cards.length ? <>{cards}</> : <GettingStarted />} />
       ) : cards.length ? (

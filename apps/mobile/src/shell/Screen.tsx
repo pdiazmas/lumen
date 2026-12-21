@@ -7,6 +7,9 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 
+/** Alto mínimo de la cabecera de cualquier pantalla. */
+export const HEADER_MIN_HEIGHT = 56;
+
 /** Cabecera de pantalla (lx-top). big = cabecera de inicio y de pilar con título grande. */
 export function ScreenHeader({
   title,
@@ -26,7 +29,7 @@ export function ScreenHeader({
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[1],
-        minHeight: 56,
+        minHeight: HEADER_MIN_HEIGHT,
         paddingHorizontal: desktop ? space[8] : space[5],
         paddingVertical: space[2],
       }}
