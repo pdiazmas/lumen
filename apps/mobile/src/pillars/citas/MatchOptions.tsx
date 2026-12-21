@@ -1,6 +1,6 @@
 import type { DatingProfile } from '@lumen/contracts';
 import { Button, ListItem, Sheet } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -39,7 +39,7 @@ export function MatchOptions({
     await runtime?.forget('dating', target.accountId);
     onDone();
   };
-  const go = (path: string) => {
+  const go = (path: Href) => {
     onClose();
     router.push(path);
   };

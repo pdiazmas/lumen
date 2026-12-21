@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { storiesApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 /** Quién ha visto la historia, votos y respuestas: solo la autora (SOC-08). */
 export function StoryInsightsSheet({ story, onClose }: { story: Story; onClose: () => void }) {

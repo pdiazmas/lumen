@@ -10,7 +10,8 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { Highlights } from './Highlights';
-import { nameOf, ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
 function MoreSheet({

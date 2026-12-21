@@ -201,7 +201,7 @@
     "work": "Work",
     "workSub": "Your professional profile and CV",
     "compartments": "Your life, in compartments",
-    "compartmentsText": "Nobody in Work sees your Dating profile, and vice versa.",
+    "compartmentsText": "Each mode is a separate profile: what you show in one isn't seen in the others.",
     "enter": "Enter LUMEN",
     "privacyTitle": "Modes and privacy",
     "viewing": "You’re viewing the settings for {{mode}} mode.",
@@ -319,7 +319,7 @@
     "cancel": "Cancel"
   },
   "onboarding": {
-    "title": "Five pillars, one account",
+    "title": "Your pillars, one account",
     "intro": "Turn on only what you want to use. You can change it any time.",
     "social": "Post, share stories and chat",
     "banco": "Account, card and payments with friends",

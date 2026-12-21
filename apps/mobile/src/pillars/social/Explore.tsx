@@ -8,7 +8,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 const SEARCH_DELAY_MS = 300;
 const INTEREST_KEYS = Object.keys(INTERESTS) as Interest[];

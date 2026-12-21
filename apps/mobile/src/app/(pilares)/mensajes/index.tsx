@@ -1,4 +1,4 @@
-import { MODES, type ModeKey } from '@lumen/contracts';
+import { type ModeKey } from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -19,6 +19,7 @@ import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { compiledModes } from '@/pillars/registry';
 
 /**
  * Buscador de la bandeja. Escribir el código secreto muestra los chats ocultos (MSG-07): quien no
@@ -151,7 +152,7 @@ export default function Mensajes() {
       }
     >
       <ModeSwitcher
-        modes={MODES.map((key) => ({ key, label: t(`modes.${key}`) }))}
+        modes={compiledModes().map((key) => ({ key, label: t(`modes.${key}`) }))}
         active={mode}
         onChange={(key) => setMode(key as ModeKey)}
         note={t('messages.modeNote')}

@@ -201,7 +201,7 @@
     "work": "Trabajo",
     "workSub": "Tu perfil profesional y tu CV",
     "compartments": "Tu vida, en compartimentos",
-    "compartmentsText": "Nadie de Trabajo ve tu perfil de Citas, y al revés.",
+    "compartmentsText": "Cada modo es un perfil aparte: lo que muestras en uno no se ve en los demás.",
     "enter": "Entrar en LUMEN",
     "privacyTitle": "Modos y privacidad",
     "viewing": "Estás viendo los ajustes del modo {{mode}}.",
@@ -319,7 +319,7 @@
     "cancel": "Cancelar"
   },
   "onboarding": {
-    "title": "Cinco pilares, una cuenta",
+    "title": "Tus pilares, una sola cuenta",
     "intro": "Activa solo lo que quieras usar. Podrás cambiarlo cuando quieras.",
     "social": "Publica, comparte historias y chatea",
     "banco": "Cuenta, tarjeta y pagos entre amigos",

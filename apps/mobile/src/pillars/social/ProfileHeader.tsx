@@ -7,10 +7,8 @@ import { Pressable, View } from 'react-native';
 import { discoveryApi, postsApi, type PeopleList } from './api';
 import { MediaImage } from './MediaImage';
 import { PostList } from './PostList';
+import { nameOf } from './profileName';
 import { RepostList } from './RepostList';
-
-export const nameOf = (p: { displayName: string | null; username: string }) =>
-  p.displayName ?? `@${p.username}`;
 
 function Count({
   value,

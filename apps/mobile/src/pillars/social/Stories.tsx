@@ -23,7 +23,7 @@ import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { MediaView } from './MediaView';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
 

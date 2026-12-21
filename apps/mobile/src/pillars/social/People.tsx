@@ -20,7 +20,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
 import { socialApi, type PeopleList } from './api';
 import { FollowButton } from './FollowButton';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 
 const TITLES: Record<PeopleList, string> = {
   seguidores: 'social.followers',

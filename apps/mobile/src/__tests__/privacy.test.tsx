@@ -1,6 +1,7 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
+import { compiledModes, isCompiled } from '@/pillars/registry';
 
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
 const consents = (granted = false) => ({
@@ -18,15 +19,19 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   test('al empezar se eligen los modos y se guardan todos', async () => {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/modos' });
+    expect(!!screen.queryByRole('switch', { name: 'Trabajo' })).toBe(isCompiled('trabajo'));
     await fireEvent.press(screen.getByRole('switch', { name: 'Citas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar en LUMEN' }));
     await waitFor(() => expect(screen).toHavePathname('/consentimientos'));
     const modeCalls = calls.filter((c) => c.path.startsWith('/v1/modes'));
-    expect(modeCalls.map((c) => [c.path, c.body])).toEqual([
+    const all = [
       ['/v1/modes/social', { enabled: true }],
       ['/v1/modes/dating', { enabled: true }],
       ['/v1/modes/work', { enabled: false }],
-    ]);
+    ];
+    // En test y main no hay Trabajo: su modo ni se ofrece ni se guarda (TRV-18).
+    const compiled = all.filter(([path]) => compiledModes().some((m) => path === `/v1/modes/${m}`));
+    expect(modeCalls.map((c) => [c.path, c.body])).toEqual(compiled);
   });
 
   test('en Citas el perfil solo lo ven personas verificadas y no se puede cambiar', async () => {

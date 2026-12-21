@@ -9,7 +9,7 @@ import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
 import { MediaView } from './MediaView';
 import { PostMenu } from './PostMenu';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { RichText } from './RichText';
 import { ShareSheet } from './ShareSheet';
 

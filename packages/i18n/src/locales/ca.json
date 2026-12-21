@@ -201,7 +201,7 @@
     "work": "Feina",
     "workSub": "El teu perfil professional i el teu CV",
     "compartments": "La teva vida, en compartiments",
-    "compartmentsText": "Ningú de Feina veu el teu perfil de Cites, i a l’inrevés.",
+    "compartmentsText": "Cada mode és un perfil a part: el que mostres en un no es veu als altres.",
     "enter": "Entrar a LUMEN",
     "privacyTitle": "Modes i privadesa",
     "viewing": "Estàs veient els ajustos del mode {{mode}}.",
@@ -319,7 +319,7 @@
     "cancel": "Cancel·lar"
   },
   "onboarding": {
-    "title": "Cinc pilars, un compte",
+    "title": "Els teus pilars, un sol compte",
     "intro": "Activa només el que vulguis fer servir. Ho podràs canviar quan vulguis.",
     "social": "Publica, comparteix històries i xateja",
     "banco": "Compte, targeta i pagaments entre amics",

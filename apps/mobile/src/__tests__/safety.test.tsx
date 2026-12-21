@@ -11,7 +11,7 @@ describe('Bienvenida (NUC-15)', () => {
   test('presenta los pilares de esta versión y sigue a los modos', async () => {
     process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social,citas';
     await renderRouter(routes(), { initialUrl: '/pilares' });
-    expect(screen.getByText('Cinco pilares, una cuenta')).toBeTruthy();
+    expect(screen.getByText('Tus pilares, una sola cuenta')).toBeTruthy();
     expect(screen.getByText('Solo personas verificadas')).toBeTruthy();
     expect(screen.queryByText('Pedidos y reservas de mesa')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));

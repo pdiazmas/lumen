@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi } from './api';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */

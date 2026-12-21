@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { privacyApi } from '@/api/privacy';
 import { useAction } from '@/api/useAction';
+import { compiledModes } from '@/pillars/registry';
 import { AuthScreen } from '@/shell/AuthScreen';
 
 const initial = Object.fromEntries(MODES.map((m) => [m, MODE_DEFAULTS[m].enabled])) as Record<
@@ -16,9 +17,10 @@ const initial = Object.fromEntries(MODES.map((m) => [m, MODE_DEFAULTS[m].enabled
 /** Activa tus modos (m-nuc-modos, NUC-09): cada modo es un perfil separado. */
 export default function Modos() {
   const { t } = useTranslation();
+  const modes = compiledModes();
   const [enabled, setEnabled] = useState(initial);
   const { run, busy, error } = useAction(async () => {
-    await Promise.all(MODES.map((mode) => privacyApi.updateMode(mode, { enabled: enabled[mode] })));
+    await Promise.all(modes.map((mode) => privacyApi.updateMode(mode, { enabled: enabled[mode] })));
     router.replace('/consentimientos');
   });
 
@@ -30,14 +32,14 @@ export default function Modos() {
     >
       <Text tone="inkMuted">{t('modes.intro')}</Text>
       <View>
-        {MODES.map((mode, i) => (
+        {modes.map((mode, i) => (
           <Switch
             key={mode}
             label={t(`modes.${mode}`)}
             description={t(`modes.${mode}Sub`)}
             value={enabled[mode]}
             onChange={(value) => setEnabled((s) => ({ ...s, [mode]: value }))}
-            last={i === MODES.length - 1}
+            last={i === modes.length - 1}
           />
         ))}
       </View>

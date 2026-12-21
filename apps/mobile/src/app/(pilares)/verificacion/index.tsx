@@ -1,5 +1,5 @@
 import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -13,9 +13,10 @@ import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 /** Verifica tu identidad (m-nuc-kyc-intro, NUC-05): qué se pide y qué se hace con los datos. */
 export default function VerificacionIntro() {
   const { t } = useTranslation();
+  const { volver } = useLocalSearchParams<{ volver?: string }>();
   const { run, busy, error } = useAction(async () => {
     const { sessionId } = await accountApi.startVerification();
-    router.push({ pathname: '/verificacion/captura', params: { sessionId } });
+    router.push({ pathname: '/verificacion/captura', params: { sessionId, volver } });
   });
 
   return (
