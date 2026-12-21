@@ -287,6 +287,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
 
   return (
     <Screen
+      followEnd
       header={
         <ScreenHeader
           title={usePeerName(peerId)}

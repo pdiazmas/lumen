@@ -36,6 +36,12 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
     if (!loaded) {
       player.replace({ uri: await local() });
       setLoaded(true);
+    } else if (
+      status.didJustFinish ||
+      (status.duration > 0 && status.currentTime >= status.duration)
+    ) {
+      // Al acabar se queda al final: volver a escuchar empieza desde el principio.
+      await player.seekTo(0);
     }
     player.play();
   }
