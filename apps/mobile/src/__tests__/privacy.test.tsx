@@ -2,8 +2,6 @@ import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
 const consents = (granted = false) => ({
   consents: CONSENT_PURPOSES.map((purpose) => ({

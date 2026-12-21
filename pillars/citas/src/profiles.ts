@@ -1,0 +1,211 @@
+import {
+  ageOn,
+  DATING_AGE_MIN,
+  DATING_ANSWERS_MAX,
+  DATING_PHOTOS_MAX,
+  LumenError,
+  type DatingAnswer,
+  type DatingProfile,
+  type DatingProfileInput,
+  type DatingStatus,
+  type DatingVisibility,
+  type LocationUpdate,
+  type PublicProfile,
+} from '@lumen/contracts';
+import { eq } from 'drizzle-orm';
+import type { CitasContext } from './context';
+import { toDatingMedia, type CitasMediaService } from './media';
+import type { PlanService } from './plans';
+import type { PreferencesService } from './preferences';
+import { profiles, type StoredAnswer } from './schema';
+
+export type ProfileRow = typeof profiles.$inferSelect;
+
+const OLDEST = 120;
+
+/** Fotos y notas de voz que usa un perfil. */
+const mediaInUse = (row: Pick<ProfileRow, 'photoIds' | 'answers'>) => [
+  ...row.photoIds,
+  ...row.answers.flatMap((a) => (a.mediaId ? [a.mediaId] : [])),
+];
+
+/** Fotos, respuestas, trabajo y ciudad: lo que falta para llegar al 100 % (m-cit-mi-perfil). */
+function completeness(row: ProfileRow): number {
+  const photos = (Math.min(row.photoIds.length, DATING_PHOTOS_MAX) / DATING_PHOTOS_MAX) * 40;
+  const answers = (row.answers.length / DATING_ANSWERS_MAX) * 30;
+  return Math.round(photos + answers + (row.job ? 15 : 0) + (row.city ? 15 : 0));
+}
+
+/** Perfil de Citas con preguntas e intenciones, solo para identidades verificadas (CIT-01–03). */
+export class ProfileService {
+  constructor(
+    private readonly ctx: CitasContext,
+    private readonly media: CitasMediaService,
+    private readonly preferences: PreferencesService,
+    private readonly plans: PlanService,
+  ) {}
+
+  async status(accountId: string): Promise<DatingStatus> {
+    const [account, row] = await Promise.all([this.account(accountId), this.row(accountId)]);
+    const profile = account && row ? await this.present(account, row, true) : null;
+    return {
+      verified: account?.verified ?? false,
+      profile,
+      preferences: await this.preferences.get(accountId, profile?.age ?? null),
+      visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
+      plan: await this.plans.plan(accountId),
+    };
+  }
+
+  /** Pausar el perfil o pasar a incógnito (CIT-28). */
+  setVisibility(accountId: string, visibility: DatingVisibility): Promise<void> {
+    return this.update(accountId, visibility);
+  }
+
+  /** Crea o cambia el perfil propio. Sin identidad verificada no se puede (CIT-03). */
+  async save(accountId: string, input: DatingProfileInput): Promise<DatingProfile> {
+    const account = await this.account(accountId);
+    if (!account?.verified) throw new LumenError('FORBIDDEN');
+    const age = ageOn(input.birthDate, this.ctx.clock.now());
+    if (age < DATING_AGE_MIN || age > OLDEST) throw new LumenError('VALIDATION_FAILED');
+    const answers = await this.checkMedia(accountId, input);
+    const now = this.ctx.clock.now();
+    const { photoIds, birthDate, gender, intention, job, city, opener } = input;
+    const values = {
+      birthDate,
+      gender,
+      intention,
+      job,
+      city,
+      photoIds,
+      answers,
+      opener,
+      updatedAt: now,
+    };
+    const [row] = await this.ctx.db
+      .insert(profiles)
+      .values({ accountId, ...values, createdAt: now })
+      .onConflictDoUpdate({ target: profiles.accountId, set: values })
+      .returning();
+    await this.media.removeUnused(accountId, mediaInUse(row!));
+    return this.present(account, row!, true);
+  }
+
+  /** Perfil de otra persona: solo desde un perfil de Citas propio y sin bloqueos. */
+  async view(viewerId: string, accountId: string): Promise<DatingProfile> {
+    if (viewerId === accountId) {
+      const own = (await this.status(viewerId)).profile;
+      if (!own) throw new LumenError('NOT_FOUND');
+      return own;
+    }
+    const visible = await this.visibleTo(viewerId, accountId);
+    if (!visible) throw new LumenError('NOT_FOUND');
+    return this.present(visible.account, visible.row, false);
+  }
+
+  /** Quién puede ver las fotos y notas de voz de `ownerId`: quien puede ver su perfil. */
+  canSeeMediaOf(viewerId: string) {
+    return async (ownerId: string) =>
+      ownerId === viewerId || (await this.visibleTo(viewerId, ownerId)) !== null;
+  }
+
+  /** Guarda la ubicación redondeada a dos decimales (unos 1 km): nunca se devuelve. */
+  async locate(accountId: string, { lat, lon }: LocationUpdate): Promise<void> {
+    const round = (n: number) => Math.round(n * 100) / 100;
+    await this.update(accountId, { lat: round(lat), lon: round(lon) });
+  }
+
+  private async update(accountId: string, values: Partial<ProfileRow>): Promise<void> {
+    const [row] = await this.ctx.db
+      .update(profiles)
+      .set(values)
+      .where(eq(profiles.accountId, accountId))
+      .returning({ id: profiles.accountId });
+    if (!row) throw new LumenError('NOT_FOUND');
+  }
+
+  async assertExists(accountId: string): Promise<void> {
+    if (!(await this.row(accountId))) throw new LumenError('NOT_FOUND');
+  }
+
+  async inUse(accountId: string): Promise<string[]> {
+    const row = await this.row(accountId);
+    return row ? mediaInUse(row) : [];
+  }
+
+  /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias. */
+  async remove(accountId: string): Promise<void> {
+    await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
+    await this.media.removeUnused(accountId, []);
+    await this.preferences.purge(accountId);
+  }
+
+  /** Comprueba que las fotos y audios son propios y del tipo de cada sitio. */
+  private async checkMedia(accountId: string, input: DatingProfileInput): Promise<StoredAnswer[]> {
+    const answers: StoredAnswer[] = input.answers.map((a) =>
+      a.kind === 'texto'
+        ? { prompt: a.prompt, kind: a.kind, text: a.text, mediaId: null }
+        : { prompt: a.prompt, kind: a.kind, text: null, mediaId: a.mediaId },
+    );
+    const ofKind = (kind: 'foto' | 'voz') =>
+      answers.flatMap((a) => (a.kind === kind && a.mediaId ? [a.mediaId] : []));
+    const ids = mediaInUse({ photoIds: input.photoIds, answers });
+    if (new Set(ids).size !== ids.length) throw new LumenError('VALIDATION_FAILED');
+    await this.media.owned(accountId, [...input.photoIds, ...ofKind('foto')], 'foto');
+    await this.media.owned(accountId, ofKind('voz'), 'voz');
+    return answers;
+  }
+
+  /** Las dos personas tienen perfil y cuenta verificada, y no hay bloqueo entre ellas. */
+  async visibleTo(viewerId: string, accountId: string) {
+    const [viewer, account, viewerRow, row] = await Promise.all([
+      this.account(viewerId),
+      this.account(accountId),
+      this.row(viewerId),
+      this.row(accountId),
+    ]);
+    if (!viewer?.verified || !viewerRow || !account?.verified || !row) return null;
+    if (await this.ctx.identity.isBlockedBetween(viewerId, accountId)) return null;
+    return { account, row };
+  }
+
+  async account(accountId: string): Promise<PublicProfile | null> {
+    const [account] = await this.ctx.identity.profiles([accountId]);
+    return account ?? null;
+  }
+
+  async row(accountId: string): Promise<ProfileRow | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.accountId, accountId));
+    return row ?? null;
+  }
+
+  async present(account: PublicProfile, row: ProfileRow, own: boolean): Promise<DatingProfile> {
+    const media = await this.media.byIds(mediaInUse(row));
+    const answers: DatingAnswer[] = row.answers.map((a) => {
+      const item = a.mediaId ? media.get(a.mediaId) : undefined;
+      return {
+        prompt: a.prompt,
+        kind: a.kind,
+        text: a.text,
+        media: item ? toDatingMedia(item) : null,
+      };
+    });
+    return {
+      ...account,
+      age: ageOn(row.birthDate, this.ctx.clock.now()),
+      birthDate: own ? row.birthDate : null,
+      gender: row.gender,
+      intention: row.intention,
+      job: row.job,
+      city: row.city,
+      photos: row.photoIds,
+      answers,
+      opener: row.opener,
+      completeness: completeness(row),
+      own,
+    };
+  }
+}

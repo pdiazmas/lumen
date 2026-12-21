@@ -1,0 +1,91 @@
+import {
+  DatingPreferencesSchema,
+  DatingProfileInputSchema,
+  type DatingMedia,
+  type DatingPreferences,
+  type DatingProfile,
+  type DatingProfileInput,
+  type DatingStatus,
+} from '@lumen/contracts';
+import { Delete, Get, Header, Headers, HttpCode, Put, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { IdParam, perHour } from '../http/routes';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody } from '../security/validation';
+import { CitasEndpoints, CitasRoutes } from './routes';
+
+/** Las fotos y los audios se vuelven a codificar: cuestan CPU. */
+const PHOTO_THROTTLE = perHour(120);
+const VOICE_THROTTLE = perHour(60);
+const PROFILE_THROTTLE = perHour(120);
+const MEDIA_THROTTLE = perHour(5000);
+
+/** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
+@CitasRoutes()
+export class CitasController extends CitasEndpoints {
+  @Get('status')
+  status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
+    return this.citas.profiles.status(me.accountId);
+  }
+
+  @Put('profile')
+  @Throttle(PROFILE_THROTTLE)
+  save(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(DatingProfileInputSchema) body: DatingProfileInput,
+  ): Promise<DatingProfile> {
+    return this.citas.profiles.save(me.accountId, body);
+  }
+
+  @Delete('profile')
+  @HttpCode(204)
+  async remove(@CurrentPrincipal() me: Principal): Promise<void> {
+    await this.citas.profiles.remove(me.accountId);
+  }
+
+  @Get('profiles/:accountId')
+  profile(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<DatingProfile> {
+    return this.citas.profiles.view(me.accountId, accountId);
+  }
+
+  @Put('preferences')
+  @Throttle(PROFILE_THROTTLE)
+  preferences(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(DatingPreferencesSchema) body: DatingPreferences,
+  ): Promise<DatingPreferences> {
+    return this.citas.setPreferences(me.accountId, body);
+  }
+
+  /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
+  @Put('media/photo')
+  @Throttle(PHOTO_THROTTLE)
+  uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
+    return this.citas.media.uploadPhoto(me.accountId, req);
+  }
+
+  /** Nota de voz de una respuesta: medio minuto como máximo, sin metadatos. */
+  @Put('media/voice')
+  @Throttle(VOICE_THROTTLE)
+  uploadVoice(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
+    return this.citas.media.uploadVoice(me.accountId, req);
+  }
+
+  @Get('media/:id')
+  @Throttle(MEDIA_THROTTLE)
+  @Header('Cache-Control', MEDIA_CACHE)
+  @Header('Accept-Ranges', 'bytes')
+  async media(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @Headers('range') range: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return sendMedia(await this.citas.openMedia(me.accountId, id, parseRange(range)), res);
+  }
+}

@@ -75,7 +75,19 @@ const ROUTES = [
   '(pilares)/social/restringidos',
   '(pilares)/banco',
   '(pilares)/trabajo',
-  '(pilares)/citas',
+  '(pilares)/citas/ajustes',
+  '(pilares)/citas/cita/[id]',
+  '(pilares)/citas/cita-en-curso',
+  '(pilares)/citas/consejos',
+  '(pilares)/citas/index',
+  '(pilares)/citas/likes',
+  '(pilares)/citas/match/[id]',
+  '(pilares)/citas/matches',
+  '(pilares)/citas/mi-perfil',
+  '(pilares)/citas/ocultos',
+  '(pilares)/citas/perfil',
+  '(pilares)/citas/planes',
+  '(pilares)/citas/preferencias',
   '(pilares)/comida',
   '(pilares)/seguridad/index',
   '(pilares)/seguridad/sesiones',
@@ -152,9 +164,9 @@ export function signedOut() {
 export function mockServer(responses: Record<string, unknown[]>) {
   /** `query` solo aparece si la URL lleva parámetros. */
   const calls: { path: string; query?: string; body: unknown }[] = [];
-  global.fetch = jest.fn(async (url: string, init?: { body?: string }) => {
+  global.fetch = jest.fn(async (url: string, init?: { body?: unknown }) => {
     const { pathname: path, search: query } = new URL(url);
-    const body = init?.body ? JSON.parse(init.body) : undefined;
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
     calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };

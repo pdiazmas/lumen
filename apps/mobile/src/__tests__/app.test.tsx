@@ -3,8 +3,6 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-
 describe('Pilares compilados (TRV-18)', () => {
   test('sin LUMEN_PILLARS están todos; con lista, solo los listados', () => {
     expect(parseCompiledPillars(undefined)).toEqual([
@@ -44,9 +42,9 @@ describe('Esqueleto de la app (TRV-01)', () => {
     expect(screen.getByRole('tab', { name: 'Inicio' }).props.accessibilityState.selected).toBe(
       true,
     );
-    await fireEvent.press(screen.getByRole('tab', { name: 'Citas' }));
-    expect(screen).toHavePathname('/citas');
-    expect(screen.getByText('Citas se está construyendo')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Comida' }));
+    expect(screen).toHavePathname('/comida');
+    expect(screen.getByText('Comida se está construyendo')).toBeTruthy();
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {

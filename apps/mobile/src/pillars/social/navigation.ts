@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { goBack } from '@/shell/navigation';
 
 /** Vuelve atrás; si se llegó por un enlace directo, a la portada de Social. */
-export const leave = () => (router.canGoBack() ? router.back() : router.replace('/social'));
+export const leave = () => goBack('/social');

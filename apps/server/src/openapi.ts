@@ -4,6 +4,24 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import {
+  DatingMediaSchema,
+  DatingPreferencesSchema,
+  DatingProfileInputSchema,
+  DatingProfileSchema,
+  DatingHiddenSchema,
+  DatingReportSchema,
+  DatingVisibilitySchema,
+  HiddenContactsSchema,
+  HidePersonSchema,
+  PlanChangeSchema,
+  ReceivedLikesSchema,
+  DatingStatusSchema,
+  DiscoverSchema,
+  LikeRequestSchema,
+  LikeResultSchema,
+  LocationUpdateSchema,
+  MatchesSchema,
+  PassRequestSchema,
   AccountBundlesResponseSchema,
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
@@ -951,6 +969,146 @@ const SOCIAL_ROUTES: Route[] = (
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));
 
+/** Pilar Citas: perfil, preferencias, fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
+const CITAS_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/citas/status',
+      summary: 'Portada de Citas: verificación, perfil propio y preferencias',
+      response: DatingStatusSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/profile',
+      summary: 'Crear o editar el perfil de Citas (exige identidad verificada)',
+      body: DatingProfileInputSchema,
+      response: DatingProfileSchema,
+    },
+    { method: 'delete', path: '/v1/citas/profile', summary: 'Borrar el perfil de Citas' },
+    {
+      method: 'get',
+      path: '/v1/citas/profiles/{accountId}',
+      summary: 'Perfil de Citas de otra persona, desde un perfil propio',
+      response: DatingProfileSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/preferences',
+      summary: 'Edad, distancia y géneros que quieres ver',
+      body: DatingPreferencesSchema,
+      response: DatingPreferencesSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/media/photo',
+      summary: 'Subir una foto del perfil (se limpia de metadatos y se vuelve a codificar)',
+      response: DatingMediaSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/media/voice',
+      summary: 'Subir una respuesta de voz (30 s como máximo, sin metadatos)',
+      response: DatingMediaSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/media/{id}',
+      summary: 'Ver una foto (JPEG) u oír una nota de voz (M4A) si puedes ver el perfil',
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/location',
+      summary: 'Guardar la ubicación aproximada (redondeada a unos 1 km) para las distancias',
+      body: LocationUpdateSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/discover',
+      summary: 'Perfiles sugeridos que encajan en los dos sentidos y likes destacados que quedan',
+      response: DiscoverSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/likes',
+      summary: 'Dar me gusta a un perfil, una foto o una respuesta, con comentario o destacado',
+      body: LikeRequestSchema,
+      response: LikeResultSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/passes',
+      summary: 'Pasar un perfil: no vuelve a salir en Descubrir',
+      body: PassRequestSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches',
+      summary: 'Matches con lo que le gustó de tu perfil, y likes recibidos sin contestar',
+      response: MatchesSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/citas/matches/{accountId}',
+      summary: 'Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas',
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/reports',
+      summary: 'Denunciar un perfil de Citas, con los últimos mensajes si se quieren adjuntar',
+      body: DatingReportSchema,
+      response: CreatedResponseSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/visibility',
+      summary: 'Pausar el perfil o pasar a incógnito',
+      body: DatingVisibilitySchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/likes/received',
+      summary: 'Likes recibidos sin contestar; quién y qué le gustó solo con Plus o Premium',
+      response: ReceivedLikesSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/hidden',
+      summary: 'A cuántos contactos y a qué personas te ocultas',
+      response: DatingHiddenSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/hidden/contacts',
+      summary: 'Ocultarse de los contactos de la agenda (los teléfonos no se guardan)',
+      body: HiddenContactsSchema,
+      response: DatingHiddenSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/citas/hidden/contacts',
+      summary: 'Dejar de ocultarse de los contactos',
+    },
+    {
+      method: 'post',
+      path: '/v1/citas/hidden',
+      summary: 'Ocultarse de una persona concreta',
+      body: HidePersonSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/citas/hidden/{accountId}',
+      summary: 'Dejar de ocultarse de una persona',
+    },
+    {
+      method: 'put',
+      path: '/v1/citas/plan',
+      summary: 'Cambiar de plan de Citas (compra simulada, sin cobro)',
+      body: PlanChangeSchema,
+    },
+  ] satisfies Omit<Route, 'auth'>[]
+).map((route) => ({ ...route, auth: true }));
+
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
 
 function register(registry: OpenAPIRegistry, route: Route) {
@@ -997,7 +1155,7 @@ export function buildOpenApi() {
     },
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
-  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES].forEach((route) =>
+  [...IDENTITY_ROUTES, ...MESSAGING_ROUTES, ...SOCIAL_ROUTES, ...CITAS_ROUTES].forEach((route) =>
     register(registry, route),
   );
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({

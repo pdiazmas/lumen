@@ -6,13 +6,8 @@ import { View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
-import { ProgressBar } from './ProgressBar';
-
-/** Duración en m:ss. */
-export const clock = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+import { clock } from '@/shell/clock';
+import { ProgressBar } from '@/shell/ProgressBar';
 
 interface VoiceNoteProps {
   runtime: MessagingRuntime;

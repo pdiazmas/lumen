@@ -52,6 +52,21 @@ const config: ExpoConfig = {
       },
     ],
     ['expo-audio', { microphonePermission: MICROPHONE_TEXT }],
+    // Citas solo guarda una ubicación aproximada (unos 1 km) para mostrar distancias (CIT-05).
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas.',
+      },
+    ],
+    [
+      'expo-contacts',
+      {
+        contactsPermission:
+          'LUMEN usa los teléfonos de tu agenda solo para ocultarte de esas personas en Citas. No se guardan.',
+      },
+    ],
     // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.
     [
       'expo-speech-recognition',

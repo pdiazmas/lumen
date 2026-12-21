@@ -89,6 +89,7 @@ services:
       IDENTITY_MASTER_KEY: ${IDENTITY_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
       MESSAGING_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_messaging
       SOCIAL_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_social
+      CITAS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_citas
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-http://localhost:8081}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379

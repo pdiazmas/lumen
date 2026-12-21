@@ -7,7 +7,7 @@ import {
   type VideoDetails,
   type VideoUploadQuery,
 } from '@lumen/contracts';
-import type { ByteRange, Social } from '@lumen/social';
+import type { Social } from '@lumen/social';
 import {
   Controller,
   Get,
@@ -24,23 +24,14 @@ import type { Request, Response } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { IdParam, perHour } from './routes';
+import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
 
 /** Subir fotos cuesta CPU (se vuelven a codificar): 120 por hora. Un vídeo cuesta mucho más. */
 const UPLOAD_THROTTLE = perHour(120);
 const VIDEO_THROTTLE = perHour(20);
 const MEDIA_THROTTLE = perHour(5000);
-const CACHE = 'private, max-age=86400';
-
-/** `Range: bytes=inicio-fin` (un solo trozo); cualquier otra cosa se ignora y se sirve entero. */
-export function parseRange(header: string | undefined): ByteRange | undefined {
-  const match = /^bytes=(\d{1,15})-(\d{0,15})$/.exec(header ?? '');
-  if (!match) return undefined;
-  const start = Number(match[1]);
-  const end = match[2] ? Number(match[2]) : Number.MAX_SAFE_INTEGER;
-  return end >= start ? { start, end } : undefined;
-}
 
 /** Fotos y vídeos de Social: subida con limpieza de metadatos y descarga con sesión (SEC-31). */
 @Controller('v1/social/media')
@@ -82,7 +73,7 @@ export class SocialMediaController {
 
   @Get(':id')
   @Throttle(MEDIA_THROTTLE)
-  @Header('Cache-Control', CACHE)
+  @Header('Cache-Control', MEDIA_CACHE)
   @Header('Accept-Ranges', 'bytes')
   async open(
     @CurrentPrincipal() me: Principal,
@@ -90,21 +81,12 @@ export class SocialMediaController {
     @Headers('range') range: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const media = await this.social.media.open(me.accountId, id, parseRange(range));
-    if (media.range) {
-      res.status(206);
-      res.setHeader('Content-Range', `bytes ${media.range.start}-${media.range.end}/${media.size}`);
-    }
-    const length = media.range ? media.range.end - media.range.start + 1 : media.size;
-    return new StreamableFile(media.stream, {
-      type: media.contentType,
-      length: length || undefined,
-    });
+    return sendMedia(await this.social.media.open(me.accountId, id, parseRange(range)), res);
   }
 
   @Get(':id/poster')
   @Throttle(MEDIA_THROTTLE)
-  @Header('Cache-Control', CACHE)
+  @Header('Cache-Control', MEDIA_CACHE)
   async poster(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
     return new StreamableFile(await this.social.media.poster(me.accountId, id), {
       type: 'image/jpeg',

@@ -19,7 +19,7 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
-import { IdParam, perHour } from './routes';
+import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
 
 /** Seguir y dejar de seguir sin parar es abuso: 200 cambios por hora. */

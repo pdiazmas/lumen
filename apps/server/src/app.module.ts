@@ -38,6 +38,11 @@ import { SocialController } from './social/social.controller';
 import { SocialStoriesController } from './social/stories.controller';
 import { SOCIAL } from './social/tokens';
 import type { Social } from '@lumen/social';
+import type { Citas } from '@lumen/citas';
+import { CitasController } from './citas/citas.controller';
+import { CitasDiscoveryController } from './citas/discovery.controller';
+import { CitasSettingsController } from './citas/settings.controller';
+import { CITAS } from './citas/tokens';
 
 export interface AppModuleOptions {
   config: AppConfig;
@@ -48,6 +53,8 @@ export interface AppModuleOptions {
   messaging?: Messaging;
   /** Pilar Social (necesita la identidad). */
   social?: Social;
+  /** Pilar Citas (necesita la identidad). */
+  citas?: Citas;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -63,6 +70,7 @@ export class AppModule {
     identity,
     messaging,
     social,
+    citas,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -81,8 +89,11 @@ export class AppModule {
     const purgers: AccountPurger[] = [
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
+      ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
     ];
-    const blockListeners: BlockListener[] = social ? [(a, b) => social.onBlocked(a, b)] : [];
+    const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
+      pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
+    );
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
@@ -102,6 +113,7 @@ export class AppModule {
         ]
       : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
+    const citasProviders: Provider[] = citas ? [{ provide: CITAS, useValue: citas }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]
       : [];
@@ -120,6 +132,7 @@ export class AppModule {
         ...identityControllers,
         ...messagingControllers,
         ...socialControllers,
+        ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
       ],
@@ -133,6 +146,7 @@ export class AppModule {
         ...identityProviders,
         ...messagingProviders,
         ...socialProviders,
+        ...citasProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
         // Orden: límite de peticiones → pilar apagado (404) → autenticación obligatoria.

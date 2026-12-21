@@ -33,7 +33,8 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { IdParam, perHour, TagParam } from './routes';
+import { IdParam, perHour } from '../http/routes';
+import { TagParam } from './routes';
 import { SOCIAL } from './tokens';
 
 const POST_THROTTLE = perHour(50);

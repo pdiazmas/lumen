@@ -8,35 +8,23 @@ import {
   type VideoUploadQuery,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
+import {
+  clampRange,
+  cleanPhoto,
+  readLimited,
+  transcodeVideo,
+  type OpenedMedia,
+} from '@lumen/media';
 import { and, eq, inArray, isNotNull, isNull, lte, notInArray } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import sharp from 'sharp';
 import type { ByteRange, SocialContext } from './context';
 import { media, profiles } from './schema';
-import { photoFilter, transcode } from './transcode';
 import type { Visibility } from './visibility';
 
-const MAX_SIDE = 2048;
-const MAX_INPUT_PIXELS = 50_000_000;
-const ACCEPTED = new Set(['jpeg', 'png', 'webp']);
 const ORPHAN_MS = 24 * 3600_000;
 
 type MediaRow = typeof media.$inferSelect;
-
-export interface OpenedMedia {
-  stream: Readable;
-  contentType: string;
-  size: number;
-  /** El trozo servido, si se pidió uno válido. */
-  range: ByteRange | null;
-}
-
-/** Recorta el trozo pedido al tamaño real; fuera de rango, null (se sirve entero). */
-function clampRange(range: ByteRange, size: number): ByteRange | null {
-  if (!size || range.start >= size || range.start > range.end) return null;
-  return { start: range.start, end: Math.min(range.end, size - 1) };
-}
 
 /** Lo que la app ve de una foto o un vídeo. */
 export const toMedia = (
@@ -51,35 +39,6 @@ export const toMedia = (
   overlay: row.overlay,
 });
 
-async function readLimited(body: Readable, maxBytes: number): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of body) {
-    size += (chunk as Buffer).length;
-    if (size > maxBytes) throw new LumenError('PAYLOAD_TOO_LARGE');
-    chunks.push(chunk as Buffer);
-  }
-  return Buffer.concat(chunks);
-}
-
-/**
- * Vuelve a codificar la foto: aplica la orientación, la limita a 2048 px y la guarda como JPEG sin
- * ningún metadato (ni ubicación ni cámara, SEC-31). Lo que no es una imagen válida se rechaza.
- */
-async function clean(input: Buffer, filter: Filter) {
-  try {
-    const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
-    const { format } = await image.metadata();
-    if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
-    return await photoFilter(image.rotate(), filter)
-      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85, mozjpeg: true })
-      .toBuffer({ resolveWithObject: true });
-  } catch (error) {
-    throw error instanceof LumenError ? error : new LumenError('VALIDATION_FAILED');
-  }
-}
-
 /** Fotos de publicaciones y de perfil (SOC-01, SOC-04). */
 export class MediaService {
   constructor(
@@ -88,7 +47,7 @@ export class MediaService {
   ) {}
 
   async upload(ownerId: string, body: Readable, filter: Filter = 'normal'): Promise<Media> {
-    const { data, info } = await clean(await readLimited(body, MAX_PHOTO_BYTES), filter);
+    const { data, info } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES), filter);
     const id = uuidv7();
     const objectKey = `social/media/${id}.jpg`;
     await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
@@ -111,7 +70,7 @@ export class MediaService {
     const objectKey = `social/media/${id}.mp4`;
     const posterKey = `social/media/${id}.jpg`;
     const trim = { start: query.inicio, end: query.fin };
-    return transcode(
+    return transcodeVideo(
       body,
       { maxBytes: MAX_VIDEO_BYTES, trim, filter: query.filtro },
       async (video) => {
@@ -153,12 +112,12 @@ export class MediaService {
    */
   async open(viewerId: string, mediaId: string, range?: ByteRange): Promise<OpenedMedia> {
     const row = await this.visible(viewerId, mediaId);
-    const part = range && clampRange(range, row.bytes);
+    const part = clampRange(range, row.bytes);
     return {
       stream: await this.ctx.blobs.get(row.objectKey, part ?? undefined),
       contentType: row.kind === 'video' ? 'video/mp4' : 'image/jpeg',
       size: row.bytes,
-      range: part ?? null,
+      range: part,
     };
   }
 

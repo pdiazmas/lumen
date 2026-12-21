@@ -7,14 +7,14 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { CommentBox, CommentList, useComments } from './Comments';
 import { PostCard } from './PostCard';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 /** Publicación con sus comentarios (m-soc-publicacion, SOC-17). */
 export default function PostDetail() {
   const { t } = useTranslation();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => postsApi.get(id), [id]);
-  const { data: post, failed, reload } = useSocialResource(load);
+  const { data: post, failed, reload } = useFocusedResource(load);
   const reloadPost = useCallback(() => void reload(), [reload]);
   const comments = useComments(id, reloadPost);
   return (

@@ -14,6 +14,7 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { isOffensive } from '@/messaging/offensive';
 import { isViewOnce, type MessagingRuntime } from '@/messaging/runtime';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -200,6 +201,58 @@ interface MessageContentProps {
   onLongPress?: () => void;
 }
 
+/** Contenido oculto por las reglas del modo: se ve al tocarlo y se denuncia manteniéndolo pulsado. */
+function HiddenRow({
+  label,
+  tone,
+  onReveal,
+  onLongPress,
+}: {
+  label: string;
+  tone: ColorToken;
+  onReveal: () => void;
+  onLongPress?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t('messages.hiddenHint')}
+      onPress={onReveal}
+      onLongPress={onLongPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[2],
+        paddingVertical: space[1],
+      }}
+    >
+      <Icon name="ocultar" tone={tone} />
+      <Text variant="bodySm" tone={tone} style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Lo que las reglas del modo ocultan de un mensaje recibido: textos que parecen ofensivos (CIT-21)
+ * y fotos o vídeos (CIT-22), hasta que se tocan.
+ */
+function useHidden(runtime: MessagingRuntime, message: StoredMessage) {
+  const [revealed, setRevealed] = useState(false);
+  const rules = runtime.rules(message.mode);
+  const { body } = message;
+  if (revealed || message.mine) return { kind: null, reveal: () => undefined };
+  const reveal = () => setRevealed(true);
+  if (rules.screenOffensive && body.kind === 'text' && isOffensive(body.text)) {
+    return { kind: 'offensive' as const, reveal };
+  }
+  const media = body.kind === 'attachment' && ['image', 'video'].includes(body.attachment.type);
+  return { kind: rules.hideMedia && media ? ('media' as const) : null, reveal };
+}
+
 /** Un mensaje del chat con su cita, adjunto, marca de reenviado o editado y reacciones (MSG-10). */
 export function MessageContent({
   runtime,
@@ -213,14 +266,16 @@ export function MessageContent({
   const bodyText = useBodyText();
   const tone: ColorToken = message.mine ? 'inkInverse' : 'ink';
   const { body } = message;
+  const hidden = useHidden(runtime, message);
   if (body.kind === 'system') return <SystemNotice body={body} />;
   const forwarded = message.forwarded
     ? t(message.forwarded >= FREQUENTLY_FORWARDED ? 'messages.forwardedMany' : 'messages.forwarded')
     : undefined;
   const label = [author, forwarded].filter(Boolean).join(' · ');
   const viewOnce = isViewOnce(message);
-  const text =
-    body.kind === 'text' || body.kind === 'deleted'
+  const text = hidden.kind
+    ? undefined
+    : body.kind === 'text' || body.kind === 'deleted'
       ? bodyText(body)
       : body.kind === 'attachment' && !viewOnce
         ? body.caption
@@ -240,8 +295,16 @@ export function MessageContent({
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
         {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
+        {hidden.kind ? (
+          <HiddenRow
+            label={t(hidden.kind === 'media' ? 'messages.hiddenMedia' : 'messages.hiddenOffensive')}
+            tone={tone}
+            onReveal={hidden.reveal}
+            onLongPress={onLongPress}
+          />
+        ) : null}
         {viewOnce ? <ViewOnceRow message={message} tone={tone} /> : null}
-        {hasBody(message, 'attachment') && !viewOnce ? (
+        {hasBody(message, 'attachment') && !viewOnce && !hidden.kind ? (
           message.body.attachment.type === 'voice' ? (
             <VoiceNote runtime={runtime} message={message} tone={tone} />
           ) : (

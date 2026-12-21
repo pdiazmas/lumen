@@ -1,7 +1,8 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
 import { and, eq, inArray, like, notExists, or, sql } from 'drizzle-orm';
 import type { IdentityContext } from './context';
-import { accounts, blocks } from './schema';
+import { contactDigest } from './otp';
+import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 
@@ -45,6 +46,20 @@ export class DirectoryService {
       .from(accounts)
       .where(and(inArray(accounts.id, ids), eq(accounts.status, 'active')));
     return rows.filter((r) => r.username).map(toProfile);
+  }
+
+  /** Cuentas activas con alguno de estos teléfonos. Se buscan por su huella con clave (SEC-15). */
+  async byPhones(phones: string[]): Promise<string[]> {
+    if (!phones.length) return [];
+    const digests = phones.map((destination) =>
+      contactDigest(this.ctx, { channel: 'phone', destination }),
+    );
+    const rows = await this.ctx.db
+      .selectDistinct({ id: contacts.accountId })
+      .from(contacts)
+      .innerJoin(accounts, eq(accounts.id, contacts.accountId))
+      .where(and(inArray(contacts.digest, digests), eq(accounts.status, 'active')));
+    return rows.map((r) => r.id);
   }
 
   async isActive(accountId: string): Promise<boolean> {

@@ -3,8 +3,6 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { JORDI, LAIA, page, photo, post, POST_ID } from '@/testing/socialFixtures';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
 jest.mock('@/pillars/social/photos', () => ({
   uploadVideo: jest.fn(async () => ({
     id: '01900000-0000-7000-8000-0000000000d1',

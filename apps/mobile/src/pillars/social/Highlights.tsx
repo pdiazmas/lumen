@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
 import { storiesApi } from './api';
 import { StoryBubble } from './StoryBubble';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 /** Destacadas bajo los botones del perfil (m-soc-perfil, SOC-09); en el propio, «Nueva». */
 export function Highlights({ accountId, own }: { accountId: string; own?: boolean }) {
   const { t } = useTranslation();
   const load = useCallback(() => storiesApi.highlights(accountId), [accountId]);
-  const { data } = useSocialResource(load);
+  const { data } = useFocusedResource(load);
   const highlights = data?.highlights ?? [];
   if (!own && !highlights.length) return null;
   return (

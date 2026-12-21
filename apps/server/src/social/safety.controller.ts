@@ -15,7 +15,8 @@ import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
-import { IdParam, perHour, SocialRoutes } from './routes';
+import { IdParam, perHour } from '../http/routes';
+import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
 const SETTINGS_THROTTLE = perHour(100);

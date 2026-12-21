@@ -23,9 +23,9 @@ export function EditScreen({
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+          {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
           <Button
-            label={t('social.save')}
+            label={t('common.save')}
             block
             loading={save.busy}
             onPress={canSave && !save.busy ? () => void save.run() : undefined}

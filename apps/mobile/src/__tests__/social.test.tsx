@@ -2,9 +2,6 @@ import type { SocialProfile } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
-
 const LAIA = '01900000-0000-7000-8000-000000000002';
 const JORDI = '01900000-0000-7000-8000-000000000003';
 

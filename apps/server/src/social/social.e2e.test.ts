@@ -4,14 +4,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
-import { signUpUser } from '../testing/e2e';
+import { PIXEL, signUpUser } from '../testing/e2e';
 import { socialIdentityPort } from './bootstrap';
-
-/** PNG sintético de 1 × 1 píxel. */
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-);
 
 describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', () => {
   let app: NestExpressApplication;

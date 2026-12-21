@@ -25,7 +25,8 @@ import { Delete, Get, HttpCode, Inject, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { IdParam, perHour, SocialRoutes } from './routes';
+import { IdParam, perHour } from '../http/routes';
+import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
 const SEARCH_THROTTLE = perHour(600);

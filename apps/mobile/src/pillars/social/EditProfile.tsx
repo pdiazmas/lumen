@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { socialApi } from './api';
-import { EditScreen } from './EditScreen';
+import { EditScreen } from '@/shell/EditScreen';
 import { pickPhotos, uploadPhoto } from './photos';
 import { nameOf, ProfileAvatar } from './ProfileHeader';
 

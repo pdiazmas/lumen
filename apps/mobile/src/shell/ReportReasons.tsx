@@ -3,23 +3,28 @@ import { ListItem, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-/** Motivos de denuncia, iguales en el chat y en Social. */
-export function ReportReasons({
+/** Motivos de denuncia: los del chat y de Social, salvo que un pilar pase los suyos (Citas). */
+export function ReportReasons<R extends string = ReportReason>({
   value,
   onChange,
+  reasons = ReportReasonSchema.options as readonly string[] as readonly R[],
+  label,
 }: {
-  value: ReportReason | null;
-  onChange: (reason: ReportReason) => void;
+  value: R | null;
+  onChange: (reason: R) => void;
+  reasons?: readonly R[];
+  label?: (reason: R) => string;
 }) {
   const { t } = useTranslation();
+  const title = label ?? ((r: R) => t(`messages.reasons.${r as ReportReason}`));
   return (
     <>
       <Text variant="label">{t('messages.reportReason')}</Text>
       <View>
-        {ReportReasonSchema.options.map((r, i, all) => (
+        {reasons.map((r, i, all) => (
           <ListItem
             key={r}
-            title={t(`messages.reasons.${r}`)}
+            title={title(r)}
             selected={value === r}
             last={i === all.length - 1}
             onPress={() => onChange(r)}

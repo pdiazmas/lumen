@@ -10,7 +10,7 @@ import { useTimeAgo } from '@/shell/useFormatDate';
 import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { nameOf } from './ProfileHeader';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 const DAY = 86_400_000;
 type Period = 'today' | 'thisWeek' | 'earlier';
@@ -96,7 +96,7 @@ function ActivityRow({
  */
 export default function Activity() {
   const { t } = useTranslation();
-  const { data, reload } = useSocialResource(postsApi.activity);
+  const { data, reload } = useFocusedResource(postsApi.activity);
   const now = Date.now();
   const periods: Period[] = ['today', 'thisWeek', 'earlier'];
   const answer = async (accountId: string, accept: boolean) => {

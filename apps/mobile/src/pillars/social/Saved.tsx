@@ -7,12 +7,12 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 /** Guardado: «Todo» y colecciones, con buscador y colección nueva (m-soc-guardados, SOC-17). */
 export default function Saved() {
   const { t } = useTranslation();
-  const { data, reload } = useSocialResource(postsApi.saved);
+  const { data, reload } = useFocusedResource(postsApi.saved);
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');

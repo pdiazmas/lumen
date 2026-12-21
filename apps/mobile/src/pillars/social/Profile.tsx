@@ -9,7 +9,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { socialApi } from './api';
 import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
-import { useSocialResource } from './useSocialResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 
 export const profileLink = (username: string) => Linking.createURL(`social/perfil/${username}`);
 
@@ -69,7 +69,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
 /** Perfil social propio (m-soc-perfil, SOC-01). */
 export default function OwnProfile() {
   const { t } = useTranslation();
-  const { data: profile, failed } = useSocialResource(socialApi.own);
+  const { data: profile, failed } = useFocusedResource(socialApi.own);
   const [settings, setSettings] = useState(false);
   return (
     <Screen

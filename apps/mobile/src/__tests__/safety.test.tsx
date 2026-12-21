@@ -3,9 +3,6 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { useSession } from '@/state/session';
 import { mockServer, routes, signedIn, signedOut, TEST_ACCOUNT } from '@/testing/router';
 
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
-jest.mock('expo-secure-store', () => require('@/testing/secureStore'));
-
 const frozen = { ...TEST_ACCOUNT, status: 'frozen', frozenAt: '2026-12-20T10:02:00Z' };
 
 describe('Bienvenida (NUC-15)', () => {
