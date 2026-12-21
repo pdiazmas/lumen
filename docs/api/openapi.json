@@ -54145,6 +54145,9 @@
                     "minLength": 20,
                     "maxLength": 1000
                   },
+                  "childAbuse": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "type": [
                       "string",
@@ -54171,6 +54174,7 @@
                 "required": [
                   "url",
                   "explanation",
+                  "childAbuse",
                   "name",
                   "email",
                   "goodFaith"

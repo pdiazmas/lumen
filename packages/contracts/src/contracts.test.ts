@@ -1,4 +1,5 @@
 import {
+  IllegalContentNoticeSchema,
   LinkSchema,
   ErrorResponseSchema,
   LumenError,
@@ -126,5 +127,27 @@ describe('Enlace del perfil (SOC-01)', () => {
     expect(LinkSchema.safeParse('hola').success).toBe(false);
     expect(LinkSchema.safeParse('https://user:pw@lumen.app').success).toBe(false);
     expect(LinkSchema.safeParse('https://lumen.app/marta').success).toBe(true);
+  });
+});
+
+describe('Aviso de contenido ilegal (CUM-02, DSA art. 16.2.c)', () => {
+  const notice = {
+    url: 'https://lumen.example/p/1',
+    explanation: 'Vende entradas falsas para un concierto.',
+    childAbuse: false,
+    name: null,
+    email: null,
+    goodFaith: true,
+  };
+
+  test('sin nombre ni correo solo vale si trata de abuso sexual infantil', () => {
+    expect(IllegalContentNoticeSchema.safeParse(notice).success).toBe(false);
+    expect(IllegalContentNoticeSchema.safeParse({ ...notice, childAbuse: true }).success).toBe(
+      true,
+    );
+    expect(
+      IllegalContentNoticeSchema.safeParse({ ...notice, name: 'Rosa', email: 'rosa@example.com' })
+        .success,
+    ).toBe(true);
   });
 });

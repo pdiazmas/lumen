@@ -191,6 +191,10 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: 'Creo de buena fe que la información es correcta y completa',
       }),
     );
+    expect(
+      screen.getByRole('button', { name: 'Enviar aviso' }).props.accessibilityState.disabled,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Trata de abuso sexual infantil' }));
     await fireEvent.press(screen.getByText('Enviar aviso'));
     expect(await screen.findByText('Aviso recibido')).toBeTruthy();
     expect(calls[0]).toMatchObject({
@@ -198,6 +202,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
       body: {
         url: 'https://lumen.example/p/123',
         explanation: 'Vende entradas falsas para un concierto.',
+        childAbuse: true,
         name: null,
         email: null,
         goodFaith: true,

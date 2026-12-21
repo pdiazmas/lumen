@@ -141,12 +141,18 @@ export const IllegalContentNoticeSchema = z
   .object({
     url: z.url().max(500),
     explanation: z.string().trim().min(20).max(STATEMENT_MAX),
-    /** Opcionales solo cuando se trata de abuso sexual infantil (art. 16.2.c). */
+    /** El aviso trata de abuso sexual infantil: solo entonces se puede avisar sin identificarse. */
+    childAbuse: z.boolean(),
     name: z.string().trim().min(2).max(100).nullable(),
     email: z.email().max(200).nullable(),
     goodFaith: z.literal(true),
   })
-  .strict();
+  .strict()
+  .refine((n) => n.childAbuse || (n.name !== null && n.email !== null), {
+    message:
+      'Nombre y correo son obligatorios salvo en avisos de abuso sexual infantil (art. 16.2.c)',
+    path: ['name'],
+  });
 export type IllegalContentNotice = z.infer<typeof IllegalContentNoticeSchema>;
 
 /** Una denuncia propia y en qué quedó (m-trv-mis-denuncias). */

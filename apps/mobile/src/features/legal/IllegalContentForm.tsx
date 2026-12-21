@@ -19,11 +19,13 @@ export default function IllegalContentForm() {
   const [explanation, setExplanation] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [childAbuse, setChildAbuse] = useState(false);
   const [goodFaith, setGoodFaith] = useState(false);
   const [sent, setSent] = useState(false);
   const notice = IllegalContentNoticeSchema.safeParse({
     url: url.trim(),
     explanation: explanation.trim(),
+    childAbuse,
     name: orNull(name),
     email: orNull(email),
     goodFaith,
@@ -70,6 +72,11 @@ export default function IllegalContentForm() {
             value={explanation}
             onChangeText={setExplanation}
             multiline
+          />
+          <Checkbox
+            label={t('legal.notice.childAbuse')}
+            value={childAbuse}
+            onChange={setChildAbuse}
           />
           <TextField
             label={t('legal.notice.name')}
