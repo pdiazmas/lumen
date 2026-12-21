@@ -41,8 +41,10 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     express.json({ limit: MESSAGING_BODY_LIMIT, strict: true, type: ['application/json'] }),
   );
   app.use(express.json({ limit: config.bodyLimit, strict: true, type: ['application/json'] }));
+  // El panel interno es una web aparte: sus orígenes se permiten solo si el panel está configurado.
+  const origins = [...config.corsOrigins, ...(config.staff?.webauthn.origins ?? [])];
   app.enableCors({
-    origin: config.corsOrigins.length ? config.corsOrigins : false,
+    origin: origins.length ? origins : false,
     credentials: false,
   });
   app.enableShutdownHooks();

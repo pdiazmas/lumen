@@ -18,3 +18,26 @@ describe('clave maestra de Citas (SEC-15, SEC-16)', () => {
     expect(loadConfig({ NODE_ENV: 'test' }).citas).toBeUndefined();
   });
 });
+
+describe('panel interno del personal (SEC-21)', () => {
+  const staff = {
+    NODE_ENV: 'test',
+    STAFF_DATABASE_URL: 'postgres://lumen@localhost:5432/lumen_staff',
+  };
+
+  test('no arranca sin su clave maestra ni sin la moderación', () => {
+    expect(() => loadConfig(staff)).toThrow('Falta STAFF_MASTER_KEY');
+    expect(() => loadConfig({ ...staff, STAFF_MASTER_KEY: key(32) })).toThrow('moderación');
+  });
+
+  test('con clave y moderación, usa los orígenes propios del panel', () => {
+    const config = loadConfig({
+      ...staff,
+      STAFF_MASTER_KEY: key(32),
+      MODERATION_DATABASE_URL: 'postgres://lumen@localhost:5432/lumen_moderation',
+    });
+    expect(config.staff?.masterKey).toHaveLength(32);
+    expect(config.staff?.webauthn.origins).toEqual(['http://localhost:3001']);
+    expect(loadConfig({ NODE_ENV: 'test' }).staff).toBeUndefined();
+  });
+});

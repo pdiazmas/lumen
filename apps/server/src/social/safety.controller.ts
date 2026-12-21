@@ -1,4 +1,5 @@
 import {
+  FROM_REPORT_REASON,
   LimitRequestSchema,
   RestrictRequestSchema,
   SafetySettingsSchema,
@@ -18,6 +19,7 @@ import { ZodBody } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
+import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
 const SETTINGS_THROTTLE = perHour(100);
 const REPORT_THROTTLE = perHour(30);
@@ -25,7 +27,10 @@ const REPORT_THROTTLE = perHour(30);
 /** Controles de seguridad, restringir y denuncias (SOC-24, SOC-36). */
 @SocialRoutes()
 export class SocialSafetyController {
-  constructor(@Inject(SOCIAL) private readonly social: Social) {}
+  constructor(
+    @Inject(SOCIAL) private readonly social: Social,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Get('safety')
   overview(@CurrentPrincipal() me: Principal): Promise<SafetyOverview> {
@@ -80,6 +85,17 @@ export class SocialSafetyController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(SocialReportSchema) body: SocialReport,
   ): Promise<{ id: string }> {
-    return { id: await this.social.safety.report(me.accountId, body) };
+    const { id, accountId } = await this.social.safety.report(me.accountId, body);
+    const target = {
+      origin: 'social',
+      target: body.kind,
+      targetId: body.targetId,
+      accountId,
+    } as const;
+    const { text } = await this.social.moderation.evidence(body.kind, body.targetId);
+    await this.reports.report(
+      reportFrom(me.accountId, target, FROM_REPORT_REASON[body.reason], id, text),
+    );
+    return { id };
   }
 }

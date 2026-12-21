@@ -5,6 +5,7 @@ import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
 import { bootstrapCitas } from './citas/bootstrap';
 import { bootstrapSocial } from './social/bootstrap';
+import { bootstrapModeration } from './moderation/bootstrap';
 
 const PURGE_EVERY_MS = 3_600_000;
 
@@ -14,7 +15,22 @@ async function main() {
   const { messaging, hub } = await bootstrapMessaging(config, identity);
   const { social } = await bootstrapSocial(config, identity);
   const { citas } = await bootstrapCitas(config, identity);
-  const app = await createApp({ config, identity, messaging, social, citas, devOutbox });
+  const { moderation, staff } = await bootstrapModeration(config, {
+    identity,
+    messaging,
+    social,
+    citas,
+  });
+  const app = await createApp({
+    config,
+    identity,
+    messaging,
+    social,
+    citas,
+    moderation,
+    staff,
+    devOutbox,
+  });
   await app.listen(config.port, config.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);

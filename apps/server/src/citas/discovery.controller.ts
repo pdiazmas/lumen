@@ -1,4 +1,5 @@
 import {
+  FROM_DATING_REASON,
   DatingReportSchema,
   LikeRequestSchema,
   LocationUpdateSchema,
@@ -11,12 +12,15 @@ import {
   type Matches,
   type PassRequest,
 } from '@lumen/contracts';
-import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import type { Citas } from '@lumen/citas';
+import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
+import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { CitasEndpoints, CitasRoutes } from './routes';
+import { CITAS } from './tokens';
 
 const DISCOVER_THROTTLE = perHour(600);
 const SWIPE_THROTTLE = perHour(600);
@@ -26,6 +30,13 @@ const REPORT_THROTTLE = perHour(20);
 /** Descubrir, likes, pasar, matches y denuncias (CIT-05 a CIT-07, CIT-10, CIT-24, CIT-38). */
 @CitasRoutes()
 export class CitasDiscoveryController extends CitasEndpoints {
+  constructor(
+    @Inject(CITAS) citas: Citas,
+    private readonly reports: ReportForwarder,
+  ) {
+    super(citas);
+  }
+
   @Get('discover')
   @Throttle(DISCOVER_THROTTLE)
   discover(@CurrentPrincipal() me: Principal): Promise<Discover> {
@@ -83,10 +94,21 @@ export class CitasDiscoveryController extends CitasEndpoints {
   /** Denunciar un perfil: queda para moderación y las dos personas dejan de verse en Citas. */
   @Post('reports')
   @Throttle(REPORT_THROTTLE)
-  report(
+  async report(
     @CurrentPrincipal() me: Principal,
     @ZodBody(DatingReportSchema) body: DatingReport,
   ): Promise<{ id: string }> {
-    return this.citas.safety.report(me.accountId, body);
+    const { id } = await this.citas.safety.report(me.accountId, body);
+    const target = {
+      origin: 'citas',
+      target: 'perfil',
+      targetId: body.targetId,
+      accountId: body.targetId,
+    } as const;
+    // El detalle se usa para la revisión automática y no se guarda: el pilar lo tiene cifrado.
+    await this.reports.report(
+      reportFrom(me.accountId, target, FROM_DATING_REASON[body.reason], id, body.details),
+    );
+    return { id };
   }
 }

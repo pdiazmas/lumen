@@ -91,6 +91,11 @@ services:
       SOCIAL_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_social
       CITAS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_citas
       CITAS_MASTER_KEY: ${CITAS_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
+      MODERATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_moderation
+      STAFF_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_staff
+      STAFF_MASTER_KEY: ${STAFF_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
+      ADMIN_WEBAUTHN_RP_ID: ${ADMIN_WEBAUTHN_RP_ID:-localhost}
+      ADMIN_ORIGINS: ${ADMIN_ORIGINS:-http://localhost:3001}
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-http://localhost:8081}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379

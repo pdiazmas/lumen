@@ -31,6 +31,13 @@ const EnvSchema = z.object({
   /** Base de datos del pilar Citas, con su propio esquema (NFR-08). Necesita la identidad. */
   CITAS_DATABASE_URL: z.url().optional(),
   CITAS_MASTER_KEY: z.base64().optional(),
+  /** Moderación del Núcleo (TRV-07, CUM-02), con su propia base de datos. Necesita la identidad. */
+  MODERATION_DATABASE_URL: z.url().optional(),
+  /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
+  STAFF_DATABASE_URL: z.url().optional(),
+  STAFF_MASTER_KEY: z.base64().optional(),
+  ADMIN_WEBAUTHN_RP_ID: z.string().default('localhost'),
+  ADMIN_ORIGINS: z.string().default('http://localhost:3001'),
   /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default('us-east-1'),
@@ -67,6 +74,12 @@ export interface AppConfig {
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
+  moderation?: { databaseUrl: string };
+  staff?: {
+    databaseUrl: string;
+    masterKey: Uint8Array;
+    webauthn: { rpId: string; rpName: string; origins: string[] };
+  };
   s3?: S3Config;
   livekit?: LiveKitConfig;
 }
@@ -134,6 +147,22 @@ function citasConfig(e: z.infer<typeof EnvSchema>): AppConfig['citas'] {
   };
 }
 
+/** El panel interno exige moderación y su propia clave maestra. */
+function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
+  if (!e.STAFF_DATABASE_URL) return undefined;
+  if (!e.STAFF_MASTER_KEY) throw new Error('Falta STAFF_MASTER_KEY para el panel interno');
+  if (!e.MODERATION_DATABASE_URL) throw new Error('El panel interno necesita la moderación');
+  return {
+    databaseUrl: e.STAFF_DATABASE_URL,
+    masterKey: masterKey('STAFF_MASTER_KEY', e.STAFF_MASTER_KEY),
+    webauthn: {
+      rpId: e.ADMIN_WEBAUTHN_RP_ID,
+      rpName: 'LUMEN interno',
+      origins: list(e.ADMIN_ORIGINS),
+    },
+  };
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
   const e = EnvSchema.parse(env);
   return {
@@ -149,6 +178,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
+    moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
+    staff: staffConfig(e),
     s3: s3Config(e),
     livekit: liveKitConfig(e),
   };
