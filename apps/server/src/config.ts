@@ -36,6 +36,8 @@ const EnvSchema = z.object({
   /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
   STAFF_DATABASE_URL: z.url().optional(),
   SUPPORT_DATABASE_URL: z.url().optional(),
+  /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
+  ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
   ADMIN_WEBAUTHN_RP_ID: z.string().default('localhost'),
   ADMIN_ORIGINS: z.string().default('http://localhost:3001'),
@@ -77,6 +79,7 @@ export interface AppConfig {
   citas?: { databaseUrl: string; masterKey: Uint8Array };
   moderation?: { databaseUrl: string };
   support?: { databaseUrl: string };
+  analytics?: { databaseUrl: string };
   staff?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -183,6 +186,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
     staff: staffConfig(e),
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
+    analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
     s3: s3Config(e),
     livekit: liveKitConfig(e),
   };

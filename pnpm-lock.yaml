@@ -289,6 +289,9 @@ importers:
       '@aws-sdk/lib-storage':
         specifier: 3.1194.0
         version: 3.1194.0
+      '@lumen/analytics':
+        specifier: workspace:*
+        version: link:../../core/services/analytics
       '@lumen/center':
         specifier: workspace:*
         version: link:../../core/services/center
@@ -432,6 +435,28 @@ importers:
       '@lumen/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(expo-sqlite@58.0.19(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(pg@8.23.1)
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.3
+        version: 0.6.3
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      drizzle-kit:
+        specifier: 0.31.11
+        version: 0.31.11
+
+  core/services/analytics:
+    dependencies:
+      '@lumen/contracts':
+        specifier: workspace:*
+        version: link:../../../packages/contracts
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.6.3)(@types/pg@8.23.1)(expo-sqlite@58.0.19(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(pg@8.23.1)

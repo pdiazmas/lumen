@@ -19,3 +19,4 @@ export * from './moderation';
 export * from './admin';
 export * from './support';
 export * from './plus';
+export * from './analytics';

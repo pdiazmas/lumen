@@ -1,5 +1,6 @@
 import {
   QUEUE_TARGET_MINUTES,
+  type AnalyticsCount,
   type AuditPage,
   type Pillar,
   type QueueStats,
@@ -8,9 +9,11 @@ import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff } from '@lumen/staff';
+import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
 import { Get, Inject, Optional } from '@nestjs/common';
 import { z } from 'zod';
+import { ANALYTICS } from '../analytics/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodQuery } from '../security/validation';
@@ -35,7 +38,15 @@ export class AdminPlatformController {
     @Inject(STAFF) private readonly staff: Staff,
     private readonly flags: FlagService,
     @Optional() @Inject(SUPPORT) private readonly support?: Support,
+    @Optional() @Inject(ANALYTICS) private readonly analytics?: Analytics,
   ) {}
+
+  /** Uso de los últimos 7 días, en recuentos anónimos (TRV-12). Cualquier rol. */
+  @Get('usage')
+  @RequiresStaff(null)
+  usage(): Promise<AnalyticsCount[]> {
+    return this.analytics?.counts(7) ?? Promise.resolve([]);
+  }
 
   @Get('summary')
   async summary(): Promise<QueueStats[]> {

@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
+import { track } from '@/analytics/track';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -53,7 +54,10 @@ export default function Invite() {
               label={t('invite.share')}
               icon="compartir"
               block
-              onPress={() => void Share.share({ message: t('invite.message', { link }) })}
+              onPress={() => {
+                track('invitacion.compartida', 'nucleo');
+                void Share.share({ message: t('invite.message', { link }) });
+              }}
             />
           </View>
         </View>

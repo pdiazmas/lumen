@@ -1,8 +1,8 @@
 'use client';
-import type { QueueName, QueueStats } from '@lumen/contracts';
+import type { AnalyticsCount, QueueName, QueueStats } from '@lumen/contracts';
 import { Badge, Loading, Page, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { QUEUE, formatMinutes } from '@/lib/text';
+import { ORIGIN, QUEUE, USAGE_EVENT, formatMinutes } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
 const TILE: Record<QueueName, string> = {
@@ -19,6 +19,38 @@ export function QueueBadge({ queue }: { queue: QueueStats }) {
   if (ratio >= 1) return <Badge tone="danger">Fuera de plazo</Badge>;
   if (ratio >= 0.6) return <Badge tone="warning">Cerca del límite</Badge>;
   return <Badge tone="success">En plazo</Badge>;
+}
+
+/** Suma los días: una fila por evento, pilar y destino. */
+function weekTotals(counts: AnalyticsCount[]) {
+  const totals = new Map<string, AnalyticsCount>();
+  for (const c of counts) {
+    const key = `${c.name}|${c.area}|${c.to ?? ''}`;
+    const total = totals.get(key);
+    totals.set(key, total ? { ...total, count: total.count + c.count } : c);
+  }
+  return [...totals.values()].sort((a, b) => b.count - a.count);
+}
+
+/** Uso de la última semana, solo de quien aceptó la analítica (TRV-12). */
+function Usage() {
+  const { data } = useResource(() => api<AnalyticsCount[]>('GET', 'platform/usage'), []);
+  if (!data?.length) return null;
+  return (
+    <>
+      <h2 className="t-title-sm">Uso en los últimos 7 días</h2>
+      <Table head={['Evento', 'Pilar', 'Hacia', 'Veces']}>
+        {weekTotals(data).map((c) => (
+          <tr key={`${c.name}|${c.area}|${c.to ?? ''}`}>
+            <td>{USAGE_EVENT[c.name]}</td>
+            <td>{ORIGIN[c.area]}</td>
+            <td>{c.to ? ORIGIN[c.to] : '—'}</td>
+            <td>{c.count}</td>
+          </tr>
+        ))}
+      </Table>
+    </>
+  );
 }
 
 export default function Summary() {
@@ -50,6 +82,7 @@ export default function Summary() {
               </tr>
             ))}
           </Table>
+          <Usage />
         </>
       )}
     </Page>

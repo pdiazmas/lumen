@@ -93,6 +93,7 @@ services:
       CITAS_MASTER_KEY: ${CITAS_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
       MODERATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_moderation
       SUPPORT_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_support
+      ANALYTICS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_analytics
       STAFF_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_staff
       STAFF_MASTER_KEY: ${STAFF_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
       ADMIN_WEBAUTHN_RP_ID: ${ADMIN_WEBAUTHN_RP_ID:-localhost}

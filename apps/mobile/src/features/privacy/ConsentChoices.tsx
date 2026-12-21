@@ -3,6 +3,7 @@ import { Switch, Text } from '@lumen/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { forgetAnalyticsConsent } from '@/analytics/track';
 import { privacyApi } from '@/api/privacy';
 import { useResource } from '@/api/useResource';
 
@@ -24,10 +25,13 @@ export function useConsentChoices() {
       );
   }, [data]);
 
-  const save = (values: Choices = choices) =>
-    privacyApi.decide({
+  const save = async (values: Choices = choices) => {
+    const saved = await privacyApi.decide({
       decisions: OPTIONAL_PURPOSES.map((purpose) => ({ purpose, granted: values[purpose] })),
     });
+    forgetAnalyticsConsent();
+    return saved;
+  };
   const set = (purpose: Optional, value: boolean) =>
     setChoices((c) => ({ ...c, [purpose]: value }));
   return { choices, set, save, saveNone: () => save(NONE), loaded: !!data };

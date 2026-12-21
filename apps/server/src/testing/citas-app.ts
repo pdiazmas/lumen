@@ -5,6 +5,7 @@ import { createTestCitas } from '@lumen/citas/testing';
 import { setupIdentity } from '@lumen/identity/testing';
 import { closeTestModeration, createTestModeration } from '@lumen/moderation/testing';
 import { closeTestStaff, createTestStaff } from '@lumen/staff/testing';
+import { createTestAnalytics } from '@lumen/analytics/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
@@ -20,6 +21,7 @@ interface CitasApp {
   moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
   staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
   supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
+  analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
 }
 
 /** Servidor con identidad y Citas reales sobre PGlite, nuevo en cada prueba (pruebas e2e). */
@@ -37,6 +39,7 @@ export function citasAppHarness() {
     await closeTestModeration();
     await closeTestStaff();
     await closeTestSupport();
+    await env.analyticsEnv?.close();
     env = undefined;
   });
   return {
@@ -44,7 +47,7 @@ export function citasAppHarness() {
      * Arranca con los pilares de `LUMEN_PILLARS` (vacío = todos) y, si se pide, con moderación y
      * panel del personal.
      */
-    async start(pillars = '', { moderation = false, support = false } = {}) {
+    async start(pillars = '', { moderation = false, support = false, analytics = false } = {}) {
       const identityEnv = await setupIdentity();
       const citasEnv = await createTestCitas(citasIdentityPort(identityEnv.identity));
       const moderationEnv = moderation
@@ -55,6 +58,7 @@ export function citasAppHarness() {
         : undefined;
       const staffEnv = moderation ? await createTestStaff() : undefined;
       const supportEnv = support ? await createTestSupport() : undefined;
+      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -68,8 +72,9 @@ export function citasAppHarness() {
         moderation: moderationEnv?.moderation,
         staff: staffEnv?.staff,
         support: supportEnv?.support,
+        analytics: analyticsEnv?.analytics,
       });
-      env = { app, identityEnv, citasEnv, moderationEnv, staffEnv, supportEnv };
+      env = { app, identityEnv, citasEnv, moderationEnv, staffEnv, supportEnv, analyticsEnv };
     },
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,

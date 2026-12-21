@@ -17,6 +17,7 @@
     "@asteasolutions/zod-to-openapi": "9.3.0",
     "@aws-sdk/client-s3": "3.1194.0",
     "@aws-sdk/lib-storage": "3.1194.0",
+    "@lumen/analytics": "workspace:*",
     "@lumen/center": "workspace:*",
     "@lumen/citas": "workspace:*",
     "@lumen/contracts": "workspace:*",

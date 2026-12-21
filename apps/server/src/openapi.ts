@@ -17,6 +17,8 @@ import {
   HidePersonSchema,
   PlanChangeSchema,
   PlusStatusSchema,
+  AnalyticsBatchSchema,
+  AnalyticsCountSchema,
   PlusSubscribeSchema,
   InvitationsSchema,
   InvitationAcceptSchema,
@@ -532,6 +534,17 @@ const PLUS_ROUTES: Route[] = (
   ] satisfies Route[]
 ).map((route) => ({ ...route, auth: true }));
 
+/** Analítica de producto con consentimiento (TRV-12). */
+const ANALYTICS_ROUTES: Route[] = [
+  {
+    method: 'post',
+    path: '/v1/events',
+    summary: 'Eventos de uso (se descartan sin consentimiento de analítica)',
+    body: AnalyticsBatchSchema,
+    auth: true,
+  },
+];
+
 const SUPPORT_ROUTES: Route[] = (
   [
     {
@@ -626,6 +639,12 @@ const ADMIN_ROUTES: Route[] = (
       path: '/v1/admin/platform/pillars',
       summary: 'Pilares activos (solo lectura)',
       response: EnabledPillarsResponseSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/usage',
+      summary: 'Uso de los últimos 7 días (recuentos anónimos)',
+      response: z.array(AnalyticsCountSchema),
     },
     {
       method: 'get',
@@ -1500,6 +1519,7 @@ export function buildOpenApi() {
     ...CITAS_ROUTES,
     ...MODERATION_ROUTES,
     ...PLUS_ROUTES,
+    ...ANALYTICS_ROUTES,
     ...SUPPORT_ROUTES,
     ...ADMIN_ROUTES,
   ].forEach((route) => register(registry, route));

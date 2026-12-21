@@ -38,6 +38,7 @@ import {
   type SocialProfileUpdate,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
+import { counted } from '@/analytics/track';
 
 const BASE = '/v1/social';
 const id = (value: string) => encodeURIComponent(value);
@@ -121,7 +122,9 @@ export const postsApi = {
       schema: PostPageSchema,
     }),
   create: (body: PostCreate) =>
-    authedRequest(`${BASE}/posts`, { method: 'POST', body, schema: PostSchema }),
+    authedRequest(`${BASE}/posts`, { method: 'POST', body, schema: PostSchema }).then(
+      counted('social.publicado', 'social'),
+    ),
   get: (postId: string) => authedRequest(`${BASE}/posts/${id(postId)}`, { schema: PostSchema }),
   update: (postId: string, body: PostUpdate) =>
     authedRequest(`${BASE}/posts/${id(postId)}`, { method: 'PUT', body, schema: PostSchema }),

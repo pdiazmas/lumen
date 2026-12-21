@@ -6,6 +6,7 @@ import { bootstrapMessaging } from './messaging/bootstrap';
 import { bootstrapCitas } from './citas/bootstrap';
 import { bootstrapSocial } from './social/bootstrap';
 import { bootstrapModeration } from './moderation/bootstrap';
+import { bootstrapAnalytics } from './analytics/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 
 const PURGE_EVERY_MS = 3_600_000;
@@ -23,6 +24,7 @@ async function main() {
     citas,
   });
   const { support } = await bootstrapSupport(config);
+  const { analytics } = await bootstrapAnalytics(config);
   const app = await createApp({
     config,
     identity,
@@ -32,6 +34,7 @@ async function main() {
     moderation,
     staff,
     support,
+    analytics,
     devOutbox,
   });
   await app.listen(config.port, config.host);

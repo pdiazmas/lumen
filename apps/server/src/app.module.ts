@@ -56,7 +56,10 @@ import { StaffGuard } from './admin/staff.guard';
 import { ReportForwarder } from './moderation/forwarder';
 import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
+import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
+import { AnalyticsController } from './analytics/analytics.controller';
+import { ANALYTICS } from './analytics/tokens';
 import { AdminSupportController } from './admin/support.controller';
 import { SupportController } from './support/support.controller';
 
@@ -77,6 +80,8 @@ export interface AppModuleOptions {
   staff?: Staff;
   /** Soporte del Núcleo (necesita la identidad). */
   support?: Support;
+  /** Analítica de producto (necesita la identidad para el consentimiento). */
+  analytics?: Analytics;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -96,6 +101,7 @@ export class AppModule {
     moderation,
     staff,
     support,
+    analytics,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -129,6 +135,7 @@ export class AppModule {
       ...(support ? [{ pillar: null, source: support.center }] : []),
     ];
     const supportReady = support && identity;
+    const analyticsReady = analytics && identity;
     const moderationReady = moderation && identity;
     const adminControllers =
       moderationReady && staff
@@ -144,6 +151,7 @@ export class AppModule {
       ReportForwarder,
       ...(moderationReady ? [{ provide: MODERATION, useValue: moderation }] : []),
       ...(supportReady ? [{ provide: SUPPORT, useValue: support }] : []),
+      ...(analyticsReady ? [{ provide: ANALYTICS, useValue: analytics }] : []),
       ...(moderationReady && staff
         ? [{ provide: STAFF, useValue: staff }, AdminAccess, StaffGuard]
         : []),
@@ -190,6 +198,7 @@ export class AppModule {
         ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(moderationReady ? [ModerationController] : []),
         ...(supportReady ? [SupportController] : []),
+        ...(analyticsReady ? [AnalyticsController] : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,

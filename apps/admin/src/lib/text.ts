@@ -1,4 +1,5 @@
 import type {
+  AnalyticsEventName,
   DecisionAction,
   DecisionGround,
   Detection,
@@ -20,6 +21,19 @@ export const ORIGIN: Record<ModerationOrigin, string> = {
   citas: 'Citas',
   comida: 'Comida',
   empresas: 'Empresas',
+};
+
+/** Eventos de uso (TRV-12), en recuentos anónimos. */
+export const USAGE_EVENT: Record<AnalyticsEventName, string> = {
+  'pilar.abierto': 'Pilar abierto',
+  'social.publicado': 'Publicación en Social',
+  'citas.like': 'Like en Citas',
+  'citas.match': 'Match en Citas',
+  'mensajes.chat-abierto': 'Chat abierto',
+  'soporte.caso-abierto': 'Caso de soporte',
+  'plus.suscrito': 'Suscripción a Plus',
+  'invitacion.compartida': 'Invitación compartida',
+  'recorrido.cruzado': 'Recorrido entre pilares',
 };
 
 export const REASON: Record<ModerationReason, string> = {

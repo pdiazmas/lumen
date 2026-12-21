@@ -1,6 +1,6 @@
 import type { ModerationCase, QueueStats } from '@lumen/contracts';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { QueueBadge } from '@/app/(panel)/page';
+import Summary, { QueueBadge } from '@/app/(panel)/page';
 import Support from '@/app/(panel)/soporte/page';
 import AccountPage from '@/app/(panel)/usuarios/[id]/page';
 import { DecisionForm } from '@/components/DecisionForm';
@@ -189,5 +189,23 @@ describe('cola de soporte (TRV-08)', () => {
         body: { text: 'Te lo reenvío ahora.' },
       }),
     );
+  });
+});
+
+describe('uso anónimo en el resumen (TRV-12)', () => {
+  test('suma los días por evento y pilar', async () => {
+    const opened = { name: 'pilar.abierto', area: 'citas', to: null };
+    mockApi(
+      { body: [] },
+      {
+        body: [
+          { ...opened, day: '2026-12-21', count: 3 },
+          { ...opened, day: '2026-12-20', count: 2 },
+        ],
+      },
+    );
+    render(<Summary />);
+    expect(await screen.findByText('Pilar abierto')).toBeTruthy();
+    expect(screen.getByText('5')).toBeTruthy();
   });
 });

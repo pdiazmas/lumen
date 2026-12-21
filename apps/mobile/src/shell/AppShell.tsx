@@ -3,6 +3,7 @@ import { router, Slot, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
@@ -26,12 +27,14 @@ export function AppShell() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const active = pathname.split('/')[1] || 'inicio';
+  const tappedBar = usePillarTracking(active);
 
   const pillars: NavItem[] = [
     { key: 'inicio', label: t('nav.inicio'), icon: 'inicio' },
     ...compiledPillars().map((p) => ({ key: p, label: t(`nav.${p}`), icon: PILLAR_ICONS[p] })),
   ];
   const go = (key: string) => {
+    tappedBar();
     const account = ACCOUNT.find((a) => a.key === key);
     router.navigate((account ? account.href : `/${key}`) as never);
   };

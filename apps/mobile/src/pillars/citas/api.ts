@@ -20,6 +20,7 @@ import {
 } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
 import { authedRequest } from '@/state/session';
+import { track } from '@/analytics/track';
 
 const BASE = '/v1/citas';
 
@@ -44,8 +45,16 @@ export const citasApi = {
   uploadVoice: (raw: Blob) =>
     authedRequest(`${BASE}/media/voice`, { method: 'PUT', raw, schema: DatingMediaSchema }),
   discover: () => authedRequest(`${BASE}/discover`, { schema: DiscoverSchema }),
-  like: (body: LikeRequest) =>
-    authedRequest(`${BASE}/likes`, { method: 'POST', body, schema: LikeResultSchema }),
+  like: async (body: LikeRequest) => {
+    const result = await authedRequest(`${BASE}/likes`, {
+      method: 'POST',
+      body,
+      schema: LikeResultSchema,
+    });
+    track('citas.like', 'citas');
+    if (result.match) track('citas.match', 'citas');
+    return result;
+  },
   pass: (body: PassRequest) => authedRequest(`${BASE}/passes`, { method: 'POST', body }),
   locate: (body: LocationUpdate) => authedRequest(`${BASE}/location`, { method: 'PUT', body }),
   matches: () => authedRequest(`${BASE}/matches`, { schema: MatchesSchema }),

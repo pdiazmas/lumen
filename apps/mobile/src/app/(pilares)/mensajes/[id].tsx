@@ -1,9 +1,10 @@
-import type { ModeKey } from '@lumen/contracts';
+import type { AnalyticsArea, ModeKey } from '@lumen/contracts';
 import { Button, E2eNotice, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { track } from '@/analytics/track';
 import { useAction } from '@/api/useAction';
 import { AttachSheet } from '@/features/messaging/AttachSheet';
 import { EventSheet, PollSheet } from '@/features/messaging/ComposeSheets';
@@ -26,6 +27,12 @@ import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { CallButtons } from '@/features/calls/CallButtons';
+
+const MODE_AREA: Record<ModeKey, AnalyticsArea> = {
+  social: 'social',
+  dating: 'citas',
+  work: 'trabajo',
+};
 
 interface ChatProps {
   runtime: MessagingRuntime;
@@ -248,6 +255,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<StoredMessage | null>(null);
   const [reported, setReported] = useState(false);
+  useEffect(() => track('mensajes.chat-abierto', MODE_AREA[mode]), [peerId, mode]);
   const readGroup = useCallback((r: MessagingRuntime) => r.group(peerId), [peerId]);
   const group = useMessagingData(readGroup);
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
