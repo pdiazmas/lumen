@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from './useKeyboardVisible';
+import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 
 /** Cabecera de pantalla (lx-top). big = cabecera de inicio y de pilar con título grande. */
@@ -64,6 +65,7 @@ export function Screen({
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
   const [scrolled, setScrolled] = useState(false);
+  const trackOffset = useRevealFocusedInput(scroll);
   // Si hay contenido debajo del pie, la barra de desplazamiento lo indica al entrar.
   useEffect(() => {
     const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 400);
@@ -96,9 +98,11 @@ export function Screen({
             ref={scroll}
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+            // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
             onScroll={(e) => {
+              trackOffset(e.nativeEvent.contentOffset.y);
               const now = e.nativeEvent.contentOffset.y > 0;
               if (now !== scrolled) setScrolled(now);
             }}
