@@ -8,10 +8,12 @@ import {
 import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
 import { ThemeProvider, useTheme } from '@lumen/ui';
 import { Stack } from 'expo-router';
+import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
 import { acceptPendingInvite } from '@/features/plus/invite';
@@ -20,6 +22,8 @@ import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
 
 void SplashScreen.preventAutoHideAsync();
+// En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
+if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => undefined);
 
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();

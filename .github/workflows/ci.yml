@@ -37,6 +37,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Tokens del sistema de diseño al día
         run: node packages/ui/scripts/generate.mjs --check
+      - name: Dependencias fijadas (SEC-04)
+        run: pnpm deps:pinned
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm duplicates
