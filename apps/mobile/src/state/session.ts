@@ -47,7 +47,11 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
   return refreshing;
 }
 
-/** Ejecuta una llamada con el token de acceso. Si ha caducado, renueva y repite una vez. */
+/**
+ * Ejecuta una llamada con el token de acceso. Si ha caducado, renueva y repite una vez. Solo se
+ * cierra la sesión si el servidor rechaza la renovación (401 o 403): un fallo de red o del servidor
+ * al renovar, o un error de la llamada repetida (un 404), no echan a nadie.
+ */
 export async function withSession<R>(call: (accessToken: string) => Promise<R>): Promise<R> {
   const { tokens, signOut } = useSession.getState();
   if (!tokens) throw new ApiError('UNAUTHENTICATED', 'Inicia sesión para continuar.', 401);
@@ -55,16 +59,18 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
     return await call(tokens.accessToken);
   } catch (error) {
     if (!(error instanceof ApiError) || error.code !== 'UNAUTHENTICATED') throw error;
-    try {
-      const next = await refreshTokens(tokens.refreshToken);
-      await tokenStorage.save(next);
-      useSession.setState({ tokens: next });
-      return await call(next.accessToken);
-    } catch (refreshError) {
-      await signOut();
-      throw refreshError;
-    }
   }
+  let next: SessionTokens;
+  try {
+    next = await refreshTokens(tokens.refreshToken);
+  } catch (refreshError) {
+    const rejected = refreshError instanceof ApiError && [401, 403].includes(refreshError.status);
+    if (rejected) await signOut();
+    throw refreshError;
+  }
+  await tokenStorage.save(next);
+  useSession.setState({ tokens: next });
+  return call(next.accessToken);
 }
 
 /** Petición JSON con la sesión actual. */

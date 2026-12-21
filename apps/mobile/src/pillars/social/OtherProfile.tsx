@@ -35,6 +35,24 @@ function MoreSheet({
     onClose();
   });
   const error = block.error ?? restrict.error;
+  // Bloquear deja de seguiros y no se recupera al desbloquear: se confirma.
+  const [confirmingBlock, setConfirmingBlock] = useState(false);
+  if (confirmingBlock) {
+    return (
+      <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
+        <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
+        {error ? <Text tone="danger">{error}</Text> : null}
+        <Button
+          label={t('messages.block')}
+          variant="danger"
+          block
+          loading={block.busy}
+          onPress={() => void block.run()}
+        />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+      </Sheet>
+    );
+  }
   return (
     <Sheet visible title={name} onClose={onClose}>
       <View>
@@ -59,7 +77,7 @@ function MoreSheet({
           icon="cerrar"
           title={t('messages.blockName', { name })}
           last
-          onPress={block.busy ? undefined : () => void block.run()}
+          onPress={() => setConfirmingBlock(true)}
         />
       </View>
       {error ? <Text tone="danger">{error}</Text> : null}
