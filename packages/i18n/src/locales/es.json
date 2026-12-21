@@ -1302,7 +1302,9 @@
       "comment": "{{name}} ha comentado tu publicación",
       "mention": "{{name}} te ha mencionado",
       "follow": "{{name}} ha empezado a seguirte",
-      "collab": "{{name}} te invita a publicar juntos"
+      "collab": "{{name}} te invita a publicar juntos",
+      "decision": "Hemos revisado una denuncia",
+      "decisionSub": "Mira qué hicimos"
     },
     "home": {
       "matches_one": "1 match nuevo",
@@ -1329,5 +1331,69 @@
     "searchLabel": "Busca personas por nombre o @usuario",
     "people": "Personas",
     "loadFailed": "No se han podido cargar los avisos."
+  },
+  "moderation": {
+    "reportTitle": "Denunciar",
+    "reportIntro": "Tu denuncia es anónima. La revisa una persona del equipo.",
+    "what": "¿Qué ocurre?",
+    "reason": {
+      "acoso": "Acoso o amenazas",
+      "suplantacion": "Suplantación de identidad",
+      "fraude": "Fraude o estafa",
+      "sexual": "Contenido sexual no deseado",
+      "odio": "Contenido violento o de odio",
+      "menor": "Es menor de edad",
+      "ilegal": "Contenido ilegal",
+      "spam": "Spam",
+      "otro": "Otro motivo"
+    },
+    "alsoBlock": "Bloquear también a esta persona en todo LUMEN",
+    "sent": "Gracias. Revisaremos tu denuncia y te contaremos qué hicimos.",
+    "done": "Hecho",
+    "mine": "Tus denuncias",
+    "target": {
+      "cuenta": "Cuenta",
+      "perfil": "Perfil",
+      "publicacion": "Publicación",
+      "comentario": "Comentario",
+      "historia": "Historia",
+      "mensajes": "Mensajes",
+      "enlace": "Enlace"
+    },
+    "origin": {
+      "nucleo": "LUMEN",
+      "social": "Social",
+      "banco": "Banco",
+      "trabajo": "Trabajo",
+      "citas": "Citas",
+      "comida": "Comida",
+      "empresas": "Empresas"
+    },
+    "item": "{{target}} en {{origin}}",
+    "sub": "{{reason}} · {{date}}",
+    "status": {
+      "review": "En revisión",
+      "resolved": "Resuelta",
+      "appealed": "Reclamada"
+    },
+    "whatWeDid": "Qué hicimos: {{item}}",
+    "outcome": {
+      "retirar": "Comprobamos que incumplía nuestras normas y retiramos el contenido.",
+      "restringir": "Comprobamos que incumplía nuestras normas y restringimos la cuenta.",
+      "cerrar": "Comprobamos que incumplía nuestras normas y cerramos la cuenta.",
+      "avisar": "Avisamos a la persona de que incumplía nuestras normas.",
+      "sin-infraccion": "Lo revisamos y no encontramos una infracción de nuestras normas."
+    },
+    "thanks": "Gracias por avisar.",
+    "onYou": "Decisiones sobre tu cuenta",
+    "onYouTitle": "Decisión sobre tu {{target}}",
+    "automated": "Se detectó de forma automática y lo decidió una persona del equipo.",
+    "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses.",
+    "appeal": "Reclamar una decisión",
+    "appealLabel": "Cuéntanos por qué no estás de acuerdo",
+    "appealSend": "Enviar reclamación",
+    "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
+    "empty": "Sin denuncias",
+    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas."
   }
 }

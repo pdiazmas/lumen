@@ -1302,7 +1302,9 @@
       "comment": "{{name}} ha comentat la teva publicació",
       "mention": "{{name}} t'ha esmentat",
       "follow": "{{name}} ha començat a seguir-te",
-      "collab": "{{name}} et convida a publicar junts"
+      "collab": "{{name}} et convida a publicar junts",
+      "decision": "Hem revisat una denúncia",
+      "decisionSub": "Mira què hem fet"
     },
     "home": {
       "matches_one": "1 match nou",
@@ -1329,5 +1331,69 @@
     "searchLabel": "Cerca persones pel nom o @usuari",
     "people": "Persones",
     "loadFailed": "No s'han pogut carregar els avisos."
+  },
+  "moderation": {
+    "reportTitle": "Denunciar",
+    "reportIntro": "La teva denúncia és anònima. La revisa una persona de l'equip.",
+    "what": "Què passa?",
+    "reason": {
+      "acoso": "Assetjament o amenaces",
+      "suplantacion": "Suplantació d'identitat",
+      "fraude": "Frau o estafa",
+      "sexual": "Contingut sexual no desitjat",
+      "odio": "Contingut violent o d'odi",
+      "menor": "És menor d'edat",
+      "ilegal": "Contingut il·legal",
+      "spam": "Correu brossa",
+      "otro": "Un altre motiu"
+    },
+    "alsoBlock": "Bloquejar també aquesta persona a tot LUMEN",
+    "sent": "Gràcies. Revisarem la teva denúncia i t'explicarem què hem fet.",
+    "done": "Fet",
+    "mine": "Les teves denúncies",
+    "target": {
+      "cuenta": "Compte",
+      "perfil": "Perfil",
+      "publicacion": "Publicació",
+      "comentario": "Comentari",
+      "historia": "Història",
+      "mensajes": "Missatges",
+      "enlace": "Enllaç"
+    },
+    "origin": {
+      "nucleo": "LUMEN",
+      "social": "Social",
+      "banco": "Banc",
+      "trabajo": "Feina",
+      "citas": "Cites",
+      "comida": "Menjar",
+      "empresas": "Empreses"
+    },
+    "item": "{{target}} a {{origin}}",
+    "sub": "{{reason}} · {{date}}",
+    "status": {
+      "review": "En revisió",
+      "resolved": "Resolta",
+      "appealed": "Reclamada"
+    },
+    "whatWeDid": "Què hem fet: {{item}}",
+    "outcome": {
+      "retirar": "Hem comprovat que incomplia les nostres normes i hem retirat el contingut.",
+      "restringir": "Hem comprovat que incomplia les nostres normes i hem restringit el compte.",
+      "cerrar": "Hem comprovat que incomplia les nostres normes i hem tancat el compte.",
+      "avisar": "Hem avisat la persona que incomplia les nostres normes.",
+      "sin-infraccion": "Ho hem revisat i no hem trobat cap infracció de les nostres normes."
+    },
+    "thanks": "Gràcies per avisar.",
+    "onYou": "Decisions sobre el teu compte",
+    "onYouTitle": "Decisió sobre el teu {{target}}",
+    "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
+    "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
+    "appeal": "Reclamar una decisió",
+    "appealLabel": "Explica'ns per què no hi estàs d'acord",
+    "appealSend": "Enviar la reclamació",
+    "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
+    "empty": "Sense denúncies",
+    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet."
   }
 }

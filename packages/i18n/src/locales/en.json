@@ -1302,7 +1302,9 @@
       "comment": "{{name}} commented on your post",
       "mention": "{{name}} mentioned you",
       "follow": "{{name}} started following you",
-      "collab": "{{name}} invited you to post together"
+      "collab": "{{name}} invited you to post together",
+      "decision": "We reviewed a report",
+      "decisionSub": "See what we did"
     },
     "home": {
       "matches_one": "1 new match",
@@ -1329,5 +1331,69 @@
     "searchLabel": "Search people by name or @username",
     "people": "People",
     "loadFailed": "Couldn't load notifications."
+  },
+  "moderation": {
+    "reportTitle": "Report",
+    "reportIntro": "Your report is anonymous. A person on our team reviews it.",
+    "what": "What's happening?",
+    "reason": {
+      "acoso": "Harassment or threats",
+      "suplantacion": "Impersonation",
+      "fraude": "Fraud or scam",
+      "sexual": "Unwanted sexual content",
+      "odio": "Violent or hateful content",
+      "menor": "Under 18",
+      "ilegal": "Illegal content",
+      "spam": "Spam",
+      "otro": "Something else"
+    },
+    "alsoBlock": "Also block this person across LUMEN",
+    "sent": "Thanks. We'll review your report and tell you what we did.",
+    "done": "Done",
+    "mine": "Your reports",
+    "target": {
+      "cuenta": "Account",
+      "perfil": "Profile",
+      "publicacion": "Post",
+      "comentario": "Comment",
+      "historia": "Story",
+      "mensajes": "Messages",
+      "enlace": "Link"
+    },
+    "origin": {
+      "nucleo": "LUMEN",
+      "social": "Social",
+      "banco": "Bank",
+      "trabajo": "Jobs",
+      "citas": "Dating",
+      "comida": "Food",
+      "empresas": "Business"
+    },
+    "item": "{{target}} in {{origin}}",
+    "sub": "{{reason}} · {{date}}",
+    "status": {
+      "review": "In review",
+      "resolved": "Resolved",
+      "appealed": "Appealed"
+    },
+    "whatWeDid": "What we did: {{item}}",
+    "outcome": {
+      "retirar": "We confirmed it broke our rules and removed the content.",
+      "restringir": "We confirmed it broke our rules and restricted the account.",
+      "cerrar": "We confirmed it broke our rules and closed the account.",
+      "avisar": "We warned the person that they broke our rules.",
+      "sin-infraccion": "We reviewed it and found no breach of our rules."
+    },
+    "thanks": "Thanks for letting us know.",
+    "onYou": "Decisions about your account",
+    "onYouTitle": "Decision about your {{target}}",
+    "automated": "It was detected automatically and decided by a person on our team.",
+    "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",
+    "appeal": "Appeal a decision",
+    "appealLabel": "Tell us why you disagree",
+    "appealSend": "Send appeal",
+    "appealSent": "We've received your appeal. Someone else on our team will review it.",
+    "empty": "No reports",
+    "emptyText": "Your reports and what we did about them will show up here."
   }
 }

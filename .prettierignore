@@ -10,3 +10,4 @@ apps/mobile/.expo/
 core/*/drizzle/meta/
 core/services/*/drizzle/meta/
 **/.next/
+apps/admin/next-env.d.ts

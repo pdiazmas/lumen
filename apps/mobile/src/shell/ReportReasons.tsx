@@ -9,22 +9,24 @@ export function ReportReasons<R extends string = ReportReason>({
   onChange,
   reasons = ReportReasonSchema.options as readonly string[] as readonly R[],
   label,
+  title,
 }: {
   value: R | null;
   onChange: (reason: R) => void;
   reasons?: readonly R[];
   label?: (reason: R) => string;
+  title?: string;
 }) {
   const { t } = useTranslation();
-  const title = label ?? ((r: R) => t(`messages.reasons.${r as ReportReason}`));
+  const reasonLabel = label ?? ((r: R) => t(`messages.reasons.${r as ReportReason}`));
   return (
     <>
-      <Text variant="label">{t('messages.reportReason')}</Text>
+      <Text variant="label">{title ?? t('messages.reportReason')}</Text>
       <View>
         {reasons.map((r, i, all) => (
           <ListItem
             key={r}
-            title={title(r)}
+            title={reasonLabel(r)}
             selected={value === r}
             last={i === all.length - 1}
             onPress={() => onChange(r)}

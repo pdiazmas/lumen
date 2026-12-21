@@ -95,6 +95,8 @@ const ROUTES = [
   '(pilares)/seguridad/sesiones',
   '(pilares)/seguridad/passkeys',
   '(pilares)/seguridad/dos-pasos',
+  '(pilares)/seguridad/denuncias',
+  '(pilares)/seguridad/denunciar/[cuenta]',
   '(pilares)/verificacion/index',
   '(pilares)/verificacion/captura',
   '(pilares)/verificacion/estado',

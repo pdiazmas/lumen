@@ -29,6 +29,8 @@ export function noticeText(notice: Notice, t: TFunction) {
         title: t('center.notice.session', { device: notice.detail ?? '' }),
         subtitle: t('center.notice.sessionSub'),
       };
+    case 'seguridad.decision':
+      return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -51,6 +53,8 @@ export function noticeTarget(notice: Notice): Href {
   switch (notice.kind) {
     case 'seguridad.session':
       return '/seguridad/sesiones';
+    case 'seguridad.decision':
+      return '/seguridad/denuncias';
     case 'citas.match':
       return notice.ref
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
