@@ -12,7 +12,7 @@ Hay dos formas, y puedes usar las dos:
 | **B. Instalación con Xcode** | Lo anterior y además chat cifrado, llamadas y notas de voz transcritas                     | Mac con Xcode y tu Apple ID normal |
 
 En Expo Go el chat sale con un aviso: el cifrado usa el núcleo nativo `lumen-crypto`, que Expo Go no
-lleva (D-29, D-125). Compilar la app necesita Rust (rustup); el resto lo instala el propio script. Para probarlo usa la forma B.
+lleva (D-29, D-125). Compilar la app necesita Rust (rustup); el resto lo instala el propio script. Para compilar solo el servidor no hace falta Rust: `LUMEN_CRYPTO_WASM=skip pnpm build`. Para probarlo usa la forma B.
 
 ## 1. Preparar el Mac (una vez)
 

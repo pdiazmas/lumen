@@ -124,6 +124,16 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
       intruder.on('close', (c) => resolve(c));
     });
     expect(code).toBe(4401);
+
+    // La app de iOS manda como Origin el del propio servidor; otra web no puede conectar.
+    const handshake = (origin: string) =>
+      new Promise<string>((resolve) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${port}${STREAM_PATH}`, { origin });
+        ws.on('open', () => (ws.close(), resolve('abierto')));
+        ws.on('unexpected-response', (_req, res) => resolve(String(res.statusCode)));
+      });
+    expect(await handshake(`http://127.0.0.1:${port}`)).toBe('abierto');
+    expect(await handshake('https://otra-web.example')).toBe('401');
   });
 
   test('sin bloqueo no hay paquetes; con bloqueo, 404 igual que si no existiera', async () => {
