@@ -62,6 +62,7 @@ export class Visibility {
    */
   async canSeeStory(viewerId: string, story: StoryRow): Promise<boolean> {
     if (story.authorId === viewerId) return true;
+    if (story.removedAt) return false;
     if (story.expiresAt <= this.ctx.clock.now() && !(await this.highlighted(story.id))) {
       return false;
     }

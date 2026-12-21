@@ -184,7 +184,7 @@ export class ProfileService {
       this.row(viewerId),
       this.row(accountId),
     ]);
-    if (!viewer?.verified || !viewerRow || !account?.verified || !row) return null;
+    if (!viewer?.verified || !viewerRow || !account?.verified || !row || row.removedAt) return null;
     if (await this.ctx.identity.isBlockedBetween(viewerId, accountId)) return null;
     return { account, row };
   }

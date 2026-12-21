@@ -12,6 +12,7 @@ import { PostService } from './posts';
 import { ProfileService } from './profiles';
 import { RepostService } from './reposts';
 import { SafetyService } from './safety';
+import { SocialModeration } from './moderation';
 import { SaveService } from './saves';
 import { SearchService } from './search';
 import { StoryService } from './stories';
@@ -58,6 +59,8 @@ export function createSocial(ctx: SocialContext) {
     collaborations,
     reposts,
     search,
+    /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
+    moderation: new SocialModeration(ctx),
     /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
     center: socialCenterSource(ctx, activity),
     /**

@@ -81,7 +81,8 @@ describe('Controles de seguridad (SOC-24)', () => {
       targetId: comment.id,
       reason: 'spam',
     });
-    expect(again).toBe(first);
+    expect(again).toEqual(first);
+    expect(first.accountId).toBe(LAIA);
     await expect(
       social().safety.report(MARTA, { kind: 'publicacion', targetId: post.id, reason: 'other' }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
@@ -102,5 +103,29 @@ describe('Cuenta con IA (SOC-25)', () => {
       aiAccount: true,
     });
     expect(profile.aiAccount).toBe(true);
+  });
+});
+
+describe('Moderación (TRV-07)', () => {
+  test('retirar oculta la publicación a los demás, su autora no la puede mostrar y se devuelve', async () => {
+    const post = await publish(MARTA, { caption: 'Sorteo de entradas' });
+    await social().moderation.remove('publicacion', post.id);
+    await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(social().posts.setArchived(MARTA, post.id, false)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await social().moderation.evidence('publicacion', post.id)).toMatchObject({
+      text: 'Sorteo de entradas',
+    });
+    await social().moderation.restore('publicacion', post.id);
+    expect((await social().posts.get(LAIA, post.id)).id).toBe(post.id);
+  });
+
+  test('un comentario retirado solo lo ve quien lo escribió', async () => {
+    const post = await publish(MARTA);
+    const comment = await social().interactions.comment(LAIA, post.id, 'Paga por bizum');
+    await social().moderation.remove('comentario', comment.id);
+    expect(await bodies(JORDI, post.id)).toEqual([]);
+    expect(await bodies(LAIA, post.id)).toEqual(['Paga por bizum']);
   });
 });

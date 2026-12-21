@@ -36,6 +36,13 @@
       "when": 1797806652693,
       "tag": "0004_seguridad",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797818441175,
+      "tag": "0005_contenido_retirado",
+      "breakpoints": true
     }
   ]
 }

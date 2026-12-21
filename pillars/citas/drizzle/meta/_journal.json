@@ -43,6 +43,13 @@
       "when": 1797815263778,
       "tag": "0005_campos_cifrados",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797818440391,
+      "tag": "0006_perfiles_retirados",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ import { LikeService } from './likes';
 import { MatchService } from './matches';
 import { PlanService } from './plans';
 import { SafetyService } from './safety';
+import { CitasModeration } from './moderation';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
 import { ProfileService } from './profiles';
@@ -38,6 +39,8 @@ export function createCitas(ctx: CitasContext) {
     safety,
     plans,
     hidden,
+    /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
+    moderation: new CitasModeration(ctx, profiles, safety),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
     center: citasCenterSource(ctx, profiles, matches),
     /** Ubicación aproximada para las distancias, solo con perfil propio. */

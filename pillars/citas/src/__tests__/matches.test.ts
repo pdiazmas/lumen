@@ -116,6 +116,25 @@ describe('Denuncias (CIT-24)', () => {
   });
 });
 
+describe('Moderación (TRV-07)', () => {
+  test('un perfil retirado no sale en Descubrir ni se puede ver hasta que se devuelve', async () => {
+    const { id } = await env.citas.safety.report(marta, {
+      targetId: laia,
+      reason: 'perfil-falso',
+      details: 'Usa fotos de otra persona',
+      messages: [],
+    });
+    expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({
+      text: 'Usa fotos de otra persona',
+    });
+    await env.citas.moderation.remove('perfil', laia);
+    expect(await discoverIds(jordi)).not.toContain(laia);
+    expect(await env.citas.profiles.visibleTo(jordi, laia)).toBeNull();
+    await env.citas.moderation.restore('perfil', laia);
+    expect(await discoverIds(jordi)).toContain(laia);
+  });
+});
+
 describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
   const viewer = (accountId: string) => ({ accountId, sessionId: 'sesion' });
 

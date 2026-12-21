@@ -9,7 +9,7 @@ import {
   type StoryTray,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, inArray, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
@@ -246,6 +246,7 @@ export class StoryService {
           inArray(stories.authorId, authorIds),
           notInArray(stories.authorId, blocked),
           gt(stories.expiresAt, this.ctx.clock.now()),
+          or(isNull(stories.removedAt), eq(stories.authorId, viewerId)),
           or(
             eq(stories.audience, 'todos'),
             eq(stories.authorId, viewerId),

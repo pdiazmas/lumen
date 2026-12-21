@@ -121,8 +121,14 @@ export class SafetyService {
     return { accounts: await this.ctx.identity.profiles(rows.map((r) => r.id)) };
   }
 
-  /** Guarda la denuncia para moderación. Solo se denuncia lo que se puede ver, y una vez. */
-  async report(reporterId: string, input: SocialReport): Promise<string> {
+  /**
+   * Guarda la denuncia para moderación. Solo se denuncia lo que se puede ver, y una vez. Devuelve
+   * también la cuenta denunciada, para abrir el caso en la cola común (TRV-22).
+   */
+  async report(
+    reporterId: string,
+    input: SocialReport,
+  ): Promise<{ id: string; accountId: string }> {
     const accountId = await this.reportedAccount(reporterId, input);
     if (accountId === reporterId) throw new LumenError('VALIDATION_FAILED');
     const id = uuidv7();
@@ -131,7 +137,7 @@ export class SafetyService {
       .values({ id, reporterId, accountId, ...input, createdAt: this.ctx.clock.now() })
       .onConflictDoNothing()
       .returning({ id: reports.id });
-    if (created) return created.id;
+    if (created) return { id: created.id, accountId };
     const [existing] = await this.ctx.db
       .select({ id: reports.id })
       .from(reports)
@@ -142,7 +148,7 @@ export class SafetyService {
           eq(reports.targetId, input.targetId),
         ),
       );
-    return existing!.id;
+    return { id: existing!.id, accountId };
   }
 
   /**
