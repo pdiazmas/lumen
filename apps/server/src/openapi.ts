@@ -125,6 +125,7 @@ import {
   ProfilePhotoSchema,
   SaveRequestSchema,
   SavedOverviewSchema,
+  AccessGrantListSchema,
   AccessGrantSchema,
   AccessRequestSchema,
   AccountDetailSchema,
@@ -571,7 +572,7 @@ const ADMIN_ROUTES: Route[] = (
       method: 'get',
       path: '/v1/admin/people/access',
       summary: 'Accesos temporales pedidos y por aprobar',
-      response: z.array(AccessGrantSchema),
+      response: AccessGrantListSchema,
     },
     {
       method: 'post',

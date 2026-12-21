@@ -1,5 +1,7 @@
 import {
   AccessRequestSchema,
+  ROLE_PERMISSIONS,
+  type AccessGrantList,
   AccountSearchSchema,
   KycDecisionSchema,
   type AccessGrant,
@@ -107,9 +109,11 @@ export class AdminAccountsController {
     return this.staff.grants.request(me, body, [...refs, ...kyc].includes(body.caseRef));
   }
 
+  /** Los accesos propios y, solo para seguridad, los que esperan aprobación. */
   @Get('access')
-  grants(@CurrentStaff() me: StaffPrincipal) {
-    return this.staff.grants.list(me.member.id);
+  async grants(@CurrentStaff() me: StaffPrincipal): Promise<AccessGrantList> {
+    const { pending, mine } = await this.staff.grants.list(me.member.id);
+    return { pending: ROLE_PERMISSIONS[me.member.role].includes('access') ? pending : [], mine };
   }
 
   @Post('access/:id')

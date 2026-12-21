@@ -134,6 +134,11 @@ export const AccessGrantSchema = z
   .strict();
 export type AccessGrant = z.infer<typeof AccessGrantSchema>;
 
+export const AccessGrantListSchema = z
+  .object({ pending: z.array(AccessGrantSchema), mine: z.array(AccessGrantSchema) })
+  .strict();
+export type AccessGrantList = z.infer<typeof AccessGrantListSchema>;
+
 /** Registro de accesos (d-adm-accesos): una línea por cada acción del personal. */
 export const AuditEntrySchema = z
   .object({

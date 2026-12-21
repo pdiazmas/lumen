@@ -49,6 +49,8 @@ export default tseslint.config(
       '**/*.generated.ts',
       'apps/mobile/expo-env.d.ts',
       '**/.turbo/**',
+      '**/.next/**',
+      'apps/admin/next-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -68,7 +70,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/mobile/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: ['apps/mobile/**/*.{ts,tsx}', 'apps/admin/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },

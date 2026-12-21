@@ -1,0 +1,141 @@
+import type { ModerationCase, QueueStats } from '@lumen/contracts';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueueBadge } from '@/app/(panel)/page';
+import AccountPage from '@/app/(panel)/usuarios/[id]/page';
+import { DecisionForm } from '@/components/DecisionForm';
+import { contentSecurityPolicy } from '@/lib/csp';
+import { mockApi } from './helpers';
+
+const ACCOUNT = '0191e7a0-0000-7000-8000-00000000000a';
+
+jest.mock('next/navigation', () => ({
+  useParams: () => ({ id: '0191e7a0-0000-7000-8000-00000000000a' }),
+  useRouter: () => ({ replace: jest.fn() }),
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+const item: ModerationCase = {
+  id: '0191e7a0-0000-7000-8000-000000000001',
+  ref: 'M-1',
+  origin: 'social',
+  target: 'publicacion',
+  reason: 'acoso',
+  detection: 'usuario',
+  urgent: true,
+  status: 'abierto',
+  reports: 2,
+  accountId: ACCOUNT,
+  openedAt: new Date().toISOString(),
+};
+
+beforeEach(() => sessionStorage.setItem('lumen.staff', 'token-de-prueba'));
+
+describe('decisión motivada (TRV-07, CUM-02)', () => {
+  test('sin motivos suficientes no se envía', async () => {
+    const calls = mockApi();
+    render(<DecisionForm item={item} initialAction="retirar" onDecided={jest.fn()} />);
+    fireEvent.change(screen.getByLabelText('Motivos que leerá la persona'), {
+      target: { value: 'corto' },
+    });
+    fireEvent.click(screen.getByText('Guardar decisión'));
+    expect(await screen.findByText(/20 caracteres o más/)).toBeTruthy();
+    expect(calls).toHaveLength(0);
+  });
+
+  test('envía acción, fundamento y motivos con la sesión del personal', async () => {
+    const calls = mockApi({ status: 204 });
+    const onDecided = jest.fn();
+    render(<DecisionForm item={item} initialAction={null} onDecided={onDecided} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Retirar contenido' }));
+    fireEvent.change(screen.getByLabelText('Fundamento'), { target: { value: 'ilegal' } });
+    fireEvent.change(screen.getByLabelText('Motivos que leerá la persona'), {
+      target: { value: 'La publicación insulta y amenaza a otra persona de forma reiterada.' },
+    });
+    fireEvent.click(screen.getByText('Guardar decisión'));
+    await waitFor(() => expect(onDecided).toHaveBeenCalled());
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      url: expect.stringContaining(`/v1/admin/moderation/cases/${item.id}/decision`),
+      body: { action: 'retirar', ground: 'ilegal' },
+    });
+    const init = (global.fetch as jest.Mock).mock.calls[0][1] as RequestInit;
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer token-de-prueba' });
+  });
+
+  test('retirar solo se ofrece para contenido; una cuenta se restringe o se cierra', () => {
+    mockApi();
+    render(
+      <DecisionForm
+        item={{ ...item, target: 'cuenta' }}
+        initialAction={null}
+        onDecided={jest.fn()}
+      />,
+    );
+    expect(
+      (screen.getByRole('button', { name: 'Retirar contenido' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Cerrar cuenta' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+});
+
+describe('ficha de usuario con acceso temporal (SEC-21)', () => {
+  test('sin acceso pide un caso y una justificación', async () => {
+    const calls = mockApi(
+      { status: 403, body: { error: { code: 'FORBIDDEN', message: 'No' } } },
+      { body: { status: 'activo' } },
+      {
+        body: {
+          account: {
+            id: ACCOUNT,
+            username: 'adrianr',
+            status: 'activa',
+            verification: 'approved',
+            createdAt: '2026-12-01T10:00:00.000Z',
+            reports: 1,
+          },
+          events: [],
+          openCaseId: null,
+          contact: null,
+        },
+      },
+    );
+    render(<AccountPage />);
+    fireEvent.change(await screen.findByLabelText('Caso'), { target: { value: 'M-1' } });
+    fireEvent.change(screen.getByLabelText('Por qué lo necesitas'), {
+      target: { value: 'Reviso la denuncia por acoso de este caso.' },
+    });
+    fireEvent.click(screen.getByText('Pedir acceso'));
+    expect(await screen.findByText('@adrianr')).toBeTruthy();
+    expect(calls[1]).toMatchObject({ body: { accountId: ACCOUNT, scope: 'caso', caseRef: 'M-1' } });
+    expect(screen.getByText(/Restringir o cerrar exige una decisión motivada/)).toBeTruthy();
+  });
+});
+
+describe('colas y cabeceras', () => {
+  const queue = (oldestMinutes: number | null, available = true): QueueStats => ({
+    queue: 'kyc',
+    pending: 3,
+    oldestMinutes,
+    targetMinutes: 30,
+    available,
+  });
+
+  test('el estado de cada cola sale de su objetivo de respuesta', () => {
+    const label = (q: QueueStats) => render(<QueueBadge queue={q} />).container.textContent;
+    expect(label(queue(10))).toBe('En plazo');
+    expect(label(queue(20))).toBe('Cerca del límite');
+    expect(label(queue(45))).toBe('Fuera de plazo');
+    expect(label(queue(null, false))).toBe('No disponible aún');
+  });
+
+  test('la CSP solo permite scripts con el nonce de la respuesta', () => {
+    const csp = contentSecurityPolicy('abc');
+    expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).not.toContain('unsafe-inline');
+    expect(csp).not.toContain('unsafe-eval');
+  });
+});
