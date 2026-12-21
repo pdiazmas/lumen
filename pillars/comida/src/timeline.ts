@@ -1,9 +1,12 @@
-import type { OrderCancellation, OrderMode, OrderStatus } from '@lumen/contracts';
+import {
+  ORDER_ACCEPT_MINUTES,
+  ORDER_DELIVERY_MINUTES,
+  type OrderCancellation,
+  type OrderMode,
+  type OrderStatus,
+} from '@lumen/contracts';
 
 const MINUTE_MS = 60_000;
-/** Lo que tarda el restaurante en aceptar: hasta entonces cancelar es gratis (COM-38). */
-export const ACCEPT_MINUTES = 2;
-export const DELIVERY_MINUTES = 15;
 /** Un pedido para recoger se da por recogido media hora después de estar listo. */
 const PICKUP_WINDOW_MINUTES = 30;
 
@@ -24,10 +27,10 @@ const plus = (date: Date, minutes: number) => new Date(date.getTime() + minutes 
  * ritmo. Cuando existan, estos tiempos pasarán a ser estimaciones y el estado, un dato guardado.
  */
 export function timeline(order: OrderTimes) {
-  const acceptedAt = plus(order.createdAt, ACCEPT_MINUTES);
+  const acceptedAt = plus(order.createdAt, ORDER_ACCEPT_MINUTES);
   const readyAt = plus(acceptedAt, order.prepMinutes);
   const delivery = order.mode === 'domicilio';
-  const etaAt = delivery ? plus(readyAt, DELIVERY_MINUTES) : readyAt;
+  const etaAt = delivery ? plus(readyAt, ORDER_DELIVERY_MINUTES) : readyAt;
   const doneAt = delivery ? etaAt : plus(readyAt, PICKUP_WINDOW_MINUTES);
   return { acceptedAt, readyAt, etaAt, doneAt };
 }

@@ -1,0 +1,208 @@
+import type { Order } from '@lumen/contracts';
+import { Button, EmptyState, Icon, KeyValue, ListItem, Sheet, Text, space } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { ProgressBar } from '@/shell/ProgressBar';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { comidaApi } from './api';
+import { repeatOrder } from './cart';
+import { isActive } from './texts';
+
+/** Cada cuánto se vuelve a mirar un pedido en marcha. */
+const REFRESH_MS = 20_000;
+
+/** Los pasos de un pedido con la hora a la que empieza cada uno. */
+function stepsOf(order: Order) {
+  const last = order.mode === 'domicilio' ? 'en-camino' : 'listo';
+  return [
+    { status: 'recibido', at: order.createdAt },
+    { status: 'en-cocina', at: order.acceptedAt },
+    { status: last, at: order.readyAt },
+    { status: 'entregado', at: order.etaAt },
+  ] as const;
+}
+
+function Steps({ order }: { order: Order }) {
+  const { t } = useTranslation();
+  const time = useFormatDate({ timeStyle: 'short' });
+  const steps = stepsOf(order);
+  const current = steps.findIndex((step) => step.status === order.status);
+  return (
+    <View style={{ gap: space[4] }}>
+      <ProgressBar value={(current + 1) / steps.length} tone="ink" />
+      <View>
+        {steps.map((step, i) => (
+          <ListItem
+            key={step.status}
+            leading={
+              <Icon
+                name={i <= current ? 'confirmar' : 'siguiente'}
+                tone={i <= current ? 'ink' : 'inkSubtle'}
+              />
+            }
+            title={t(`comida.status.${step.status}`)}
+            subtitle={t(i <= current ? 'comida.stepAt' : 'comida.stepAround', {
+              time: time(step.at),
+            })}
+            selected={i === current ? true : undefined}
+            last={i === steps.length - 1}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Cancelar (m-com-cancelar; COM-38): antes de confirmar se dice cuánto vuelve y cuánto no. */
+function CancelSheet({
+  order,
+  onCancelled,
+  onClose,
+}: {
+  order: Order;
+  onCancelled: (order: Order) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const cancel = useAction(async () => onCancelled(await comidaApi.cancelOrder(order.id)));
+  const { refundCents } = order.cancellation;
+  return (
+    <Sheet visible title={t('comida.cancelTitle')} onClose={onClose}>
+      <Text tone="inkMuted">
+        {t(refundCents === order.totalCents ? 'comida.cancelFreeText' : 'comida.cancelLateText')}
+      </Text>
+      <View>
+        <KeyValue label={t('comida.refunded')} value={euros(refundCents)} />
+        <KeyValue
+          label={t('comida.notRefunded')}
+          value={euros(order.totalCents - refundCents)}
+          last
+        />
+      </View>
+      {cancel.error ? <Text tone="danger">{t('comida.cancelFailed')}</Text> : null}
+      <View style={{ gap: space[2] }}>
+        <Button
+          label={t('comida.cancelOrder')}
+          variant="danger"
+          block
+          loading={cancel.busy}
+          onPress={() => void cancel.run()}
+        />
+        <Button label={t('comida.keepOrder')} variant="secondary" block onPress={onClose} />
+      </View>
+    </Sheet>
+  );
+}
+
+/**
+ * Seguimiento de un pedido (m-com-seguimiento; COM-12): estado, hora estimada, pasos y ticket.
+ * También es la ficha de un pedido anterior, desde la que se repite.
+ */
+export default function Tracking() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const time = useFormatDate({ timeStyle: 'short' });
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    data: order,
+    failed,
+    reload,
+  } = useFocusedResource(useCallback(() => comidaApi.order(id), [id]));
+  const [cancelling, setCancelling] = useState(false);
+  const active = order ? isActive(order) : false;
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = setInterval(() => void reload(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [active, reload]);
+
+  if (!order) {
+    return (
+      <Screen header={<ScreenHeader title={t('comida.order')} leading={<BackButton />} />}>
+        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      </Screen>
+    );
+  }
+  const delivery = order.mode === 'domicilio';
+  const repeat = () => {
+    repeatOrder(order);
+    router.push('/comida/carrito');
+  };
+  return (
+    <Screen
+      header={<ScreenHeader title={order.restaurantName} leading={<BackButton />} />}
+      footer={active ? undefined : <Button label={t('comida.repeat')} block onPress={repeat} />}
+    >
+      <View style={{ gap: space[1] }}>
+        <Text variant="bodySm" tone="inkMuted">
+          {active
+            ? t(delivery ? 'comida.arrivesLabel' : 'comida.readyLabel')
+            : t(`comida.mode.${order.mode}`)}
+        </Text>
+        <Text variant="displayXl" accessibilityRole="header">
+          {active ? time(order.etaAt) : t(`comida.status.${order.status}`)}
+        </Text>
+        {order.status === 'cancelado' ? (
+          <Text tone="inkMuted">
+            {t('comida.refundedText', { amount: euros(order.refundedCents) })}
+          </Text>
+        ) : null}
+      </View>
+      {order.status === 'cancelado' ? null : <Steps order={order} />}
+      <View>
+        {order.items.map((item, i) => (
+          <ListItem
+            key={`${item.name}-${i}`}
+            title={`${item.quantity} × ${item.name}`}
+            subtitle={item.note || undefined}
+            amount={euros(item.unitPriceCents * item.quantity)}
+            last={i === order.items.length - 1}
+          />
+        ))}
+      </View>
+      <View>
+        {delivery ? (
+          <>
+            <KeyValue label={t('comida.delivery')} value={order.address} />
+            {order.instructions ? (
+              <KeyValue label={t('comida.instructions')} value={order.instructions} />
+            ) : null}
+            <KeyValue label={t('comida.shipping')} value={euros(order.deliveryFeeCents)} />
+          </>
+        ) : null}
+        <KeyValue label={t('comida.total')} value={euros(order.totalCents)} last />
+      </View>
+      {order.cancellation.allowed ? (
+        <Button
+          label={t('comida.cancelOrder')}
+          variant="secondary"
+          block
+          onPress={() => setCancelling(true)}
+        />
+      ) : null}
+      {active && !order.cancellation.allowed ? (
+        <Text variant="bodySm" tone="inkMuted" align="center">
+          {t('comida.cannotCancel')}
+        </Text>
+      ) : null}
+      {cancelling ? (
+        <CancelSheet
+          order={order}
+          onClose={() => setCancelling(false)}
+          onCancelled={() => {
+            setCancelling(false);
+            void reload();
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}

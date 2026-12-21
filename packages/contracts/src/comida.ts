@@ -143,6 +143,11 @@ export const OrderCreateSchema = z
   });
 export type OrderCreate = z.infer<typeof OrderCreateSchema>;
 
+/** Lo que tarda el restaurante en aceptar: hasta entonces cancelar es gratis (COM-38). */
+export const ORDER_ACCEPT_MINUTES = 2;
+/** Reparto estimado desde que el pedido sale de la cocina. */
+export const ORDER_DELIVERY_MINUTES = 15;
+
 /** `listo` solo existe para recoger y `en-camino`, a domicilio. */
 export const ORDER_STATUSES = [
   'recibido',

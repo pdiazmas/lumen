@@ -277,7 +277,8 @@ Guías de la fase: `docs/PROBAR.md` (probar en el iPhone sin coste) y `docs/LANZ
 ## Fase 7 · Banco, Comida y el resto de pilares
 
 Banco trabaja solo contra la entidad simulada: no hay dinero real. Modelo de amenazas en
-`security/threat-models/banco.md`.
+`security/threat-models/banco.md`. Comida usa restaurantes sintéticos y simulados (D-132); su modelo
+de amenazas está en `security/threat-models/comida.md`.
 
 | ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                |
 | ------ | -------- | ---------------------------- | --- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -292,12 +293,23 @@ Banco trabaja solo contra la entidad simulada: no hay dinero real. Modelo de ame
 | BAN-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Huchas con objetivo: meter, sacar y cerrar. Falta: tarjetas o recibos vinculados.                                      |
 | BAN-42 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Bloqueo de juego, contenido para adultos y criptoactivos por tarjeta.                                                  |
 | BAN-44 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Retirada en cajeros como canal con su control. Falta: límite gratuito mensual y comisiones.                            |
+| BAN-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Comida paga con la Cartera (`wallet.merchants`: cobrar y devolver). Falta: Citas y Trabajo.                            |
+| COM-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Restaurantes con carta por secciones, horario, precio y dirección. Falta: fotos y restaurantes reales.                 |
+| COM-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Búsqueda por nombre o plato y filtros por cocina, dieta y forma de pedir. Falta: precio, distancia, valoración y mapa. |
+| COM-10 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Carrito de un restaurante con cantidades y nota para la cocina por plato. Falta: opciones de plato.                    |
+| COM-11 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir para recoger, sin envío ni dirección.                                                                            |
+| COM-12 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Estado, hora estimada y pasos del pedido, que se refrescan solos. Falta: reparto real y mapa (COM-30).                 |
+| COM-23 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Alérgenos y trazas obligatorios en cada plato; «sin alérgenos declarados» si no hay.                                   |
+| COM-24 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pago con la Cartera por la hoja de pago. Falta: otra tarjeta.                                                          |
+| COM-33 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Direcciones guardadas con instrucciones y entrega sin contacto.                                                        |
+| COM-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Cancelación con lo que se devuelve a la vista antes de confirmar. Falta: reservas.                                     |
 
 ## Tareas de la fase 7 en el tablero
 
 | Tarea | Estado   | Nota                                                                                                                                                                                                                              |
 | ----- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | t040  | en curso | Primera entrega de Banco: cartera con libro de doble entrada, cuenta, movimientos, recargas, pagos y peticiones. Después, huchas y tarjetas con sus controles (D-131). Faltan transferencias, recibos, dividir gastos y lo demás. |
+| t041  | en curso | Primera entrega de Comida (D-132): restaurantes, carta con alérgenos, carrito, pago con la Cartera, seguimiento, cancelación y direcciones. Faltan reservas, valoraciones, ofertas, panel de restaurante y reparto.               |
 
 ## Cómo comprobarlo
 
