@@ -10,7 +10,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useMessaging } from '@/messaging/state';
-import { activeDate } from '@/pillars/citas/dateSafety';
+import { activeDate } from '@/pillars/citas/datePlan';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 

@@ -7,21 +7,25 @@ LIBSIGNAL_VERSION = '0.110.0'
 LIBSIGNAL_FFI_SHA256 = '95ffe7dade92a6859e82f242765b682f388f40a37785d009bf98f31600ba66c8'
 LIBSIGNAL_FFI_URL = "https://build-artifacts.signal.org/libraries/libsignal-client-ios-build-v#{LIBSIGNAL_VERSION}.xcframework.zip"
 
-def fetch_libsignal_ffi(dir)
+# CocoaPods evalúa el podspec dentro del módulo Pod: un `def` de nivel superior no se ve desde ahí,
+# así que la descarga es un lambda.
+fetch_libsignal_ffi = lambda do |dir|
   framework = File.join(dir, 'LibSignalFfi.xcframework')
   return if File.directory?(framework)
 
   zip = File.join(dir, 'LibSignalFfi.zip')
-  system('curl', '-fsSL', '-o', zip, LIBSIGNAL_FFI_URL, exception: true)
-  actual = Digest::SHA256.file(zip).hexdigest
-  raise "LibSignalFfi: suma de comprobación inesperada (#{actual})" unless actual == LIBSIGNAL_FFI_SHA256
+  begin
+    system('curl', '-fsSL', '-o', zip, LIBSIGNAL_FFI_URL, exception: true)
+    actual = Digest::SHA256.file(zip).hexdigest
+    raise "LibSignalFfi: suma de comprobación inesperada (#{actual})" unless actual == LIBSIGNAL_FFI_SHA256
 
-  system('unzip', '-q', '-o', zip, '-d', dir, exception: true)
-ensure
-  FileUtils.rm_f(zip) if zip
+    system('unzip', '-q', '-o', zip, '-d', dir, exception: true)
+  ensure
+    FileUtils.rm_f(zip)
+  end
 end
 
-fetch_libsignal_ffi(__dir__)
+fetch_libsignal_ffi.call(__dir__)
 
 Pod::Spec.new do |s|
   s.name           = 'LumenSignal'

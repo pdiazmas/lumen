@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { useSession } from '@/state/session';
-import { acceptPendingInvite, usePendingInvite } from './invite';
+import { acceptPendingInvite, usePendingInvite } from './pendingInvite';
 
 /** Enlace de invitación /i/<usuario>: guarda el código y lleva al registro o a Inicio. */
 export default function InviteLink() {

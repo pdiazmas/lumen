@@ -17,7 +17,7 @@ import { I18nextProvider } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
-import { acceptPendingInvite } from '@/features/plus/invite';
+import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
 import { usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';

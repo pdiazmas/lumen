@@ -42,6 +42,8 @@ jobs:
         run: node packages/ui/scripts/generate.mjs --check
       - name: Dependencias fijadas (SEC-04)
         run: pnpm deps:pinned
+      - name: Nombres de archivo que no chocan en macOS e iOS
+        run: pnpm case:check
       - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
         run: pnpm design:check
       - run: pnpm format:check

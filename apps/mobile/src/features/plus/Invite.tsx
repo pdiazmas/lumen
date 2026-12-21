@@ -10,7 +10,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { plusApi } from './api';
-import { inviteLink } from './invite';
+import { inviteLink } from './pendingInvite';
 
 /** Invita a tus amigos (m-trv-invitar, TRV-13): tu enlace y en qué punto está cada invitación. */
 export default function Invite() {

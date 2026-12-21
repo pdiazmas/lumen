@@ -8,7 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
-import { activeDate } from './dateSafety';
+import { activeDate } from './datePlan';
 import { DatingReportSheet } from './DatingReportSheet';
 import { LikeSheet } from './LikeSheet';
 import { nameOf, ProfileView } from './ProfileView';

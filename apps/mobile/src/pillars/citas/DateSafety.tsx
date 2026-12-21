@@ -15,7 +15,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
-import { CHECK_AFTER_MS, startDate } from './dateSafety';
+import { CHECK_AFTER_MS, startDate } from './datePlan';
 import { nameOf } from './ProfileView';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

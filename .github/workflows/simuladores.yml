@@ -1,0 +1,117 @@
+name: Simuladores
+
+# La app compilada de verdad (módulos nativos incluidos) en el simulador de iPhone, con el servidor
+# de desarrollo y PostgreSQL en el mismo Mac, y los recorridos de e2e/maestro con capturas.
+# Los Mac de GitHub son gratis en repositorios públicos (coste cero).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'apps/server/**'
+      - 'packages/**'
+      - 'core/**'
+      - 'pillars/**'
+      - 'e2e/maestro/**'
+      - '.github/workflows/simuladores.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simuladores-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LUMEN_PILLARS: social,citas
+  EXPO_PUBLIC_LUMEN_PILLARS: social,citas
+  EXPO_PUBLIC_API_URL: http://localhost:3000
+  EXPO_NO_TELEMETRY: 1
+  LANG: en_US.UTF-8
+  LC_ALL: en_US.UTF-8
+
+jobs:
+  ios:
+    name: Simulador de iPhone
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Servidor de desarrollo con PostgreSQL
+        run: |
+          brew install postgresql@17
+          pg="$(brew --prefix postgresql@17)/bin"
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -A trust -U postgres > /dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o '-p 5432' start
+          url=postgres://postgres@localhost:5432
+          export NODE_ENV=development DATABASE_URL=$url/lumen
+          "$pg/createdb" -U postgres lumen
+          for module in identity messaging social citas moderation support analytics staff; do
+            "$pg/createdb" -U postgres "lumen_$module"
+            export "$(echo "$module" | tr a-z A-Z)_DATABASE_URL=$url/lumen_$module"
+          done
+          for key in IDENTITY CITAS STAFF; do export "${key}_MASTER_KEY=$(openssl rand -base64 32)"; done
+          nohup node apps/server/dist/main.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log"
+          exit 1
+
+      - name: Proyecto nativo y pods
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Compilar para el simulador
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '(error|warning: .*lumen|BUILD)' || true
+          test -d build/Build/Products/Release-iphonesimulator/*.app
+
+      - name: Instalar en un iPhone simulado
+        working-directory: apps/mobile/ios
+        run: |
+          device=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid')
+          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/*.app
+
+      - name: Recorridos con Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$HOME/.maestro/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/capturas"
+          cd "$RUNNER_TEMP/capturas"
+          status=0
+          for flow in alta recorrido; do
+            maestro --device "$SIMULATOR" test "$GITHUB_WORKSPACE/e2e/maestro/$flow.yaml" \
+              --debug-output "$RUNNER_TEMP/maestro/$flow" || status=1
+          done
+          exit $status
+
+      - name: Capturas y registros
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulador-iphone
+          path: |
+            ${{ runner.temp }}/capturas
+            ${{ runner.temp }}/maestro
+            ${{ runner.temp }}/server.log
+            ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: warn
