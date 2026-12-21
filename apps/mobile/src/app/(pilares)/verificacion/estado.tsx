@@ -1,4 +1,4 @@
-import { VerificationStateSchema, type VerificationState } from '@lumen/contracts';
+import type { VerificationState } from '@lumen/contracts';
 import { Button, EmptyState, type IconName } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +6,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { verificationExit } from '@/features/kyc/exit';
+import { useSession } from '@/state/session';
 
 const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
   approved: 'verificado',
@@ -14,12 +15,12 @@ const ICONS: Record<Exclude<VerificationState, 'none'>, IconName> = {
   underage: 'candado',
 };
 
-/** Resultado de la verificación (m-nuc-kyc-estado). */
+/** Resultado de la verificación (m-nuc-kyc-estado), según la cuenta y no según el enlace. */
 export default function VerificacionEstado() {
   const { t } = useTranslation();
-  const params = useLocalSearchParams<{ verification: string; volver?: string }>();
-  const parsed = VerificationStateSchema.safeParse(params.verification);
-  const state = parsed.success && parsed.data !== 'none' ? parsed.data : 'pending';
+  const params = useLocalSearchParams<{ volver?: string }>();
+  const verification = useSession((s) => s.account?.verification ?? 'none');
+  const state = verification === 'none' ? 'pending' : verification;
   const retry = state === 'rejected';
 
   return (

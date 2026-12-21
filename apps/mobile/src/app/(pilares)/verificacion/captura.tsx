@@ -7,9 +7,9 @@ import { useSession } from '@/state/session';
 export default function VerificacionCaptura() {
   const { sessionId, volver } = useLocalSearchParams<{ sessionId: string; volver?: string }>();
   const complete = async () => {
-    const { verification } = await accountApi.completeVerification(sessionId);
+    await accountApi.completeVerification(sessionId);
     useSession.getState().setAccount(await accountApi.me());
-    router.replace({ pathname: '/verificacion/estado', params: { verification, volver } });
+    router.replace({ pathname: '/verificacion/estado', params: { volver } });
   };
   return <CaptureFlow steps={FULL_CAPTURE} onComplete={complete} />;
 }
