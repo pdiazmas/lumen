@@ -95,14 +95,28 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           export PATH="$HOME/.maestro/bin:$PATH"
-          mkdir -p "$RUNNER_TEMP/capturas"
-          cd "$RUNNER_TEMP/capturas"
           status=0
           for flow in alta recorrido; do
-            maestro --device "$SIMULATOR" test "$GITHUB_WORKSPACE/e2e/maestro/$flow.yaml" \
-              --debug-output "$RUNNER_TEMP/maestro/$flow" || status=1
+            mkdir -p "$RUNNER_TEMP/capturas/$flow"
+            (cd "$RUNNER_TEMP/capturas/$flow" && maestro --device "$SIMULATOR" test \
+              "$GITHUB_WORKSPACE/e2e/maestro/$flow.yaml" \
+              --test-output-dir "$RUNNER_TEMP/maestro/$flow" \
+              --debug-output "$RUNNER_TEMP/maestro/$flow") || status=1
           done
           exit $status
+
+      # Lo que se ve en pantalla y el registro de la app, en el log del job: se lee sin descargar nada.
+      - name: Pantalla y registro de la app si algo falla
+        if: failure()
+        run: |
+          export PATH="$HOME/.maestro/bin:$PATH"
+          xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/capturas/fallo.png" || true
+          maestro --device "$SIMULATOR" hierarchy | jq -r '.. | .attributes? // empty
+            | [.text, .["accessibilityText"], .["resource-id"]] | map(select(. != null and . != "")) | join(" | ")
+            | select(. != "")' | head -80 || true
+          xcrun simctl spawn "$SIMULATOR" log show --last 15m --style compact \
+            --predicate 'process == "LUMEN" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "javascript" OR eventMessage CONTAINS[c] "exception")' \
+            | tail -120 || true
 
       - name: Capturas y registros
         if: always()
@@ -115,3 +129,4 @@ jobs:
             ${{ runner.temp }}/server.log
             ${{ runner.temp }}/xcodebuild.log
           if-no-files-found: warn
+          include-hidden-files: true
