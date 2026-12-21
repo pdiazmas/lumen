@@ -31,7 +31,7 @@ const notice = (change: Partial<Notice> & Pick<Notice, 'kind'>): Notice => ({
 beforeEach(signedIn);
 
 describe('Inicio unificado (TRV-02)', () => {
-  test('es un feed con lo de todos los pilares y un punto si hay avisos sin ver', async () => {
+  test('enseña las novedades de los pilares, las publicaciones y un punto si hay avisos sin ver', async () => {
     const home: Home = {
       items: [
         {
@@ -47,7 +47,7 @@ describe('Inicio unificado (TRV-02)', () => {
     };
     mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([post()])] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    // La publicación de Social y, debajo, la tarjeta de Citas.
+    // La tarjeta de Citas y, debajo, la publicación de Social.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
     expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
@@ -70,7 +70,75 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(screen.queryByText('Para empezar')).toBeNull();
   });
 
-  test('sin nada destacado, accesos a los pilares para empezar', async () => {
+  test('primero va lo más importante de Banco y de Comida, y debajo Social', async () => {
+    const order = {
+      id: '01900000-0000-7000-8000-0000000004c1',
+      restaurantId: '01900000-0000-7000-8000-0000000004a1',
+      restaurantName: 'Can Segre',
+      mode: 'recoger',
+      status: 'entregado',
+      items: [],
+      address: '',
+      instructions: '',
+      contactless: false,
+      subtotalCents: 2900,
+      deliveryFeeCents: 0,
+      totalCents: 2900,
+      refundedCents: 0,
+      acceptedAt: minutesAgo(90),
+      readyAt: minutesAgo(70),
+      etaAt: minutesAgo(70),
+      cancellation: { allowed: false, refundCents: 0 },
+      createdAt: minutesAgo(92),
+    };
+    const status = {
+      verified: true,
+      sandbox: true,
+      account: {
+        iban: 'ES1299990001001234564417',
+        balanceCents: 24_860,
+        weekDeltaCents: 0,
+        openedAt: minutesAgo(900),
+      },
+    };
+    mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/banco/account': [status, status],
+      '/v1/comida/orders': [{ orders: [order] }, { orders: [order] }],
+      '/v1/social/feed': [page([post()])],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    expect(await screen.findByText('248,60 €')).toBeTruthy();
+    expect(await screen.findByText('Tu último pedido fue en Can Segre.')).toBeTruthy();
+    expect(screen.getByText('En Social')).toBeTruthy();
+    expect(screen.queryByText('Para empezar')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Repetir pedido' }));
+    expect(screen).toHavePathname('/comida/carrito');
+  });
+
+  test('sin cuenta de Banco invita a abrirla; si un pilar no responde, su tarjeta no sale', async () => {
+    mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/banco/account': [
+        { verified: true, sandbox: true, account: null },
+        { verified: true, sandbox: true, account: null },
+      ],
+      '/v1/social/feed': [page([])],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await fireEvent.press(await screen.findByText('Abre tu cuenta de Banco'));
+    expect(screen).toHavePathname('/banco');
+    expect(screen.queryByText('¿Qué te apetece hoy?')).toBeNull();
+  });
+
+  test('con solo Social y nada destacado, accesos a los pilares para empezar', async () => {
+    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social';
     mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -82,6 +150,7 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(await screen.findByText('Para empezar')).toBeTruthy();
     expect(screen.getByText('Publica, comparte historias y chatea')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy();
+    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 });
 

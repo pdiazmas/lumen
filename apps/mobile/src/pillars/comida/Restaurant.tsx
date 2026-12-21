@@ -67,7 +67,11 @@ export default function Restaurant() {
           />
           {restaurant.delivery ? (
             <Badge
-              label={t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })}
+              label={
+                restaurant.deliveryFeeCents
+                  ? t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })
+                  : t('comida.freeDelivery')
+              }
             />
           ) : null}
           {restaurant.pickup ? <Badge label={t('comida.pickupOffered')} /> : null}

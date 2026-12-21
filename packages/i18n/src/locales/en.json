@@ -32,7 +32,8 @@
     "start": "Get started",
     "emptyText": "Once you use LUMEN's pillars, you'll see what matters most from each one here.",
     "today": "Today",
-    "todayEmpty": "Nothing for today yet."
+    "todayEmpty": "Nothing for today yet.",
+    "social": "On Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} is being built",
@@ -1965,7 +1966,9 @@
     "askedYou": "{{name}} asked you for {{amount}}",
     "refundFrom": "Refund from {{name}}",
     "potMissing": "{{percent}}% · {{amount}} to go",
-    "potReached": "Goal reached"
+    "potReached": "Goal reached",
+    "homeOpenTitle": "Open your Bank account",
+    "homeOpenText": "With your own IBAN, in a couple of minutes."
   },
   "comida": {
     "all": "All",
@@ -2098,6 +2101,10 @@
     "noFunds": "You don't have enough balance. Top up your Wallet in Bank and try again.",
     "restaurant": "Restaurant",
     "cancelNoRefundText": "The kitchen has started: if you cancel now, nothing is refunded.",
-    "freeDelivery": "Free delivery"
+    "freeDelivery": "Free delivery",
+    "homeTitle": "What do you fancy today?",
+    "homeText": "Order delivery or pickup.",
+    "homeLast": "Your last order was at {{name}}.",
+    "homeRepeat": "Order again"
   }
 }

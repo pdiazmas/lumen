@@ -18,6 +18,8 @@ import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { centerApi } from '@/center/api';
 import { HomeCard } from '@/center/HomeCard';
+import BancoHomeSummary from '@/pillars/banco/HomeSummary';
+import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
 import SocialHomeFeed from '@/pillars/social/HomeFeed';
@@ -112,9 +114,9 @@ function GettingStarted() {
 }
 
 /**
- * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): un solo feed con lo de
- * todos los pilares encendidos (historias y publicaciones de Social, con las tarjetas de los demás
- * intercaladas) y un punto en la campana si hay avisos sin ver.
+ * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): primero lo más importante
+ * de cada pilar encendido (saldo de Banco, pedido de Comida y las novedades de los demás) y debajo
+ * las historias y publicaciones de Social. Un punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
   const { t } = useTranslation();
@@ -130,6 +132,9 @@ export default function Inicio() {
   const cards = (data?.items ?? [])
     .filter((item) => !social || item.kind !== 'social.posts')
     .map((item) => <HomeCard key={item.kind} item={item} />);
+  const banco = isCompiled('banco');
+  const comida = isCompiled('comida');
+  const summaries = banco || comida || cards.length > 0;
   const actions = (
     <>
       {desktop ? (
@@ -190,11 +195,19 @@ export default function Inicio() {
           {name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
         </Text>
       </View>
+      <View style={{ gap: space[3] }}>
+        {banco ? <BancoHomeSummary /> : null}
+        {comida ? <ComidaHomeSummary /> : null}
+        {cards}
+      </View>
       {social ? (
-        <SocialHomeFeed cards={cards} empty={cards.length ? <>{cards}</> : <GettingStarted />} />
-      ) : cards.length ? (
-        cards
-      ) : (
+        <>
+          <Text variant="titleSm" accessibilityRole="header">
+            {t('home.social')}
+          </Text>
+          <SocialHomeFeed cards={[]} empty={summaries ? <></> : <GettingStarted />} />
+        </>
+      ) : summaries ? null : (
         <GettingStarted />
       )}
     </Screen>

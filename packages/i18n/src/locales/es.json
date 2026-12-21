@@ -32,7 +32,8 @@
     "start": "Para empezar",
     "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
     "today": "Hoy",
-    "todayEmpty": "Nada para hoy todavía."
+    "todayEmpty": "Nada para hoy todavía.",
+    "social": "En Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -1965,7 +1966,9 @@
     "askedYou": "{{name}} te pidió {{amount}}",
     "refundFrom": "Reembolso de {{name}}",
     "potMissing": "{{percent}} % · te faltan {{amount}}",
-    "potReached": "Objetivo conseguido"
+    "potReached": "Objetivo conseguido",
+    "homeOpenTitle": "Abre tu cuenta de Banco",
+    "homeOpenText": "Con IBAN propio, en un par de minutos."
   },
   "comida": {
     "all": "Todo",
@@ -2098,6 +2101,10 @@
     "noFunds": "No tienes saldo suficiente. Recarga tu Cartera en Banco y vuelve a intentarlo.",
     "restaurant": "Restaurante",
     "cancelNoRefundText": "La cocina ya ha empezado: si cancelas ahora, no se devuelve nada.",
-    "freeDelivery": "Envío gratis"
+    "freeDelivery": "Envío gratis",
+    "homeTitle": "¿Qué te apetece hoy?",
+    "homeText": "Pide a domicilio o para recoger.",
+    "homeLast": "Tu último pedido fue en {{name}}.",
+    "homeRepeat": "Repetir pedido"
   }
 }

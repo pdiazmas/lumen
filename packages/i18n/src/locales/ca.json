@@ -32,7 +32,8 @@
     "start": "Per començar",
     "emptyText": "Quan facis servir els pilars de LUMEN, aquí veuràs el més important de cadascun.",
     "today": "Avui",
-    "todayEmpty": "Encara no hi ha res per a avui."
+    "todayEmpty": "Encara no hi ha res per a avui.",
+    "social": "A Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -1965,7 +1966,9 @@
     "askedYou": "{{name}} et va demanar {{amount}}",
     "refundFrom": "Reemborsament de {{name}}",
     "potMissing": "{{percent}} % · et falten {{amount}}",
-    "potReached": "Objectiu aconseguit"
+    "potReached": "Objectiu aconseguit",
+    "homeOpenTitle": "Obre el teu compte de Banc",
+    "homeOpenText": "Amb IBAN propi, en un parell de minuts."
   },
   "comida": {
     "all": "Tot",
@@ -2098,6 +2101,10 @@
     "noFunds": "No tens prou saldo. Recarrega la Cartera a Banc i torna-ho a provar.",
     "restaurant": "Restaurant",
     "cancelNoRefundText": "La cuina ja ha començat: si cancel·les ara, no es torna res.",
-    "freeDelivery": "Enviament gratis"
+    "freeDelivery": "Enviament gratis",
+    "homeTitle": "Què et ve de gust avui?",
+    "homeText": "Demana a domicili o per recollir.",
+    "homeLast": "L'última comanda va ser a {{name}}.",
+    "homeRepeat": "Repeteix la comanda"
   }
 }
