@@ -25,7 +25,8 @@ export function Stepper({
         alignItems: 'center',
         gap: space[1],
         borderRadius: radius.full,
-        backgroundColor: colors.surface1,
+        // Un tono por encima de la hoja y de la tarjeta, para que la cápsula se vea en las dos.
+        backgroundColor: colors.surface2,
       }}
     >
       <IconButton

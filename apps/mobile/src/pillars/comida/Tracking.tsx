@@ -81,7 +81,6 @@ function Steps({ order }: { order: Order }) {
             subtitle={t(i <= current ? 'comida.stepAt' : 'comida.stepAround', {
               time: time(step.at),
             })}
-            selected={i === current ? true : undefined}
             last={i === steps.length - 1}
           />
         ))}
