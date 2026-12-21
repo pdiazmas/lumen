@@ -19,13 +19,11 @@ export async function signUpUser(
   username: string,
 ) {
   const http = () => request(app.getHttpServer());
+  const phone = `+3461200${String(++phoneNumber).padStart(4, '0')}`;
   const start = await http()
     .post('/v1/auth/otp/start')
     .send({
-      contact: {
-        channel: 'phone',
-        destination: `+3461200${String(++phoneNumber).padStart(4, '0')}`,
-      },
+      contact: { channel: 'phone', destination: phone },
       termsVersion: CURRENT_TERMS_VERSION,
       adultConfirmed: true,
     })
@@ -41,7 +39,7 @@ export async function signUpUser(
     .set(auth)
     .send({ username, displayName: username })
     .expect(204);
-  return { accountId: verify.body.account.id as string, token, auth };
+  return { accountId: verify.body.account.id as string, token, auth, phone };
 }
 
 /** Verificación de identidad con el proveedor simulado (aprobada por defecto en las pruebas). */

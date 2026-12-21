@@ -14,6 +14,7 @@ const preferences = {
   ageMax: 99,
   maxDistanceKm: 160,
   expandRange: false,
+  intentions: [],
 };
 
 beforeEach(async () => {
@@ -138,5 +139,92 @@ describe('Likes (CIT-06, CIT-07)', () => {
     await env.citas.likes.like(marta, { ...like, targetId: jordi });
     await env.citas.purgeAccount(jordi);
     expect(await env.citas.likes.liked(marta, jordi)).toBe(false);
+  });
+});
+
+const likeFrom = (from: string, to: string, superlike = false) =>
+  env.citas.likes.like(from, { targetId: to, item: null, comment: null, superlike });
+
+describe('Pausa e incógnito (CIT-28)', () => {
+  test('en pausa no se sale en Descubrir ni se descubre, y se conservan los matches', async () => {
+    await likeFrom(marta, laia);
+    await likeFrom(laia, marta);
+    await env.citas.profiles.setVisibility(laia, { paused: true, incognito: false });
+    expect(await ids(jordi)).toEqual([marta]);
+    expect((await env.citas.discovery.discover(laia)).cards).toEqual([]);
+    await expect(likeFrom(jordi, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));
+    expect((await env.citas.matches.list(marta)).matches).toHaveLength(1);
+    expect((await env.citas.profiles.status(laia)).visibility).toEqual({
+      paused: true,
+      incognito: false,
+    });
+  });
+
+  test('en incógnito solo te ve quien te ha dado like', async () => {
+    await env.citas.profiles.setVisibility(laia, { paused: false, incognito: true });
+    expect(await ids(marta)).toEqual([jordi]);
+    await expect(likeFrom(marta, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));
+    await likeFrom(laia, marta);
+    expect(await ids(marta)).toEqual([laia, jordi]);
+  });
+});
+
+describe('Ocultarse de contactos y de personas (CIT-36)', () => {
+  test('los contactos de la agenda y las personas elegidas no se cruzan en Descubrir', async () => {
+    env.identity.phones.set('+34600000002', laia);
+    const hidden = await env.citas.hidden.hideContacts(marta, ['+34600000002', '+34699999999']);
+    expect(hidden).toEqual({ contacts: 1, people: [] });
+    expect(await ids(marta)).toEqual([jordi]);
+    expect(await ids(laia)).toEqual([jordi]);
+    await expect(likeFrom(laia, marta)).rejects.toEqual(new LumenError('NOT_FOUND'));
+
+    await env.citas.hidden.hidePerson(marta, jordi);
+    expect(await ids(jordi)).toEqual([laia]);
+    expect((await env.citas.hidden.list(marta)).people.map((p) => p.accountId)).toEqual([jordi]);
+    await env.citas.hidden.showContacts(marta);
+    await env.citas.hidden.showPerson(marta, jordi);
+    expect((await ids(marta)).sort()).toEqual([laia, jordi].sort());
+    await expect(env.citas.hidden.hidePerson(marta, marta)).rejects.toEqual(
+      new LumenError('VALIDATION_FAILED'),
+    );
+  });
+});
+
+describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
+  test('gratis se ve cuántos likes; con Plus, quién y qué le gustó, y más likes destacados', async () => {
+    await env.citas.likes.like(laia, {
+      targetId: marta,
+      item: { kind: 'respuesta', prompt: 'domingo' },
+      comment: 'Hola',
+      superlike: true,
+    });
+    const free = await env.citas.matches.received(marta);
+    expect(free.visible).toBe(false);
+    expect(free.likes).toMatchObject([
+      { profile: null, item: null, comment: null, superlike: true },
+    ]);
+
+    await env.citas.plans.change(marta, 'plus');
+    const plus = await env.citas.matches.received(marta);
+    expect(plus.likes).toMatchObject([
+      { profile: { accountId: laia }, comment: 'Hola', item: { prompt: 'domingo' } },
+    ]);
+    expect((await env.citas.discovery.discover(marta)).superlikesLeft).toBe(5);
+    expect((await env.citas.profiles.status(marta)).plan).toBe('plus');
+    await env.citas.plans.change(marta, 'gratis');
+    expect((await env.citas.profiles.status(marta)).plan).toBe('gratis');
+  });
+
+  test('el filtro por intención solo vale con plan y Premium sale antes en Descubrir', async () => {
+    await env.citas.setPreferences(marta, { ...preferences, intentions: ['amistad'] });
+    expect((await ids(marta)).sort()).toEqual([laia, jordi].sort());
+    await env.citas.plans.change(marta, 'plus');
+    expect(await ids(marta)).toEqual([]);
+
+    await env.citas.plans.change(jordi, 'premium');
+    await likeFrom(laia, marta);
+    await likeFrom(jordi, marta);
+    await env.citas.setPreferences(marta, preferences);
+    expect(await ids(marta)).toEqual([jordi, laia]);
   });
 });

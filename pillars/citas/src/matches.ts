@@ -1,9 +1,16 @@
-import { LumenError, type Match, type Matches } from '@lumen/contracts';
+import {
+  LumenError,
+  type Match,
+  type Matches,
+  type ReceivedLike,
+  type ReceivedLikes,
+} from '@lumen/contracts';
 import { and, desc, eq, notInArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
-import type { ProfileService } from './profiles';
 import { answeredBy, between, type LikeService } from './likes';
+import type { PlanService } from './plans';
+import type { ProfileService } from './profiles';
 import { likes } from './schema';
 
 const theirs = alias(likes, 'theirs');
@@ -18,6 +25,7 @@ export class MatchService {
     private readonly ctx: CitasContext,
     private readonly profiles: ProfileService,
     private readonly likes: LikeService,
+    private readonly plans: PlanService,
   ) {}
 
   async list(viewerId: string): Promise<Matches> {
@@ -54,6 +62,33 @@ export class MatchService {
       .from(likes)
       .where(and(eq(likes.targetId, viewerId), ...this.unanswered(viewerId)));
     return new Set(rows.map((r) => r.id));
+  }
+
+  /**
+   * Likes recibidos sin contestar (CIT-09). Con Plus o Premium se ve quién y qué le gustó; si no,
+   * solo cuántos y cuándo, y esas personas salen antes en Descubrir.
+   */
+  async received(viewerId: string): Promise<ReceivedLikes> {
+    await this.profiles.assertExists(viewerId);
+    const { seeLikes } = await this.plans.perks(viewerId);
+    const rows = await this.ctx.db
+      .select()
+      .from(likes)
+      .where(and(eq(likes.targetId, viewerId), ...this.unanswered(viewerId)))
+      .orderBy(desc(likes.createdAt));
+    const received: ReceivedLike[] = [];
+    for (const row of rows) {
+      const visible = await this.profiles.visibleTo(viewerId, row.likerId);
+      if (!visible) continue;
+      received.push({
+        profile: seeLikes ? await this.profiles.present(visible.account, visible.row, false) : null,
+        item: seeLikes ? row.item : null,
+        comment: seeLikes ? row.comment : null,
+        superlike: row.superlike,
+        likedAt: row.createdAt.toISOString(),
+      });
+    }
+    return { visible: seeLikes, likes: received };
   }
 
   async unmatch(viewerId: string, otherId: string): Promise<void> {

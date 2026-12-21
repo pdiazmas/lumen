@@ -4,12 +4,13 @@ import {
   type DatingPreferences,
   type Discover,
   type DiscoverCard,
-  type Gender,
 } from '@lumen/contracts';
-import { and, desc, ne, notInArray } from 'drizzle-orm';
+import { and, desc, eq, ne, notInArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
+import type { HiddenService } from './hidden';
 import { answeredBy, type LikeService } from './likes';
 import type { MatchService } from './matches';
+import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
 import type { ProfileRow, ProfileService } from './profiles';
 import { profiles } from './schema';
@@ -21,7 +22,10 @@ const EARTH_KM = 6371;
 const EXPAND_YEARS = 3;
 const EXPAND_DISTANCE = 2;
 
-type Range = Pick<DatingPreferences, 'interestedIn' | 'ageMin' | 'ageMax' | 'maxDistanceKm'>;
+type Range = Pick<
+  DatingPreferences,
+  'interestedIn' | 'ageMin' | 'ageMax' | 'maxDistanceKm' | 'intentions'
+>;
 
 /** Distancia entre dos puntos en km (fórmula del semiverseno). */
 function distanceKm(a: Pick<ProfileRow, 'lat' | 'lon'>, b: Pick<ProfileRow, 'lat' | 'lon'>) {
@@ -34,23 +38,25 @@ function distanceKm(a: Pick<ProfileRow, 'lat' | 'lon'>, b: Pick<ProfileRow, 'lat
 }
 
 const widen = (p: Range): Range => ({
-  interestedIn: p.interestedIn,
+  ...p,
   ageMin: p.ageMin - EXPAND_YEARS,
   ageMax: p.ageMax + EXPAND_YEARS,
   maxDistanceKm: p.maxDistanceKm * EXPAND_DISTANCE,
 });
 
-/** Una persona encaja con las preferencias de otra: género, edad y distancia. */
-const fits = (prefs: Range, gender: Gender, age: number, km: number | null) =>
-  prefs.interestedIn.includes(gender) &&
+/** Una persona encaja con las preferencias de otra: género, edad, distancia e intención. */
+const fits = (prefs: Range, row: ProfileRow, age: number, km: number | null) =>
+  prefs.interestedIn.includes(row.gender) &&
+  (!prefs.intentions.length || prefs.intentions.includes(row.intention)) &&
   age >= prefs.ageMin &&
   age <= prefs.ageMax &&
   (km === null || km <= prefs.maxDistanceKm);
 
 /**
  * Descubrir (CIT-05): perfiles verificados que encajan con tus preferencias y tú con las suyas,
- * sin bloqueos ni gente a la que ya diste like o pasaste. Primero quien te ha dado like y luego los
- * perfiles cambiados más recientemente.
+ * sin bloqueos, sin quien se oculta de ti o de quien te ocultas (CIT-36), sin pausados y sin gente a
+ * la que ya diste like o pasaste. Quien está en incógnito solo sale si te ha dado like (CIT-28).
+ * Primero quien te ha dado like (antes con Premium) y luego los perfiles cambiados más recientemente.
  */
 export class DiscoveryService {
   constructor(
@@ -59,6 +65,8 @@ export class DiscoveryService {
     private readonly preferences: PreferencesService,
     private readonly likes: LikeService,
     private readonly matches: MatchService,
+    private readonly plans: PlanService,
+    private readonly hidden: HiddenService,
   ) {}
 
   async discover(viewerId: string): Promise<Discover> {
@@ -68,26 +76,34 @@ export class DiscoveryService {
     ]);
     if (!me) throw new LumenError('NOT_FOUND');
     const superlikesLeft = await this.likes.superlikesLeft(viewerId);
-    if (!account?.verified) return { cards: [], superlikesLeft };
+    if (!account?.verified || me.paused) return { cards: [], superlikesLeft };
     const today = this.ctx.clock.now();
     const myAge = ageOn(me.birthDate, today);
-    const myPrefs = await this.preferences.get(viewerId, myAge);
-    const rows = await this.candidates(viewerId);
+    const [stored, perks, admirers] = await Promise.all([
+      this.preferences.get(viewerId, myAge),
+      this.plans.perks(viewerId),
+      this.matches.admirers(viewerId),
+    ]);
+    const myPrefs = perks.filters ? stored : { ...stored, intentions: [] };
+    const rows = (await this.candidates(viewerId)).filter(
+      (row) => !row.incognito || admirers.has(row.accountId),
+    );
     const ages = new Map(rows.map((r) => [r.accountId, ageOn(r.birthDate, today)]));
     const theirPrefs = await this.preferences.many(ages);
     const pick = (expand: boolean) =>
       rows.filter((row) => {
         const km = distanceKm(me, row);
-        const theirs = theirPrefs.get(row.accountId)!;
+        const theirs = { ...theirPrefs.get(row.accountId)!, intentions: [] };
         return (
-          fits(expand ? widen(myPrefs) : myPrefs, row.gender, ages.get(row.accountId)!, km) &&
-          fits(theirs, me.gender, myAge, km)
+          fits(expand ? widen(myPrefs) : myPrefs, row, ages.get(row.accountId)!, km) &&
+          fits(theirs, me, myAge, km)
         );
       });
     let chosen = pick(false);
     if (!chosen.length && myPrefs.expandRange) chosen = pick(true);
-    const admirers = await this.matches.admirers(viewerId);
-    chosen.sort((a, b) => Number(admirers.has(b.accountId)) - Number(admirers.has(a.accountId)));
+    const priority = await this.plans.prioritized([...admirers]);
+    const rank = (id: string) => (admirers.has(id) ? 1 : 0) + (priority.has(id) ? 1 : 0);
+    chosen.sort((a, b) => rank(b.accountId) - rank(a.accountId));
     return { cards: await this.cards(me, chosen.slice(0, PAGE)), superlikesLeft };
   }
 
@@ -95,7 +111,10 @@ export class DiscoveryService {
   private async candidates(viewerId: string): Promise<ProfileRow[]> {
     const db = this.ctx.db;
     const { liked, passed } = answeredBy(db, viewerId);
-    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const apart = [
+      ...(await this.ctx.identity.blockedIds(viewerId)),
+      ...(await this.hidden.apart(viewerId)),
+    ];
     return db
       .select()
       .from(profiles)
@@ -104,7 +123,8 @@ export class DiscoveryService {
           ne(profiles.accountId, viewerId),
           notInArray(profiles.accountId, liked),
           notInArray(profiles.accountId, passed),
-          blocked.length ? notInArray(profiles.accountId, blocked) : undefined,
+          eq(profiles.paused, false),
+          apart.length ? notInArray(profiles.accountId, apart) : undefined,
         ),
       )
       .orderBy(desc(profiles.updatedAt))

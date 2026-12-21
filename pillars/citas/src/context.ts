@@ -12,6 +12,8 @@ export interface IdentityPort {
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas con bloqueo en cualquier sentido, para quitarlas de las listas. */
   blockedIds(accountId: string): Promise<string[]>;
+  /** Cuentas activas con alguno de estos teléfonos (formato internacional). */
+  accountsByPhones(phones: string[]): Promise<string[]>;
 }
 
 export interface Clock {

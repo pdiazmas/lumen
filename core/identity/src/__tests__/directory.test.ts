@@ -36,6 +36,19 @@ describe('directorio de personas (NUC-02)', () => {
     expect(await env.identity.directory.isActive(marta.id)).toBe(true);
   });
 
+  test('encuentra cuentas activas por teléfono, para ocultarse de contactos (CIT-36)', async () => {
+    await user('marta', '+34600000001');
+    const laia = await user('laia', '+34600000002');
+    expect(await env.identity.directory.byPhones(['+34600000002', '+34699999999'])).toEqual([
+      laia.id,
+    ]);
+    await env.identity.emergency.freeze(
+      (await env.identity.sessions.authenticate(laia.tokens.accessToken))!,
+    );
+    expect(await env.identity.directory.byPhones(['+34600000002'])).toEqual([]);
+    expect(await env.identity.directory.byPhones([])).toEqual([]);
+  });
+
   test('las sesiones abiertas se listan para la mensajería', async () => {
     const marta = await user('marta', '+34600000001');
     const principal = (await env.identity.sessions.authenticate(marta.tokens.accessToken))!;

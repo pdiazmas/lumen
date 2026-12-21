@@ -15,6 +15,8 @@ const pair = (a: string, b: string) => [a, b].sort().join(':');
 export class FakeIdentity implements IdentityPort {
   readonly accounts = new Map<string, PublicProfile>();
   readonly blocks = new Set<string>();
+  /** Teléfono → cuenta. */
+  readonly phones = new Map<string, string>();
 
   add(accountId: string, username: string, displayName: string | null = null, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName, verified });
@@ -34,6 +36,9 @@ export class FakeIdentity implements IdentityPort {
       const ids = key.split(':');
       return ids.includes(accountId) ? ids.filter((id) => id !== accountId) : [];
     });
+  }
+  async accountsByPhones(phones: string[]) {
+    return phones.flatMap((phone) => this.phones.get(phone) ?? []);
   }
 }
 

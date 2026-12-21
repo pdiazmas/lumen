@@ -51,7 +51,10 @@ describe('perfil de Citas', () => {
         ageMax: 99,
         maxDistanceKm: 30,
         expandRange: true,
+        intentions: [],
       },
+      visibility: { paused: false, incognito: false },
+      plan: 'gratis',
     });
   });
 
@@ -168,6 +171,7 @@ describe('preferencias y borrado', () => {
       ageMax: 34,
       maxDistanceKm: 30,
       expandRange: false,
+      intentions: [],
     };
     await expect(env.citas.setPreferences(marta, change)).rejects.toEqual(NOT_FOUND);
     await createDatingProfile(env.citas, marta);

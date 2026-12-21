@@ -1,0 +1,97 @@
+import {
+  DatingVisibilitySchema,
+  HiddenContactsSchema,
+  HidePersonSchema,
+  PlanChangeSchema,
+  type DatingHidden,
+  type DatingVisibility,
+  type HiddenContacts,
+  type HidePerson,
+  type PlanChange,
+  type ReceivedLikes,
+} from '@lumen/contracts';
+import { CitasEndpoints, CitasRoutes } from './routes';
+import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { IdParam, perHour } from '../http/routes';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody } from '../security/validation';
+
+const SETTINGS_THROTTLE = perHour(60);
+/** Subir la agenda es caro y sensible: pocas veces por hora. */
+const CONTACTS_THROTTLE = perHour(10);
+const READ_THROTTLE = perHour(600);
+
+/** Pausa, incógnito, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, CIT-36). */
+@CitasRoutes()
+export class CitasSettingsController extends CitasEndpoints {
+  @Put('visibility')
+  @HttpCode(204)
+  @Throttle(SETTINGS_THROTTLE)
+  async visibility(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(DatingVisibilitySchema) body: DatingVisibility,
+  ): Promise<void> {
+    await this.citas.profiles.setVisibility(me.accountId, body);
+  }
+
+  @Get('likes/received')
+  @Throttle(READ_THROTTLE)
+  received(@CurrentPrincipal() me: Principal): Promise<ReceivedLikes> {
+    return this.citas.matches.received(me.accountId);
+  }
+
+  @Get('hidden')
+  @Throttle(READ_THROTTLE)
+  hidden(@CurrentPrincipal() me: Principal): Promise<DatingHidden> {
+    return this.citas.hidden.list(me.accountId);
+  }
+
+  /** Los teléfonos solo sirven para encontrar sus cuentas: no se guardan ni se registran. */
+  @Put('hidden/contacts')
+  @Throttle(CONTACTS_THROTTLE)
+  hideContacts(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(HiddenContactsSchema) body: HiddenContacts,
+  ): Promise<DatingHidden> {
+    return this.citas.hidden.hideContacts(me.accountId, body.phones);
+  }
+
+  @Delete('hidden/contacts')
+  @HttpCode(204)
+  @Throttle(SETTINGS_THROTTLE)
+  async showContacts(@CurrentPrincipal() me: Principal): Promise<void> {
+    await this.citas.hidden.showContacts(me.accountId);
+  }
+
+  @Post('hidden')
+  @HttpCode(204)
+  @Throttle(SETTINGS_THROTTLE)
+  async hidePerson(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(HidePersonSchema) body: HidePerson,
+  ): Promise<void> {
+    await this.citas.hidden.hidePerson(me.accountId, body.accountId);
+  }
+
+  @Delete('hidden/:accountId')
+  @HttpCode(204)
+  @Throttle(SETTINGS_THROTTLE)
+  async showPerson(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    await this.citas.hidden.showPerson(me.accountId, accountId);
+  }
+
+  /** Cambio de plan simulado: no se cobra nada (CIT-30). */
+  @Put('plan')
+  @HttpCode(204)
+  @Throttle(SETTINGS_THROTTLE)
+  async plan(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(PlanChangeSchema) body: PlanChange,
+  ): Promise<void> {
+    await this.citas.plans.change(me.accountId, body.plan);
+  }
+}

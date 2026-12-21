@@ -17,6 +17,7 @@ export const defaultPreferences = (age: number | null): DatingPreferences => ({
   ageMax: age === null ? DATING_AGE_MAX : clampAge(age + 8),
   maxDistanceKm: 30,
   expandRange: true,
+  intentions: [],
 });
 
 const toPreferences = ({
@@ -25,12 +26,14 @@ const toPreferences = ({
   ageMax,
   maxDistanceKm,
   expandRange,
+  intentions,
 }: typeof preferences.$inferSelect): DatingPreferences => ({
   interestedIn,
   ageMin,
   ageMax,
   maxDistanceKm,
   expandRange,
+  intentions,
 });
 
 /** A quién quiere ver cada persona (CIT-34). */

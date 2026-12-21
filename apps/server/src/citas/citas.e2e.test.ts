@@ -103,7 +103,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .expect(400);
     await http().put('/v1/citas/preferences').set(marta.auth).send(preferences).expect(200);
     const after = await http().get('/v1/citas/status').set(marta.auth).expect(200);
-    expect(after.body.preferences).toEqual(preferences);
+    expect(after.body.preferences).toEqual({ ...preferences, intentions: [] });
 
     await upload(marta.auth, 'voice', Buffer.from('no soy un audio')).expect(400);
     await http().delete('/v1/citas/profile').set(marta.auth).expect(204);
@@ -172,6 +172,65 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .set(marta.auth)
       .send({ targetId: laia.accountId })
       .expect(404);
+  });
+
+  test('pausa, ocultarse de contactos, plan simulado y likes recibidos', async () => {
+    await start();
+    const datingUser = async (username: string) => {
+      const person = await user(username);
+      await verifyIdentity(app, person.auth);
+      await http()
+        .put('/v1/citas/profile')
+        .set(person.auth)
+        .send(await profileOf(person.auth))
+        .expect(200);
+      return person;
+    };
+    const marta = await datingUser('martasoler');
+    const laia = await datingUser('laiagiro');
+    const discovered = async () =>
+      (await http().get('/v1/citas/discover').set(marta.auth).expect(200)).body.cards.length;
+
+    await http()
+      .put('/v1/citas/visibility')
+      .set(laia.auth)
+      .send({ paused: true, incognito: false })
+      .expect(204);
+    expect(await discovered()).toBe(0);
+    await http()
+      .put('/v1/citas/visibility')
+      .set(laia.auth)
+      .send({ paused: false, incognito: false })
+      .expect(204);
+
+    await http()
+      .put('/v1/citas/hidden/contacts')
+      .set(marta.auth)
+      .send({ phones: ['612000'] })
+      .expect(400);
+    const hidden = await http()
+      .put('/v1/citas/hidden/contacts')
+      .set(marta.auth)
+      .send({ phones: [laia.phone] })
+      .expect(200);
+    expect(hidden.body).toEqual({ contacts: 1, people: [] });
+    expect(await discovered()).toBe(0);
+    await http().delete('/v1/citas/hidden/contacts').set(marta.auth).expect(204);
+    expect(await discovered()).toBe(1);
+
+    await http()
+      .post('/v1/citas/likes')
+      .set(laia.auth)
+      .send({ targetId: marta.accountId, item: null, comment: null, superlike: false })
+      .expect(200);
+    const free = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
+    expect(free.body).toMatchObject({ visible: false, likes: [{ profile: null }] });
+    await http().put('/v1/citas/plan').set(marta.auth).send({ plan: 'oro' }).expect(400);
+    await http().put('/v1/citas/plan').set(marta.auth).send({ plan: 'plus' }).expect(204);
+    const plus = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
+    expect(plus.body.likes[0].profile.accountId).toBe(laia.accountId);
+    const status = await http().get('/v1/citas/status').set(marta.auth).expect(200);
+    expect(status.body).toMatchObject({ plan: 'plus', visibility: { paused: false } });
   });
 
   test('con el pilar apagado las rutas no existen', async () => {

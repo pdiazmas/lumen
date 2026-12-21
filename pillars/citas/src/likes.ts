@@ -1,12 +1,8 @@
-import {
-  LumenError,
-  SUPERLIKES_PER_WEEK,
-  type LikedItem,
-  type LikeRequest,
-  type LikeResult,
-} from '@lumen/contracts';
+import { LumenError, type LikedItem, type LikeRequest, type LikeResult } from '@lumen/contracts';
 import { and, count, eq, gte, or, type SQLWrapper } from 'drizzle-orm';
 import type { CitasContext, CitasDb } from './context';
+import type { HiddenService } from './hidden';
+import type { PlanService } from './plans';
 import type { ProfileRow, ProfileService } from './profiles';
 import { likes, passes } from './schema';
 
@@ -39,6 +35,8 @@ export class LikeService {
   constructor(
     private readonly ctx: CitasContext,
     private readonly profiles: ProfileService,
+    private readonly plans: PlanService,
+    private readonly hidden: HiddenService,
   ) {}
 
   async like(likerId: string, request: LikeRequest): Promise<LikeResult> {
@@ -66,8 +64,9 @@ export class LikeService {
       .onConflictDoNothing();
   }
 
-  /** Likes destacados que quedan esta semana: uno gratis cada 7 días. */
+  /** Likes destacados que quedan en los últimos 7 días, según el plan (CIT-07, CIT-30). */
   async superlikesLeft(accountId: string): Promise<number> {
+    const { superlikesPerWeek } = await this.plans.perks(accountId);
     const since = new Date(this.ctx.clock.now().getTime() - WEEK_MS);
     const [row] = await this.ctx.db
       .select({ used: count() })
@@ -75,7 +74,7 @@ export class LikeService {
       .where(
         and(eq(likes.likerId, accountId), eq(likes.superlike, true), gte(likes.createdAt, since)),
       );
-    return Math.max(0, SUPERLIKES_PER_WEEK - (row?.used ?? 0));
+    return Math.max(0, superlikesPerWeek - (row?.used ?? 0));
   }
 
   async liked(likerId: string, targetId: string): Promise<boolean> {
@@ -118,11 +117,20 @@ export class LikeService {
       .where(or(eq(passes.passerId, accountId), eq(passes.targetId, accountId)));
   }
 
-  /** Solo se actúa sobre perfiles que se pueden ver, y nunca sobre el propio. */
+  /**
+   * Solo se actúa sobre perfiles que salen en Descubrir: visibles, sin ocultarse entre ellas, sin
+   * pausa y, si está en incógnito, solo si ya te ha dado like (CIT-28, CIT-36). Nunca el propio.
+   */
   private async target(viewerId: string, targetId: string) {
     if (viewerId === targetId) throw new LumenError('VALIDATION_FAILED');
     const visible = await this.profiles.visibleTo(viewerId, targetId);
-    if (!visible) throw new LumenError('NOT_FOUND');
-    return visible;
+    const { row } = visible ?? {};
+    const reachable =
+      row &&
+      !row.paused &&
+      (!row.incognito || (await this.liked(targetId, viewerId))) &&
+      !(await this.hidden.isApart(viewerId, targetId));
+    if (!reachable) throw new LumenError('NOT_FOUND');
+    return visible!;
   }
 }

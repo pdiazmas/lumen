@@ -11,14 +11,12 @@ import {
   type Matches,
   type PassRequest,
 } from '@lumen/contracts';
-import type { Citas } from '@lumen/citas';
-import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
-import { CitasRoutes } from './routes';
-import { CITAS } from './tokens';
+import { CitasEndpoints, CitasRoutes } from './routes';
 
 const DISCOVER_THROTTLE = perHour(600);
 const SWIPE_THROTTLE = perHour(600);
@@ -27,9 +25,7 @@ const REPORT_THROTTLE = perHour(20);
 
 /** Descubrir, likes, pasar, matches y denuncias (CIT-05 a CIT-07, CIT-10, CIT-24, CIT-38). */
 @CitasRoutes()
-export class CitasDiscoveryController {
-  constructor(@Inject(CITAS) private readonly citas: Citas) {}
-
+export class CitasDiscoveryController extends CitasEndpoints {
   @Get('discover')
   @Throttle(DISCOVER_THROTTLE)
   discover(@CurrentPrincipal() me: Principal): Promise<Discover> {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema } from './identity';
+import { PhoneSchema, PublicProfileSchema } from './identity';
 import { ReportRequestSchema } from './messaging';
 
 /** Perfil de Citas (CIT-01): entre 3 y 6 fotos donde se vea la cara (m-cit-crear-perfil). */
@@ -142,10 +142,55 @@ export const DatingPreferencesSchema = z
     maxDistanceKm: z.number().int().min(1).max(DATING_DISTANCE_MAX_KM),
     /** Mostrar gente algo fuera del rango si se acaban los perfiles. */
     expandRange: z.boolean(),
+    /** Filtro de Plus por intención (CIT-30); vacío, todas. */
+    intentions: z.array(IntentionSchema).max(4).refine(unique, 'Intenciones repetidas').default([]),
   })
   .strict()
   .refine((p) => p.ageMin <= p.ageMax, { path: ['ageMax'] });
 export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>;
+
+/** Planes de Citas (CIT-30). La compra es simulada: no se cobra nada. */
+export const DatingPlanSchema = z.enum(['gratis', 'plus', 'premium']);
+export type DatingPlan = z.infer<typeof DatingPlanSchema>;
+
+export interface PlanPerks {
+  /** Likes destacados cada 7 días (CIT-07). */
+  superlikesPerWeek: number;
+  /** Ver quién te ha dado like (CIT-09). */
+  seeLikes: boolean;
+  /** Filtrar por intención. */
+  filters: boolean;
+  /** Tus likes salen antes que los demás en Descubrir. */
+  priority: boolean;
+  /** Precio que se enseñaría, en céntimos al mes. */
+  priceCents: number;
+}
+
+export const PLAN_PERKS: Record<DatingPlan, PlanPerks> = {
+  gratis: { superlikesPerWeek: 1, seeLikes: false, filters: false, priority: false, priceCents: 0 },
+  plus: { superlikesPerWeek: 5, seeLikes: true, filters: true, priority: false, priceCents: 1499 },
+  premium: {
+    superlikesPerWeek: 10,
+    seeLikes: true,
+    filters: true,
+    priority: true,
+    priceCents: 2999,
+  },
+};
+
+export const PlanChangeSchema = z.object({ plan: DatingPlanSchema }).strict();
+export type PlanChange = z.infer<typeof PlanChangeSchema>;
+
+/** Pausar el perfil y modo incógnito (CIT-28). */
+export const DatingVisibilitySchema = z
+  .object({
+    /** No sales en Descubrir, pero conservas tus matches. */
+    paused: z.boolean(),
+    /** Solo te ve en Descubrir quien te ha dado like. */
+    incognito: z.boolean(),
+  })
+  .strict();
+export type DatingVisibility = z.infer<typeof DatingVisibilitySchema>;
 
 /** Portada de Citas: sin identidad verificada no se entra (CIT-03); sin perfil, alta. */
 export const DatingStatusSchema = z
@@ -153,6 +198,8 @@ export const DatingStatusSchema = z
     verified: z.boolean(),
     profile: DatingProfileSchema.nullable(),
     preferences: DatingPreferencesSchema,
+    visibility: DatingVisibilitySchema,
+    plan: DatingPlanSchema,
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
@@ -165,9 +212,6 @@ export type LocationUpdate = z.infer<typeof LocationUpdateSchema>;
 
 /** Like con comentario (CIT-06): 140 caracteres como máximo. */
 export const LIKE_COMMENT_MAX = 140;
-/** Like destacado (CIT-07): uno gratis cada semana. */
-export const SUPERLIKES_PER_WEEK = 1;
-
 /** Lo que gusta de un perfil: una foto o una respuesta (CIT-06). */
 export const LikedItemSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('foto'), mediaId: IdSchema }).strict(),
@@ -252,3 +296,36 @@ export const DatingReportSchema = z
   })
   .strict();
 export type DatingReport = z.infer<typeof DatingReportSchema>;
+
+/** Like recibido (CIT-09). Sin Plus no se ve de quién es ni qué le gustó. */
+export const ReceivedLikeSchema = z
+  .object({
+    profile: DatingProfileSchema.nullable(),
+    item: LikedItemSchema.nullable(),
+    comment: z.string().nullable(),
+    superlike: z.boolean(),
+    likedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type ReceivedLike = z.infer<typeof ReceivedLikeSchema>;
+
+export const ReceivedLikesSchema = z
+  .object({ visible: z.boolean(), likes: z.array(ReceivedLikeSchema) })
+  .strict();
+export type ReceivedLikes = z.infer<typeof ReceivedLikesSchema>;
+
+/** Teléfonos de la agenda, solo para buscar sus cuentas: no se guardan (CIT-36). */
+export const MAX_HIDDEN_CONTACTS = 5000;
+export const HiddenContactsSchema = z
+  .object({ phones: z.array(PhoneSchema).max(MAX_HIDDEN_CONTACTS) })
+  .strict();
+export type HiddenContacts = z.infer<typeof HiddenContactsSchema>;
+
+export const HidePersonSchema = z.object({ accountId: IdSchema }).strict();
+export type HidePerson = z.infer<typeof HidePersonSchema>;
+
+/** A quién te ocultas: cuántos contactos de tu agenda y qué personas concretas (CIT-36). */
+export const DatingHiddenSchema = z
+  .object({ contacts: z.number().int().min(0), people: z.array(PublicProfileSchema) })
+  .strict();
+export type DatingHidden = z.infer<typeof DatingHiddenSchema>;

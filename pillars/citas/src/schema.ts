@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type {
+  DatingPlan,
   DatingReport,
   DatingReportReason,
   Gender,
@@ -49,6 +50,10 @@ export const profiles = citas.table('profiles', {
   /** Ubicación redondeada a unos 1 km, solo para calcular distancias (CIT-05, CIT-34). */
   lat: doublePrecision('lat'),
   lon: doublePrecision('lon'),
+  /** Pausado: no sale en Descubrir, pero conserva sus matches (CIT-28). */
+  paused: boolean('paused').notNull().default(false),
+  /** Incógnito: en Descubrir solo lo ve quien le ha dado like (CIT-28). */
+  incognito: boolean('incognito').notNull().default(false),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
@@ -76,6 +81,7 @@ export const preferences = citas.table('preferences', {
   ageMax: integer('age_max').notNull(),
   maxDistanceKm: integer('max_distance_km').notNull(),
   expandRange: boolean('expand_range').notNull(),
+  intentions: jsonb('intentions').$type<Intention[]>().notNull().default([]),
   updatedAt: ts('updated_at').notNull(),
 });
 
@@ -122,3 +128,25 @@ export const reports = citas.table(
   },
   (t) => [index('reports_target').on(t.targetId, t.createdAt)],
 );
+
+/** A quién se oculta cada persona: contactos de su agenda o personas concretas (CIT-36). */
+export const hidden = citas.table(
+  'hidden',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    hiddenId: uuid('hidden_id').notNull(),
+    source: text('source', { enum: ['contacto', 'persona'] }).notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.hiddenId, t.source] }),
+    index('hidden_hidden').on(t.hiddenId),
+  ],
+);
+
+/** Plan de pago simulado de cada persona (CIT-30); sin fila, gratis. */
+export const plans = citas.table('plans', {
+  accountId: uuid('account_id').primaryKey(),
+  plan: text('plan').$type<Exclude<DatingPlan, 'gratis'>>().notNull(),
+  since: ts('since').notNull(),
+});

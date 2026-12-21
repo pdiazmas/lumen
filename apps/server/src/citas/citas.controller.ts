@@ -7,16 +7,14 @@ import {
   type DatingProfileInput,
   type DatingStatus,
 } from '@lumen/contracts';
-import type { Citas } from '@lumen/citas';
-import { Delete, Get, Header, Headers, HttpCode, Inject, Put, Req, Res } from '@nestjs/common';
+import { Delete, Get, Header, Headers, HttpCode, Put, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
-import { CitasRoutes } from './routes';
-import { CITAS } from './tokens';
+import { CitasEndpoints, CitasRoutes } from './routes';
 
 /** Las fotos y los audios se vuelven a codificar: cuestan CPU. */
 const PHOTO_THROTTLE = perHour(120);
@@ -26,9 +24,7 @@ const MEDIA_THROTTLE = perHour(5000);
 
 /** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
 @CitasRoutes()
-export class CitasController {
-  constructor(@Inject(CITAS) private readonly citas: Citas) {}
-
+export class CitasController extends CitasEndpoints {
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.status(me.accountId);

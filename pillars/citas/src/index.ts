@@ -1,8 +1,10 @@
 import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contracts';
 import type { CitasContext } from './context';
 import { DiscoveryService } from './discovery';
+import { HiddenService } from './hidden';
 import { LikeService } from './likes';
 import { MatchService } from './matches';
+import { PlanService } from './plans';
 import { SafetyService } from './safety';
 import { CitasMediaService } from './media';
 import { PreferencesService } from './preferences';
@@ -17,11 +19,13 @@ export const CITAS_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createCitas(ctx: CitasContext) {
   const media = new CitasMediaService(ctx);
   const preferences = new PreferencesService(ctx);
-  const profiles = new ProfileService(ctx, media, preferences);
-  const likes = new LikeService(ctx, profiles);
-  const matches = new MatchService(ctx, profiles, likes);
+  const plans = new PlanService(ctx);
+  const hidden = new HiddenService(ctx);
+  const profiles = new ProfileService(ctx, media, preferences, plans);
+  const likes = new LikeService(ctx, profiles, plans, hidden);
+  const matches = new MatchService(ctx, profiles, likes, plans);
   const safety = new SafetyService(ctx, profiles, likes);
-  const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches);
+  const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches, plans, hidden);
   return {
     media,
     preferences,
@@ -30,6 +34,8 @@ export function createCitas(ctx: CitasContext) {
     discovery,
     matches,
     safety,
+    plans,
+    hidden,
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
     locate: (accountId: string, location: LocationUpdate) => profiles.locate(accountId, location),
     /** Foto o nota de voz, para quien puede ver el perfil de su dueño. */
@@ -48,6 +54,8 @@ export function createCitas(ctx: CitasContext) {
     async purgeAccount(accountId: string): Promise<void> {
       await likes.purge(accountId);
       await safety.purge(accountId);
+      await hidden.purge(accountId);
+      await plans.purge(accountId);
       await profiles.remove(accountId);
     },
   };

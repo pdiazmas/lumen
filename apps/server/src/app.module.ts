@@ -41,6 +41,7 @@ import type { Social } from '@lumen/social';
 import type { Citas } from '@lumen/citas';
 import { CitasController } from './citas/citas.controller';
 import { CitasDiscoveryController } from './citas/discovery.controller';
+import { CitasSettingsController } from './citas/settings.controller';
 import { CITAS } from './citas/tokens';
 
 export interface AppModuleOptions {
@@ -131,7 +132,7 @@ export class AppModule {
         ...identityControllers,
         ...messagingControllers,
         ...socialControllers,
-        ...(citas ? [CitasController, CitasDiscoveryController] : []),
+        ...(citas ? [CitasController, CitasDiscoveryController, CitasSettingsController] : []),
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
       ],

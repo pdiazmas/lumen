@@ -21,6 +21,7 @@ export const citasIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   blockedIds: (id) => identity.blocks.blockedIds(id),
+  accountsByPhones: (phones) => identity.directory.byPhones(phones),
 });
 
 export async function bootstrapCitas(

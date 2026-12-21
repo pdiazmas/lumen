@@ -8,12 +8,14 @@ import {
   type DatingProfile,
   type DatingProfileInput,
   type DatingStatus,
+  type DatingVisibility,
   type LocationUpdate,
   type PublicProfile,
 } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import { toDatingMedia, type CitasMediaService } from './media';
+import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
 import { profiles, type StoredAnswer } from './schema';
 
@@ -40,6 +42,7 @@ export class ProfileService {
     private readonly ctx: CitasContext,
     private readonly media: CitasMediaService,
     private readonly preferences: PreferencesService,
+    private readonly plans: PlanService,
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
@@ -49,7 +52,14 @@ export class ProfileService {
       verified: account?.verified ?? false,
       profile,
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
+      visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
+      plan: await this.plans.plan(accountId),
     };
+  }
+
+  /** Pausar el perfil o pasar a incógnito (CIT-28). */
+  setVisibility(accountId: string, visibility: DatingVisibility): Promise<void> {
+    return this.update(accountId, visibility);
   }
 
   /** Crea o cambia el perfil propio. Sin identidad verificada no se puede (CIT-03). */
@@ -102,9 +112,13 @@ export class ProfileService {
   /** Guarda la ubicación redondeada a dos decimales (unos 1 km): nunca se devuelve. */
   async locate(accountId: string, { lat, lon }: LocationUpdate): Promise<void> {
     const round = (n: number) => Math.round(n * 100) / 100;
+    await this.update(accountId, { lat: round(lat), lon: round(lon) });
+  }
+
+  private async update(accountId: string, values: Partial<ProfileRow>): Promise<void> {
     const [row] = await this.ctx.db
       .update(profiles)
-      .set({ lat: round(lat), lon: round(lon) })
+      .set(values)
       .where(eq(profiles.accountId, accountId))
       .returning({ id: profiles.accountId });
     if (!row) throw new LumenError('NOT_FOUND');

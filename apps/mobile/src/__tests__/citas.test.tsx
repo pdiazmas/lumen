@@ -36,6 +36,7 @@ const PREFERENCES = {
   ageMax: 34,
   maxDistanceKm: 30,
   expandRange: true,
+  intentions: [],
 } satisfies DatingStatus['preferences'];
 const PROFILE: DatingProfile = {
   accountId: TEST_ACCOUNT.id,
@@ -58,6 +59,8 @@ const status = (change: Partial<DatingStatus> = {}): DatingStatus => ({
   verified: true,
   profile: null,
   preferences: PREFERENCES,
+  visibility: { paused: false, incognito: false },
+  plan: 'gratis',
   ...change,
 });
 const photoMedia = (id: string) => ({ id, kind: 'foto', durationMs: null });
