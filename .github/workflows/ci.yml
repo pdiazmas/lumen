@@ -50,6 +50,24 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+      # Arranque real (main.js) con PostgreSQL, como en docs/PROBAR.md: las pruebas montan el
+      # servidor por piezas y no ven fallos del arranque. Claves de un solo uso, generadas aquí.
+      - name: El servidor arranca con PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          url=postgres://postgres:postgres@localhost:5432
+          export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
+          for module in identity messaging social citas moderation support analytics staff; do
+            sudo -u postgres createdb "lumen_$module"
+            export "${module^^}_DATABASE_URL=$url/lumen_$module"
+          done
+          sudo -u postgres createdb lumen
+          for key in IDENTITY CITAS STAFF; do export "${key}_MASTER_KEY=$(openssl rand -base64 32)"; done
+          node apps/server/dist/main.js > server.log 2>&1 &
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health && exit 0; sleep 1; done
+          cat server.log
+          exit 1
       # En test y main la app y el servidor solo llevan Social y Citas: las pruebas corren también así.
       - name: Pruebas con solo Social y Citas, como en test y main (TRV-18)
         if: contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
