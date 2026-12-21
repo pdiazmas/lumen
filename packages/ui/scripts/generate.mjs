@@ -70,6 +70,10 @@ const parseSvg = (svg) => {
 };
 // Iconos que usan las pantallas de claude/PANTALLAS.md y no están en recursos.json.
 const extra = {
+  descargar: '<svg><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  movil: '<svg><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M11 17.5h2"/></svg>',
+  ordenador:
+    '<svg><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M9 19.5h6M12 16v3.5"/></svg>',
   siguiente: '<svg><path d="M9 5l7 7-7 7"/></svg>',
   luna: '<svg><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
   microfono:

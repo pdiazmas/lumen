@@ -268,7 +268,8 @@
     "analyticsSub": "Ens ajuda a millorar. Sense el teu nom.",
     "adsSub": "Desactivada per defecte.",
     "newsSub": "Per notificació o correu.",
-    "consentsNote": "Ho pots canviar a Configuració › Centre de privadesa. Guardem la data i la versió de cada resposta.",
+    "consentsNote": "Guardem la data i la versió de cada resposta.",
+    "consentsWhere": "Ho pots canviar a Configuració › Centre de privadesa.",
     "saveContinue": "Desar i continuar",
     "rejectAll": "Rebutjar tot l’opcional",
     "save": "Desar",
@@ -1484,7 +1485,7 @@
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
-          "a": "Obre el seu perfil i toca Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
+          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
         },
         "delete": {
           "q": "Com descarregar o esborrar les meves dades",

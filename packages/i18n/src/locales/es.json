@@ -268,7 +268,8 @@
     "analyticsSub": "Nos ayuda a mejorar. Sin tu nombre.",
     "adsSub": "Desactivada por defecto.",
     "newsSub": "Por notificación o correo.",
-    "consentsNote": "Puedes cambiarlo en Ajustes › Centro de privacidad. Guardamos la fecha y la versión de cada respuesta.",
+    "consentsNote": "Guardamos la fecha y la versión de cada respuesta.",
+    "consentsWhere": "Puedes cambiarlo en Ajustes › Centro de privacidad.",
     "saveContinue": "Guardar y continuar",
     "rejectAll": "Rechazar todo lo opcional",
     "save": "Guardar",
@@ -1484,7 +1485,7 @@
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
-          "a": "Abre su perfil y toca Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
+          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
         },
         "delete": {
           "q": "Cómo descargar o borrar mis datos",

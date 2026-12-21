@@ -268,7 +268,8 @@
     "analyticsSub": "Helps us improve. Without your name.",
     "adsSub": "Off by default.",
     "newsSub": "By notification or email.",
-    "consentsNote": "You can change this in Settings › Privacy center. We keep the date and version of every answer.",
+    "consentsNote": "We keep the date and version of every answer.",
+    "consentsWhere": "You can change this in Settings › Privacy center.",
     "saveContinue": "Save and continue",
     "rejectAll": "Reject all optional",
     "save": "Save",
@@ -1484,7 +1485,7 @@
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile and tap Block. The block applies to every pillar: they can't message, see or find you."
+          "a": "Open their profile, tap More (the three dots) and then Block. The block applies to every pillar: they can't message, see or find you."
         },
         "delete": {
           "q": "How to download or delete my data",

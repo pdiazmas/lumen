@@ -446,6 +446,50 @@ export const iconData = {
       }
     }
   ],
+  "descargar": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"
+      }
+    }
+  ],
+  "movil": [
+    {
+      "type": "rect",
+      "attrs": {
+        "x": "7",
+        "y": "3.5",
+        "width": "10",
+        "height": "17",
+        "rx": "2"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M11 17.5h2"
+      }
+    }
+  ],
+  "ordenador": [
+    {
+      "type": "rect",
+      "attrs": {
+        "x": "4",
+        "y": "5",
+        "width": "16",
+        "height": "11",
+        "rx": "1.5"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M9 19.5h6M12 16v3.5"
+      }
+    }
+  ],
   "siguiente": [
     {
       "type": "path",

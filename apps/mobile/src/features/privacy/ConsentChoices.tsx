@@ -41,7 +41,11 @@ export function useConsentChoices() {
 export function ConsentChoices({
   choices,
   set,
-}: Pick<ReturnType<typeof useConsentChoices>, 'choices' | 'set'>) {
+  onboarding = false,
+}: Pick<ReturnType<typeof useConsentChoices>, 'choices' | 'set'> & {
+  /** En el alta se dice dónde cambiarlo luego; dentro del centro de privacidad sobra. */
+  onboarding?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <>
@@ -66,7 +70,9 @@ export function ConsentChoices({
         ))}
       </View>
       <Text variant="bodySm" tone="inkMuted">
-        {t('privacy.consentsNote')}
+        {onboarding
+          ? `${t('privacy.consentsWhere')} ${t('privacy.consentsNote')}`
+          : t('privacy.consentsNote')}
       </Text>
     </>
   );

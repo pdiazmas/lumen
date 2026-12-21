@@ -104,7 +104,7 @@ export default function Seguridad() {
       </ListSection>
       <ListSection title={t('security.devices')}>
         <ListItem
-          icon="perfil"
+          icon="movil"
           title={t('security.sessions')}
           trailing={<Text tone="inkMuted">{String(data?.sessions ?? '')}</Text>}
           chevron
