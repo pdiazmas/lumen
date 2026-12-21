@@ -1,6 +1,6 @@
 import { Text, useTheme, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDesktop } from './useLayout';
 
@@ -66,35 +66,44 @@ export function Screen({
       style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
     >
       {header}
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingHorizontal: desktop ? space[8] : space[5],
-            paddingVertical: space[4],
-            gap: space[6],
-            maxWidth: desktop ? 640 + 2 * space[8] : undefined,
-            width: '100%',
-          }}
-        >
-          {children}
-        </ScrollView>
-        {desktop && aside ? (
-          <View
-            accessibilityLabel="Detalles"
-            style={{
-              width: 360,
-              borderLeftWidth: 1,
-              borderLeftColor: colors.border,
-              padding: space[6],
-              gap: space[4],
+      {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
+          toque en un botón con el teclado abierto ya pulsa el botón. */}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            contentContainerStyle={{
+              paddingHorizontal: desktop ? space[8] : space[5],
+              paddingVertical: space[4],
+              gap: space[6],
+              maxWidth: desktop ? 640 + 2 * space[8] : undefined,
+              width: '100%',
             }}
           >
-            {aside}
-          </View>
-        ) : null}
-      </View>
-      {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+            {children}
+          </ScrollView>
+          {desktop && aside ? (
+            <View
+              accessibilityLabel="Detalles"
+              style={{
+                width: 360,
+                borderLeftWidth: 1,
+                borderLeftColor: colors.border,
+                padding: space[6],
+                gap: space[4],
+              }}
+            >
+              {aside}
+            </View>
+          ) : null}
+        </View>
+        {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+      </KeyboardAvoidingView>
     </View>
   );
 }

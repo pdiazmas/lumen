@@ -9,6 +9,8 @@ import { citasApi } from './api';
 import { CitasPhoto } from './CitasMedia';
 
 const CELL = { width: '31%', aspectRatio: 4 / 5, borderRadius: radius.md } as const;
+/** La foto llena su casilla: con CELL otra vez saldría al 31 % del 31 %, diminuta. */
+const FILL = { width: '100%', height: '100%', borderRadius: radius.md } as const;
 
 /** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
 export async function uploadPickedPhotos(limit: number): Promise<DatingMedia[] | null> {
@@ -40,7 +42,7 @@ export function PhotoSlots({
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {photos.map((id, i) => (
           <View key={id} style={CELL}>
-            <CitasPhoto id={id} label={t('citas.photo', { n: i + 1 })} style={CELL} />
+            <CitasPhoto id={id} label={t('citas.photo', { n: i + 1 })} style={FILL} />
             <View style={{ position: 'absolute', top: space[1], right: space[1] }}>
               <IconButton
                 icon="cerrar"

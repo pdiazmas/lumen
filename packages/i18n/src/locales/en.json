@@ -1286,7 +1286,8 @@
     "intentionFilter": "Looking for",
     "intentionFilterPlus": "Filter by what they're looking for · Plus",
     "planFromPlusTitle": "Included in LUMEN Plus",
-    "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription."
+    "planFromPlus": "You have {{plan}} in Dating with your LUMEN Plus subscription.",
+    "photosStepMissing": "To continue, add at least {{photos}} photos and answer at least one question."
   },
   "center": {
     "topic": {
@@ -1687,5 +1688,16 @@
     },
     "pending": "Pending",
     "walletNote": "The reward reaches your wallet when Bank is available in your city."
+  },
+  "time": {
+    "justNow": "now",
+    "ago": "{{value}} {{unit}} ago",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "wk",
+      "year": "yr"
+    }
   }
 }

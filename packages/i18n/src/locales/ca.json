@@ -1286,7 +1286,8 @@
     "intentionFilter": "Què busquen",
     "intentionFilterPlus": "Filtrar pel que busquen · Plus",
     "planFromPlusTitle": "Inclòs a LUMEN Plus",
-    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus."
+    "planFromPlus": "Tens {{plan}} a Cites amb la teva subscripció a LUMEN Plus.",
+    "photosStepMissing": "Per continuar, afegeix com a mínim {{photos}} fotos i respon com a mínim una pregunta."
   },
   "center": {
     "topic": {
@@ -1687,5 +1688,16 @@
     },
     "pending": "Pendent",
     "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat."
+  },
+  "time": {
+    "justNow": "ara",
+    "ago": "fa {{value}} {{unit}}",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "setm.",
+      "year": "a"
+    }
   }
 }

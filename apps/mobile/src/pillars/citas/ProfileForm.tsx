@@ -5,6 +5,7 @@ import {
   DATING_ANSWERS_MAX,
   DATING_CITY_MAX,
   DATING_JOB_MAX,
+  DATING_PHOTOS_MIN,
   DatingProfileInputSchema,
   GenderSchema,
   IntentionSchema,
@@ -237,6 +238,11 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
       footer={
         <View style={{ gap: space[2] }}>
           {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+          {step === 2 && !ready ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })}
+            </Text>
+          ) : null}
           <Button
             label={last ? t('common.save') : t('common.continue')}
             block

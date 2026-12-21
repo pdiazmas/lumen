@@ -59,7 +59,7 @@ const HEADER_LINKS: { icon: IconName; label: string; href: Href }[] = [
  * pilar encendido y un punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const desktop = useIsDesktop();
   const name = useSession((s) => s.account?.displayName);
   const { data } = useFocusedResource(centerApi.home);
@@ -110,7 +110,7 @@ export default function Inicio() {
         <ListSection title={t('home.forYou')}>
           <View>
             {items.map((item, i) => {
-              const { title, subtitle, href } = homeItemText(item, t, i18n.language);
+              const { title, subtitle, href } = homeItemText(item, t);
               return (
                 <ListItem
                   key={item.kind}

@@ -46,7 +46,8 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        photosPermission:
+          'LUMEN abre tus fotos solo para usar las que elijas: publicarlas o enviarlas en un chat.',
         cameraPermission: CAMERA_TEXT,
         microphonePermission: MICROPHONE_TEXT,
       },

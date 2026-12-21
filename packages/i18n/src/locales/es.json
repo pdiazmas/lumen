@@ -1286,7 +1286,8 @@
     "intentionFilter": "Qué buscan",
     "intentionFilterPlus": "Filtrar por lo que buscan · Plus",
     "planFromPlusTitle": "Incluido en LUMEN Plus",
-    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus."
+    "planFromPlus": "Tienes {{plan}} en Citas con tu suscripción a LUMEN Plus.",
+    "photosStepMissing": "Para seguir, añade al menos {{photos}} fotos y responde al menos una pregunta."
   },
   "center": {
     "topic": {
@@ -1687,5 +1688,16 @@
     },
     "pending": "Pendiente",
     "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
+  },
+  "time": {
+    "justNow": "ahora",
+    "ago": "hace {{value}} {{unit}}",
+    "unit": {
+      "minute": "min",
+      "hour": "h",
+      "day": "d",
+      "week": "sem",
+      "year": "a"
+    }
   }
 }

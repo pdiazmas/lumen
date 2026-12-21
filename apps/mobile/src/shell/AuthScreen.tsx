@@ -44,6 +44,7 @@ function DesktopAuth({ title, children, footer, testID }: Omit<AuthScreenProps, 
     <View testID={testID} style={{ flex: 1, backgroundColor: colors.surface0, padding: space[8] }}>
       <Logo height={28} />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}
       >
         <View style={{ width: '100%', maxWidth: 400, gap: space[5] }}>
