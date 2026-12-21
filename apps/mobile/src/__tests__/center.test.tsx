@@ -2,6 +2,7 @@ import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { noticeTarget } from '@/center/text';
 import { mockServer, routes, signedIn } from '@/testing/router';
+import { page, post } from '@/testing/socialFixtures';
 
 const person = (username: string, displayName: string): PublicProfile => ({
   accountId: `01900000-0000-7000-8000-00000000000${username.length}`,
@@ -30,7 +31,7 @@ const notice = (change: Partial<Notice> & Pick<Notice, 'kind'>): Notice => ({
 beforeEach(signedIn);
 
 describe('Inicio unificado (TRV-02)', () => {
-  test('enseña lo destacado de cada pilar y un punto si hay avisos sin ver', async () => {
+  test('es un feed con lo de todos los pilares y un punto si hay avisos sin ver', async () => {
     const home: Home = {
       items: [
         {
@@ -44,16 +45,29 @@ describe('Inicio unificado (TRV-02)', () => {
       ],
       unread: 4,
     };
-    mockServer({ '/v1/home': [home, home] });
+    mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([post()])] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
+    // La publicación de Social y, debajo, la tarjeta de Citas.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
     expect(screen.getByText('Laia y Carla quieren hablar')).toBeTruthy();
-    expect(screen.getByText('Jordi ha publicado')).toBeTruthy();
-    expect(screen.getByText('Y 2 personas más')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
+    // Con las publicaciones en el feed, el resumen de Social sobra.
+    expect(screen.queryByText('Jordi ha publicado')).toBeNull();
     expect(screen.getByRole('button', { name: 'Notificaciones, 4 sin ver' })).toBeTruthy();
     expect(screen.getByTestId('icon-button-dot')).toBeTruthy();
     await fireEvent.press(screen.getByText('2 matches nuevos'));
     expect(screen).toHavePathname('/citas/matches');
+  });
+
+  test('sin publicaciones, las tarjetas de los pilares siguen ahí', async () => {
+    const home: Home = {
+      items: [{ topic: 'citas', kind: 'citas.likes', actors: [], count: 2, at: minutesAgo(3) }],
+      unread: 0,
+    };
+    mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([])] });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    expect(await screen.findByText('2 personas te han dado like')).toBeTruthy();
+    expect(screen.queryByText('Para empezar')).toBeNull();
   });
 
   test('sin nada destacado, accesos a los pilares para empezar', async () => {
@@ -62,6 +76,7 @@ describe('Inicio unificado (TRV-02)', () => {
         { items: [], unread: 0 },
         { items: [], unread: 0 },
       ],
+      '/v1/social/feed': [page([])],
     });
     await renderRouter(routes(), { initialUrl: '/inicio' });
     expect(await screen.findByText('Para empezar')).toBeTruthy();

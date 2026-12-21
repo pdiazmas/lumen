@@ -16,9 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { centerApi } from '@/center/api';
-import { homeItemText, TOPIC_ICONS } from '@/center/text';
+import { HomeCard } from '@/center/HomeCard';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
-import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
+import SocialHomeFeed from '@/pillars/social/HomeFeed';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useIsDesktop } from '@/shell/useLayout';
@@ -107,8 +108,9 @@ function GettingStarted() {
 }
 
 /**
- * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): lo destacado de cada
- * pilar encendido y un punto en la campana si hay avisos sin ver.
+ * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): un solo feed con lo de
+ * todos los pilares encendidos (historias y publicaciones de Social, con las tarjetas de los demás
+ * intercaladas) y un punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
   const { t } = useTranslation();
@@ -116,7 +118,11 @@ export default function Inicio() {
   const name = useSession((s) => s.account?.displayName);
   const { data } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
-  const items = data?.items ?? [];
+  // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
+  const social = isCompiled('social');
+  const cards = (data?.items ?? [])
+    .filter((item) => !social || item.kind !== 'social.posts')
+    .map((item) => <HomeCard key={item.kind} item={item} />);
   const actions = (
     <>
       {desktop ? (
@@ -158,25 +164,10 @@ export default function Inicio() {
         </>
       }
     >
-      {items.length ? (
-        <ListSection title={t('home.forYou')}>
-          <View>
-            {items.map((item, i) => {
-              const { title, subtitle, href } = homeItemText(item, t);
-              return (
-                <ListItem
-                  key={item.kind}
-                  icon={TOPIC_ICONS[item.topic]}
-                  title={title}
-                  subtitle={subtitle}
-                  chevron
-                  last={i === items.length - 1}
-                  onPress={() => router.push(href)}
-                />
-              );
-            })}
-          </View>
-        </ListSection>
+      {social ? (
+        <SocialHomeFeed cards={cards} empty={cards.length ? <>{cards}</> : <GettingStarted />} />
+      ) : cards.length ? (
+        cards
       ) : (
         <GettingStarted />
       )}

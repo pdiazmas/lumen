@@ -1,12 +1,15 @@
 import type { Post, PostPage } from '@lumen/contracts';
 import { Button, EmptyState, Text, space } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
+
+/** Cada cuántas publicaciones se intercala una tarjeta de `between`. */
+const BETWEEN_EVERY = 2;
 
 /** Lista paginada de publicaciones, en tarjetas o en cuadrícula. */
 export function PostList({
@@ -14,12 +17,16 @@ export function PostList({
   grid,
   empty,
   refreshOnFocus,
+  between = [],
 }: {
   load: (cursor: string | null) => Promise<PostPage>;
   grid?: boolean;
   /** Portadas: al volver a la pantalla se pide lo nuevo, salvo que ya se hayan cargado más páginas. */
   refreshOnFocus?: boolean;
-  empty: { title: string; text?: string };
+  /** Qué enseñar sin publicaciones: un título con su texto o un contenido propio. */
+  empty: { title: string; text?: string } | ReactElement;
+  /** Inicio: tarjetas de otros pilares, una cada dos publicaciones; las que sobran van al final. */
+  between?: ReactElement[];
 }) {
   const { t } = useTranslation();
   const fetchPage = useCallback(
@@ -48,15 +55,23 @@ export function PostList({
     <>
       {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {loaded && !items.length ? (
-        <EmptyState icon="galeria" title={empty.title} text={empty.text} />
+        isValidElement(empty) ? (
+          empty
+        ) : (
+          <EmptyState icon="galeria" title={empty.title} text={empty.text} />
+        )
       ) : null}
       {grid ? (
         <PhotoGrid posts={items} />
       ) : (
         <View style={{ gap: space[8] }}>
-          {items.map((post) => (
-            <PostCard key={post.id} post={post} onRemoved={() => removed(post.id)} />
+          {items.map((post, i) => (
+            <Fragment key={post.id}>
+              <PostCard post={post} onRemoved={() => removed(post.id)} />
+              {i % BETWEEN_EVERY === 0 ? between[i / BETWEEN_EVERY] : null}
+            </Fragment>
           ))}
+          {items.length ? between.slice(Math.ceil(items.length / BETWEEN_EVERY)) : null}
         </View>
       )}
       {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={loadMore} /> : null}
