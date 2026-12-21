@@ -77,8 +77,12 @@ export class PrivacyController {
   ): Promise<DataExport> {
     const sections: DataExport['sections'] = {};
     for (const section of new Set(body.sections)) {
-      if (section === 'account') sections.account = await this.identity.privacy.exportAccount(me);
-      else {
+      if (section === 'account') {
+        sections.account = {
+          ...(await this.identity.privacy.exportAccount(me)),
+          ...(await this.exporters.account?.(me.accountId)),
+        };
+      } else {
         const exporter = this.exporters[section];
         if (exporter) sections[section] = await exporter(me.accountId);
       }

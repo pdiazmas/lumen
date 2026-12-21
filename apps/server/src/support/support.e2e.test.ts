@@ -43,6 +43,17 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       { kind: 'seguridad.soporte', ref: opened.body.id },
     ]);
 
+    // La copia de datos lleva sus casos con la conversación, y sus denuncias (vacías aquí).
+    const copy = await http()
+      .post('/v1/privacy/export')
+      .set(marta.auth)
+      .send({ sections: ['account'] })
+      .expect(200);
+    expect(copy.body.sections.account.support).toMatchObject([
+      { case: { ref: 'S-1' }, messages: [{ from: 'persona' }, { from: 'equipo' }] },
+    ]);
+    expect(copy.body.sections.account.moderation).toEqual({ reports: [], decisions: [] });
+
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
     expect(audit.body.entries.map((e: { action: string }) => e.action)).toContain(
       'Caso de soporte',
