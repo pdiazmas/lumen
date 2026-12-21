@@ -18,3 +18,4 @@ export * from './center';
 export * from './moderation';
 export * from './admin';
 export * from './support';
+export * from './plus';

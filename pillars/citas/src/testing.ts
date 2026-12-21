@@ -1,6 +1,15 @@
 /** Utilidades de prueba: Citas sobre PGlite en memoria. */
 import { PGlite } from '@electric-sql/pglite';
-import type { DatingProfileInput, PublicProfile } from '@lumen/contracts';
+import {
+  DATING_PRODUCTS,
+  FakeStoreBilling,
+  simulatedReceipt,
+  type DatingPlan,
+  type PlanChange,
+  type DatingProfileInput,
+  type PlusTier,
+  type PublicProfile,
+} from '@lumen/contracts';
 import { generateKey, initCrypto } from '@lumen/crypto';
 import { MemoryBlobStore } from '@lumen/messaging';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -24,6 +33,8 @@ export class FakeIdentity implements IdentityPort {
   readonly blocks = new Set<string>();
   /** Teléfono → cuenta. */
   readonly phones = new Map<string, string>();
+  /** Cuenta → nivel de LUMEN Plus. */
+  readonly plus = new Map<string, PlusTier>();
 
   add(accountId: string, username: string, displayName: string | null = null, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName, verified });
@@ -47,6 +58,9 @@ export class FakeIdentity implements IdentityPort {
   async accountsByPhones(phones: string[]) {
     return phones.flatMap((phone) => this.phones.get(phone) ?? []);
   }
+  async plusTiers(ids: string[]) {
+    return Object.fromEntries([...this.plus].filter(([id]) => ids.includes(id)));
+  }
 }
 
 /** Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
@@ -58,7 +72,15 @@ export async function createTestCitas(identity: IdentityPort) {
   const blobs = new MemoryBlobStore();
   await initCrypto();
   const keys = deriveCitasKeys(generateKey());
-  const citas = createCitas({ db: db as unknown as CitasDb, identity, blobs, clock, keys });
+  const billing = new FakeStoreBilling();
+  const citas = createCitas({
+    db: db as unknown as CitasDb,
+    identity,
+    blobs,
+    clock,
+    keys,
+    billing,
+  });
   return { citas, clock, blobs, db, close: () => client.close() };
 }
 
@@ -113,3 +135,9 @@ export async function createDatingProfile(
     ...change,
   });
 }
+
+/** Cambio de plan con su compra simulada, como lo manda el móvil. */
+export const buyPlan = (plan: DatingPlan): PlanChange =>
+  plan === 'gratis'
+    ? { plan }
+    : { plan, purchase: { platform: 'ios', receipt: simulatedReceipt(DATING_PRODUCTS[plan]) } };

@@ -6,10 +6,12 @@ import { ConsentService } from './consents';
 import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
 import { EmergencyService } from './emergency';
+import { InvitationService } from './invitations';
 import { ModeService } from './modes';
 import { NotificationPrefsService } from './notification-prefs';
 import { OtpService } from './otp';
 import { PasskeyService } from './passkeys';
+import { PlusService } from './plus';
 import { PrivacyService } from './privacy';
 import { RecoveryService } from './recovery';
 import { SecondFactorService } from './second-factor';
@@ -38,6 +40,8 @@ export async function createIdentity(ctx: IdentityContext) {
   const modes = new ModeService(ctx);
   const consents = new ConsentService(ctx);
   const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys);
+  const directory = new DirectoryService(ctx);
+  const plus = new PlusService(ctx);
   return {
     ctx,
     otp,
@@ -48,10 +52,14 @@ export async function createIdentity(ctx: IdentityContext) {
     verification: new VerificationService(ctx),
     modes,
     consents,
-    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys),
+    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys, plus),
     access,
     blocks: new BlockService(ctx),
-    directory: new DirectoryService(ctx),
+    directory,
+    /** LUMEN Plus por niveles (NUC-21). */
+    plus,
+    /** Invitaciones con recompensa (TRV-13). */
+    invitations: new InvitationService(ctx, directory),
     notificationPrefs: new NotificationPrefsService(ctx),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),

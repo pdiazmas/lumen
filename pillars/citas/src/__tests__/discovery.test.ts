@@ -1,5 +1,5 @@
 import { LumenError } from '@lumen/contracts';
-import { createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
 const LLEIDA = { lat: 41.6176, lon: 0.62 };
@@ -204,24 +204,41 @@ describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
       { profile: null, item: null, comment: null, superlike: true },
     ]);
 
-    await env.citas.plans.change(marta, 'plus');
+    await env.citas.plans.change(marta, buyPlan('plus'));
     const plus = await env.citas.matches.received(marta);
     expect(plus.likes).toMatchObject([
       { profile: { accountId: laia }, comment: 'Hola', item: { prompt: 'domingo' } },
     ]);
     expect((await env.citas.discovery.discover(marta)).superlikesLeft).toBe(5);
     expect((await env.citas.profiles.status(marta)).plan).toBe('plus');
-    await env.citas.plans.change(marta, 'gratis');
+    await env.citas.plans.change(marta, buyPlan('gratis'));
     expect((await env.citas.profiles.status(marta)).plan).toBe('gratis');
+  });
+
+  test('un plan de pago exige una compra válida y LUMEN Plus da su plan de Citas (NUC-21)', async () => {
+    await expect(
+      env.citas.plans.change(marta, {
+        plan: 'premium',
+        purchase: buyPlan('plus').purchase,
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+
+    env.identity.plus.set(marta, 'total');
+    expect(await env.citas.profiles.status(marta)).toMatchObject({
+      plan: 'premium',
+      planFromPlus: true,
+    });
+    await env.citas.plans.change(marta, buyPlan('premium'));
+    expect((await env.citas.profiles.status(marta)).planFromPlus).toBe(false);
   });
 
   test('el filtro por intención solo vale con plan y Premium sale antes en Descubrir', async () => {
     await env.citas.setPreferences(marta, { ...preferences, intentions: ['amistad'] });
     expect((await ids(marta)).sort()).toEqual([laia, jordi].sort());
-    await env.citas.plans.change(marta, 'plus');
+    await env.citas.plans.change(marta, buyPlan('plus'));
     expect(await ids(marta)).toEqual([]);
 
-    await env.citas.plans.change(jordi, 'premium');
+    await env.citas.plans.change(jordi, buyPlan('premium'));
     await likeFrom(laia, marta);
     await likeFrom(jordi, marta);
     await env.citas.setPreferences(marta, preferences);

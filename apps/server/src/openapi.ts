@@ -16,6 +16,10 @@ import {
   HiddenContactsSchema,
   HidePersonSchema,
   PlanChangeSchema,
+  PlusStatusSchema,
+  PlusSubscribeSchema,
+  InvitationsSchema,
+  InvitationAcceptSchema,
   ReceivedLikesSchema,
   DatingStatusSchema,
   DiscoverSchema,
@@ -491,6 +495,43 @@ const MODERATION_ROUTES: Route[] = [
 ];
 
 /** Ayuda y soporte con historial (TRV-08). */
+/** LUMEN Plus (NUC-21) e invitaciones (TRV-13). */
+const PLUS_ROUTES: Route[] = (
+  [
+    {
+      method: 'get',
+      path: '/v1/plus',
+      summary: 'Tu suscripción a LUMEN Plus',
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/plus',
+      summary: 'Suscribirse o cambiar de nivel (compra confirmada por la tienda)',
+      body: PlusSubscribeSchema,
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/plus/cancel',
+      summary: 'Cancelar: las ventajas siguen hasta el final del periodo',
+      response: PlusStatusSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/invitations',
+      summary: 'Tu código y tus invitaciones',
+      response: InvitationsSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/invitations/accept',
+      summary: 'Indicar quién te invitó (una vez, los primeros 7 días)',
+      body: InvitationAcceptSchema,
+    },
+  ] satisfies Route[]
+).map((route) => ({ ...route, auth: true }));
+
 const SUPPORT_ROUTES: Route[] = (
   [
     {
@@ -1398,7 +1439,7 @@ const CITAS_ROUTES: Route[] = (
     {
       method: 'put',
       path: '/v1/citas/plan',
-      summary: 'Cambiar de plan de Citas (compra simulada, sin cobro)',
+      summary: 'Cambiar de plan de Citas (la compra la confirma la tienda, hoy simulada)',
       body: PlanChangeSchema,
     },
   ] satisfies Omit<Route, 'auth'>[]
@@ -1458,6 +1499,7 @@ export function buildOpenApi() {
     ...SOCIAL_ROUTES,
     ...CITAS_ROUTES,
     ...MODERATION_ROUTES,
+    ...PLUS_ROUTES,
     ...SUPPORT_ROUTES,
     ...ADMIN_ROUTES,
   ].forEach((route) => register(registry, route));

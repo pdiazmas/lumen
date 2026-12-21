@@ -1,6 +1,11 @@
 /** Utilidades de prueba: identidad sobre PGlite en memoria, buzón y reloj falsos. Nunca en producción. */
 import { PGlite } from '@electric-sql/pglite';
-import { CURRENT_TERMS_VERSION, type DeviceInfo, type MessageSender } from '@lumen/contracts';
+import {
+  CURRENT_TERMS_VERSION,
+  FakeStoreBilling,
+  type DeviceInfo,
+  type MessageSender,
+} from '@lumen/contracts';
 import { generateKey, initCrypto } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -47,6 +52,7 @@ export async function setupIdentity() {
     sender,
     verifier,
     webauthn: { rpId: 'localhost', rpName: 'LUMEN', origins: ['http://localhost:8081'] },
+    billing: new FakeStoreBilling(),
   });
   return { identity, sender, clock, verifier, close: () => client.close() };
 }

@@ -22,6 +22,7 @@ import {
 } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
 import { RecoveryController } from './identity/recovery.controller';
+import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
@@ -109,6 +110,7 @@ export class AppModule {
           RecoveryController,
           DirectoryController,
           CenterController,
+          PlusController,
         ]
       : [];
     const purgers: AccountPurger[] = [

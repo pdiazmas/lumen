@@ -59,7 +59,10 @@ export class ProfileService {
       profile,
       preferences: await this.preferences.get(accountId, profile?.age ?? null),
       visibility: { paused: row?.paused ?? false, incognito: row?.incognito ?? false },
-      plan: await this.plans.plan(accountId),
+      ...(await this.plans.current(accountId).then(({ plan, fromPlus }) => ({
+        plan,
+        planFromPlus: fromPlus,
+      }))),
     };
   }
 

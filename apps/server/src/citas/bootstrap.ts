@@ -24,6 +24,7 @@ export const citasIdentityPort = (identity: Identity): IdentityPort => ({
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   blockedIds: (id) => identity.blocks.blockedIds(id),
   accountsByPhones: (phones) => identity.directory.byPhones(phones),
+  plusTiers: (ids) => identity.plus.tiers(ids),
 });
 
 export async function bootstrapCitas(
@@ -39,6 +40,7 @@ export async function bootstrapCitas(
     blobs: blobStore(config),
     clock: { now: () => new Date() },
     keys: deriveCitasKeys(config.citas.masterKey),
+    billing: identity.ctx.billing,
   });
   return { citas, close };
 }

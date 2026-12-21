@@ -43,6 +43,13 @@
       "when": 1797818201832,
       "tag": "0005_moderacion_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797822050066,
+      "tag": "0006_plus_e_invitaciones",
+      "breakpoints": true
     }
   ]
 }

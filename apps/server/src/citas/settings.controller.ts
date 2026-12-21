@@ -84,7 +84,7 @@ export class CitasSettingsController extends CitasEndpoints {
     await this.citas.hidden.showPerson(me.accountId, accountId);
   }
 
-  /** Cambio de plan simulado: no se cobra nada (CIT-30). */
+  /** Cambio de plan (CIT-30): la compra la confirma la tienda del servidor, hoy simulada. */
   @Put('plan')
   @HttpCode(204)
   @Throttle(SETTINGS_THROTTLE)
@@ -92,6 +92,6 @@ export class CitasSettingsController extends CitasEndpoints {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PlanChangeSchema) body: PlanChange,
   ): Promise<void> {
-    await this.citas.plans.change(me.accountId, body.plan);
+    await this.citas.plans.change(me.accountId, body);
   }
 }

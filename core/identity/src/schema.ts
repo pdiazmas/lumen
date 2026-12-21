@@ -252,3 +252,31 @@ export const recoveries = identity.table(
   },
   (t) => [index('recoveries_account_idx').on(t.accountId)],
 );
+
+/** Suscripción a LUMEN Plus (NUC-21). La compra la confirma `StoreBilling`; aquí solo el estado. */
+export const subscriptions = identity.table('subscriptions', {
+  accountId: uuid('account_id')
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  tier: text('tier', { enum: ['plus', 'total'] }).notNull(),
+  startedAt: ts('started_at').notNull(),
+  /** Fin del mes de prueba; se guarda aunque se cancele para no repetirlo. */
+  trialEndsAt: ts('trial_ends_at'),
+  renewsAt: ts('renews_at').notNull(),
+  cancelledAt: ts('cancelled_at'),
+});
+
+/** Quién invitó a quién (TRV-13). Cada cuenta solo puede haber sido invitada una vez. */
+export const invitations = identity.table(
+  'invitations',
+  {
+    inviteeId: uuid('invitee_id')
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    inviterId: uuid('inviter_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    acceptedAt: ts('accepted_at').notNull(),
+  },
+  (t) => [index('invitations_inviter_idx').on(t.inviterId)],
+);

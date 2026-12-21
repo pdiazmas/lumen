@@ -1,18 +1,40 @@
-import { PLAN_PERKS, type DatingPlan, type PlanPerks } from '@lumen/contracts';
+import {
+  DATING_PRODUCTS,
+  PLAN_PERKS,
+  PLUS_DATING_PLAN,
+  confirmPurchase,
+  type DatingPlan,
+  type PlanChange,
+  type PlanPerks,
+} from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import { plans } from './schema';
 
+const RANK: Record<DatingPlan, number> = { gratis: 0, plus: 1, premium: 2 };
+const best = (a: DatingPlan, b: DatingPlan) => (RANK[b] > RANK[a] ? b : a);
+
 /**
- * Planes de Citas (CIT-30). La compra es simulada: cambiar de plan no cobra nada. Cuando haya
- * tienda, el pago lo confirmará el adaptador de compras de LUMEN Plus (t034).
+ * Planes de Citas (CIT-30). Cada compra la confirma en el servidor la tienda del Núcleo
+ * (`StoreBilling`, simulada mientras no haya tiendas). LUMEN Plus también da plan de Citas (NUC-21):
+ * cuenta el mejor de los dos.
  */
 export class PlanService {
   constructor(private readonly ctx: CitasContext) {}
 
+  /** Plan vigente y si viene de LUMEN Plus. */
+  async current(accountId: string): Promise<{ plan: DatingPlan; fromPlus: boolean }> {
+    const [[row], tiers] = await Promise.all([
+      this.ctx.db.select().from(plans).where(eq(plans.accountId, accountId)),
+      this.ctx.identity.plusTiers([accountId]),
+    ]);
+    const own = row?.plan ?? 'gratis';
+    const fromPlus = PLUS_DATING_PLAN[tiers[accountId] ?? 'gratis'];
+    return { plan: best(own, fromPlus), fromPlus: RANK[fromPlus] > RANK[own] };
+  }
+
   async plan(accountId: string): Promise<DatingPlan> {
-    const [row] = await this.ctx.db.select().from(plans).where(eq(plans.accountId, accountId));
-    return row?.plan ?? 'gratis';
+    return (await this.current(accountId)).plan;
   }
 
   async perks(accountId: string): Promise<PlanPerks> {
@@ -22,12 +44,23 @@ export class PlanService {
   /** Quiénes de la lista tienen un plan con prioridad en Descubrir. */
   async prioritized(ids: string[]): Promise<Set<string>> {
     if (!ids.length) return new Set();
-    const rows = await this.ctx.db.select().from(plans).where(inArray(plans.accountId, ids));
-    return new Set(rows.filter((r) => PLAN_PERKS[r.plan].priority).map((r) => r.accountId));
+    const [rows, tiers] = await Promise.all([
+      this.ctx.db.select().from(plans).where(inArray(plans.accountId, ids)),
+      this.ctx.identity.plusTiers(ids),
+    ]);
+    const own = new Map(rows.map((r) => [r.accountId, r.plan]));
+    return new Set(
+      ids.filter((id) => {
+        const plan = best(own.get(id) ?? 'gratis', PLUS_DATING_PLAN[tiers[id] ?? 'gratis']);
+        return PLAN_PERKS[plan].priority;
+      }),
+    );
   }
 
-  async change(accountId: string, plan: DatingPlan): Promise<void> {
+  async change(accountId: string, { plan, purchase }: PlanChange): Promise<void> {
     if (plan === 'gratis') return this.purge(accountId);
+    if (!purchase) throw new Error('PlanChangeSchema exige la compra de un plan de pago.');
+    await confirmPurchase(this.ctx.billing, purchase, DATING_PRODUCTS[plan]);
     const since = this.ctx.clock.now();
     await this.ctx.db
       .insert(plans)

@@ -1,6 +1,6 @@
 import { LumenError } from '@lumen/contracts';
 import { citasSchema } from '../index';
-import { createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
+import { buyPlan, createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
 
 const { marta, laia, jordi } = PEOPLE;
 let env: Awaited<ReturnType<typeof setupCitasWithPeople>>;
@@ -147,7 +147,7 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
       ['citas.like', [], 1],
       ['citas.match', ['laiagiro'], 0],
     ]);
-    await env.citas.plans.change(marta, 'plus');
+    await env.citas.plans.change(marta, buyPlan('plus'));
     const [likeNotice] = await env.citas.center.notices!(viewer(marta));
     expect(likeNotice!.actors.map((a) => a.username)).toEqual(['jordimas']);
   });

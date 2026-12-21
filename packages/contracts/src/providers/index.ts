@@ -69,9 +69,12 @@ export interface BankingProvider {
   }): Promise<{ transferRef: string }>;
 }
 
+/** Confirma en el servidor una compra hecha en la tienda (NUC-21, CIT-30). */
 export interface StoreBilling {
   verifyPurchase(
-    platform: 'ios' | 'android',
+    platform: 'ios' | 'android' | 'web',
     receipt: string,
   ): Promise<{ valid: boolean; productId: string | null }>;
 }
+
+export { FakeStoreBilling, confirmPurchase, simulatedReceipt } from './billing';

@@ -1,4 +1,4 @@
-import type { BlobStore, PublicProfile } from '@lumen/contracts';
+import type { BlobStore, PlusTier, PublicProfile, StoreBilling } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import type { CitasKeys } from './sealing';
 import * as schema from './schema';
@@ -15,6 +15,8 @@ export interface IdentityPort {
   blockedIds(accountId: string): Promise<string[]>;
   /** Cuentas activas con alguno de estos teléfonos (formato internacional). */
   accountsByPhones(phones: string[]): Promise<string[]>;
+  /** Nivel de LUMEN Plus de cada cuenta que lo tiene (NUC-21). */
+  plusTiers(ids: string[]): Promise<Record<string, PlusTier>>;
 }
 
 export interface Clock {
@@ -27,4 +29,6 @@ export interface CitasContext {
   blobs: BlobStore;
   clock: Clock;
   keys: CitasKeys;
+  /** Tienda del Núcleo que confirma las compras de planes. */
+  billing: StoreBilling;
 }

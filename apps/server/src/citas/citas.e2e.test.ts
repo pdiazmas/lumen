@@ -199,7 +199,12 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     const free = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
     expect(free.body).toMatchObject({ visible: false, likes: [{ profile: null }] });
     await http().put('/v1/citas/plan').set(marta.auth).send({ plan: 'oro' }).expect(400);
-    await http().put('/v1/citas/plan').set(marta.auth).send({ plan: 'plus' }).expect(204);
+    await http().put('/v1/citas/plan').set(marta.auth).send({ plan: 'plus' }).expect(400);
+    await http()
+      .put('/v1/citas/plan')
+      .set(marta.auth)
+      .send({ plan: 'plus', purchase: { platform: 'ios', receipt: 'simulado:citas.plus.mensual' } })
+      .expect(204);
     const plus = await http().get('/v1/citas/likes/received').set(marta.auth).expect(200);
     expect(plus.body.likes[0].profile.accountId).toBe(laia.accountId);
     const status = await http().get('/v1/citas/status').set(marta.auth).expect(200);

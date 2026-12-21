@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
 import { PhoneSchema, PublicProfileSchema } from './identity';
 import { ReportRequestSchema } from './messaging';
+import { PurchaseSchema, type PlusTier } from './plus';
 
 /** Perfil de Citas (CIT-01): entre 3 y 6 fotos donde se vea la cara (m-cit-crear-perfil). */
 export const DATING_PHOTOS_MIN = 3;
@@ -186,7 +187,26 @@ export const PLAN_PERKS: Record<DatingPlan, PlanPerks> = {
   },
 };
 
-export const PlanChangeSchema = z.object({ plan: DatingPlanSchema }).strict();
+export const DATING_PRODUCTS: Record<Exclude<DatingPlan, 'gratis'>, string> = {
+  plus: 'citas.plus.mensual',
+  premium: 'citas.premium.mensual',
+};
+
+/** El plan de Citas que da cada nivel de LUMEN Plus (NUC-21). */
+export const PLUS_DATING_PLAN: Record<PlusTier, DatingPlan> = {
+  gratis: 'gratis',
+  plus: 'plus',
+  total: 'premium',
+};
+
+/** Un plan de pago llega con su compra, que confirma el servidor. */
+export const PlanChangeSchema = z
+  .object({ plan: DatingPlanSchema, purchase: PurchaseSchema.optional() })
+  .strict()
+  .refine((c) => c.plan === 'gratis' || c.purchase, {
+    path: ['purchase'],
+    message: 'Falta la compra del plan.',
+  });
 export type PlanChange = z.infer<typeof PlanChangeSchema>;
 
 /** Pausar el perfil y modo incógnito (CIT-28). */
@@ -207,7 +227,10 @@ export const DatingStatusSchema = z
     profile: DatingProfileSchema.nullable(),
     preferences: DatingPreferencesSchema,
     visibility: DatingVisibilitySchema,
+    /** Plan con el que cuentan las ventajas: el mejor entre el de Citas y el de LUMEN Plus. */
     plan: DatingPlanSchema,
+    /** El plan viene de LUMEN Plus, no de una compra en Citas. */
+    planFromPlus: z.boolean(),
   })
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
