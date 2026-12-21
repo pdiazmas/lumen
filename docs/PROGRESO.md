@@ -272,6 +272,8 @@ Estado de cada requisito NFR, con lo que falta y su coste, en `docs/RENDIMIENTO.
 | t036  | hecho  | NFR-01 a NFR-21 medidos y corregidos; lo que necesita despliegue o el iPhone, con su coste en `docs/RENDIMIENTO.md`.                                                                                                                    |
 | t037  | hecho  | `test` se compila con `LUMEN_PILLARS=social,citas`: binario sin los otros pilares (`pillars:verify`), servidor que rechaza sus rutas, CI que repite las pruebas así y textos que solo nombran los pilares compilados (`docs/RAMAS.md`). |
 
+Guías de la fase: `docs/PROBAR.md` (probar en el iPhone sin coste) y `docs/LANZAMIENTO.md` (lo que habría que pagar para publicar).
+
 ## Cómo comprobarlo
 
 ```sh
