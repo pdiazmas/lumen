@@ -9,7 +9,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
-import { repeatOrder } from './cart';
+import { repeatOrder } from './cartStore';
 import { isActive, useOrderStatus } from './texts';
 
 function OrderRows({ title, orders }: { title: string; orders: Order[] }) {

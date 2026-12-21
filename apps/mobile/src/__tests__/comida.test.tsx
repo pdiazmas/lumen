@@ -8,7 +8,7 @@ import {
   setLine,
   setMode,
   useCart,
-} from '@/pillars/comida/cart';
+} from '@/pillars/comida/cartStore';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 // En las pruebas no hay módulo nativo: la clave de operación sale del generador de Node.

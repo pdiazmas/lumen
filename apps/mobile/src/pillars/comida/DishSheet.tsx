@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
-import { canAddLine, setLine, useCart } from './cart';
+import { canAddLine, setLine, useCart } from './cartStore';
 import { Stepper } from './Stepper';
 
 /**

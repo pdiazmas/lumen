@@ -9,7 +9,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { priceCart, useCart } from './cart';
+import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
 import { useRestaurantSummary } from './texts';
 

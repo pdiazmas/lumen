@@ -1,7 +1,7 @@
 import { IconButton, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { clampQuantity } from './cart';
+import { clampQuantity } from './cartStore';
 
 /** Cantidad de un plato con menos y más (m-com-plato). Lo que se anuncia es el nombre del plato. */
 export function Stepper({

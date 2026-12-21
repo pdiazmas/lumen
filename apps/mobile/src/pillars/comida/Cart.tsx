@@ -23,7 +23,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { clearCart, priceCart, setLine, setMode, useCart } from './cart';
+import { clearCart, priceCart, setLine, setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { Stepper } from './Stepper';
 

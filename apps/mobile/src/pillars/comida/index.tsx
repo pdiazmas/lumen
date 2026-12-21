@@ -9,7 +9,7 @@ import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { setMode, useCart } from './cart';
+import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { isActive, useOrderStatus, useRestaurantSummary } from './texts';
 

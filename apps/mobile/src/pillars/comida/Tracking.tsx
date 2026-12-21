@@ -12,7 +12,7 @@ import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
-import { repeatOrder } from './cart';
+import { repeatOrder } from './cartStore';
 import { isActive } from './texts';
 
 /** Cada cuánto se vuelve a mirar un pedido en marcha. */
