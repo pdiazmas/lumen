@@ -87,7 +87,11 @@ export default function Publish() {
         </View>
       }
     >
-      <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[2] }}
+      >
         {photos.map((p) => (
           <Image
             key={p.uri}

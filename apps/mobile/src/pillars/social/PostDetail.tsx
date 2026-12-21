@@ -25,7 +25,7 @@ export default function PostDetail() {
       {failed && !post ? <EmptyState icon="sin-conexion" title={t('social.loadFailed')} /> : null}
       {post ? (
         <>
-          <PostCard post={post} onRemoved={() => router.back()} />
+          <PostCard post={post} inDetail onRemoved={() => router.back()} />
           <CommentList count={post.comments} comments={comments} />
         </>
       ) : null}

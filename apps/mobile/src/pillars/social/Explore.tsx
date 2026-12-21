@@ -100,7 +100,11 @@ export default function Explore() {
         ) : null
       ) : (
         <>
-          <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: space[2] }}
+          >
             <Chip
               label={t('social.forYou')}
               selected={!interest}

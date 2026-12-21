@@ -39,7 +39,11 @@ export function PeoplePicker({
         onChangeText={setQuery}
         autoCapitalize="none"
       />
-      <ScrollView horizontal contentContainerStyle={{ gap: space[3] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[3] }}
+      >
         {people.map((p) => (
           <Pressable
             key={p.accountId}

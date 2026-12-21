@@ -1,4 +1,5 @@
 import {
+  LinkSchema,
   ErrorResponseSchema,
   LumenError,
   MoneySchema,
@@ -117,5 +118,13 @@ describe('Vídeo (SOC-05, SOC-06)', () => {
     });
     expect(VideoDetailsSchema.safeParse(cue(0, 1000)).success).toBe(true);
     expect(VideoDetailsSchema.safeParse(cue(1000, 1000)).success).toBe(false);
+  });
+});
+
+describe('Enlace del perfil (SOC-01)', () => {
+  test('un texto que no es una URL no lanza: solo no valida', () => {
+    expect(LinkSchema.safeParse('hola').success).toBe(false);
+    expect(LinkSchema.safeParse('https://user:pw@lumen.app').success).toBe(false);
+    expect(LinkSchema.safeParse('https://lumen.app/marta').success).toBe(true);
   });
 });

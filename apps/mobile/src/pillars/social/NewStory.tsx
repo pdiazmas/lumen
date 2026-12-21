@@ -68,7 +68,11 @@ export default function NewStory() {
             style={{ width: '100%', aspectRatio: 9 / 16, maxHeight: 420, borderRadius: 16 }}
             resizeMode="cover"
           />
-          <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: space[2] }}
+          >
             {KINDS.map((kind) => (
               <Chip
                 key={kind}

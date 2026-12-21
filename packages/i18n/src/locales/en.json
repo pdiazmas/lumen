@@ -532,6 +532,8 @@
     "onlyAdminsSend": "Only admins send messages",
     "onlyAdminsAdd": "Only admins add people",
     "onlyAdminsEdit": "Only admins change the name",
+    "leaveGroupConfirm": "Leave the group?",
+    "leaveGroupConfirmText": "You'll stop getting its messages. To come back, someone in the group will have to add you.",
     "leaveGroup": "Leave group",
     "makeAdmin": "Make admin",
     "removeAdmin": "Remove as admin",

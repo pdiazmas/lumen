@@ -532,6 +532,8 @@
     "onlyAdminsSend": "Solo los administradores envían mensajes",
     "onlyAdminsAdd": "Solo los administradores añaden personas",
     "onlyAdminsEdit": "Solo los administradores cambian el nombre",
+    "leaveGroupConfirm": "¿Salir del grupo?",
+    "leaveGroupConfirmText": "Dejarás de recibir sus mensajes. Para volver, alguien del grupo tendrá que añadirte.",
     "leaveGroup": "Salir del grupo",
     "makeAdmin": "Hacer administrador",
     "removeAdmin": "Quitar de administrador",

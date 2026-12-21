@@ -8,7 +8,11 @@ import { FILTER_PREVIEW, FILTERS } from './filters';
 export function FilterChips({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
   const { t } = useTranslation();
   return (
-    <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+    <ScrollView
+      horizontal
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ gap: space[2] }}
+    >
       {FILTERS.map((f) => (
         <Chip
           key={f.key}

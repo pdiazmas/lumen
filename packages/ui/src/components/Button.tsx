@@ -14,6 +14,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   icon?: IconName;
   small?: boolean;
   block?: boolean;
+  /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
+  centered?: boolean;
   loading?: boolean;
 }
 
@@ -24,6 +26,7 @@ export function Button({
   icon,
   small,
   block,
+  centered,
   loading,
   disabled,
   ...rest
@@ -64,7 +67,7 @@ export function Button({
           justifyContent: 'center',
           gap: space[2],
           opacity: pressed ? 0.8 : 1,
-          alignSelf: block ? 'stretch' : 'flex-start',
+          alignSelf: block ? 'stretch' : centered ? 'center' : 'flex-start',
         },
         focusStyle,
       ]}

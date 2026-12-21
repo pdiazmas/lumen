@@ -21,7 +21,11 @@ export function StoryTray() {
   const own = rings.find((r) => r.author.accountId === me);
   const others = rings.filter((r) => r !== own);
   return (
-    <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+    <ScrollView
+      horizontal
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ gap: space[2] }}
+    >
       <StoryBubble
         name={t('social.yourStory')}
         label={t('social.yourStory')}

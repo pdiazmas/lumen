@@ -1,5 +1,5 @@
 import { IconButton, ListItem, Sheet, Text, Button, EmptyState, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -13,6 +13,7 @@ import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSession } from '@/state/session';
 
 function MoreSheet({
   accountId,
@@ -66,10 +67,16 @@ function MoreSheet({
   );
 }
 
-/** Perfil de otra persona (m-soc-perfil-ajeno, SOC-01, SOC-02). */
+/** Perfil de otra persona (m-soc-perfil-ajeno, SOC-01, SOC-02); el propio se abre en su vista, con Editar en vez de Seguir. */
 export default function OtherProfile() {
-  const { t } = useTranslation();
   const username = useLocalSearchParams<{ usuario?: string }>().usuario ?? '';
+  const mine = useSession((s) => s.account?.username);
+  if (mine && username.toLowerCase() === mine) return <Redirect href="/social/perfil" />;
+  return <Profile username={username} />;
+}
+
+function Profile({ username }: { username: string }) {
+  const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
   const { data: profile, failed, reload } = useFocusedResource(load);
   const [more, setMore] = useState(false);

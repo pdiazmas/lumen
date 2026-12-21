@@ -60,7 +60,11 @@ export default function Feed() {
       }
     >
       <StoryTray />
-      <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView
+        horizontal
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ gap: space[2] }}
+      >
         {MODES.map((m) => (
           <Chip
             key={m.key}

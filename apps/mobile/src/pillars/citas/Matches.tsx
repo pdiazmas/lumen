@@ -20,7 +20,11 @@ import { nameOf } from './ProfileView';
 function MatchStrip({ matches }: { matches: Match[] }) {
   const { t } = useTranslation();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+    <ScrollView
+      horizontal
+      keyboardShouldPersistTaps="handled"
+      showsHorizontalScrollIndicator={false}
+    >
       <View style={{ flexDirection: 'row', gap: space[4] }}>
         {matches.map(({ profile }) => {
           const name = nameOf(profile);

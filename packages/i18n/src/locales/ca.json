@@ -532,6 +532,8 @@
     "onlyAdminsSend": "Només els administradors envien missatges",
     "onlyAdminsAdd": "Només els administradors afegeixen persones",
     "onlyAdminsEdit": "Només els administradors canvien el nom",
+    "leaveGroupConfirm": "Vols sortir del grup?",
+    "leaveGroupConfirmText": "Deixaràs de rebre'n els missatges. Per tornar-hi, algú del grup t'haurà d'afegir.",
     "leaveGroup": "Sortir del grup",
     "makeAdmin": "Fer administrador",
     "removeAdmin": "Treure d'administrador",
