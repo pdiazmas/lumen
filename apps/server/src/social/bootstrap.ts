@@ -1,3 +1,4 @@
+import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import {
   createSocial,
@@ -31,6 +32,7 @@ export async function bootstrapSocial(
   identity?: Identity,
 ): Promise<SocialRuntime> {
   if (!config.social || !identity) return {};
+  await initCrypto();
   const { db, close } = await openDatabase(
     config.social.databaseUrl,
     socialSchema,
