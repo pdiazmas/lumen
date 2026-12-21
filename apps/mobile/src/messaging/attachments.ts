@@ -37,6 +37,18 @@ const unauthorized = (status: number) => {
   if (status >= 400) throw new ApiError('INTERNAL', 'No se ha podido enviar el archivo', status);
 };
 
+/**
+ * La bajada nativa solo da el código HTTP dentro del mensaje («response has status 401»). Un 401
+ * tiene que llegar como sesión caducada para que withSession renueve el token y lo intente otra vez.
+ */
+export function downloadError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  const status = /status:? (\d{3})/.exec(String(error))?.[1];
+  if (status === '401') return new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
+  if (status) return new ApiError('INTERNAL', 'No se ha podido bajar el archivo', Number(status));
+  return new ApiError('NETWORK', 'Sin conexión');
+}
+
 /** Lee un archivo entero por trozos. El último trozo se marca como final. */
 async function pipeChunks(
   source: FileHandle,
@@ -144,7 +156,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
         headers: { Authorization: `Bearer ${token}` },
         idempotent: true,
       }).catch((error: unknown) => {
-        throw error instanceof ApiError ? error : new ApiError('NETWORK', 'Sin conexión');
+        throw downloadError(error);
       }),
     );
     const source = sealed.open(FileMode.ReadOnly);
