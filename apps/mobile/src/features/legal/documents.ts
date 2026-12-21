@@ -23,21 +23,3 @@ export const legalTitleKey = (doc: LegalDocument) =>
 
 export const isLegalDocument = (doc: string): doc is LegalDocument =>
   (LEGAL_DOCUMENTS as readonly string[]).includes(doc);
-
-/** Licencias de las piezas de software libre que van dentro de la app. */
-export const LICENSES = [
-  { name: 'vodozemac', license: 'Apache-2.0' },
-  { name: 'dryoc', license: 'MIT' },
-  { name: 'libsodium', license: 'ISC' },
-  { name: 'React y React Native', license: 'MIT' },
-  { name: 'Expo', license: 'MIT' },
-  { name: 'LiveKit', license: 'Apache-2.0' },
-  { name: 'Geist y Geist Mono', license: 'OFL-1.1' },
-  { name: 'i18next', license: 'MIT' },
-  { name: 'Zod', license: 'MIT' },
-  { name: 'Zustand', license: 'MIT' },
-  { name: 'TanStack Query', license: 'MIT' },
-  { name: 'libphonenumber-js', license: 'MIT' },
-  { name: 'SimpleWebAuthn', license: 'MIT' },
-  { name: 'node-qrcode', license: 'MIT' },
-] as const;

@@ -2,6 +2,7 @@ pnpm-lock.yaml
 AGENTS.md
 **/generated/**
 *.generated.ts
+*.generated.json
 packages/ui/design/
 docs/api/
 **/dist/
