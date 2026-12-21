@@ -36,6 +36,15 @@ describe('soporte con historial (TRV-08)', () => {
     expect(notices).toMatchObject([{ kind: 'seguridad.soporte', ref: opened.id }]);
   });
 
+  test('borrar la cuenta borra sus casos y nada de otras personas (SEC-32)', async () => {
+    const { support } = await createTestSupport();
+    await support.cases.open(MARTA, question);
+    const other = await support.cases.open(LAIA, question);
+    await support.cases.purgeAccount(MARTA);
+    expect(await support.cases.mine(MARTA)).toEqual([]);
+    expect((await support.cases.queue()).map((c) => c.id)).toEqual([other.id]);
+  });
+
   test('nadie ve ni escribe en casos ajenos', async () => {
     const { support } = await createTestSupport();
     const opened = await support.cases.open(MARTA, question);

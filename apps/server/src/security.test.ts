@@ -192,6 +192,19 @@ describe('Límite de peticiones (SEC-12)', () => {
     await app.close();
   });
 
+  test('cada sesión tiene su propio límite aunque compartan IP', async () => {
+    const app = await make({ RATE_LIMIT_PER_MINUTE: '2' });
+    const server = app.getHttpServer();
+    const notes = (token: string) =>
+      request(server).get('/v1/test/notes').set('Authorization', `Bearer ${token}`);
+    await notes(TOKEN).expect(200);
+    await notes(TOKEN).expect(200);
+    await notes(TOKEN).expect(429);
+    // Otra sesión desde la misma IP aún puede (el token no vale: llega al guardia de sesión).
+    await notes('otra-sesion-del-mismo-wifi').expect(401);
+    await app.close();
+  });
+
   test('con todos los pilares compilados, Banco responde', async () => {
     const app = await make({ RATE_LIMIT_PER_MINUTE: '100' });
     await request(app.getHttpServer())

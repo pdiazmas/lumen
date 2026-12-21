@@ -34,6 +34,17 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     });
   });
 
+  test('dos refrescos a la vez con el mismo token: solo uno gana y la sesión se cierra (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const results = await Promise.allSettled([
+      env.identity.sessions.refresh(tokens.refreshToken),
+      env.identity.sessions.refresh(tokens.refreshToken),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const winner = results.find((r) => r.status === 'fulfilled')!;
+    expect(await env.identity.sessions.authenticate(winner.value.accessToken)).toBeNull();
+  });
+
   test('lista los dispositivos y cierra otro', async () => {
     const phone = await signUp(env);
     await signUp(env, { name: 'MacBook Air', platform: 'desktop' });

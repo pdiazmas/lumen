@@ -1,6 +1,7 @@
 import { DynamicModule, Module, type Provider, type Type } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { throttlers } from './security/throttling';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
@@ -123,6 +124,7 @@ export class AppModule {
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
+      ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
     ];
     const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
@@ -185,9 +187,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         LoggerModule.forRoot(loggerParams(config.logLevel, config.env === 'development')),
-        ThrottlerModule.forRoot({
-          throttlers: [{ ttl: 60_000, limit: config.rateLimitPerMinute }],
-        }),
+        ThrottlerModule.forRoot({ throttlers: throttlers(config.rateLimitPerMinute) }),
       ],
       controllers: [
         HealthController,

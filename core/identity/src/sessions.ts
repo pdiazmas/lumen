@@ -65,29 +65,39 @@ export class SessionService {
     return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
   }
 
+  /**
+   * Cambia el token de refresco por uno nuevo (SEC-10). Se marca como usado en una sola sentencia,
+   * así que dos peticiones a la vez con el mismo token no pueden ganar las dos: la segunda cuenta
+   * como reutilización y cierra la sesión.
+   */
   async refresh(refreshToken: string): Promise<SessionTokens> {
     const now = this.ctx.clock.now();
-    const [token] = await this.ctx.db
-      .select()
-      .from(sessionTokens)
+    const digest = this.digest(refreshToken);
+    const [claimed] = await this.ctx.db
+      .update(sessionTokens)
+      .set({ usedAt: now })
       .where(
-        and(eq(sessionTokens.digest, this.digest(refreshToken)), eq(sessionTokens.kind, 'refresh')),
-      );
-    if (!token) throw new LumenError('UNAUTHENTICATED');
-    if (token.usedAt) {
-      await this.revoke(token.sessionId);
+        and(
+          eq(sessionTokens.digest, digest),
+          eq(sessionTokens.kind, 'refresh'),
+          isNull(sessionTokens.usedAt),
+        ),
+      )
+      .returning();
+    if (!claimed) {
+      const [reused] = await this.ctx.db
+        .select({ sessionId: sessionTokens.sessionId })
+        .from(sessionTokens)
+        .where(and(eq(sessionTokens.digest, digest), eq(sessionTokens.kind, 'refresh')));
+      if (reused) await this.revoke(reused.sessionId);
       throw new LumenError('UNAUTHENTICATED');
     }
     const [session] = await this.ctx.db
       .select()
       .from(sessions)
-      .where(and(eq(sessions.id, token.sessionId), isNull(sessions.revokedAt)));
-    if (!session || token.expiresAt <= now) throw new LumenError('UNAUTHENTICATED');
+      .where(and(eq(sessions.id, claimed.sessionId), isNull(sessions.revokedAt)));
+    if (!session || claimed.expiresAt <= now) throw new LumenError('UNAUTHENTICATED');
 
-    await this.ctx.db
-      .update(sessionTokens)
-      .set({ usedAt: now })
-      .where(eq(sessionTokens.digest, token.digest));
     await this.ctx.db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
     return this.issueTokens(session.id, now);
   }

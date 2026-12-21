@@ -21,6 +21,7 @@
     "@lumen/center": "workspace:*",
     "@lumen/citas": "workspace:*",
     "@lumen/contracts": "workspace:*",
+    "@lumen/crypto": "workspace:*",
     "@lumen/flags": "workspace:*",
     "@lumen/identity": "workspace:*",
     "@lumen/media": "workspace:*",
@@ -48,7 +49,6 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
-    "@lumen/crypto": "workspace:*",
     "@nestjs/testing": "12.7.3",
     "@types/express": "5.0.6",
     "@types/pg": "8.23.1",

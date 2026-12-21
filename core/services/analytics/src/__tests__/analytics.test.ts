@@ -19,4 +19,16 @@ describe('analítica de producto (TRV-12)', () => {
     );
     await env.close();
   });
+
+  test('borra los días que pasan de 13 meses (SEC-32)', async () => {
+    const env = await createTestAnalytics();
+    await env.analytics.record([{ name: 'citas.like', area: 'citas' }]);
+    env.advanceDays(400);
+    await env.analytics.purgeExpired();
+    expect(await env.analytics.counts(401)).toHaveLength(1);
+    env.advanceDays(1);
+    await env.analytics.purgeExpired();
+    expect(await env.analytics.counts(402)).toEqual([]);
+    await env.close();
+  });
 });

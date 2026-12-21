@@ -1,9 +1,13 @@
 import type { AnalyticsCount, AnalyticsEvent } from '@lumen/contracts';
-import { desc, gte, sql } from 'drizzle-orm';
+import { desc, gte, lt, sql } from 'drizzle-orm';
 import type { AnalyticsContext } from './context';
 import { dailyCounts } from './schema';
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
+const daysAgo = (now: Date, days: number) => day(new Date(now.getTime() - days * 86_400_000));
+
+/** Los recuentos se guardan 13 meses para comparar un año con el anterior (SEC-32). */
+export const ANALYTICS_RETENTION_DAYS = 400;
 
 /**
  * Analítica de producto (TRV-12). Solo suma eventos por día: no guarda quién, desde qué
@@ -43,12 +47,18 @@ export class AnalyticsService {
 
   /** Recuentos de los últimos días, del más reciente al más antiguo. */
   async counts(days: number): Promise<AnalyticsCount[]> {
-    const since = day(new Date(this.ctx.clock.now().getTime() - (days - 1) * 86_400_000));
+    const since = daysAgo(this.ctx.clock.now(), days - 1);
     const rows = await this.ctx.db
       .select()
       .from(dailyCounts)
       .where(gte(dailyCounts.day, since))
       .orderBy(desc(dailyCounts.day), desc(dailyCounts.count));
     return rows.map((r) => ({ ...r, to: r.to || null }));
+  }
+
+  /** Borra los días que han pasado su plazo. */
+  async purgeExpired(): Promise<void> {
+    const oldest = daysAgo(this.ctx.clock.now(), ANALYTICS_RETENTION_DAYS);
+    await this.ctx.db.delete(dailyCounts).where(lt(dailyCounts.day, oldest));
   }
 }

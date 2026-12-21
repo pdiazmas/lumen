@@ -1,0 +1,23 @@
+import { sessionTokens, sessions } from '../schema';
+import { setupIdentity, signUp } from '../testing';
+
+describe('plazos de conservación (SEC-32)', () => {
+  test('borra tokens caducados y sesiones cerradas hace más de 90 días, y nada vigente', async () => {
+    const env = await setupIdentity();
+    const kept = await signUp(env);
+    const closed = await signUp(env, { name: 'Tablet', platform: 'android' });
+    const principal = (await env.identity.sessions.authenticate(kept.tokens.accessToken))!;
+    const other = (await env.identity.sessions.authenticate(closed.tokens.accessToken))!;
+    await env.identity.sessions.close({ ...other, accountId: other.accountId }, other.sessionId);
+
+    env.clock.advance(91 * 24 * 3600);
+    const fresh = await env.identity.sessions.refresh(kept.tokens.refreshToken).catch(() => null);
+    expect(fresh).toBeNull(); // el refresco de 30 días ya caducó
+    await env.identity.retention.purgeExpired();
+
+    const leftSessions = await env.identity.ctx.db.select().from(sessions);
+    expect(leftSessions.map((s) => s.id)).toEqual([principal.sessionId]);
+    expect(await env.identity.ctx.db.select().from(sessionTokens)).toEqual([]);
+    await env.close();
+  });
+});

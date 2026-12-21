@@ -21,6 +21,7 @@ import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
+import { ProfileReads } from '../security/throttling';
 
 /** Seguir y dejar de seguir sin parar es abuso: 200 cambios por hora. */
 const FOLLOW_THROTTLE = perHour(200);
@@ -53,6 +54,7 @@ export class SocialController {
     return this.social.profiles.setPhoto(me.accountId, body.mediaId);
   }
 
+  @ProfileReads()
   @Get('profiles/:username')
   profile(
     @CurrentPrincipal() me: Principal,
@@ -61,6 +63,7 @@ export class SocialController {
     return this.social.profiles.byUsername(me.accountId, username);
   }
 
+  @ProfileReads()
   @Get('profiles/:accountId/followers')
   followers(
     @CurrentPrincipal() me: Principal,
@@ -70,6 +73,7 @@ export class SocialController {
     return this.social.follows.list(me.accountId, accountId, 'followers', query.cursor);
   }
 
+  @ProfileReads()
   @Get('profiles/:accountId/following')
   following(
     @CurrentPrincipal() me: Principal,
