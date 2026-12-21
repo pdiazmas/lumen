@@ -111,6 +111,7 @@ export class AdminAccountsController {
 
   /** Los accesos propios y, solo para seguridad, los que esperan aprobación. */
   @Get('access')
+  @RequiresStaff(null)
   async grants(@CurrentStaff() me: StaffPrincipal): Promise<AccessGrantList> {
     const { pending, mine } = await this.staff.grants.list(me.member.id);
     return { pending: ROLE_PERMISSIONS[me.member.role].includes('access') ? pending : [], mine };

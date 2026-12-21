@@ -141,6 +141,10 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(modAuth)
       .send({ accountId: laia.accountId, scope: 'contacto', caseRef: item.ref, justification })
       .expect(201);
+    const pendingFor = async (auth: Record<string, string>) =>
+      (await http().get('/v1/admin/people/access').set(auth).expect(200)).body.pending;
+    expect(await pendingFor(modAuth)).toEqual([]);
+    expect(await pendingFor(bossAuth)).toMatchObject([{ id: asked.body.id, status: 'pendiente' }]);
     await http()
       .post(`/v1/admin/people/access/${asked.body.id}`)
       .set(modAuth)

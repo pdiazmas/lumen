@@ -183,12 +183,17 @@ Revisión de AppSec del pilar: `security/reviews/citas-fase4.md`.
 | TRV-02 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Inicio con «Para ti»: matches nuevos y likes por contestar de Citas, y quién de la gente que sigues ha publicado en Social. Hay un punto en la campana si hay avisos sin ver. Banco, Trabajo y Comida añadirán su fuente al llegar (D-93, D-95).                                                               |
 | TRV-04 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Centro de avisos con los de Social, Citas y seguridad (sesiones nuevas), por día y con filtro por pilar. Respeta los interruptores de Notificaciones, salvo los avisos de seguridad. Al abrirlo quedan vistos. No guarda datos de los pilares (D-93). Faltan las notificaciones push, que necesitan proveedor. |
 | TRV-05 | en curso | claude/project-thread-39avgz | #7  | 2026-12-21 | Búsqueda global de personas desde un solo campo. Lleva al perfil de Social o a un chat. Faltan restaurantes, ofertas y movimientos, que llegan con sus pilares (D-94).                                                                                                                                         |
+| TRV-07 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Denuncias de cuentas desde la app (motivos del diseño y bloqueo opcional en todo LUMEN) y reenvío de las de Social, Citas y mensajería a una cola única. Revisión automática con reglas que solo prioriza; decisiones humanas con retirada, restricción o cierre que ejecuta cada pilar.                       |
+| TRV-11 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Panel interno `apps/admin` con llave física: Resumen, Usuarios, Ficha con acceso temporal, Verificación, Moderación, Activación por fases (solo lectura) y Registro de accesos. Empresas, Fraude y Soporte, visibles como no disponibles (D-99).                                                               |
+| TRV-22 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Colas de verificación y moderación con objetivo de respuesta y estado. Cada acción del personal queda en un registro encadenado que la base no deja cambiar (D-101). Fraude y soporte llegan con Banco y el centro de ayuda.                                                                                   |
+| CUM-02 | en curso | claude/project-thread-39avgz | #7  | 2026-12-21 | Motivos de cada decisión, «Tus denuncias», reclamación durante 6 meses resuelta por otra persona, datos de transparencia y canal `POST /v1/illegal-content`. Falta el formulario web del canal, con las páginas legales (D-103).                                                                               |
 
 ## Tareas de la fase 5 en el tablero
 
-| Tarea | Estado | Nota                    |
-| ----- | ------ | ----------------------- |
-| t031  | hecho  | TRV-02, TRV-04, TRV-05. |
+| Tarea | Estado | Nota                                                        |
+| ----- | ------ | ----------------------------------------------------------- |
+| t031  | hecho  | TRV-02, TRV-04, TRV-05.                                     |
+| t032  | hecho  | TRV-07, TRV-11, TRV-22, CUM-02 (formulario web con TRV-16). |
 
 ## Cómo comprobarlo
 

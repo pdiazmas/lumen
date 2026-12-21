@@ -57,8 +57,8 @@ export const AdminRoutes = (path: string, permission?: StaffPermission) =>
     UseGuards(StaffGuard),
   );
 
-/** Permiso propio de una ruta, más estricto que el del controlador. */
-export const RequiresStaff = (permission: StaffPermission) =>
+/** Permiso propio de una ruta en vez del del controlador; `null` vale para cualquier rol. */
+export const RequiresStaff = (permission: StaffPermission | null) =>
   SetMetadata(STAFF_PERMISSION, permission);
 
 export const CurrentStaff = createParamDecorator(
