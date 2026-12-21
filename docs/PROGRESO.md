@@ -176,6 +176,20 @@ Revisión de AppSec del pilar: `security/reviews/citas-fase4.md`.
 | t029  | hecho  | CIT-21, CIT-22, CIT-23, CIT-24. |
 | t030  | hecho  | CIT-09, CIT-28, CIT-30, CIT-36. |
 
+## Fase 5 · Transversales y herramientas internas
+
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                                                                                                                                                                                        |
+| ------ | -------- | ---------------------------- | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TRV-02 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Inicio con «Para ti»: matches nuevos y likes por contestar de Citas, y quién de la gente que sigues ha publicado en Social. Hay un punto en la campana si hay avisos sin ver. Banco, Trabajo y Comida añadirán su fuente al llegar (D-93, D-95).                                                               |
+| TRV-04 | hecho    | claude/project-thread-39avgz | #7  | 2026-12-21 | Centro de avisos con los de Social, Citas y seguridad (sesiones nuevas), por día y con filtro por pilar. Respeta los interruptores de Notificaciones, salvo los avisos de seguridad. Al abrirlo quedan vistos. No guarda datos de los pilares (D-93). Faltan las notificaciones push, que necesitan proveedor. |
+| TRV-05 | en curso | claude/project-thread-39avgz | #7  | 2026-12-21 | Búsqueda global de personas desde un solo campo. Lleva al perfil de Social o a un chat. Faltan restaurantes, ofertas y movimientos, que llegan con sus pilares (D-94).                                                                                                                                         |
+
+## Tareas de la fase 5 en el tablero
+
+| Tarea | Estado | Nota                    |
+| ----- | ------ | ----------------------- |
+| t031  | hecho  | TRV-02, TRV-04, TRV-05. |
+
 ## Cómo comprobarlo
 
 ```sh
