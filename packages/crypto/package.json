@@ -20,6 +20,10 @@
       "types": "./dist/signal/engine.d.ts",
       "react-native": "./src/signal/engine.ts",
       "default": "./dist/signal/engine.js"
+    },
+    "./webauthn": {
+      "types": "./dist/webauthn.d.ts",
+      "default": "./dist/webauthn.js"
     }
   },
   "scripts": {
@@ -29,7 +33,8 @@
   },
   "dependencies": {
     "libsodium-wrappers-sumo": "0.8.4",
-    "@signalapp/libsignal-client": "0.110.0"
+    "@signalapp/libsignal-client": "0.110.0",
+    "@simplewebauthn/server": "14.2.1"
   },
   "files": [
     "dist"

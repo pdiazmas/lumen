@@ -8,3 +8,4 @@ docs/api/
 **/dist-test/
 apps/mobile/.expo/
 core/*/drizzle/meta/
+core/services/*/drizzle/meta/

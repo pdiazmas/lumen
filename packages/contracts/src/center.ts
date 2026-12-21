@@ -13,6 +13,7 @@ export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
 
 export const NOTICE_KINDS = [
   'seguridad.session',
+  'seguridad.decision',
   'social.like',
   'social.comment',
   'social.mention',
