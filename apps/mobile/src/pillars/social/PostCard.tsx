@@ -1,5 +1,5 @@
 import type { Post } from '@lumen/contracts';
-import { Avatar, Badge, IconButton, Text, space } from '@lumen/ui';
+import { Avatar, Badge, IconButton, Text, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,9 +15,12 @@ import { ShareSheet } from './ShareSheet';
 
 type Sheet = 'share' | 'collection' | 'menu' | null;
 
+const DOT = 6;
+
 /** Fotos del carrusel, deslizables, cuadradas (SOC-04). */
 function Carousel({ post }: { post: Post }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const total = post.media.length;
@@ -42,9 +45,28 @@ function Carousel({ post }: { post: Post }) {
         ))}
       </ScrollView>
       {total > 1 ? (
-        <Text variant="bodySm" tone="inkMuted" align="center">
-          {t('social.photoOf', { index: index + 1, total })}
-        </Text>
+        <View
+          accessible
+          accessibilityLabel={t('social.photoOf', { index: index + 1, total })}
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: space[1],
+            paddingTop: space[2],
+          }}
+        >
+          {post.media.map((media, i) => (
+            <View
+              key={media.id}
+              style={{
+                width: DOT,
+                height: DOT,
+                borderRadius: DOT / 2,
+                backgroundColor: i === index ? colors.ink : colors.border,
+              }}
+            />
+          ))}
+        </View>
       ) : null}
     </View>
   );

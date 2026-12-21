@@ -78,6 +78,7 @@ export default function Feed() {
       <PostList
         key={mode}
         load={load}
+        refreshOnFocus
         empty={{ title: t('social.emptyFeed'), text: t('social.emptyFeedText') }}
       />
     </Screen>

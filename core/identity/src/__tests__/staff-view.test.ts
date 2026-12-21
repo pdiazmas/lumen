@@ -13,6 +13,15 @@ async function named(username: string, phone: string) {
   return session;
 }
 
+/** Cuenta cuya verificación ha quedado a la espera de una persona del equipo. */
+async function inManualReview() {
+  env.verifier.outcome = 'needs_review';
+  const { account } = await named('marctort', '+34600000003');
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  return { account, sessionId };
+}
+
 describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
   test('restringir deja de mostrar la cuenta a los demás; reactivarla la devuelve', async () => {
     const marta = await named('martasoler', '+34600000001');
@@ -50,10 +59,7 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
   });
 
   test('la verificación en revisión manual la decide el personal y no se pisa después', async () => {
-    env.verifier.outcome = 'needs_review';
-    const { account } = await named('marctort', '+34600000003');
-    const { sessionId } = await env.identity.verification.start(account.id);
-    await env.identity.verification.complete(account.id, sessionId);
+    const { account, sessionId } = await inManualReview();
     const [review] = await env.identity.staff.kycQueue();
     expect(review).toMatchObject({ sessionId, username: 'marctort', checks: { faceMatch: 0.71 } });
     await env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
@@ -66,10 +72,7 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
   });
 
   test('pedir nuevas fotos deja la cuenta sin verificar para empezar de nuevo', async () => {
-    env.verifier.outcome = 'needs_review';
-    const { account } = await named('marctort', '+34600000003');
-    const { sessionId } = await env.identity.verification.start(account.id);
-    await env.identity.verification.complete(account.id, sessionId);
+    const { account, sessionId } = await inManualReview();
     await env.identity.staff.decideKyc(sessionId, { outcome: 'nuevas-fotos' });
     expect((await env.identity.staff.account(account.id)).verification).toBe('none');
   });
