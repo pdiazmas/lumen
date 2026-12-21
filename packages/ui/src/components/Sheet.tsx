@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Text } from './Text';
@@ -52,21 +52,30 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             boxShadow: shadowSheet,
           }}
         >
+          {/* Con el teclado abierto casi no queda fondo que tocar: la cabecera lo baja y, sin él, se
+              puede cerrar la hoja tocando fuera. Arrastrar el contenido también lo baja. */}
           <View
-            style={{
-              alignSelf: 'center',
-              width: 36,
-              height: 4,
-              borderRadius: radius.full,
-              backgroundColor: colors.borderStrong,
-            }}
-          />
-          <Text variant="titleMd" accessibilityRole="header">
-            {title}
-          </Text>
+            onStartShouldSetResponder={() => true}
+            onResponderRelease={Keyboard.dismiss}
+            style={{ gap: space[4] }}
+          >
+            <View
+              style={{
+                alignSelf: 'center',
+                width: 36,
+                height: 4,
+                borderRadius: radius.full,
+                backgroundColor: colors.borderStrong,
+              }}
+            />
+            <Text variant="titleMd" accessibilityRole="header">
+              {title}
+            </Text>
+          </View>
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             contentContainerStyle={{ gap: space[4] }}
           >
             {children}

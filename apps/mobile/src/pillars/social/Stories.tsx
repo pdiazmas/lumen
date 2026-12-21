@@ -29,6 +29,9 @@ import { StoryInsightsSheet } from './StoryInsightsSheet';
 
 type Params = { autor?: string; destacada?: string; historia?: string };
 
+/** Alto máximo de la historia, para que quepan la cabecera y la respuesta. */
+const STORY_MAX_HEIGHT = 520;
+
 /** Qué historias enseñar: las activas de una cuenta, una destacada o una sola. */
 async function loadStories({ autor, destacada, historia }: Params): Promise<Story[]> {
   if (autor) return (await storiesApi.ofAuthor(autor)).stories;
@@ -210,7 +213,17 @@ export default function Stories() {
       }
       footer={story.own ? null : <ReplyBox story={story} />}
     >
-      <View style={{ aspectRatio: 9 / 16, maxHeight: 520, borderRadius: 16, overflow: 'hidden' }}>
+      <View
+        style={{
+          // Centrada: con el alto limitado no llena el ancho de la pantalla.
+          alignSelf: 'center',
+          width: '100%',
+          maxWidth: (STORY_MAX_HEIGHT * 9) / 16,
+          aspectRatio: 9 / 16,
+          borderRadius: 16,
+          overflow: 'hidden',
+        }}
+      >
         <MediaView
           key={story.id}
           media={story.media}
