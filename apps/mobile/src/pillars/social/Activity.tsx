@@ -64,7 +64,9 @@ function ActivityRow({
     if (item.kind === 'mention' && item.storyId) {
       router.push({ pathname: '/social/historias', params: { historia: item.storyId } });
     } else if (item.kind !== 'follow' && item.postId) {
-      router.push({ pathname: '/social/publicacion/[id]', params: { id: item.postId } });
+      const params =
+        item.kind === 'comment' ? { id: item.postId, comentarios: '1' } : { id: item.postId };
+      router.push({ pathname: '/social/publicacion/[id]', params });
     } else {
       router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: actor.username } });
     }

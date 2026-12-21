@@ -69,6 +69,10 @@ export function noticeTarget(notice: Notice): Href {
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';
+    case 'social.comment':
+      return notice.ref
+        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }
+        : '/social/actividad';
     default:
       return notice.ref
         ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref } }

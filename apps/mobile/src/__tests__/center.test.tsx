@@ -1,5 +1,6 @@
 import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { noticeTarget } from '@/center/text';
 import { mockServer, routes, signedIn } from '@/testing/router';
 
 const person = (username: string, displayName: string): PublicProfile => ({
@@ -104,6 +105,14 @@ describe('Centro de avisos (TRV-04)', () => {
     await renderRouter(routes(), { initialUrl: '/notificaciones' });
     await fireEvent.press(await screen.findByText('Sesión nueva en MacBook Air'));
     expect(screen).toHavePathname('/seguridad/sesiones');
+  });
+
+  test('un comentario abre la publicación por los comentarios', () => {
+    const ref = '01900000-0000-7000-8000-0000000000aa';
+    expect(noticeTarget(notice({ kind: 'social.comment', actors: [LAIA], ref }))).toEqual({
+      pathname: '/social/publicacion/[id]',
+      params: { id: ref, comentarios: '1' },
+    });
   });
 
   test('sin avisos lo dice', async () => {
