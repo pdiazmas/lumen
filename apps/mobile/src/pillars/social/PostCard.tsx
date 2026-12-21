@@ -1,11 +1,12 @@
 import type { Post } from '@lumen/contracts';
-import { Avatar, Badge, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import { Badge, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
+import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
 import { MediaView } from './MediaView';
@@ -18,7 +19,10 @@ type Sheet = 'share' | 'collection' | 'menu' | null;
 
 const DOT = 6;
 
-/** Fotos del carrusel, deslizables, cuadradas (SOC-04). */
+/** Alto de una foto vertical respecto a su ancho (4:5). */
+const PORTRAIT_RATIO = 5 / 4;
+
+/** Fotos del carrusel, deslizables (SOC-04). */
 function Carousel({ post }: { post: Post }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -26,6 +30,9 @@ function Carousel({ post }: { post: Post }) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const total = post.media.length;
+  // Las fotos verticales se enseñan en 4:5 para no cortarlas en cuadrado; el resto, cuadradas.
+  const first = post.media[0];
+  const ratio = first && first.height > first.width ? PORTRAIT_RATIO : 1;
   return (
     // En el móvil la foto va de borde a borde de la pantalla, sin el margen del texto.
     <View
@@ -48,7 +55,7 @@ function Carousel({ post }: { post: Post }) {
             media={media}
             active={i === index}
             label={t('social.photoOf', { index: i + 1, total })}
-            style={{ width, height: width }}
+            style={{ width, height: width * ratio }}
           />
         ))}
       </ScrollView>
@@ -157,7 +164,7 @@ export function PostAuthor({
         importantForAccessibility="no-hide-descendants"
         onPress={toProfile}
       >
-        <Avatar name={name} verified={post.author.verified} />
+        <PersonAvatar person={post.author} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={toProfile}>
@@ -245,14 +252,14 @@ export function PostCard({
       <Carousel post={post} />
       <PostActions card={card} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
-      <RichText
-        text={post.caption}
-        prefix={
-          post.likes === null ? null : (
-            <Text variant="label">{`${t('social.likes', { count: post.likes })}${post.caption ? ' · ' : ''}`}</Text>
-          )
-        }
-      />
+      {/* Sin «me gusta» todavía no se cuenta nada: un cero en negrita solo resalta el vacío. */}
+      {post.likes ? <Text variant="label">{t('social.likes', { count: post.likes })}</Text> : null}
+      {post.caption ? (
+        <RichText
+          text={post.caption}
+          prefix={<Text variant="label">{`${post.author.username} `}</Text>}
+        />
+      ) : null}
       {post.comments && !inDetail ? (
         <Pressable
           accessibilityRole="link"

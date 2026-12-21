@@ -1,6 +1,7 @@
 import { LumenError, type Comment, type CommentPage, type LikeResponse } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, eq, gt, inArray, notInArray, or } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { PAGE_SIZE, decodeCursor, encodeCursor } from './pagination';
 import { commentLikes, comments, likes } from './schema';
@@ -151,7 +152,7 @@ export class InteractionService {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [authors, totals, mine] = await Promise.all([
-      this.ctx.identity.profiles([...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
       this.ctx.db
         .select({ id: commentLikes.commentId, n: count() })
         .from(commentLikes)

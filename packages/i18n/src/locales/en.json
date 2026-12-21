@@ -793,6 +793,7 @@
     "accept": "Accept",
     "decline": "Decline",
     "loadMore": "Show more",
+    "caughtUp": "You're all caught up",
     "noFollowers": "No followers yet",
     "noFollowing": "Not following anyone yet",
     "noRequests": "No requests",
@@ -1353,8 +1354,8 @@
     "home": {
       "matches_one": "1 new match",
       "matches_other": "{{count}} new matches",
-      "matchesSub_one": "{{names}} wants to talk",
-      "matchesSub_other": "{{names}} want to talk",
+      "matchesSub_one": "You and {{names}} liked each other",
+      "matchesSub_other": "You and {{names}} liked each other",
       "likes_one": "1 person liked you",
       "likes_other": "{{count}} people liked you",
       "likesSub": "Find out who in Dating",

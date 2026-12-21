@@ -7,6 +7,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
@@ -144,7 +145,7 @@ export class PostService {
     const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
-        this.ctx.identity.profiles([...new Set(people)]),
+        socialCards(this.ctx, [...new Set(people)]),
         this.ctx.db
           .select()
           .from(media)

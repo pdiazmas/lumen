@@ -18430,6 +18430,13 @@
                           "verified": {
                             "type": "boolean"
                           },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
                           "following": {
                             "type": "string",
                             "enum": [
@@ -18444,6 +18451,7 @@
                           "username",
                           "displayName",
                           "verified",
+                          "photo",
                           "following"
                         ],
                         "additionalProperties": false
@@ -18721,6 +18729,13 @@
                           "verified": {
                             "type": "boolean"
                           },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
                           "following": {
                             "type": "string",
                             "enum": [
@@ -18735,6 +18750,7 @@
                           "username",
                           "displayName",
                           "verified",
+                          "photo",
                           "following"
                         ],
                         "additionalProperties": false
@@ -19724,6 +19740,13 @@
                           "verified": {
                             "type": "boolean"
                           },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
                           "following": {
                             "type": "string",
                             "enum": [
@@ -19738,6 +19761,7 @@
                           "username",
                           "displayName",
                           "verified",
+                          "photo",
                           "following"
                         ],
                         "additionalProperties": false
@@ -20474,13 +20498,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -20505,13 +20537,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -20802,13 +20842,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -20833,13 +20881,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -22935,13 +22991,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -22965,13 +23029,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -23421,13 +23493,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -23451,13 +23531,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -23972,13 +24060,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -24002,13 +24098,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -24439,13 +24543,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -24469,13 +24581,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -24970,13 +25090,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -25000,13 +25128,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -25671,13 +25807,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -25701,13 +25845,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -26157,13 +26309,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -26187,13 +26347,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -27149,13 +27317,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -27483,13 +27659,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -29260,13 +29444,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -29290,13 +29482,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -30516,13 +30716,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -30546,13 +30754,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -31504,6 +31720,13 @@
                           "verified": {
                             "type": "boolean"
                           },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
                           "following": {
                             "type": "string",
                             "enum": [
@@ -31518,6 +31741,7 @@
                           "username",
                           "displayName",
                           "verified",
+                          "photo",
                           "following"
                         ],
                         "additionalProperties": false
@@ -31567,13 +31791,21 @@
                                     },
                                     "verified": {
                                       "type": "boolean"
+                                    },
+                                    "photo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
                                     }
                                   },
                                   "required": [
                                     "accountId",
                                     "username",
                                     "displayName",
-                                    "verified"
+                                    "verified",
+                                    "photo"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -31627,13 +31859,21 @@
                                   },
                                   "verified": {
                                     "type": "boolean"
+                                  },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
                                   "accountId",
                                   "username",
                                   "displayName",
-                                  "verified"
+                                  "verified",
+                                  "photo"
                                 ],
                                 "additionalProperties": false
                               },
@@ -31695,13 +31935,21 @@
                                   },
                                   "verified": {
                                     "type": "boolean"
+                                  },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
                                   "accountId",
                                   "username",
                                   "displayName",
-                                  "verified"
+                                  "verified",
+                                  "photo"
                                 ],
                                 "additionalProperties": false
                               },
@@ -31751,6 +31999,13 @@
                                   "verified": {
                                     "type": "boolean"
                                   },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
+                                  },
                                   "following": {
                                     "type": "string",
                                     "enum": [
@@ -31765,6 +32020,7 @@
                                   "username",
                                   "displayName",
                                   "verified",
+                                  "photo",
                                   "following"
                                 ],
                                 "additionalProperties": false
@@ -31819,13 +32075,21 @@
                                   },
                                   "verified": {
                                     "type": "boolean"
+                                  },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
                                   "accountId",
                                   "username",
                                   "displayName",
-                                  "verified"
+                                  "verified",
+                                  "photo"
                                 ],
                                 "additionalProperties": false
                               },
@@ -32291,13 +32555,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -32846,13 +33118,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -32883,13 +33163,21 @@
                                     },
                                     "verified": {
                                       "type": "boolean"
+                                    },
+                                    "photo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
                                     }
                                   },
                                   "required": [
                                     "accountId",
                                     "username",
                                     "displayName",
-                                    "verified"
+                                    "verified",
+                                    "photo"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -33461,13 +33749,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -34027,13 +34323,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -34588,13 +34892,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -35621,13 +35933,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -36424,13 +36744,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -36467,13 +36795,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -37059,13 +37395,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -37674,13 +38018,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -38520,13 +38872,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -39090,13 +39450,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -39120,13 +39488,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -39569,13 +39945,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -39891,13 +40275,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -39921,13 +40313,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -40862,13 +41262,21 @@
                                   },
                                   "verified": {
                                     "type": "boolean"
+                                  },
+                                  "photo": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "format": "uuid"
                                   }
                                 },
                                 "required": [
                                   "accountId",
                                   "username",
                                   "displayName",
-                                  "verified"
+                                  "verified",
+                                  "photo"
                                 ],
                                 "additionalProperties": false
                               },
@@ -40892,13 +41300,21 @@
                                     },
                                     "verified": {
                                       "type": "boolean"
+                                    },
+                                    "photo": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uuid"
                                     }
                                   },
                                   "required": [
                                     "accountId",
                                     "username",
                                     "displayName",
-                                    "verified"
+                                    "verified",
+                                    "photo"
                                   ],
                                   "additionalProperties": false
                                 }
@@ -41366,13 +41782,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -41396,13 +41820,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -41870,13 +42302,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -41900,13 +42340,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -42604,13 +43052,21 @@
                         },
                         "verified": {
                           "type": "boolean"
+                        },
+                        "photo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "uuid"
                         }
                       },
                       "required": [
                         "accountId",
                         "username",
                         "displayName",
-                        "verified"
+                        "verified",
+                        "photo"
                       ],
                       "additionalProperties": false
                     },
@@ -42634,13 +43090,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }
@@ -43076,13 +43540,21 @@
                               },
                               "verified": {
                                 "type": "boolean"
+                              },
+                              "photo": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
                               }
                             },
                             "required": [
                               "accountId",
                               "username",
                               "displayName",
-                              "verified"
+                              "verified",
+                              "photo"
                             ],
                             "additionalProperties": false
                           },
@@ -43106,13 +43578,21 @@
                                 },
                                 "verified": {
                                   "type": "boolean"
+                                },
+                                "photo": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uuid"
                                 }
                               },
                               "required": [
                                 "accountId",
                                 "username",
                                 "displayName",
-                                "verified"
+                                "verified",
+                                "photo"
                               ],
                               "additionalProperties": false
                             }
@@ -44580,13 +45060,21 @@
                           },
                           "verified": {
                             "type": "boolean"
+                          },
+                          "photo": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
                           }
                         },
                         "required": [
                           "accountId",
                           "username",
                           "displayName",
-                          "verified"
+                          "verified",
+                          "photo"
                         ],
                         "additionalProperties": false
                       }

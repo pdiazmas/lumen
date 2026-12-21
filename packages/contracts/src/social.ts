@@ -65,8 +65,12 @@ export type SocialProfile = z.infer<typeof SocialProfileSchema>;
 export const FollowResponseSchema = z.object({ following: FollowStateSchema }).strict();
 export type FollowResponse = z.infer<typeof FollowResponseSchema>;
 
+/** Una persona tal como se ve en Social: su perfil público con su foto de perfil (SOC-01). */
+export const SocialCardSchema = PublicProfileSchema.extend({ photo: IdSchema.nullable() }).strict();
+export type SocialCard = z.infer<typeof SocialCardSchema>;
+
 /** Alguien en una lista de seguidores, seguidos o solicitudes, con tu relación con él. */
-export const SocialPersonSchema = PublicProfileSchema.extend({
+export const SocialPersonSchema = SocialCardSchema.extend({
   following: FollowStateSchema,
 }).strict();
 export type SocialPerson = z.infer<typeof SocialPersonSchema>;
@@ -86,6 +90,6 @@ export const BestFriendsRequestSchema = z
 export type BestFriendsRequest = z.infer<typeof BestFriendsRequestSchema>;
 
 export const BestFriendsSchema = z
-  .object({ friends: z.array(PublicProfileSchema), suggestions: z.array(PublicProfileSchema) })
+  .object({ friends: z.array(SocialCardSchema), suggestions: z.array(SocialCardSchema) })
   .strict();
 export type BestFriends = z.infer<typeof BestFriendsSchema>;

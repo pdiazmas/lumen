@@ -1,5 +1,5 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Avatar, Button, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Button, ListItem, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { PersonAvatar } from './PersonAvatar';
 import { socialApi } from './api';
 import { nameOf } from './profileName';
 
@@ -33,7 +34,7 @@ function People({
           return (
             <ListItem
               key={p.accountId}
-              leading={<Avatar name={nameOf(p)} verified={p.verified} />}
+              leading={<PersonAvatar person={p} />}
               title={nameOf(p)}
               subtitle={
                 on

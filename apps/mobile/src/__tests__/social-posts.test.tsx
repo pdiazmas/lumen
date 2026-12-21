@@ -175,6 +175,7 @@ const ME = {
   username: 'martasoler',
   displayName: null,
   verified: false,
+  photo: null,
 };
 const ID = (n: number) => `01900000-0000-7000-8000-0000000001${String(n).padStart(2, '0')}`;
 

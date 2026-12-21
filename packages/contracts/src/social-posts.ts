@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { MusicSchema, SubtitleCueSchema } from './social-video';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema, USERNAME_PATTERN } from './identity';
-import { SocialPersonSchema } from './social';
+import { USERNAME_PATTERN } from './identity';
+import { SocialCardSchema, SocialPersonSchema } from './social';
 
 /** Pie de foto y comentarios, con los mismos límites que la app de referencia (SOC-04, SOC-17). */
 export const CAPTION_MAX = 2200;
@@ -101,9 +101,9 @@ export type PostUpdate = z.infer<typeof PostUpdateSchema>;
 export const PostSchema = z
   .object({
     id: IdSchema,
-    author: PublicProfileSchema,
+    author: SocialCardSchema,
     /** Coautores que han aceptado la invitación (SOC-16). */
-    collaborators: z.array(PublicProfileSchema),
+    collaborators: z.array(SocialCardSchema),
     media: z.array(MediaSchema),
     caption: z.string(),
     location: z.string().nullable(),
@@ -148,7 +148,7 @@ export type CommentCreate = z.infer<typeof CommentCreateSchema>;
 export const CommentSchema = z
   .object({
     id: IdSchema,
-    author: PublicProfileSchema,
+    author: SocialCardSchema,
     body: z.string(),
     createdAt: IsoDateTimeSchema,
     likes: z.number().int(),
@@ -228,7 +228,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('like'),
       postId: IdSchema,
       cover: IdSchema.nullable(),
-      actors: z.array(PublicProfileSchema),
+      actors: z.array(SocialCardSchema),
       others: z.number().int(),
       ...ActivityBase,
     })
@@ -237,7 +237,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('comment'),
       postId: IdSchema,
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
     })
@@ -248,7 +248,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('mention'),
       postId: IdSchema.nullable(),
       storyId: IdSchema.nullable(),
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
     })
@@ -260,7 +260,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('collab'),
       postId: IdSchema,
       cover: IdSchema.nullable(),
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       ...ActivityBase,
     })
     .strict(),

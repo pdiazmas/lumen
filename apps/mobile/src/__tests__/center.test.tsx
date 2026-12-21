@@ -49,7 +49,7 @@ describe('Inicio unificado (TRV-02)', () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     // La publicación de Social y, debajo, la tarjeta de Citas.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
-    expect(screen.getByText('Laia y Carla quieren hablar')).toBeTruthy();
+    expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
     // Con las publicaciones en el feed, el resumen de Social sobra.
     expect(screen.queryByText('Jordi ha publicado')).toBeNull();

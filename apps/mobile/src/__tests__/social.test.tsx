@@ -37,6 +37,7 @@ const person = (accountId: string, username: string, displayName: string, follow
   username,
   displayName,
   verified: false,
+  photo: null,
   following,
 });
 

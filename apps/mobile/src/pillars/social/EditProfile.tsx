@@ -9,7 +9,7 @@ import { useResource } from '@/api/useResource';
 import { socialApi } from './api';
 import { EditScreen } from '@/shell/EditScreen';
 import { pickPhotos, uploadPhoto } from './photos';
-import { ProfileAvatar } from './ProfileHeader';
+import { ProfileAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
 
 /** Foto de perfil: se elige en la galería, se limpia y se sube (SOC-01, SEC-31). */
@@ -25,7 +25,7 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
   const remove = useAction(async () => setPhoto((await socialApi.setPhoto(null)).photo));
   return (
     <View style={{ alignItems: 'center', gap: space[2] }}>
-      <ProfileAvatar name={nameOf(profile)} photo={photo} />
+      <ProfileAvatar name={nameOf(profile)} photo={photo} large />
       <Button
         label={t('social.changePhoto')}
         variant="ghost"

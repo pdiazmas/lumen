@@ -1,5 +1,6 @@
-import type { Activity, ActivityItem, PublicProfile } from '@lumen/contracts';
+import type { Activity, ActivityItem, SocialCard } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, ne, notInArray } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { CollaborationService } from './collaborations';
 import type { FollowService } from './follows';
@@ -99,9 +100,7 @@ export class ActivityService {
     const actorIds = [
       ...new Set([...likeRows, ...commentRows, ...mentionRows, ...invites].map((r) => r.actorId)),
     ];
-    const actors = new Map(
-      (await this.ctx.identity.profiles(actorIds)).map((p) => [p.accountId, p]),
-    );
+    const actors = new Map((await socialCards(this.ctx, actorIds)).map((p) => [p.accountId, p]));
     const people = new Map(
       (
         await this.follows.people(
@@ -147,9 +146,9 @@ export class ActivityService {
   /** Los me gusta se agrupan por publicación: «A Laia y 12 más les gusta tu foto». */
   private async likeItems(
     rows: { postId: string; actorId: string; at: Date }[],
-    actors: Map<string, PublicProfile>,
+    actors: Map<string, SocialCard>,
   ): Promise<ActivityItem[]> {
-    const byPost = new Map<string, { actors: PublicProfile[]; at: Date }>();
+    const byPost = new Map<string, { actors: SocialCard[]; at: Date }>();
     for (const row of rows) {
       const actor = actors.get(row.actorId);
       if (!actor) continue;
@@ -171,7 +170,7 @@ export class ActivityService {
   /** Invitaciones a ser coautora (SOC-16). */
   private async collabItems(
     rows: { postId: string; actorId: string; at: Date }[],
-    actors: Map<string, PublicProfile>,
+    actors: Map<string, SocialCard>,
   ): Promise<ActivityItem[]> {
     const coverOf = await this.covers(rows.map((r) => r.postId));
     return rows.flatMap((r) => {

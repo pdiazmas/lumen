@@ -1,5 +1,6 @@
 import { LumenError, type BestFriends } from '@lumen/contracts';
 import { asc, eq } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { bestFriends } from './schema';
@@ -18,7 +19,7 @@ export class BestFriendsService {
     const listed = new Set(ids);
     const candidates = await this.follows.followingIds(ownerId, SUGGESTIONS + ids.length);
     const suggestionIds = candidates.filter((id) => !listed.has(id)).slice(0, SUGGESTIONS);
-    const found = await this.ctx.identity.profiles([...ids, ...suggestionIds]);
+    const found = await socialCards(this.ctx, [...ids, ...suggestionIds]);
     const byId = new Map(found.map((p) => [p.accountId, p]));
     const pick = (list: string[]) => list.flatMap((id) => byId.get(id) ?? []);
     return { friends: pick(ids), suggestions: pick(suggestionIds) };

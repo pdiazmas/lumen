@@ -6,6 +6,7 @@ import {
   type SocialPerson,
 } from '@lumen/contracts';
 import { and, count, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import { bestFriends, follows, profiles } from './schema';
@@ -213,7 +214,7 @@ export class FollowService {
   async people(viewerId: string, ids: string[]): Promise<SocialPerson[]> {
     if (!ids.length) return [];
     const [found, mine] = await Promise.all([
-      this.ctx.identity.profiles(ids),
+      socialCards(this.ctx, ids),
       this.ctx.db
         .select({ id: follows.followeeId, status: follows.status })
         .from(follows)

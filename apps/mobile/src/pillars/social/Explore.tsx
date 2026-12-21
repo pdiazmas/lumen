@@ -1,11 +1,12 @@
 import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Avatar, Chip, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Chip, ListItem, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
 import { nameOf } from './profileName';
@@ -19,7 +20,7 @@ function SearchResults({ results }: { results: ExploreSearch }) {
   const rows = [
     ...results.accounts.map((a) => ({
       key: `a-${a.accountId}`,
-      leading: <Avatar name={nameOf(a)} verified={a.verified} />,
+      leading: <PersonAvatar person={a} />,
       title: nameOf(a),
       subtitle: `@${a.username}`,
       open: () =>

@@ -1,6 +1,5 @@
 import type { Story } from '@lumen/contracts';
 import {
-  Avatar,
   EmptyState,
   IconButton,
   ListItem,
@@ -19,6 +18,7 @@ import { useResource } from '@/api/useResource';
 import { useMessaging } from '@/messaging/state';
 import { Screen } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
+import { PersonAvatar } from './PersonAvatar';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -195,7 +195,7 @@ export default function Stories() {
         <View style={{ gap: space[2], padding: space[4] }}>
           <Progress index={index} total={stories.length} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-            <Avatar name={name} verified={story.author.verified} />
+            <PersonAvatar person={story.author} />
             <View style={{ flex: 1 }}>
               <Text variant="label" accessibilityRole="header">
                 {t('social.storyOf', { name })}

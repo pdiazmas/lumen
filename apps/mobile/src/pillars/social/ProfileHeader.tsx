@@ -1,11 +1,11 @@
 import type { SocialProfile } from '@lumen/contracts';
-import { Avatar, Badge, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
+import { Badge, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { discoveryApi, postsApi, type PeopleList } from './api';
-import { MediaImage } from './MediaImage';
+import { ProfileAvatar } from './PersonAvatar';
 import { PostList } from './PostList';
 import { nameOf } from './profileName';
 import { RepostList } from './RepostList';
@@ -44,26 +44,6 @@ function Count({
   );
 }
 
-/** Foto de perfil grande, o iniciales si no hay (SOC-01). */
-export function ProfileAvatar({
-  name,
-  photo,
-  verified,
-}: {
-  name: string;
-  photo: string | null;
-  verified?: boolean;
-}) {
-  return (
-    <Avatar
-      name={name}
-      large
-      verified={verified}
-      photo={photo ? <MediaImage id={photo} style={{ flex: 1 }} /> : null}
-    />
-  );
-}
-
 /** Foto, recuentos, nombre, biografía y enlace (m-soc-perfil, m-soc-perfil-ajeno, SOC-01). */
 export function ProfileHeader({
   profile,
@@ -78,7 +58,7 @@ export function ProfileHeader({
   return (
     <View style={{ gap: space[3] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <ProfileAvatar name={name} photo={profile.photo} verified={profile.verified} />
+        <ProfileAvatar name={name} photo={profile.photo} verified={profile.verified} large />
         <Count
           value={profile.counts.posts}
           label={t('social.posts')}

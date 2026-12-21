@@ -1,7 +1,10 @@
-import { Avatar, Icon, Text, space } from '@lumen/ui';
+import { Avatar, Icon, Text, size, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MediaImage } from './MediaImage';
+
+/** Ancho de cada círculo con su nombre: la foto grande y un poco de aire. */
+const BUBBLE_WIDTH = size.avatarLg + space[2];
 
 /** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
 export function StoryBubble({
@@ -33,9 +36,9 @@ export function StoryBubble({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ alignItems: 'center', gap: space[1], width: 72 }}
+      style={{ alignItems: 'center', gap: space[2], width: BUBBLE_WIDTH }}
     >
-      <Avatar name={name} story={ring} photo={content} />
+      <Avatar name={name} story={ring} photo={content} large />
       <Text variant="bodySm" numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </Text>

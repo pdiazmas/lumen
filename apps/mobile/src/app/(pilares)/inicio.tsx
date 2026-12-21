@@ -181,11 +181,14 @@ export default function Inicio() {
         </>
       }
     >
-      <View style={{ gap: space[1] }}>
-        <Text variant="displayLg" accessibilityRole="header">
+      {/* Saludo corto: lo que importa es lo que viene debajo. */}
+      <View>
+        <Text variant="bodySm" tone="inkMuted">
+          {today.charAt(0).toUpperCase() + today.slice(1)}
+        </Text>
+        <Text variant="titleLg" accessibilityRole="header">
           {name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
         </Text>
-        <Text tone="inkMuted">{today.charAt(0).toUpperCase() + today.slice(1)}</Text>
       </View>
       {social ? (
         <SocialHomeFeed cards={cards} empty={cards.length ? <>{cards}</> : <GettingStarted />} />

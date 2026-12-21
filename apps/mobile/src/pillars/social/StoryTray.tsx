@@ -24,7 +24,7 @@ export function StoryTray() {
     <ScrollView
       horizontal
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: space[2] }}
+      contentContainerStyle={{ gap: space[3] }}
     >
       <StoryBubble
         name={t('social.yourStory')}
@@ -40,7 +40,7 @@ export function StoryTray() {
           key={ring.author.accountId}
           name={nameOf(ring.author)}
           label={ring.author.displayName?.split(' ')[0] ?? ring.author.username}
-          photo={null}
+          photo={ring.author.photo}
           ring={!ring.seen}
           onPress={() => openStories(ring.author.accountId)}
         />

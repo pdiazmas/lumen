@@ -66,7 +66,7 @@ export function PostList({
       {grid ? (
         <PhotoGrid posts={items} />
       ) : (
-        <View style={{ gap: space[8] }}>
+        <View style={{ gap: space[6] }}>
           {items.map((post, i) => (
             <Fragment key={post.id}>
               <PostCard post={post} onRemoved={() => removed(post.id)} />
@@ -77,6 +77,11 @@ export function PostList({
         </View>
       )}
       {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={loadMore} /> : null}
+      {!grid && !next && items.length ? (
+        <Text variant="bodySm" tone="inkSubtle" style={{ textAlign: 'center' }}>
+          {t('social.caughtUp')}
+        </Text>
+      ) : null}
     </>
   );
 }

@@ -1,7 +1,8 @@
 import type { ActivityItem } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, Text, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { PersonAvatar } from './PersonAvatar';
 import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -74,7 +75,7 @@ function ActivityRow({
   };
   return (
     <ListItem
-      leading={<Avatar name={nameOf(actor)} verified={actor.verified} />}
+      leading={<PersonAvatar person={actor} />}
       title={describe(item, t)}
       subtitle={subtitle}
       last={last}

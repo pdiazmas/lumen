@@ -1,11 +1,12 @@
 import { COMMENT_MAX, type Comment } from '@lumen/contracts';
-import { Avatar, Button, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Button, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
 import { useSession } from '@/state/session';
+import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
 import { nameOf } from './profileName';
 import { ReportSheet } from './ReportSheet';
@@ -33,7 +34,7 @@ function CommentRow({
   };
   return (
     <ListItem
-      leading={<Avatar name={nameOf(comment.author)} verified={comment.author.verified} />}
+      leading={<PersonAvatar person={comment.author} />}
       title={
         comment.hidden
           ? `${nameOf(comment.author)} · ${t('social.hiddenComment')}`

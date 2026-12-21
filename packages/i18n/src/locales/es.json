@@ -793,6 +793,7 @@
     "accept": "Aceptar",
     "decline": "Rechazar",
     "loadMore": "Ver más",
+    "caughtUp": "Ya lo has visto todo",
     "noFollowers": "Sin seguidores todavía",
     "noFollowing": "Aún no sigue a nadie",
     "noRequests": "No hay solicitudes",
@@ -1353,8 +1354,8 @@
     "home": {
       "matches_one": "1 match nuevo",
       "matches_other": "{{count}} matches nuevos",
-      "matchesSub_one": "{{names}} quiere hablar",
-      "matchesSub_other": "{{names}} quieren hablar",
+      "matchesSub_one": "{{names}} y tú os habéis gustado",
+      "matchesSub_other": "{{names}} y tú os habéis gustado",
       "likes_one": "1 persona te ha dado like",
       "likes_other": "{{count}} personas te han dado like",
       "likesSub": "Descubre quién en Citas",

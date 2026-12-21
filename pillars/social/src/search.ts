@@ -1,5 +1,6 @@
 import type { ExploreSearch } from '@lumen/contracts';
 import { and, count, desc, eq, ilike, isNotNull, like } from 'drizzle-orm';
+import { withPhotos } from './cards';
 import type { SocialContext } from './context';
 import { postTags, posts } from './schema';
 import type { Visibility } from './visibility';
@@ -39,7 +40,7 @@ export class SearchService {
         .limit(RESULTS_MAX),
     ]);
     return {
-      accounts: accounts.slice(0, RESULTS_MAX),
+      accounts: await withPhotos(this.ctx, accounts.slice(0, RESULTS_MAX)),
       tags,
       places: places.flatMap((p) => (p.name ? [{ name: p.name, posts: p.posts }] : [])),
     };

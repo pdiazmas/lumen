@@ -793,6 +793,7 @@
     "accept": "Accepta",
     "decline": "Rebutja",
     "loadMore": "Mostra'n més",
+    "caughtUp": "Ja ho has vist tot",
     "noFollowers": "Encara no hi ha seguidors",
     "noFollowing": "Encara no segueix ningú",
     "noRequests": "No hi ha sol·licituds",
@@ -1353,8 +1354,8 @@
     "home": {
       "matches_one": "1 match nou",
       "matches_other": "{{count}} matches nous",
-      "matchesSub_one": "{{names}} vol parlar",
-      "matchesSub_other": "{{names}} volen parlar",
+      "matchesSub_one": "{{names}} i tu us heu agradat",
+      "matchesSub_other": "{{names}} i tu us heu agradat",
       "likes_one": "1 persona t'ha fet like",
       "likes_other": "{{count}} persones t'han fet like",
       "likesSub": "Descobreix qui a Cites",

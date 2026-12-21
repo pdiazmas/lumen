@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema } from './identity';
+import { SocialCardSchema } from './social';
 import { LOCATION_MAX, PostSchema } from './social-posts';
 
 /** Intereses de Explorar (m-soc-explorar): cada uno reúne unas etiquetas (SOC-12). */
@@ -26,7 +26,7 @@ export type ExploreSearchQuery = z.infer<typeof ExploreSearchQuerySchema>;
 
 export const ExploreSearchSchema = z
   .object({
-    accounts: z.array(PublicProfileSchema),
+    accounts: z.array(SocialCardSchema),
     tags: z.array(z.object({ tag: z.string(), posts: z.number().int() }).strict()),
     places: z.array(z.object({ name: z.string(), posts: z.number().int() }).strict()),
   })
