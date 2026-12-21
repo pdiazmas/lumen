@@ -59,7 +59,7 @@ export function ListItem({
         <Text
           variant="body"
           style={{ fontFamily: 'Geist_500Medium', lineHeight: 20 }}
-          numberOfLines={1}
+          numberOfLines={2}
         >
           {title}
         </Text>

@@ -5,6 +5,9 @@ import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+/** Con el texto del sistema al máximo, la píldora crece hasta aquí y no se corta. */
+const MAX_SCALE = 1.5;
+
 export function Chip({
   label,
   selected = false,
@@ -48,6 +51,7 @@ export function Chip({
       {icon || selected ? <Icon name={icon ?? 'confirmar'} size={16} color={fg} /> : null}
       <Text
         variant="body"
+        maxFontSizeMultiplier={MAX_SCALE}
         style={{ fontFamily: 'Geist_500Medium', fontSize: 14, lineHeight: 18, color: fg }}
       >
         {label}
