@@ -662,7 +662,15 @@
     "reportSend": "Send report",
     "reportDone": "Report sent. Thanks for letting us know.",
     "verifiedAccount": "Verified",
-    "acceptRequest": "Accept"
+    "acceptRequest": "Accept",
+    "offensiveTitle": "Are you sure you want to send this?",
+    "offensiveText": "This message may come across as offensive. You can change it before sending.",
+    "offensiveEdit": "Edit",
+    "offensiveSend": "Send anyway",
+    "hiddenHint": "Press and hold to report it",
+    "hiddenMedia": "Hidden photo or video. Tap to see it.",
+    "hiddenOffensive": "Message that may be offensive. Tap to see it.",
+    "e2eDating": "Dating chat · Encrypted"
   },
   "calls": {
     "calls": "Calls",
@@ -1147,6 +1155,77 @@
     "block": "Block across LUMEN",
     "blockHint": "They won't be able to see you or message you in any pillar",
     "blockTitle": "Block {{name}}",
-    "blockText": "{{name}} won't be able to see you or message you on LUMEN. The match and the Dating chat are deleted."
+    "blockText": "{{name}} won't be able to see you or message you on LUMEN. The match and the Dating chat are deleted.",
+    "dateSafety": "Date safety",
+    "dateSafetyHint": "Let someone you trust know who you're meeting and where",
+    "report": "Report {{name}}",
+    "reportTitle": "Report {{name}}",
+    "reportDetails": "Tell us what happened (optional)",
+    "reportAttach_one": "Attach their last chat message",
+    "reportAttach_other": "Attach their last {{count}} chat messages",
+    "reportReview": "A person on our team reviews it",
+    "reportSend": "Send report",
+    "reportReasons": {
+      "perfil-falso": "Fake profile or impersonation",
+      "fotos": "Inappropriate photos",
+      "mensajes": "Offensive messages",
+      "acoso": "Harassment or threats",
+      "menor": "Seems underage",
+      "estafa": "Scam or asking for money",
+      "otro": "Something else"
+    },
+    "tips": "Safety tips",
+    "tipList": {
+      "public": {
+        "title": "Meet in a public place",
+        "text": "For first dates, choose busy places you know."
+      },
+      "tell": {
+        "title": "Tell someone",
+        "text": "Use “Date safety” to let a trusted contact know."
+      },
+      "transport": {
+        "title": "Get there and back on your own",
+        "text": "So you can leave whenever you want."
+      },
+      "money": {
+        "title": "Never send money",
+        "text": "If someone asks for money or bank details, report them."
+      },
+      "drink": {
+        "title": "Watch your drink",
+        "text": "Don't leave it alone and order your own."
+      },
+      "leave": {
+        "title": "If something feels off, leave",
+        "text": "You don't owe an explanation. In an emergency, call 112."
+      }
+    },
+    "yourDate": "Your date",
+    "datePlace": "Where",
+    "dateDay": "Day",
+    "dateTime": "Time",
+    "dateTell": "Let know",
+    "trustedContact": "Trusted contact · tap to change",
+    "dateCheck": "Ask me if everything is OK",
+    "dateCheckAt": "Check-in at {{time}}",
+    "dateCheckHint": "We'll ask you with a notification on your phone.",
+    "dateSecret": "{{name}} won't know you turned this on.",
+    "activate": "Turn on",
+    "dateShareMessage": "I have a date with {{name}} (verified profile on LUMEN) at {{place}}, {{when}}. If I need help, I'll message you here.",
+    "dateCheckNotice": "Everything OK? Open LUMEN to answer.",
+    "dateInProgress": "Date in progress",
+    "dateShared": "{{contact}} knows who you're with and where",
+    "dateSummary": "{{name}} · {{place}} · {{when}}",
+    "helpMessage": "I need help on my date with {{name}} at {{place}}.",
+    "helpMessageMap": "I need help on my date with {{name}}. I'm here: {{map}}",
+    "helpSent": "We let {{contact}} know",
+    "helpCall": "If you're in danger, call emergency services.",
+    "call112": "Call 112",
+    "needHelp": "I need help",
+    "dateEnd": "End and let them know I'm OK",
+    "dateEndMessage": "My date with {{name}} is over. I'm OK.",
+    "noDate": "You don't have a date in progress",
+    "open": "View"
   }
 }

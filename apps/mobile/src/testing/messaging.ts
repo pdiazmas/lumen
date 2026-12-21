@@ -111,7 +111,7 @@ export class FakeMessagingServer {
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
-    options: Pick<RuntimeDeps, 'now' | 'policies'> = {},
+    options: Pick<RuntimeDeps, 'now' | 'rules'> = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,

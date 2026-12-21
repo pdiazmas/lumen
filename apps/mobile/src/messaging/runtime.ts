@@ -65,11 +65,21 @@ export interface CallSignal {
 }
 
 /**
- * Quién puede tener un chat 1:1 contigo en un modo. La aporta el pilar dueño del modo (Citas: solo
- * sus matches). Si no puede comprobarlo (sin conexión), lanza y el chat llega como solicitud.
+ * Reglas de chat de un modo, que aporta el pilar dueño del modo (Citas). El Núcleo las aplica sin
+ * conocer la lógica del pilar.
  */
-export type ModePolicy = (peerId: string) => Promise<boolean>;
-export type ModePolicies = Partial<Record<ModeKey, ModePolicy>>;
+export interface ModeRules {
+  /**
+   * Quién puede tener un chat 1:1 contigo (Citas: solo sus matches). Si no puede comprobarlo (sin
+   * conexión), lanza y el chat llega como solicitud.
+   */
+  allows?: (peerId: string) => Promise<boolean>;
+  /** Avisa antes de enviar lenguaje ofensivo y lo oculta al recibirlo. */
+  screenOffensive?: boolean;
+  /** Las fotos y los vídeos recibidos llegan ocultos hasta tocarlos. */
+  hideMedia?: boolean;
+}
+export type ModeRulesByMode = Partial<Record<ModeKey, ModeRules>>;
 
 export interface RuntimeDeps {
   accountId: string;
@@ -78,7 +88,7 @@ export interface RuntimeDeps {
   store: MessagingStore;
   files: AttachmentFiles;
   profiles: (accountId: string) => Promise<PublicProfile>;
-  policies?: ModePolicies;
+  rules?: ModeRulesByMode;
   now?: () => Date;
 }
 
@@ -233,7 +243,7 @@ export class MessagingRuntime {
 
   /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
   async requests(mode: ModeKey): Promise<Conversation[]> {
-    if (this.deps.policies?.[mode]) return [];
+    if (this.rules(mode).allows) return [];
     const pending = new Set(
       (await this.deps.store.listChats()).filter((c) => !c.accepted).map((c) => c.peerId),
     );
@@ -257,15 +267,21 @@ export class MessagingRuntime {
     this.notify();
   }
 
+  /** Reglas de chat del modo (las aporta su pilar); sin pilar, ninguna. */
+  rules(mode: ModeKey): ModeRules {
+    return this.deps.rules?.[mode] ?? {};
+  }
+
   /** Borra los chats 1:1 que la política de su modo ya no permite (un match deshecho por la otra persona). */
   async enforcePolicies(): Promise<void> {
-    for (const [mode, policy] of Object.entries(this.deps.policies ?? {}) as [
+    for (const [mode, { allows }] of Object.entries(this.deps.rules ?? {}) as [
       ModeKey,
-      ModePolicy,
+      ModeRules,
     ][]) {
+      if (!allows) continue;
       for (const { peerId } of summarize(await this.deps.store.listMessages(mode))) {
         if (await this.deps.store.getGroup(peerId)) continue;
-        if ((await policy(peerId).catch(() => true)) === false) await this.forget(mode, peerId);
+        if ((await allows(peerId).catch(() => true)) === false) await this.forget(mode, peerId);
       }
     }
   }
@@ -415,7 +431,7 @@ export class MessagingRuntime {
     const chats = new Map((await this.deps.store.listChats()).map((c) => [c.peerId, c]));
     return summarize(await this.deps.store.listMessages(mode)).filter((c) => {
       const chat = chats.get(c.peerId);
-      const accepted = !!this.deps.policies?.[mode] || !!chat?.accepted;
+      const accepted = !!this.rules(mode).allows || !!chat?.accepted;
       return !chat || (accepted && (!chat.hidden || this.revealed));
     });
   }
@@ -530,8 +546,8 @@ export class MessagingRuntime {
 
   /** true o false según la política del modo; null si el modo no tiene o no se puede comprobar. */
   private async allowedIn(mode: ModeKey, peerId: string): Promise<boolean | null> {
-    const policy = this.deps.policies?.[mode];
-    return policy ? policy(peerId).catch(() => null) : null;
+    const { allows } = this.rules(mode);
+    return allows ? allows(peerId).catch(() => null) : null;
   }
 
   /** Aplica un contenido, propio o ajeno, al historial local. */

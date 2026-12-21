@@ -5,5 +5,5 @@ export default function DisabledPillar() {
   return <Redirect href="/inicio" />;
 }
 
-/** Un pilar apagado no aporta políticas de chat (ver src/pillars/policies.ts). */
-export const modePolicies = {};
+/** Un pilar apagado no aporta reglas de chat (ver src/pillars/chatRules.ts). */
+export const chatRules = {};

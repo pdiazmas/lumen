@@ -73,10 +73,7 @@
       "compositePrimaryKeys": {
         "likes_liker_id_target_id_pk": {
           "name": "likes_liker_id_target_id_pk",
-          "columns": [
-            "liker_id",
-            "target_id"
-          ]
+          "columns": ["liker_id", "target_id"]
         }
       },
       "uniqueConstraints": {},
@@ -183,10 +180,7 @@
       "compositePrimaryKeys": {
         "passes_passer_id_target_id_pk": {
           "name": "passes_passer_id_target_id_pk",
-          "columns": [
-            "passer_id",
-            "target_id"
-          ]
+          "columns": ["passer_id", "target_id"]
         }
       },
       "uniqueConstraints": {},

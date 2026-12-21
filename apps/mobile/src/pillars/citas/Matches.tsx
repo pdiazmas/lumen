@@ -9,10 +9,11 @@ import { ConversationRow } from '@/features/messaging/ConversationRow';
 import type { Conversation } from '@/messaging/store';
 import { useMessagingData } from '@/messaging/state';
 import { ListSection } from '@/shell/ListSection';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
-import { rememberMatches } from './matchPolicy';
+import { rememberMatches } from './chatRules';
 import { nameOf } from './ProfileView';
 
 /** Fila de matches: cada uno abre su pantalla de match, con su pregunta y sus opciones. */
@@ -67,7 +68,7 @@ export default function MatchesScreen() {
   const matchIds = new Set(data?.matches.map((m) => m.profile.accountId));
   const mine = (chats ?? []).filter((c) => matchIds.has(c.peerId));
   return (
-    <Screen header={<ScreenHeader title={t('citas.matchesTitle')} />}>
+    <Screen header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}>
       {data && data.matches.length ? <MatchStrip matches={data.matches} /> : null}
       <ChatSection title={t('citas.yourTurn')} chats={mine.filter((c) => !c.last.mine)} />
       <ChatSection title={t('citas.theirTurn')} chats={mine.filter((c) => c.last.mine)} />

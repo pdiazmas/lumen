@@ -34,6 +34,8 @@ export function useDiscover() {
       answer(target);
       return result.match;
     },
+    /** Lo quita sin más (tras denunciarlo, el servidor ya lo ha apartado). */
+    dismiss: answer,
     async pass(target: DatingProfile) {
       await citasApi.pass({ targetId: target.accountId });
       answer(target);

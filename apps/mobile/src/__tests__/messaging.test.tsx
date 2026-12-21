@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
+import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { forwardLimit, type MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
@@ -60,7 +61,7 @@ describe('Chat cifrado (MSG-01)', () => {
     await fireEvent.press(await screen.findByText('Laia Giró'));
 
     expect(await screen.findByText('¿Cenamos el viernes?')).toBeTruthy();
-    expect(screen.getByLabelText('Cifrado de extremo a extremo')).toBeTruthy();
+    expect(screen.getByLabelText('Chat de Citas · Cifrado')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Mensaje'), 'Sí. ¿Reservo en Can Segre?');
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText('Sí. ¿Reservo en Can Segre?')).toBeTruthy();
@@ -526,7 +527,7 @@ describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38
   test('sin match no llega ni se envía; con match no es solicitud; al deshacerlo se borra', async () => {
     const matches = new Set<string>();
     const jordi = await server.runtime(JORDI, PROFILES, {
-      policies: { dating: async (peerId) => matches.has(peerId) },
+      rules: { dating: { allows: async (peerId) => matches.has(peerId) } },
     });
     await marta.sendText(JORDI, 'dating', 'Hola');
     await jordi.sync();
@@ -546,6 +547,62 @@ describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38
     await jordi.enforcePolicies();
     expect(await jordi.thread('dating', TEST_ACCOUNT.id)).toEqual([]);
     expect(await jordi.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
+  });
+});
+
+describe('Chat de Citas: aviso de ofensas y contenido oculto (CIT-21, CIT-22)', () => {
+  beforeEach(async () => {
+    marta = await server.runtime(TEST_ACCOUNT.id, PROFILES, {
+      rules: { dating: { screenOffensive: true, hideMedia: true } },
+    });
+    await marta.accept(LAIA);
+    useMessaging.setState({ status: 'ready', runtime: marta });
+  });
+
+  test('avisa antes de enviar algo ofensivo y deja editarlo o enviarlo igualmente', async () => {
+    await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA}?modo=dating` });
+    expect(await screen.findByLabelText('Chat de Citas · Cifrado')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Mensaje'), 'Eres una ZORRA');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText('¿Seguro que quieres enviar esto?')).toBeTruthy();
+    expect(await marta.thread('dating', LAIA)).toEqual([]);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar' }));
+    expect(screen.queryByText('¿Seguro que quieres enviar esto?')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar igualmente' }));
+    await waitFor(async () => expect(await marta.thread('dating', LAIA)).toHaveLength(1));
+  });
+
+  test('lo ofensivo y las fotos recibidas se ocultan hasta tocarlos', async () => {
+    server.localFiles.set('file:///foto.jpg', new Uint8Array([9, 9, 9]));
+    await laia.sendFile(TEST_ACCOUNT.id, 'dating', {
+      uri: 'file:///foto.jpg',
+      type: 'image',
+      mime: 'image/jpeg',
+    });
+    await laia.sendText(TEST_ACCOUNT.id, 'dating', 'g1lipoyas no, gilipollas');
+    await marta.sync();
+    await renderRouter(routes(), { initialUrl: `/mensajes/${LAIA}?modo=dating` });
+    const hidden = await screen.findByRole('button', {
+      name: 'Mensaje que puede resultar ofensivo. Toca para verlo.',
+    });
+    expect(screen.queryByText('g1lipoyas no, gilipollas')).toBeNull();
+    await fireEvent.press(hidden);
+    expect(await screen.findByText('g1lipoyas no, gilipollas')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Foto o vídeo oculto. Toca para verlo.' }),
+    ).toBeTruthy();
+  });
+});
+
+describe('Detección de lenguaje ofensivo en el móvil', () => {
+  test('palabras enteras, sin tildes, mayúsculas, letras repetidas ni números', () => {
+    expect(isOffensive('Ets un IMBÈCIL')).toBe(true);
+    expect(isOffensive('PUUUT4')).toBe(true);
+    expect(isOffensive('send nudes pls')).toBe(true);
+    expect(isOffensive('¿Computadora o portátil?')).toBe(false);
+    expect(isOffensive('Disputa de la final')).toBe(false);
   });
 });
 

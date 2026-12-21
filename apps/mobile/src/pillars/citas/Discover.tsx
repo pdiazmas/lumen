@@ -1,11 +1,14 @@
 import type { DatingProfile, LikedItem } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, Toast, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, SecurityAlert, Toast, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { activeDate } from './dateSafety';
+import { DatingReportSheet } from './DatingReportSheet';
 import { LikeSheet } from './LikeSheet';
 import { nameOf, ProfileView } from './ProfileView';
 import { useDiscover, type LikeChoice } from './useDiscover';
@@ -38,6 +41,8 @@ export function Discover() {
   const { t } = useTranslation();
   const discover = useDiscover();
   const [liking, setLiking] = useState<LikedItem | null | undefined>(undefined);
+  const [reporting, setReporting] = useState(false);
+  const { data: date } = useFocusedResource(activeDate);
   const target = discover.card?.profile;
   const like = async (profile: DatingProfile, choice: LikeChoice) => {
     if (await discover.like(profile, choice)) router.push(`/citas/match/${profile.accountId}`);
@@ -86,6 +91,21 @@ export function Discover() {
         ) : undefined
       }
     >
+      {date ? (
+        <SecurityAlert
+          tone="success"
+          title={t('citas.dateInProgress')}
+          text={t('citas.dateShared', { contact: date.contactName })}
+          actions={
+            <Button
+              label={t('citas.open')}
+              variant="solid"
+              small
+              onPress={() => router.push('/citas/cita-en-curso')}
+            />
+          }
+        />
+      ) : null}
       {quick.error ? <Toast message={quick.error} /> : null}
       {target ? (
         <>
@@ -94,6 +114,22 @@ export function Discover() {
             distanceKm={discover.card?.distanceKm}
             onLikeAnswer={(prompt) => setLiking({ kind: 'respuesta', prompt })}
           />
+          <Button
+            label={t('citas.report', { name: nameOf(target) })}
+            variant="ghost"
+            small
+            onPress={() => setReporting(true)}
+          />
+          {reporting ? (
+            <DatingReportSheet
+              target={target}
+              onClose={() => setReporting(false)}
+              onDone={() => {
+                setReporting(false);
+                discover.dismiss(target);
+              }}
+            />
+          ) : null}
           <LikeSheet
             target={target}
             item={liking}

@@ -1,4 +1,4 @@
-import type { ModePolicies } from '@/messaging/runtime';
+import type { ModeRulesByMode } from '@/messaging/runtime';
 import { ApiError } from '@/api/client';
 import { useSession } from '@/state/session';
 import { citasApi } from './api';
@@ -36,8 +36,13 @@ async function isMatch(peerId: string): Promise<boolean> {
   return known?.ids.has(peerId) ?? false;
 }
 
-/** El chat en modo Citas solo existe con un match (CIT-10): sin él no llega y se borra (CIT-38). */
-export const modePolicies: ModePolicies = { dating: isMatch };
+/**
+ * Chat en modo Citas: solo con un match (CIT-10), y sin él no llega y se borra (CIT-38). Avisa del
+ * lenguaje ofensivo (CIT-21) y las fotos y vídeos llegan ocultos (CIT-22).
+ */
+export const chatRules: ModeRulesByMode = {
+  dating: { allows: isMatch, screenOffensive: true, hideMedia: true },
+};
 
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */
 export function forgetMatch(peerId: string) {

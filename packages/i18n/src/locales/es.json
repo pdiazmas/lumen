@@ -662,7 +662,15 @@
     "reportSend": "Enviar denuncia",
     "reportDone": "Denuncia enviada. Gracias por avisar.",
     "verifiedAccount": "Verificado",
-    "acceptRequest": "Aceptar"
+    "acceptRequest": "Aceptar",
+    "offensiveTitle": "¿Seguro que quieres enviar esto?",
+    "offensiveText": "El mensaje puede resultar ofensivo. Puedes cambiarlo antes de enviarlo.",
+    "offensiveEdit": "Editar",
+    "offensiveSend": "Enviar igualmente",
+    "hiddenHint": "Mantén pulsado para denunciarlo",
+    "hiddenMedia": "Foto o vídeo oculto. Toca para verlo.",
+    "hiddenOffensive": "Mensaje que puede resultar ofensivo. Toca para verlo.",
+    "e2eDating": "Chat de Citas · Cifrado"
   },
   "calls": {
     "calls": "Llamadas",
@@ -1147,6 +1155,77 @@
     "block": "Bloquear en todo LUMEN",
     "blockHint": "No podrá verte ni escribirte en ningún pilar",
     "blockTitle": "Bloquear a {{name}}",
-    "blockText": "{{name}} no podrá verte ni escribirte en LUMEN. El match y el chat de Citas se borran."
+    "blockText": "{{name}} no podrá verte ni escribirte en LUMEN. El match y el chat de Citas se borran.",
+    "dateSafety": "Seguridad en la cita",
+    "dateSafetyHint": "Avisa a alguien de confianza de con quién y dónde quedas",
+    "report": "Denunciar a {{name}}",
+    "reportTitle": "Denunciar a {{name}}",
+    "reportDetails": "Cuéntanos qué ha pasado (opcional)",
+    "reportAttach_one": "Adjuntar su último mensaje del chat",
+    "reportAttach_other": "Adjuntar sus últimos {{count}} mensajes del chat",
+    "reportReview": "Lo revisa una persona del equipo",
+    "reportSend": "Enviar denuncia",
+    "reportReasons": {
+      "perfil-falso": "Perfil falso o suplantación",
+      "fotos": "Fotos inapropiadas",
+      "mensajes": "Mensajes ofensivos",
+      "acoso": "Acoso o amenazas",
+      "menor": "Parece menor de edad",
+      "estafa": "Estafa o pide dinero",
+      "otro": "Otro motivo"
+    },
+    "tips": "Consejos de seguridad",
+    "tipList": {
+      "public": {
+        "title": "Queda en un sitio público",
+        "text": "Las primeras citas, en lugares concurridos y conocidos."
+      },
+      "tell": {
+        "title": "Cuéntaselo a alguien",
+        "text": "Usa «Seguridad en la cita» para avisar a un contacto de confianza."
+      },
+      "transport": {
+        "title": "Ve y vuelve por tu cuenta",
+        "text": "Así puedes irte cuando quieras."
+      },
+      "money": {
+        "title": "Nunca envíes dinero",
+        "text": "Si alguien te pide dinero o datos bancarios, denúncialo."
+      },
+      "drink": {
+        "title": "Vigila tu bebida",
+        "text": "No la dejes sola y pide tú lo que tomes."
+      },
+      "leave": {
+        "title": "Si algo no va bien, vete",
+        "text": "No tienes que dar explicaciones. En una emergencia, llama al 112."
+      }
+    },
+    "yourDate": "Tu cita",
+    "datePlace": "Dónde",
+    "dateDay": "Día",
+    "dateTime": "Hora",
+    "dateTell": "Avisar a",
+    "trustedContact": "Contacto de confianza · toca para cambiarlo",
+    "dateCheck": "Preguntarme si todo va bien",
+    "dateCheckAt": "Comprobación de las {{time}}",
+    "dateCheckHint": "Te lo preguntaremos con un aviso en el móvil.",
+    "dateSecret": "{{name}} no sabrá que has activado esto.",
+    "activate": "Activar",
+    "dateShareMessage": "Tengo una cita con {{name}} (perfil verificado en LUMEN) en {{place}}, {{when}}. Si necesito ayuda, te escribiré por aquí.",
+    "dateCheckNotice": "¿Todo bien? Abre LUMEN para responder.",
+    "dateInProgress": "Cita en curso",
+    "dateShared": "{{contact}} sabe con quién y dónde estás",
+    "dateSummary": "{{name}} · {{place}} · {{when}}",
+    "helpMessage": "Necesito ayuda en mi cita con {{name}} en {{place}}.",
+    "helpMessageMap": "Necesito ayuda en mi cita con {{name}}. Estoy aquí: {{map}}",
+    "helpSent": "Hemos avisado a {{contact}}",
+    "helpCall": "Si estás en peligro, llama a emergencias.",
+    "call112": "Llamar al 112",
+    "needHelp": "Necesito ayuda",
+    "dateEnd": "Terminar y avisar de que estoy bien",
+    "dateEndMessage": "Ya ha terminado mi cita con {{name}}. Estoy bien.",
+    "noDate": "No tienes ninguna cita en curso",
+    "open": "Ver"
   }
 }

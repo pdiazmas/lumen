@@ -1,6 +1,16 @@
-import type { DatingProfile, DatingStatus, Discover, Match, Matches } from '@lumen/contracts';
+import type {
+  DatingProfile,
+  DatingStatus,
+  Discover,
+  Match,
+  Matches,
+  PublicProfile,
+} from '@lumen/contracts';
+import * as Notifications from 'expo-notifications';
+import { Linking } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { useMessaging } from '@/messaging/state';
+import { activeDate } from '@/pillars/citas/dateSafety';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
@@ -175,6 +185,22 @@ const LAIA_MATCH: Match = {
 };
 const matchesOf = (matches = [LAIA_MATCH], likesReceived = 0): Matches[] =>
   Array.from({ length: 2 }, () => ({ matches, likesReceived }));
+/** Contacto de confianza de Marta, fuera de Citas. */
+const PERE: PublicProfile = {
+  accountId: '01900000-0000-7000-8000-0000000000c1',
+  username: 'perefont',
+  displayName: 'Pere Font',
+  verified: false,
+};
+const PEOPLE: PublicProfile[] = [
+  ...[PROFILE, LAIA].map(({ accountId, username, displayName, verified }) => ({
+    accountId,
+    username,
+    displayName,
+    verified,
+  })),
+  PERE,
+];
 
 describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
   test('con perfil, la portada es Descubrir: distancia y like destacado a una respuesta', async () => {
@@ -243,14 +269,8 @@ describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
 describe('Matches y primer mensaje (CIT-10, CIT-11, CIT-38)', () => {
   test('el match enseña qué le gustó y su pregunta; la respuesta es el primer mensaje cifrado', async () => {
     const server = new FakeMessagingServer();
-    const people = [PROFILE, LAIA].map(({ accountId, username, displayName, verified }) => ({
-      accountId,
-      username,
-      displayName,
-      verified,
-    }));
-    const marta = await server.runtime(TEST_ACCOUNT.id, people);
-    const laia = await server.runtime(LAIA.accountId, people);
+    const marta = await server.runtime(TEST_ACCOUNT.id, PEOPLE);
+    const laia = await server.runtime(LAIA.accountId, PEOPLE);
     useMessaging.setState({ status: 'ready', runtime: marta });
     mockServer({ '/v1/citas/status': withProfile(), '/v1/citas/matches': matchesOf() });
     await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
@@ -299,5 +319,85 @@ describe('Matches y primer mensaje (CIT-10, CIT-11, CIT-38)', () => {
     await renderRouter(routes(), { initialUrl: '/citas/matches' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir el match con Laia' }));
     expect(await screen.findByText('Os habéis gustado')).toBeTruthy();
+  });
+});
+
+describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
+  test('denuncia un perfil desde Descubrir y deja de verlo', async () => {
+    const calls = mockServer({
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([
+        { profile: LAIA, distanceKm: 4 },
+        { profile: JORDI, distanceKm: 12 },
+      ]),
+      '/v1/citas/reports': [{ id: '01900000-0000-7000-8000-0000000000d1' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/citas' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Denunciar a Laia' }));
+    await fireEvent.press(await screen.findByText('Parece menor de edad'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Cuéntanos qué ha pasado (opcional)'),
+      'Dice 15',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+
+    expect(await screen.findByText('Jordi, 28')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/citas/reports')?.body).toEqual({
+      targetId: LAIA.accountId,
+      reason: 'menor',
+      details: 'Dice 15',
+      messages: [],
+    });
+  });
+
+  test('comparte la cita con un contacto por el chat cifrado, pide ayuda y la termina', async () => {
+    const server = new FakeMessagingServer();
+    const marta = await server.runtime(TEST_ACCOUNT.id, PEOPLE);
+    const pere = await server.runtime(PERE.accountId, PEOPLE);
+    useMessaging.setState({ status: 'ready', runtime: marta });
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    mockServer({
+      '/v1/citas/matches': matchesOf(),
+      '/v1/directory': [{ profiles: [PERE] }],
+      '/v1/citas/status': withProfile(),
+      '/v1/citas/discover': discoverOf([]),
+    });
+    await renderRouter(routes(), { initialUrl: `/citas/cita/${LAIA.accountId}` });
+    expect(await screen.findByText('Laia no sabrá que has activado esto.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Dónde'), 'Cafè del Teatre');
+    await fireEvent.changeText(screen.getByLabelText('Día'), '2027-01-08');
+    await fireEvent.changeText(screen.getByLabelText('Hora'), '21:00');
+    await fireEvent.changeText(screen.getByLabelText('Nombre, @usuario o teléfono'), 'pere');
+    await fireEvent.press(await screen.findByText('@perefont'));
+    expect(screen.getByText('Comprobación de las 23:00')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
+
+    expect(await screen.findByText('Pere Font sabe con quién y dónde estás')).toBeTruthy();
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: { title: 'LUMEN', body: '¿Todo bien? Abre LUMEN para responder.' },
+        trigger: expect.objectContaining({ date: new Date('2027-01-08T23:00:00') }),
+      }),
+    );
+    await pere.sync();
+    const texts = async () =>
+      (await pere.thread('social', TEST_ACCOUNT.id)).map((m) =>
+        m.body.kind === 'text' ? m.body.text : null,
+      );
+    expect((await texts())[0]).toMatch(/^Tengo una cita con Laia .* en Cafè del Teatre/);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Necesito ayuda' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Llamar al 112' }));
+    expect(openURL).toHaveBeenCalledWith('tel:112');
+    await pere.sync();
+    expect((await texts())[1]).toContain('https://www.openstreetmap.org/?mlat=41.61763');
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Terminar y avisar de que estoy bien' }),
+    );
+    await waitFor(() => expect(screen).toHavePathname('/citas'));
+    await pere.sync();
+    expect((await texts())[2]).toBe('Ya ha terminado mi cita con Laia. Estoy bien.');
+    expect(await activeDate()).toBeNull();
   });
 });

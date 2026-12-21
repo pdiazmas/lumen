@@ -662,7 +662,15 @@
     "reportSend": "Enviar denúncia",
     "reportDone": "Denúncia enviada. Gràcies per avisar.",
     "verifiedAccount": "Verificat",
-    "acceptRequest": "Acceptar"
+    "acceptRequest": "Acceptar",
+    "offensiveTitle": "Segur que vols enviar això?",
+    "offensiveText": "El missatge pot resultar ofensiu. El pots canviar abans d'enviar-lo.",
+    "offensiveEdit": "Editar",
+    "offensiveSend": "Enviar igualment",
+    "hiddenHint": "Mantén premut per denunciar-lo",
+    "hiddenMedia": "Foto o vídeo amagat. Toca per veure'l.",
+    "hiddenOffensive": "Missatge que pot resultar ofensiu. Toca per veure'l.",
+    "e2eDating": "Xat de Cites · Xifrat"
   },
   "calls": {
     "calls": "Trucades",
@@ -1147,6 +1155,77 @@
     "block": "Bloquejar a tot LUMEN",
     "blockHint": "No et podrà veure ni escriure a cap pilar",
     "blockTitle": "Bloquejar {{name}}",
-    "blockText": "{{name}} no et podrà veure ni escriure a LUMEN. El match i el xat de Cites se suprimeixen."
+    "blockText": "{{name}} no et podrà veure ni escriure a LUMEN. El match i el xat de Cites se suprimeixen.",
+    "dateSafety": "Seguretat a la cita",
+    "dateSafetyHint": "Avisa algú de confiança de amb qui i on quedes",
+    "report": "Denunciar {{name}}",
+    "reportTitle": "Denunciar {{name}}",
+    "reportDetails": "Explica'ns què ha passat (opcional)",
+    "reportAttach_one": "Adjuntar el seu últim missatge del xat",
+    "reportAttach_other": "Adjuntar els seus últims {{count}} missatges del xat",
+    "reportReview": "Ho revisa una persona de l'equip",
+    "reportSend": "Enviar la denúncia",
+    "reportReasons": {
+      "perfil-falso": "Perfil fals o suplantació",
+      "fotos": "Fotos inadequades",
+      "mensajes": "Missatges ofensius",
+      "acoso": "Assetjament o amenaces",
+      "menor": "Sembla menor d'edat",
+      "estafa": "Estafa o demana diners",
+      "otro": "Un altre motiu"
+    },
+    "tips": "Consells de seguretat",
+    "tipList": {
+      "public": {
+        "title": "Queda en un lloc públic",
+        "text": "Les primeres cites, en llocs concorreguts i coneguts."
+      },
+      "tell": {
+        "title": "Explica-ho a algú",
+        "text": "Fes servir «Seguretat a la cita» per avisar un contacte de confiança."
+      },
+      "transport": {
+        "title": "Vés-hi i torna pel teu compte",
+        "text": "Així pots marxar quan vulguis."
+      },
+      "money": {
+        "title": "No enviïs mai diners",
+        "text": "Si algú et demana diners o dades bancàries, denuncia-ho."
+      },
+      "drink": {
+        "title": "Vigila la beguda",
+        "text": "No la deixis sola i demana tu el que prenguis."
+      },
+      "leave": {
+        "title": "Si alguna cosa no va bé, marxa",
+        "text": "No has de donar explicacions. En una emergència, truca al 112."
+      }
+    },
+    "yourDate": "La teva cita",
+    "datePlace": "On",
+    "dateDay": "Dia",
+    "dateTime": "Hora",
+    "dateTell": "Avisar",
+    "trustedContact": "Contacte de confiança · toca per canviar-lo",
+    "dateCheck": "Preguntar-me si tot va bé",
+    "dateCheckAt": "Comprovació de les {{time}}",
+    "dateCheckHint": "T'ho preguntarem amb un avís al mòbil.",
+    "dateSecret": "{{name}} no sabrà que ho has activat.",
+    "activate": "Activar",
+    "dateShareMessage": "Tinc una cita amb {{name}} (perfil verificat a LUMEN) a {{place}}, {{when}}. Si necessito ajuda, t'escriuré per aquí.",
+    "dateCheckNotice": "Tot bé? Obre LUMEN per respondre.",
+    "dateInProgress": "Cita en curs",
+    "dateShared": "{{contact}} sap amb qui i on ets",
+    "dateSummary": "{{name}} · {{place}} · {{when}}",
+    "helpMessage": "Necessito ajuda a la meva cita amb {{name}} a {{place}}.",
+    "helpMessageMap": "Necessito ajuda a la meva cita amb {{name}}. Soc aquí: {{map}}",
+    "helpSent": "Hem avisat {{contact}}",
+    "helpCall": "Si estàs en perill, truca a emergències.",
+    "call112": "Trucar al 112",
+    "needHelp": "Necessito ajuda",
+    "dateEnd": "Acabar i avisar que estic bé",
+    "dateEndMessage": "Ja ha acabat la meva cita amb {{name}}. Estic bé.",
+    "noDate": "No tens cap cita en curs",
+    "open": "Veure"
   }
 }

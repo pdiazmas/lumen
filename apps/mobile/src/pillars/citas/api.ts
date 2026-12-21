@@ -1,4 +1,5 @@
 import {
+  CreatedResponseSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
   DatingProfileSchema,
@@ -8,6 +9,7 @@ import {
   MatchesSchema,
   type DatingPreferences,
   type DatingProfileInput,
+  type DatingReport,
   type LikeRequest,
   type LocationUpdate,
   type PassRequest,
@@ -17,7 +19,7 @@ import { authedRequest } from '@/state/session';
 
 const BASE = '/v1/citas';
 
-/** Perfil de Citas, preferencias, fotos y notas de voz, Descubrir, likes y matches (CIT-01 a CIT-11, CIT-34, CIT-38). */
+/** Perfil de Citas, preferencias, fotos y notas de voz, Descubrir, likes y matches (CIT-01 a CIT-11, CIT-24, CIT-34, CIT-38). */
 export const citasApi = {
   status: () => authedRequest(`${BASE}/status`, { schema: DatingStatusSchema }),
   save: (body: DatingProfileInput) =>
@@ -44,6 +46,8 @@ export const citasApi = {
   matches: () => authedRequest(`${BASE}/matches`, { schema: MatchesSchema }),
   unmatch: (accountId: string) =>
     authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
+  report: (body: DatingReport) =>
+    authedRequest(`${BASE}/reports`, { method: 'POST', body, schema: CreatedResponseSchema }),
 };
 
 /** Foto o nota de voz de Citas; se pide con la sesión en la cabecera. */

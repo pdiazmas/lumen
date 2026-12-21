@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useMessaging } from '@/messaging/state';
 import { goBack } from '@/shell/navigation';
+import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
@@ -90,7 +91,7 @@ export default function MatchScreen() {
   const me = data?.status.profile;
   if (!match || !me) {
     return data || failed ? (
-      <Screen header={<ScreenHeader title={t('citas.matchesTitle')} />}>
+      <Screen header={<ScreenHeader title={t('citas.matchesTitle')} leading={<BackButton />} />}>
         <EmptyState icon="citas" title={t('citas.matchGone')} />
       </Screen>
     ) : null;
@@ -101,6 +102,7 @@ export default function MatchScreen() {
       header={
         <ScreenHeader
           title=""
+          leading={<BackButton />}
           actions={
             <IconButton
               icon="mas"

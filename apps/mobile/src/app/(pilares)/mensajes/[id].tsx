@@ -19,6 +19,7 @@ import { usePeerName } from '@/features/messaging/usePeerName';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
 import { canSend } from '@/messaging/groups';
 import { FileTooLargeError } from '@/messaging/media';
+import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
@@ -67,8 +68,14 @@ function Composer({
     );
   }, [draft]);
 
-  const send = useAction(async () => {
+  const [warned, setWarned] = useState(false);
+  const send = useAction(async (anyway: boolean = false) => {
     const value = text.trim();
+    if (!anyway && runtime.rules(mode).screenOffensive && isOffensive(value)) {
+      setWarned(true);
+      return;
+    }
+    setWarned(false);
     if (draft.kind === 'edit') await runtime.edit(draft.target, value);
     else
       await runtime.sendText(
@@ -134,7 +141,7 @@ function Composer({
             icon="enviar"
             label={t('messages.send')}
             filled
-            onPress={text.trim() && !blocked && !send.busy ? () => void send.run() : undefined}
+            onPress={text.trim() && !blocked && !send.busy ? () => void send.run(false) : undefined}
           />
         ) : (
           <IconButton
@@ -145,6 +152,28 @@ function Composer({
           />
         )}
       </View>
+      {warned ? (
+        <SecurityAlert
+          title={t('messages.offensiveTitle')}
+          text={t('messages.offensiveText')}
+          actions={
+            <>
+              <Button
+                label={t('messages.offensiveEdit')}
+                variant="solid"
+                small
+                onPress={() => setWarned(false)}
+              />
+              <Button
+                label={t('messages.offensiveSend')}
+                variant="secondary"
+                small
+                onPress={() => void send.run(true)}
+              />
+            </>
+          }
+        />
+      ) : null}
       {send.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
       {error ? <Text tone="danger">{error}</Text> : null}
     </View>
@@ -181,7 +210,7 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
 
   return (
     <View style={{ gap: space[2] }}>
-      <E2eNotice label={t('messages.e2e')} />
+      <E2eNotice label={t(mode === 'dating' ? 'messages.e2eDating' : 'messages.e2e')} />
       {runtime.identityChanges.has(peerId) ? (
         <SecurityAlert
           tone="warning"
