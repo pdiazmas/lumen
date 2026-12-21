@@ -74,21 +74,29 @@ export function decrypt(key: Uint8Array, sealed: Sealed, context = ''): Uint8Arr
   }
 }
 
-/** Serializa nonce y texto cifrado en un solo texto base64 para guardarlo en una columna. */
-export function packSealed(sealed: Sealed): string {
-  const s = lib();
+/** Junta nonce y texto cifrado en un solo bloque, para guardarlo como archivo (fotos, audios). */
+export function joinSealed(sealed: Sealed): Uint8Array {
   const out = new Uint8Array(sealed.nonce.length + sealed.ciphertext.length);
   out.set(sealed.nonce);
   out.set(sealed.ciphertext, sealed.nonce.length);
-  return s.to_base64(out, s.base64_variants.URLSAFE_NO_PADDING);
+  return out;
+}
+
+export function splitSealed(raw: Uint8Array): Sealed {
+  const n = lib().crypto_aead_xchacha20poly1305_ietf_NPUBBYTES;
+  if (raw.length <= n) throw new Error('Dato cifrado no válido');
+  return { nonce: raw.slice(0, n), ciphertext: raw.slice(n) };
+}
+
+/** Serializa nonce y texto cifrado en un solo texto base64 para guardarlo en una columna. */
+export function packSealed(sealed: Sealed): string {
+  const s = lib();
+  return s.to_base64(joinSealed(sealed), s.base64_variants.URLSAFE_NO_PADDING);
 }
 
 export function unpackSealed(packed: string): Sealed {
   const s = lib();
-  const raw = s.from_base64(packed, s.base64_variants.URLSAFE_NO_PADDING);
-  const n = s.crypto_aead_xchacha20poly1305_ietf_NPUBBYTES;
-  if (raw.length <= n) throw new Error('Dato cifrado no válido');
-  return { nonce: raw.slice(0, n), ciphertext: raw.slice(n) };
+  return splitSealed(s.from_base64(packed, s.base64_variants.URLSAFE_NO_PADDING));
 }
 
 /** Hash BLAKE2b de 256 bits (con clave opcional, para seudonimizar identificadores en logs). */

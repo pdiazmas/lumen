@@ -1039,6 +1039,7 @@
       "amistad": "Amistad"
     },
     "createProfile": "Crear mi perfil",
+    "sensitiveConsent": "Consiento que LUMEN use mi género, a quién quiero ver y mis fotos solo para Citas. Se guardan cifrados y nunca salen a otros modos. Puedo retirarlo borrando el perfil.",
     "verifyFirst": "Verificar mi identidad",
     "profileTitle": "Tu perfil de Citas",
     "step": "Paso {{current}} de {{total}}",

@@ -2,6 +2,7 @@ import {
   ageOn,
   DATING_AGE_MIN,
   DATING_ANSWERS_MAX,
+  DATING_CONSENT_VERSION,
   DATING_PHOTOS_MAX,
   LumenError,
   type DatingAnswer,
@@ -17,9 +18,14 @@ import type { CitasContext } from './context';
 import { toDatingMedia, type CitasMediaService } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { profiles, type StoredAnswer } from './schema';
+import { profiles, type SensitiveProfile, type StoredAnswer } from './schema';
+import { sealJson, unsealJson } from './sealing';
 
-export type ProfileRow = typeof profiles.$inferSelect;
+type StoredProfile = typeof profiles.$inferSelect;
+/** Perfil con el género y la intención ya descifrados. */
+export type ProfileRow = Omit<StoredProfile, 'sensitive'> & SensitiveProfile;
+
+const purpose = (accountId: string) => `citas.profile:${accountId}`;
 
 const OLDEST = 120;
 
@@ -62,7 +68,10 @@ export class ProfileService {
     return this.update(accountId, visibility);
   }
 
-  /** Crea o cambia el perfil propio. Sin identidad verificada no se puede (CIT-03). */
+  /**
+   * Crea o cambia el perfil propio. Sin identidad verificada no se puede (CIT-03), y para crearlo
+   * hace falta el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a).
+   */
   async save(accountId: string, input: DatingProfileInput): Promise<DatingProfile> {
     const account = await this.account(accountId);
     if (!account?.verified) throw new LumenError('FORBIDDEN');
@@ -71,10 +80,10 @@ export class ProfileService {
     const answers = await this.checkMedia(accountId, input);
     const now = this.ctx.clock.now();
     const { photoIds, birthDate, gender, intention, job, city, opener } = input;
+    const sensitive: SensitiveProfile = { gender, intention };
     const values = {
       birthDate,
-      gender,
-      intention,
+      sensitive: sealJson(this.ctx.keys.field, purpose(accountId), sensitive),
       job,
       city,
       photoIds,
@@ -82,13 +91,21 @@ export class ProfileService {
       opener,
       updatedAt: now,
     };
+    const exists = (await this.row(accountId)) !== null;
+    if (!exists && !input.sensitiveConsent) throw new LumenError('VALIDATION_FAILED');
     const [row] = await this.ctx.db
       .insert(profiles)
-      .values({ accountId, ...values, createdAt: now })
+      .values({
+        accountId,
+        ...values,
+        consentedAt: now,
+        consentVersion: DATING_CONSENT_VERSION,
+        createdAt: now,
+      })
       .onConflictDoUpdate({ target: profiles.accountId, set: values })
       .returning();
     await this.media.removeUnused(accountId, mediaInUse(row!));
-    return this.present(account, row!, true);
+    return this.present(account, this.open(row!), true);
   }
 
   /** Perfil de otra persona: solo desde un perfil de Citas propio y sin bloqueos. */
@@ -115,7 +132,10 @@ export class ProfileService {
     await this.update(accountId, { lat: round(lat), lon: round(lon) });
   }
 
-  private async update(accountId: string, values: Partial<ProfileRow>): Promise<void> {
+  private async update(
+    accountId: string,
+    values: Partial<Omit<StoredProfile, 'sensitive'>>,
+  ): Promise<void> {
     const [row] = await this.ctx.db
       .update(profiles)
       .set(values)
@@ -179,7 +199,15 @@ export class ProfileService {
       .select()
       .from(profiles)
       .where(eq(profiles.accountId, accountId));
-    return row ?? null;
+    return row ? this.open(row) : null;
+  }
+
+  /** Descifra el género y la intención, ligados a la cuenta (SEC-15). */
+  open({ sensitive, ...row }: StoredProfile): ProfileRow {
+    return {
+      ...row,
+      ...unsealJson<SensitiveProfile>(this.ctx.keys.field, purpose(row.accountId), sensitive),
+    };
   }
 
   async present(account: PublicProfile, row: ProfileRow, own: boolean): Promise<DatingProfile> {

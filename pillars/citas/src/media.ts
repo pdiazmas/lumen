@@ -15,13 +15,17 @@ import {
   type OpenedMedia,
 } from '@lumen/media';
 import { and, eq, inArray, lte } from 'drizzle-orm';
-import { createReadStream } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import type { CitasContext } from './context';
 import { media } from './schema';
+import { openBytes, sealBytes } from './sealing';
 
 const ORPHAN_MS = 24 * 3600_000;
 const CONTENT_TYPES = { foto: 'image/jpeg', voz: 'audio/mp4' } as const;
+/** Lo que añade el cifrado a cada archivo: nonce de 24 bytes y etiqueta de 16. */
+const SEALED_OVERHEAD = 40;
+const purpose = (mediaId: string) => `citas.media:${mediaId}`;
 
 type MediaRow = typeof media.$inferSelect;
 type Kind = MediaRow['kind'];
@@ -32,19 +36,23 @@ export const toDatingMedia = (row: Pick<MediaRow, 'id' | 'kind' | 'durationMs'>)
   durationMs: row.durationMs,
 });
 
-/** Fotos y notas de voz del perfil de Citas, recodificadas sin metadatos (CIT-01, SEC-31). */
+/**
+ * Fotos y notas de voz del perfil de Citas, recodificadas sin metadatos (CIT-01, SEC-31) y
+ * cifradas antes de llegar al almacenamiento (SEC-15). Son pequeñas (15 MB como mucho), así que se
+ * descifran enteras en memoria y se sirve el trozo pedido.
+ */
 export class CitasMediaService {
   constructor(private readonly ctx: CitasContext) {}
 
   async uploadPhoto(ownerId: string, body: Readable): Promise<DatingMedia> {
     const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
-    return this.store(ownerId, 'foto', Readable.from([data]), data.length, null);
+    return this.store(ownerId, 'foto', data, null);
   }
 
   async uploadVoice(ownerId: string, body: Readable): Promise<DatingMedia> {
     const options = { maxBytes: MAX_VOICE_BYTES, maxSeconds: VOICE_ANSWER_MAX_SECONDS };
-    return transcodeAudio(body, options, (audio) =>
-      this.store(ownerId, 'voz', createReadStream(audio.path), audio.bytes, audio.durationMs),
+    return transcodeAudio(body, options, async (audio) =>
+      this.store(ownerId, 'voz', await readFile(audio.path), audio.durationMs),
     );
   }
 
@@ -57,8 +65,13 @@ export class CitasMediaService {
     const [row] = await this.ctx.db.select().from(media).where(eq(media.id, mediaId));
     if (!row || !(await canSee(row.ownerId))) throw new LumenError('NOT_FOUND');
     const part = clampRange(range, row.bytes);
+    const sealed = await readLimited(
+      await this.ctx.blobs.get(row.objectKey),
+      row.bytes + SEALED_OVERHEAD,
+    );
+    const data = openBytes(this.ctx.keys.media, purpose(row.id), sealed);
     return {
-      stream: await this.ctx.blobs.get(row.objectKey, part ?? undefined),
+      stream: Readable.from([part ? data.subarray(part.start, part.end + 1) : data]),
       contentType: CONTENT_TYPES[row.kind],
       size: row.bytes,
       range: part,
@@ -112,13 +125,14 @@ export class CitasMediaService {
   private async store(
     ownerId: string,
     kind: Kind,
-    body: Readable,
-    bytes: number,
+    data: Uint8Array,
     durationMs: number | null,
   ): Promise<DatingMedia> {
     const id = uuidv7();
-    const objectKey = `citas/media/${id}.${kind === 'foto' ? 'jpg' : 'm4a'}`;
-    await this.ctx.blobs.put(objectKey, body, bytes);
+    const objectKey = `citas/media/${id}`;
+    const sealed = sealBytes(this.ctx.keys.media, purpose(id), data);
+    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
+    const bytes = data.length;
     const row = {
       id,
       ownerId,

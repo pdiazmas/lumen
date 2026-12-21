@@ -10,12 +10,14 @@ import {
   hash,
   hashPassword,
   initCrypto,
+  joinSealed,
   keyedDigest,
   packSealed,
   passphraseSalt,
   pseudonymize,
   randomBytes,
   randomToken,
+  splitSealed,
   unpackSealed,
   uuidv7,
   verifyPassword,
@@ -61,6 +63,14 @@ describe('libsodium', () => {
     const key = generateKey();
     const packed = packSealed(encrypt(key, enc.encode('hola')));
     assert.equal(dec.decode(decrypt(key, unpackSealed(packed))), 'hola');
+  });
+
+  test('junta nonce y texto cifrado en un solo bloque binario', () => {
+    const key = generateKey();
+    const raw = joinSealed(encrypt(key, enc.encode('foto'), 'media:1'));
+    assert.equal(dec.decode(decrypt(key, splitSealed(raw), 'media:1')), 'foto');
+    assert.throws(() => decrypt(key, splitSealed(raw), 'media:2'), /No se ha podido descifrar/);
+    assert.throws(() => splitSealed(raw.subarray(0, 10)), /Dato cifrado no válido/);
   });
 
   test('rechaza claves fijas o de tamaño incorrecto', () => {

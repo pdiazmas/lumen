@@ -1,4 +1,5 @@
-import { LumenError } from '@lumen/contracts';
+import { DATING_CONSENT_VERSION, LumenError } from '@lumen/contracts';
+import { eq } from 'drizzle-orm';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -6,6 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import { citasSchema } from '../index';
 import { createDatingProfile, PEOPLE, setupCitasWithPeople, uploadDatingPhoto } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
@@ -189,5 +191,65 @@ describe('preferencias y borrado', () => {
     await env.citas.purgeAccount(marta);
     expect(env.blobs.objects.size).toBe(0);
     expect((await env.citas.profiles.status(marta)).profile).toBeNull();
+  });
+});
+
+describe('cifrado a nivel de campo (SEC-15)', () => {
+  it('crear el perfil exige el consentimiento explícito; cambiarlo, no (RGPD art. 9.2.a)', async () => {
+    await expect(
+      createDatingProfile(env.citas, marta, { sensitiveConsent: undefined }),
+    ).rejects.toEqual(INVALID);
+    await createDatingProfile(env.citas, marta);
+    const [row] = await env.db.select().from(citasSchema.profiles);
+    expect(row).toMatchObject({ consentVersion: DATING_CONSENT_VERSION });
+    expect(row!.consentedAt).toBeInstanceOf(Date);
+    const changed = await createDatingProfile(env.citas, marta, {
+      sensitiveConsent: undefined,
+      job: 'Enfermera',
+    });
+    expect(changed.job).toBe('Enfermera');
+  });
+
+  it('guarda cifrados la orientación, la intención y las preferencias', async () => {
+    await createDatingProfile(env.citas, marta, { gender: 'no-binario', intention: 'amistad' });
+    await env.citas.setPreferences(marta, {
+      interestedIn: ['no-binario'],
+      ageMin: 25,
+      ageMax: 34,
+      maxDistanceKm: 30,
+      expandRange: false,
+      intentions: ['amistad'],
+    });
+    const [profile] = await env.db.select().from(citasSchema.profiles);
+    const [prefs] = await env.db.select().from(citasSchema.preferences);
+    const stored = JSON.stringify([profile, prefs]);
+    expect(stored).not.toMatch(/no-binario|amistad/);
+    expect((await env.citas.profiles.view(marta, marta)).gender).toBe('no-binario');
+  });
+
+  it('un campo cifrado no sirve en la fila de otra persona', async () => {
+    await createDatingProfile(env.citas, marta);
+    await createDatingProfile(env.citas, laia);
+    const [martaRow] = await env.db
+      .select()
+      .from(citasSchema.profiles)
+      .where(eq(citasSchema.profiles.accountId, marta));
+    await env.db
+      .update(citasSchema.profiles)
+      .set({ sensitive: martaRow!.sensitive })
+      .where(eq(citasSchema.profiles.accountId, laia));
+    await expect(env.citas.profiles.view(laia, laia)).rejects.toThrow('No se ha podido descifrar');
+  });
+
+  it('guarda las fotos cifradas y las sirve descifradas, también por trozos', async () => {
+    const photo = await uploadDatingPhoto(env.citas, marta);
+    const [object] = [...env.blobs.objects.values()];
+    const opened = await env.citas.openMedia(marta, photo.id);
+    const clear = await readAll(opened.stream);
+    expect(clear.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect(object!.includes(clear.subarray(0, 64))).toBe(false);
+    expect(object!.length).toBe(clear.length + 40);
+    const part = await env.citas.openMedia(marta, photo.id, { start: 2, end: 9 });
+    expect(await readAll(part.stream)).toEqual(clear.subarray(2, 10));
   });
 });

@@ -34,12 +34,27 @@ export interface StoredAnswer {
   mediaId: string | null;
 }
 
+/** Lo que se guarda cifrado de cada perfil. */
+export interface SensitiveProfile {
+  gender: Gender;
+  intention: Intention;
+}
+
+/** Lo que se guarda cifrado de cada preferencia. */
+export interface SensitivePreferences {
+  interestedIn: Gender[];
+  intentions: Intention[];
+}
+
+/** Lo que se guarda cifrado de cada denuncia: el detalle y los mensajes que se decidió adjuntar. */
+export type ReportEvidence = Pick<DatingReport, 'details' | 'messages'>;
+
 /** Perfil de Citas, independiente del de Social y del de Trabajo (CIT-01, CIT-02). */
 export const profiles = citas.table('profiles', {
   accountId: uuid('account_id').primaryKey(),
   birthDate: date('birth_date', { mode: 'string' }).notNull(),
-  gender: text('gender').$type<Gender>().notNull(),
-  intention: text('intention').$type<Intention>().notNull(),
+  /** Género e intención, cifrados a nivel de campo (SEC-15): ver `SensitiveProfile`. */
+  sensitive: text('sensitive').notNull(),
   job: text('job').notNull().default(''),
   city: text('city').notNull().default(''),
   /** Fotos en el orden en que se muestran. */
@@ -54,6 +69,10 @@ export const profiles = citas.table('profiles', {
   paused: boolean('paused').notNull().default(false),
   /** Incógnito: en Descubrir solo lo ve quien le ha dado like (CIT-28). */
   incognito: boolean('incognito').notNull().default(false),
+  /** Cuándo dio el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a). */
+  consentedAt: ts('consented_at').notNull(),
+  /** Versión del texto que aceptó (NUC-23). */
+  consentVersion: text('consent_version').notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
 });
@@ -76,12 +95,12 @@ export const media = citas.table(
 /** A quién quiere ver cada persona (CIT-34). Sin fila, valores por defecto según su edad. */
 export const preferences = citas.table('preferences', {
   accountId: uuid('account_id').primaryKey(),
-  interestedIn: jsonb('interested_in').$type<Gender[]>().notNull(),
+  /** A quién quiere ver e intenciones, cifrados a nivel de campo (SEC-15): ver `SensitivePreferences`. */
+  sensitive: text('sensitive').notNull(),
   ageMin: integer('age_min').notNull(),
   ageMax: integer('age_max').notNull(),
   maxDistanceKm: integer('max_distance_km').notNull(),
   expandRange: boolean('expand_range').notNull(),
-  intentions: jsonb('intentions').$type<Intention[]>().notNull().default([]),
   updatedAt: ts('updated_at').notNull(),
 });
 
@@ -121,9 +140,8 @@ export const reports = citas.table(
     reporterId: uuid('reporter_id').notNull(),
     targetId: uuid('target_id').notNull(),
     reason: text('reason').$type<DatingReportReason>().notNull(),
-    details: text('details'),
-    /** Mensajes que quien denuncia decidió adjuntar. */
-    messages: jsonb('messages').$type<DatingReport['messages']>().notNull(),
+    /** Detalle y mensajes adjuntos, cifrados a nivel de campo: ver `ReportEvidence`. */
+    evidence: text('evidence').notNull(),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('reports_target').on(t.targetId, t.createdAt)],

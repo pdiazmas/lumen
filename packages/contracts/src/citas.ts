@@ -72,6 +72,9 @@ const unique = <T>(items: T[]) => new Set(items).size === items.length;
 export const OPENER_MAX = 140;
 const OpenerSchema = z.string().trim().min(1).max(OPENER_MAX);
 
+/** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
+export const DATING_CONSENT_VERSION = '2026-12-21';
+
 export const DatingProfileInputSchema = z
   .object({
     birthDate: BirthDateSchema,
@@ -91,6 +94,11 @@ export const DatingProfileInputSchema = z
       .refine((answers) => unique(answers.map((a) => a.prompt)), 'Preguntas repetidas'),
     /** Pregunta propia que responde cada match para empezar (CIT-11). */
     opener: OpenerSchema.nullable().default(null),
+    /**
+     * Consentimiento explícito para tratar la orientación (género y a quién quieres ver) y las
+     * fotos en Citas (RGPD art. 9.2.a, CUM-01). Obligatorio al crear el perfil; se retira borrándolo.
+     */
+    sensitiveConsent: z.literal(true).optional(),
   })
   .strict();
 export type DatingProfileInput = z.infer<typeof DatingProfileInputSchema>;

@@ -30,6 +30,7 @@ const EnvSchema = z.object({
   SOCIAL_DATABASE_URL: z.url().optional(),
   /** Base de datos del pilar Citas, con su propio esquema (NFR-08). Necesita la identidad. */
   CITAS_DATABASE_URL: z.url().optional(),
+  CITAS_MASTER_KEY: z.base64().optional(),
   /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default('us-east-1'),
@@ -65,7 +66,7 @@ export interface AppConfig {
   };
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
-  citas?: { databaseUrl: string };
+  citas?: { databaseUrl: string; masterKey: Uint8Array };
   s3?: S3Config;
   livekit?: LiveKitConfig;
 }
@@ -106,15 +107,30 @@ const list = (value: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+/** Clave maestra de 32 bytes en base64, desde el gestor de secretos (SEC-16). */
+function masterKey(name: string, value: string): Uint8Array {
+  const key = Uint8Array.from(Buffer.from(value, 'base64'));
+  if (key.length !== 32) throw new Error(`${name} debe tener 32 bytes`);
+  return key;
+}
+
 function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
   if (!e.IDENTITY_DATABASE_URL || !e.IDENTITY_MASTER_KEY) return undefined;
-  const masterKey = Uint8Array.from(Buffer.from(e.IDENTITY_MASTER_KEY, 'base64'));
-  if (masterKey.length !== 32) throw new Error('IDENTITY_MASTER_KEY debe tener 32 bytes');
   return {
     databaseUrl: e.IDENTITY_DATABASE_URL,
-    masterKey,
+    masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
     webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
     fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+  };
+}
+
+/** Sin clave maestra, Citas no arranca: sus datos sensibles se guardan cifrados (SEC-15). */
+function citasConfig(e: z.infer<typeof EnvSchema>): AppConfig['citas'] {
+  if (!e.CITAS_DATABASE_URL) return undefined;
+  if (!e.CITAS_MASTER_KEY) throw new Error('Falta CITAS_MASTER_KEY para el pilar Citas');
+  return {
+    databaseUrl: e.CITAS_DATABASE_URL,
+    masterKey: masterKey('CITAS_MASTER_KEY', e.CITAS_MASTER_KEY),
   };
 }
 
@@ -132,7 +148,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     identity: identityConfig(e),
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
-    citas: e.CITAS_DATABASE_URL ? { databaseUrl: e.CITAS_DATABASE_URL } : undefined,
+    citas: citasConfig(e),
     s3: s3Config(e),
     livekit: liveKitConfig(e),
   };

@@ -16,7 +16,17 @@ import {
   type Gender,
   type Intention,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  Checkbox,
+  Chip,
+  EmptyState,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -180,6 +190,8 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
     opener: profile?.opener ?? '',
     preferences: status.preferences,
   });
+  const creating = profile === null;
+  const [consent, setConsent] = useState(false);
   const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
   const parsed = DatingProfileInputSchema.safeParse({
     birthDate: draft.birthDate,
@@ -194,11 +206,11 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
   const ready = [
     isAdult(draft.birthDate) && draft.gender !== null,
     parsed.success,
-    parsed.success && draft.preferences.interestedIn.length > 0,
+    parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
   ][step - 1];
   const save = useAction(async () => {
     if (!parsed.success) return;
-    await citasApi.save(parsed.data);
+    await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
     await citasApi.setPreferences(draft.preferences);
     goBack('/citas');
   });
@@ -243,6 +255,9 @@ function Form({ status, intention }: { status: DatingStatus; intention: Intentio
           value={draft.preferences}
           onChange={(preferences) => set({ preferences })}
         />
+      ) : null}
+      {step === 3 && creating ? (
+        <Checkbox label={t('citas.sensitiveConsent')} value={consent} onChange={setConsent} />
       ) : null}
     </Screen>
   );
