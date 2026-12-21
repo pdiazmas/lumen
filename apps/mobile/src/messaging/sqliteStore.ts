@@ -57,6 +57,15 @@ export async function openMessagingStore(): Promise<MessagingStore> {
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   await db.execAsync(SCHEMA);
 
+  // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
+  // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
+  let queue: Promise<unknown> = Promise.resolve();
+  const transaction = (run: (tx: SQLite.SQLiteDatabase) => Promise<void>): Promise<void> => {
+    const next = queue.then(() => db.withTransactionAsync(() => run(db)));
+    queue = next.catch(() => undefined);
+    return next;
+  };
+
   return {
     async loadState() {
       const row = await db.getFirstAsync<{ state: string }>(
@@ -77,7 +86,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return Object.fromEntries(rows.map((r) => [r.key, r.value]));
     },
     async applyChanges(changes: RecordChanges) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const [k, v] of Object.entries(changes)) {
           if (v === null) await tx.runAsync('DELETE FROM e2e_records WHERE key = ?', k);
           else
@@ -90,7 +99,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       });
     },
     async saveMessages(messages) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const m of messages) {
           await tx.runAsync(
             'INSERT OR IGNORE INTO messages (id, peer_id, mode, sent_at, data) VALUES (?, ?, ?, ?, ?)',
@@ -124,7 +133,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
     },
     async markRead(mode, peerId) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         const rows = await tx.getAllAsync<{ data: string }>(
           `${SELECT} WHERE mode = ? AND peer_id = ?`,
           mode,
@@ -154,7 +163,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.data) as GroupRecord) : null;
     },
     async deleteMessages(ids) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
       });
     },
