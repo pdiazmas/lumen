@@ -16,6 +16,7 @@ export const STARS_MAX = 5;
 export const StarsSchema = z.number().int().min(STARS_MIN).max(STARS_MAX);
 
 export const LocaleSchema = z.enum(['es', 'ca', 'en']);
+export type Locale = z.infer<typeof LocaleSchema>;
 
 /** Importes siempre en céntimos enteros (regla de Banco). */
 export const MoneySchema = z

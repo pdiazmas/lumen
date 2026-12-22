@@ -2881,6 +2881,34 @@
     },
     "chat": "Escriure",
     "chatWith": "Escriure a {{name}}",
-    "hired": "Contractat"
+    "hired": "Contractat",
+    "documents": "Documents",
+    "cv": {
+      "download": "Descarrega el meu CV en PDF",
+      "text": "Es fa amb el teu perfil desat, sense dades d’altres modes.",
+      "making": "Preparant el teu CV…"
+    },
+    "letters": {
+      "title": "Cartes de presentació",
+      "subtitle": "Desa’n diverses i tria’n una a cada oferta",
+      "new": "Carta nova",
+      "name": "Nom de la carta",
+      "nameHelp": "Només el veus tu. Per exemple: «Hostaleria».",
+      "text": "Text",
+      "save": "Desa la carta",
+      "empty": "Encara no tens cartes",
+      "emptyText": "Escriu una carta per tipus de lloc i tria-la en inscriure’t.",
+      "delete": "Esborra la carta {{name}}",
+      "deleteText": "Les candidatures ja enviades conserven el seu text.",
+      "full_one": "Pots desar {{count}} carta com a màxim.",
+      "full_other": "Pots desar {{count}} cartes com a màxim.",
+      "pick": "Fes servir una carta desada"
+    },
+    "passkey": {
+      "title": "Cal una passkey",
+      "text": "Per crear o gestionar una empresa has d’entrar amb passkey. Així ningú publica ofertes en nom teu només amb un codi.",
+      "create": "Crea una passkey",
+      "error": "Per gestionar una empresa cal una passkey."
+    }
   }
 }

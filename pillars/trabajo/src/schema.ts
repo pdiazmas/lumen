@@ -221,3 +221,16 @@ export const ratings = trabajo.table(
     check('ratings_stars_range', sql`${t.stars} between 1 and 5`),
   ],
 );
+
+/** Cartas de presentación guardadas (TRA-02), pocas por persona. */
+export const coverLetters = trabajo.table(
+  'cover_letters',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    title: text('title').notNull(),
+    text: text('text').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('cover_letters_owner_idx').on(t.ownerId, t.id)],
+);

@@ -120,6 +120,7 @@ const ROUTES = [
   '(pilares)/trabajo/oferta/[id]',
   '(pilares)/trabajo/candidaturas',
   '(pilares)/trabajo/alertas',
+  '(pilares)/trabajo/cartas',
   '(pilares)/trabajo/alerta/[id]',
   '(pilares)/trabajo/perfil',
   '(pilares)/trabajo/empresa/[id]',

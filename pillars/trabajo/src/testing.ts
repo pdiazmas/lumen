@@ -15,7 +15,13 @@ import * as schema from './schema';
 /** Identidad de prueba: todo el mundo está verificado salvo quien se apunte en `unverified`. */
 export function fakeIdentity() {
   const unverified = new Set<string>();
-  return { unverified, isVerified: async (id: string) => !unverified.has(id) };
+  const withoutPasskey = new Set<string>();
+  return {
+    unverified,
+    withoutPasskey,
+    isVerified: async (id: string) => !unverified.has(id),
+    hasPasskey: async (id: string) => !withoutPasskey.has(id),
+  };
 }
 
 export async function createTestTrabajo(

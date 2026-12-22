@@ -339,6 +339,7 @@ de amenazas está en `security/threat-models/comida.md`.
 | COM-31 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Cambiar y cancelar la reserva. Falta: lista de espera.                                                                                                                                      |
 | COM-32 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Ocasión y notas para el restaurante en la reserva.                                                                                                                                          |
 | TRA-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Perfil profesional propio del modo Trabajo: experiencia, formación, habilidades, idiomas y disponibilidad (`pillars/trabajo`, D-140). Falta: foto.                                          |
+| TRA-02 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | CV en PDF que monta el servidor desde el perfil (sin librerías, en es/ca/en) y hasta cinco cartas guardadas para elegir al inscribirse.                                                     |
 | TRA-03 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Señal «Disponible para trabajar» en el perfil, visible para las empresas a las que te inscribes.                                                                                            |
 | TRA-05 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Búsqueda por texto, sector, provincia, jornada, contrato y salario mínimo.                                                                                                                  |
 | TRA-07 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Recomendadas por habilidades, sectores a los que ya te has inscrito y provincia. Falta: búsquedas recientes.                                                                                |
@@ -358,6 +359,7 @@ de amenazas está en `security/threat-models/comida.md`.
 | TRA-36 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Filtro al publicar y denuncias que retiran la oferta. Falta: cola de revisión en el panel interno.                                                                                          |
 | EMP-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Empresas con roles propietario, gestor y empleado, comprobados en el servidor. Falta: invitar miembros.                                                                                     |
 | EMP-08 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Registro de quién hizo qué en la empresa, solo de altas.                                                                                                                                    |
+| EMP-09 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Crear o gestionar una empresa exige passkey (`PASSKEY_REQUIRED`); obligatorio en producción, `EMPLOYER_PASSKEY_REQUIRED` lo fuerza en otros entornos.                                       |
 
 ## Tareas de la fase 7 en el tablero
 

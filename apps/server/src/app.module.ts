@@ -79,6 +79,7 @@ import { ComidaHomeController } from './comida/home.controller';
 import { ComidaOwnerController } from './comida/owner.controller';
 import { COMIDA } from './comida/tokens';
 import { TRABAJO } from './trabajo/tokens';
+import { TrabajoDocumentsController } from './trabajo/documents.controller';
 import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
 import { AdminSupportController } from './admin/support.controller';
 import { SupportController } from './support/support.controller';
@@ -260,7 +261,9 @@ export class AppModule {
         ...(comida && identity
           ? [ComidaController, ComidaHomeController, ComidaOwnerController]
           : []),
-        ...(trabajo && identity ? [TrabajoController, TrabajoCompanyController] : []),
+        ...(trabajo && identity
+          ? [TrabajoController, TrabajoCompanyController, TrabajoDocumentsController]
+          : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,

@@ -14,12 +14,18 @@ import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
-/** La identidad vista desde Trabajo: solo si la persona es adulta verificada (NUC-06). */
-export const trabajoIdentityPort = (identity: Identity): IdentityPort => ({
+/**
+ * La identidad vista desde Trabajo: si la persona es adulta verificada (NUC-06) y si tiene passkey
+ * (EMP-09). Donde la passkey no es obligatoria (desarrollo y pruebas, sin dominio propio para
+ * crearlas) se da por buena.
+ */
+export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
   isVerified: async (accountId) => {
     const [profile] = await identity.directory.profiles([accountId]);
     return profile?.verified ?? false;
   },
+  hasPasskey: async (accountId) =>
+    !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
 });
 
 /**
@@ -48,7 +54,7 @@ export async function bootstrapTrabajo(
   const { db } = await openDatabase(config.trabajo.databaseUrl, trabajoSchema, TRABAJO_MIGRATIONS);
   const trabajo = createTrabajo({
     db: db as unknown as TrabajoDb,
-    identity: trabajoIdentityPort(identity),
+    identity: trabajoIdentityPort(identity, config.trabajo.employerPasskeyRequired),
     wallet: wallet && trabajoWalletPort(wallet),
     clock: { now: () => new Date() },
   });

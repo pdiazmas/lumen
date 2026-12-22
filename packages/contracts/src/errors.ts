@@ -20,6 +20,7 @@ export const ERROR_CODES = [
   'INSUFFICIENT_FUNDS',
   'CARD_DECLINED',
   'PAYMENTS_HELD',
+  'PASSKEY_REQUIRED',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -58,6 +59,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   INSUFFICIENT_FUNDS: 402,
   CARD_DECLINED: 402,
   PAYMENTS_HELD: 423,
+  PASSKEY_REQUIRED: 403,
   INTERNAL: 500,
 };
 
@@ -81,6 +83,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INSUFFICIENT_FUNDS: 'No hay saldo suficiente.',
   CARD_DECLINED: 'La tarjeta ha rechazado el pago.',
   PAYMENTS_HELD: 'Hemos parado tus envíos por seguridad.',
+  PASSKEY_REQUIRED: 'Para gestionar una empresa hace falta una passkey.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

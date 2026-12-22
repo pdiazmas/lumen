@@ -5,6 +5,9 @@ import {
   CompanyActivityListSchema,
   CompanyStatsSchema,
   CompanySchema,
+  CoverLetterListSchema,
+  CoverLetterSchema,
+  CvDocumentSchema,
   JobAlertListSchema,
   JobAlertSchema,
   JobListSchema,
@@ -19,6 +22,8 @@ import {
   type ApplicationStatusUpdate,
   type CompanyCreate,
   type ContractOffer,
+  type CoverLetterInput,
+  type Locale,
   type ShiftPayment,
   type WorkRating,
   type JobCreate,
@@ -63,6 +68,13 @@ export const trabajoApi = {
     }),
   deleteAlert: (alertId: string) =>
     authedRequest(`${BASE}/alerts/${id(alertId)}`, { method: 'DELETE' }),
+  cv: (lang: Locale) =>
+    authedRequest(`${BASE}/profile/cv${toQuery({ lang })}`, { schema: CvDocumentSchema }),
+  letters: () => authedRequest(`${BASE}/letters`, { schema: CoverLetterListSchema }),
+  addLetter: (body: CoverLetterInput) =>
+    authedRequest(`${BASE}/letters`, { method: 'POST', body, schema: CoverLetterSchema }),
+  deleteLetter: (letterId: string) =>
+    authedRequest(`${BASE}/letters/${id(letterId)}`, { method: 'DELETE' }),
   company: (companyId: string) =>
     authedRequest(`${BASE}/companies/${id(companyId)}`, { schema: CompanySchema }),
   contracts: () => authedRequest(`${BASE}/contracts`, { schema: WorkContractListSchema }),

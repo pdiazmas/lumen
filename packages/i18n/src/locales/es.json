@@ -2881,6 +2881,34 @@
     },
     "chat": "Escribir",
     "chatWith": "Escribir a {{name}}",
-    "hired": "Contratado"
+    "hired": "Contratado",
+    "documents": "Documentos",
+    "cv": {
+      "download": "Descargar mi CV en PDF",
+      "text": "Se hace con tu perfil guardado, sin datos de otros modos.",
+      "making": "Preparando tu CV…"
+    },
+    "letters": {
+      "title": "Cartas de presentación",
+      "subtitle": "Guarda varias y elige una en cada oferta",
+      "new": "Nueva carta",
+      "name": "Nombre de la carta",
+      "nameHelp": "Solo lo ves tú. Por ejemplo: «Hostelería».",
+      "text": "Texto",
+      "save": "Guardar carta",
+      "empty": "Aún no tienes cartas",
+      "emptyText": "Escribe una carta por tipo de puesto y elígela al inscribirte.",
+      "delete": "Borrar la carta {{name}}",
+      "deleteText": "Las candidaturas ya enviadas conservan su texto.",
+      "full_one": "Puedes guardar {{count}} carta como máximo.",
+      "full_other": "Puedes guardar {{count}} cartas como máximo.",
+      "pick": "Usar una carta guardada"
+    },
+    "passkey": {
+      "title": "Hace falta una passkey",
+      "text": "Para crear o gestionar una empresa tienes que entrar con passkey. Así nadie publica ofertas en tu nombre con solo un código.",
+      "create": "Crear passkey",
+      "error": "Para gestionar una empresa hace falta una passkey."
+    }
   }
 }

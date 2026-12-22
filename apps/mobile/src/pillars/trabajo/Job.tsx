@@ -31,6 +31,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
+import { LetterChoice } from './LetterChoice';
 import { STATUS_TONE, useSalary } from './texts';
 
 type Reason = JobReport['reason'];
@@ -108,6 +109,7 @@ function ApplySheet({
           />
         ),
       )}
+      <LetterChoice current={coverLetter} onPick={setCoverLetter} />
       <TextField
         label={t('trabajo.coverLetter')}
         help={t('common.optional')}

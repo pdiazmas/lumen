@@ -319,4 +319,31 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await link(null).expect(204);
     expect((await http().get(jobsUrl).set(marta.auth).expect(200)).body.jobs).toEqual([]);
   });
+
+  test('guarda cartas de presentación y entrega el CV en PDF del perfil (TRA-02)', async () => {
+    await start('', { trabajo: true });
+    const me = await verified('martasoler');
+    await http().get('/v1/trabajo/profile/cv').set(me.auth).expect(404);
+    await http().put('/v1/trabajo/profile').set(me.auth).send(PROFILE).expect(200);
+    const cv = await http().get('/v1/trabajo/profile/cv?lang=ca').set(me.auth).expect(200);
+    expect(cv.body.fileName).toMatch(/^cv-[a-z0-9-]+\.pdf$/);
+    expect(Buffer.from(cv.body.base64, 'base64').subarray(0, 8).toString()).toBe('%PDF-1.4');
+    await http().get('/v1/trabajo/profile/cv?lang=fr').set(me.auth).expect(400);
+
+    const letter = { title: 'Sala', text: 'Me gusta el trato con la gente.' };
+    await http()
+      .post('/v1/trabajo/letters')
+      .set(me.auth)
+      .send({ ...letter, extra: 1 })
+      .expect(400);
+    const saved = await http().post('/v1/trabajo/letters').set(me.auth).send(letter).expect(201);
+    const other = await verified('laiagiro');
+    await http().delete(`/v1/trabajo/letters/${saved.body.id}`).set(other.auth).expect(204);
+    const mine = await http().get('/v1/trabajo/letters').set(me.auth).expect(200);
+    expect(mine.body.letters).toEqual([{ id: saved.body.id, ...letter }]);
+    expect((await http().get('/v1/trabajo/letters').set(other.auth).expect(200)).body).toEqual({
+      letters: [],
+    });
+    await http().get('/v1/trabajo/letters').expect(401);
+  });
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdempotencyKeySchema } from './banco';
-import { IdSchema, IsoDateTimeSchema, RatingSummarySchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema, RatingSummarySchema } from './common';
 
 /**
  * Trabajo (TRA): perfil profesional, ofertas con salario visible, candidaturas y empresas.
@@ -443,3 +443,25 @@ export const WorkRatingSchema = z
   })
   .strict();
 export type WorkRating = z.infer<typeof WorkRatingSchema>;
+
+/* ---------- CV y cartas de presentación (TRA-02) ---------- */
+
+export const COVER_LETTERS_MAX = 5;
+export const COVER_LETTER_TITLE_MAX = 40;
+
+/** Una carta guardada para reutilizarla al inscribirse. */
+export const CoverLetterInputSchema = z
+  .object({ title: short(COVER_LETTER_TITLE_MAX), text: short(COVER_LETTER_MAX) })
+  .strict();
+export type CoverLetterInput = z.infer<typeof CoverLetterInputSchema>;
+export const CoverLetterSchema = CoverLetterInputSchema.extend({ id: IdSchema }).strict();
+export type CoverLetter = z.infer<typeof CoverLetterSchema>;
+export const CoverLetterListSchema = z.object({ letters: z.array(CoverLetterSchema) }).strict();
+export type CoverLetterList = z.infer<typeof CoverLetterListSchema>;
+
+export const CvQuerySchema = z.object({ lang: LocaleSchema.default('es') }).strict();
+export type CvQuery = z.infer<typeof CvQuerySchema>;
+
+/** El CV en PDF hecho por el servidor a partir del perfil, listo para guardar o compartir. */
+export const CvDocumentSchema = z.object({ fileName: z.string(), base64: z.string() }).strict();
+export type CvDocument = z.infer<typeof CvDocumentSchema>;

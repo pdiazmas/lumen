@@ -7,9 +7,13 @@ export interface Clock {
   now(): Date;
 }
 
-/** Lo único que Trabajo necesita de la identidad: saber si la persona es adulta verificada. */
+/**
+ * Lo único que Trabajo necesita de la identidad: saber si la persona es adulta verificada y si
+ * entra con passkey o llave física, que es obligatorio para gestionar una empresa (EMP-09).
+ */
 export interface IdentityPort {
   isVerified(accountId: string): Promise<boolean>;
+  hasPasskey(accountId: string): Promise<boolean>;
 }
 
 /**

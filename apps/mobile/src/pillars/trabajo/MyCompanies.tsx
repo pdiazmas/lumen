@@ -10,6 +10,7 @@ import { BackButton } from '@/shell/BackButton';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
+import { PasskeyNeeded } from './PasskeyNeeded';
 
 function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => void }) {
   const { t } = useTranslation();
@@ -47,7 +48,9 @@ function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
         maxLength={600}
         multiline
       />
-      {save.error ? (
+      {save.errorCode === 'PASSKEY_REQUIRED' ? (
+        <PasskeyNeeded onGo={onClose} />
+      ) : save.error ? (
         <Text tone="danger">
           {save.errorCode === 'CONFLICT' ? t('trabajo.companyLimit') : save.error}
         </Text>

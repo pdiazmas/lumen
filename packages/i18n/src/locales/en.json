@@ -2881,6 +2881,34 @@
     },
     "chat": "Message",
     "chatWith": "Message {{name}}",
-    "hired": "Hired"
+    "hired": "Hired",
+    "documents": "Documents",
+    "cv": {
+      "download": "Download my CV as a PDF",
+      "text": "Made from your saved profile, with no data from other modes.",
+      "making": "Preparing your CV…"
+    },
+    "letters": {
+      "title": "Cover letters",
+      "subtitle": "Save a few and pick one for each job",
+      "new": "New letter",
+      "name": "Letter name",
+      "nameHelp": "Only you see it. For example: “Hospitality”.",
+      "text": "Text",
+      "save": "Save letter",
+      "empty": "No letters yet",
+      "emptyText": "Write one letter per kind of job and pick it when you apply.",
+      "delete": "Delete the letter {{name}}",
+      "deleteText": "Applications you already sent keep their text.",
+      "full_one": "You can save up to {{count}} letter.",
+      "full_other": "You can save up to {{count}} letters.",
+      "pick": "Use a saved letter"
+    },
+    "passkey": {
+      "title": "A passkey is needed",
+      "text": "To create or manage a company you must sign in with a passkey, so nobody can post jobs in your name with just a code.",
+      "create": "Create a passkey",
+      "error": "Managing a company needs a passkey."
+    }
   }
 }

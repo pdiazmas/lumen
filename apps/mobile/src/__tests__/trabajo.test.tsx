@@ -6,6 +6,7 @@ import type {
   WorkContract,
   WorkProfile,
 } from '@lumen/contracts';
+import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -508,5 +509,90 @@ describe('Empleo en restaurantes (TRA-29)', () => {
     expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
       restaurantId: place,
     });
+  });
+});
+
+describe('CV en PDF y cartas de presentación (TRA-02)', () => {
+  const LETTER = { id: id('00e01'), title: 'Hostelería', text: 'Llevo cinco años en sala.' };
+
+  test('al inscribirse se elige una carta guardada y se envía su texto', async () => {
+    const calls = mockServer({
+      [JOB_PATH]: [
+        { ...JOB, questions: [] },
+        { ...JOB, questions: [], applied: 'enviada' },
+      ],
+      [`${JOB_PATH}/applications`]: [application({ status: 'enviada' })],
+      '/v1/trabajo/profile': [{ profile: PROFILE }],
+      '/v1/trabajo/letters': [{ letters: [LETTER] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Inscribirme' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Hostelería' }));
+    expect(screen.getByDisplayValue('Llevo cinco años en sala.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar candidatura' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/applications'))?.body).toMatchObject({
+        coverLetter: 'Llevo cinco años en sala.',
+      }),
+    );
+  });
+
+  test('las cartas se guardan con nombre y borrar una pide confirmación', async () => {
+    const calls = mockServer({
+      '/v1/trabajo/letters': [{ letters: [] }, LETTER, { letters: [LETTER] }],
+      [`/v1/trabajo/letters/${LETTER.id}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/cartas' });
+    expect(await screen.findByText('Aún no tienes cartas')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Nueva carta' }));
+    await fireEvent.changeText(await screen.findByLabelText('Nombre de la carta'), 'Hostelería');
+    await fireEvent.changeText(screen.getByLabelText('Texto'), 'Llevo cinco años en sala.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar carta' }));
+    expect(await screen.findByText('Llevo cinco años en sala.')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      title: 'Hostelería',
+      text: 'Llevo cinco años en sala.',
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar la carta Hostelería' }));
+    await fireEvent.press(
+      (await screen.findAllByRole('button', { name: 'Borrar la carta Hostelería' })).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `/v1/trabajo/letters/${LETTER.id}`)).toBe(true),
+    );
+  });
+
+  test('el perfil guardado ofrece descargar el CV, que se entrega por la hoja de compartir', async () => {
+    const calls = mockServer({
+      '/v1/trabajo/profile': [{ profile: PROFILE }],
+      '/v1/trabajo/profile/cv': [{ fileName: 'cv-marta-soler.pdf', base64: 'JVBERi0xLjQK' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/perfil' });
+    await fireEvent.press(await screen.findByText('Descargar mi CV en PDF'));
+    await waitFor(() =>
+      expect(Sharing.shareAsync).toHaveBeenCalledWith(
+        expect.stringContaining('cv-marta-soler.pdf'),
+        { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' },
+      ),
+    );
+    expect(calls.find((c) => c.path === '/v1/trabajo/profile/cv')?.query).toBe('?lang=es');
+    expect(screen.getByText('Cartas de presentación')).toBeTruthy();
+  });
+});
+
+describe('Acceso seguro de empresa (EMP-09)', () => {
+  test('sin passkey, crear una empresa explica que hace falta y lleva a crearla', async () => {
+    mockServer({
+      '/v1/trabajo/employer/companies': [{ companies: [] }, serverFailure(403, 'PASSKEY_REQUIRED')],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/empresas' });
+    await fireEvent.press(
+      (await screen.findAllByRole('button', { name: 'Nueva empresa' })).at(-1)!,
+    );
+    await fireEvent.changeText(await screen.findByLabelText('Nombre de la empresa'), 'Taverna');
+    await fireEvent.changeText(screen.getByLabelText('Ciudad'), 'Lleida');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear empresa' }));
+    expect(await screen.findByText('Hace falta una passkey')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Crear passkey' })).toBeTruthy();
   });
 });

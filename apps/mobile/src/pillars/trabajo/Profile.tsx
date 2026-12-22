@@ -29,6 +29,7 @@ import { EditScreen } from '@/shell/EditScreen';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { trabajoApi } from './api';
+import { ProfileDocuments } from './ProfileDocuments';
 import { PeriodEntries } from './PeriodEntries';
 
 const EMPTY: WorkProfile = {
@@ -261,6 +262,7 @@ export default function Profile() {
           }
         />
       </ListSection>
+      {exists ? <ProfileDocuments /> : null}
       {exists ? (
         <ListSection title={t('trabajo.hiring')}>
           <ListItem

@@ -1,0 +1,45 @@
+import {
+  COVER_LETTERS_MAX,
+  LumenError,
+  type CoverLetter,
+  type CoverLetterInput,
+} from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, asc, eq } from 'drizzle-orm';
+import type { TrabajoContext } from './context';
+import { coverLetters } from './schema';
+
+/**
+ * Cartas de presentación guardadas (TRA-02). Son un borrador de quien las escribe: la empresa solo
+ * ve el texto que se envía con cada candidatura, nunca esta lista.
+ */
+export class CoverLetterService {
+  constructor(private readonly ctx: TrabajoContext) {}
+
+  async list(ownerId: string): Promise<CoverLetter[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(coverLetters)
+      .where(eq(coverLetters.ownerId, ownerId))
+      .orderBy(asc(coverLetters.id));
+    return rows.map(({ id, title, text }) => ({ id, title, text }));
+  }
+
+  async add(ownerId: string, input: CoverLetterInput): Promise<CoverLetter> {
+    if ((await this.list(ownerId)).length >= COVER_LETTERS_MAX) throw new LumenError('CONFLICT');
+    const createdAt = this.ctx.clock.now();
+    const id = uuidv7(createdAt.getTime());
+    await this.ctx.db.insert(coverLetters).values({ id, ownerId, ...input, createdAt });
+    return { id, ...input };
+  }
+
+  async remove(ownerId: string, id: string): Promise<void> {
+    await this.ctx.db
+      .delete(coverLetters)
+      .where(and(eq(coverLetters.id, id), eq(coverLetters.ownerId, ownerId)));
+  }
+
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(coverLetters).where(eq(coverLetters.ownerId, ownerId));
+  }
+}

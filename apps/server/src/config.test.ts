@@ -41,3 +41,15 @@ describe('panel interno del personal (SEC-21)', () => {
     expect(loadConfig({ NODE_ENV: 'test' }).staff).toBeUndefined();
   });
 });
+
+describe('acceso seguro de empresa (EMP-09)', () => {
+  const trabajo = { NODE_ENV: 'test', TRABAJO_DATABASE_URL: 'postgres://lumen@localhost/trabajo' };
+
+  test('fuera de producción la passkey no es obligatoria salvo que se pida', () => {
+    expect(loadConfig(trabajo).trabajo?.employerPasskeyRequired).toBe(false);
+    expect(
+      loadConfig({ ...trabajo, EMPLOYER_PASSKEY_REQUIRED: 'true' }).trabajo
+        ?.employerPasskeyRequired,
+    ).toBe(true);
+  });
+});

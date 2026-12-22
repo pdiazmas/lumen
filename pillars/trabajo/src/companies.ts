@@ -67,6 +67,7 @@ export class CompanyService {
   /** Quien crea la empresa es su propietario. Hace falta el perfil profesional: da el nombre. */
   async create(accountId: string, input: CompanyCreate): Promise<MyCompany> {
     if (!(await this.profiles.get(accountId))) throw new LumenError('CONFLICT');
+    await this.assertPasskey(accountId);
     if ((await this.mine(accountId)).length >= COMPANIES_PER_ACCOUNT) {
       throw new LumenError('CONFLICT');
     }
@@ -122,10 +123,20 @@ export class CompanyService {
     return rows.map((row) => row.id);
   }
 
+  /** Gestionar exige ser propietario o gestor y, además, entrar con passkey (EMP-09). */
   async assertManager(accountId: string, companyId: string): Promise<void> {
     if (!MANAGERS.includes(await this.role(accountId, companyId))) {
       throw new LumenError('FORBIDDEN');
     }
+    await this.assertPasskey(accountId);
+  }
+
+  /**
+   * Acceso seguro de empresa (EMP-09): una cuenta que solo entra con código no crea ni gestiona
+   * empresas, porque quien la robe podría publicar ofertas falsas y ver candidaturas.
+   */
+  private async assertPasskey(accountId: string): Promise<void> {
+    if (!(await this.ctx.identity.hasPasskey(accountId))) throw new LumenError('PASSKEY_REQUIRED');
   }
 
   async log(companyId: string, actorId: string, action: Action, subject: string): Promise<void> {

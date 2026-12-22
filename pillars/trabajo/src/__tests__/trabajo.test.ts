@@ -400,11 +400,13 @@ describe('Copia y baja de la cuenta (NUC-13, NUC-14)', () => {
     const { id } = await job('Mozo o moza de almacén');
     await trabajo().applications.apply(MARTA, id, { coverLetter: '', answers: [] });
     await trabajo().alerts.add(MARTA, { q: 'sala' });
+    await trabajo().letters.add(MARTA, { title: 'Sala', text: 'Me gusta el trato con la gente.' });
     const company = await laiaCompany();
     expect(await trabajo().exportAccount(MARTA)).toMatchObject({
       profile: [{ name: 'Marta Vila' }],
       applications: [{ job: 'Mozo o moza de almacén', company: 'Mercat Verd', status: 'enviada' }],
       alerts: [{ q: 'sala' }],
+      coverLetters: [{ title: 'Sala', text: 'Me gusta el trato con la gente.' }],
     });
     await trabajo().purgeAccount(MARTA);
     expect(await trabajo().exportAccount(MARTA)).toBeNull();
@@ -615,5 +617,98 @@ describe('Empleo en restaurantes (TRA-29)', () => {
       id: real.id,
       restaurantId: null,
     });
+  });
+});
+
+describe('CV en PDF y cartas de presentación (TRA-02)', () => {
+  const pdfText = (base64: string) => Buffer.from(base64, 'base64').toString('latin1');
+
+  it('monta un PDF con lo que hay en el perfil y nada más', async () => {
+    await expect(trabajo().cv(MARTA, 'es')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await trabajo().profiles.save(
+      MARTA,
+      profile({ name: 'Marta Vila', about: 'Diez años en sala.' }),
+    );
+    const cv = await trabajo().cv(MARTA, 'es');
+    expect(cv.fileName).toBe('cv-marta-vila.pdf');
+    const text = pdfText(cv.base64);
+    expect(text.startsWith('%PDF-1.4')).toBe(true);
+    expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+    expect(text).toContain('(Marta Vila)');
+    expect(text).toContain('(Experiencia)');
+    // Las tildes van en octal de WinAnsi: «ñ» es 361.
+    expect(text).toContain('(Diez a\\361os en sala.)');
+    expect(pdfText((await trabajo().cv(MARTA, 'en')).base64)).toContain('(Experience)');
+  });
+
+  it('la tabla de referencias apunta al inicio de cada objeto', async () => {
+    await trabajo().profiles.save(MARTA, profile({ about: 'palabra '.repeat(70).trim() }));
+    const text = pdfText((await trabajo().cv(MARTA, 'ca')).base64);
+    const xref = Number(/startxref\n(\d+)/.exec(text)![1]);
+    expect(text.slice(xref, xref + 4)).toBe('xref');
+    const offsets = [...text.slice(xref).matchAll(/^(\d{10}) 00000 n /gm)].map((m) => Number(m[1]));
+    offsets.forEach((offset, i) =>
+      expect(text.slice(offset).startsWith(`${i + 1} 0 obj`)).toBe(true),
+    );
+  });
+
+  it('un perfil largo pasa a una segunda página', async () => {
+    const experience = Array.from({ length: 10 }, (_, i) => ({
+      role: `Puesto ${i}`,
+      company: 'Empresa de prueba',
+      fromYear: 2010 + i,
+      toYear: null,
+    }));
+    await trabajo().profiles.save(
+      MARTA,
+      profile({
+        experience,
+        education: experience.map(({ role, company, ...years }) => ({
+          title: role,
+          school: company,
+          ...years,
+        })),
+        about: 'Texto largo de prueba. '.repeat(26).trim(),
+      }),
+    );
+    const text = pdfText((await trabajo().cv(MARTA, 'es')).base64);
+    expect(text).toContain('/Count 2');
+  });
+
+  it('guarda hasta cinco cartas por persona y solo las ve y borra su dueña', async () => {
+    const first = await trabajo().letters.add(MARTA, { title: 'Sala', text: 'Hola.' });
+    for (let i = 0; i < 4; i += 1) {
+      await trabajo().letters.add(MARTA, { title: `Carta ${i}`, text: 'Texto.' });
+    }
+    await expect(
+      trabajo().letters.add(MARTA, { title: 'Otra', text: 'Texto.' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await trabajo().letters.list(LAIA)).toEqual([]);
+    await trabajo().letters.remove(LAIA, first.id);
+    expect(await trabajo().letters.list(MARTA)).toHaveLength(5);
+    await trabajo().letters.remove(MARTA, first.id);
+    expect((await trabajo().letters.list(MARTA)).map((l) => l.title)).not.toContain('Sala');
+  });
+});
+
+describe('Acceso seguro de empresa (EMP-09)', () => {
+  it('sin passkey no se crea ni se gestiona una empresa', async () => {
+    const company = await laiaCompany();
+    identity.withoutPasskey.add(LAIA);
+    await expect(trabajo().jobs.publish(LAIA, company.id, offer())).rejects.toMatchObject({
+      code: 'PASSKEY_REQUIRED',
+    });
+    await expect(
+      trabajo().companies.create(LAIA, {
+        name: 'Otra empresa',
+        city: 'Girona',
+        description: '',
+        sector: 'hosteleria',
+      }),
+    ).rejects.toMatchObject({ code: 'PASSKEY_REQUIRED' });
+    // Ver sus empresas sí puede: así la app le explica qué falta.
+    expect(await trabajo().companies.mine(LAIA)).toHaveLength(1);
+    identity.withoutPasskey.delete(LAIA);
+    await expect(trabajo().jobs.publish(LAIA, company.id, offer())).resolves.toBeTruthy();
   });
 });

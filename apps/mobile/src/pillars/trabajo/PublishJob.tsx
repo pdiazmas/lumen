@@ -22,6 +22,7 @@ import { EditScreen } from '@/shell/EditScreen';
 import { Choice } from '@/shell/Choice';
 import { euroCents } from '@/shell/euroCents';
 import { trabajoApi } from './api';
+import { PasskeyNeeded } from './PasskeyNeeded';
 
 /**
  * Publicar una oferta (m-emp-publicar; TRA-16, TRA-33): sin salario y convenio no se puede
@@ -69,6 +70,7 @@ export default function PublishJob() {
   const hourly = contract === 'turno';
   return (
     <EditScreen title={t('trabajo.publish')} save={save} canSave={body.success}>
+      {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
       {save.errorCode === 'FORBIDDEN' ? (
         <SecurityAlert
           tone="danger"
