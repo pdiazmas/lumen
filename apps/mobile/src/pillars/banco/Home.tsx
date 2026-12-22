@@ -147,17 +147,22 @@ export function Home({ account }: { account: BankAccount }) {
         />
       ) : null}
       {data?.movements.length ? (
-        <ListSection title={t('banco.movements')}>
+        <ListSection
+          title={t('banco.movements')}
+          action={
+            <Button
+              label={t('banco.seeAll')}
+              variant="ghost"
+              small
+              onPress={() => router.push('/banco/movimientos')}
+            />
+          }
+        >
           <View>
             {data.movements.map((m, i) => (
               <MovementRow key={m.id} movement={m} last={i === data.movements.length - 1} />
             ))}
           </View>
-          <Button
-            label={t('banco.seeAll')}
-            variant="ghost"
-            onPress={() => router.push('/banco/movimientos')}
-          />
         </ListSection>
       ) : null}
       <SecurityAlert tone="info" title={t('banco.sandboxTitle')} text={t('banco.sandboxText')} />

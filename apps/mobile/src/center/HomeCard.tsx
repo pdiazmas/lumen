@@ -23,26 +23,31 @@ export function HomeCard({ item }: { item: HomeItem }) {
       href={href}
       accessibilityLabel={`${title}. ${subtitle}`}
     >
-      {item.actors.length ? (
-        <View style={{ flexDirection: 'row' }}>
-          {item.actors.map((person, i) => (
-            <View
-              key={person.accountId}
-              style={{
-                marginLeft: i ? OVERLAP : 0,
-                borderRadius: radius.full,
-                borderWidth: 2,
-                borderColor: colors.surface1,
-              }}
-            >
-              <Avatar name={person.displayName ?? person.username} verified={person.verified} />
-            </View>
-          ))}
+      {/* Quién y qué en una sola fila, como cualquier fila de lista. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        {item.actors.length ? (
+          <View style={{ flexDirection: 'row' }}>
+            {item.actors.map((person, i) => (
+              <View
+                key={person.accountId}
+                style={{
+                  marginLeft: i ? OVERLAP : 0,
+                  borderRadius: radius.full,
+                  borderWidth: 2,
+                  borderColor: colors.surface1,
+                }}
+              >
+                <Avatar name={person.displayName ?? person.username} verified={person.verified} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ flex: 1, gap: space[1] }}>
+          <Text variant="titleSm">{title}</Text>
+          <Text variant="bodySm" tone="inkMuted">
+            {subtitle}
+          </Text>
         </View>
-      ) : null}
-      <View style={{ gap: space[1] }}>
-        <Text variant="titleMd">{title}</Text>
-        <Text tone="inkMuted">{subtitle}</Text>
       </View>
     </SummaryCard>
   );

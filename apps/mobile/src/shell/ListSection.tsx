@@ -1,4 +1,4 @@
-import { Text } from '@lumen/ui';
+import { Text, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -6,17 +6,32 @@ import { View } from 'react-native';
 export function ListSection({
   title,
   radiogroup,
+  action,
   children,
 }: {
   title: string;
   radiogroup?: boolean;
+  /** Enlace de la sección («Ver todos»), a la derecha del título. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <View accessibilityRole={radiogroup ? 'radiogroup' : undefined} accessibilityLabel={title}>
-      <Text variant="label" tone="inkMuted" accessibilityRole="header" style={{ marginBottom: 8 }}>
-        {title}
-      </Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: space[6],
+          marginBottom: space[2],
+        }}
+      >
+        <Text variant="label" tone="inkMuted" accessibilityRole="header">
+          {title}
+        </Text>
+        {/* El enlace acaba en el margen: su texto, no su zona de toque. */}
+        {action ? <View style={{ marginRight: -space[2] }}>{action}</View> : null}
+      </View>
       {children}
     </View>
   );
