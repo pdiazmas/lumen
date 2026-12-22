@@ -35,6 +35,9 @@ function Tab({ item, active, onPress }: { item: TabItem; active: boolean; onPres
         maxFontSizeMultiplier={1.3}
         // Con letra grande una etiqueta larga se acorta: partirla en dos líneas descoloca los iconos.
         numberOfLines={1}
+        // Antes de cortar una etiqueta con puntos suspensivos, se encoge un poco.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={{ fontSize: 11.5, lineHeight: 14, color: active ? colors.ink : colors.inkSubtle }}
       >
         {item.label}

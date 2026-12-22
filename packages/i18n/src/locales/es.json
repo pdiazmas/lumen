@@ -46,7 +46,7 @@
         "profile": "Perfil"
       },
       "comida": {
-        "restaurants": "Restaurantes",
+        "restaurants": "Locales",
         "orders": "Pedidos",
         "cart": "Carrito",
         "addresses": "Direcciones"

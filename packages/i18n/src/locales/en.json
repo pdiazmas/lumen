@@ -46,7 +46,7 @@
         "profile": "Profile"
       },
       "comida": {
-        "restaurants": "Restaurants",
+        "restaurants": "Places",
         "orders": "Orders",
         "cart": "Cart",
         "addresses": "Addresses"
