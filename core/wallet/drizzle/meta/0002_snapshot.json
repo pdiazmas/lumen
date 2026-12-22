@@ -70,23 +70,17 @@
         "accounts_owner_id_unique": {
           "name": "accounts_owner_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "owner_id"
-          ]
+          "columns": ["owner_id"]
         },
         "accounts_system_unique": {
           "name": "accounts_system_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "system"
-          ]
+          "columns": ["system"]
         },
         "accounts_iban_unique": {
           "name": "accounts_iban_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "iban"
-          ]
+          "columns": ["iban"]
         }
       },
       "policies": {},
@@ -223,12 +217,8 @@
           "tableFrom": "cards",
           "tableTo": "accounts",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -302,12 +292,8 @@
           "tableFrom": "entries",
           "tableTo": "transfers",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -316,12 +302,8 @@
           "tableFrom": "entries",
           "tableTo": "accounts",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -329,10 +311,7 @@
       "compositePrimaryKeys": {
         "entries_transfer_id_account_id_pk": {
           "name": "entries_transfer_id_account_id_pk",
-          "columns": [
-            "transfer_id",
-            "account_id"
-          ]
+          "columns": ["transfer_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -404,12 +383,8 @@
           "tableFrom": "pots",
           "tableTo": "accounts",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -529,12 +504,8 @@
           "tableFrom": "requests",
           "tableTo": "transfers",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "transfer_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transfer_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -719,12 +690,8 @@
           "tableFrom": "transfers",
           "tableTo": "accounts",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "debit_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["debit_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -733,12 +700,8 @@
           "tableFrom": "transfers",
           "tableTo": "accounts",
           "schemaTo": "wallet",
-          "columnsFrom": [
-            "credit_account_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["credit_account_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

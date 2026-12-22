@@ -65,7 +65,8 @@ export type TopupSource = z.infer<typeof TopupSourceSchema>;
 
 /**
  * `hucha` mueve dinero entre la cuenta y una hucha propia; `tarjeta` es una compra o un cajero;
- * `compra` es un pago dentro de LUMEN (un pedido de Comida, BAN-38) y `reembolso`, su devolución.
+ * `compra` es un pago dentro de LUMEN (un pedido de Comida, BAN-38) y `reembolso`, su devolución;
+ * `transferencia` va a un IBAN (BAN-10).
  */
 export const MOVEMENT_KINDS = [
   'recarga',
@@ -74,6 +75,7 @@ export const MOVEMENT_KINDS = [
   'tarjeta',
   'compra',
   'reembolso',
+  'transferencia',
 ] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
@@ -89,7 +91,7 @@ export const MovementSchema = z
     counterparty: PublicProfileSchema.nullable(),
     /** De dónde vino una recarga. */
     source: TopupSourceSchema.nullable(),
-    /** Texto libre de un pago; el nombre de la hucha o del comercio en los demás. */
+    /** Texto libre de un pago; el nombre de la hucha, del comercio o del beneficiario en los demás. */
     concept: z.string(),
     reference: z.string(),
     at: IsoDateTimeSchema,
@@ -325,3 +327,94 @@ export interface MerchantRefund {
   amountCents: number;
   idempotencyKey: string;
 }
+
+/** Transferencia a un IBAN (BAN-10, m-ban-transferir). El IBAN viaja sin espacios y en mayúsculas. */
+export const BENEFICIARY_NAME_MAX = 70;
+export const IbanSchema = z
+  .string()
+  .transform((value) => value.replace(/\s+/g, '').toUpperCase())
+  .pipe(z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/));
+export const SepaTransferCreateSchema = z
+  .object({
+    iban: IbanSchema,
+    beneficiary: z.string().trim().min(2).max(BENEFICIARY_NAME_MAX),
+    amountCents: CentsSchema,
+    concept: ConceptSchema,
+    /** Inmediata: llega en segundos. La ordinaria, el siguiente día hábil. */
+    instant: z.boolean(),
+    idempotencyKey: IdempotencyKeySchema,
+  })
+  .strict();
+export type SepaTransferCreate = z.infer<typeof SepaTransferCreateSchema>;
+
+/** A quién ya se ha transferido: para no volver a teclear el IBAN. */
+export const BeneficiarySchema = z.object({ iban: z.string(), name: z.string() }).strict();
+export type Beneficiary = z.infer<typeof BeneficiarySchema>;
+export const BeneficiaryListSchema = z
+  .object({ beneficiaries: z.array(BeneficiarySchema) })
+  .strict();
+export type BeneficiaryList = z.infer<typeof BeneficiaryListSchema>;
+
+/** Dividir un gasto (BAN-12): a partes iguales entre quien paga y las personas elegidas. */
+export const SPLIT_PEOPLE_MAX = 10;
+export const SplitCreateSchema = z
+  .object({
+    totalCents: CentsSchema,
+    concept: ConceptSchema.min(1),
+    /** Con quién se reparte, sin contar a quien lo crea. */
+    people: z.array(IdSchema).min(1).max(SPLIT_PEOPLE_MAX),
+  })
+  .strict()
+  .refine((split) => new Set(split.people).size === split.people.length, { path: ['people'] });
+export type SplitCreate = z.infer<typeof SplitCreateSchema>;
+
+export const SplitSchema = z
+  .object({
+    id: IdSchema,
+    concept: z.string(),
+    totalCents: z.number().int(),
+    /** Lo que se pide a cada persona; el pico de céntimos lo asume quien divide. */
+    shareCents: z.number().int(),
+    shares: z.array(
+      z.object({ person: PublicProfileSchema, status: MoneyRequestStatusSchema }).strict(),
+    ),
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type Split = z.infer<typeof SplitSchema>;
+export const SplitListSchema = z.object({ splits: z.array(SplitSchema) }).strict();
+export type SplitList = z.infer<typeof SplitListSchema>;
+
+/** Resumen de un mes (BAN-20, BAN-35): gastos por tipo, presupuesto y extracto. Mes `AAAA-MM`, en UTC. */
+export const MonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+export const MonthQuerySchema = z.object({ month: MonthSchema }).strict();
+export type MonthQuery = z.infer<typeof MonthQuerySchema>;
+
+export const BudgetSchema = z.object({ limitCents: CentsSchema.nullable() }).strict();
+export type Budget = z.infer<typeof BudgetSchema>;
+/** A partir de esta parte del presupuesto la app avisa. */
+export const BUDGET_WARNING_RATIO = 0.8;
+
+export const MonthSummarySchema = z
+  .object({
+    month: MonthSchema,
+    spentCents: z.number().int(),
+    receivedCents: z.number().int(),
+    /** Gasto por tipo de movimiento, de mayor a menor. */
+    byKind: z.array(z.object({ kind: MovementKindSchema, cents: z.number().int() }).strict()),
+    /** Presupuesto mensual de gasto, si se ha puesto uno. */
+    budgetCents: z.number().int().nullable(),
+  })
+  .strict();
+export type MonthSummary = z.infer<typeof MonthSummarySchema>;
+
+export const StatementSchema = z
+  .object({
+    month: MonthSchema,
+    iban: z.string(),
+    openingCents: z.number().int(),
+    closingCents: z.number().int(),
+    movements: z.array(MovementSchema),
+  })
+  .strict();
+export type Statement = z.infer<typeof StatementSchema>;

@@ -67,6 +67,7 @@ import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
 import { BancoController } from './banco/banco.controller';
+import { BancoExtrasController } from './banco/extras.controller';
 import { CardsController } from './banco/cards.controller';
 import { PotsController } from './banco/pots.controller';
 import { WALLET } from './banco/tokens';
@@ -240,7 +241,7 @@ export class AppModule {
         ...(moderationReady ? [ModerationController] : []),
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
-        ...(walletReady ? [BancoController, PotsController, CardsController] : []),
+        ...(walletReady ? [BancoController, BancoExtrasController, PotsController, CardsController] : []),
         ...(comida && identity ? [ComidaController] : []),
         ...(trabajo && identity ? [TrabajoController, TrabajoCompanyController] : []),
         ...adminControllers,

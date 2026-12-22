@@ -133,6 +133,56 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     });
   });
 
+  test('transferencia a un IBAN, gasto dividido, resumen del mes, presupuesto y extracto', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 10_000, 1).expect(201);
+    const laiaIban = (await http().get('/v1/banco/account').set(laia.auth)).body.account.iban;
+    const transfer = {
+      iban: laiaIban.replace(/(.{4})/g, '$1 ').toLowerCase(),
+      beneficiary: 'Laia Giró',
+      amountCents: 2_500,
+      concept: 'Alquiler',
+      instant: true,
+      idempotencyKey: KEY(2),
+    };
+    const sent = await http().post('/v1/banco/transfers').set(marta.auth).send(transfer);
+    expect(sent.status).toBe(201);
+    expect(sent.body).toMatchObject({ kind: 'transferencia', amountCents: -2_500 });
+    await http()
+      .post('/v1/banco/transfers')
+      .set(marta.auth)
+      .send({ ...transfer, iban: 'ES00 0000', idempotencyKey: KEY(3) })
+      .expect(400);
+    const saved = await http().get('/v1/banco/beneficiaries').set(marta.auth).expect(200);
+    expect(saved.body.beneficiaries).toEqual([{ iban: laiaIban, name: 'Laia Giró' }]);
+
+    const split = { totalCents: 3_001, concept: 'Cena', people: [laia.accountId] };
+    const created = await http().post('/v1/banco/splits').set(marta.auth).send(split).expect(201);
+    expect(created.body).toMatchObject({ shareCents: 1_500, shares: [{ status: 'pendiente' }] });
+    const asked = await http().get('/v1/banco/requests').set(laia.auth).expect(200);
+    await http()
+      .post(`/v1/banco/requests/${asked.body.requests[0].id}/pay`)
+      .set(laia.auth)
+      .send({ idempotencyKey: KEY(4) })
+      .expect(201);
+    const splits = await http().get('/v1/banco/splits').set(marta.auth).expect(200);
+    expect(splits.body.splits[0].shares[0].status).toBe('pagada');
+
+    const month = new Date().toISOString().slice(0, 7);
+    await http().put('/v1/banco/budget').set(marta.auth).send({ limitCents: 50_000 }).expect(204);
+    const summary = await http().get(`/v1/banco/summary?month=${month}`).set(marta.auth);
+    expect(summary.body).toMatchObject({
+      spentCents: 2_500,
+      receivedCents: 11_500,
+      byKind: [{ kind: 'transferencia', cents: 2_500 }],
+      budgetCents: 50_000,
+    });
+    await http().get('/v1/banco/summary?month=2026-13').set(marta.auth).expect(400);
+    const statement = await http().get(`/v1/banco/statement?month=${month}`).set(marta.auth);
+    expect(statement.body).toMatchObject({ openingCents: 0, closingCents: 9_000 });
+    expect(statement.body.movements).toHaveLength(3);
+  });
+
   test('con el pilar apagado las rutas de Banco no existen', async () => {
     await start('social,citas', { banco: true });
     const marta = await user('martasoler');

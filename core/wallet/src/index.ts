@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
+import { InsightService } from './insights';
 import { walletCenterSource } from './center';
 import type { WalletContext } from './context';
 import { Ledger } from './ledger';
@@ -9,6 +10,8 @@ import { MovementService } from './movements';
 import { PaymentService } from './payments';
 import { PotService } from './pots';
 import { RequestService } from './requests';
+import { SepaService } from './sepa';
+import { SplitService } from './splits';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
@@ -33,6 +36,9 @@ export function createWallet(ctx: WalletContext) {
   const requests = new RequestService(ctx, payments, movements);
   const pots = new PotService(ctx, accounts, ledger);
   const cards = new CardService(ctx, accounts, ledger, movements);
+  const sepa = new SepaService(ctx, accounts, ledger, movements);
+  const splits = new SplitService(ctx, payments);
+  const insights = new InsightService(ctx, accounts, movements);
   return {
     ctx,
     ledger,
@@ -42,6 +48,9 @@ export function createWallet(ctx: WalletContext) {
     requests,
     pots,
     cards,
+    sepa,
+    splits,
+    insights,
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
     merchants: new MerchantService(ctx, accounts, ledger, movements),
     center: walletCenterSource(ctx, accounts, movements, requests),
@@ -86,6 +95,9 @@ export function createWallet(ctx: WalletContext) {
       await requests.cancelAll(accountId);
       await pots.purge(accountId);
       await cards.purge(accountId);
+      await sepa.purge(accountId);
+      await splits.purge(accountId);
+      await insights.purge(accountId);
       await ctx.db
         .update(accountsTable)
         .set({ closedAt: ctx.clock.now(), address: null, employment: null })

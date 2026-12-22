@@ -29,6 +29,13 @@
       "when": 1797887187188,
       "tag": "0003_cobros",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797960826152,
+      "tag": "0004_transferencias",
+      "breakpoints": true
     }
   ]
 }

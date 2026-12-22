@@ -120,12 +120,15 @@ export const requests = wallet.table(
     status: text('status').$type<MoneyRequestStatus>().notNull(),
     /** Asiento con el que se pagó. */
     transferId: uuid('transfer_id').references(() => transfers.id),
+    /** Gasto dividido del que sale la petición (BAN-12). */
+    splitId: uuid('split_id'),
     createdAt: at('created_at').notNull(),
     resolvedAt: at('resolved_at'),
   },
   (t) => [
     index('requests_payer_idx').on(t.payerId, t.status),
     index('requests_requester_idx').on(t.requesterId, t.id),
+    index('requests_split_idx').on(t.splitId),
     check('requests_amount_positive', sql`${t.amountCents} > 0`),
   ],
 );
@@ -183,3 +186,39 @@ export const cards = wallet.table(
     check('cards_limit_not_negative', sql`${t.monthlyLimitCents} >= 0`),
   ],
 );
+
+/** Beneficiario de una transferencia a un IBAN (BAN-10); el dinero está en su asiento. */
+export const sepaTransfers = wallet.table(
+  'sepa_transfers',
+  {
+    transferId: uuid('transfer_id')
+      .primaryKey()
+      .references(() => transfers.id),
+    ownerId: uuid('owner_id').notNull(),
+    iban: text('iban').notNull(),
+    beneficiary: text('beneficiary').notNull(),
+    concept: text('concept').notNull(),
+    instant: boolean('instant').notNull(),
+  },
+  (t) => [index('sepa_transfers_owner_idx').on(t.ownerId, t.transferId)],
+);
+
+/** Gastos divididos (BAN-12): la cabecera; cada parte es una petición con su `splitId`. */
+export const splits = wallet.table(
+  'splits',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    concept: text('concept').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    shareCents: integer('share_cents').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('splits_owner_idx').on(t.ownerId, t.id)],
+);
+
+/** Presupuesto mensual de gasto de cada persona (BAN-20). */
+export const budgets = wallet.table('budgets', {
+  ownerId: uuid('owner_id').primaryKey(),
+  limitCents: integer('limit_cents').notNull(),
+});

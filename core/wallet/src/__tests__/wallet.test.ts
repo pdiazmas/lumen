@@ -593,3 +593,142 @@ describe('Cobros de los pilares (BAN-38)', () => {
     expect(await ledgerTotal()).toBe(0);
   });
 });
+
+describe('Transferencias a un IBAN (BAN-10)', () => {
+  const OUTSIDE = sandboxIban('1234567890');
+  const send = (change: Record<string, unknown> = {}) =>
+    wallet().sepa.send(MARTA, {
+      iban: OUTSIDE,
+      beneficiary: 'Comunidad de vecinos',
+      amountCents: 4_000,
+      concept: 'Derrama de diciembre',
+      instant: true,
+      idempotencyKey: uuidv7(),
+      ...change,
+    });
+
+  test('sale del saldo una sola vez, con el beneficiario como texto, y el libro cuadra', async () => {
+    await topup(MARTA, 10_000);
+    const idempotencyKey = uuidv7();
+    const sent = await send({ idempotencyKey });
+    expect(sent).toMatchObject({
+      kind: 'transferencia',
+      amountCents: -4_000,
+      concept: 'Comunidad de vecinos',
+      counterparty: null,
+    });
+    expect((await send({ idempotencyKey })).id).toBe(sent.id);
+    expect(await balance(MARTA)).toBe(6_000);
+    expect(await ledgerTotal()).toBe(0);
+    await send({ beneficiary: 'Casero', iban: sandboxIban('0000000042') });
+    await send({ amountCents: 100 });
+    expect(await wallet().sepa.beneficiaries(MARTA)).toEqual([
+      { iban: OUTSIDE, name: 'Comunidad de vecinos' },
+      { iban: sandboxIban('0000000042'), name: 'Casero' },
+    ]);
+    expect(await wallet().sepa.beneficiaries(LAIA)).toEqual([]);
+  });
+
+  test('a un IBAN de LUMEN el dinero entra en esa cuenta', async () => {
+    await topup(MARTA, 10_000);
+    const laia = (await wallet().accounts.status(LAIA)).account!;
+    await send({ iban: laia.iban, beneficiary: 'Laia Giró' });
+    expect(await balance(LAIA)).toBe(4_000);
+    const [received] = (await wallet().movements.list(LAIA, { filter: 'ingresos' })).movements;
+    expect(received).toMatchObject({ kind: 'transferencia', amountCents: 4_000 });
+    expect(received!.counterparty?.username).toBe('martasoler');
+  });
+
+  test('no se envía a un IBAN mal formado, a la propia cuenta ni sin saldo', async () => {
+    const mine = (await wallet().accounts.status(MARTA)).account!;
+    await expect(send({ iban: 'ES0000000000000000000000' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(send({ iban: mine.iban })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(send()).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+    expect(await ledgerTotal()).toBe(0);
+  });
+});
+
+describe('Dividir gastos (BAN-12)', () => {
+  const split = (people: string[], totalCents = 10_000) =>
+    wallet().splits.create(MARTA, { totalCents, concept: 'Cena de Navidad', people });
+
+  test('reparte a partes iguales, pide su parte a cada persona y sigue quién ha pagado', async () => {
+    env.identity.add(JORDI, 'jordipuig');
+    await wallet().accounts.open(JORDI, OPENING);
+    await topup(LAIA, 5_000);
+    const created = await split([LAIA, JORDI]);
+    // 100,00 € entre tres: 33,33 € cada una y el céntimo que sobra lo pone quien divide.
+    expect(created).toMatchObject({ totalCents: 10_000, shareCents: 3_333 });
+    expect(created.shares.map((share) => share.status)).toEqual(['pendiente', 'pendiente']);
+    const [asked] = await wallet().requests.pendingFor(LAIA);
+    expect(asked).toMatchObject({ amountCents: 3_333, concept: 'Cena de Navidad' });
+    await wallet().requests.pay(LAIA, asked!.id, { idempotencyKey: uuidv7() });
+    const [jordis] = await wallet().requests.pendingFor(JORDI);
+    await wallet().requests.decline(JORDI, jordis!.id);
+    const [seen] = await wallet().splits.list(MARTA);
+    const statusOf = Object.fromEntries(seen!.shares.map((s) => [s.person.username, s.status]));
+    expect(statusOf).toEqual({ laiagiro: 'pagada', jordipuig: 'rechazada' });
+    expect(await balance(MARTA)).toBe(3_333);
+    expect(await wallet().splits.list(LAIA)).toEqual([]);
+  });
+
+  test('no se divide con quien no tiene cuenta, con quien hay bloqueo ni por menos de un céntimo', async () => {
+    await expect(split([NADIE])).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    env.identity.block(LAIA, MARTA);
+    await expect(split([LAIA])).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await wallet().splits.list(MARTA)).toEqual([]);
+  });
+});
+
+describe('Resumen del mes, presupuesto y extracto (BAN-20, BAN-35)', () => {
+  const month = () => env.clock.now().toISOString().slice(0, 7);
+
+  test('suma lo gastado por tipo y lo recibido; las huchas no cuentan', async () => {
+    await topup(MARTA, 20_000);
+    await pay(MARTA, LAIA, 2_500);
+    await pay(MARTA, LAIA, 500);
+    await pay(LAIA, MARTA, 1_000);
+    await wallet().merchants.charge(MARTA, {
+      amountCents: 3_090,
+      merchant: 'Can Segre',
+      idempotencyKey: uuidv7(),
+    });
+    const pot = await wallet().pots.create(MARTA, { name: 'Viaje', goalCents: null });
+    await wallet().pots.move(MARTA, pot.id, { amountCents: 5_000, idempotencyKey: uuidv7() }, 'in');
+    expect(await wallet().insights.summary(MARTA, month())).toEqual({
+      month: month(),
+      spentCents: 6_090,
+      receivedCents: 21_000,
+      byKind: [
+        { kind: 'compra', cents: 3_090 },
+        { kind: 'pago', cents: 3_000 },
+      ],
+      budgetCents: null,
+    });
+    expect((await wallet().insights.summary(MARTA, '2020-01')).spentCents).toBe(0);
+  });
+
+  test('el presupuesto se pone, se cambia y se quita', async () => {
+    await wallet().insights.setBudget(MARTA, 50_000);
+    await wallet().insights.setBudget(MARTA, 40_000);
+    expect((await wallet().insights.summary(MARTA, month())).budgetCents).toBe(40_000);
+    await wallet().insights.setBudget(MARTA, null);
+    expect(await wallet().insights.budget(MARTA)).toBeNull();
+    await expect(wallet().insights.setBudget(NADIE, 100)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  test('el extracto cuadra: saldo inicial más movimientos igual a saldo final', async () => {
+    await topup(MARTA, 20_000);
+    await pay(MARTA, LAIA, 2_500);
+    const statement = await wallet().insights.statement(MARTA, month());
+    expect(statement).toMatchObject({ openingCents: 0, closingCents: 17_500 });
+    expect(statement.iban).toMatch(/^ES/);
+    const moved = statement.movements.reduce((sum, m) => sum + m.amountCents, 0);
+    expect(statement.openingCents + moved).toBe(statement.closingCents);
+    expect(statement.movements.map((m) => m.kind)).toEqual(['recarga', 'pago']);
+  });
+});
