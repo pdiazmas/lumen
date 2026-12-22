@@ -1,5 +1,6 @@
 import { JobCreateSchema, type JobCreate, type WorkProfileInput } from '@lumen/contracts';
 import { looksFraudulent } from '../fraud';
+import type { WalletPort } from '../context';
 import { createTestTrabajo, fakeIdentity } from '../testing';
 
 const MARTA = '01900000-0000-7000-8000-000000000001';
@@ -9,6 +10,16 @@ const HOUR = 3_600_000;
 
 let env: Awaited<ReturnType<typeof createTestTrabajo>>;
 let identity: ReturnType<typeof fakeIdentity>;
+/** Cartera de prueba: apunta cada pago y repite el mismo movimiento si se repite la clave. */
+let paid: { payerId: string; to: string; amountCents: number; idempotencyKey: string }[];
+const wallet: WalletPort = {
+  pay: async (payerId, payment) => {
+    if (!paid.some((p) => p.idempotencyKey === payment.idempotencyKey)) {
+      paid.push({ payerId, ...payment });
+    }
+    return { id: payment.idempotencyKey };
+  },
+};
 const trabajo = () => env.trabajo;
 const later = (ms: number) => {
   env.clock.offsetMs += ms;
@@ -67,7 +78,8 @@ const laiaCompany = async () => {
 
 beforeEach(async () => {
   identity = fakeIdentity();
-  env = await createTestTrabajo(identity);
+  paid = [];
+  env = await createTestTrabajo(identity, wallet);
 });
 afterEach(() => env.close());
 
@@ -392,5 +404,140 @@ describe('Copia y baja de la cuenta (NUC-13, NUC-14)', () => {
     await expect(trabajo().companies.activity(POL, company.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
+  });
+});
+
+describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
+  const KEY = '01900000-0000-7000-8000-0000000000aa';
+  /** Laia publica un turno de 11 €/h, Marta se inscribe y queda finalista. */
+  const finalist = async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(
+      LAIA,
+      company.id,
+      offer({
+        title: 'Refuerzo de barra',
+        contract: 'turno',
+        schedule: 'horas',
+        questions: [],
+        salary: { minCents: 1100, maxCents: 1300, period: 'hora', agreement: 'Hostelería' },
+      }),
+    );
+    await trabajo().profiles.save(MARTA, profile());
+    const sent = await trabajo().applications.apply(MARTA, job.id, {
+      coverLetter: '',
+      answers: [],
+    });
+    return { company, job, applicationId: sent.id };
+  };
+  const OFFER = { startsOn: '2027-01-09', hours: 5, terms: 'De 20:00 a 01:00.' };
+
+  it('solo se envía a finalistas, una vez, y un turno necesita sus horas', async () => {
+    const { applicationId } = await finalist();
+    const send = (who: string, input = OFFER) =>
+      trabajo().contracts.offer(who, applicationId, input);
+    await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    await expect(send(MARTA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(send(LAIA, { ...OFFER, hours: null as unknown as number })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const contract = await send(LAIA);
+    expect(contract).toMatchObject({
+      side: 'empresa',
+      jobTitle: 'Refuerzo de barra',
+      workerName: 'Marta Vila',
+      payCents: 1100,
+      totalCents: 5500,
+      workerSignedAt: null,
+      paidAt: null,
+    });
+    await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    const [applicant] = await trabajo().applications.applicants(LAIA, (await finalist2()).jobId);
+    expect(applicant).toMatchObject({ contracted: true, rating: null });
+  });
+  /** La oferta del contrato de Marta, para volver a mirar sus candidatos. */
+  const finalist2 = async () => {
+    const [contract] = await trabajo().contracts.listMine(MARTA);
+    const jobs = await trabajo().jobs.ofCompany(LAIA, contract!.companyId);
+    return { jobId: jobs.find((job) => job.title === contract!.jobTitle)!.id };
+  };
+
+  it('un contrato fijo no lleva horas ni total', async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile());
+    const sent = await trabajo().applications.apply(MARTA, job.id, {
+      coverLetter: '',
+      answers: [],
+    });
+    await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
+    await expect(trabajo().contracts.offer(LAIA, sent.id, OFFER)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const contract = await trabajo().contracts.offer(LAIA, sent.id, { ...OFFER, hours: null });
+    expect(contract).toMatchObject({ period: 'anual', hours: null, totalCents: null });
+    await trabajo().contracts.sign(MARTA, contract.id);
+    // Sin turno no hay nada que pagar desde aquí.
+    await expect(
+      trabajo().contracts.pay(LAIA, contract.id, { idempotencyKey: KEY }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('firma quien es contratado, y el turno se paga una sola vez con el importe del servidor', async () => {
+    const { applicationId, company } = await finalist();
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    const pay = (who: string) => trabajo().contracts.pay(who, id, { idempotencyKey: KEY });
+    // Sin firmar no se paga.
+    await expect(pay(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(trabajo().contracts.sign(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(trabajo().contracts.sign(POL, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const signed = await trabajo().contracts.sign(MARTA, id);
+    later(HOUR);
+    expect((await trabajo().contracts.sign(MARTA, id)).workerSignedAt).toBe(signed.workerSignedAt);
+
+    await expect(pay(MARTA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const done = await pay(LAIA);
+    await pay(LAIA);
+    expect(done.paidAt).toBeTruthy();
+    expect(paid).toEqual([
+      expect.objectContaining({ payerId: LAIA, to: MARTA, amountCents: 5500, idempotencyKey: KEY }),
+    ]);
+    expect((await trabajo().contracts.listMine(MARTA))[0]).toMatchObject({
+      side: 'trabajador',
+      totalCents: 5500,
+    });
+    expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
+    await expect(trabajo().contracts.ofCompany(MARTA, company.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    const log = await trabajo().companies.activity(LAIA, company.id);
+    expect(log.slice(0, 2).map((entry) => entry.action)).toEqual([
+      'turno-pagado',
+      'contrato-enviado',
+    ]);
+  });
+
+  it('cada parte valora una vez, con el contrato firmado, y la media se enseña a la otra', async () => {
+    const { applicationId, company, job } = await finalist();
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    const rate = (who: string, stars: number) =>
+      trabajo().contracts.rate(who, id, { stars, comment: '' });
+    await expect(rate(MARTA, 5)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await trabajo().contracts.sign(MARTA, id);
+    await expect(rate(POL, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect((await rate(MARTA, 4)).myRating).toBe(4);
+    await expect(rate(MARTA, 1)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await rate(LAIA, 5)).myRating).toBe(5);
+
+    expect((await trabajo().jobs.company(POL, company.id)).rating).toEqual({
+      average: 4,
+      count: 1,
+    });
+    const [applicant] = await trabajo().applications.applicants(LAIA, job.id);
+    expect(applicant!.rating).toEqual({ average: 5, count: 1 });
+    expect((await trabajo().exportAccount(MARTA))?.contracts).toHaveLength(1);
   });
 });

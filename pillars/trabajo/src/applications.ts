@@ -12,6 +12,7 @@ import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import type { JobService } from './jobs';
 import type { ProfileService } from './profiles';
+import type { RatingService } from './ratings';
 import { applications } from './schema';
 
 type ApplicationRow = typeof applications.$inferSelect;
@@ -40,6 +41,7 @@ export class ApplicationService {
     private readonly jobs: JobService,
     private readonly companies: CompanyService,
     private readonly profiles: ProfileService,
+    private readonly ratings: RatingService,
   ) {}
 
   private async views(viewerId: string, rows: ApplicationRow[]): Promise<Application[]> {
@@ -115,7 +117,12 @@ export class ApplicationService {
       .limit(APPLICATIONS_SHOWN);
     const fresh = rows.filter((row) => row.status === 'enviada');
     await Promise.all(fresh.map((row) => this.move(job.companyId, row, 'vista')));
-    const profiles = await this.profiles.byAccount(rows.map((row) => row.candidateId));
+    const candidateIds = rows.map((row) => row.candidateId);
+    const [profiles, stars, contracted] = await Promise.all([
+      this.profiles.byAccount(candidateIds),
+      this.ratings.ofWorkers(candidateIds),
+      this.ratings.contracted(rows.map((row) => row.id)),
+    ]);
     const questionText = new Map(job.questions.map((question) => [question.id, question.text]));
     return rows.flatMap((row) => {
       const profile = profiles.get(row.candidateId);
@@ -131,6 +138,8 @@ export class ApplicationService {
           question: questionText.get(entry.questionId) ?? '',
           answer: entry.answer,
         })),
+        rating: stars.get(row.candidateId) ?? null,
+        contracted: contracted.has(row.id),
       };
     });
   }

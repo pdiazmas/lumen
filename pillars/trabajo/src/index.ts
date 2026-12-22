@@ -2,8 +2,10 @@ import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
 import { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
+import { ContractService } from './contracts';
 import { JobService } from './jobs';
 import { ProfileService } from './profiles';
+import { RatingService } from './ratings';
 import { seedDemo } from './seed';
 
 export * from './context';
@@ -16,8 +18,10 @@ export const TRABAJO_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createTrabajo(ctx: TrabajoContext) {
   const profiles = new ProfileService(ctx);
   const companies = new CompanyService(ctx, profiles);
-  const jobs = new JobService(ctx, companies, profiles);
-  const applications = new ApplicationService(ctx, jobs, companies, profiles);
+  const ratings = new RatingService(ctx);
+  const jobs = new JobService(ctx, companies, profiles, ratings);
+  const applications = new ApplicationService(ctx, jobs, companies, profiles, ratings);
+  const contracts = new ContractService(ctx, jobs, companies, profiles);
   const alerts = new AlertService(ctx, jobs);
   return {
     ctx,
@@ -26,17 +30,19 @@ export function createTrabajo(ctx: TrabajoContext) {
     jobs,
     applications,
     alerts,
+    contracts,
     /** Empresas y ofertas inventadas para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
 
     /** Copia de los datos de Trabajo de una cuenta (NUC-13): perfil, candidaturas y alertas. */
     async exportAccount(accountId: string) {
-      const [profile, sent, saved] = await Promise.all([
+      const [profile, sent, saved, signed] = await Promise.all([
         profiles.get(accountId),
         applications.list(accountId),
         alerts.list(accountId),
+        contracts.listMine(accountId),
       ]);
-      if (!profile && !sent.length && !saved.length) return null;
+      if (!profile && !sent.length && !saved.length && !signed.length) return null;
       return {
         profile: profile ? [profile] : [],
         applications: sent.map(({ job, status, createdAt }) => ({
@@ -46,6 +52,9 @@ export function createTrabajo(ctx: TrabajoContext) {
           createdAt,
         })),
         alerts: saved.map(({ query }) => query),
+        contracts: signed.map(
+          ({ id: _id, side: _side, companyId: _company, ...contract }) => contract,
+        ),
       };
     },
 
@@ -54,6 +63,7 @@ export function createTrabajo(ctx: TrabajoContext) {
       await applications.purge(accountId);
       await alerts.purge(accountId);
       await jobs.purge(accountId);
+      await contracts.purge(accountId);
       await companies.purge(accountId);
       await profiles.purge(accountId);
     },

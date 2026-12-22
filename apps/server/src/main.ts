@@ -31,7 +31,7 @@ async function main() {
   const { analytics } = await bootstrapAnalytics(config);
   const { wallet } = await bootstrapWallet(config, identity);
   const { comida } = await bootstrapComida(config, wallet);
-  const { trabajo } = await bootstrapTrabajo(config, identity);
+  const { trabajo } = await bootstrapTrabajo(config, identity, wallet);
   const app = await createApp({
     config,
     identity,

@@ -3,7 +3,13 @@ import { PGlite } from '@electric-sql/pglite';
 import { initCrypto } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { TRABAJO_MIGRATIONS, createTrabajo, type IdentityPort, type TrabajoDb } from './index';
+import {
+  TRABAJO_MIGRATIONS,
+  createTrabajo,
+  type IdentityPort,
+  type WalletPort,
+  type TrabajoDb,
+} from './index';
 import * as schema from './schema';
 
 /** Identidad de prueba: todo el mundo está verificado salvo quien se apunte en `unverified`. */
@@ -12,7 +18,10 @@ export function fakeIdentity() {
   return { unverified, isVerified: async (id: string) => !unverified.has(id) };
 }
 
-export async function createTestTrabajo(identity: IdentityPort = fakeIdentity()) {
+export async function createTestTrabajo(
+  identity: IdentityPort = fakeIdentity(),
+  wallet?: WalletPort,
+) {
   await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });
@@ -22,7 +31,7 @@ export async function createTestTrabajo(identity: IdentityPort = fakeIdentity())
     offsetMs: 0,
     now: () => new Date(clock.base + clock.offsetMs),
   };
-  const trabajo = createTrabajo({ db: db as unknown as TrabajoDb, identity, clock });
+  const trabajo = createTrabajo({ db: db as unknown as TrabajoDb, identity, wallet, clock });
   await trabajo.seedDemo();
   return { trabajo, clock, client, close: () => client.close() };
 }

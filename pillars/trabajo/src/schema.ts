@@ -1,5 +1,6 @@
 import type {
   ApplicationStatus,
+  ContractSide,
   CompanyRole,
   JobCategory,
   JobContract,
@@ -160,4 +161,61 @@ export const activity = trabajo.table(
     at: at('at').notNull(),
   },
   (t) => [index('activity_company_idx').on(t.companyId, t.id)],
+);
+
+/**
+ * Contrato digital (TRA-26): lo que la empresa propone a una persona finalista y esta firma. Las
+ * condiciones se copian de la oferta al crearlo: cambiar la oferta después no cambia lo firmado.
+ */
+export const contracts = trabajo.table(
+  'contracts',
+  {
+    id: uuid('id').primaryKey(),
+    applicationId: uuid('application_id').notNull(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    workerId: uuid('worker_id').notNull(),
+    workerName: text('worker_name').notNull(),
+    jobTitle: text('job_title').notNull(),
+    payCents: integer('pay_cents').notNull(),
+    period: text('period').$type<SalaryPeriod>().notNull(),
+    agreement: text('agreement').notNull(),
+    hours: integer('hours'),
+    startsOn: text('starts_on').notNull(),
+    terms: text('terms').notNull(),
+    companySignedBy: uuid('company_signed_by'),
+    companySignedAt: at('company_signed_at').notNull(),
+    workerSignedAt: at('worker_signed_at'),
+    paidAt: at('paid_at'),
+    /** Movimiento de la Cartera con el que se pagó el turno (TRA-27). */
+    paymentId: uuid('payment_id'),
+  },
+  (t) => [
+    uniqueIndex('contracts_application_idx').on(t.applicationId),
+    index('contracts_worker_idx').on(t.workerId, t.id),
+    index('contracts_company_idx').on(t.companyId, t.id),
+    check('contracts_pay_positive', sql`${t.payCents} > 0`),
+  ],
+);
+
+/** Valoraciones mutuas tras el trabajo (TRA-28): una por lado y contrato. */
+export const ratings = trabajo.table(
+  'ratings',
+  {
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => contracts.id),
+    side: text('side').$type<ContractSide>().notNull(),
+    stars: integer('stars').notNull(),
+    comment: text('comment').notNull(),
+    at: at('at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.contractId, t.side] }),
+    check('ratings_stars_range', sql`${t.stars} between 1 and 5`),
+  ],
 );

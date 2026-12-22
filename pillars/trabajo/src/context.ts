@@ -12,8 +12,21 @@ export interface IdentityPort {
   isVerified(accountId: string): Promise<boolean>;
 }
 
+/**
+ * Lo único que Trabajo puede hacer con el dinero: pagar un turno de una persona a otra por la API
+ * pública de la Cartera (AGENTS.md, reglas de Banco). Devuelve el identificador del movimiento.
+ */
+export interface WalletPort {
+  pay(
+    payerId: string,
+    payment: { to: string; amountCents: number; concept: string; idempotencyKey: string },
+  ): Promise<{ id: string }>;
+}
+
 export interface TrabajoContext {
   db: TrabajoDb;
   identity: IdentityPort;
+  /** Sin Cartera (Banco apagado) se puede contratar, pero no pagar turnos desde la app. */
+  wallet?: WalletPort;
   clock: Clock;
 }

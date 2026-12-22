@@ -2,6 +2,14 @@ import {
   ApplicationCreateSchema,
   ApplicationStatusUpdateSchema,
   CompanyCreateSchema,
+  ContractOfferSchema,
+  ShiftPaymentSchema,
+  WorkRatingSchema,
+  type ContractOffer,
+  type ShiftPayment,
+  type WorkContract,
+  type WorkContractList,
+  type WorkRating,
   JobCreateSchema,
   JobQuerySchema,
   JobReportSchema,
@@ -43,6 +51,8 @@ const WRITE_THROTTLE = perHour(60);
 /** Publicar y denunciar son lo que más se abusa (TRA-36). */
 const PUBLISH_THROTTLE = perHour(20);
 const REPORT_THROTTLE = perHour(20);
+/** Pagar un turno mueve dinero: el mismo límite bajo que pedir en Comida. */
+const PAY_THROTTLE = perHour(30);
 
 /** Lado de quien busca empleo: perfil, ofertas, candidaturas y alertas (TRA-01 a 15, 20, 22, 36). */
 @Controller('v1/trabajo')
@@ -145,6 +155,30 @@ export class TrabajoController {
   company(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Company> {
     return this.trabajo.jobs.company(me.accountId, id);
   }
+
+  @Get('contracts')
+  async contracts(@CurrentPrincipal() me: Principal): Promise<WorkContractList> {
+    return { contracts: await this.trabajo.contracts.listMine(me.accountId) };
+  }
+
+  @Post('contracts/:id/signature')
+  @HttpCode(200)
+  @Throttle(WRITE_THROTTLE)
+  sign(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<WorkContract> {
+    return this.trabajo.contracts.sign(me.accountId, id);
+  }
+
+  /** Valora a la otra parte: la persona a la empresa o quien gestiona la empresa a la persona. */
+  @Post('contracts/:id/ratings')
+  @HttpCode(200)
+  @Throttle(WRITE_THROTTLE)
+  rate(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(WorkRatingSchema) body: WorkRating,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.rate(me.accountId, id, body);
+  }
 }
 
 /**
@@ -217,5 +251,34 @@ export class TrabajoCompanyController {
     @ZodBody(ApplicationStatusUpdateSchema) body: ApplicationStatusUpdate,
   ): Promise<void> {
     return this.trabajo.applications.setStatus(me.accountId, id, body.status);
+  }
+
+  @Post('applications/:id/contract')
+  @Throttle(PUBLISH_THROTTLE)
+  offer(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ContractOfferSchema) body: ContractOffer,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.offer(me.accountId, id, body);
+  }
+
+  @Get('companies/:id/contracts')
+  async contracts(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<WorkContractList> {
+    return { contracts: await this.trabajo.contracts.ofCompany(me.accountId, id) };
+  }
+
+  @Post('contracts/:id/payment')
+  @HttpCode(200)
+  @Throttle(PAY_THROTTLE)
+  pay(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ShiftPaymentSchema) body: ShiftPayment,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.pay(me.accountId, id, body);
   }
 }

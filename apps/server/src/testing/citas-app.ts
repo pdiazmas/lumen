@@ -17,7 +17,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
 import { comidaWalletPort } from '../comida/bootstrap';
-import { trabajoIdentityPort } from '../trabajo/bootstrap';
+import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
@@ -106,14 +106,19 @@ export function citasAppHarness() {
       const supportEnv = support ? await createTestSupport() : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const walletEnv =
-        banco || comida ? await createTestWallet(walletIdentityPort(identity)) : undefined;
+        banco || comida || trabajo
+          ? await createTestWallet(walletIdentityPort(identity))
+          : undefined;
       const comidaEnv = walletEnv
         ? comida
           ? await createTestComida(comidaWalletPort(walletEnv.wallet))
           : undefined
         : undefined;
       const trabajoEnv = trabajo
-        ? await createTestTrabajo(trabajoIdentityPort(identity))
+        ? await createTestTrabajo(
+            trabajoIdentityPort(identity),
+            walletEnv && trabajoWalletPort(walletEnv.wallet),
+          )
         : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',

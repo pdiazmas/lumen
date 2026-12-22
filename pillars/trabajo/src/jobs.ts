@@ -16,6 +16,7 @@ import { companyCard, type CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { assertLegitimate } from './fraud';
 import type { ProfileService } from './profiles';
+import type { RatingService } from './ratings';
 import { applications, jobs, reports } from './schema';
 
 export type JobRow = typeof jobs.$inferSelect;
@@ -53,6 +54,7 @@ export class JobService {
     private readonly ctx: TrabajoContext,
     private readonly companies: CompanyService,
     private readonly profiles: ProfileService,
+    private readonly ratings: RatingService,
   ) {}
 
   /** Tarjetas con la empresa, los inscritos (TRA-11) y el estado de mi candidatura. */
@@ -166,6 +168,7 @@ export class JobService {
     return {
       ...companyCard(row),
       description: row.description,
+      rating: (await this.ratings.ofCompanies([companyId])).get(companyId) ?? null,
       jobs: await this.search(viewerId, { company: companyId }),
     };
   }

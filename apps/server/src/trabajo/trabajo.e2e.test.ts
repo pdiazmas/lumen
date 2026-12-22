@@ -168,4 +168,113 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .expect(200);
     expect(page.body).toMatchObject({ name: 'Nòmada Tech', verified: true });
   });
+
+  test('turno: contrato, firma, pago por la Cartera una sola vez y valoraciones (TRA-24, 26 a 28)', async () => {
+    await start('', { trabajo: true, banco: true });
+    const marta = await verified('martasoler');
+    const laia = await verified('laiagiro');
+    const opening = {
+      address: 'Carrer Major 1, Lleida',
+      employment: 'empleado',
+      acceptTerms: true,
+    };
+    for (const person of [marta, laia]) {
+      await http().post('/v1/banco/account').set(person.auth).send(opening).expect(201);
+    }
+    const key = (n: number) => `01900000-0000-7000-8000-00000000050${n}`;
+    await http()
+      .post('/v1/banco/topups')
+      .set(laia.auth)
+      .send({ amountCents: 10_000, source: 'tarjeta', idempotencyKey: key(1) })
+      .expect(201);
+    await http().put('/v1/trabajo/profile').set(marta.auth).send(PROFILE).expect(200);
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(PROFILE).expect(200);
+    const company = await http()
+      .post('/v1/trabajo/employer/companies')
+      .set(laia.auth)
+      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: '' })
+      .expect(201);
+    const shift = {
+      ...OFFER,
+      title: 'Refuerzo de barra',
+      schedule: 'horas',
+      contract: 'turno',
+      salary: { minCents: 1100, maxCents: 1100, period: 'hora', agreement: 'Hostelería' },
+    };
+    const job = await http()
+      .post(`/v1/trabajo/employer/companies/${company.body.id}/jobs`)
+      .set(laia.auth)
+      .send(shift)
+      .expect(201);
+    const sent = await http()
+      .post(`/v1/trabajo/jobs/${job.body.id}/applications`)
+      .set(marta.auth)
+      .send({ coverLetter: '', answers: [] })
+      .expect(201);
+    await http()
+      .put(`/v1/trabajo/employer/applications/${sent.body.id}/status`)
+      .set(laia.auth)
+      .send({ status: 'finalista' })
+      .expect(204);
+    const offerUrl = `/v1/trabajo/employer/applications/${sent.body.id}/contract`;
+    const terms = { startsOn: '2027-01-09', hours: 5, terms: '' };
+    await http().post(offerUrl).set(marta.auth).send(terms).expect(403);
+    await http()
+      .post(offerUrl)
+      .set(laia.auth)
+      .send({ ...terms, hours: 40 })
+      .expect(400);
+    const contract = await http().post(offerUrl).set(laia.auth).send(terms).expect(201);
+    expect(contract.body.totalCents).toBe(5500);
+
+    const payUrl = `/v1/trabajo/employer/contracts/${contract.body.id}/payment`;
+    await http()
+      .post(payUrl)
+      .set(laia.auth)
+      .send({ idempotencyKey: key(2) })
+      .expect(409);
+    await http()
+      .post(`/v1/trabajo/contracts/${contract.body.id}/signature`)
+      .set(laia.auth)
+      .expect(404);
+    await http()
+      .post(`/v1/trabajo/contracts/${contract.body.id}/signature`)
+      .set(marta.auth)
+      .expect(200);
+    await http()
+      .post(payUrl)
+      .set(marta.auth)
+      .send({ idempotencyKey: key(2) })
+      .expect(403);
+    await http()
+      .post(payUrl)
+      .set(laia.auth)
+      .send({ idempotencyKey: key(2) })
+      .expect(200);
+    await http()
+      .post(payUrl)
+      .set(laia.auth)
+      .send({ idempotencyKey: key(3) })
+      .expect(200);
+    const balance = async (auth: Record<string, string>) =>
+      (await http().get('/v1/banco/account').set(auth).expect(200)).body.account.balanceCents;
+    expect(await balance(laia.auth)).toBe(4500);
+    expect(await balance(marta.auth)).toBe(5500);
+
+    const rateUrl = `/v1/trabajo/contracts/${contract.body.id}/ratings`;
+    await http().post(rateUrl).set(marta.auth).send({ stars: 6, comment: '' }).expect(400);
+    await http()
+      .post(rateUrl)
+      .set(marta.auth)
+      .send({ stars: 5, comment: 'Buen ambiente' })
+      .expect(200);
+    await http().post(rateUrl).set(marta.auth).send({ stars: 1, comment: '' }).expect(409);
+    const page = await http()
+      .get(`/v1/trabajo/companies/${company.body.id}`)
+      .set(marta.auth)
+      .expect(200);
+    expect(page.body.rating).toEqual({ average: 5, count: 1 });
+    const mine = await http().get('/v1/trabajo/contracts').set(marta.auth).expect(200);
+    expect(mine.body.contracts[0]).toMatchObject({ side: 'trabajador', myRating: 5 });
+  });
 });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IdempotencyKeySchema } from './banco';
 import { IdSchema, IsoDateTimeSchema } from './common';
 
 /**
@@ -63,6 +64,12 @@ export const SalarySchema = z
   .strict()
   .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] });
 export type Salary = z.infer<typeof SalarySchema>;
+
+/** Media de valoraciones recibidas tras un trabajo (TRA-28). */
+export const RatingSummarySchema = z
+  .object({ average: z.number().min(1).max(5), count: z.number().int().min(1) })
+  .strict();
+export type RatingSummary = z.infer<typeof RatingSummarySchema>;
 
 export const COMPANY_NAME_MAX = 60;
 export const JOB_TITLE_MAX = 80;
@@ -290,6 +297,8 @@ export type CompanyCreate = z.infer<typeof CompanyCreateSchema>;
 
 export const CompanySchema = CompanyCardSchema.extend({
   description: z.string(),
+  /** Media de las valoraciones de quienes han trabajado allí (TRA-28). */
+  rating: RatingSummarySchema.nullable(),
   jobs: z.array(JobCardSchema),
 }).strict();
 export type Company = z.infer<typeof CompanySchema>;
@@ -312,6 +321,10 @@ export const ApplicantSchema = z
     profile: WorkProfileSchema,
     coverLetter: z.string(),
     answers: z.array(z.object({ question: z.string(), answer: z.string() }).strict()),
+    /** Media de las valoraciones que le han puesto otras empresas (TRA-28). */
+    rating: RatingSummarySchema.nullable(),
+    /** `true` si ya se le ha enviado contrato por esta candidatura. */
+    contracted: z.boolean(),
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
@@ -330,6 +343,8 @@ export const COMPANY_ACTIONS = [
   'oferta-publicada',
   'oferta-cerrada',
   'candidatura-actualizada',
+  'contrato-enviado',
+  'turno-pagado',
 ] as const;
 export const CompanyActivitySchema = z
   .object({
@@ -345,3 +360,65 @@ export const CompanyActivityListSchema = z
   .object({ activity: z.array(CompanyActivitySchema) })
   .strict();
 export type CompanyActivityList = z.infer<typeof CompanyActivityListSchema>;
+
+/* ---------- Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28) ---------- */
+
+export const CONTRACT_TERMS_MAX = 1000;
+export const SHIFT_HOURS_MAX = 12;
+export const RATING_COMMENT_MAX = 300;
+
+const DaySchema = z.iso.date();
+
+/** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
+export const ContractOfferSchema = z
+  .object({
+    startsOn: DaySchema,
+    hours: z.number().int().min(1).max(SHIFT_HOURS_MAX).nullable(),
+    terms: z.string().trim().max(CONTRACT_TERMS_MAX),
+  })
+  .strict();
+export type ContractOffer = z.infer<typeof ContractOfferSchema>;
+
+export const CONTRACT_SIDES = ['trabajador', 'empresa'] as const;
+export const ContractSideSchema = z.enum(CONTRACT_SIDES);
+export type ContractSide = z.infer<typeof ContractSideSchema>;
+
+export const WorkContractSchema = z
+  .object({
+    id: IdSchema,
+    /** Desde qué lado lo ve quien pregunta. */
+    side: ContractSideSchema,
+    jobTitle: z.string(),
+    companyId: IdSchema,
+    companyName: z.string(),
+    workerName: z.string(),
+    /** Retribución acordada: la cifra baja de la banda de la oferta, bruta. */
+    payCents: z.number().int(),
+    period: SalaryPeriodSchema,
+    agreement: z.string(),
+    hours: z.number().int().nullable(),
+    /** Lo que se paga por el turno entero; `null` si no es un turno suelto. */
+    totalCents: z.number().int().nullable(),
+    startsOn: DaySchema,
+    terms: z.string(),
+    companySignedAt: IsoDateTimeSchema,
+    workerSignedAt: IsoDateTimeSchema.nullable(),
+    paidAt: IsoDateTimeSchema.nullable(),
+    /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
+    myRating: z.number().int().nullable(),
+  })
+  .strict();
+export type WorkContract = z.infer<typeof WorkContractSchema>;
+export const WorkContractListSchema = z.object({ contracts: z.array(WorkContractSchema) }).strict();
+export type WorkContractList = z.infer<typeof WorkContractListSchema>;
+
+export const ShiftPaymentSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
+export type ShiftPayment = z.infer<typeof ShiftPaymentSchema>;
+
+export const WorkRatingSchema = z
+  .object({
+    stars: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(RATING_COMMENT_MAX),
+  })
+  .strict();
+export type WorkRating = z.infer<typeof WorkRatingSchema>;
