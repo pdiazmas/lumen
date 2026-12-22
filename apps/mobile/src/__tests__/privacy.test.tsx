@@ -1,5 +1,5 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';

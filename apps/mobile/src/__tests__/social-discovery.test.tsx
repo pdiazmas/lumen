@@ -1,5 +1,5 @@
 import { SAFETY_DEFAULTS, type Post } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, page, post, POST_ID } from '@/testing/socialFixtures';
 

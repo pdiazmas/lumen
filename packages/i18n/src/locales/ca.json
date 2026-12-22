@@ -22,7 +22,36 @@
     "mensajes": "Missatges",
     "notificaciones": "Notificacions",
     "buscar": "Cercar",
-    "ajustes": "Configuració"
+    "ajustes": "Configuració",
+    "lumen": "LUMEN",
+    "sections": "Seccions de {{pillar}}",
+    "bar": {
+      "social": {
+        "feed": "Feed",
+        "explore": "Explora",
+        "create": "Crea",
+        "reels": "Reels",
+        "profile": "Perfil"
+      },
+      "banco": {
+        "account": "Compte",
+        "cards": "Targetes",
+        "send": "Envia",
+        "pots": "Guardioles"
+      },
+      "citas": {
+        "discover": "Descobreix",
+        "likes": "Likes",
+        "matches": "Matches",
+        "profile": "Perfil"
+      },
+      "comida": {
+        "restaurants": "Restaurants",
+        "orders": "Comandes",
+        "cart": "Cistell",
+        "addresses": "Adreces"
+      }
+    }
   },
   "home": {
     "greeting": "Hola, {{name}}",

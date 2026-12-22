@@ -1,5 +1,5 @@
 import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { useSession } from '@/state/session';
 import { mockServer, routes, signedIn, signedOut, TEST_ACCOUNT } from '@/testing/router';
 

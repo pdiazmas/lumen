@@ -1,5 +1,5 @@
 import { colors } from '@lumen/ui';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
 

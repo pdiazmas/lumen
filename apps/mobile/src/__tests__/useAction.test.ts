@@ -1,4 +1,4 @@
-import { act, renderHook } from 'expo-router/testing-library';
+import { act, renderHook } from '@/testing/render';
 import { useAction } from '@/api/useAction';
 
 describe('useAction', () => {

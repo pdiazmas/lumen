@@ -1,5 +1,5 @@
 import type { BankStatus, Card, MoneyRequest, Movement, Pot } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { maskIban, parseAmount } from '@/pillars/banco/money';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 

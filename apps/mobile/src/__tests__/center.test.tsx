@@ -1,5 +1,5 @@
 import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { noticeTarget } from '@/center/text';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { page, post } from '@/testing/socialFixtures';

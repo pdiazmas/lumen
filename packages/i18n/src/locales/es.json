@@ -22,7 +22,36 @@
     "mensajes": "Mensajes",
     "notificaciones": "Notificaciones",
     "buscar": "Buscar",
-    "ajustes": "Ajustes"
+    "ajustes": "Ajustes",
+    "lumen": "LUMEN",
+    "sections": "Secciones de {{pillar}}",
+    "bar": {
+      "social": {
+        "feed": "Feed",
+        "explore": "Explorar",
+        "create": "Crear",
+        "reels": "Reels",
+        "profile": "Perfil"
+      },
+      "banco": {
+        "account": "Cuenta",
+        "cards": "Tarjetas",
+        "send": "Enviar",
+        "pots": "Huchas"
+      },
+      "citas": {
+        "discover": "Descubrir",
+        "likes": "Likes",
+        "matches": "Matches",
+        "profile": "Perfil"
+      },
+      "comida": {
+        "restaurants": "Restaurantes",
+        "orders": "Pedidos",
+        "cart": "Carrito",
+        "addresses": "Direcciones"
+      }
+    }
   },
   "home": {
     "greeting": "Hola, {{name}}",
