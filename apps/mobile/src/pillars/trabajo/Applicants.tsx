@@ -1,14 +1,21 @@
-import type { Applicant, ApplicationStatusUpdate } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import {
+  CONTRACT_TERMS_MAX,
+  ContractOfferSchema,
+  type Applicant,
+  type ApplicationStatusUpdate,
+} from '@lumen/contracts';
+import { Badge, Button, Card, EmptyState, Sheet, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
+import { CardHeading } from './CardHeading';
 import { STATUS_TONE } from './texts';
 
 type Next = ApplicationStatusUpdate['status'];
@@ -22,7 +29,88 @@ const NEXT: Record<Applicant['status'], Next[]> = {
   descartada: [],
 };
 
-function ApplicantCard({ applicant, onChanged }: { applicant: Applicant; onChanged: () => void }) {
+/**
+ * Enviar el contrato a una persona finalista (TRA-26). El sueldo y el convenio salen de la oferta;
+ * aquí solo se pone cuándo empieza, las horas si es un turno suelto y lo que haya que añadir.
+ */
+function ContractSheet({
+  applicant,
+  shift,
+  onDone,
+  onClose,
+}: {
+  applicant: Applicant;
+  shift: boolean;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [startsOn, setStartsOn] = useState('');
+  const [hours, setHours] = useState('');
+  const [terms, setTerms] = useState('');
+  const body = ContractOfferSchema.safeParse({
+    startsOn: startsOn.trim(),
+    hours: shift ? Number(hours) : null,
+    terms,
+  });
+  const send = useAction(async () => {
+    if (!body.success) return;
+    await trabajoApi.offerContract(applicant.id, body.data);
+    onDone();
+  });
+  return (
+    <Sheet
+      visible
+      title={t('trabajo.deal.sendTo', { name: applicant.profile.name })}
+      onClose={onClose}
+    >
+      <Text tone="inkMuted">{t('trabajo.deal.sendText')}</Text>
+      <TextField
+        label={t('trabajo.deal.starts')}
+        help={t('trabajo.deal.startsHelp')}
+        value={startsOn}
+        onChangeText={setStartsOn}
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+      />
+      {shift ? (
+        <TextField
+          label={t('trabajo.deal.hours')}
+          value={hours}
+          onChangeText={setHours}
+          keyboardType="number-pad"
+          maxLength={2}
+        />
+      ) : null}
+      <TextField
+        label={t('trabajo.deal.terms')}
+        help={t('trabajo.coverLetterHelp')}
+        value={terms}
+        onChangeText={setTerms}
+        maxLength={CONTRACT_TERMS_MAX}
+        multiline
+      />
+      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <Button
+        label={t('trabajo.deal.send')}
+        variant="primary"
+        block
+        loading={send.busy}
+        onPress={body.success ? () => void send.run() : undefined}
+      />
+    </Sheet>
+  );
+}
+
+function ApplicantCard({
+  applicant,
+  shift,
+  onChanged,
+}: {
+  applicant: Applicant;
+  shift: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const { profile } = applicant;
   const move = useAction(async (status: Next) => {
@@ -30,21 +118,22 @@ function ApplicantCard({ applicant, onChanged }: { applicant: Applicant; onChang
     onChanged();
   });
   const latest = profile.experience[0];
+  const [contracting, setContracting] = useState(false);
+  const canContract = applicant.status === 'finalista' && !applicant.contracted;
   return (
     <Card>
       <View style={{ gap: space[2] }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
-          <View style={{ flex: 1, gap: space[1] }}>
-            <Text variant="titleMd">{profile.name}</Text>
-            <Text variant="bodySm" tone="inkMuted">
-              {profile.headline}
-            </Text>
+        <CardHeading
+          title={profile.name}
+          subtitle={profile.headline}
+          badge={t(`trabajo.status.${applicant.status}`)}
+          tone={STATUS_TONE[applicant.status]}
+        />
+        {applicant.rating ? (
+          <View style={{ flexDirection: 'row' }}>
+            <Badge label={t('trabajo.rate.summary', applicant.rating)} icon="estrella" />
           </View>
-          <Badge
-            label={t(`trabajo.status.${applicant.status}`)}
-            tone={STATUS_TONE[applicant.status]}
-          />
-        </View>
+        ) : null}
         <Text variant="bodySm" tone="inkMuted">
           {[
             t(`trabajo.province.${profile.province}`),
@@ -72,6 +161,16 @@ function ApplicantCard({ applicant, onChanged }: { applicant: Applicant; onChang
         {applicant.coverLetter ? <Text>{applicant.coverLetter}</Text> : null}
         {move.error ? <Text tone="danger">{move.error}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {canContract ? (
+            <Button
+              label={t('trabajo.deal.send')}
+              variant="solid"
+              small
+              accessibilityLabel={t('trabajo.deal.sendTo', { name: profile.name })}
+              onPress={() => setContracting(true)}
+            />
+          ) : null}
+          {applicant.contracted ? <Badge label={t('trabajo.deal.sent')} tone="success" /> : null}
           {NEXT[applicant.status].map((status) => (
             <Button
               key={status}
@@ -87,6 +186,17 @@ function ApplicantCard({ applicant, onChanged }: { applicant: Applicant; onChang
           ))}
         </View>
       </View>
+      {contracting ? (
+        <ContractSheet
+          applicant={applicant}
+          shift={shift}
+          onClose={() => setContracting(false)}
+          onDone={() => {
+            setContracting(false);
+            onChanged();
+          }}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -98,6 +208,9 @@ export default function Applicants() {
   const { data, failed, reload } = useFocusedResource(
     useCallback(() => trabajoApi.applicants(id), [id]),
   );
+  // La oferta dice si es un turno suelto: de eso depende que el contrato pida las horas.
+  const job = useResource(useCallback(() => trabajoApi.job(id), [id]));
+  const shift = job.data?.contract === 'turno';
   const applicants = data?.applicants ?? [];
   return (
     <Screen
@@ -113,7 +226,12 @@ export default function Applicants() {
         />
       ) : null}
       {applicants.map((applicant) => (
-        <ApplicantCard key={applicant.id} applicant={applicant} onChanged={() => void reload()} />
+        <ApplicantCard
+          key={applicant.id}
+          applicant={applicant}
+          shift={shift}
+          onChanged={() => void reload()}
+        />
       ))}
     </Screen>
   );

@@ -2383,7 +2383,9 @@
       "empresa-creada": "Empresa creada",
       "oferta-publicada": "Oferta publicada: {{subject}}",
       "oferta-cerrada": "Oferta cerrada: {{subject}}",
-      "candidatura-actualizada": "Candidatura actualizada: {{subject}}"
+      "candidatura-actualizada": "Candidatura actualizada: {{subject}}",
+      "contrato-enviado": "Contrato enviado: {{subject}}",
+      "turno-pagado": "Turno pagado: {{subject}}"
     },
     "rejected": "No se puede publicar",
     "rejectedText": "La oferta parece pedir dinero o datos bancarios, o no tienes permiso para publicar en esta empresa.",
@@ -2409,6 +2411,51 @@
       "vista": "Marcar vista"
     },
     "moveToFor": "{{action}}: {{name}}",
-    "sendApplication": "Enviar candidatura"
+    "sendApplication": "Enviar candidatura",
+    "deal": {
+      "list": "Contratos",
+      "title": "Contrato",
+      "pay": "Retribución",
+      "starts": "Empieza",
+      "startsHelp": "Año-mes-día: 2027-01-09",
+      "shift_one": "Turno de {{count}} hora",
+      "shift_other": "Turno de {{count}} horas",
+      "shiftTotal_one": "{{count}} hora · {{amount}} brutos",
+      "shiftTotal_other": "{{count}} horas · {{amount}} brutos",
+      "signText": "Al firmar aceptas estas condiciones. Queda guardado con la fecha y la hora.",
+      "sign": "Firmar contrato",
+      "review": "Revisar y firmar",
+      "reviewFor": "Revisar y firmar el contrato de {{title}}",
+      "state": {
+        "pending": "Pendiente de firma",
+        "signed": "Firmado",
+        "paid": "Pagado"
+      },
+      "payShift": "Pagar turno · {{amount}}",
+      "payTitle": "Pagar el turno",
+      "payTo": "Para",
+      "hours": "Horas",
+      "hoursAt_one": "{{count}} hora a {{amount}}",
+      "hoursAt_other": "{{count}} horas a {{amount}}",
+      "from": "Desde",
+      "wallet": "Tu cuenta LUMEN",
+      "confirmPay": "Pagar",
+      "send": "Enviar contrato",
+      "sendTo": "Enviar contrato a {{name}}",
+      "sendText": "El sueldo y el convenio son los de la oferta. Enviarlo cuenta como la firma de la empresa.",
+      "terms": "Condiciones añadidas",
+      "sent": "Contrato enviado"
+    },
+    "rate": {
+      "action": "Valorar",
+      "title": "Valorar a {{name}}",
+      "stars": "Estrellas",
+      "comment": "Comentario",
+      "send": "Enviar valoración",
+      "mine_one": "Tu valoración: {{stars}} estrella",
+      "mine_other": "Tu valoración: {{stars}} estrellas",
+      "summary_one": "{{average}} de 5 · {{count}} valoración",
+      "summary_other": "{{average}} de 5 · {{count}} valoraciones"
+    }
   }
 }

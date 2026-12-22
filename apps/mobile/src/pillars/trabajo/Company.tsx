@@ -40,6 +40,9 @@ export default function Company() {
               ) : (
                 <Badge label={t('trabajo.notVerified')} />
               )}
+              {company.rating ? (
+                <Badge label={t('trabajo.rate.summary', company.rating)} icon="estrella" />
+              ) : null}
               {company.responseHours === null ? null : (
                 <Badge label={t('trabajo.responds', { count: company.responseHours })} />
               )}

@@ -10,11 +10,16 @@ import {
   JobSchema,
   MyCompanyListSchema,
   MyCompanySchema,
+  WorkContractListSchema,
+  WorkContractSchema,
   WorkProfileSchema,
   WorkProfileStateSchema,
   type ApplicationCreate,
   type ApplicationStatusUpdate,
   type CompanyCreate,
+  type ContractOffer,
+  type ShiftPayment,
+  type WorkRating,
   type JobCreate,
   type JobQuery,
   type JobReport,
@@ -59,6 +64,18 @@ export const trabajoApi = {
     authedRequest(`${BASE}/alerts/${id(alertId)}`, { method: 'DELETE' }),
   company: (companyId: string) =>
     authedRequest(`${BASE}/companies/${id(companyId)}`, { schema: CompanySchema }),
+  contracts: () => authedRequest(`${BASE}/contracts`, { schema: WorkContractListSchema }),
+  sign: (contractId: string) =>
+    authedRequest(`${BASE}/contracts/${id(contractId)}/signature`, {
+      method: 'POST',
+      schema: WorkContractSchema,
+    }),
+  rate: (contractId: string, body: WorkRating) =>
+    authedRequest(`${BASE}/contracts/${id(contractId)}/ratings`, {
+      method: 'POST',
+      body,
+      schema: WorkContractSchema,
+    }),
 
   myCompanies: () => authedRequest(`${EMPLOYER}/companies`, { schema: MyCompanyListSchema }),
   createCompany: (body: CompanyCreate) =>
@@ -81,4 +98,20 @@ export const trabajoApi = {
     authedRequest(`${EMPLOYER}/jobs/${id(jobId)}/applicants`, { schema: ApplicantListSchema }),
   setStatus: (applicationId: string, body: ApplicationStatusUpdate) =>
     authedRequest(`${EMPLOYER}/applications/${id(applicationId)}/status`, { method: 'PUT', body }),
+  offerContract: (applicationId: string, body: ContractOffer) =>
+    authedRequest(`${EMPLOYER}/applications/${id(applicationId)}/contract`, {
+      method: 'POST',
+      body,
+      schema: WorkContractSchema,
+    }),
+  companyContracts: (companyId: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/contracts`, {
+      schema: WorkContractListSchema,
+    }),
+  payShift: (contractId: string, body: ShiftPayment) =>
+    authedRequest(`${EMPLOYER}/contracts/${id(contractId)}/payment`, {
+      method: 'POST',
+      body,
+      schema: WorkContractSchema,
+    }),
 };

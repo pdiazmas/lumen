@@ -2383,7 +2383,9 @@
       "empresa-creada": "Company created",
       "oferta-publicada": "Job posted: {{subject}}",
       "oferta-cerrada": "Job closed: {{subject}}",
-      "candidatura-actualizada": "Application updated: {{subject}}"
+      "candidatura-actualizada": "Application updated: {{subject}}",
+      "contrato-enviado": "Contract sent: {{subject}}",
+      "turno-pagado": "Shift paid: {{subject}}"
     },
     "rejected": "It cannot be posted",
     "rejectedText": "The job seems to ask for money or bank details, or you are not allowed to post for this company.",
@@ -2409,6 +2411,51 @@
       "vista": "Mark viewed"
     },
     "moveToFor": "{{action}}: {{name}}",
-    "sendApplication": "Send application"
+    "sendApplication": "Send application",
+    "deal": {
+      "list": "Contracts",
+      "title": "Contract",
+      "pay": "Pay",
+      "starts": "Starts",
+      "startsHelp": "Year-month-day: 2027-01-09",
+      "shift_one": "{{count}}-hour shift",
+      "shift_other": "{{count}}-hour shift",
+      "shiftTotal_one": "{{count}} hour · {{amount}} gross",
+      "shiftTotal_other": "{{count}} hours · {{amount}} gross",
+      "signText": "By signing you accept these terms. It is saved with the date and time.",
+      "sign": "Sign contract",
+      "review": "Review and sign",
+      "reviewFor": "Review and sign the contract for {{title}}",
+      "state": {
+        "pending": "Awaiting signature",
+        "signed": "Signed",
+        "paid": "Paid"
+      },
+      "payShift": "Pay shift · {{amount}}",
+      "payTitle": "Pay the shift",
+      "payTo": "To",
+      "hours": "Hours",
+      "hoursAt_one": "{{count}} hour at {{amount}}",
+      "hoursAt_other": "{{count}} hours at {{amount}}",
+      "from": "From",
+      "wallet": "Your LUMEN account",
+      "confirmPay": "Pay",
+      "send": "Send contract",
+      "sendTo": "Send contract to {{name}}",
+      "sendText": "Pay and collective agreement come from the job. Sending it counts as the company’s signature.",
+      "terms": "Additional terms",
+      "sent": "Contract sent"
+    },
+    "rate": {
+      "action": "Rate",
+      "title": "Rate {{name}}",
+      "stars": "Stars",
+      "comment": "Comment",
+      "send": "Send rating",
+      "mine_one": "Your rating: {{stars}} star",
+      "mine_other": "Your rating: {{stars}} stars",
+      "summary_one": "{{average}} out of 5 · {{count}} rating",
+      "summary_other": "{{average}} out of 5 · {{count}} ratings"
+    }
   }
 }

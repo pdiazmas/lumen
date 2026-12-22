@@ -11,12 +11,6 @@ import {
 } from '@/pillars/comida/cartStore';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
-// En las pruebas no hay módulo nativo: la clave de operación sale del generador de Node.
-jest.mock('expo-crypto', () => ({
-  ...jest.requireActual('expo-crypto'),
-  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
-}));
-
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const CARD: RestaurantCard = {
   id: id('004a1'),

@@ -3,12 +3,6 @@ import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { maskIban, parseAmount } from '@/pillars/banco/money';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
-// En las pruebas no hay módulo nativo: la clave de operación sale del generador de Node.
-jest.mock('expo-crypto', () => ({
-  ...jest.requireActual('expo-crypto'),
-  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
-}));
-
 const LAIA = {
   accountId: '01900000-0000-7000-8000-000000000002',
   username: 'laiagiro',

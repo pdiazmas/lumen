@@ -11,6 +11,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
+import { ContractList } from './Contracts';
 
 const ACTIVITY_SHOWN = 8;
 
@@ -24,9 +25,10 @@ export default function CompanyPanel() {
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
   const activity = useFocusedResource(useCallback(() => trabajoApi.activity(id), [id]));
+  const contracts = useFocusedResource(useCallback(() => trabajoApi.companyContracts(id), [id]));
   const [closing, setClosing] = useState<JobCard | null>(null);
   const reload = async () => {
-    await Promise.all([jobs.reload(), activity.reload()]);
+    await Promise.all([jobs.reload(), activity.reload(), contracts.reload()]);
   };
   const close = async (job: JobCard) => {
     await trabajoApi.closeJob(job.id);
@@ -83,6 +85,7 @@ export default function CompanyPanel() {
           ))}
         </ListSection>
       ) : null}
+      <ContractList contracts={contracts.data?.contracts ?? []} onChanged={() => void reload()} />
       {log.length ? (
         <ListSection title={t('trabajo.activity')}>
           <View>

@@ -9,6 +9,7 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
+import { ContractList } from './Contracts';
 import { STATUS_TONE, useJobSummary } from './texts';
 
 /** Mis candidaturas con su estado (m-tra-candidaturas; TRA-12). */
@@ -16,7 +17,11 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
-  const { data, failed, reload } = useFocusedResource(trabajoApi.applications);
+  const { data, failed, reload: reloadList } = useFocusedResource(trabajoApi.applications);
+  const contracts = useFocusedResource(trabajoApi.contracts);
+  const reload = async () => {
+    await Promise.all([reloadList(), contracts.reload()]);
+  };
   const [withdrawing, setWithdrawing] = useState<Application | null>(null);
   const withdraw = async (application: Application) => {
     await trabajoApi.withdraw(application.id);
@@ -30,6 +35,10 @@ export default function Applications() {
       failed={failed && !data}
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
+      <ContractList
+        contracts={contracts.data?.contracts ?? []}
+        onChanged={() => void contracts.reload()}
+      />
       {data && !applications.length ? (
         <EmptyState
           icon="documento"

@@ -2383,7 +2383,9 @@
       "empresa-creada": "Empresa creada",
       "oferta-publicada": "Oferta publicada: {{subject}}",
       "oferta-cerrada": "Oferta tancada: {{subject}}",
-      "candidatura-actualizada": "Candidatura actualitzada: {{subject}}"
+      "candidatura-actualizada": "Candidatura actualitzada: {{subject}}",
+      "contrato-enviado": "Contracte enviat: {{subject}}",
+      "turno-pagado": "Torn pagat: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
@@ -2409,6 +2411,51 @@
       "vista": "Marca vista"
     },
     "moveToFor": "{{action}}: {{name}}",
-    "sendApplication": "Envia la candidatura"
+    "sendApplication": "Envia la candidatura",
+    "deal": {
+      "list": "Contractes",
+      "title": "Contracte",
+      "pay": "Retribució",
+      "starts": "Comença",
+      "startsHelp": "Any-mes-dia: 2027-01-09",
+      "shift_one": "Torn de {{count}} hora",
+      "shift_other": "Torn de {{count}} hores",
+      "shiftTotal_one": "{{count}} hora · {{amount}} bruts",
+      "shiftTotal_other": "{{count}} hores · {{amount}} bruts",
+      "signText": "En signar acceptes aquestes condicions. Queda desat amb la data i l’hora.",
+      "sign": "Signa el contracte",
+      "review": "Revisa i signa",
+      "reviewFor": "Revisa i signa el contracte de {{title}}",
+      "state": {
+        "pending": "Pendent de signatura",
+        "signed": "Signat",
+        "paid": "Pagat"
+      },
+      "payShift": "Paga el torn · {{amount}}",
+      "payTitle": "Paga el torn",
+      "payTo": "Per a",
+      "hours": "Hores",
+      "hoursAt_one": "{{count}} hora a {{amount}}",
+      "hoursAt_other": "{{count}} hores a {{amount}}",
+      "from": "Des de",
+      "wallet": "El teu compte LUMEN",
+      "confirmPay": "Paga",
+      "send": "Envia el contracte",
+      "sendTo": "Envia el contracte a {{name}}",
+      "sendText": "El sou i el conveni són els de l’oferta. Enviar-lo compta com la signatura de l’empresa.",
+      "terms": "Condicions afegides",
+      "sent": "Contracte enviat"
+    },
+    "rate": {
+      "action": "Valora",
+      "title": "Valora {{name}}",
+      "stars": "Estrelles",
+      "comment": "Comentari",
+      "send": "Envia la valoració",
+      "mine_one": "La teva valoració: {{stars}} estrella",
+      "mine_other": "La teva valoració: {{stars}} estrelles",
+      "summary_one": "{{average}} de 5 · {{count}} valoració",
+      "summary_other": "{{average}} de 5 · {{count}} valoracions"
+    }
   }
 }
