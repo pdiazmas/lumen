@@ -66,3 +66,8 @@ reason = "domutils llega por react-native-svg (css-select 5), que solo procesa S
 id = "GHSA-qx47-vpjg-465w"
 ignoreUntil = 2027-03-31
 reason = "domutils llega por react-native-svg (css-select 5), que solo procesa SVG propios empaquetados; sin entrada de terceros. El arreglo exige css-select 7, que react-native-svg 15.16.2 aún no admite."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+ignoreUntil = 2027-03-31
+reason = "domutils llega por react-native-svg (css-select 5), que solo procesa SVG propios empaquetados; sin entrada de terceros. El arreglo exige css-select 7, que react-native-svg 15.16.2 aún no admite."
