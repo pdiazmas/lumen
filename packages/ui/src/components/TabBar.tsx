@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
-import { size } from '../tokens';
+import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -58,26 +58,38 @@ export function TabBar({
 }) {
   const { colors } = useTheme();
   return (
+    // La barra flota sobre el fondo como una cápsula, separada de los bordes, como piden las guías
+    // actuales de iOS y de Material: se distingue del contenido sin una raya de lado a lado.
     <View
-      accessibilityRole="tablist"
-      accessibilityLabel={label}
       style={{
-        flexDirection: 'row',
-        height: size.tabbar + bottomInset,
-        paddingBottom: bottomInset,
+        paddingHorizontal: space[3],
+        paddingTop: space[2],
+        paddingBottom: Math.max(bottomInset, space[2]),
         backgroundColor: colors.surface0,
-        borderTopWidth: 1,
-        borderTopColor: colors.border,
       }}
     >
-      {items.map((item) => (
-        <Tab
-          key={item.key}
-          item={item}
-          active={item.key === active}
-          onPress={() => onSelect(item.key)}
-        />
-      ))}
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel={label}
+        style={{
+          flexDirection: 'row',
+          height: size.tabbar,
+          paddingHorizontal: space[1],
+          borderRadius: radius.full,
+          backgroundColor: colors.surface1,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        {items.map((item) => (
+          <Tab
+            key={item.key}
+            item={item}
+            active={item.key === active}
+            onPress={() => onSelect(item.key)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
