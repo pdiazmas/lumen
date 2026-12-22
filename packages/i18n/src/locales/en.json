@@ -79,7 +79,9 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "offline": "Offline",
-    "notFound": "We couldn't find this page."
+    "notFound": "We couldn't find this page.",
+    "loadFailed": "Couldn't load this",
+    "loadFailedText": "Check your connection and try again."
   },
   "settings": {
     "title": "Settings",
@@ -1097,7 +1099,8 @@
     "recommendations": "Recommendations",
     "resetRecommendations": "Reset recommendations",
     "recommendationsText": "“For you” is ordered by what you watch, like, comment on and save.",
-    "resetRecommendationsText": "What you have watched is forgotten and “For you” starts over. Your likes and saves stay."
+    "resetRecommendationsText": "What you have watched is forgotten and “For you” starts over. Your likes and saves stay.",
+    "deleteCommentText": "The comment disappears for everyone."
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -2004,7 +2007,9 @@
     "potMissing": "{{percent}}% · {{amount}} to go",
     "potReached": "Goal reached",
     "homeOpenTitle": "Open your Bank account",
-    "homeOpenText": "With your own IBAN, in a couple of minutes."
+    "homeOpenText": "With your own IBAN, in a couple of minutes.",
+    "declineText": "{{name}} will see you declined the request. This can't be undone.",
+    "withdrawText": "{{name}} will no longer see this request."
   },
   "comida": {
     "all": "All",
@@ -2141,6 +2146,7 @@
     "homeTitle": "What do you fancy today?",
     "homeText": "Order delivery or pickup.",
     "homeLast": "Your last order was at {{name}}.",
-    "homeRepeat": "Order again"
+    "homeRepeat": "Order again",
+    "deleteAddressText": "It will no longer show when you order."
   }
 }

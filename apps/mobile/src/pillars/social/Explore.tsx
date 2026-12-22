@@ -68,6 +68,7 @@ export default function Explore() {
   const [query, setQuery] = useState('');
   const [interest, setInterest] = useState<Interest | null>(null);
   const [results, setResults] = useState<ExploreSearch | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const q = query.trim();
   useEffect(() => {
     if (!q) return setResults(null);
@@ -75,8 +76,13 @@ export default function Explore() {
     const timer = setTimeout(() => {
       discoveryApi
         .search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults({ accounts: [], tags: [], places: [] }));
+        .then((found) => {
+          if (!current) return;
+          setResults(found);
+          setSearchFailed(false);
+        })
+        // Un fallo no es «sin resultados»: se dice, y se conserva lo que ya hubiera.
+        .catch(() => current && setSearchFailed(true));
     }, SEARCH_DELAY_MS);
     return () => {
       current = false;
@@ -95,6 +101,7 @@ export default function Explore() {
         onChangeText={setQuery}
         autoCapitalize="none"
       />
+      {q && searchFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {q ? (
         results ? (
           <SearchResults results={results} />

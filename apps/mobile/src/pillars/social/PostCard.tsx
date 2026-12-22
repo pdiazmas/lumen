@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
+import { haptic } from '@/shell/haptics';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
 import { PersonAvatar } from './PersonAvatar';
@@ -96,6 +97,7 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   /** El corazón cambia al instante; si el servidor no lo acepta, vuelve a como estaba. */
   const like = async () => {
     const { liked, likes } = post;
+    if (!liked) haptic.tap();
     setPost((p) => ({
       ...p,
       liked: !liked,

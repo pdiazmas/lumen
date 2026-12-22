@@ -20,6 +20,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
+import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
@@ -70,6 +71,7 @@ export default function Cart() {
     const placed = await comidaApi.createOrder({ ...order, idempotencyKey: key.current.value });
     setConfirming(false);
     clearCart();
+    haptic.success();
     router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
   });
   const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;

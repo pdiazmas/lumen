@@ -106,7 +106,7 @@ export default function ComidaPillar() {
   const [cuisine, setCuisine] = useState<Cuisine | null>(null);
   const term = query.trim();
   const q = term.length >= QUERY_MIN ? term : '';
-  const { data, failed } = useResource(
+  const { data, failed, reload } = useResource(
     useCallback(
       () => comidaApi.restaurants({ mode, ...(q ? { q } : {}), ...(cuisine ? { cuisine } : {}) }),
       [mode, q, cuisine],
@@ -115,6 +115,8 @@ export default function ComidaPillar() {
   return (
     <View testID="lumen-pillar-module:comida" style={{ flex: 1 }}>
       <Screen
+        onRefresh={reload}
+        failed={failed && !data}
         header={
           <ScreenHeader
             title={t('nav.comida')}
@@ -171,7 +173,6 @@ export default function ComidaPillar() {
             text={t('comida.noResultsText')}
           />
         ) : null}
-        {!data && failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
       </Screen>
     </View>
   );

@@ -48,9 +48,13 @@ export default function Payees() {
   const [query, setQuery] = useState('');
   const term = query.trim().replace(/^@/, '').toLowerCase();
   const search = term.length >= QUERY_MIN ? term : '';
-  const { data } = useResource(useCallback(() => bancoApi.payees(search), [search]));
+  const { data, failed, reload } = useResource(
+    useCallback(() => bancoApi.payees(search), [search]),
+  );
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={
         <ScreenHeader
           title={t(mode === 'pedir' ? 'banco.requestTitle' : 'banco.sendTitle')}

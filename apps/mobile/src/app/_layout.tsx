@@ -8,7 +8,7 @@ import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
 import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
 import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
 import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
-import { ThemeProvider, useTheme } from '@lumen/ui';
+import { SheetInsetContext, ThemeProvider, useTheme } from '@lumen/ui';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
@@ -17,7 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Platform } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
@@ -30,8 +30,10 @@ if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => u
 
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <>
+    // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
+    <SheetInsetContext.Provider value={insets.bottom}>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
@@ -40,7 +42,7 @@ function Themed() {
           animation: reduceMotion ? 'none' : 'default',
         }}
       />
-    </>
+    </SheetInsetContext.Provider>
   );
 }
 

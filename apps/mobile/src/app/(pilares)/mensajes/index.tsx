@@ -26,9 +26,16 @@ import { compiledModes } from '@/pillars/registry';
  * Buscador de la bandeja. Escribir el código secreto muestra los chats ocultos (MSG-07): quien no
  * lo sabe no puede saber si hay alguno.
  */
-function SecretSearch({ runtime }: { runtime: MessagingRuntime }) {
+function SecretSearch({
+  runtime,
+  query,
+  setQuery,
+}: {
+  runtime: MessagingRuntime;
+  query: string;
+  setQuery: (query: string) => void;
+}) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
   if (runtime.showingHidden) {
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -65,6 +72,8 @@ function SecretSearch({ runtime }: { runtime: MessagingRuntime }) {
 function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) {
   const { t } = useTranslation();
   const [unreadOnly, setUnreadOnly] = useState(false);
+  // Lo escrito filtra los chats por nombre; si es el código secreto, al enviarlo enseña los ocultos.
+  const [query, setQuery] = useState('');
   const read = useCallback(
     async (r: MessagingRuntime) => ({
       conversations: await r.conversations(mode),
@@ -76,7 +85,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
   const conversations = (data?.conversations ?? []).filter((c) => !unreadOnly || c.unread > 0);
   return (
     <>
-      <SecretSearch runtime={runtime} />
+      <SecretSearch runtime={runtime} query={query} setQuery={setQuery} />
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         <Chip
           label={t('messages.all')}
@@ -105,6 +114,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
             <ConversationRow
               key={c.peerId}
               conversation={c}
+              query={query}
               last={i === conversations.length - 1}
             />
           ))}

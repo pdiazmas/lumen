@@ -115,7 +115,7 @@ describe('Abrir la cuenta (BAN-01)', () => {
 
   test('con dirección, situación laboral y contrato aceptado se abre', async () => {
     const calls = mockServer({
-      '/v1/banco/account': [...twice(NO_ACCOUNT), ACCOUNT.account, ACCOUNT, ACCOUNT],
+      '/v1/banco/account': [NO_ACCOUNT, ACCOUNT.account, ACCOUNT, ACCOUNT],
     });
     await renderRouter(routes(), { initialUrl: '/banco' });
     await fireEvent.changeText(
@@ -290,9 +290,15 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
         idempotencyKey: expect.stringMatching(UUID),
       }),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Rechazar' }));
+    // Rechazar y retirar piden confirmación en una hoja.
+    const confirm = async (name: string) => {
+      await fireEvent.press(screen.getByRole('button', { name }));
+      await fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+    };
+    await confirm('Rechazar');
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/decline'))).toBe(true));
-    await fireEvent.press(screen.getByRole('button', { name: 'Retirar' }));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Retirar' })).toHaveLength(1));
+    await confirm('Retirar');
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/banco/requests/${mine.id}`)).toBe(true),
     );

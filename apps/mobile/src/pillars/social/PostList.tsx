@@ -5,6 +5,7 @@ import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { useOnScreenEnd } from '@/shell/Screen';
 import { PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
@@ -47,10 +48,12 @@ export function PostList({
       focusedBefore.current = true;
     }, [refreshOnFocus, reload]),
   );
-  const loadMore = () => {
+  const loadMore = useCallback(() => {
     extended.current = true;
     more();
-  };
+  }, [more]);
+  // Al llegar al final se pide la página siguiente sin tocar nada; el botón queda como alternativa.
+  useOnScreenEnd(next ? loadMore : null);
   const removed = (id: string) => setItems((current) => current.filter((p) => p.id !== id));
   return (
     <>

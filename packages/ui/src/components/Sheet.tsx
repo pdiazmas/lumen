@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  Animated,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Text } from './Text';
@@ -11,12 +20,42 @@ export interface SheetProps {
   children: ReactNode;
 }
 
+/** Arrastrar la cabecera más de esto hacia abajo, o soltarla con impulso, cierra la hoja. */
+const CLOSE_DRAG = 96;
+const CLOSE_VELOCITY = 0.9;
+
+/**
+ * Margen inferior de la zona segura (barra de inicio del iPhone). Lo pone la app, que es quien lo
+ * conoce; las hojas lo suman a su relleno para que los botones no queden bajo la barra.
+ */
+export const SheetInsetContext = createContext(0);
+
 /**
  * Hoja modal inferior: la única superficie de LUMEN con sombra. El teclado la empuja hacia arriba
- * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza.
+ * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
+ * tocando fuera o arrastrando la cabecera hacia abajo.
  */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const { colors, shadowSheet, reduceMotion } = useTheme();
+  const bottomInset = useContext(SheetInsetContext);
+  const drag = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (visible) drag.setValue(0);
+  }, [visible, drag]);
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
+        onPanResponderRelease: (_event, gesture) => {
+          if (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY) return onClose();
+          // Un toque sin arrastre baja el teclado; un arrastre corto devuelve la hoja a su sitio.
+          Keyboard.dismiss();
+          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+        },
+      }),
+    [drag, onClose],
+  );
   return (
     <Modal
       visible={visible}
@@ -37,28 +76,25 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
           onResponderRelease={onClose}
           style={{ flex: 1, backgroundColor: colors.scrim }}
         />
-        <View
+        <Animated.View
           onAccessibilityEscape={onClose}
           accessibilityRole="none"
           style={{
+            transform: [{ translateY: drag }],
             backgroundColor: colors.surface1,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             paddingTop: space[3],
             paddingHorizontal: space[5],
-            paddingBottom: space[6],
+            paddingBottom: space[6] + bottomInset,
             gap: space[4],
             maxHeight: '90%',
             boxShadow: shadowSheet,
           }}
         >
-          {/* Con el teclado abierto casi no queda fondo que tocar: la cabecera lo baja y, sin él, se
-              puede cerrar la hoja tocando fuera. Arrastrar el contenido también lo baja. */}
-          <View
-            onStartShouldSetResponder={() => true}
-            onResponderRelease={Keyboard.dismiss}
-            style={{ gap: space[4] }}
-          >
+          {/* Con el teclado abierto casi no queda fondo que tocar: tocar la cabecera lo baja y
+              arrastrarla cierra la hoja. Arrastrar el contenido también baja el teclado. */}
+          <View {...pan.panHandlers} style={{ gap: space[4] }}>
             <View
               style={{
                 alignSelf: 'center',
@@ -80,7 +116,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
           >
             {children}
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

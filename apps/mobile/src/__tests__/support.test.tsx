@@ -71,7 +71,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
 
   test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {
     const calls = mockServer({
-      '/v1/support/cases': [[], [], open],
+      '/v1/support/cases': [[], open],
       [`/v1/support/cases/${CASE}`]: [thread, thread],
     });
     await renderRouter(routes(), { initialUrl: '/ayuda/nuevo' });

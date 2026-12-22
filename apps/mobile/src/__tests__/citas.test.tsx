@@ -305,7 +305,7 @@ describe('Matches y primer mensaje (CIT-10, CIT-11, CIT-38)', () => {
   test('deshacer el match pide confirmación y lo borra', async () => {
     const calls = mockServer({
       '/v1/citas/status': withProfile(),
-      '/v1/citas/matches': [...matchesOf(), ...matchesOf([], 2)],
+      '/v1/citas/matches': [...matchesOf().slice(1), ...matchesOf([], 2)],
     });
     await renderRouter(routes(), { initialUrl: `/citas/match/${LAIA.accountId}` });
     await fireEvent.press(await screen.findByRole('button', { name: 'Opciones de Laia' }));
@@ -422,7 +422,7 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
   test('pausa, incógnito y ocultarse de los contactos de la agenda', async () => {
     const calls = mockServer({
       '/v1/citas/status': Array.from({ length: 3 }, () => status({ profile: PROFILE })),
-      '/v1/citas/hidden': [hidden(), hidden(), hidden(1)],
+      '/v1/citas/hidden': [hidden(), hidden(1)],
       '/v1/citas/hidden/contacts': [hidden(1)],
     });
     await renderRouter(routes(), { initialUrl: '/citas/ajustes' });
@@ -447,7 +447,7 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
   test('en pausa Descubrir lo dice y se puede volver a aparecer', async () => {
     const paused = status({ profile: PROFILE, visibility: { paused: true, incognito: true } });
     const calls = mockServer({
-      '/v1/citas/status': [paused, paused, status({ profile: PROFILE })],
+      '/v1/citas/status': [paused, status({ profile: PROFILE })],
       '/v1/citas/discover': discoverOf([]),
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
@@ -473,7 +473,6 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
         { visible: false, likes: [blurred] },
       ],
       '/v1/citas/status': [
-        status({ profile: PROFILE }),
         status({ profile: PROFILE }),
         status({ profile: PROFILE, plan: 'plus' }),
       ],
@@ -525,7 +524,7 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
     const calls = mockServer({
       '/v1/directory': [{ profiles: [PERE] }],
       // El POST de ocultar comparte ruta con la lista: también consume una respuesta.
-      '/v1/citas/hidden': [hidden(), hidden(), hidden(), hidden(0, [PERE])],
+      '/v1/citas/hidden': [hidden(), hidden(), hidden(0, [PERE])],
     });
     await renderRouter(routes(), { initialUrl: '/citas/ocultos' });
     await fireEvent.changeText(await screen.findByLabelText('Buscar por @usuario'), 'pere');

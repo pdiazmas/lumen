@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { compiledPillars, PILLAR_ICONS, type AppPillar } from '@/pillars/registry';
+import { haptic } from './haptics';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
@@ -50,6 +51,7 @@ export function AppShell() {
   // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual.
   const open = (href: string) => {
     tappedBar();
+    haptic.select();
     router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);

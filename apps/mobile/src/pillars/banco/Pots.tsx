@@ -63,11 +63,13 @@ export default function Pots() {
   const { t } = useTranslation();
   const euros = useEuros();
   const progress = usePotProgress();
-  const { data } = useFocusedResource(bancoApi.pots);
+  const { data, failed, reload } = useFocusedResource(bancoApi.pots);
   const [creating, setCreating] = useState(false);
   const open = (pot: Pot) => router.push({ pathname: '/banco/hucha/[id]', params: { id: pot.id } });
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={<ScreenHeader title={t('banco.pots')} leading={<BackButton />} />}
       footer={
         <Button label={t('banco.newPot')} icon="anadir" block onPress={() => setCreating(true)} />

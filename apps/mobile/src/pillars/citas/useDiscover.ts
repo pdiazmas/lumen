@@ -1,6 +1,7 @@
 import type { DatingProfile, LikeRequest } from '@lumen/contracts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { haptic } from '@/shell/haptics';
 import { citasApi } from './api';
 import { shareApproxLocation } from './location';
 
@@ -19,16 +20,29 @@ export function useDiscover() {
   }, [reload]);
 
   const card = data?.cards.find((c) => !answered.has(c.profile.accountId)) ?? null;
+  // Vistas todas las de esta tanda, se pide la siguiente antes de decir que no hay más.
+  const exhausted = !!data && data.cards.length > 0 && !card;
+  const asked = useRef(false);
+  const [refilling, setRefilling] = useState(false);
+  useEffect(() => {
+    if (!exhausted) asked.current = false;
+    else if (!asked.current) {
+      asked.current = true;
+      setRefilling(true);
+      void reload().finally(() => setRefilling(false));
+    }
+  }, [exhausted, reload]);
   const answer = (target: DatingProfile) =>
     setAnswered((ids) => new Set(ids).add(target.accountId));
 
   return {
-    loaded: data !== null,
+    loaded: data !== null && !refilling && !(exhausted && !asked.current),
     failed,
     card,
     superlikesLeft: superlikesLeft ?? data?.superlikesLeft ?? 0,
     /** Devuelve si hay match. */
     async like(target: DatingProfile, choice: LikeChoice): Promise<boolean> {
+      haptic.tap();
       const result = await citasApi.like({ targetId: target.accountId, ...choice });
       setSuperlikesLeft(result.superlikesLeft);
       answer(target);

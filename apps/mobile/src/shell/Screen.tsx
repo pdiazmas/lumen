@@ -19,6 +19,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LoadError } from './LoadError';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
@@ -97,6 +98,8 @@ export function Screen({
   footer,
   followEnd,
   onRefresh,
+  failed,
+  resetKey,
   testID,
 }: {
   header?: ReactNode;
@@ -108,6 +111,10 @@ export function Screen({
   followEnd?: boolean;
   /** Tirar hacia abajo para recargar. */
   onRefresh?: () => Promise<unknown>;
+  /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
+  failed?: boolean;
+  /** Al cambiar (otro perfil en la misma pantalla), el cuerpo vuelve arriba. */
+  resetKey?: string;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -122,6 +129,9 @@ export function Screen({
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [resetKey]);
   const refresh = () => {
     setRefreshing(true);
     void onRefresh?.()
@@ -201,6 +211,7 @@ export function Screen({
               width: '100%',
             }}
           >
+            {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
             <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
           </ScrollView>
           {desktop && aside ? (

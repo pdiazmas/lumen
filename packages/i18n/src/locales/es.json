@@ -79,7 +79,9 @@
   "errors": {
     "generic": "Algo ha ido mal. Inténtalo de nuevo.",
     "offline": "Sin conexión",
-    "notFound": "No hemos encontrado esta página."
+    "notFound": "No hemos encontrado esta página.",
+    "loadFailed": "No se ha podido cargar",
+    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo."
   },
   "settings": {
     "title": "Ajustes",
@@ -1097,7 +1099,8 @@
     "recommendations": "Recomendaciones",
     "resetRecommendations": "Reiniciar recomendaciones",
     "recommendationsText": "«Para ti» se ordena según lo que miras, te gusta, comentas y guardas.",
-    "resetRecommendationsText": "Se olvida lo que has mirado y «Para ti» vuelve a empezar. Tus me gusta y guardados siguen ahí."
+    "resetRecommendationsText": "Se olvida lo que has mirado y «Para ti» vuelve a empezar. Tus me gusta y guardados siguen ahí.",
+    "deleteCommentText": "El comentario desaparece para todo el mundo."
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2004,7 +2007,9 @@
     "potMissing": "{{percent}} % · te faltan {{amount}}",
     "potReached": "Objetivo conseguido",
     "homeOpenTitle": "Abre tu cuenta de Banco",
-    "homeOpenText": "Con IBAN propio, en un par de minutos."
+    "homeOpenText": "Con IBAN propio, en un par de minutos.",
+    "declineText": "{{name}} verá que has rechazado la petición. No se puede deshacer.",
+    "withdrawText": "{{name}} dejará de ver esta petición."
   },
   "comida": {
     "all": "Todo",
@@ -2141,6 +2146,7 @@
     "homeTitle": "¿Qué te apetece hoy?",
     "homeText": "Pide a domicilio o para recoger.",
     "homeLast": "Tu último pedido fue en {{name}}.",
-    "homeRepeat": "Repetir pedido"
+    "homeRepeat": "Repetir pedido",
+    "deleteAddressText": "Dejará de salir al hacer un pedido."
   }
 }

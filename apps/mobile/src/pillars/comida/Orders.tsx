@@ -59,16 +59,19 @@ function OrderRows({ title, orders }: { title: string; orders: Order[] }) {
 /** Mis pedidos (m-com-pedidos): los que están en marcha y los anteriores, que se pueden repetir. */
 export default function Orders() {
   const { t } = useTranslation();
-  const { data, failed } = useFocusedResource(comidaApi.orders);
+  const { data, failed, reload } = useFocusedResource(comidaApi.orders);
   const orders = data?.orders ?? [];
   return (
-    <Screen header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
+    >
       <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} />
       <OrderRows title={t('comida.past')} orders={orders.filter((order) => !isActive(order))} />
       {data && !orders.length ? (
         <EmptyState icon="comida" title={t('comida.noOrders')} text={t('comida.noOrdersText')} />
       ) : null}
-      {!data && failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
     </Screen>
   );
 }

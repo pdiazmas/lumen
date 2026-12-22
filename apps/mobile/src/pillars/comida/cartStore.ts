@@ -55,8 +55,14 @@ export const setMode = (mode: OrderMode) => useCart.setState({ mode });
 export function setLine(restaurantId: string, line: CartLine) {
   useCart.setState((cart) => {
     const same = cart.restaurantId === restaurantId;
-    const others = same ? cart.lines.filter((l) => l.dishId !== line.dishId) : [];
-    const lines = line.quantity > 0 ? [...others, line] : others;
+    const current = same ? cart.lines : [];
+    const others = current.filter((l) => l.dishId !== line.dishId);
+    // Cambiar la cantidad deja el plato en su sitio: la lista no salta bajo el dedo.
+    const known = others.length < current.length;
+    const kept = known
+      ? current.map((l) => (l.dishId === line.dishId ? line : l))
+      : [...others, line];
+    const lines = line.quantity > 0 ? kept : others;
     return { restaurantId: lines.length ? restaurantId : null, lines };
   });
 }

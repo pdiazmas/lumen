@@ -9,6 +9,7 @@ import { useSession } from '@/state/session';
 import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
 import { nameOf } from './profileName';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ReportSheet } from './ReportSheet';
 
 function CommentRow({
@@ -24,6 +25,7 @@ function CommentRow({
   const me = useSession((s) => s.account?.id ?? '');
   const [liked, setLiked] = useState(comment.liked);
   const [report, setReport] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const toggle = async () => {
     await postsApi.likeComment(comment.id, !liked);
     setLiked(!liked);
@@ -57,11 +59,19 @@ function CommentRow({
               onClose={() => setReport(false)}
             />
           ) : null}
+          {deleting ? (
+            <ConfirmSheet
+              title={t('social.deleteComment')}
+              text={t('social.deleteCommentText')}
+              onConfirm={remove}
+              onClose={() => setDeleting(false)}
+            />
+          ) : null}
           {comment.canDelete ? (
             <IconButton
               icon="papelera"
               label={t('social.deleteComment')}
-              onPress={() => void remove().catch(() => undefined)}
+              onPress={() => setDeleting(true)}
             />
           ) : null}
           <IconButton

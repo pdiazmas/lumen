@@ -49,11 +49,13 @@ export function Home({ account }: { account: BankAccount }) {
       pending: requests.filter((r) => !r.mine && r.status === 'pendiente'),
     };
   }, []);
-  const { data } = useFocusedResource(load);
+  const { data, failed, reload } = useFocusedResource(load);
   const pending = data?.pending ?? [];
   const delta = account.weekDeltaCents;
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={
         <ScreenHeader
           title={t('banco.title')}

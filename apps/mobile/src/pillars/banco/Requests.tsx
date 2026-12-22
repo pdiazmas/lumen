@@ -1,5 +1,5 @@
 import type { MoneyRequest } from '@lumen/contracts';
-import { Avatar, Badge, Button, EmptyState, ListItem, PaymentSheet, Text, space } from '@lumen/ui';
+import { Avatar, Badge, Button, EmptyState, ListItem, PaymentSheet, space } from '@lumen/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -7,6 +7,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
@@ -65,7 +66,7 @@ function RequestRow({
 export default function Requests() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { data, reload } = useFocusedResource(bancoApi.requests);
+  const { data, failed, reload } = useFocusedResource(bancoApi.requests);
   const [paying, setPaying] = useState<MoneyRequest | null>(null);
   const key = useRef(newOperationKey());
   const pay = useAction(async () => {
@@ -74,17 +75,24 @@ export default function Requests() {
     setPaying(null);
     await reload();
   });
-  const resolve = useAction(async (request: MoneyRequest) => {
+  // Rechazar o retirar pide confirmación: no se puede deshacer y el otro lo ve.
+  const [resolving, setResolving] = useState<MoneyRequest | null>(null);
+  const resolve = async (request: MoneyRequest) => {
     await (request.mine ? bancoApi.cancelRequest(request.id) : bancoApi.declineRequest(request.id));
+    setResolving(null);
     await reload();
-  });
+  };
   const requests = data?.requests ?? [];
   const sections = [
     { title: t('banco.requestsToPay'), list: requests.filter((r) => !r.mine) },
     { title: t('banco.requestsMine'), list: requests.filter((r) => r.mine) },
   ].filter((section) => section.list.length);
   return (
-    <Screen header={<ScreenHeader title={t('banco.requests')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('banco.requests')} leading={<BackButton />} />}
+    >
       {data && !requests.length ? (
         <EmptyState
           icon="descargar"
@@ -92,7 +100,6 @@ export default function Requests() {
           text={t('banco.noRequestsText')}
         />
       ) : null}
-      {resolve.error ? <Text tone="danger">{resolve.error}</Text> : null}
       {sections.map(({ title, list }) => (
         <ListSection key={title} title={title}>
           <View>
@@ -105,7 +112,7 @@ export default function Requests() {
                   key.current = newOperationKey();
                   setPaying(request);
                 }}
-                onResolve={() => void resolve.run(request)}
+                onResolve={() => setResolving(request)}
               />
             ))}
           </View>
@@ -132,6 +139,16 @@ export default function Requests() {
         error={pay.error}
         note={t('banco.cannotCancel')}
       />
+      {resolving ? (
+        <ConfirmSheet
+          title={t(resolving.mine ? 'banco.withdraw' : 'banco.decline')}
+          text={t(resolving.mine ? 'banco.withdrawText' : 'banco.declineText', {
+            name: personName(resolving.person),
+          })}
+          onConfirm={() => resolve(resolving)}
+          onClose={() => setResolving(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

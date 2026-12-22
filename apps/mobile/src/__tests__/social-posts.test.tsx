@@ -158,8 +158,8 @@ describe('Etiquetas y actividad (SOC-30)', () => {
       ],
     };
     const calls = mockServer({
-      // Se carga al abrir y al enfocar la pantalla, y otra vez tras aceptar.
-      '/v1/social/activity': [activity, activity, { requests: [], items: activity.items }],
+      // Se carga al abrir la pantalla y otra vez tras aceptar.
+      '/v1/social/activity': [activity, { requests: [], items: activity.items }],
     });
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
     expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();

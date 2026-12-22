@@ -1,7 +1,7 @@
 import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -45,21 +45,30 @@ export default function Publish() {
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const reel = video && edit;
+  // Lo ya hecho se recuerda: si falla un paso, reintentar no vuelve a subir ni publica dos veces.
+  const done = useRef<{ mediaIds: string[]; postId: string | null }>({
+    mediaIds: [],
+    postId: null,
+  });
   const publish = useAction(async () => {
-    const mediaIds = [];
-    if (reel) {
+    const { mediaIds } = done.current;
+    if (reel && !mediaIds.length) {
       setProgress(t('social.processingVideo'));
       mediaIds.push(await uploadReel(video, edit));
     }
     for (const [i, photo] of (reel ? [] : photos).entries()) {
+      if (i < mediaIds.length) continue;
       setProgress(t('social.uploading', { index: i + 1, total: photos.length }));
       mediaIds.push((await uploadPhoto(photo)).id);
     }
-    const post = await postsApi.create({
-      mediaIds,
-      ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
-      aiGenerated: fields.aiGenerated,
-    });
+    done.current.postId ??= (
+      await postsApi.create({
+        mediaIds,
+        ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
+        aiGenerated: fields.aiGenerated,
+      })
+    ).id;
+    const post = { id: done.current.postId };
     if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
     setDraftPhotos([]);
     setDraftVideo(null);

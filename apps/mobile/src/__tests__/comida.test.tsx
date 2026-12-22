@@ -344,7 +344,7 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
       cancellation: { allowed: false, refundCents: 0 },
     });
     const calls = mockServer({
-      [ORDER_PATH]: [...twice(cooking), cancelled],
+      [ORDER_PATH]: [cooking, cancelled],
       [`${ORDER_PATH}/cancellation`]: [cancelled],
     });
     await renderRouter(routes(), { initialUrl: `/comida/pedido/${order().id}` });
@@ -388,7 +388,7 @@ describe('Mis pedidos y direcciones', () => {
 
   test('se guarda una dirección con sus instrucciones y se borra', async () => {
     const calls = mockServer({
-      '/v1/comida/addresses': [...twice({ addresses: [] }), HOME, { addresses: [HOME] }],
+      '/v1/comida/addresses': [{ addresses: [] }, HOME, { addresses: [HOME] }],
     });
     await renderRouter(routes(), { initialUrl: '/comida/direcciones' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Añadir dirección' }));
@@ -406,6 +406,11 @@ describe('Mis pedidos y direcciones', () => {
       }),
     );
     await fireEvent.press(await screen.findByLabelText('Borrar la dirección Casa'));
+    // Borrar pide confirmación.
+    expect(await screen.findByText('Dejará de salir al hacer un pedido.')).toBeTruthy();
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Borrar la dirección Casa' }).at(-1)!,
+    );
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/comida/addresses/${HOME.id}`)).toBe(true),
     );

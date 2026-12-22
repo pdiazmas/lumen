@@ -68,6 +68,7 @@ export function Discover({
 
   return (
     <Screen
+      resetKey={target?.accountId}
       header={
         <ScreenHeader
           big

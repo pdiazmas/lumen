@@ -15,6 +15,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 
@@ -76,15 +77,19 @@ function NewAddress({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
 /** Direcciones de entrega guardadas con sus instrucciones (m-com-direcciones; COM-33). */
 export default function Addresses() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(comidaApi.addresses);
+  const { data, failed, reload } = useFocusedResource(comidaApi.addresses);
   const [adding, setAdding] = useState(false);
-  const remove = useAction(async (address: Address) => {
+  const [removing, setRemoving] = useState<Address | null>(null);
+  const remove = async (address: Address) => {
     await comidaApi.deleteAddress(address.id);
+    setRemoving(null);
     await reload();
-  });
+  };
   const addresses = data?.addresses ?? [];
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={<ScreenHeader title={t('comida.addresses')} leading={<BackButton />} />}
       footer={
         <Button
@@ -115,14 +120,21 @@ export default function Addresses() {
               <IconButton
                 icon="papelera"
                 label={t('comida.deleteAddress', { name: address.label })}
-                onPress={() => void remove.run(address)}
+                onPress={() => setRemoving(address)}
               />
             }
             last={i === addresses.length - 1}
           />
         ))}
       </View>
-      {remove.error ? <Text tone="danger">{remove.error}</Text> : null}
+      {removing ? (
+        <ConfirmSheet
+          title={t('comida.deleteAddress', { name: removing.label })}
+          text={t('comida.deleteAddressText')}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
       {adding ? (
         <NewAddress
           onClose={() => setAdding(false)}

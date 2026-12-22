@@ -45,7 +45,7 @@ describe('LUMEN Plus (NUC-21)', () => {
   test('cancelar mantiene las ventajas hasta el final del periodo', async () => {
     const cancelled = { ...subscribed, renewsAt: null, endsAt: inAMonth };
     const calls = mockServer({
-      '/v1/plus': [subscribed, subscribed, cancelled],
+      '/v1/plus': [subscribed, cancelled],
       '/v1/plus/cancel': [cancelled],
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/plus' });

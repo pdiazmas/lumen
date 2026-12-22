@@ -79,7 +79,9 @@
   "errors": {
     "generic": "Alguna cosa ha anat malament. Torna-ho a provar.",
     "offline": "Sense connexió",
-    "notFound": "No hem trobat aquesta pàgina."
+    "notFound": "No hem trobat aquesta pàgina.",
+    "loadFailed": "No s'ha pogut carregar",
+    "loadFailedText": "Comprova la connexió i torna-ho a provar."
   },
   "settings": {
     "title": "Configuració",
@@ -1097,7 +1099,8 @@
     "recommendations": "Recomanacions",
     "resetRecommendations": "Reinicia les recomanacions",
     "recommendationsText": "«Per a tu» s'ordena segons el que mires, t'agrada, comentes i deses.",
-    "resetRecommendationsText": "S'oblida el que has mirat i «Per a tu» torna a començar. Els teus m'agrada i desats continuen aquí."
+    "resetRecommendationsText": "S'oblida el que has mirat i «Per a tu» torna a començar. Els teus m'agrada i desats continuen aquí.",
+    "deleteCommentText": "El comentari desapareix per a tothom."
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -2004,7 +2007,9 @@
     "potMissing": "{{percent}} % · et falten {{amount}}",
     "potReached": "Objectiu aconseguit",
     "homeOpenTitle": "Obre el teu compte de Banc",
-    "homeOpenText": "Amb IBAN propi, en un parell de minuts."
+    "homeOpenText": "Amb IBAN propi, en un parell de minuts.",
+    "declineText": "{{name}} veurà que has rebutjat la petició. No es pot desfer.",
+    "withdrawText": "{{name}} deixarà de veure aquesta petició."
   },
   "comida": {
     "all": "Tot",
@@ -2141,6 +2146,7 @@
     "homeTitle": "Què et ve de gust avui?",
     "homeText": "Demana a domicili o per recollir.",
     "homeLast": "L'última comanda va ser a {{name}}.",
-    "homeRepeat": "Repeteix la comanda"
+    "homeRepeat": "Repeteix la comanda",
+    "deleteAddressText": "Deixarà de sortir en fer una comanda."
   }
 }

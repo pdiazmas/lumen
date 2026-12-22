@@ -16,7 +16,7 @@ const openCard = (card: Card) =>
 /** Tarjetas (m-ban-tarjetas, BAN-03 a BAN-05): las que hay y las que se pueden crear. */
 export default function Cards() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(bancoApi.cards);
+  const { data, failed, reload } = useFocusedResource(bancoApi.cards);
   const create = useAction(async (kind: CardCreate['kind']) => {
     openCard(await bancoApi.createCard({ kind }));
     await reload();
@@ -26,6 +26,8 @@ export default function Cards() {
   const disposables = cards.filter((card) => card.kind === 'desechable').length;
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={<ScreenHeader title={t('banco.cards')} leading={<BackButton />} />}
       footer={
         data && !has('fisica') ? (
