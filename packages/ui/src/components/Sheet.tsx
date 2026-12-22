@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
 import {
@@ -45,6 +46,9 @@ export const SheetInsetContext = createContext(0);
  */
 const SCRIM_MIN = 120;
 
+/** Hasta cuánto contenido oculto se baja solo hasta el final al abrirse el teclado. */
+const SMALL_OVERFLOW = 96;
+
 /** Alto del teclado mientras está abierto (0 si no lo está). */
 function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
@@ -76,6 +80,14 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const window = useWindowDimensions();
   // Con el teclado abierto no hay barra de inicio que respetar: ese hueco es sitio para la hoja.
   const bottomInset = keyboard ? 0 : safeBottom;
+  const body = useRef<ComponentRef<typeof ScrollView>>(null);
+  const overflow = useRef({ content: 0, frame: 0 });
+  // Si al abrirse el teclado falta poco para que quepa, se baja hasta el botón de abajo, que es lo
+  // que quedaría cortado. Si falta mucho no: se taparía el campo en el que se escribe.
+  const revealEnd = () => {
+    const hidden = overflow.current.content - overflow.current.frame;
+    if (keyboard && hidden > 0 && hidden <= SMALL_OVERFLOW) body.current?.scrollToEnd();
+  };
   const drag = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) drag.setValue(0);
@@ -150,6 +162,14 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               </Text>
             </View>
             <ScrollView
+              ref={body}
+              onLayout={(event) => {
+                overflow.current.frame = event.nativeEvent.layout.height;
+                revealEnd();
+              }}
+              onContentSizeChange={(_width, height) => {
+                overflow.current.content = height;
+              }}
               // Si no cabe (teclado abierto), se encoge y se desplaza en vez de salirse por abajo.
               style={{ flexShrink: 1 }}
               bounces={false}
