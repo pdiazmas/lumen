@@ -5,22 +5,25 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { useSession } from '@/state/session';
-import { socialApi } from './api';
+import { socialApi, type PeopleList } from './api';
 import { nameOf } from './profileName';
 
-/** Elegir entre la gente que sigues, con búsqueda: compartir y coautores. */
+/** Elegir entre la gente que sigues o que te sigue, con búsqueda: compartir, coautores, invitar. */
 export function PeoplePicker({
   selected,
   onChange,
   max,
+  list = 'seguidos',
 }: {
   selected: string[];
   onChange: (selected: string[]) => void;
   max?: number;
+  /** De qué lista se elige; para invitar a un evento, de quienes te siguen. */
+  list?: PeopleList;
 }) {
   const { t } = useTranslation();
   const me = useSession((s) => s.account?.id ?? '');
-  const load = useCallback(() => socialApi.people(me, 'seguidos'), [me]);
+  const load = useCallback(() => socialApi.people(me, list), [me, list]);
   const { data } = useResource(load);
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase().replace(/^@/, '');

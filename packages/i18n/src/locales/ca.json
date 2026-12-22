@@ -755,7 +755,8 @@
       "send": "Enviar diners",
       "request": "Demanar diners",
       "split": "Dividir",
-      "food": "Menjar"
+      "food": "Menjar",
+      "plan": "Planeja la cita"
     }
   },
   "calls": {
@@ -1127,6 +1128,51 @@
       "remove": "Treure",
       "open": "Obre {{name}}",
       "emptyText": "Etiqueta aquest lloc quan publiquis i les teves fotos sortiran aquí."
+    },
+    "events": {
+      "title": "Esdeveniments",
+      "one": "Esdeveniment",
+      "create": "Crea un esdeveniment",
+      "empty": "No tens esdeveniments a la vista",
+      "emptyText": "Organitza un pla, convida qui et segueix i, si voleu, feu un pot per a les despeses.",
+      "when": "{{day}}, {{time}}",
+      "hosting": "Organitzes",
+      "cancelled": "Cancel·lat",
+      "cancelledText": "Qui organitza ha cancel·lat aquest esdeveniment.",
+      "answer": {
+        "voy": "Hi vaig",
+        "no-voy": "No hi vaig",
+        "pending": "Sense resposta"
+      },
+      "name": "Nom de l’esdeveniment",
+      "place": "Lloc",
+      "day": "Dia",
+      "dayHelp": "Dia, mes i any. Per exemple: 09/01/2027.",
+      "time": "Hora",
+      "timeHelp": "Per exemple: 21:30.",
+      "details": "Detalls",
+      "guests": "Convidats",
+      "guestsText": "Només pots convidar persones que et segueixen.",
+      "onlyFollowers": "Alguna de les persones triades ja no et segueix.",
+      "pot": "Pot comú",
+      "potText": "Cada convidat pot posar diners per a les despeses. Els reps tu a la teva Cartera.",
+      "potTotal": "Recollit",
+      "potMine": "Has posat",
+      "potHost": "Els diners arriben a la teva Cartera a mesura que els posen.",
+      "potAdd": "Posa-hi diners",
+      "potAmount": "Import (€)",
+      "potPayTitle": "Posa al pot",
+      "potTo": "Per a",
+      "potFor": "Esdeveniment",
+      "potFrom": "Des de",
+      "wallet": "La teva Cartera",
+      "potConfirm": "Confirma el pagament",
+      "host": "Organitza",
+      "reply": "Hi aniràs?",
+      "guestCount_one": "{{count}} convidat",
+      "guestCount_other": "{{count}} convidats",
+      "cancel": "Cancel·la l’esdeveniment",
+      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
     }
   },
   "citas": {
@@ -2611,6 +2657,19 @@
       "inCartText": "S'entrega amb la resta del grup. Només pagues la teva part.",
       "see": "Veure el grup",
       "leave": "Sortir"
+    },
+    "plan": {
+      "title": "Planeja la cita",
+      "intro": "Llocs que recomanen persones que segueixes.",
+      "introFallback": "Ningú que segueixes ha recomanat cap lloc encara. Aquests són els de la teva portada.",
+      "where": "On",
+      "day": "Quin dia",
+      "time": "A quina hora",
+      "propose": "Escriu-ho al xat",
+      "message": "Et ve de gust anar a {{place}} {{day}} a les {{time}}?",
+      "empty": "Encara no hi ha llocs per proposar",
+      "emptyText": "Quan demanis o segueixis gent que recomana restaurants, sortiran aquí.",
+      "browse": "Veure restaurants"
     }
   },
   "trabajo": {

@@ -12,6 +12,7 @@ import {
   useCart,
 } from '@/pillars/comida/cartStore';
 import { dayFromToday } from '@/pillars/comida/texts';
+import { takeChatDraft } from '@/shell/chatDraft';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
@@ -999,5 +1000,45 @@ describe('Pedido de grupo (COM-14)', () => {
     mockServer({ [GROUP_PATH]: [serverFailure(404, 'NOT_FOUND')] });
     await renderRouter(routes(), { initialUrl: `/comida/grupo/${GROUP.id}` });
     expect(await screen.findByText('No encontramos este pedido de grupo')).toBeTruthy();
+  });
+});
+
+describe('Planificador de cita (CIT-25)', () => {
+  const PEER = '01900000-0000-7000-8000-00000000c1a5';
+  const card = { ...CARD, id: '01900000-0000-7000-8000-00000000d001', name: 'Can Segre' };
+  const laia = { accountId: PEER, username: 'laia', displayName: 'Laia Giró', verified: true };
+
+  test('propone un sitio recomendado por amistades y deja el mensaje para ese chat', async () => {
+    mockServer({
+      '/v1/comida/home': [
+        {
+          again: [],
+          forYou: [],
+          deals: [],
+          friends: [{ restaurant: card, people: [laia], others: 0 }],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });
+    expect(
+      await screen.findByText('Sitios que recomiendan personas a las que sigues.'),
+    ).toBeTruthy();
+    // Sin elegir sitio no se propone nada.
+    await fireEvent.press(screen.getByRole('button', { name: 'Escribirlo en el chat' }));
+    expect(takeChatDraft(PEER)).toBeNull();
+    await fireEvent.press(screen.getByText('Can Segre'));
+    await fireEvent.press(screen.getByRole('button', { name: '13:30' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Escribirlo en el chat' }));
+    // Solo lo recoge el chat de esa persona, y una vez.
+    expect(takeChatDraft('otra')).toBeNull();
+    expect(takeChatDraft(PEER)).toMatch(/^¿Te apetece ir a Can Segre el .+ a las 13:30\?$/);
+    expect(takeChatDraft(PEER)).toBeNull();
+  });
+
+  test('sin recomendaciones ni sitios habituales lo dice', async () => {
+    mockServer({ '/v1/comida/home': [{ again: [], forYou: [], deals: [], friends: [] }] });
+    await renderRouter(routes(), { initialUrl: `/comida/plan?con=${PEER}` });
+    expect(await screen.findByText('Aún no hay sitios que proponer')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Escribirlo en el chat' })).toBeNull();
   });
 });

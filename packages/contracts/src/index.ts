@@ -12,6 +12,7 @@ export * from './social-stories';
 export * from './social-video';
 export * from './social-safety';
 export * from './social-explore';
+export * from './events';
 export type * from './storage';
 export * from './citas';
 export * from './banco';

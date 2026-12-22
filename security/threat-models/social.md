@@ -40,3 +40,7 @@ Alcance: perfil social, seguir, cuentas privadas, solicitudes, mejores amigos, p
 
 Pendiente: moderación de imágenes (D-69), cola de moderación (TRV-22) y seguidores inactivos (SOC-27).
 | Suplantación | Publicar una etiqueta con el nombre de un sitio y el enlace de otro | Quien publica solo envía el tipo y el id; el nombre lo resuelve el servidor en su pilar y lo que no existe responde «no encontrado». |
+| Denegación de servicio | Invitar en masa a desconocidos a eventos | Solo se invita a quien te sigue, 50 invitados por evento, 20 eventos abiertos y 10 creaciones por hora. |
+| Divulgación | Ver un evento o su lista de invitados sin estar invitado | El evento solo existe para quien organiza y sus invitados; para el resto responde 404. Un bloqueo quita la invitación. |
+| Manipulación | Inflar el bote o cobrar dos veces una aportación | El importe anotado es el del pago hecho por la Cartera con clave de idempotencia; la anotación tiene el id del pago como clave y repetirla no suma. |
+| Suplantación | Aportar al bote en nombre de otra persona o desviar el dinero | El pagador es siempre quien llama y el destino lo decide el servidor (quien organiza); el pago se confirma en la hoja de pago y pasa por las reglas de fraude de Banco. |

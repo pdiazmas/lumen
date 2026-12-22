@@ -755,7 +755,8 @@
       "send": "Send money",
       "request": "Request money",
       "split": "Split",
-      "food": "Eat"
+      "food": "Eat",
+      "plan": "Plan a date"
     }
   },
   "calls": {
@@ -1127,6 +1128,51 @@
       "remove": "Remove",
       "open": "Open {{name}}",
       "emptyText": "Tag this place when you post and your photos will show here."
+    },
+    "events": {
+      "title": "Events",
+      "one": "Event",
+      "create": "Create event",
+      "empty": "No upcoming events",
+      "emptyText": "Plan something, invite people who follow you and, if you like, set up a shared pot for costs.",
+      "when": "{{day}}, {{time}}",
+      "hosting": "You host",
+      "cancelled": "Cancelled",
+      "cancelledText": "The host has cancelled this event.",
+      "answer": {
+        "voy": "Going",
+        "no-voy": "Not going",
+        "pending": "No answer"
+      },
+      "name": "Event name",
+      "place": "Place",
+      "day": "Day",
+      "dayHelp": "Day, month and year. For example: 09/01/2027.",
+      "time": "Time",
+      "timeHelp": "For example: 21:30.",
+      "details": "Details",
+      "guests": "Guests",
+      "guestsText": "You can only invite people who follow you.",
+      "onlyFollowers": "One of the people you picked no longer follows you.",
+      "pot": "Shared pot",
+      "potText": "Each guest can chip in for costs. You receive it in your Wallet.",
+      "potTotal": "Collected",
+      "potMine": "You put in",
+      "potHost": "The money reaches your Wallet as guests chip in.",
+      "potAdd": "Chip in",
+      "potAmount": "Amount (€)",
+      "potPayTitle": "Add to the pot",
+      "potTo": "To",
+      "potFor": "Event",
+      "potFrom": "From",
+      "wallet": "Your Wallet",
+      "potConfirm": "Confirm payment",
+      "host": "Host",
+      "reply": "Are you going?",
+      "guestCount_one": "{{count}} guest",
+      "guestCount_other": "{{count}} guests",
+      "cancel": "Cancel event",
+      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself."
     }
   },
   "citas": {
@@ -2611,6 +2657,19 @@
       "inCartText": "It is delivered with the rest of the group. You only pay your part.",
       "see": "See the group",
       "leave": "Leave"
+    },
+    "plan": {
+      "title": "Plan a date",
+      "intro": "Places recommended by people you follow.",
+      "introFallback": "Nobody you follow has recommended a place yet. These are from your home.",
+      "where": "Where",
+      "day": "Which day",
+      "time": "What time",
+      "propose": "Write it in the chat",
+      "message": "Fancy going to {{place}} on {{day}} at {{time}}?",
+      "empty": "No places to suggest yet",
+      "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
+      "browse": "See restaurants"
     }
   },
   "trabajo": {

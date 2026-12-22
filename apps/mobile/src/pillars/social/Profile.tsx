@@ -21,6 +21,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
       | '/social/guardados'
       | '/social/archivo'
       | '/social/mejores-amigos'
+      | '/social/eventos'
       | '/social/seguridad'
       | '/ajustes',
   ) => {
@@ -47,6 +48,12 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}
+        />
+        <ListItem
+          icon="calendario"
+          title={t('social.events.title')}
+          chevron
+          onPress={() => go('/social/eventos')}
         />
         <ListItem
           icon="escudo-alerta"

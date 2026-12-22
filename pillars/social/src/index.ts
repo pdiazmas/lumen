@@ -2,6 +2,7 @@ import { ActivityService } from './activity';
 import { socialCenterSource } from './center';
 import { BestFriendsService } from './best-friends';
 import { CollaborationService } from './collaborations';
+import { EventService } from './events';
 import { exportSocialAccount } from './export';
 import type { SocialContext } from './context';
 import { FeedService } from './feed';
@@ -49,6 +50,7 @@ export function createSocial(ctx: SocialContext) {
     recommendations,
   );
   const collaborations = new CollaborationService(ctx, visibility, follows);
+  const events = new EventService(ctx, follows);
   const reposts = new RepostService(ctx, visibility, safety, posts);
   const search = new SearchService(ctx, visibility);
   const activity = new ActivityService(ctx, follows, collaborations);
@@ -69,6 +71,7 @@ export function createSocial(ctx: SocialContext) {
     highlights,
     safety,
     collaborations,
+    events,
     reposts,
     search,
     /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
@@ -82,6 +85,7 @@ export function createSocial(ctx: SocialContext) {
     async onBlocked(a: string, b: string): Promise<void> {
       await follows.removeBetween(a, b);
       await collaborations.removeBetween(a, b);
+      await events.removeBetween(a, b);
       await reposts.removeBetween(a, b);
       await safety.removeRestrictions(a, b);
     },
@@ -92,6 +96,7 @@ export function createSocial(ctx: SocialContext) {
       await interactions.purge(accountId);
       await reposts.purge(accountId);
       await collaborations.purge(accountId);
+      await events.purge(accountId);
       await safety.purge(accountId);
       await saves.purge(accountId);
       await recommendations.purge(accountId);

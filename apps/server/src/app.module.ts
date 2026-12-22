@@ -38,6 +38,7 @@ import { MESSAGING } from './messaging/tokens';
 import { SocialDiscoveryController } from './social/discovery.controller';
 import { SocialMediaController } from './social/media.controller';
 import { SocialPostsController } from './social/posts.controller';
+import { SocialEventsController } from './social/events.controller';
 import { SocialSafetyController } from './social/safety.controller';
 import { SocialController } from './social/social.controller';
 import { SocialStoriesController } from './social/stories.controller';
@@ -222,6 +223,7 @@ export class AppModule {
           SocialStoriesController,
           SocialDiscoveryController,
           SocialSafetyController,
+          SocialEventsController,
         ]
       : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];

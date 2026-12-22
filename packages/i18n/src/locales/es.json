@@ -755,7 +755,8 @@
       "send": "Enviar dinero",
       "request": "Pedir dinero",
       "split": "Dividir",
-      "food": "Comer"
+      "food": "Comer",
+      "plan": "Planear cita"
     }
   },
   "calls": {
@@ -1127,6 +1128,51 @@
       "remove": "Quitar",
       "open": "Abrir {{name}}",
       "emptyText": "Etiqueta este sitio al publicar y tus fotos saldrán aquí."
+    },
+    "events": {
+      "title": "Eventos",
+      "one": "Evento",
+      "create": "Crear evento",
+      "empty": "No tienes eventos a la vista",
+      "emptyText": "Organiza un plan, invita a quien te sigue y, si quieres, poned un bote para los gastos.",
+      "when": "{{day}}, {{time}}",
+      "hosting": "Organizas",
+      "cancelled": "Cancelado",
+      "cancelledText": "Quien organiza ha cancelado este evento.",
+      "answer": {
+        "voy": "Voy",
+        "no-voy": "No voy",
+        "pending": "Sin responder"
+      },
+      "name": "Nombre del evento",
+      "place": "Lugar",
+      "day": "Día",
+      "dayHelp": "Día, mes y año. Por ejemplo: 09/01/2027.",
+      "time": "Hora",
+      "timeHelp": "Por ejemplo: 21:30.",
+      "details": "Detalles",
+      "guests": "Invitados",
+      "guestsText": "Solo puedes invitar a personas que te siguen.",
+      "onlyFollowers": "Alguna de las personas elegidas ya no te sigue.",
+      "pot": "Bote común",
+      "potText": "Cada invitado puede poner dinero para los gastos. Lo recibes tú en tu Cartera.",
+      "potTotal": "Reunido",
+      "potMine": "Has puesto",
+      "potHost": "El dinero llega a tu Cartera según lo ponen.",
+      "potAdd": "Poner dinero",
+      "potAmount": "Importe (€)",
+      "potPayTitle": "Poner en el bote",
+      "potTo": "Para",
+      "potFor": "Evento",
+      "potFrom": "Desde",
+      "wallet": "Tu Cartera",
+      "potConfirm": "Confirmar pago",
+      "host": "Organiza",
+      "reply": "¿Vas a ir?",
+      "guestCount_one": "{{count}} invitado",
+      "guestCount_other": "{{count}} invitados",
+      "cancel": "Cancelar evento",
+      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
     }
   },
   "citas": {
@@ -2611,6 +2657,19 @@
       "inCartText": "Se entrega con el resto del grupo. Solo pagas lo tuyo.",
       "see": "Ver el grupo",
       "leave": "Salir"
+    },
+    "plan": {
+      "title": "Planear cita",
+      "intro": "Sitios que recomiendan personas a las que sigues.",
+      "introFallback": "Nadie a quien sigues ha recomendado un sitio todavía. Estos son los de tu portada.",
+      "where": "Dónde",
+      "day": "Qué día",
+      "time": "A qué hora",
+      "propose": "Escribirlo en el chat",
+      "message": "¿Te apetece ir a {{place}} el {{day}} a las {{time}}?",
+      "empty": "Aún no hay sitios que proponer",
+      "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
+      "browse": "Ver restaurantes"
     }
   },
   "trabajo": {

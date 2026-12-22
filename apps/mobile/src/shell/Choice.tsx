@@ -9,14 +9,14 @@ interface Options<T> {
   label: (option: T) => string;
 }
 
-/** Elegir una opción entre unas pocas, en una fila de pastillas. */
+/** Elegir una opción entre unas pocas, en una fila de pastillas; `null` si aún no hay ninguna. */
 export function Choice<T extends string | number>({
   title,
   options,
   value,
   label,
   onChange,
-}: Options<T> & { value: T; onChange: (option: T) => void }) {
+}: Options<T> & { value: T | null; onChange: (option: T) => void }) {
   return (
     <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>

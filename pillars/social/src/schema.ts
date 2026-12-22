@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   AudienceSetting,
+  EventAnswer,
   LumenTag,
   Music,
   ReportReason,
@@ -425,4 +426,53 @@ export const reports = social.table(
     index('reports_target').on(t.kind, t.targetId),
     index('reports_account').on(t.accountId, t.createdAt),
   ],
+);
+
+/** Eventos con invitados (SOC-22). El dinero del bote vive en la Cartera; aquí solo consta. */
+export const events = social.table(
+  'events',
+  {
+    id: uuid('id').primaryKey(),
+    hostId: uuid('host_id').notNull(),
+    title: text('title').notNull(),
+    place: text('place').notNull(),
+    description: text('description').notNull(),
+    startsAt: ts('starts_at').notNull(),
+    pot: boolean('pot').notNull(),
+    cancelledAt: ts('cancelled_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('events_host').on(t.hostId, t.startsAt)],
+);
+
+const eventRef = () =>
+  uuid('event_id')
+    .notNull()
+    .references(() => events.id, { onDelete: 'cascade' });
+
+export const eventGuests = social.table(
+  'event_guests',
+  {
+    eventId: eventRef(),
+    accountId: uuid('account_id').notNull(),
+    answer: text('answer').$type<EventAnswer>(),
+    answeredAt: ts('answered_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.accountId] }),
+    index('event_guests_account').on(t.accountId),
+  ],
+);
+
+/** Aportaciones al bote: una por pago de la Cartera, así repetir el pago no la duplica. */
+export const eventContributions = social.table(
+  'event_contributions',
+  {
+    paymentId: uuid('payment_id').primaryKey(),
+    eventId: eventRef(),
+    accountId: uuid('account_id').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('event_contributions_event').on(t.eventId, t.accountId)],
 );

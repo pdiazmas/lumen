@@ -10,7 +10,7 @@ import { SectionTitle } from '@/shell/ListSection';
 import { comidaApi } from './api';
 
 const TILE_WIDTH = 220;
-const firstName = (p: PublicProfile) => p.displayName?.split(' ')[0] ?? `@${p.username}`;
+export const firstName = (p: PublicProfile) => p.displayName?.split(' ')[0] ?? `@${p.username}`;
 
 function Module({
   title,

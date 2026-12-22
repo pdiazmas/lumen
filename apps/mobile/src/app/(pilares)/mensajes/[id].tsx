@@ -1,6 +1,6 @@
 import type { AnalyticsArea, ModeKey } from '@lumen/contracts';
 import { Button, E2eNotice, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,6 +16,7 @@ import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { RequestCard } from '@/features/messaging/RequestCard';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
+import { takeChatDraft } from '@/shell/chatDraft';
 import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
@@ -77,6 +78,13 @@ function Composer({
       draft.kind === 'edit' && draft.target.body.kind === 'text' ? draft.target.body.text : '',
     );
   }, [draft]);
+  // Otra pantalla puede dejar un texto preparado (el plan de una cita): se pone, sin enviarlo.
+  useFocusEffect(
+    useCallback(() => {
+      const offered = takeChatDraft(peerId);
+      if (offered) setText(offered);
+    }, [peerId]),
+  );
 
   const [warned, setWarned] = useState(false);
   const send = useAction(async (anyway: boolean = false) => {
@@ -267,7 +275,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const group = useMessagingData(readGroup);
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
   const chat = useMessagingData(readChat);
-  const shortcuts = useChatShortcuts(peerId, group === null);
+  const shortcuts = useChatShortcuts(peerId, group === null, mode);
   const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
     setComposing(null);
     runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));

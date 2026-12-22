@@ -64,6 +64,13 @@
       "when": 1797964528226,
       "tag": "0008_indice_etiqueta",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797978416384,
+      "tag": "0009_eventos",
+      "breakpoints": true
     }
   ]
 }
