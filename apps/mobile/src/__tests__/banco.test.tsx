@@ -526,6 +526,16 @@ describe('Dividir gastos (BAN-12)', () => {
     });
   });
 
+  test('desde un chat llega con la persona ya elegida (CIT-27)', async () => {
+    mockServer({
+      '/v1/banco/payees': [{ recent: [], results: [] }],
+      [`/v1/banco/payees/${LAIA.accountId}`]: [{ person: LAIA, firstTime: false }],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/dividir?con=${LAIA.accountId}` });
+    const box = await screen.findByRole('checkbox', { name: 'Laia Giró' });
+    expect(box.props.accessibilityState.checked).toBe(true);
+  });
+
   test('la lista dice quién ha pagado ya', async () => {
     mockServer({
       '/v1/banco/splits': [

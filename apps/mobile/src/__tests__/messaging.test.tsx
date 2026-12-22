@@ -231,6 +231,30 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     });
   });
 
+  test('desde el chat se paga a quien hablas, con su hoja de pago en Banco (MSG-29)', async () => {
+    const calls = mockServer({
+      [`/v1/banco/payees/${LAIA}`]: [
+        {
+          person: {
+            accountId: LAIA,
+            username: 'laiagiro',
+            displayName: 'Laia Giró',
+            verified: true,
+          },
+          firstTime: false,
+        },
+      ],
+      '/v1/banco/account': [{ verified: true, sandbox: true, account: null }],
+    });
+    await openChat();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar dinero' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `/v1/banco/payees/${LAIA}`)).toBe(true),
+    );
+    expect(await screen.findByLabelText('Importe')).toBeTruthy();
+  });
+
   test('graba y envía una nota de voz', async () => {
     server.localFiles.set('file:///cache/voz.m4a', new Uint8Array([1, 2, 3]));
     await openChat();

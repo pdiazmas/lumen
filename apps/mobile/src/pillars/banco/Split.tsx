@@ -6,7 +6,7 @@ import {
 } from '@lumen/contracts';
 import { Button, Checkbox, EmptyState, Text, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
@@ -30,7 +30,7 @@ const QUERY_MIN = 2;
 export default function Split() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const params = useLocalSearchParams<{ importe?: string; concepto?: string }>();
+  const params = useLocalSearchParams<{ importe?: string; concepto?: string; con?: string }>();
   const [amount, setAmount] = useState(params.importe ?? '');
   const [concept, setConcept] = useState(params.concepto ?? '');
   const [query, setQuery] = useState('');
@@ -39,6 +39,15 @@ export default function Split() {
   const term = query.trim().replace(/^@/, '').toLowerCase();
   const search = term.length >= QUERY_MIN ? term : '';
   const { data } = useResource(useCallback(() => bancoApi.payees(search), [search]));
+  // Desde un chat llega ya con la persona puesta (CIT-27).
+  const { con } = params;
+  useEffect(() => {
+    if (!con) return;
+    void bancoApi
+      .payee(con)
+      .then(({ person }) => setChosen([person]))
+      .catch(() => undefined);
+  }, [con]);
   const cents = parseAmount(amount);
   const shareCents = cents && chosen.length ? Math.floor(cents / (chosen.length + 1)) : 0;
   const create = useAction(async () => {

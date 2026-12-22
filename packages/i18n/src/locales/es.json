@@ -749,7 +749,13 @@
     "hiddenHint": "Mantén pulsado para denunciarlo",
     "hiddenMedia": "Foto o vídeo oculto. Toca para verlo.",
     "hiddenOffensive": "Mensaje que puede resultar ofensivo. Toca para verlo.",
-    "e2eDating": "Chat de Citas · Cifrado"
+    "e2eDating": "Chat de Citas · Cifrado",
+    "shortcut": {
+      "send": "Enviar dinero",
+      "request": "Pedir dinero",
+      "split": "Dividir",
+      "food": "Comer"
+    }
   },
   "calls": {
     "calls": "Llamadas",

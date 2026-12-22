@@ -749,7 +749,13 @@
     "hiddenHint": "Press and hold to report it",
     "hiddenMedia": "Hidden photo or video. Tap to see it.",
     "hiddenOffensive": "Message that may be offensive. Tap to see it.",
-    "e2eDating": "Dating chat · Encrypted"
+    "e2eDating": "Dating chat · Encrypted",
+    "shortcut": {
+      "send": "Send money",
+      "request": "Request money",
+      "split": "Split",
+      "food": "Eat"
+    }
   },
   "calls": {
     "calls": "Calls",

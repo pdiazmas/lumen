@@ -749,7 +749,13 @@
     "hiddenHint": "Mantén premut per denunciar-lo",
     "hiddenMedia": "Foto o vídeo amagat. Toca per veure'l.",
     "hiddenOffensive": "Missatge que pot resultar ofensiu. Toca per veure'l.",
-    "e2eDating": "Xat de Cites · Xifrat"
+    "e2eDating": "Xat de Cites · Xifrat",
+    "shortcut": {
+      "send": "Enviar diners",
+      "request": "Demanar diners",
+      "split": "Dividir",
+      "food": "Menjar"
+    }
   },
   "calls": {
     "calls": "Trucades",

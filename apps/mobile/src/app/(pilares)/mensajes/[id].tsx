@@ -16,6 +16,7 @@ import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { RequestCard } from '@/features/messaging/RequestCard';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
+import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
 import { canSend } from '@/messaging/groups';
@@ -266,6 +267,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const group = useMessagingData(readGroup);
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
   const chat = useMessagingData(readChat);
+  const shortcuts = useChatShortcuts(peerId, group === null);
   const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
     setComposing(null);
     runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));
@@ -383,6 +385,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         }
         onPoll={() => setComposing('poll')}
         onEvent={() => setComposing('event')}
+        shortcuts={shortcuts}
       />
       {composing === 'poll' ? (
         <PollSheet

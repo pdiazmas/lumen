@@ -1,9 +1,10 @@
-import { IconButton, Sheet, Switch, Text, space, type IconName } from '@lumen/ui';
+import { IconButton, Sheet, Switch, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { pickDocument, pickFromGallery, takePhoto } from '@/messaging/media';
 import type { OutgoingFile } from '@/messaging/runtime';
+import type { ChatShortcut } from './useChatShortcuts';
 
 /** Lo que tarda la hoja en cerrarse con su animación. */
 const SHEET_CLOSE_MS = 400;
@@ -19,6 +20,8 @@ interface AttachSheetProps {
   onContact: () => void;
   onPoll: () => void;
   onEvent: () => void;
+  /** Atajos a otros pilares, detrás de lo propio del chat. */
+  shortcuts?: ChatShortcut[];
 }
 
 /** Compartir en un chat (m-msg-adjuntar, MSG-09 y MSG-36). */
@@ -29,11 +32,12 @@ export function AttachSheet({
   onContact,
   onPoll,
   onEvent,
+  shortcuts = [],
 }: AttachSheetProps) {
   const { t } = useTranslation();
   const [hd, setHd] = useState(false);
   const [viewOnce, setViewOnce] = useState(false);
-  const options: { icon: IconName; label: string; run: () => void }[] = [
+  const options: ChatShortcut[] = [
     {
       icon: 'galeria',
       label: t('messages.gallery'),
@@ -52,12 +56,13 @@ export function AttachSheet({
     { icon: 'perfil', label: t('messages.contact'), run: onContact },
     { icon: 'encuesta', label: t('messages.poll'), run: onPoll },
     { icon: 'calendario', label: t('messages.event'), run: onEvent },
+    ...shortcuts,
   ];
   return (
     <Sheet visible={visible} title={t('messages.share')} onClose={onClose}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space[3] }}>
         {options.map((o) => (
-          <View key={o.icon} style={{ alignItems: 'center', gap: space[1], width: '25%' }}>
+          <View key={o.label} style={{ alignItems: 'center', gap: space[1], width: '25%' }}>
             <IconButton
               icon={o.icon}
               label={o.label}
