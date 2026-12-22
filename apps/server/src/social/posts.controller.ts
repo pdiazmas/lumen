@@ -37,6 +37,7 @@ import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { TagParam } from './routes';
+import { LumenTagResolver } from './lumen-tags';
 import { SOCIAL } from './tokens';
 import { ReportForwarder } from '../moderation/forwarder';
 
@@ -52,6 +53,7 @@ export class SocialPostsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
     private readonly reports: ReportForwarder,
+    private readonly lumenTags: LumenTagResolver,
   ) {}
 
   @Post('posts')
@@ -60,7 +62,8 @@ export class SocialPostsController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PostCreateSchema) body: PostCreate,
   ): Promise<PostView> {
-    const post = await this.social.posts.create(me.accountId, body);
+    const tag = body.lumenTag ? await this.lumenTags.resolve(me.accountId, body.lumenTag) : null;
+    const post = await this.social.posts.create(me.accountId, body, tag);
     await this.reports.screen(
       { origin: 'social', target: 'publicacion', targetId: post.id, accountId: me.accountId },
       body.caption,

@@ -120,8 +120,34 @@ describe('Nueva publicación (SOC-04)', () => {
         hideLikes: false,
         aiGenerated: true,
         music: null,
+        lumenTag: null,
       }),
     );
+  });
+
+  test('desde la ficha de un restaurante se publica con su etiqueta, que se puede quitar (SOC-21)', async () => {
+    const tag = { kind: 'restaurante' as const, id: '01900000-0000-7000-8000-0000000004c1' };
+    const calls = mockServer({
+      '/v1/social/posts': [post({ own: true, lumenTag: { ...tag, label: 'Can Segre' } })],
+      [`/v1/social/posts/${POST_ID}`]: [
+        post({ own: true, lumenTag: { ...tag, label: 'Can Segre' } }),
+      ],
+      [`/v1/social/posts/${POST_ID}/comments`]: [{ comments: [], next: null }],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/social/crear?etiqueta=restaurante&etiquetaId=${tag.id}&etiquetaNombre=Can%20Segre`,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Elegir fotos' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Siguiente' }));
+    expect(await screen.findByText('Can Segre')).toBeTruthy();
+    expect(screen.getByText('Restaurante')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Compartir' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/posts')?.body).toMatchObject({
+        lumenTag: tag,
+      }),
+    );
+    expect(await screen.findByRole('link', { name: 'Abrir Can Segre' })).toBeTruthy();
   });
 });
 

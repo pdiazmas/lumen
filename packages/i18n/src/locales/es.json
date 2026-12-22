@@ -124,7 +124,8 @@
       "comment": "Comentario",
       "send": "Enviar valoración"
     },
-    "optional": "Opcional"
+    "optional": "Opcional",
+    "shareToSocial": "Compartir en Social"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -1119,7 +1120,13 @@
     "resetRecommendations": "Reiniciar recomendaciones",
     "recommendationsText": "«Para ti» se ordena según lo que miras, te gusta, comentas y guardas.",
     "resetRecommendationsText": "Se olvida lo que has mirado y «Para ti» vuelve a empezar. Tus me gusta y guardados siguen ahí.",
-    "deleteCommentText": "El comentario desaparece para todo el mundo."
+    "deleteCommentText": "El comentario desaparece para todo el mundo.",
+    "lumenTag": {
+      "restaurante": "Restaurante",
+      "oferta": "Oferta de trabajo",
+      "remove": "Quitar",
+      "open": "Abrir {{name}}"
+    }
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

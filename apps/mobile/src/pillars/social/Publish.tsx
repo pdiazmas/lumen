@@ -8,7 +8,8 @@ import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { discoveryApi, postsApi } from './api';
-import { setDraftPhotos, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import { setDraftPhotos, setDraftTag, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import { TAG_TARGETS } from './LumenTagLink';
 import { uploadPhoto, uploadVideo, type LocalVideo } from './photos';
 import { PeoplePicker } from './PeoplePicker';
 import { emptyFields, PostForm, toBody } from './PostForm';
@@ -39,7 +40,7 @@ const validMusic = (music: Music | null) =>
  */
 export default function Publish() {
   const { t } = useTranslation();
-  const { photos, video, edit } = usePostDraft();
+  const { photos, video, edit, tag } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
   const [collaborators, setCollaborators] = useState<string[]>([]);
@@ -66,12 +67,14 @@ export default function Publish() {
         mediaIds,
         ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
         aiGenerated: fields.aiGenerated,
+        lumenTag: tag && { kind: tag.kind, id: tag.id },
       })
     ).id;
     const post = { id: done.current.postId };
     if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
     setDraftPhotos([]);
     setDraftVideo(null);
+    setDraftTag(null);
     router.dismissTo('/social');
     router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
   });
@@ -110,6 +113,21 @@ export default function Publish() {
         ))}
       </ScrollView>
       <PostForm fields={fields} onChange={setFields} />
+      {tag ? (
+        <ListItem
+          icon={TAG_TARGETS[tag.kind].icon}
+          title={tag.label}
+          subtitle={t(`social.lumenTag.${tag.kind}`)}
+          trailing={
+            <Button
+              label={t('social.lumenTag.remove')}
+              variant="ghost"
+              small
+              onPress={() => setDraftTag(null)}
+            />
+          }
+        />
+      ) : null}
       <ListItem
         icon="social"
         title={t('social.collaborators')}

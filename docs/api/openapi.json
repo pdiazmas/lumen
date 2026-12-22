@@ -23650,6 +23650,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -23690,6 +23718,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -24158,6 +24187,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -24198,6 +24255,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -24514,6 +24572,30 @@
                       "artist"
                     ],
                     "additionalProperties": false
+                  },
+                  "lumenTag": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "restaurante",
+                          "oferta"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -24731,6 +24813,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "lumenTag": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "restaurante",
+                            "oferta"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -24771,6 +24881,7 @@
                     "hideLikes",
                     "reel",
                     "music",
+                    "lumenTag",
                     "createdAt",
                     "likes",
                     "comments",
@@ -25220,6 +25331,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "lumenTag": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "restaurante",
+                            "oferta"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -25260,6 +25399,7 @@
                     "hideLikes",
                     "reel",
                     "music",
+                    "lumenTag",
                     "createdAt",
                     "likes",
                     "comments",
@@ -25773,6 +25913,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "lumenTag": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "restaurante",
+                            "oferta"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -25813,6 +25981,7 @@
                     "hideLikes",
                     "reel",
                     "music",
+                    "lumenTag",
                     "createdAt",
                     "likes",
                     "comments",
@@ -26502,6 +26671,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -26542,6 +26739,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -27010,6 +27208,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -27050,6 +27276,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -30211,6 +30438,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -30251,6 +30506,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -31507,6 +31763,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -31547,6 +31831,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -40355,6 +40640,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -40395,6 +40708,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -41192,6 +41506,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -41232,6 +41574,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -42197,6 +42540,34 @@
                                 ],
                                 "additionalProperties": false
                               },
+                              "lumenTag": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "restaurante",
+                                      "oferta"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              },
                               "createdAt": {
                                 "type": "string",
                                 "format": "date-time"
@@ -42237,6 +42608,7 @@
                               "hideLikes",
                               "reel",
                               "music",
+                              "lumenTag",
                               "createdAt",
                               "likes",
                               "comments",
@@ -42723,6 +43095,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -42763,6 +43163,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",
@@ -43249,6 +43650,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "lumenTag": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "restaurante",
+                            "oferta"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -43289,6 +43718,7 @@
                     "hideLikes",
                     "reel",
                     "music",
+                    "lumenTag",
                     "createdAt",
                     "likes",
                     "comments",
@@ -44011,6 +44441,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "lumenTag": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "restaurante",
+                            "oferta"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -44051,6 +44509,7 @@
                     "hideLikes",
                     "reel",
                     "music",
+                    "lumenTag",
                     "createdAt",
                     "likes",
                     "comments",
@@ -44505,6 +44964,34 @@
                             ],
                             "additionalProperties": false
                           },
+                          "lumenTag": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "restaurante",
+                                  "oferta"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -44545,6 +45032,7 @@
                           "hideLikes",
                           "reel",
                           "music",
+                          "lumenTag",
                           "createdAt",
                           "likes",
                           "comments",

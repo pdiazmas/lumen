@@ -10,6 +10,7 @@ import { useIsDesktop } from '@/shell/useLayout';
 import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
+import { LumenTagLink } from './LumenTagLink';
 import { MediaView } from './MediaView';
 import { PostMenu } from './PostMenu';
 import { nameOf } from './profileName';
@@ -278,6 +279,7 @@ function PostCardView({
       <Carousel post={post} />
       <PostActions card={card} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
+      {post.lumenTag ? <LumenTagLink tag={post.lumenTag} /> : null}
       {/* Sin «me gusta» todavía no se cuenta nada: un cero en negrita solo resalta el vacío. */}
       {post.likes ? <Text variant="label">{t('social.likes', { count: post.likes })}</Text> : null}
       {post.caption ? (

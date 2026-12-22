@@ -1,4 +1,4 @@
-import type { Filter, Music, SubtitleCue } from '@lumen/contracts';
+import type { Filter, LumenTag, Music, SubtitleCue } from '@lumen/contracts';
 import { create } from 'zustand';
 import type { LocalPhoto, LocalVideo } from './photos';
 
@@ -16,10 +16,19 @@ interface Draft {
   photos: LocalPhoto[];
   video: LocalVideo | null;
   edit: VideoEdit | null;
+  /** Restaurante u oferta que se etiqueta (SOC-21); llega al abrir «Nueva publicación» desde su ficha. */
+  tag: LumenTag | null;
 }
 
 /** Lo elegido entre crear, editar y publicar. Solo en memoria. */
-export const usePostDraft = create<Draft>(() => ({ photos: [], video: null, edit: null }));
+export const usePostDraft = create<Draft>(() => ({
+  photos: [],
+  video: null,
+  edit: null,
+  tag: null,
+}));
+
+export const setDraftTag = (tag: LumenTag | null) => usePostDraft.setState({ tag });
 
 export const setDraftPhotos = (photos: LocalPhoto[]) => usePostDraft.setState({ photos });
 

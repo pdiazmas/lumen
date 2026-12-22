@@ -1,14 +1,14 @@
-import { POST_MEDIA_MAX } from '@lumen/contracts';
+import { LUMEN_TAG_KINDS, POST_MEDIA_MAX } from '@lumen/contracts';
 import { Button, EmptyState, IconButton } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { CreateModes } from './CreateModes';
 import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { setDraftPhotos, usePostDraft } from './draft';
+import { setDraftPhotos, setDraftTag, usePostDraft } from './draft';
 import { PhotoOrder } from './PhotoOrder';
 import { pickPhotos, type LocalPhoto } from './photos';
 
@@ -16,6 +16,15 @@ import { pickPhotos, type LocalPhoto } from './photos';
 export default function Create() {
   const { t } = useTranslation();
   const photos = usePostDraft((s) => s.photos);
+  const { etiqueta, etiquetaId, etiquetaNombre } = useLocalSearchParams<{
+    etiqueta?: string;
+    etiquetaId?: string;
+    etiquetaNombre?: string;
+  }>();
+  useEffect(() => {
+    const kind = LUMEN_TAG_KINDS.find((k) => k === etiqueta);
+    if (kind && etiquetaId) setDraftTag({ kind, id: etiquetaId, label: etiquetaNombre ?? '' });
+  }, [etiqueta, etiquetaId, etiquetaNombre]);
   const [moving, setMoving] = useState<number | null>(null);
   const add = useAction(async () => {
     const picked = await pickPhotos(POST_MEDIA_MAX - photos.length);

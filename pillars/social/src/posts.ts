@@ -1,5 +1,6 @@
 import {
   LumenError,
+  type LumenTag,
   type Post,
   type PostCreate,
   type PostPage,
@@ -30,7 +31,12 @@ export class PostService {
     private readonly safety: SafetyService,
   ) {}
 
-  async create(authorId: string, input: PostCreate): Promise<Post> {
+  /** `lumenTag` llega ya resuelto por quien compone los pilares: Social no conoce los demás. */
+  async create(
+    authorId: string,
+    input: PostCreate,
+    lumenTag: LumenTag | null = null,
+  ): Promise<Post> {
     const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),
@@ -41,6 +47,7 @@ export class PostService {
       aiGenerated: input.aiGenerated,
       reel: items.length === 1 && items[0]!.kind === 'video',
       music: input.music,
+      lumenTag,
       createdAt: this.ctx.clock.now(),
     };
     const tags = await this.tagging.captionTags(authorId, input.caption);
@@ -178,6 +185,7 @@ export class PostService {
           hideLikes: row.hideLikes,
           reel: row.reel,
           music: row.music,
+          lumenTag: row.lumenTag,
           createdAt: row.createdAt.toISOString(),
           likes: likesHidden ? null : (likeCounts.get(row.id) ?? 0),
           comments: commentCounts.get(row.id) ?? 0,

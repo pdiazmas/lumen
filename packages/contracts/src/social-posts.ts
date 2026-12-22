@@ -81,6 +81,14 @@ export const MediaSchema = z
   .strict();
 export type Media = z.infer<typeof MediaSchema>;
 
+/** Lo que una publicación puede etiquetar de otros pilares (SOC-21). */
+export const LUMEN_TAG_KINDS = ['restaurante', 'oferta'] as const;
+export const LumenTagRefSchema = z.object({ kind: z.enum(LUMEN_TAG_KINDS), id: IdSchema }).strict();
+export type LumenTagRef = z.infer<typeof LumenTagRefSchema>;
+/** La etiqueta ya publicada: el nombre lo pone el servidor al crearla, no quien publica. */
+export const LumenTagSchema = LumenTagRefSchema.extend({ label: z.string() }).strict();
+export type LumenTag = z.infer<typeof LumenTagSchema>;
+
 export const PostCreateSchema = z
   .object({
     mediaIds: MediaIdsSchema,
@@ -90,12 +98,17 @@ export const PostCreateSchema = z
     /** Etiqueta visible de contenido creado con IA. */
     aiGenerated: z.boolean(),
     music: MusicSchema.nullable(),
+    /** Restaurante de Comida u oferta de Trabajo que se etiqueta; no se cambia al editar. */
+    lumenTag: LumenTagRefSchema.nullable().optional(),
   })
   .strict();
 export type PostCreate = z.infer<typeof PostCreateSchema>;
 
 /** Editar tras publicar: texto, ubicación, recuento y orden de las fotos (las mismas). */
-export const PostUpdateSchema = PostCreateSchema.omit({ aiGenerated: true }).strict();
+export const PostUpdateSchema = PostCreateSchema.omit({
+  aiGenerated: true,
+  lumenTag: true,
+}).strict();
 export type PostUpdate = z.infer<typeof PostUpdateSchema>;
 
 export const PostSchema = z
@@ -112,6 +125,7 @@ export const PostSchema = z
     /** Un solo vídeo: se ve también en Reels (SOC-05). */
     reel: z.boolean(),
     music: MusicSchema.nullable(),
+    lumenTag: LumenTagSchema.nullable(),
     createdAt: IsoDateTimeSchema,
     /** Nulo si el autor oculta el recuento y no eres tú. */
     likes: z.number().int().nullable(),

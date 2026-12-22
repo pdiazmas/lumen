@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   AudienceSetting,
+  LumenTag,
   Music,
   ReportReason,
   SensitiveLevel,
@@ -108,6 +109,8 @@ export const posts = social.table(
     aiGenerated: boolean('ai_generated').notNull(),
     reel: boolean('reel').notNull().default(false),
     music: jsonb('music').$type<Music>(),
+    /** Restaurante u oferta etiquetados (SOC-21), con el nombre que tenían al publicar. */
+    lumenTag: jsonb('lumen_tag').$type<LumenTag>(),
     /** Archivada (SOC-33): solo la ve su autor. */
     archived: boolean('archived').notNull().default(false),
     /** Retirada por moderación (TRV-07): archivada y sin que su autor la pueda volver a mostrar. */

@@ -34,6 +34,7 @@ export const post = (change: Partial<Post> = {}): Post => ({
   caption: 'Atardecer desde la #SeuVella con @laiagiro',
   location: 'Seu Vella, Lleida',
   aiGenerated: false,
+  lumenTag: null,
   hideLikes: false,
   reel: false,
   music: null,

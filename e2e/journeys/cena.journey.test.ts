@@ -1,17 +1,18 @@
-import { citasAppHarness } from '@lumen/server/testing';
+import { citasAppHarness, PIXEL } from '@lumen/server/testing';
 import { bank } from './bank';
 
 /**
  * Recorrido cruzado «cena de grupo» (puerta de la fase 7, CIT-27, TRV-06): una persona reserva mesa
  * para tres, paga el pedido con su Cartera y divide el gasto; cada amiga paga su parte
- * desde su cuenta y quien pagó ve quién ha cumplido.
+ * desde su cuenta y quien pagó ve quién ha cumplido. Al final lo cuenta en Social etiquetando el
+ * restaurante (SOC-21).
  */
 describe('recorrido cruzado: cena de grupo', () => {
   const harness = citasAppHarness();
   const { start, http } = harness;
 
   test('reservar, pagar y repartir la cuenta entre tres', async () => {
-    await start('', { comida: true });
+    await start('', { comida: true, social: true });
     const { client, balance, nextKey, payLatestRequest } = bank(harness);
     const marta = await client('martasoler', 5_000);
     const laia = await client('laiagiro', 2_000);
@@ -70,5 +71,38 @@ describe('recorrido cruzado: cena de grupo', () => {
     expect(done.body.splits[0].shares.every((s: { status: string }) => s.status === 'pagada')).toBe(
       true,
     );
+
+    const media = await http()
+      .put('/v1/social/media')
+      .set(marta.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(PIXEL)
+      .expect(200);
+    const post = {
+      mediaIds: [media.body.id],
+      caption: 'Cumpleaños redondo',
+      location: null,
+      hideLikes: false,
+      aiGenerated: false,
+      music: null,
+    };
+    const tag = { kind: 'restaurante', id: restaurantId };
+    // El nombre lo pone el servidor: quien publica no puede inventarlo ni etiquetar algo que no existe.
+    await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({ ...post, lumenTag: { ...tag, label: 'Otro sitio' } })
+      .expect(400);
+    await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({ ...post, lumenTag: { ...tag, id: marta.accountId } })
+      .expect(404);
+    const published = await http()
+      .post('/v1/social/posts')
+      .set(marta.auth)
+      .send({ ...post, lumenTag: tag })
+      .expect(201);
+    expect(published.body.lumenTag).toEqual({ ...tag, label: place.body.name });
   });
 });

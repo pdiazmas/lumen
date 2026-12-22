@@ -39,3 +39,4 @@ Alcance: perfil social, seguir, cuentas privadas, solicitudes, mejores amigos, p
 | Denegación de servicio   | Denuncias en masa para ocultar a alguien                    | Una denuncia por cuenta y contenido, 30 por hora, y solo de lo que se puede ver; con «Estándar» hacen falta 3 cuentas.                                                                   |
 
 Pendiente: moderación de imágenes (D-69), cola de moderación (TRV-22) y seguidores inactivos (SOC-27).
+| Suplantación | Publicar una etiqueta con el nombre de un sitio y el enlace de otro | Quien publica solo envía el tipo y el id; el nombre lo resuelve el servidor en su pilar y lo que no existe responde «no encontrado». |

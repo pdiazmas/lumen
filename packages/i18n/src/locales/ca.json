@@ -124,7 +124,8 @@
       "comment": "Comentari",
       "send": "Envia la valoració"
     },
-    "optional": "Opcional"
+    "optional": "Opcional",
+    "shareToSocial": "Comparteix a Social"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -1119,7 +1120,13 @@
     "resetRecommendations": "Reinicia les recomanacions",
     "recommendationsText": "«Per a tu» s'ordena segons el que mires, t'agrada, comentes i deses.",
     "resetRecommendationsText": "S'oblida el que has mirat i «Per a tu» torna a començar. Els teus m'agrada i desats continuen aquí.",
-    "deleteCommentText": "El comentari desapareix per a tothom."
+    "deleteCommentText": "El comentari desapareix per a tothom.",
+    "lumenTag": {
+      "restaurante": "Restaurant",
+      "oferta": "Oferta de feina",
+      "remove": "Treure",
+      "open": "Obre {{name}}"
+    }
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

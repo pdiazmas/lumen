@@ -9,6 +9,7 @@ import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
@@ -53,12 +54,23 @@ export default function Restaurant() {
           title=""
           leading={<BackButton />}
           actions={
-            <IconButton
-              icon="guardar"
-              label={t(restaurant.favorite ? 'comida.removeFavorite' : 'comida.addFavorite')}
-              active={restaurant.favorite}
-              onPress={() => void favorite.run(!restaurant.favorite)}
-            />
+            <>
+              {canShareToSocial() ? (
+                <IconButton
+                  icon="compartir"
+                  label={t('common.shareToSocial')}
+                  onPress={() =>
+                    shareToSocial({ kind: 'restaurante', id: restaurant.id }, restaurant.name)
+                  }
+                />
+              ) : null}
+              <IconButton
+                icon="guardar"
+                label={t(restaurant.favorite ? 'comida.removeFavorite' : 'comida.addFavorite')}
+                active={restaurant.favorite}
+                onPress={() => void favorite.run(!restaurant.favorite)}
+              />
+            </>
           }
         />
       }

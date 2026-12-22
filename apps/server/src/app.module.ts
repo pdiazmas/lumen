@@ -57,6 +57,7 @@ import { AdminPlatformController } from './admin/platform.controller';
 import { AdminSessionController } from './admin/session.controller';
 import { StaffGuard } from './admin/staff.guard';
 import { ReportForwarder } from './moderation/forwarder';
+import { LumenTagResolver } from './social/lumen-tags';
 import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
 import type { Analytics } from '@lumen/analytics';
@@ -190,6 +191,7 @@ export class AppModule {
         : [];
     const moderationProviders: Provider[] = [
       ReportForwarder,
+      LumenTagResolver,
       ...(moderationReady ? [{ provide: MODERATION, useValue: moderation }] : []),
       ...(supportReady ? [{ provide: SUPPORT, useValue: support }] : []),
       ...(analyticsReady ? [{ provide: ANALYTICS, useValue: analytics }] : []),

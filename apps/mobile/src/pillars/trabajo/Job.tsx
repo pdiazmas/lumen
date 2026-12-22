@@ -10,6 +10,7 @@ import {
   Button,
   Chip,
   EmptyState,
+  IconButton,
   ListItem,
   SecurityAlert,
   Sheet,
@@ -27,6 +28,7 @@ import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { ReportReasons } from '@/shell/ReportReasons';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { STATUS_TONE, useSalary } from './texts';
@@ -177,7 +179,23 @@ export default function JobScreen() {
     reload,
   } = useResource(useCallback(() => trabajoApi.job(id), [id]));
   const [sheet, setSheet] = useState<'apply' | 'report' | null>(null);
-  const header = <ScreenHeader title={t('trabajo.job')} leading={<BackButton />} />;
+  const header = (
+    <ScreenHeader
+      title={t('trabajo.job')}
+      leading={<BackButton />}
+      actions={
+        job && job.open && canShareToSocial() ? (
+          <IconButton
+            icon="compartir"
+            label={t('common.shareToSocial')}
+            onPress={() =>
+              shareToSocial({ kind: 'oferta', id: job.id }, `${job.title} · ${job.company.name}`)
+            }
+          />
+        ) : undefined
+      }
+    />
+  );
   if (missing || (failed && !job)) {
     return (
       <Screen header={header} failed={failed && !missing} onRefresh={reload}>
