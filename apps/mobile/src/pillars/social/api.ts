@@ -33,6 +33,7 @@ import {
   type HighlightSave,
   type StoryCreate,
   type HashtagQuery,
+  type LumenTagRef,
   type PostCreate,
   type PostUpdate,
   type SocialProfileUpdate,
@@ -237,6 +238,8 @@ export const discoveryApi = {
     authedRequest(`${BASE}/explore/search${query({ q })}`, { schema: ExploreSearchSchema }),
   place: (name: string, cursor?: string | null) =>
     authedRequest(`${BASE}/places${query({ name, cursor })}`, { schema: PostPageSchema }),
+  lumenTagged: (tag: LumenTagRef, cursor?: string | null) =>
+    authedRequest(`${BASE}/lumen-tagged${query({ ...tag, cursor })}`, { schema: PostPageSchema }),
   repost: (postId: string, note: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/repost`, { method: 'PUT', body: { note } }),
   unrepost: (postId: string) =>

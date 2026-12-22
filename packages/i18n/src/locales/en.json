@@ -1125,7 +1125,8 @@
       "restaurante": "Restaurant",
       "oferta": "Job",
       "remove": "Remove",
-      "open": "Open {{name}}"
+      "open": "Open {{name}}",
+      "emptyText": "Tag this place when you post and your photos will show here."
     }
   },
   "citas": {
@@ -2351,7 +2352,8 @@
       "refund": "We will refund {{amount}} to your account.",
       "send": "Send report",
       "done": "Report: {{reason}}. We refunded {{amount}}."
-    }
+    },
+    "socialPhotos": "Photos on Social"
   },
   "trabajo": {
     "search": "Search jobs",

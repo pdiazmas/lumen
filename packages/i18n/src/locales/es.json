@@ -1125,7 +1125,8 @@
       "restaurante": "Restaurante",
       "oferta": "Oferta de trabajo",
       "remove": "Quitar",
-      "open": "Abrir {{name}}"
+      "open": "Abrir {{name}}",
+      "emptyText": "Etiqueta este sitio al publicar y tus fotos saldrán aquí."
     }
   },
   "citas": {
@@ -2351,7 +2352,8 @@
       "refund": "Te devolvemos {{amount}} a tu cuenta.",
       "send": "Enviar incidencia",
       "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}."
-    }
+    },
+    "socialPhotos": "Fotos en Social"
   },
   "trabajo": {
     "search": "Buscar empleo",

@@ -1125,7 +1125,8 @@
       "restaurante": "Restaurant",
       "oferta": "Oferta de feina",
       "remove": "Treure",
-      "open": "Obre {{name}}"
+      "open": "Obre {{name}}",
+      "emptyText": "Etiqueta aquest lloc quan publiquis i les teves fotos sortiran aquí."
     }
   },
   "citas": {
@@ -2351,7 +2352,8 @@
       "refund": "Et tornem {{amount}} al teu compte.",
       "send": "Envia la incidència",
       "done": "Incidència: {{reason}}. T’hem tornat {{amount}}."
-    }
+    },
+    "socialPhotos": "Fotos a Social"
   },
   "trabajo": {
     "search": "Cerca feina",

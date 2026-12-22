@@ -1,0 +1,1 @@
+CREATE INDEX "posts_lumen_tag" ON "social"."posts" USING gin ("lumen_tag");

@@ -6,6 +6,7 @@ import {
   ExploreSearchQuerySchema,
   PageQuerySchema,
   PlaceQuerySchema,
+  TaggedQuerySchema,
   RepostCreateSchema,
   type ArchiveRequest,
   type CollaborationAnswer,
@@ -15,6 +16,7 @@ import {
   type ExploreSearchQuery,
   type PageQuery,
   type PlaceQuery,
+  type TaggedQuery,
   type Post as PostView,
   type PostPage,
   type RepostCreate,
@@ -62,6 +64,14 @@ export class SocialDiscoveryController {
     @ZodQuery(PlaceQuerySchema) query: PlaceQuery,
   ): Promise<PostPage> {
     return this.social.feed.place(me.accountId, query.name, query.cursor);
+  }
+
+  @Get('lumen-tagged')
+  lumenTagged(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(TaggedQuerySchema) query: TaggedQuery,
+  ): Promise<PostPage> {
+    return this.social.feed.lumenTagged(me.accountId, query, query.cursor);
   }
 
   @Put('posts/:id/repost')

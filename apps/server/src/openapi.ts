@@ -1234,6 +1234,12 @@ const SOCIAL_ROUTES: Route[] = (
       response: PostPageSchema,
     },
     {
+      method: 'get',
+      path: '/v1/social/lumen-tagged',
+      summary: 'Publicaciones que etiquetan un restaurante o una oferta (paginado)',
+      response: PostPageSchema,
+    },
+    {
       method: 'put',
       path: '/v1/social/posts/{id}/repost',
       summary: 'Repostear con una nota',

@@ -9,7 +9,7 @@ import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
+import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
@@ -135,6 +135,17 @@ export default function Restaurant() {
               router.push({ pathname: '/comida/resenas/[id]', params: { id: restaurant.id } })
             }
           />
+          {canShareToSocial() ? (
+            <Button
+              label={t('comida.socialPhotos')}
+              icon="galeria"
+              variant="secondary"
+              small
+              onPress={() =>
+                openSocialTagged({ kind: 'restaurante', id: restaurant.id }, restaurant.name)
+              }
+            />
+          ) : null}
         </View>
       </View>
       {restaurant.sections.map((section) => (

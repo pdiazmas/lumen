@@ -9,6 +9,11 @@ export const canShareToSocial = () => isCompiled('social');
  * Abre «Nueva publicación» con un restaurante o una oferta ya etiquetados (SOC-21). El nombre solo
  * sirve para enseñarlo mientras se prepara: el que se publica lo pone el servidor.
  */
+/** Las publicaciones de Social que etiquetan ese restaurante u oferta (SOC-23). */
+export function openSocialTagged({ kind, id }: LumenTagRef, name: string) {
+  router.push({ pathname: '/social/etiquetado', params: { tipo: kind, id, nombre: name } });
+}
+
 export function shareToSocial({ kind, id }: LumenTagRef, name: string) {
   router.push({
     pathname: '/social/crear',

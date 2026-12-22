@@ -430,6 +430,20 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(calls.some((c) => c.path.endsWith('/favorite'))).toBe(true);
   });
 
+  test('desde la ficha se ven las fotos que la etiquetan en Social y se comparte con su etiqueta (SOC-21, SOC-23)', async () => {
+    const calls = mockServer({
+      [RESTAURANT_PATH]: [RESTAURANT],
+      '/v1/social/lumen-tagged': [{ posts: [], next: null }],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
+    expect(await screen.findByRole('button', { name: 'Compartir en Social' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fotos en Social' }));
+    expect(await screen.findByText(/Etiqueta este sitio al publicar/)).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/social/lumen-tagged')?.query).toBe(
+      `?kind=restaurante&id=${CARD.id}`,
+    );
+  });
+
   test('«Guardados» enseña solo mis favoritos', async () => {
     const calls = mockServer({
       '/v1/comida/restaurants': [{ restaurants: [CARD] }],

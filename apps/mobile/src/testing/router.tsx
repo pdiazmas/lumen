@@ -86,6 +86,7 @@ const ROUTES = [
   '(pilares)/social/para-ti',
   '(pilares)/social/explorar',
   '(pilares)/social/lugar',
+  '(pilares)/social/etiquetado',
   '(pilares)/social/archivo',
   '(pilares)/social/seguridad',
   '(pilares)/social/restringidos',

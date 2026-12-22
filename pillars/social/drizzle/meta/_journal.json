@@ -57,6 +57,13 @@
       "when": 1797963801146,
       "tag": "0007_etiqueta_lumen",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797964528226,
+      "tag": "0008_indice_etiqueta",
+      "breakpoints": true
     }
   ]
 }

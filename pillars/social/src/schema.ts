@@ -121,6 +121,7 @@ export const posts = social.table(
     index('posts_reels').on(t.reel, t.createdAt),
     index('posts_author').on(t.authorId, t.createdAt),
     index('posts_recent').on(t.createdAt),
+    index('posts_lumen_tag').using('gin', t.lumenTag),
   ],
 );
 

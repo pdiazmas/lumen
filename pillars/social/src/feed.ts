@@ -4,8 +4,9 @@ import {
   type HashtagInfo,
   type Interest,
   type PostPage,
+  type LumenTagRef,
 } from '@lumen/contracts';
-import { and, count, desc, eq, gt, inArray, notInArray, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { BestFriendsService } from './best-friends';
 import type { SocialContext } from './context';
 import { countPerPost } from './counts';
@@ -85,6 +86,12 @@ export class FeedService {
   /** Publicaciones de un lugar, de la más reciente a la más antigua. */
   place(viewerId: string, name: string, cursor?: string): Promise<PostPage> {
     return this.chronological(viewerId, eq(posts.location, name), cursor);
+  }
+
+  /** Publicaciones que etiquetan un restaurante o una oferta, de la más reciente a la más antigua. */
+  lumenTagged(viewerId: string, { kind, id }: LumenTagRef, cursor?: string): Promise<PostPage> {
+    const tag = JSON.stringify({ kind, id });
+    return this.chronological(viewerId, sql`${posts.lumenTag} @> ${tag}::jsonb`, cursor);
   }
 
   async hashtag(viewerId: string, tag: string): Promise<HashtagInfo> {

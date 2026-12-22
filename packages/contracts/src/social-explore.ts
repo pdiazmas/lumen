@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
 import { SocialCardSchema } from './social';
-import { LOCATION_MAX, PostSchema } from './social-posts';
+import { LOCATION_MAX, LumenTagRefSchema, PostSchema } from './social-posts';
 
 /** Intereses de Explorar (m-soc-explorar): cada uno reúne unas etiquetas (SOC-12). */
 export const INTERESTS = {
@@ -40,6 +40,12 @@ export const PlaceQuerySchema = z
   })
   .strict();
 export type PlaceQuery = z.infer<typeof PlaceQuerySchema>;
+
+/** Publicaciones que etiquetan un restaurante o una oferta (SOC-21, SOC-23). */
+export const TaggedQuerySchema = LumenTagRefSchema.extend({
+  cursor: z.string().max(120).optional(),
+}).strict();
+export type TaggedQuery = z.infer<typeof TaggedQuerySchema>;
 
 /** Repost con una nota opcional (SOC-14): sale en el perfil con crédito al autor. */
 export const REPOST_NOTE_MAX = 150;
