@@ -162,6 +162,13 @@ export class JobService {
     return { ...card!, description: row.description, skills: row.skills, questions: row.questions };
   }
 
+  /** Ofertas abiertas de las empresas enlazadas con un restaurante de Comida (TRA-29). */
+  async ofRestaurant(viewerId: string, restaurantId: string): Promise<JobCard[]> {
+    const ids = await this.companies.idsOfRestaurant(restaurantId);
+    if (!ids.length) return [];
+    return this.cards(viewerId, await this.found(and(visible, inArray(jobs.companyId, ids))));
+  }
+
   /** Página de empresa con sus ofertas abiertas (TRA-22). */
   async company(viewerId: string, companyId: string): Promise<Company> {
     const row = await this.companies.row(companyId);

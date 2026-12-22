@@ -289,6 +289,10 @@ export const CompanyCreateSchema = z
   .strict();
 export type CompanyCreate = z.infer<typeof CompanyCreateSchema>;
 
+/** Enlaza la empresa con un restaurante propio de Comida, o lo desenlaza con `null` (TRA-29). */
+export const CompanyVenueSchema = z.object({ restaurantId: IdSchema.nullable() }).strict();
+export type CompanyVenue = z.infer<typeof CompanyVenueSchema>;
+
 export const CompanySchema = CompanyCardSchema.extend({
   description: z.string(),
   /** Media de las valoraciones de quienes han trabajado allí (TRA-28). */
@@ -300,6 +304,8 @@ export type Company = z.infer<typeof CompanySchema>;
 /** Mi empresa, con mi rol en ella. */
 export const MyCompanySchema = CompanyCardSchema.extend({
   description: z.string(),
+  /** Restaurante de Comida enlazado: sus ofertas salen en su ficha (TRA-29). */
+  restaurantId: IdSchema.nullable(),
   role: CompanyRoleSchema,
 }).strict();
 export type MyCompany = z.infer<typeof MyCompanySchema>;

@@ -38,6 +38,14 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     return person;
   };
 
+  /** La empresa de Laia; hace falta su perfil profesional. */
+  const tavern = (auth: Record<string, string>) =>
+    http()
+      .post('/v1/trabajo/employer/companies')
+      .set(auth)
+      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: '' })
+      .expect(201);
+
   test('sin sesión no hay nada, y con el pilar apagado las rutas no existen', async () => {
     await start('', { trabajo: true });
     await http().get('/v1/trabajo/jobs').expect(401);
@@ -78,11 +86,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .send({ ...PROFILE, name: 'Laia Giró' })
       .expect(200);
 
-    const company = await http()
-      .post('/v1/trabajo/employer/companies')
-      .set(laia.auth)
-      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: '' })
-      .expect(201);
+    const company = await tavern(laia.auth);
     const jobsUrl = `/v1/trabajo/employer/companies/${company.body.id}/jobs`;
     // Sin salario no se publica (TRA-33), y quien no es de la empresa no publica (EMP-01).
     const { salary: _salary, ...noSalary } = OFFER;
@@ -189,11 +193,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .expect(201);
     await http().put('/v1/trabajo/profile').set(marta.auth).send(PROFILE).expect(200);
     await http().put('/v1/trabajo/profile').set(laia.auth).send(PROFILE).expect(200);
-    const company = await http()
-      .post('/v1/trabajo/employer/companies')
-      .set(laia.auth)
-      .send({ name: 'Taverna Laia', sector: 'hosteleria', city: 'Lleida', description: '' })
-      .expect(201);
+    const company = await tavern(laia.auth);
     const shift = {
       ...OFFER,
       title: 'Refuerzo de barra',
@@ -281,5 +281,42 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     expect(page.body.rating).toEqual({ average: 5, count: 1 });
     const mine = await http().get('/v1/trabajo/contracts').set(marta.auth).expect(200);
     expect(mine.body.contracts[0]).toMatchObject({ side: 'trabajador', myRating: 5 });
+  });
+
+  test('una empresa solo se enlaza con un restaurante propio y sus ofertas salen en él (TRA-29)', async () => {
+    await start('', { trabajo: true, comida: true });
+    const laia = await verified('laiagiro');
+    const marta = await verified('martasoler');
+    await http().put('/v1/trabajo/profile').set(laia.auth).send(PROFILE).expect(200);
+    const company = await tavern(laia.auth);
+    const base = `/v1/trabajo/employer/companies/${company.body.id}`;
+    await http().post(`${base}/jobs`).set(laia.auth).send(OFFER).expect(201);
+    const house = {
+      name: 'Taverna Laia',
+      cuisine: 'catalana',
+      priceLevel: 2,
+      description: '',
+      address: 'Carrer de Baix 3',
+      prepMinutes: 20,
+      delivery: false,
+      pickup: true,
+      deliveryFeeCents: 0,
+      opensAt: '00:00',
+      closesAt: '00:00',
+      seats: 0,
+    };
+    const own = await http().post('/v1/comida/owner/restaurants').set(laia.auth).send(house);
+    const foreign = await http().post('/v1/comida/owner/restaurants').set(marta.auth).send(house);
+    expect([own.status, foreign.status]).toEqual([201, 201]);
+    const link = (restaurantId: string | null) =>
+      http().put(`${base}/restaurant`).set(laia.auth).send({ restaurantId });
+    // El restaurante de otra persona no se puede usar: sería suplantarlo.
+    await link(foreign.body.id).expect(404);
+    await link(own.body.id).expect(204);
+    const jobsUrl = `/v1/trabajo/restaurants/${own.body.id}/jobs`;
+    const shown = await http().get(jobsUrl).set(marta.auth).expect(200);
+    expect(shown.body.jobs).toMatchObject([{ title: OFFER.title, open: true }]);
+    await link(null).expect(204);
+    expect((await http().get(jobsUrl).set(marta.auth).expect(200)).body.jobs).toEqual([]);
   });
 });

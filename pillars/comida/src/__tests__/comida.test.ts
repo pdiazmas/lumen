@@ -1,7 +1,9 @@
 import {
   ALLERGENS,
+  type DishInput,
   type OrderCreate,
   type OrderIssueInput,
+  type OwnedRestaurantInput,
   type Restaurant,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -489,5 +491,122 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     await comida().purgeAccount(MARTA);
     const after = await comida().reservations.list(MARTA);
     expect(after.every((r) => r.status === 'cancelada' && r.notes === '')).toBe(true);
+  });
+});
+
+describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
+  const HOUSE = {
+    name: 'Casa Laia',
+    cuisine: 'catalana',
+    priceLevel: 2,
+    description: 'Cocina de mercado',
+    address: 'Carrer de Baix 3',
+    prepMinutes: 20,
+    delivery: true,
+    pickup: true,
+    deliveryFeeCents: 150,
+    opensAt: '00:00',
+    closesAt: '00:00',
+    seats: 20,
+  } satisfies OwnedRestaurantInput;
+  const STEW: DishInput = {
+    section: 'Platos',
+    name: 'Fricandó',
+    description: 'Con setas',
+    priceCents: 1200,
+    allergens: ['gluten'],
+    traces: [],
+    diets: [],
+  };
+  const open = () => comida().owners.create(LAIA, HOUSE);
+  /** Marta pide fricandó para recoger en el restaurante de Laia. */
+  const orderStew = async (quantity: number) => {
+    const house = await open();
+    const stew = await comida().owners.addDish(LAIA, house.id, STEW);
+    const order = await comida().orders.create(MARTA, {
+      restaurantId: house.id,
+      mode: 'recoger',
+      items: [{ dishId: stew.id, quantity, note: 'Poco hecho' }],
+      address: '',
+      instructions: '',
+      contactless: false,
+      expectedTotalCents: quantity * STEW.priceCents,
+      idempotencyKey: uuidv7(),
+    });
+    return { house, stew, order };
+  };
+
+  test('quien lo da de alta lo gestiona, sale en el listado y nadie más ve su panel', async () => {
+    const house = await open();
+    const stew = await comida().owners.addDish(LAIA, house.id, STEW);
+    expect(await comida().owners.list(LAIA)).toEqual([house]);
+    expect(await comida().owners.list(MARTA)).toEqual([]);
+    expect(await comida().owners.owns(LAIA, house.id)).toBe(true);
+    expect(await comida().owners.owns(MARTA, house.id)).toBe(false);
+    const seen = await comida().restaurants.get(house.id, MARTA);
+    expect(dish(seen, 'Fricandó')).toMatchObject({ id: stew.id, allergens: ['gluten'] });
+    for (const attempt of [
+      comida().owners.panel(MARTA, house.id),
+      comida().owners.addDish(MARTA, house.id, STEW),
+      comida().owners.setDishAvailable(MARTA, stew.id, false),
+      comida().owners.panel(LAIA, (await restaurant('Can Segre')).id),
+    ]) {
+      await expect(attempt).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    }
+  });
+
+  test('hay un máximo de restaurantes por cuenta', async () => {
+    for (let n = 0; n < 3; n += 1) await open();
+    await expect(open()).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  test('el panel enseña pedidos y reservas sin decir de quién son, y un plato retirado no se vende', async () => {
+    const { house, stew, order } = await orderStew(2);
+    await comida().reservations.create(MARTA, {
+      restaurantId: house.id,
+      date: '2026-12-22',
+      time: '21:00',
+      partySize: 4,
+      occasion: 'cumpleanos',
+      notes: 'Una persona celíaca',
+    });
+    const panel = await comida().owners.panel(LAIA, house.id);
+    expect(panel).toMatchObject({
+      ordersToday: 1,
+      salesTodayCents: 2400,
+      orders: [{ id: order.id, mode: 'recoger', items: [{ name: 'Fricandó', quantity: 2 }] }],
+      reservations: [{ date: '2026-12-22', time: '21:00', partySize: 4 }],
+      dishes: [{ name: 'Fricandó', available: true, section: 'Platos' }],
+    });
+    expect(JSON.stringify(panel)).not.toContain(MARTA);
+
+    await comida().owners.setDishAvailable(LAIA, stew.id, false);
+    expect((await comida().owners.panel(LAIA, house.id)).dishes[0]!.available).toBe(false);
+    expect((await comida().restaurants.get(house.id, MARTA)).sections).toEqual([]);
+  });
+
+  test('solo el dueño responde a una reseña; la respuesta la ve todo el mundo y se puede quitar', async () => {
+    const { house } = await orderStew(1);
+    later(2 * HOUR);
+    const { reviews } = await comida().reviews.save(MARTA, house.id, { stars: 4, text: 'Bien.' });
+    const review = reviews[0]!;
+    expect(review.reply).toBeNull();
+    await expect(comida().owners.reply(MARTA, review.id, 'Gracias')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.reply(LAIA, review.id, 'Gracias por venir');
+    expect((await comida().reviews.list(house.id, MARTA)).reviews[0]!.reply).toBe(
+      'Gracias por venir',
+    );
+    await comida().owners.reply(LAIA, review.id, '');
+    expect((await comida().reviews.list(house.id, MARTA)).reviews[0]!.reply).toBeNull();
+  });
+
+  test('al darse de baja, sus restaurantes dejan de salir', async () => {
+    const house = await open();
+    await comida().purgeAccount(LAIA);
+    await expect(comida().restaurants.get(house.id, MARTA)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 });

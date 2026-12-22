@@ -78,6 +78,7 @@ export class ReviewService {
       stars: row.stars,
       text: row.text,
       mine: row.authorId === viewerId,
+      reply: row.reply,
       updatedAt: row.updatedAt.toISOString(),
     });
     return { rating: ratings.get(restaurantId) ?? null, reviews: rows.map(view), canReview };

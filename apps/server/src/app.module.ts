@@ -73,6 +73,7 @@ import { CardsController } from './banco/cards.controller';
 import { PotsController } from './banco/pots.controller';
 import { WALLET } from './banco/tokens';
 import { ComidaController } from './comida/comida.controller';
+import { ComidaOwnerController } from './comida/owner.controller';
 import { COMIDA } from './comida/tokens';
 import { TRABAJO } from './trabajo/tokens';
 import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
@@ -246,7 +247,7 @@ export class AppModule {
         ...(walletReady
           ? [BancoController, BancoExtrasController, PotsController, CardsController]
           : []),
-        ...(comida && identity ? [ComidaController] : []),
+        ...(comida && identity ? [ComidaController, ComidaOwnerController] : []),
         ...(trabajo && identity ? [TrabajoController, TrabajoCompanyController] : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),

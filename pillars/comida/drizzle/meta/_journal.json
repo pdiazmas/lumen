@@ -15,6 +15,13 @@
       "when": 1797959796526,
       "tag": "0001_reservas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797965873432,
+      "tag": "0002_duenos",
+      "breakpoints": true
     }
   ]
 }

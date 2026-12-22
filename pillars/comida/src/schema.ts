@@ -45,6 +45,8 @@ export const restaurants = comida.table('restaurants', {
   active: boolean('active').notNull().default(true),
   /** Plazas del comedor que se pueden reservar a la vez; 0 si no admite reservas (COM-18). */
   seats: integer('seats').notNull().default(0),
+  /** Cuenta que lo dio de alta y lo gestiona (COM-28); los de prueba no tienen. */
+  ownerId: uuid('owner_id'),
 });
 
 export const dishes = comida.table(
@@ -178,6 +180,8 @@ export const reviews = comida.table(
     authorId: uuid('author_id').notNull(),
     stars: integer('stars').notNull(),
     text: text('text').notNull(),
+    /** Respuesta pública del restaurante (EMP-05). */
+    reply: text('reply'),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [

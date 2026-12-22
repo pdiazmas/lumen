@@ -59,6 +59,7 @@ export class CompanyService {
     return rows.map(({ company, role }) => ({
       ...companyCard(company),
       description: company.description,
+      restaurantId: company.restaurantId,
       role,
     }));
   }
@@ -74,12 +75,18 @@ export class CompanyService {
       ...input,
       verified: false,
       responseHours: null,
+      restaurantId: null,
       createdAt: this.ctx.clock.now(),
     };
     await this.ctx.db.insert(companies).values(row);
     await this.ctx.db.insert(members).values({ companyId: row.id, accountId, role: 'propietario' });
     await this.log(row.id, accountId, 'empresa-creada', row.name);
-    return { ...companyCard(row), description: row.description, role: 'propietario' };
+    return {
+      ...companyCard(row),
+      description: row.description,
+      restaurantId: null,
+      role: 'propietario',
+    };
   }
 
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no se gestiona. */
@@ -90,6 +97,29 @@ export class CompanyService {
       .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
     if (!member) throw new LumenError('FORBIDDEN');
     return member.role;
+  }
+
+  /**
+   * Enlaza la empresa con un restaurante de Comida (TRA-29). Solo su propietario, y solo después
+   * de que el servidor haya comprobado en Comida que el restaurante es de esa misma cuenta.
+   */
+  async setRestaurant(
+    accountId: string,
+    companyId: string,
+    restaurantId: string | null,
+  ): Promise<void> {
+    if ((await this.role(accountId, companyId)) !== 'propietario')
+      throw new LumenError('FORBIDDEN');
+    await this.ctx.db.update(companies).set({ restaurantId }).where(eq(companies.id, companyId));
+  }
+
+  /** Empresas enlazadas con un restaurante. */
+  async idsOfRestaurant(restaurantId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: companies.id })
+      .from(companies)
+      .where(eq(companies.restaurantId, restaurantId));
+    return rows.map((row) => row.id);
   }
 
   async assertManager(accountId: string, companyId: string): Promise<void> {

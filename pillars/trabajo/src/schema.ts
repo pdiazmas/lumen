@@ -47,6 +47,8 @@ export const companies = trabajo.table('companies', {
   /** Insignia de reclutador verificado: la pone LUMEN, nunca la empresa (TRA-20). */
   verified: boolean('verified').notNull().default(false),
   responseHours: integer('response_hours'),
+  /** Restaurante de Comida que es esta empresa (TRA-29); el servidor comprueba que es suyo. */
+  restaurantId: uuid('restaurant_id'),
   createdAt: at('created_at').notNull(),
 });
 

@@ -2,18 +2,15 @@ import {
   ApplicationCreateSchema,
   ApplicationStatusUpdateSchema,
   CompanyCreateSchema,
+  CompanyVenueSchema,
   ContractOfferSchema,
-  ShiftPaymentSchema,
-  WorkRatingSchema,
-  type ContractOffer,
-  type ShiftPayment,
-  type WorkContract,
-  type WorkContractList,
-  type WorkRating,
   JobCreateSchema,
   JobQuerySchema,
   JobReportSchema,
+  LumenError,
+  ShiftPaymentSchema,
   WorkProfileInputSchema,
+  WorkRatingSchema,
   type Applicant,
   type ApplicantList,
   type Application,
@@ -22,8 +19,10 @@ import {
   type ApplicationStatusUpdate,
   type Company,
   type CompanyActivityList,
-  type CompanyStats,
   type CompanyCreate,
+  type CompanyStats,
+  type CompanyVenue,
+  type ContractOffer,
   type Job,
   type JobAlert,
   type JobAlertList,
@@ -33,12 +32,17 @@ import {
   type JobReport,
   type MyCompany,
   type MyCompanyList,
+  type ShiftPayment,
+  type WorkContract,
+  type WorkContractList,
   type WorkProfile,
   type WorkProfileInput,
   type WorkProfileState,
+  type WorkRating,
 } from '@lumen/contracts';
+import type { Comida } from '@lumen/comida';
 import type { Trabajo } from '@lumen/trabajo';
-import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
@@ -49,6 +53,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import { COMIDA } from '../comida/tokens';
 import { TRABAJO } from './tokens';
 
 /** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
@@ -162,6 +167,15 @@ export class TrabajoController {
     return this.trabajo.jobs.company(me.accountId, id);
   }
 
+  /** Ofertas abiertas de un restaurante de Comida, para su ficha (TRA-29). */
+  @Get('restaurants/:id/jobs')
+  async restaurantJobs(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.ofRestaurant(me.accountId, id) };
+  }
+
   @Get('contracts')
   async contracts(@CurrentPrincipal() me: Principal): Promise<WorkContractList> {
     return { contracts: await this.trabajo.contracts.listMine(me.accountId) };
@@ -194,7 +208,28 @@ export class TrabajoController {
 @Controller('v1/trabajo/employer')
 @PillarRoute('trabajo')
 export class TrabajoCompanyController {
-  constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
+  constructor(
+    @Inject(TRABAJO) private readonly trabajo: Trabajo,
+    @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+  ) {}
+
+  /**
+   * Enlaza la empresa con un restaurante de Comida (TRA-29). El restaurante tiene que ser de la
+   * misma cuenta: se pregunta a Comida aquí, porque los pilares no se conocen entre sí.
+   */
+  @Put('companies/:id/restaurant')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  async setRestaurant(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyVenueSchema) { restaurantId }: CompanyVenue,
+  ): Promise<void> {
+    const mine =
+      restaurantId === null || (await this.comida?.owners.owns(me.accountId, restaurantId));
+    if (!mine) throw new LumenError('NOT_FOUND');
+    await this.trabajo.companies.setRestaurant(me.accountId, id, restaurantId);
+  }
 
   @Get('companies')
   async mine(@CurrentPrincipal() me: Principal): Promise<MyCompanyList> {

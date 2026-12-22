@@ -1,6 +1,7 @@
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { OrderService } from './orders';
+import { OwnerService } from './owners';
 import { ReservationService } from './reservations';
 import { RestaurantService } from './restaurants';
 import { ReviewService } from './reviews';
@@ -19,6 +20,7 @@ export function createComida(ctx: ComidaContext) {
   const reservations = new ReservationService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants);
   const addresses = new AddressService(ctx);
+  const owners = new OwnerService(ctx, reviews);
   return {
     ctx,
     restaurants,
@@ -26,6 +28,7 @@ export function createComida(ctx: ComidaContext) {
     addresses,
     reviews,
     reservations,
+    owners,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
@@ -58,6 +61,7 @@ export function createComida(ctx: ComidaContext) {
       await restaurants.purge(accountId);
       await reviews.purge(accountId);
       await reservations.purge(accountId);
+      await owners.purge(accountId);
     },
   };
 }

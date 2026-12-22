@@ -166,6 +166,58 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .expect(409);
   });
 
+  test('un restaurante propio: alta solo con identidad verificada, carta, panel y respuesta a reseñas', async () => {
+    const owner = await marta();
+    const other = await user('laiagiro');
+    const base = '/v1/comida/owner';
+    const house = {
+      name: 'Casa Marta',
+      cuisine: 'catalana',
+      priceLevel: 2,
+      description: '',
+      address: 'Carrer de Baix 3',
+      prepMinutes: 20,
+      delivery: false,
+      pickup: true,
+      deliveryFeeCents: 0,
+      opensAt: '00:00',
+      closesAt: '00:00',
+      seats: 10,
+    };
+    await http().post(`${base}/restaurants`).set(other.auth).send(house).expect(403);
+    await http()
+      .post(`${base}/restaurants`)
+      .set(owner.auth)
+      .send({ ...house, pickup: false })
+      .expect(400);
+    const opened = await http().post(`${base}/restaurants`).set(owner.auth).send(house).expect(201);
+    const id = opened.body.id;
+    const dish = { section: 'Platos', name: 'Fricandó', description: '', priceCents: 1200 };
+    await http().post(`${base}/restaurants/${id}/dishes`).set(owner.auth).send(dish).expect(400);
+    const stew = await http()
+      .post(`${base}/restaurants/${id}/dishes`)
+      .set(owner.auth)
+      .send({ ...dish, allergens: ['gluten'], traces: [], diets: [] })
+      .expect(201);
+    await http().get(`${base}/restaurants/${id}`).set(other.auth).expect(404);
+    await http()
+      .put(`${base}/dishes/${stew.body.id}/availability`)
+      .set(other.auth)
+      .send({ available: false })
+      .expect(404);
+    const mine = await http().get(`${base}/restaurants`).set(owner.auth).expect(200);
+    expect(mine.body.restaurants).toMatchObject([{ id, name: 'Casa Marta' }]);
+    const panel = await http().get(`${base}/restaurants/${id}`).set(owner.auth).expect(200);
+    expect(panel.body).toMatchObject({ ordersToday: 0, dishes: [{ name: 'Fricandó' }] });
+    const seen = await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(200);
+    expect(seen.body.sections[0].dishes[0]).toMatchObject({ allergens: ['gluten'] });
+    await http()
+      .put(`${base}/reviews/${id}/reply`)
+      .set(owner.auth)
+      .send({ text: 'Gracias' })
+      .expect(404);
+  });
+
   test('con el pilar apagado sus rutas no existen', async () => {
     await start('social,citas', { comida: true });
     const me = await user('martasoler');

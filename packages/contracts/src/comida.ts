@@ -286,6 +286,8 @@ export const ReviewSchema = z
     stars: StarsSchema,
     text: z.string(),
     mine: z.boolean(),
+    /** Lo que ha contestado el restaurante, a la vista de todos (EMP-05). */
+    reply: z.string().nullable(),
     updatedAt: IsoDateTimeSchema,
   })
   .strict();
@@ -357,3 +359,117 @@ export const ReservationListSchema = z
   .object({ reservations: z.array(ReservationSchema) })
   .strict();
 export type ReservationList = z.infer<typeof ReservationListSchema>;
+
+/* ---------- Restaurantes con dueño y su panel (COM-28, EMP-03, EMP-05) ---------- */
+
+export const OWNED_RESTAURANTS_MAX = 3;
+export const SEATS_MAX = 200;
+export const DISH_PRICE_MAX_CENTS = 50_000;
+export const MENU_DISHES_MAX = 80;
+
+/** Lo que el dueño dice de su restaurante. Tiene que ofrecer entrega, recogida o las dos. */
+export const OwnedRestaurantInputSchema = z
+  .object({
+    name: z.string().trim().min(2).max(60),
+    cuisine: CuisineSchema,
+    priceLevel: PriceLevelSchema,
+    description: z.string().trim().max(200),
+    address: z.string().trim().min(5).max(ADDRESS_MAX),
+    prepMinutes: z.number().int().min(5).max(90),
+    delivery: z.boolean(),
+    pickup: z.boolean(),
+    deliveryFeeCents: z.number().int().min(0).max(1_000),
+    opensAt: SlotTimeSchema,
+    closesAt: SlotTimeSchema,
+    /** Plazas que se pueden reservar a la vez; 0 si no admite reservas. */
+    seats: z.number().int().min(0).max(SEATS_MAX),
+  })
+  .strict()
+  .refine((input) => input.delivery || input.pickup);
+export type OwnedRestaurantInput = z.infer<typeof OwnedRestaurantInputSchema>;
+
+/** Un plato nuevo. Los alérgenos se declaran siempre, aunque la lista quede vacía (COM-23). */
+export const DishInputSchema = z
+  .object({
+    section: z.string().trim().min(1).max(30),
+    name: z.string().trim().min(1).max(60),
+    description: z.string().trim().max(ORDER_NOTE_MAX),
+    priceCents: z.number().int().min(1).max(DISH_PRICE_MAX_CENTS),
+    allergens: z.array(AllergenSchema),
+    traces: z.array(AllergenSchema),
+    diets: z.array(DietSchema),
+  })
+  .strict();
+export type DishInput = z.infer<typeof DishInputSchema>;
+
+/** Un plato de la carta visto por el dueño, esté o no a la venta. */
+export const OwnedDishSchema = DishSchema.extend({
+  section: z.string(),
+  available: z.boolean(),
+}).strict();
+export type OwnedDish = z.infer<typeof OwnedDishSchema>;
+
+export const DishAvailabilitySchema = z.object({ available: z.boolean() }).strict();
+export type DishAvailability = z.infer<typeof DishAvailabilitySchema>;
+
+/** Un pedido visto desde la cocina: qué preparar y para cuándo, sin datos de quien lo pidió. */
+export const KitchenOrderSchema = z
+  .object({
+    id: IdSchema,
+    status: OrderStatusSchema,
+    mode: OrderModeSchema,
+    items: z.array(
+      z.object({ name: z.string(), quantity: z.number().int(), note: z.string() }).strict(),
+    ),
+    subtotalCents: z.number().int(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type KitchenOrder = z.infer<typeof KitchenOrderSchema>;
+
+/** Una reserva vista desde la sala: cuándo, cuántas personas y la nota, sin nombre. */
+export const TableBookingSchema = z
+  .object({
+    id: IdSchema,
+    date: z.iso.date(),
+    time: z.string(),
+    partySize: z.number().int(),
+    occasion: OccasionSchema,
+    notes: z.string(),
+  })
+  .strict();
+export type TableBooking = z.infer<typeof TableBookingSchema>;
+
+export const OwnedRestaurantSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    open: z.boolean(),
+    rating: RatingSummarySchema.nullable(),
+  })
+  .strict();
+export type OwnedRestaurant = z.infer<typeof OwnedRestaurantSchema>;
+export const OwnedRestaurantListSchema = z
+  .object({ restaurants: z.array(OwnedRestaurantSchema) })
+  .strict();
+export type OwnedRestaurantList = z.infer<typeof OwnedRestaurantListSchema>;
+
+/** Panel del restaurante (COM-28, EMP-03): lo de hoy, la carta y lo que viene. */
+export const RestaurantPanelSchema = z
+  .object({
+    restaurant: OwnedRestaurantSchema,
+    /** Pedidos de hoy que no se han cancelado y lo vendido con ellos, sin el envío. */
+    ordersToday: z.number().int(),
+    salesTodayCents: z.number().int(),
+    orders: z.array(KitchenOrderSchema),
+    reservations: z.array(TableBookingSchema),
+    dishes: z.array(OwnedDishSchema),
+  })
+  .strict();
+export type RestaurantPanel = z.infer<typeof RestaurantPanelSchema>;
+
+/** Respuesta pública del restaurante a una reseña (EMP-05); vacía la quita. */
+export const ReviewReplySchema = z
+  .object({ text: z.string().trim().max(REVIEW_TEXT_MAX) })
+  .strict();
+export type ReviewReply = z.infer<typeof ReviewReplySchema>;

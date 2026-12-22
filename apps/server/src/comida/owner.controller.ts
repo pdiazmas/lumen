@@ -1,0 +1,99 @@
+import type { Comida } from '@lumen/comida';
+import {
+  DishAvailabilitySchema,
+  DishInputSchema,
+  LumenError,
+  OwnedRestaurantInputSchema,
+  ReviewReplySchema,
+  type DishAvailability,
+  type DishInput,
+  type OwnedDish,
+  type OwnedRestaurant,
+  type OwnedRestaurantInput,
+  type OwnedRestaurantList,
+  type RestaurantPanel,
+  type ReviewReply,
+} from '@lumen/contracts';
+import type { Identity } from '@lumen/identity';
+import { Controller, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  CurrentPrincipal,
+  IdParam,
+  PillarRoute,
+  ZodBody,
+  perHour,
+  type Principal,
+} from '../http/pillar';
+import { IDENTITY } from '../identity/tokens';
+import { trabajoIdentityPort } from '../trabajo/bootstrap';
+import { COMIDA } from './tokens';
+
+/** Abrir un restaurante lo pone a la vista de todos: muy pocas veces por hora. */
+const OPEN_THROTTLE = perHour(5);
+const MENU_THROTTLE = perHour(120);
+const REPLY_THROTTLE = perHour(60);
+
+/** El restaurante visto por quien lo gestiona: alta, carta, panel y respuestas (COM-28, EMP-03, EMP-05). */
+@Controller('v1/comida/owner')
+@PillarRoute('comida')
+export class ComidaOwnerController {
+  constructor(
+    @Inject(COMIDA) private readonly comida: Comida,
+    @Inject(IDENTITY) private readonly identity: Identity,
+  ) {}
+
+  @Get('restaurants')
+  async list(@CurrentPrincipal() me: Principal): Promise<OwnedRestaurantList> {
+    return { restaurants: await this.comida.owners.list(me.accountId) };
+  }
+
+  /** Solo una persona con la identidad verificada puede abrir un restaurante (NUC-06). */
+  @Post('restaurants')
+  @Throttle(OPEN_THROTTLE)
+  async open(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(OwnedRestaurantInputSchema) body: OwnedRestaurantInput,
+  ): Promise<OwnedRestaurant> {
+    const verified = await trabajoIdentityPort(this.identity).isVerified(me.accountId);
+    if (!verified) throw new LumenError('FORBIDDEN');
+    return this.comida.owners.create(me.accountId, body);
+  }
+
+  @Get('restaurants/:id')
+  panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
+    return this.comida.owners.panel(me.accountId, id);
+  }
+
+  @Post('restaurants/:id/dishes')
+  @Throttle(MENU_THROTTLE)
+  addDish(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(DishInputSchema) body: DishInput,
+  ): Promise<OwnedDish> {
+    return this.comida.owners.addDish(me.accountId, id, body);
+  }
+
+  @Put('dishes/:id/availability')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setAvailable(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(DishAvailabilitySchema) body: DishAvailability,
+  ): Promise<void> {
+    return this.comida.owners.setDishAvailable(me.accountId, id, body.available);
+  }
+
+  @Put('reviews/:id/reply')
+  @HttpCode(204)
+  @Throttle(REPLY_THROTTLE)
+  reply(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReplySchema) body: ReviewReply,
+  ): Promise<void> {
+    return this.comida.owners.reply(me.accountId, id, body.text);
+  }
+}

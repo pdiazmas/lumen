@@ -561,3 +561,24 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     expect((await trabajo().exportAccount(MARTA))?.contracts).toHaveLength(1);
   });
 });
+
+describe('Empleo en restaurantes (TRA-29)', () => {
+  const PLACE = '01900000-0000-7000-8000-0000000000aa';
+
+  it('solo el propietario enlaza la empresa; sus ofertas abiertas salen por restaurante', async () => {
+    const company = await laiaCompany();
+    await trabajo().jobs.publish(LAIA, company.id, offer({ title: 'Jefe de sala' }));
+    expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toEqual([]);
+    await expect(trabajo().companies.setRestaurant(MARTA, company.id, PLACE)).rejects.toMatchObject(
+      { code: 'FORBIDDEN' },
+    );
+    await trabajo().companies.setRestaurant(LAIA, company.id, PLACE);
+    expect((await trabajo().companies.mine(LAIA))[0]!.restaurantId).toBe(PLACE);
+    const [open] = await trabajo().jobs.ofRestaurant(MARTA, PLACE);
+    expect(open).toMatchObject({ title: 'Jefe de sala', open: true });
+    await trabajo().jobs.close(LAIA, open!.id);
+    expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toEqual([]);
+    await trabajo().companies.setRestaurant(LAIA, company.id, null);
+    expect((await trabajo().companies.mine(LAIA))[0]!.restaurantId).toBeNull();
+  });
+});
