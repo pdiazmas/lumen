@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   Keyboard,
@@ -8,6 +16,7 @@ import {
   Platform,
   ScrollView,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
@@ -30,8 +39,30 @@ const CLOSE_VELOCITY = 0.9;
  */
 export const SheetInsetContext = createContext(0);
 
-/** Fondo que siempre queda a la vista sobre la hoja, para tocar fuera y cerrarla. */
-const SCRIM_MIN = 56;
+/**
+ * Fondo que siempre queda a la vista sobre la hoja, para tocar fuera y cerrarla: tiene que asomar
+ * por debajo de la barra de estado, donde no se puede tocar.
+ */
+const SCRIM_MIN = 120;
+
+/** Alto del teclado mientras está abierto (0 si no lo está). */
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (event) =>
+      setHeight(event.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () =>
+      setHeight(0),
+    );
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return height;
+}
 
 /**
  * Hoja modal inferior: la única superficie de LUMEN con sombra. El teclado la empuja hacia arriba
@@ -40,7 +71,11 @@ const SCRIM_MIN = 56;
  */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const { colors, shadowSheet, reduceMotion } = useTheme();
-  const bottomInset = useContext(SheetInsetContext);
+  const safeBottom = useContext(SheetInsetContext);
+  const keyboard = useKeyboardHeight();
+  const window = useWindowDimensions();
+  // Con el teclado abierto no hay barra de inicio que respetar: ese hueco es sitio para la hoja.
+  const bottomInset = keyboard ? 0 : safeBottom;
   const drag = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) drag.setValue(0);
@@ -79,7 +114,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             importantForAccessibility="no-hide-descendants"
             onStartShouldSetResponder={() => true}
             onResponderRelease={onClose}
-            style={{ flex: 1, minHeight: SCRIM_MIN, backgroundColor: colors.scrim }}
+            style={{ flex: 1, backgroundColor: colors.scrim }}
           />
           <Animated.View
             onAccessibilityEscape={onClose}
@@ -93,8 +128,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               paddingHorizontal: space[5],
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
-              // Si no cabe en lo que deja libre el teclado, la hoja se encoge y su contenido se desplaza.
-              flexShrink: 1,
+              // Lo que deja libre el teclado, en puntos: si el contenido no cabe, se desplaza dentro.
+              maxHeight: window.height - keyboard - SCRIM_MIN,
               boxShadow: shadowSheet,
             }}
           >
