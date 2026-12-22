@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdempotencyKeySchema } from './banco';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, RatingSummarySchema } from './common';
 
 /**
  * Trabajo (TRA): perfil profesional, ofertas con salario visible, candidaturas y empresas.
@@ -64,12 +64,6 @@ export const SalarySchema = z
   .strict()
   .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] });
 export type Salary = z.infer<typeof SalarySchema>;
-
-/** Media de valoraciones recibidas tras un trabajo (TRA-28). */
-export const RatingSummarySchema = z
-  .object({ average: z.number().min(1).max(5), count: z.number().int().min(1) })
-  .strict();
-export type RatingSummary = z.infer<typeof RatingSummarySchema>;
 
 export const COMPANY_NAME_MAX = 60;
 export const JOB_TITLE_MAX = 80;

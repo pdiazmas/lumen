@@ -1,5 +1,6 @@
 import type { Allergen, Cuisine, Diet, PriceLevel } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
+import { and, eq } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { dishes, restaurants } from './schema';
 
@@ -24,6 +25,8 @@ interface SeedRestaurant {
   hours: [number, number];
   pickup?: boolean;
   delivery?: boolean;
+  /** Plazas que se reservan a la vez; 0 si no admite reservas. */
+  seats?: number;
   menu: Record<string, SeedDish[]>;
 }
 
@@ -273,17 +276,28 @@ const DEMO: SeedRestaurant[] = [
 ];
 
 const HOUR_MINUTES = 60;
+const DEMO_SEATS = 24;
 
 /** Llena la base vacía con los restaurantes de prueba. Con datos ya dentro no hace nada. */
 export async function seedDemo(ctx: ComidaContext): Promise<void> {
   const [existing] = await ctx.db.select({ id: restaurants.id }).from(restaurants).limit(1);
-  if (existing) return;
+  if (existing) {
+    // Bases sembradas antes de que hubiera reservas: se les pone el aforo de prueba.
+    for (const { name, seats = DEMO_SEATS } of DEMO) {
+      await ctx.db
+        .update(restaurants)
+        .set({ seats })
+        .where(and(eq(restaurants.name, name), eq(restaurants.seats, 0)));
+    }
+    return;
+  }
   await ctx.db.transaction(async (tx) => {
     for (const [position, { menu, hours, ...restaurant }] of DEMO.entries()) {
       const id = uuidv7();
       await tx.insert(restaurants).values({
         delivery: true,
         pickup: true,
+        seats: DEMO_SEATS,
         ...restaurant,
         id,
         opensAt: hours[0] * HOUR_MINUTES,

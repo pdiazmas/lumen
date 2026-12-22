@@ -1,15 +1,17 @@
 import {
+  ISSUE_WINDOW_HOURS,
   LumenError,
   MONEY_MAX_CENTS,
   type Order,
   type OrderCreate,
+  type OrderIssueInput,
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { isOpen, type RestaurantService } from './restaurants';
-import { dishes, orderItems, orders } from './schema';
+import { dishes, issues, orderItems, orders } from './schema';
 import { cancellationOf, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -17,6 +19,13 @@ type ItemRow = typeof orderItems.$inferSelect;
 
 /** Pedidos que se enseñan en la lista: los últimos. */
 const ORDERS_SHOWN = 50;
+const HOUR_MS = 3_600_000;
+
+/** Se puede reclamar un pedido entregado mientras dure el plazo (COM-26). */
+function reportable(row: OrderRow, now: Date): boolean {
+  const deadline = timeline(row).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
+  return statusOf(row, now) === 'entregado' && now.getTime() < deadline;
+}
 
 /** Pedidos a domicilio y para recoger, pagados con la Cartera (COM-10 a COM-12, COM-24, COM-38). */
 export class OrderService {
@@ -38,6 +47,8 @@ export class OrderService {
       .from(dishes)
       .where(and(inArray(dishes.id, [...new Set(items.map((i) => i.dishId))]), dishes.available));
     const stillThere = new Set(onMenu.map((dish) => dish.id));
+    const reported = await this.ctx.db.select().from(issues).where(inArray(issues.orderId, ids));
+    const issueOf = new Map(reported.map((issue) => [issue.orderId, issue]));
     const itemView = (item: ItemRow): OrderItem => ({
       name: item.name,
       quantity: item.quantity,
@@ -48,6 +59,7 @@ export class OrderService {
     const now = this.ctx.clock.now();
     return rows.map((row) => {
       const { acceptedAt, readyAt, etaAt } = timeline(row);
+      const issue = issueOf.get(row.id);
       return {
         id: row.id,
         restaurantId: row.restaurantId,
@@ -66,6 +78,14 @@ export class OrderService {
         readyAt: readyAt.toISOString(),
         etaAt: etaAt.toISOString(),
         cancellation: cancellationOf(row, now),
+        issue: issue
+          ? {
+              reason: issue.reason,
+              refundCents: row.refundCents,
+              createdAt: issue.createdAt.toISOString(),
+            }
+          : null,
+        canReport: !issue && reportable(row, now),
         createdAt: row.createdAt.toISOString(),
       };
     });
@@ -186,7 +206,10 @@ export class OrderService {
     return this.get(ownerId, id);
   }
 
-  /** Devuelve lo que toca de un pedido cancelado. La clave es el pedido: nunca se devuelve dos veces. */
+  /**
+   * Devuelve lo que toca de un pedido cancelado o reclamado. Un pedido solo puede ser una de las dos
+   * cosas y la clave es el pedido: nunca se devuelve dos veces.
+   */
   private async refund(row: OrderRow): Promise<void> {
     const { id: refundId } = await this.ctx.wallet.refund(row.ownerId, {
       movementId: row.paymentId,
@@ -223,14 +246,49 @@ export class OrderService {
     return this.get(ownerId, id);
   }
 
+  /**
+   * Incidencia de un pedido entregado (COM-26): si no llegó se devuelve todo; si falta algo o llegó
+   * mal, lo que costaban esos platos. Queda escrito antes de devolver, como al cancelar.
+   */
+  async report(ownerId: string, id: string, input: OrderIssueInput): Promise<Order> {
+    const reported = await this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(orders)
+        .where(and(eq(orders.id, id), eq(orders.ownerId, ownerId)))
+        .for('update');
+      if (!row) throw new LumenError('NOT_FOUND');
+      const now = this.ctx.clock.now();
+      const [already] = await tx.select().from(issues).where(eq(issues.orderId, id));
+      if (already || !reportable(row, now)) throw new LumenError('CONFLICT');
+      const positions = [...new Set(input.reason === 'no-llego' ? [] : input.items)];
+      const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
+      const affected = lines.filter((line) => positions.includes(line.position));
+      if (affected.length !== positions.length) throw new LumenError('VALIDATION_FAILED');
+      const refundCents =
+        input.reason === 'no-llego'
+          ? row.totalCents
+          : affected.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+      await tx
+        .insert(issues)
+        .values({ orderId: id, reason: input.reason, text: input.text, positions, createdAt: now });
+      const [updated] = await tx
+        .update(orders)
+        .set({ refundCents })
+        .where(eq(orders.id, id))
+        .returning();
+      return updated!;
+    });
+    await this.refund(reported);
+    return this.get(ownerId, id);
+  }
+
   /** Reintenta las devoluciones que quedaron a medias. Se llama cada hora desde el servidor. */
   async settleRefunds(): Promise<number> {
     const pending = await this.ctx.db
       .select()
       .from(orders)
-      .where(
-        and(isNotNull(orders.cancelledAt), gt(orders.refundCents, 0), isNull(orders.refundId)),
-      );
+      .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
     for (const row of pending) await this.refund(row);
     return pending.length;
   }
@@ -246,6 +304,7 @@ export class OrderService {
     await this.ctx.db.transaction(async (tx) => {
       await tx.update(orders).set({ address: '', instructions: '' }).where(inArray(orders.id, ids));
       await tx.update(orderItems).set({ note: '' }).where(inArray(orderItems.orderId, ids));
+      await tx.update(issues).set({ text: '' }).where(inArray(issues.orderId, ids));
     });
   }
 }

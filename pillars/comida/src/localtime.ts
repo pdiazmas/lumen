@@ -1,0 +1,38 @@
+/** Todos los restaurantes de prueba están en la misma zona horaria. */
+const TIME_ZONE = 'Europe/Madrid';
+export const DAY_MINUTES = 24 * 60;
+
+const parts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** `HH:MM` de unos minutos desde medianoche. */
+export const clockText = (minutes: number) =>
+  `${two(Math.floor((minutes % DAY_MINUTES) / 60))}:${two(minutes % 60)}`;
+
+/** Minutos desde medianoche de un `HH:MM`. */
+export const clockMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+/** Día (`AAAA-MM-DD`) y minutos desde medianoche en el reloj de los restaurantes. */
+export function localNow(now: Date): { day: string; minutes: number } {
+  const value = Object.fromEntries(parts.formatToParts(now).map((part) => [part.type, part.value]));
+  return {
+    day: `${value.year}-${value.month}-${value.day}`,
+    minutes: Number(value.hour) * 60 + Number(value.minute),
+  };
+}
+
+/** El día que cae `days` días después de otro. */
+export function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}

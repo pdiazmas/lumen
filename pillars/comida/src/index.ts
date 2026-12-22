@@ -1,7 +1,9 @@
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { OrderService } from './orders';
+import { ReservationService } from './reservations';
 import { RestaurantService } from './restaurants';
+import { ReviewService } from './reviews';
 import { seedDemo } from './seed';
 
 export * from './context';
@@ -12,7 +14,9 @@ export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
 
 /** Pilar Comida (COM): restaurantes, carta, direcciones y pedidos pagados con la Cartera. */
 export function createComida(ctx: ComidaContext) {
-  const restaurants = new RestaurantService(ctx);
+  const reviews = new ReviewService(ctx);
+  const restaurants = new RestaurantService(ctx, reviews);
+  const reservations = new ReservationService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants);
   const addresses = new AddressService(ctx);
   return {
@@ -20,24 +24,40 @@ export function createComida(ctx: ComidaContext) {
     restaurants,
     orders,
     addresses,
+    reviews,
+    reservations,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
 
-    /** Copia de los datos de Comida de una cuenta (NUC-13): direcciones y pedidos. */
+    /** Copia de los datos de Comida de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [saved, history] = await Promise.all([
+      const [saved, history, booked, liked] = await Promise.all([
         addresses.list(accountId),
         orders.list(accountId),
+        reservations.list(accountId),
+        restaurants.favorites(accountId),
       ]);
-      return saved.length || history.length ? { addresses: saved, orders: history } : null;
+      if (!saved.length && !history.length && !booked.length && !liked.length) return null;
+      return {
+        addresses: saved,
+        orders: history,
+        reservations: booked,
+        favorites: liked.map((restaurant) => restaurant.name),
+      };
     },
 
-    /** Baja de la cuenta (NUC-14): fuera las direcciones; los pedidos quedan sin datos de entrega. */
+    /**
+     * Baja de la cuenta (NUC-14): fuera direcciones, favoritos y reseñas; los pedidos y las reservas
+     * quedan sin datos de entrega ni notas.
+     */
     async purgeAccount(accountId: string): Promise<void> {
       await addresses.purge(accountId);
       await orders.purge(accountId);
+      await restaurants.purge(accountId);
+      await reviews.purge(accountId);
+      await reservations.purge(accountId);
     },
   };
 }

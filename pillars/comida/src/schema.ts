@@ -1,4 +1,12 @@
-import type { Allergen, Cuisine, Diet, OrderMode, PriceLevel } from '@lumen/contracts';
+import type {
+  Allergen,
+  Cuisine,
+  Diet,
+  IssueReason,
+  Occasion,
+  OrderMode,
+  PriceLevel,
+} from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -35,6 +43,8 @@ export const restaurants = comida.table('restaurants', {
   closesAt: integer('closes_at').notNull(),
   position: integer('position').notNull(),
   active: boolean('active').notNull().default(true),
+  /** Plazas del comedor que se pueden reservar a la vez; 0 si no admite reservas (COM-18). */
+  seats: integer('seats').notNull().default(0),
 });
 
 export const dishes = comida.table(
@@ -129,5 +139,76 @@ export const orderItems = comida.table(
   (t) => [
     primaryKey({ columns: [t.orderId, t.position] }),
     check('order_items_quantity_positive', sql`${t.quantity} > 0`),
+  ],
+);
+
+/** Incidencia de un pedido entregado (COM-26): una por pedido. Lo devuelto queda en el pedido. */
+export const issues = comida.table('issues', {
+  orderId: uuid('order_id')
+    .primaryKey()
+    .references(() => orders.id),
+  reason: text('reason').$type<IssueReason>().notNull(),
+  text: text('text').notNull(),
+  /** Posiciones de los platos afectados. */
+  positions: integer('positions').array().notNull(),
+  createdAt: at('created_at').notNull(),
+});
+
+/** Restaurantes guardados (COM-07). */
+export const favorites = comida.table(
+  'favorites',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.restaurantId] })],
+);
+
+/** Reseñas verificadas (COM-06): una por persona y restaurante, que se puede cambiar. */
+export const reviews = comida.table(
+  'reviews',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    authorId: uuid('author_id').notNull(),
+    stars: integer('stars').notNull(),
+    text: text('text').notNull(),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),
+    check('reviews_stars_range', sql`${t.stars} between 1 and 5`),
+  ],
+);
+
+/**
+ * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
+ * quien reserva: así no hay cambios de hora que mover.
+ */
+export const reservations = comida.table(
+  'reservations',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    day: text('day').notNull(),
+    minutes: integer('minutes').notNull(),
+    partySize: integer('party_size').notNull(),
+    occasion: text('occasion').$type<Occasion>().notNull(),
+    notes: text('notes').notNull(),
+    createdAt: at('created_at').notNull(),
+    cancelledAt: at('cancelled_at'),
+  },
+  (t) => [
+    index('reservations_restaurant_idx').on(t.restaurantId, t.day),
+    index('reservations_owner_idx').on(t.ownerId, t.day),
+    check('reservations_party_positive', sql`${t.partySize} > 0`),
   ],
 );

@@ -110,6 +110,62 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     await http().get('/v1/comida/restaurants').expect(401);
   });
 
+  test('favoritos, reserva de mesa, reseña solo de clientes e incidencia solo tras la entrega', async () => {
+    const me = await marta();
+    const body = await pizzas(me.auth);
+    const id = body.restaurantId;
+    const base = `/v1/comida/restaurants/${id}`;
+    await http().put(`${base}/favorite`).set(me.auth).expect(204);
+    const saved = await http().get('/v1/comida/favorites').set(me.auth).expect(200);
+    expect(saved.body.restaurants).toMatchObject([{ id, favorite: true, reservable: true }]);
+    await http().delete(`${base}/favorite`).set(me.auth).expect(204);
+
+    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    await http().get(`${base}/availability?date=${date}&party=40`).set(me.auth).expect(400);
+    const free = await http().get(`${base}/availability?date=${date}&party=2`).set(me.auth);
+    expect(free.body.slots[0]).toEqual({ time: '12:00', free: true });
+    const booking = {
+      date,
+      time: '21:00',
+      partySize: 2,
+      occasion: 'cita',
+      notes: 'Mesa tranquila',
+    };
+    const booked = await http()
+      .post('/v1/comida/reservations')
+      .set(me.auth)
+      .send({ restaurantId: id, ...booking })
+      .expect(201);
+    expect(booked.body).toMatchObject({ status: 'confirmada', time: '21:00', occasion: 'cita' });
+    const moved = await http()
+      .put(`/v1/comida/reservations/${booked.body.id}`)
+      .set(me.auth)
+      .send({ ...booking, time: '21:30' })
+      .expect(200);
+    expect(moved.body.time).toBe('21:30');
+    const cancelled = await http()
+      .post(`/v1/comida/reservations/${booked.body.id}/cancellation`)
+      .set(me.auth)
+      .expect(200);
+    expect(cancelled.body.status).toBe('cancelada');
+    const mine = await http().get('/v1/comida/reservations').set(me.auth).expect(200);
+    expect(mine.body.reservations).toHaveLength(1);
+
+    // Sin haber comido allí no hay reseña, y un pedido que aún no ha llegado no se reclama.
+    const review = { stars: 5, text: 'Muy bien' };
+    const refused = await http().put(`${base}/review`).set(me.auth).send(review).expect(403);
+    expect(refused.body.error.code).toBe('FORBIDDEN');
+    const reviews = await http().get(`${base}/reviews`).set(me.auth).expect(200);
+    expect(reviews.body).toEqual({ rating: null, reviews: [], canReview: false });
+    const order = await http().post('/v1/comida/orders').set(me.auth).send(body).expect(201);
+    expect(order.body).toMatchObject({ issue: null, canReport: false });
+    await http()
+      .post(`/v1/comida/orders/${order.body.id}/issue`)
+      .set(me.auth)
+      .send({ reason: 'no-llego', items: [], text: '' })
+      .expect(409);
+  });
+
   test('con el pilar apagado sus rutas no existen', async () => {
     await start('social,citas', { comida: true });
     const me = await user('martasoler');

@@ -5,35 +5,19 @@ import {
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
-import { and, arrayContains, asc, eq, exists, ilike, inArray, or } from 'drizzle-orm';
+import { and, arrayContains, asc, desc, eq, exists, ilike, inArray, or } from 'drizzle-orm';
 import type { ComidaContext } from './context';
-import { dishes, restaurants } from './schema';
+import { clockText, localNow } from './localtime';
+import type { ReviewService } from './reviews';
+import { dishes, favorites, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
 
-/** Todos los restaurantes de prueba están en la misma zona horaria. */
-const TIME_ZONE = 'Europe/Madrid';
-const DAY_MINUTES = 24 * 60;
-const two = (n: number) => String(n).padStart(2, '0');
-const clock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
-
-/** Minutos desde medianoche en la hora local de los restaurantes. */
-function localMinutes(now: Date): number {
-  const parts = clock.formatToParts(now);
-  const value = (type: string) => Number(parts.find((part) => part.type === type)!.value);
-  return value('hour') * 60 + value('minute');
-}
-
 /** `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. */
 export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Date): boolean {
   if (row.opensAt === row.closesAt) return true;
-  const minutes = localMinutes(now);
+  const { minutes } = localNow(now);
   return row.opensAt < row.closesAt
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
@@ -53,11 +37,25 @@ const dishView = (row: DishRow): Dish => ({
 
 /** Restaurantes y su carta (COM-02, COM-04, COM-23). */
 export class RestaurantService {
-  constructor(private readonly ctx: ComidaContext) {}
+  constructor(
+    private readonly ctx: ComidaContext,
+    private readonly reviews: ReviewService,
+  ) {}
 
-  private card(row: RestaurantRow): RestaurantCard {
-    const closes = row.closesAt % DAY_MINUTES;
-    return {
+  /** Tarjetas con lo que depende de quien mira: su valoración media y si lo tiene guardado. */
+  private async cards(rows: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((row) => row.id);
+    const [ratings, saved] = await Promise.all([
+      this.reviews.summaries(ids),
+      this.ctx.db
+        .select({ id: favorites.restaurantId })
+        .from(favorites)
+        .where(and(eq(favorites.ownerId, viewerId), inArray(favorites.restaurantId, ids))),
+    ]);
+    const mine = new Set(saved.map((row) => row.id));
+    const now = this.ctx.clock.now();
+    return rows.map((row) => ({
       id: row.id,
       name: row.name,
       cuisine: row.cuisine,
@@ -66,13 +64,16 @@ export class RestaurantService {
       deliveryFeeCents: row.deliveryFeeCents,
       delivery: row.delivery,
       pickup: row.pickup,
-      open: isOpen(row, this.ctx.clock.now()),
-      closesAt: `${two(Math.floor(closes / 60))}:${two(closes % 60)}`,
-    };
+      open: isOpen(row, now),
+      closesAt: clockText(row.closesAt),
+      rating: ratings.get(row.id) ?? null,
+      favorite: mine.has(row.id),
+      reservable: row.seats > 0,
+    }));
   }
 
   /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
-  async list(query: RestaurantQuery): Promise<RestaurantCard[]> {
+  async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
     const dishOf = (condition: ReturnType<typeof eq>) =>
       exists(
         this.ctx.db
@@ -101,8 +102,40 @@ export class RestaurantService {
         ),
       )
       .orderBy(asc(restaurants.position));
-    const cards = rows.map((row) => this.card(row));
+    const cards = await this.cards(rows, viewerId);
     return [...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+  }
+
+  /** Mis restaurantes guardados, el último primero (COM-07). */
+  async favorites(viewerId: string): Promise<RestaurantCard[]> {
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants })
+      .from(favorites)
+      .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
+      .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
+      .orderBy(desc(favorites.createdAt));
+    return this.cards(
+      rows.map((row) => row.restaurant),
+      viewerId,
+    );
+  }
+
+  async setFavorite(viewerId: string, id: string, favorite: boolean): Promise<void> {
+    await this.row(id);
+    if (favorite) {
+      await this.ctx.db
+        .insert(favorites)
+        .values({ ownerId: viewerId, restaurantId: id, createdAt: this.ctx.clock.now() })
+        .onConflictDoNothing();
+    } else {
+      await this.ctx.db
+        .delete(favorites)
+        .where(and(eq(favorites.ownerId, viewerId), eq(favorites.restaurantId, id)));
+    }
+  }
+
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(favorites).where(eq(favorites.ownerId, ownerId));
   }
 
   async row(id: string): Promise<RestaurantRow> {
@@ -123,7 +156,7 @@ export class RestaurantService {
   }
 
   /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */
-  async get(id: string): Promise<Restaurant> {
+  async get(id: string, viewerId: string): Promise<Restaurant> {
     const row = await this.row(id);
     const menu = await this.ctx.db
       .select()
@@ -135,7 +168,7 @@ export class RestaurantService {
       sections.set(dish.section, [...(sections.get(dish.section) ?? []), dishView(dish)]);
     }
     return {
-      ...this.card(row),
+      ...(await this.cards([row], viewerId))[0]!,
       description: row.description,
       address: row.address,
       sections: [...sections].map(([name, list]) => ({ name, dishes: list })),
