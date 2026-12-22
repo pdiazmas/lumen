@@ -61,6 +61,7 @@ async function main() {
   // plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
   setInterval(() => {
     void social?.media.purgeOrphans().catch(() => undefined);
+    void social?.recommendations.purgeExpired().catch(() => undefined);
     void citas?.purgeOrphans().catch(() => undefined);
     void identity?.retention.purgeExpired().catch(() => undefined);
     void analytics?.purgeExpired().catch(() => undefined);

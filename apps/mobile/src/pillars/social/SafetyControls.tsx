@@ -13,8 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { controlsApi } from './api';
+import { controlsApi, postsApi } from './api';
 import { useFocusedResource } from '@/api/useFocusedResource';
 
 type Choice = 'comments' | 'tags' | 'reposts' | 'sensitive';
@@ -209,6 +210,36 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
   );
 }
 
+/** «Para ti» aprende de lo que se mira; aquí se le puede pedir que lo olvide y empiece de nuevo. */
+function Recommendations() {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <Text variant="titleSm">{t('social.recommendations')}</Text>
+      <ListItem
+        icon="papelera"
+        title={t('social.resetRecommendations')}
+        subtitle={t('social.recommendationsText')}
+        chevron
+        last
+        onPress={() => setConfirming(true)}
+      />
+      {confirming ? (
+        <ConfirmSheet
+          title={t('social.resetRecommendations')}
+          text={t('social.resetRecommendationsText')}
+          onConfirm={async () => {
+            await postsApi.resetViews();
+            setConfirming(false);
+          }}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
 export default function SafetyControls() {
   const { t } = useTranslation();
@@ -216,6 +247,7 @@ export default function SafetyControls() {
   return (
     <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
       {data ? <Controls overview={data} onChange={() => void reload()} /> : null}
+      <Recommendations />
     </Screen>
   );
 }

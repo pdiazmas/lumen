@@ -11,6 +11,7 @@ import { InteractionService } from './interactions';
 import { MediaService } from './media';
 import { PostService } from './posts';
 import { ProfileService } from './profiles';
+import { RecommendationService } from './recommendations';
 import { RepostService } from './reposts';
 import { SafetyService } from './safety';
 import { SocialModeration } from './moderation';
@@ -37,7 +38,16 @@ export function createSocial(ctx: SocialContext) {
   const bestFriends = new BestFriendsService(ctx, follows);
   const interactions = new InteractionService(ctx, visibility, tagging, safety);
   const saves = new SaveService(ctx, visibility, posts);
-  const feed = new FeedService(ctx, visibility, follows, bestFriends, posts, safety);
+  const recommendations = new RecommendationService(ctx, visibility);
+  const feed = new FeedService(
+    ctx,
+    visibility,
+    follows,
+    bestFriends,
+    posts,
+    safety,
+    recommendations,
+  );
   const collaborations = new CollaborationService(ctx, visibility, follows);
   const reposts = new RepostService(ctx, visibility, safety, posts);
   const search = new SearchService(ctx, visibility);
@@ -53,6 +63,7 @@ export function createSocial(ctx: SocialContext) {
     interactions,
     saves,
     feed,
+    recommendations,
     activity,
     stories,
     highlights,
@@ -83,6 +94,7 @@ export function createSocial(ctx: SocialContext) {
       await collaborations.purge(accountId);
       await safety.purge(accountId);
       await saves.purge(accountId);
+      await recommendations.purge(accountId);
       await feed.purge(accountId);
       await highlights.purge(accountId);
       await stories.purge(accountId);

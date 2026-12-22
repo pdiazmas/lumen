@@ -1,7 +1,23 @@
 import { Text, useTheme, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
@@ -55,6 +71,24 @@ export function ScreenHeader({
 /** Margen para dar por hecho que se está al final de la lista. */
 const END_SLACK = 48;
 
+type EndHandler = (() => void) | null;
+const EndContext = createContext<RefObject<EndHandler> | null>(null);
+
+/**
+ * Lo que pasa al bajar hasta el final de la pantalla (Inicio abre el feed a pantalla completa).
+ * Solo salta una vez por bajada: para repetirlo hay que subir y volver a bajar.
+ */
+export function useOnScreenEnd(handler: EndHandler) {
+  const end = useContext(EndContext);
+  useEffect(() => {
+    if (!end) return undefined;
+    end.current = handler;
+    return () => {
+      end.current = null;
+    };
+  }, [end, handler]);
+}
+
 /** Pantalla con cabecera fija y cuerpo desplazable. En ordenador, columna de 640 px y panel lateral opcional. */
 export function Screen({
   header,
@@ -62,6 +96,7 @@ export function Screen({
   aside,
   footer,
   followEnd,
+  onRefresh,
   testID,
 }: {
   header?: ReactNode;
@@ -71,6 +106,8 @@ export function Screen({
   footer?: ReactNode;
   /** Chats: empieza abajo y baja con lo nuevo mientras se esté al final. */
   followEnd?: boolean;
+  /** Tirar hacia abajo para recargar. */
+  onRefresh?: () => Promise<unknown>;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -82,6 +119,15 @@ export function Screen({
   const [scrolled, setScrolled] = useState(false);
   const reveal = useRevealFocusedInput(scroll);
   const atEnd = useRef(true);
+  const onEnd = useRef<EndHandler>(null);
+  const endFired = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    setRefreshing(true);
+    void onRefresh?.()
+      .catch(() => undefined)
+      .finally(() => setRefreshing(false));
+  };
   // Si hay contenido debajo del pie, la barra de desplazamiento lo indica al entrar.
   useEffect(() => {
     const timer = setTimeout(() => scroll.current?.flashScrollIndicators(), 400);
@@ -117,6 +163,15 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            refreshControl={
+              onRefresh ? (
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={refresh}
+                  tintColor={colors.inkMuted}
+                />
+              ) : undefined
+            }
             // Si el pie crece (campo de texto de varias líneas), la lista se acorta: sigue al final.
             onLayout={() => {
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
@@ -130,6 +185,11 @@ export function Screen({
               reveal.onScrollY(contentOffset.y);
               atEnd.current =
                 contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
+              if (!atEnd.current) endFired.current = false;
+              else if (contentOffset.y > 0 && onEnd.current && !endFired.current) {
+                endFired.current = true;
+                onEnd.current();
+              }
               const now = e.nativeEvent.contentOffset.y > 0;
               if (now !== scrolled) setScrolled(now);
             }}
@@ -141,7 +201,7 @@ export function Screen({
               width: '100%',
             }}
           >
-            {children}
+            <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
           </ScrollView>
           {desktop && aside ? (
             <View

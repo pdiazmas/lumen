@@ -36,6 +36,7 @@ import {
   type PostCreate,
   type PostUpdate,
   type SocialProfileUpdate,
+  type PostView,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
 import { counted } from '@/analytics/track';
@@ -115,6 +116,9 @@ export const postsApi = {
       body,
       schema: MediaSchema,
     }),
+  /** Lo mirado en el feed, para las recomendaciones de quien lo manda (SOC-11). */
+  views: (views: PostView[]) => authedRequest(`${BASE}/views`, { method: 'POST', body: { views } }),
+  resetViews: () => authedRequest(`${BASE}/views`, { method: 'DELETE' }),
   reels: (cursor?: string | null) =>
     authedRequest(`${BASE}/reels${query({ cursor })}`, { schema: PostPageSchema }),
   reelsOf: (accountId: string, cursor?: string | null) =>

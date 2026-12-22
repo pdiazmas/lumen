@@ -6,6 +6,7 @@ import {
   PageQuerySchema,
   PostCreateSchema,
   PostUpdateSchema,
+  PostViewsSchema,
   SaveRequestSchema,
   SavedQuerySchema,
   type Activity,
@@ -25,6 +26,7 @@ import {
   type PostUpdate,
   type SavedOverview,
   type SavedQuery,
+  type PostViews,
   type SaveRequest,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
@@ -41,6 +43,7 @@ import { ReportForwarder } from '../moderation/forwarder';
 const POST_THROTTLE = perHour(50);
 const COMMENT_THROTTLE = perHour(300);
 const LIKE_THROTTLE = perHour(1000);
+const VIEWS_THROTTLE = perHour(600);
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
 @Controller('v1/social')
@@ -118,6 +121,25 @@ export class SocialPostsController {
     @ZodQuery(FeedQuerySchema) query: FeedQuery,
   ): Promise<PostPage> {
     return this.social.feed.feed(me.accountId, query.mode, query.cursor);
+  }
+
+  /** Lo mirado en el feed, por lotes: solo ordena el «Para ti» de quien lo manda (SOC-11). */
+  @Post('views')
+  @HttpCode(204)
+  @Throttle(VIEWS_THROTTLE)
+  async views(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(PostViewsSchema) body: PostViews,
+  ): Promise<void> {
+    await this.social.recommendations.record(me.accountId, body.views);
+  }
+
+  /** Reiniciar las recomendaciones: se olvida lo mirado y «Para ti» vuelve a empezar. */
+  @Delete('views')
+  @HttpCode(204)
+  @Throttle(POST_THROTTLE)
+  async resetViews(@CurrentPrincipal() me: Principal): Promise<void> {
+    await this.social.recommendations.purge(me.accountId);
   }
 
   @Post('posts/:id/like')

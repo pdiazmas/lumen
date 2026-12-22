@@ -1,0 +1,386 @@
+import type { Post, PostPage } from '@lumen/contracts';
+import { Button, EmptyState, Icon, Text, onMedia, size, space, useTheme } from '@lumen/ui';
+import type { IconName } from '@lumen/ui';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  Animated,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePaged } from '@/api/usePaged';
+import { BackButton } from '@/shell/BackButton';
+import { DarkTheme } from '@/shell/DarkTheme';
+import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
+import { useTimeAgo } from '@/shell/useFormatDate';
+import { MediaView } from './MediaView';
+import { PostAuthor, usePostCard, type PostCardState } from './PostCard';
+import { nameOf } from './profileName';
+import { RichText } from './RichText';
+import { useViewTracker } from './useViewTracker';
+
+/** Dos toques seguidos en menos de este tiempo son un «me gusta». */
+const DOUBLE_TAP_MS = 280;
+const HEART_SIZE = 96;
+const HEART_MS = 520;
+/** Ancho de la columna de acciones, a la derecha. */
+const RAIL_WIDTH = size.touch + space[2];
+
+const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+
+/** Acción de la columna derecha: icono y, debajo, cuántos. */
+function RailButton({
+  icon,
+  label,
+  count,
+  active,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  count?: number;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={active === undefined ? undefined : { selected: active }}
+      accessibilityValue={count ? { text: String(count) } : undefined}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minWidth: size.touch,
+        minHeight: size.touch,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <Icon name={icon} solid={active} size={28} />
+      {count ? (
+        <Text variant="bodySm" style={onMedia}>
+          {compact.format(count)}
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function Rail({ card }: { card: PostCardState }) {
+  const { t } = useTranslation();
+  const { post } = card;
+  return (
+    <View style={{ width: RAIL_WIDTH, alignItems: 'center', gap: space[2] }}>
+      <RailButton
+        icon="me-gusta"
+        label={t('social.like')}
+        count={post.likes ?? undefined}
+        active={post.liked}
+        onPress={() => void card.like().catch(() => undefined)}
+      />
+      <RailButton
+        icon="chat"
+        label={t('social.comment')}
+        count={post.comments}
+        onPress={card.open}
+      />
+      <RailButton
+        icon="compartir"
+        label={t('social.share')}
+        onPress={() => card.setSheet('share')}
+      />
+      <RailButton
+        icon="guardar"
+        label={t('social.savePost')}
+        active={post.saved}
+        onPress={() => void card.toggleSave().catch(() => undefined)}
+      />
+    </View>
+  );
+}
+
+/** Fotos y vídeo de una publicación, llenando la pantalla; varias fotos se pasan de lado. */
+function Media({
+  post,
+  active,
+  width,
+  height,
+  onCompleted,
+}: {
+  post: Post;
+  active: boolean;
+  width: number;
+  height: number;
+  onCompleted: () => void;
+}) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const total = post.media.length;
+  return (
+    <ScrollView
+      horizontal
+      pagingEnabled
+      scrollEnabled={total > 1}
+      showsHorizontalScrollIndicator={false}
+      onMomentumScrollEnd={(e) =>
+        width && setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+      }
+    >
+      {post.media.map((media, i) => (
+        <MediaView
+          key={media.id}
+          media={media}
+          active={active && i === index}
+          muted={false}
+          fit="contain"
+          onCompleted={onCompleted}
+          label={
+            media.kind === 'video'
+              ? t('social.reelOf', { name: nameOf(post.author) })
+              : t('social.photoOf', { index: i + 1, total })
+          }
+          style={{ width, height }}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+/** Una publicación a pantalla completa: la imagen detrás y, encima, autora, texto y acciones. */
+const FeedItem = memo(function FeedItem({
+  post: initial,
+  active,
+  width,
+  height,
+  onCompleted,
+  onRemoved,
+}: {
+  post: Post;
+  active: boolean;
+  width: number;
+  height: number;
+  onCompleted: (postId: string) => void;
+  onRemoved: (postId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { reduceMotion } = useTheme();
+  const timeAgo = useTimeAgo();
+  const card = usePostCard(initial, () => onRemoved(initial.id));
+  const { post } = card;
+  const lastTap = useRef(0);
+  const heart = useRef(new Animated.Value(0)).current;
+  const completed = useCallback(() => onCompleted(initial.id), [onCompleted, initial.id]);
+
+  const onTap = () => {
+    const now = Date.now();
+    const double = now - lastTap.current < DOUBLE_TAP_MS;
+    lastTap.current = double ? 0 : now;
+    if (!double) return;
+    // Dos toques solo dan «me gusta»; para quitarlo está el botón.
+    if (!post.liked) void card.like().catch(() => undefined);
+    if (reduceMotion) return;
+    heart.setValue(0);
+    Animated.timing(heart, { toValue: 1, duration: HEART_MS, useNativeDriver: true }).start();
+  };
+
+  const sound = post.music
+    ? `${post.music.title} · ${post.music.artist}`
+    : t('social.originalSound', { name: nameOf(post.author) });
+  const video = post.media[0]?.kind === 'video';
+  return (
+    <View style={{ width, height }}>
+      <Pressable
+        accessible={false}
+        accessibilityRole="none"
+        accessibilityLabel={t('social.doubleTapLike')}
+        onPress={onTap}
+        style={{ position: 'absolute', width, height }}
+      >
+        <Media post={post} active={active} width={width} height={height} onCompleted={completed} />
+      </Pressable>
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: (height - HEART_SIZE) / 2,
+          left: (width - HEART_SIZE) / 2,
+          opacity: heart.interpolate({ inputRange: [0, 0.2, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { scale: heart.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.1, 1] }) },
+          ],
+        }}
+      >
+        <Icon name="me-gusta" solid size={HEART_SIZE} />
+      </Animated.View>
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          left: space[4],
+          right: space[2],
+          bottom: space[4],
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          gap: space[2],
+        }}
+      >
+        <View pointerEvents="box-none" style={{ flex: 1, gap: space[2] }}>
+          <PostAuthor card={card} meta={video ? sound : timeAgo(post.createdAt)} />
+          {post.caption ? <RichText text={post.caption} numberOfLines={3} style={onMedia} /> : null}
+        </View>
+        <Rail card={card} />
+      </View>
+      {card.sheets}
+    </View>
+  );
+});
+
+/**
+ * Feed a pantalla completa (SOC-05, SOC-11): una publicación por pantalla, se pasa deslizando hacia
+ * arriba, dos toques dan «me gusta» y tirar hacia abajo al principio recarga. Lo que se mira cuenta
+ * para las recomendaciones de «Para ti».
+ */
+export function ImmersiveFeed({
+  title,
+  load,
+  empty,
+  actions,
+}: {
+  title: string;
+  load: (cursor: string | null) => Promise<PostPage>;
+  empty: { title: string; text?: string };
+  actions?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const fetchPage = useCallback(
+    async (cursor: string | null) => {
+      const page = await load(cursor);
+      return { items: page.posts, next: page.next };
+    },
+    [load],
+  );
+  const { items, setItems, loaded, failed, busy, reload, more } = usePaged<Post>(fetchPage);
+  // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
+  const window = useWindowDimensions();
+  const [frame, setFrame] = useState({ width: window.width, height: window.height });
+  const [active, setActive] = useState(0);
+  const tracker = useViewTracker();
+  const { show } = tracker;
+  const onViewable = useCallback(
+    ({ viewableItems }: { viewableItems: { index?: number | null }[] }) => {
+      const first = viewableItems[0];
+      if (first?.index != null) setActive(first.index);
+    },
+    [],
+  );
+  const activeId = items[active]?.id;
+  useEffect(() => {
+    if (activeId) show(activeId);
+  }, [activeId, show]);
+  const removed = useCallback(
+    (postId: string) => setItems((current) => current.filter((p) => p.id !== postId)),
+    [setItems],
+  );
+  return (
+    <DarkTheme>
+      <Backdrop onLayout={setFrame}>
+        {failed ? (
+          <EmptyState
+            icon="video"
+            title={t('social.loadFailed')}
+            action={<Button label={t('common.retry')} variant="ghost" onPress={reload} />}
+          />
+        ) : null}
+        {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
+        {items.length ? (
+          <FlatList
+            data={items}
+            keyExtractor={(p) => p.id}
+            pagingEnabled
+            showsVerticalScrollIndicator={false}
+            // Solo se pintan la publicación a la vista y sus vecinas: el vídeo y la memoria lo notan.
+            initialNumToRender={1}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            getItemLayout={(_data, index) => ({
+              length: frame.height,
+              offset: frame.height * index,
+              index,
+            })}
+            onEndReached={more}
+            onEndReachedThreshold={2}
+            onViewableItemsChanged={onViewable}
+            viewabilityConfig={VIEWABILITY}
+            refreshControl={
+              <RefreshControl
+                refreshing={busy && loaded}
+                onRefresh={reload}
+                tintColor={onMedia.color}
+              />
+            }
+            renderItem={({ item, index }) => (
+              <FeedItem
+                post={item}
+                active={index === active}
+                width={frame.width}
+                height={frame.height}
+                onCompleted={tracker.completed}
+                onRemoved={removed}
+              />
+            )}
+          />
+        ) : null}
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: insets.top,
+            left: 0,
+            right: 0,
+            minHeight: HEADER_MIN_HEIGHT,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: space[2],
+          }}
+        >
+          <BackButton />
+          <Text variant="titleSm" accessibilityRole="header" style={[onMedia, { flex: 1 }]}>
+            {title}
+          </Text>
+          {actions}
+        </View>
+      </Backdrop>
+    </DarkTheme>
+  );
+}
+
+const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+
+/** Fondo oscuro que mide el hueco de cada publicación. */
+function Backdrop({
+  children,
+  onLayout,
+}: {
+  children: ReactNode;
+  onLayout: (frame: { width: number; height: number }) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: colors.surface0 }}
+      onLayout={(e) => {
+        const { width, height } = e.nativeEvent.layout;
+        onLayout({ width, height });
+      }}
+    >
+      {children}
+    </View>
+  );
+}

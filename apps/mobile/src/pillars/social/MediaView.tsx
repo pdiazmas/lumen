@@ -9,17 +9,30 @@ export function MediaView({
   label,
   active = true,
   muted,
+  fit,
+  onCompleted,
   style,
 }: {
   media: Media;
   label: string;
   active?: boolean;
   muted?: boolean;
+  /** Fotos: enteras (`contain`) o llenando su hueco. */
+  fit?: 'cover' | 'contain';
+  /** Vídeos: se ha visto hasta el final. */
+  onCompleted?: () => void;
   style?: StyleProp<ImageStyle>;
 }) {
   return media.kind === 'video' ? (
-    <SocialVideo media={media} active={active} muted={muted} label={label} style={style} />
+    <SocialVideo
+      media={media}
+      active={active}
+      muted={muted}
+      label={label}
+      onCompleted={onCompleted}
+      style={style}
+    />
   ) : (
-    <MediaImage id={media.id} label={label} style={style} />
+    <MediaImage id={media.id} label={label} fit={fit} style={style} />
   );
 }

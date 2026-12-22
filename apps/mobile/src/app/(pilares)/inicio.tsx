@@ -114,9 +114,10 @@ function GettingStarted() {
 }
 
 /**
- * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): primero lo más importante
- * de cada pilar encendido (saldo de Banco, pedido de Comida y las novedades de los demás) y debajo
- * las historias y publicaciones de Social. Un punto en la campana si hay avisos sin ver.
+ * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): las historias de Social,
+ * lo más importante de cada pilar encendido (saldo de Banco, pedido de Comida y las novedades de
+ * los demás) y, al seguir bajando, «Para ti» a pantalla completa. Sin publicaciones sueltas. Un
+ * punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
   const { t } = useTranslation();
@@ -125,7 +126,7 @@ export default function Inicio() {
   const today = useFormatDate({ weekday: 'long', day: 'numeric', month: 'long' })(
     new Date().toISOString(),
   );
-  const { data } = useFocusedResource(centerApi.home);
+  const { data, reload } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
   const social = isCompiled('social');
@@ -135,6 +136,13 @@ export default function Inicio() {
   const banco = isCompiled('banco');
   const comida = isCompiled('comida');
   const summaries = banco || comida || cards.length > 0;
+  const pillarCards = summaries ? (
+    <View style={{ gap: space[3] }}>
+      {banco ? <BancoHomeSummary /> : null}
+      {comida ? <ComidaHomeSummary /> : null}
+      {cards}
+    </View>
+  ) : null;
   const actions = (
     <>
       {desktop ? (
@@ -160,6 +168,7 @@ export default function Inicio() {
   );
   return (
     <Screen
+      onRefresh={reload}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.
         <View
@@ -195,20 +204,15 @@ export default function Inicio() {
           {name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
         </Text>
       </View>
-      <View style={{ gap: space[3] }}>
-        {banco ? <BancoHomeSummary /> : null}
-        {comida ? <ComidaHomeSummary /> : null}
-        {cards}
-      </View>
       {social ? (
+        <SocialHomeFeed empty={summaries ? <></> : <GettingStarted />}>
+          {pillarCards}
+        </SocialHomeFeed>
+      ) : (
         <>
-          <Text variant="titleSm" accessibilityRole="header">
-            {t('home.social')}
-          </Text>
-          <SocialHomeFeed cards={[]} empty={summaries ? <></> : <GettingStarted />} />
+          {pillarCards}
+          {summaries ? null : <GettingStarted />}
         </>
-      ) : summaries ? null : (
-        <GettingStarted />
       )}
     </Screen>
   );

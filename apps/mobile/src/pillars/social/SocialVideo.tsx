@@ -17,6 +17,8 @@ interface SocialVideoProps {
   /** En el feed empieza sin sonido; en Reels e historias, con sonido. */
   muted?: boolean;
   label: string;
+  /** Se ha visto hasta el final (cuenta para las recomendaciones). */
+  onCompleted?: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -46,7 +48,10 @@ export function SocialVideo(props: SocialVideoProps) {
  * Vídeo de Social en bucle, con su texto encima y los subtítulos al pie (SOC-05, SOC-06). Con
  * «Reducir movimiento» no empieza solo: se reproduce con los controles del sistema (TRV-10).
  */
-function VideoPlayer({ media, active, muted = true, label, style }: SocialVideoProps) {
+/** Margen para dar un vídeo por visto: el aviso de tiempo llega cada cuarto de segundo. */
+const END_SLACK_MS = 400;
+
+function VideoPlayer({ media, active, muted = true, label, onCompleted, style }: SocialVideoProps) {
   const { reduceMotion } = useTheme();
   const captions = usePreferences((s) => s.accessibility.captions);
   const source = useMediaSource(media.id);
@@ -63,11 +68,13 @@ function VideoPlayer({ media, active, muted = true, label, style }: SocialVideoP
     else player.pause();
   }, [active, reduceMotion, player]);
   useEffect(() => {
-    const subscription = player.addListener('timeUpdate', ({ currentTime }) =>
-      setMs(currentTime * 1000),
-    );
+    const subscription = player.addListener('timeUpdate', ({ currentTime }) => {
+      const now = currentTime * 1000;
+      setMs(now);
+      if (media.durationMs && now >= media.durationMs - END_SLACK_MS) onCompleted?.();
+    });
     return () => subscription.remove();
-  }, [player]);
+  }, [player, media.durationMs, onCompleted]);
   const cue = captions ? media.subtitles.find((c) => ms >= c.startMs && ms < c.endMs) : undefined;
   return (
     <View style={style}>

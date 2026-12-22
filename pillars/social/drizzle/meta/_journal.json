@@ -43,6 +43,13 @@
       "when": 1797818441175,
       "tag": "0005_contenido_retirado",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797942407683,
+      "tag": "0006_vistas",
+      "breakpoints": true
     }
   ]
 }

@@ -206,6 +206,26 @@ export const collections = social.table(
   (t) => [index('collections_owner').on(t.ownerId)],
 );
 
+/**
+ * Lo que cada persona ha mirado en el feed y cuánto (SOC-11). Solo sirve para ordenar su
+ * «Para ti»; se borra a los 90 días, al reiniciar las recomendaciones y con la cuenta.
+ */
+export const postViews = social.table(
+  'post_views',
+  {
+    viewerId: uuid('viewer_id').notNull(),
+    postId: postRef(),
+    dwellMs: integer('dwell_ms').notNull(),
+    views: integer('views').notNull(),
+    completed: boolean('completed').notNull(),
+    lastAt: ts('last_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.viewerId, t.postId] }),
+    index('post_views_viewer').on(t.viewerId, t.lastAt),
+  ],
+);
+
 /** Guardar: siempre en «Todo» y, si se elige, en una colección. */
 export const saves = social.table(
   'saves',

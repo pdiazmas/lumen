@@ -83,6 +83,7 @@ const ROUTES = [
   '(pilares)/social/camara',
   '(pilares)/social/editor-video',
   '(pilares)/social/reels',
+  '(pilares)/social/para-ti',
   '(pilares)/social/explorar',
   '(pilares)/social/lugar',
   '(pilares)/social/archivo',

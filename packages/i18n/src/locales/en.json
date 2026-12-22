@@ -62,7 +62,9 @@
     "emptyText": "Once you use LUMEN's pillars, you'll see what matters most from each one here.",
     "today": "Today",
     "todayEmpty": "Nothing for today yet.",
-    "social": "On Social"
+    "social": "On Social",
+    "openForYou": "Open For you",
+    "keepScrolling": "Keep scrolling to see more"
   },
   "pillar": {
     "soonTitle": "{{pillar}} is being built",
@@ -1090,7 +1092,12 @@
       "tags": "Tag you",
       "reposts": "Repost your content",
       "sensitive": "Sensitive content"
-    }
+    },
+    "doubleTapLike": "Double tap to like",
+    "recommendations": "Recommendations",
+    "resetRecommendations": "Reset recommendations",
+    "recommendationsText": "“For you” is ordered by what you watch, like, comment on and save.",
+    "resetRecommendationsText": "What you have watched is forgotten and “For you” starts over. Your likes and saves stay."
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

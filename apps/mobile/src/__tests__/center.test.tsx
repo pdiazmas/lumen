@@ -47,16 +47,54 @@ describe('Inicio unificado (TRV-02)', () => {
     };
     mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([post()])] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    // La tarjeta de Citas y, debajo, la publicación de Social.
+    // La tarjeta de Citas y, debajo, el asomo de «Para ti»: en Inicio no hay publicaciones sueltas.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
     expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
-    // Con las publicaciones en el feed, el resumen de Social sobra.
+    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeNull();
+    // Con «Para ti» a un gesto, el resumen de Social sobra.
     expect(screen.queryByText('Jordi ha publicado')).toBeNull();
     expect(screen.getByRole('button', { name: 'Notificaciones, 4 sin ver' })).toBeTruthy();
     expect(screen.getByTestId('icon-button-dot')).toBeTruthy();
     await fireEvent.press(screen.getByText('2 matches nuevos'));
     expect(screen).toHavePathname('/citas/matches');
+  });
+
+  test('al bajar hasta el final se abre «Para ti» a pantalla completa, y deja apuntado lo mirado', async () => {
+    const calls = mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/social/feed': [page([post()]), page([post()])],
+      [`/v1/social/posts/${post().id}/like`]: [{ liked: true, likes: 129 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    const peek = await screen.findByRole('button', { name: 'Abrir Para ti' });
+    const scroll = (y: number) =>
+      fireEvent.scroll(peek, {
+        nativeEvent: {
+          contentOffset: { y },
+          layoutMeasurement: { height: 800 },
+          contentSize: { height: 1400 },
+        },
+      });
+    await scroll(200);
+    expect(screen).toHavePathname('/inicio');
+    await scroll(600);
+    expect(screen).toHavePathname('/social/para-ti');
+    // Dos toques en la foto dan «me gusta».
+    const photo = await screen.findByLabelText('Dos toques para dar me gusta');
+    await fireEvent.press(photo);
+    await fireEvent.press(photo);
+    expect(await screen.findByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
+    // Al salir se manda cuánto se ha mirado, para las recomendaciones.
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/views')?.body).toMatchObject({
+        views: [{ postId: post().id, completed: false }],
+      }),
+    );
   });
 
   test('sin publicaciones, las tarjetas de los pilares siguen ahí', async () => {
@@ -113,7 +151,7 @@ describe('Inicio unificado (TRV-02)', () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     expect(await screen.findByText('248,60 €')).toBeTruthy();
     expect(await screen.findByText('Tu último pedido fue en Can Segre.')).toBeTruthy();
-    expect(screen.getByText('En Social')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
     expect(screen.queryByText('Para empezar')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Repetir pedido' }));
     expect(screen).toHavePathname('/comida/carrito');

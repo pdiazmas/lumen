@@ -62,7 +62,9 @@
     "emptyText": "Cuando uses los pilares de LUMEN, aquí verás lo más importante de cada uno.",
     "today": "Hoy",
     "todayEmpty": "Nada para hoy todavía.",
-    "social": "En Social"
+    "social": "En Social",
+    "openForYou": "Abrir Para ti",
+    "keepScrolling": "Sigue bajando para ver más"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -1090,7 +1092,12 @@
       "tags": "Etiquetarte",
       "reposts": "Repostear tu contenido",
       "sensitive": "Contenido sensible"
-    }
+    },
+    "doubleTapLike": "Dos toques para dar me gusta",
+    "recommendations": "Recomendaciones",
+    "resetRecommendations": "Reiniciar recomendaciones",
+    "recommendationsText": "«Para ti» se ordena según lo que miras, te gusta, comentas y guardas.",
+    "resetRecommendationsText": "Se olvida lo que has mirado y «Para ti» vuelve a empezar. Tus me gusta y guardados siguen ahí."
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

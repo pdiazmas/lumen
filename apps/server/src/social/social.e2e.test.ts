@@ -120,6 +120,17 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
 
     const feed = await http().get('/v1/social/feed?mode=para-ti').set(laia.auth).expect(200);
     expect(feed.body.posts.map((p: { id: string }) => p.id)).toEqual([post.body.id]);
+
+    // Lo mirado se apunta sin respuesta, con datos estrictos, y se puede reiniciar (SOC-11).
+    const views = { views: [{ postId: post.body.id, dwellMs: 9000, completed: true }] };
+    await http().post('/v1/social/views').set(laia.auth).send(views).expect(204);
+    await http()
+      .post('/v1/social/views')
+      .set(laia.auth)
+      .send({ views: [{ ...views.views[0], dwellMs: -1 }] })
+      .expect(400);
+    await http().post('/v1/social/views').send(views).expect(401);
+    await http().delete('/v1/social/views').set(laia.auth).expect(204);
     const liked = await http()
       .post(`/v1/social/posts/${post.body.id}/like`)
       .set(laia.auth)

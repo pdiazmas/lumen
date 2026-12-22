@@ -11,6 +11,8 @@ const FADE_FROM = 0.3;
 export interface AuthedImageProps {
   url: string;
   label?: string;
+  /** `contain` enseña la foto entera (pantalla completa); por defecto llena su hueco. */
+  fit?: 'cover' | 'contain';
   style?: StyleProp<ImageStyle>;
 }
 
@@ -18,7 +20,7 @@ export interface AuthedImageProps {
  * Foto del servidor pedida con la sesión (en web, bajada antes con ella). Si no se puede cargar
  * (borrada, sin conexión), ocupa su sitio un hueco con un icono en vez de un bloque negro.
  */
-export function AuthedImage({ url, label, style }: AuthedImageProps) {
+export function AuthedImage({ url, label, fit = 'cover', style }: AuthedImageProps) {
   const { colors, reduceMotion } = useTheme();
   const source = useAuthedSource(url);
   const opacity = useRef(new Animated.Value(FADE_FROM)).current;
@@ -42,14 +44,18 @@ export function AuthedImage({ url, label, style }: AuthedImageProps) {
       source={source ?? undefined}
       accessible={!!label}
       accessibilityLabel={label}
-      resizeMode="cover"
+      resizeMode={fit}
       onLoad={() => {
         if (reduceMotion) return opacity.setValue(1);
         Animated.timing(opacity, { toValue: 1, duration: FADE_MS, useNativeDriver: true }).start();
       }}
       onError={() => setFailedUrl(url)}
       // Mientras llega la foto se ve su hueco; al llegar aparece suave en vez de de golpe.
-      style={[{ backgroundColor: colors.surface1 }, style, { opacity }]}
+      style={[
+        { backgroundColor: fit === 'cover' ? colors.surface1 : undefined },
+        style,
+        { opacity },
+      ]}
     />
   );
 }

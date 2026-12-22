@@ -62,7 +62,9 @@
     "emptyText": "Quan facis servir els pilars de LUMEN, aquí veuràs el més important de cadascun.",
     "today": "Avui",
     "todayEmpty": "Encara no hi ha res per a avui.",
-    "social": "A Social"
+    "social": "A Social",
+    "openForYou": "Obre Per a tu",
+    "keepScrolling": "Continua baixant per veure'n més"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -1090,7 +1092,12 @@
       "tags": "Etiquetar-te",
       "reposts": "Republicar el teu contingut",
       "sensitive": "Contingut sensible"
-    }
+    },
+    "doubleTapLike": "Dos tocs per fer m'agrada",
+    "recommendations": "Recomanacions",
+    "resetRecommendations": "Reinicia les recomanacions",
+    "recommendationsText": "«Per a tu» s'ordena segons el que mires, t'agrada, comentes i deses.",
+    "resetRecommendationsText": "S'oblida el que has mirat i «Per a tu» torna a començar. Els teus m'agrada i desats continuen aquí."
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

@@ -5,25 +5,26 @@ hora (`apps/server/src/main.ts`) y borrar la cuenta lo borra todo en cascada en 
 mensajería, Social, Citas y soporte (`purgeAccount` de cada módulo; las denuncias se conservan, ver Pendiente). El borrado es real: se quitan
 las filas y los archivos, no se marcan como borrados.
 
-| Dato                                          | Plazo                                                                                                        | Dónde se aplica                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Cuenta, perfil y ajustes                      | Hasta que la persona borra la cuenta                                                                         | `PrivacyService.deleteAccount` y `purgeAccount` |
-| Códigos de un solo uso                        | 1 día tras caducar (cuentan para el límite de intentos)                                                      | `RetentionService` de identidad                 |
-| Retos de passkey y entradas a medias          | Al caducar (minutos)                                                                                         | `RetentionService` de identidad                 |
-| Tokens de sesión                              | Al caducar (15 minutos el de acceso, 30 días el de refresco)                                                 | `RetentionService` de identidad                 |
-| Sesiones cerradas (historial de dispositivos) | 90 días                                                                                                      | `RetentionService` de identidad                 |
-| Mensajes cifrados sin recoger                 | Hasta que el dispositivo los recoge, como mucho 30 días                                                      | `MessageService.purgeUndelivered`               |
-| Adjuntos cifrados de chats                    | 30 días                                                                                                      | `AttachmentService.purgeExpired`                |
-| Salas de llamada                              | 24 horas                                                                                                     | `CallService.purgeExpired`                      |
-| Copia cifrada de los chats                    | Hasta que se sustituye por otra o se borra la cuenta                                                         | `BackupService`                                 |
-| Fotos, vídeos y audios subidos y sin usar     | 1 día                                                                                                        | `purgeOrphans` de Social y Citas                |
-| Historias de Social                           | 24 horas visibles; después, en el archivo de la persona                                                      | Social (`STORY_HOURS`)                          |
-| Recuentos de analítica (anónimos)             | 400 días (13 meses)                                                                                          | `AnalyticsService.purgeExpired`                 |
-| Denuncias y decisiones de moderación          | Mientras dure la cuenta; la reclamación, 6 meses                                                             | Moderación (`APPEAL_WINDOW_DAYS`)               |
-| Casos de soporte                              | Mientras dure la cuenta                                                                                      | Soporte                                         |
-| Registro de accesos del personal              | Sin borrado: es el registro encadenado que exige SEC-21                                                      | `@lumen/staff` (solo se añade)                  |
-| Libro de operaciones de Banco                 | Sin borrado; al cerrar la cuenta queda sin datos de contacto                                                 | `@lumen/wallet` (solo se añade, D-130)          |
-| Pedidos de Comida                             | Mientras dure la cuenta; al borrarla quedan como tickets sin dirección ni notas, y las direcciones se borran | Comida (`purgeAccount`, D-132)                  |
+| Dato                                             | Plazo                                                                                                        | Dónde se aplica                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| Cuenta, perfil y ajustes                         | Hasta que la persona borra la cuenta                                                                         | `PrivacyService.deleteAccount` y `purgeAccount` |
+| Códigos de un solo uso                           | 1 día tras caducar (cuentan para el límite de intentos)                                                      | `RetentionService` de identidad                 |
+| Retos de passkey y entradas a medias             | Al caducar (minutos)                                                                                         | `RetentionService` de identidad                 |
+| Tokens de sesión                                 | Al caducar (15 minutos el de acceso, 30 días el de refresco)                                                 | `RetentionService` de identidad                 |
+| Sesiones cerradas (historial de dispositivos)    | 90 días                                                                                                      | `RetentionService` de identidad                 |
+| Mensajes cifrados sin recoger                    | Hasta que el dispositivo los recoge, como mucho 30 días                                                      | `MessageService.purgeUndelivered`               |
+| Adjuntos cifrados de chats                       | 30 días                                                                                                      | `AttachmentService.purgeExpired`                |
+| Salas de llamada                                 | 24 horas                                                                                                     | `CallService.purgeExpired`                      |
+| Copia cifrada de los chats                       | Hasta que se sustituye por otra o se borra la cuenta                                                         | `BackupService`                                 |
+| Fotos, vídeos y audios subidos y sin usar        | 1 día                                                                                                        | `purgeOrphans` de Social y Citas                |
+| Lo mirado en el feed de Social (recomendaciones) | 90 días; antes si la persona reinicia sus recomendaciones o borra la cuenta                                  | `recommendations.purgeExpired` (cada hora)      |
+| Historias de Social                              | 24 horas visibles; después, en el archivo de la persona                                                      | Social (`STORY_HOURS`)                          |
+| Recuentos de analítica (anónimos)                | 400 días (13 meses)                                                                                          | `AnalyticsService.purgeExpired`                 |
+| Denuncias y decisiones de moderación             | Mientras dure la cuenta; la reclamación, 6 meses                                                             | Moderación (`APPEAL_WINDOW_DAYS`)               |
+| Casos de soporte                                 | Mientras dure la cuenta                                                                                      | Soporte                                         |
+| Registro de accesos del personal                 | Sin borrado: es el registro encadenado que exige SEC-21                                                      | `@lumen/staff` (solo se añade)                  |
+| Libro de operaciones de Banco                    | Sin borrado; al cerrar la cuenta queda sin datos de contacto                                                 | `@lumen/wallet` (solo se añade, D-130)          |
+| Pedidos de Comida                                | Mientras dure la cuenta; al borrarla quedan como tickets sin dirección ni notas, y las direcciones se borran | Comida (`purgeAccount`, D-132)                  |
 
 ## Pendiente
 

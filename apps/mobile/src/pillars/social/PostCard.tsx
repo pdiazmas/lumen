@@ -93,9 +93,21 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   useEffect(() => setPost(initial), [initial]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const open = () => router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
+  /** El corazón cambia al instante; si el servidor no lo acepta, vuelve a como estaba. */
   const like = async () => {
-    const result = await postsApi.like(post.id, !post.liked);
-    setPost((p) => ({ ...p, ...result }));
+    const { liked, likes } = post;
+    setPost((p) => ({
+      ...p,
+      liked: !liked,
+      likes: likes === null ? null : Math.max(0, likes + (liked ? -1 : 1)),
+    }));
+    try {
+      const result = await postsApi.like(post.id, !liked);
+      setPost((p) => ({ ...p, ...result }));
+    } catch (error) {
+      setPost((p) => ({ ...p, liked, likes }));
+      throw error;
+    }
   };
   const toggleSave = async () => {
     if (!post.saved) return setSheet('collection');

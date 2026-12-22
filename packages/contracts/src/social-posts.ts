@@ -140,6 +140,29 @@ export const FeedQuerySchema = z
   .strict();
 export type FeedQuery = z.infer<typeof FeedQuerySchema>;
 
+/** Tope de lo que cuenta un visionado: más tiempo no dice más. */
+export const VIEW_DWELL_MAX_MS = 600_000;
+export const VIEWS_BATCH_MAX = 50;
+
+/**
+ * Cuánto se ha mirado una publicación en el feed (SOC-11): alimenta las recomendaciones de
+ * «Para ti» de esa persona y nada más. No se enseña a nadie.
+ */
+export const PostViewSchema = z
+  .object({
+    postId: IdSchema,
+    dwellMs: z.number().int().min(0).max(VIEW_DWELL_MAX_MS),
+    /** El vídeo se vio hasta el final. */
+    completed: z.boolean(),
+  })
+  .strict();
+export type PostView = z.infer<typeof PostViewSchema>;
+
+export const PostViewsSchema = z
+  .object({ views: z.array(PostViewSchema).min(1).max(VIEWS_BATCH_MAX) })
+  .strict();
+export type PostViews = z.infer<typeof PostViewsSchema>;
+
 export const CommentCreateSchema = z
   .object({ body: z.string().trim().min(1).max(COMMENT_MAX) })
   .strict();
