@@ -1,0 +1,221 @@
+import {
+  ApplicationCreateSchema,
+  ApplicationStatusUpdateSchema,
+  CompanyCreateSchema,
+  JobCreateSchema,
+  JobQuerySchema,
+  JobReportSchema,
+  WorkProfileInputSchema,
+  type Applicant,
+  type ApplicantList,
+  type Application,
+  type ApplicationCreate,
+  type ApplicationList,
+  type ApplicationStatusUpdate,
+  type Company,
+  type CompanyActivityList,
+  type CompanyCreate,
+  type Job,
+  type JobAlert,
+  type JobAlertList,
+  type JobCreate,
+  type JobList,
+  type JobQuery,
+  type JobReport,
+  type MyCompany,
+  type MyCompanyList,
+  type WorkProfile,
+  type WorkProfileInput,
+  type WorkProfileState,
+} from '@lumen/contracts';
+import type { Trabajo } from '@lumen/trabajo';
+import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { IdParam, perHour } from '../http/routes';
+import { CurrentPrincipal, type Principal } from '../security/auth';
+import { PillarRoute } from '../security/decorators';
+import { ZodBody, ZodQuery } from '../security/validation';
+import { TRABAJO } from './tokens';
+
+/** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
+const APPLY_THROTTLE = perHour(40);
+const WRITE_THROTTLE = perHour(60);
+/** Publicar y denunciar son lo que más se abusa (TRA-36). */
+const PUBLISH_THROTTLE = perHour(20);
+const REPORT_THROTTLE = perHour(20);
+
+/** Lado de quien busca empleo: perfil, ofertas, candidaturas y alertas (TRA-01 a 15, 20, 22, 36). */
+@Controller('v1/trabajo')
+@PillarRoute('trabajo')
+export class TrabajoController {
+  constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
+
+  @Get('profile')
+  async profile(@CurrentPrincipal() me: Principal): Promise<WorkProfileState> {
+    return { profile: await this.trabajo.profiles.get(me.accountId) };
+  }
+
+  @Put('profile')
+  @Throttle(WRITE_THROTTLE)
+  saveProfile(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(WorkProfileInputSchema) body: WorkProfileInput,
+  ): Promise<WorkProfile> {
+    return this.trabajo.profiles.save(me.accountId, body);
+  }
+
+  @Get('jobs')
+  async jobs(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(JobQuerySchema) query: JobQuery,
+  ): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.search(me.accountId, query) };
+  }
+
+  @Get('jobs/recommended')
+  async recommended(@CurrentPrincipal() me: Principal): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.recommended(me.accountId) };
+  }
+
+  @Get('jobs/:id')
+  job(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Job> {
+    return this.trabajo.jobs.get(me.accountId, id);
+  }
+
+  @Post('jobs/:id/applications')
+  @Throttle(APPLY_THROTTLE)
+  apply(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ApplicationCreateSchema) body: ApplicationCreate,
+  ): Promise<Application> {
+    return this.trabajo.applications.apply(me.accountId, id, body);
+  }
+
+  @Post('jobs/:id/reports')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  report(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobReportSchema) body: JobReport,
+  ): Promise<void> {
+    return this.trabajo.jobs.report(me.accountId, id, body);
+  }
+
+  @Get('applications')
+  async applications(@CurrentPrincipal() me: Principal): Promise<ApplicationList> {
+    return { applications: await this.trabajo.applications.list(me.accountId) };
+  }
+
+  @Delete('applications/:id')
+  @HttpCode(204)
+  withdraw(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.applications.withdraw(me.accountId, id);
+  }
+
+  @Get('alerts')
+  async alerts(@CurrentPrincipal() me: Principal): Promise<JobAlertList> {
+    return { alerts: await this.trabajo.alerts.list(me.accountId) };
+  }
+
+  @Post('alerts')
+  @Throttle(WRITE_THROTTLE)
+  addAlert(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(JobQuerySchema) body: JobQuery,
+  ): Promise<JobAlert> {
+    return this.trabajo.alerts.add(me.accountId, body);
+  }
+
+  /** Abre la alerta: sus ofertas, y el contador de nuevas vuelve a cero. */
+  @Post('alerts/:id/opening')
+  @HttpCode(200)
+  async openAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
+    return { jobs: await this.trabajo.alerts.open(me.accountId, id) };
+  }
+
+  @Delete('alerts/:id')
+  @HttpCode(204)
+  removeAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.alerts.remove(me.accountId, id);
+  }
+
+  @Get('companies/:id')
+  company(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Company> {
+    return this.trabajo.jobs.company(me.accountId, id);
+  }
+}
+
+/**
+ * Lado de la empresa: publicar con salario obligatorio, ver candidatos y mover su estado, y el
+ * registro de actividad (TRA-16, TRA-33, EMP-01, EMP-08). Cada ruta comprueba el rol en el pilar.
+ */
+@Controller('v1/trabajo/employer')
+@PillarRoute('trabajo')
+export class TrabajoCompanyController {
+  constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
+
+  @Get('companies')
+  async mine(@CurrentPrincipal() me: Principal): Promise<MyCompanyList> {
+    return { companies: await this.trabajo.companies.mine(me.accountId) };
+  }
+
+  @Post('companies')
+  @Throttle(PUBLISH_THROTTLE)
+  create(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(CompanyCreateSchema) body: CompanyCreate,
+  ): Promise<MyCompany> {
+    return this.trabajo.companies.create(me.accountId, body);
+  }
+
+  @Get('companies/:id/jobs')
+  async jobs(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.ofCompany(me.accountId, id) };
+  }
+
+  @Post('companies/:id/jobs')
+  @Throttle(PUBLISH_THROTTLE)
+  publish(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobCreateSchema) body: JobCreate,
+  ): Promise<Job> {
+    return this.trabajo.jobs.publish(me.accountId, id, body);
+  }
+
+  @Get('companies/:id/activity')
+  async activity(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<CompanyActivityList> {
+    return { activity: await this.trabajo.companies.activity(me.accountId, id) };
+  }
+
+  @Post('jobs/:id/closing')
+  @HttpCode(204)
+  close(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.jobs.close(me.accountId, id);
+  }
+
+  @Get('jobs/:id/applicants')
+  async applicants(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<ApplicantList> {
+    const applicants: Applicant[] = await this.trabajo.applications.applicants(me.accountId, id);
+    return { applicants };
+  }
+
+  @Put('applications/:id/status')
+  @HttpCode(204)
+  @Throttle(WRITE_THROTTLE)
+  setStatus(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ApplicationStatusUpdateSchema) body: ApplicationStatusUpdate,
+  ): Promise<void> {
+    return this.trabajo.applications.setStatus(me.accountId, id, body.status);
+  }
+}

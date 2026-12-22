@@ -1,0 +1,163 @@
+import type {
+  ApplicationStatus,
+  CompanyRole,
+  JobCategory,
+  JobContract,
+  JobProvince,
+  JobQuery,
+  JobQuestion,
+  JobSchedule,
+  SalaryPeriod,
+  WorkProfile,
+} from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema de Trabajo, en su propia base de datos (NFR-08). */
+export const trabajo = pgSchema('trabajo');
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+/** Perfil profesional (TRA-01): propio de este modo, sin datos de Social ni de Citas. */
+export const profiles = trabajo.table('profiles', {
+  accountId: uuid('account_id').primaryKey(),
+  data: jsonb('data').$type<WorkProfile>().notNull(),
+  updatedAt: at('updated_at').notNull(),
+});
+
+export const companies = trabajo.table('companies', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  sector: text('sector').$type<JobCategory>().notNull(),
+  city: text('city').notNull(),
+  description: text('description').notNull(),
+  /** Insignia de reclutador verificado: la pone LUMEN, nunca la empresa (TRA-20). */
+  verified: boolean('verified').notNull().default(false),
+  responseHours: integer('response_hours'),
+  createdAt: at('created_at').notNull(),
+});
+
+/** Quién puede actuar por la empresa y con qué rol (EMP-01). */
+export const members = trabajo.table(
+  'members',
+  {
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    accountId: uuid('account_id').notNull(),
+    role: text('role').$type<CompanyRole>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.companyId, t.accountId] }),
+    index('members_account_idx').on(t.accountId),
+  ],
+);
+
+export const jobs = trabajo.table(
+  'jobs',
+  {
+    id: uuid('id').primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    category: text('category').$type<JobCategory>().notNull(),
+    province: text('province').$type<JobProvince>().notNull(),
+    schedule: text('schedule').$type<JobSchedule>().notNull(),
+    contract: text('contract').$type<JobContract>().notNull(),
+    salaryMinCents: integer('salary_min_cents').notNull(),
+    salaryMaxCents: integer('salary_max_cents').notNull(),
+    salaryPeriod: text('salary_period').$type<SalaryPeriod>().notNull(),
+    agreement: text('agreement').notNull(),
+    skills: text('skills').array().notNull(),
+    questions: jsonb('questions').$type<JobQuestion[]>().notNull(),
+    publishedAt: at('published_at').notNull(),
+    closedAt: at('closed_at'),
+    /** Retirada por denuncias hasta que la revise una persona (TRA-36). */
+    hiddenAt: at('hidden_at'),
+  },
+  (t) => [
+    index('jobs_company_idx').on(t.companyId, t.id),
+    index('jobs_published_idx').on(t.publishedAt),
+    // Una oferta sin salario no se publica (TRA-33): también lo impide la base de datos.
+    check('jobs_salary_positive', sql`${t.salaryMinCents} > 0`),
+    check('jobs_salary_band', sql`${t.salaryMaxCents} >= ${t.salaryMinCents}`),
+    check('jobs_agreement_present', sql`length(${t.agreement}) >= 3`),
+  ],
+);
+
+export const applications = trabajo.table(
+  'applications',
+  {
+    id: uuid('id').primaryKey(),
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id),
+    candidateId: uuid('candidate_id').notNull(),
+    status: text('status').$type<ApplicationStatus>().notNull(),
+    coverLetter: text('cover_letter').notNull(),
+    answers: jsonb('answers').$type<{ questionId: string; answer: string }[]>().notNull(),
+    createdAt: at('created_at').notNull(),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('applications_once_idx').on(t.jobId, t.candidateId),
+    index('applications_candidate_idx').on(t.candidateId, t.id),
+  ],
+);
+
+/** Búsquedas guardadas que avisan de ofertas nuevas (TRA-13). */
+export const alerts = trabajo.table(
+  'alerts',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    query: jsonb('query').$type<JobQuery>().notNull(),
+    seenAt: at('seen_at').notNull(),
+  },
+  (t) => [index('alerts_owner_idx').on(t.ownerId, t.id)],
+);
+
+/** Denuncias de ofertas: una por persona y oferta (TRA-36). */
+export const reports = trabajo.table(
+  'reports',
+  {
+    jobId: uuid('job_id')
+      .notNull()
+      .references(() => jobs.id),
+    reporterId: uuid('reporter_id').notNull(),
+    reason: text('reason').notNull(),
+    at: at('at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.jobId, t.reporterId] })],
+);
+
+/** Registro de actividad de la empresa (EMP-08): solo se añade, nunca se edita. */
+export const activity = trabajo.table(
+  'activity',
+  {
+    id: uuid('id').primaryKey(),
+    companyId: uuid('company_id')
+      .notNull()
+      .references(() => companies.id),
+    actorId: uuid('actor_id'),
+    actorName: text('actor_name').notNull(),
+    action: text('action').notNull(),
+    subject: text('subject').notNull(),
+    at: at('at').notNull(),
+  },
+  (t) => [index('activity_company_idx').on(t.companyId, t.id)],
+);

@@ -99,6 +99,7 @@ services:
       ANALYTICS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_analytics
       LEDGER_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_ledger
       COMIDA_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_comida
+      TRABAJO_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_trabajo
       STAFF_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/lumen_staff
       STAFF_MASTER_KEY: ${STAFF_MASTER_KEY:?Genera una con openssl rand -base64 32 y ponla en .env}
       ADMIN_WEBAUTHN_RP_ID: ${ADMIN_WEBAUTHN_RP_ID:-localhost}

@@ -1,0 +1,347 @@
+import { z } from 'zod';
+import { IdSchema, IsoDateTimeSchema } from './common';
+
+/**
+ * Trabajo (TRA): perfil profesional, ofertas con salario visible, candidaturas y empresas.
+ * El perfil profesional es propio de este modo: no enseña nada de Social ni de Citas (NUC-09).
+ */
+
+export const JOB_CATEGORIES = [
+  'hosteleria',
+  'comercio',
+  'tecnologia',
+  'logistica',
+  'salud',
+  'administracion',
+  'educacion',
+  'eventos',
+] as const;
+export const JobCategorySchema = z.enum(JOB_CATEGORIES);
+export type JobCategory = z.infer<typeof JobCategorySchema>;
+
+export const JOB_SCHEDULES = ['completa', 'parcial', 'horas'] as const;
+export const JobScheduleSchema = z.enum(JOB_SCHEDULES);
+export type JobSchedule = z.infer<typeof JobScheduleSchema>;
+
+/** Ofertas fijas, temporales o turnos sueltos por horas (TRA-16, TRA-24). */
+export const JOB_CONTRACTS = ['indefinido', 'temporal', 'turno'] as const;
+export const JobContractSchema = z.enum(JOB_CONTRACTS);
+export type JobContract = z.infer<typeof JobContractSchema>;
+
+/** Provincias donde hay ofertas de prueba; «remoto» no depende del lugar. */
+export const JOB_PROVINCES = [
+  'barcelona',
+  'girona',
+  'lleida',
+  'tarragona',
+  'madrid',
+  'valencia',
+  'remoto',
+] as const;
+export const JobProvinceSchema = z.enum(JOB_PROVINCES);
+export type JobProvince = z.infer<typeof JobProvinceSchema>;
+
+export const SALARY_PERIODS = ['anual', 'hora'] as const;
+export const SalaryPeriodSchema = z.enum(SALARY_PERIODS);
+export type SalaryPeriod = z.infer<typeof SalaryPeriodSchema>;
+
+/**
+ * Retribución de la oferta, obligatoria para publicar (TRA-33, CUM-08): banda en céntimos brutos
+ * y convenio aplicable. Una cifra única se expresa con el mismo mínimo y máximo.
+ */
+/** Tope de una retribución: un millón de euros. No es dinero que se mueva: solo se enseña. */
+export const SALARY_MAX_CENTS = 100_000_000;
+const SalaryCentsSchema = z.number().int().min(1).max(SALARY_MAX_CENTS);
+
+export const SalarySchema = z
+  .object({
+    minCents: SalaryCentsSchema,
+    maxCents: SalaryCentsSchema,
+    period: SalaryPeriodSchema,
+    agreement: z.string().trim().min(3).max(120),
+  })
+  .strict()
+  .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] });
+export type Salary = z.infer<typeof SalarySchema>;
+
+export const COMPANY_NAME_MAX = 60;
+export const JOB_TITLE_MAX = 80;
+export const JOB_DESCRIPTION_MAX = 2000;
+export const JOB_QUESTIONS_MAX = 5;
+export const JOB_OPTIONS_MAX = 5;
+export const JOB_SKILLS_MAX = 8;
+export const ANSWER_MAX = 400;
+export const COVER_LETTER_MAX = 1200;
+
+const short = (max: number) => z.string().trim().min(1).max(max);
+const SkillSchema = z.string().trim().toLowerCase().min(2).max(30);
+
+/** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
+export const CompanyCardSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    sector: JobCategorySchema,
+    city: z.string(),
+    verified: z.boolean(),
+    /** Horas que suele tardar en contestar a una candidatura; `null` si aún no hay datos. */
+    responseHours: z.number().int().nullable(),
+  })
+  .strict();
+export type CompanyCard = z.infer<typeof CompanyCardSchema>;
+
+/** Pregunta de selección: con opciones es de elegir una; sin ellas, de respuesta libre (TRA-15). */
+export const JobQuestionInputSchema = z
+  .object({
+    text: short(160),
+    options: z.array(short(60)).min(2).max(JOB_OPTIONS_MAX).nullable(),
+  })
+  .strict();
+export const JobQuestionSchema = JobQuestionInputSchema.extend({ id: IdSchema }).strict();
+export type JobQuestion = z.infer<typeof JobQuestionSchema>;
+
+export const APPLICATION_STATUSES = [
+  'enviada',
+  'vista',
+  'en-proceso',
+  'finalista',
+  'descartada',
+] as const;
+export const ApplicationStatusSchema = z.enum(APPLICATION_STATUSES);
+export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
+
+export const JobCardSchema = z
+  .object({
+    id: IdSchema,
+    title: z.string(),
+    company: CompanyCardSchema,
+    category: JobCategorySchema,
+    province: JobProvinceSchema,
+    schedule: JobScheduleSchema,
+    contract: JobContractSchema,
+    salary: SalarySchema,
+    publishedAt: IsoDateTimeSchema,
+    /** Personas ya inscritas (TRA-11). */
+    applicants: z.number().int(),
+    /** Estado de mi candidatura, si me he inscrito. */
+    applied: ApplicationStatusSchema.nullable(),
+    open: z.boolean(),
+  })
+  .strict();
+export type JobCard = z.infer<typeof JobCardSchema>;
+
+export const JobSchema = JobCardSchema.extend({
+  description: z.string(),
+  skills: z.array(z.string()),
+  questions: z.array(JobQuestionSchema),
+}).strict();
+export type Job = z.infer<typeof JobSchema>;
+
+export const JobListSchema = z.object({ jobs: z.array(JobCardSchema) }).strict();
+export type JobList = z.infer<typeof JobListSchema>;
+
+/** Filtros de búsqueda (TRA-05). `minSalaryCents` compara con el máximo de la banda anual. */
+export const JobQuerySchema = z
+  .object({
+    q: z.string().trim().max(40).optional(),
+    category: JobCategorySchema.optional(),
+    province: JobProvinceSchema.optional(),
+    schedule: JobScheduleSchema.optional(),
+    contract: JobContractSchema.optional(),
+    minSalaryCents: z.coerce.number().int().min(0).max(SALARY_MAX_CENTS).optional(),
+    company: IdSchema.optional(),
+  })
+  .strict();
+export type JobQuery = z.infer<typeof JobQuerySchema>;
+
+export const JobCreateSchema = z
+  .object({
+    title: short(JOB_TITLE_MAX),
+    description: short(JOB_DESCRIPTION_MAX),
+    category: JobCategorySchema,
+    province: JobProvinceSchema,
+    schedule: JobScheduleSchema,
+    contract: JobContractSchema,
+    salary: SalarySchema,
+    skills: z.array(SkillSchema).max(JOB_SKILLS_MAX),
+    questions: z.array(JobQuestionInputSchema).max(JOB_QUESTIONS_MAX),
+  })
+  .strict();
+export type JobCreate = z.infer<typeof JobCreateSchema>;
+
+/* ---------- Perfil profesional (TRA-01, TRA-03) ---------- */
+
+export const PROFILE_ITEMS_MAX = 10;
+export const PROFILE_SKILLS_MAX = 20;
+export const LANGUAGE_LEVELS = ['basico', 'intermedio', 'avanzado', 'nativo'] as const;
+export const AVAILABILITIES = ['inmediata', 'quince-dias', 'un-mes', 'no-disponible'] as const;
+
+const YearSchema = z.number().int().min(1950).max(2100);
+const PeriodFields = { fromYear: YearSchema, toYear: YearSchema.nullable() };
+
+export const ExperienceSchema = z
+  .object({ role: short(80), company: short(COMPANY_NAME_MAX), ...PeriodFields })
+  .strict();
+export const EducationSchema = z
+  .object({ title: short(80), school: short(80), ...PeriodFields })
+  .strict();
+export const LanguageSchema = z
+  .object({ name: short(30), level: z.enum(LANGUAGE_LEVELS) })
+  .strict();
+
+export const WorkProfileInputSchema = z
+  .object({
+    name: short(60),
+    headline: short(100),
+    about: z.string().trim().max(600),
+    province: JobProvinceSchema,
+    experience: z.array(ExperienceSchema).max(PROFILE_ITEMS_MAX),
+    education: z.array(EducationSchema).max(PROFILE_ITEMS_MAX),
+    skills: z.array(SkillSchema).max(PROFILE_SKILLS_MAX),
+    languages: z.array(LanguageSchema).max(PROFILE_ITEMS_MAX),
+    availability: z.enum(AVAILABILITIES),
+    /** Señal visible para las empresas de que buscas empleo (TRA-03). */
+    openToWork: z.boolean(),
+  })
+  .strict();
+export type WorkProfileInput = z.infer<typeof WorkProfileInputSchema>;
+export const WorkProfileSchema = WorkProfileInputSchema;
+export type WorkProfile = WorkProfileInput;
+export type Experience = z.infer<typeof ExperienceSchema>;
+export type Education = z.infer<typeof EducationSchema>;
+export type Language = z.infer<typeof LanguageSchema>;
+
+/** `profile` es `null` hasta que la persona lo crea. */
+export const WorkProfileStateSchema = z.object({ profile: WorkProfileSchema.nullable() }).strict();
+export type WorkProfileState = z.infer<typeof WorkProfileStateSchema>;
+
+/* ---------- Candidaturas (TRA-10, TRA-12, TRA-15) ---------- */
+
+export const ApplicationAnswerSchema = z
+  .object({ questionId: IdSchema, answer: short(ANSWER_MAX) })
+  .strict();
+
+export const ApplicationCreateSchema = z
+  .object({
+    coverLetter: z.string().trim().max(COVER_LETTER_MAX),
+    answers: z.array(ApplicationAnswerSchema).max(JOB_QUESTIONS_MAX),
+  })
+  .strict();
+export type ApplicationCreate = z.infer<typeof ApplicationCreateSchema>;
+
+export const ApplicationSchema = z
+  .object({
+    id: IdSchema,
+    job: JobCardSchema,
+    status: ApplicationStatusSchema,
+    createdAt: IsoDateTimeSchema,
+    updatedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Application = z.infer<typeof ApplicationSchema>;
+export const ApplicationListSchema = z
+  .object({ applications: z.array(ApplicationSchema) })
+  .strict();
+export type ApplicationList = z.infer<typeof ApplicationListSchema>;
+
+/* ---------- Alertas (TRA-13) ---------- */
+
+export const JOB_ALERTS_MAX = 10;
+export const JobAlertSchema = z
+  .object({
+    id: IdSchema,
+    query: JobQuerySchema,
+    /** Ofertas publicadas desde la última vez que se abrió la alerta. */
+    fresh: z.number().int(),
+  })
+  .strict();
+export type JobAlert = z.infer<typeof JobAlertSchema>;
+export const JobAlertListSchema = z.object({ alerts: z.array(JobAlertSchema) }).strict();
+export type JobAlertList = z.infer<typeof JobAlertListSchema>;
+
+/* ---------- Ofertas fraudulentas (TRA-36) ---------- */
+
+export const JOB_REPORT_REASONS = [
+  'pide-dinero',
+  'pide-datos',
+  'falsa',
+  'discriminatoria',
+] as const;
+export const JobReportSchema = z.object({ reason: z.enum(JOB_REPORT_REASONS) }).strict();
+export type JobReport = z.infer<typeof JobReportSchema>;
+/** Denuncias distintas que retiran una oferta hasta que alguien de LUMEN la revise. */
+export const JOB_REPORTS_TO_HIDE = 3;
+
+/* ---------- Empresa (TRA-16, TRA-22, EMP-01, EMP-08) ---------- */
+
+export const COMPANY_ROLES = ['propietario', 'gestor', 'empleado'] as const;
+export const CompanyRoleSchema = z.enum(COMPANY_ROLES);
+export type CompanyRole = z.infer<typeof CompanyRoleSchema>;
+
+export const CompanyCreateSchema = z
+  .object({
+    name: short(COMPANY_NAME_MAX),
+    sector: JobCategorySchema,
+    city: short(60),
+    description: z.string().trim().max(600),
+  })
+  .strict();
+export type CompanyCreate = z.infer<typeof CompanyCreateSchema>;
+
+export const CompanySchema = CompanyCardSchema.extend({
+  description: z.string(),
+  jobs: z.array(JobCardSchema),
+}).strict();
+export type Company = z.infer<typeof CompanySchema>;
+
+/** Mi empresa, con mi rol en ella. */
+export const MyCompanySchema = CompanyCardSchema.extend({
+  description: z.string(),
+  role: CompanyRoleSchema,
+}).strict();
+export type MyCompany = z.infer<typeof MyCompanySchema>;
+export const MyCompanyListSchema = z.object({ companies: z.array(MyCompanySchema) }).strict();
+export type MyCompanyList = z.infer<typeof MyCompanyListSchema>;
+
+/** Candidatura vista por la empresa: el perfil profesional y lo que contestó. */
+export const ApplicantSchema = z
+  .object({
+    id: IdSchema,
+    status: ApplicationStatusSchema,
+    createdAt: IsoDateTimeSchema,
+    profile: WorkProfileSchema,
+    coverLetter: z.string(),
+    answers: z.array(z.object({ question: z.string(), answer: z.string() }).strict()),
+  })
+  .strict();
+export type Applicant = z.infer<typeof ApplicantSchema>;
+export const ApplicantListSchema = z.object({ applicants: z.array(ApplicantSchema) }).strict();
+export type ApplicantList = z.infer<typeof ApplicantListSchema>;
+
+/** La empresa no puede devolver una candidatura a «enviada». */
+export const ApplicationStatusUpdateSchema = z
+  .object({ status: ApplicationStatusSchema.exclude(['enviada']) })
+  .strict();
+export type ApplicationStatusUpdate = z.infer<typeof ApplicationStatusUpdateSchema>;
+
+/** Registro de quién hizo qué en la empresa (EMP-08). No guarda datos de candidatos. */
+export const COMPANY_ACTIONS = [
+  'empresa-creada',
+  'oferta-publicada',
+  'oferta-cerrada',
+  'candidatura-actualizada',
+] as const;
+export const CompanyActivitySchema = z
+  .object({
+    id: IdSchema,
+    action: z.enum(COMPANY_ACTIONS),
+    actorName: z.string(),
+    subject: z.string(),
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type CompanyActivity = z.infer<typeof CompanyActivitySchema>;
+export const CompanyActivityListSchema = z
+  .object({ activity: z.array(CompanyActivitySchema) })
+  .strict();
+export type CompanyActivityList = z.infer<typeof CompanyActivityListSchema>;

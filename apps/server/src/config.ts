@@ -43,6 +43,8 @@ const EnvSchema = z.object({
   LEDGER_DATABASE_URL: z.url().optional(),
   /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
   COMIDA_DATABASE_URL: z.url().optional(),
+  /** Pilar Trabajo (TRA), en su propia base de datos. */
+  TRABAJO_DATABASE_URL: z.url().optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -92,6 +94,7 @@ export interface AppConfig {
   analytics?: { databaseUrl: string };
   ledger?: { databaseUrl: string };
   comida?: { databaseUrl: string };
+  trabajo?: { databaseUrl: string };
   staff?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -203,6 +206,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
     ledger: e.LEDGER_DATABASE_URL ? { databaseUrl: e.LEDGER_DATABASE_URL } : undefined,
     comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,
+    trabajo: e.TRABAJO_DATABASE_URL ? { databaseUrl: e.TRABAJO_DATABASE_URL } : undefined,
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,
     livekit: liveKitConfig(e),

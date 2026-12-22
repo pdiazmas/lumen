@@ -11,11 +11,13 @@ import { createTestMessaging } from '@lumen/messaging/testing';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import { createTestComida } from '@lumen/comida/testing';
+import { createTestTrabajo } from '@lumen/trabajo/testing';
 import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
 import { comidaWalletPort } from '../comida/bootstrap';
+import { trabajoIdentityPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
@@ -37,6 +39,7 @@ interface CitasApp {
   messagingEnv?: Awaited<ReturnType<typeof createTestMessaging>>;
   walletEnv?: Awaited<ReturnType<typeof createTestWallet>>;
   comidaEnv?: Awaited<ReturnType<typeof createTestComida>>;
+  trabajoEnv?: Awaited<ReturnType<typeof createTestTrabajo>>;
 }
 
 /**
@@ -62,6 +65,7 @@ export function citasAppHarness() {
     await env.messagingEnv?.close();
     await env.walletEnv?.close();
     await env.comidaEnv?.close();
+    await env.trabajoEnv?.close();
     env = undefined;
   });
   return {
@@ -79,6 +83,7 @@ export function citasAppHarness() {
         messaging = false,
         banco = false,
         comida = false,
+        trabajo = false,
       } = {},
     ) {
       const identityEnv = await setupIdentity();
@@ -107,6 +112,9 @@ export function citasAppHarness() {
           ? await createTestComida(comidaWalletPort(walletEnv.wallet))
           : undefined
         : undefined;
+      const trabajoEnv = trabajo
+        ? await createTestTrabajo(trabajoIdentityPort(identity))
+        : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -125,6 +133,7 @@ export function citasAppHarness() {
         analytics: analyticsEnv?.analytics,
         wallet: walletEnv?.wallet,
         comida: comidaEnv?.comida,
+        trabajo: trabajoEnv?.trabajo,
       });
       env = {
         app,
@@ -138,6 +147,7 @@ export function citasAppHarness() {
         messagingEnv,
         walletEnv,
         comidaEnv,
+        trabajoEnv,
       };
     },
     citas: (): Citas => current().citasEnv.citas,

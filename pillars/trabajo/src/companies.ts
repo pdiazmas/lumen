@@ -1,0 +1,149 @@
+import {
+  LumenError,
+  type CompanyActivity,
+  type CompanyCard,
+  type CompanyCreate,
+  type CompanyRole,
+  type MyCompany,
+} from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import type { TrabajoContext } from './context';
+import type { ProfileService } from './profiles';
+import { activity, companies, members } from './schema';
+
+export type CompanyRow = typeof companies.$inferSelect;
+type Action = CompanyActivity['action'];
+
+/** Empresas por cuenta: basta para probar sin dejar que alguien llene el directorio. */
+const COMPANIES_PER_ACCOUNT = 3;
+const ACTIVITY_SHOWN = 100;
+/** Roles que publican ofertas y mueven candidaturas; «empleado» solo consulta (EMP-01). */
+const MANAGERS: CompanyRole[] = ['propietario', 'gestor'];
+
+export const companyCard = (row: CompanyRow): CompanyCard => ({
+  id: row.id,
+  name: row.name,
+  sector: row.sector,
+  city: row.city,
+  verified: row.verified,
+  responseHours: row.responseHours,
+});
+
+/** Empresas, sus miembros con rol y el registro de actividad (TRA-22, EMP-01, EMP-08). */
+export class CompanyService {
+  constructor(
+    private readonly ctx: TrabajoContext,
+    private readonly profiles: ProfileService,
+  ) {}
+
+  async row(id: string): Promise<CompanyRow> {
+    const [row] = await this.ctx.db.select().from(companies).where(eq(companies.id, id));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  async rows(ids: string[]): Promise<Map<string, CompanyRow>> {
+    if (!ids.length) return new Map();
+    const rows = await this.ctx.db.select().from(companies).where(inArray(companies.id, ids));
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  async mine(accountId: string): Promise<MyCompany[]> {
+    const rows = await this.ctx.db
+      .select({ company: companies, role: members.role })
+      .from(members)
+      .innerJoin(companies, eq(companies.id, members.companyId))
+      .where(eq(members.accountId, accountId))
+      .orderBy(companies.id);
+    return rows.map(({ company, role }) => ({
+      ...companyCard(company),
+      description: company.description,
+      role,
+    }));
+  }
+
+  /** Quien crea la empresa es su propietario. Hace falta el perfil profesional: da el nombre. */
+  async create(accountId: string, input: CompanyCreate): Promise<MyCompany> {
+    if (!(await this.profiles.get(accountId))) throw new LumenError('CONFLICT');
+    if ((await this.mine(accountId)).length >= COMPANIES_PER_ACCOUNT) {
+      throw new LumenError('CONFLICT');
+    }
+    const row: CompanyRow = {
+      id: uuidv7(),
+      ...input,
+      verified: false,
+      responseHours: null,
+      createdAt: this.ctx.clock.now(),
+    };
+    await this.ctx.db.insert(companies).values(row);
+    await this.ctx.db.insert(members).values({ companyId: row.id, accountId, role: 'propietario' });
+    await this.log(row.id, accountId, 'empresa-creada', row.name);
+    return { ...companyCard(row), description: row.description, role: 'propietario' };
+  }
+
+  /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no se gestiona. */
+  async role(accountId: string, companyId: string): Promise<CompanyRole> {
+    const [member] = await this.ctx.db
+      .select()
+      .from(members)
+      .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+    if (!member) throw new LumenError('FORBIDDEN');
+    return member.role;
+  }
+
+  async assertManager(accountId: string, companyId: string): Promise<void> {
+    if (!MANAGERS.includes(await this.role(accountId, companyId))) {
+      throw new LumenError('FORBIDDEN');
+    }
+  }
+
+  async log(companyId: string, actorId: string, action: Action, subject: string): Promise<void> {
+    const actorName = (await this.profiles.get(actorId))?.name ?? '';
+    await this.ctx.db.insert(activity).values({
+      id: uuidv7(),
+      companyId,
+      actorId,
+      actorName,
+      action,
+      subject,
+      at: this.ctx.clock.now(),
+    });
+  }
+
+  async activity(accountId: string, companyId: string): Promise<CompanyActivity[]> {
+    await this.assertManager(accountId, companyId);
+    const rows = await this.ctx.db
+      .select()
+      .from(activity)
+      .where(eq(activity.companyId, companyId))
+      .orderBy(desc(activity.id))
+      .limit(ACTIVITY_SHOWN);
+    return rows.map((row) => ({
+      id: row.id,
+      action: row.action as Action,
+      actorName: row.actorName,
+      subject: row.subject,
+      at: row.at.toISOString(),
+    }));
+  }
+
+  /** Media móvil de lo que tarda la empresa en contestar una candidatura (TRA-20). */
+  async recordResponse(companyId: string, hours: number): Promise<void> {
+    const { responseHours } = await this.row(companyId);
+    const next = responseHours === null ? hours : Math.round((responseHours + hours) / 2);
+    await this.ctx.db
+      .update(companies)
+      .set({ responseHours: next })
+      .where(eq(companies.id, companyId));
+  }
+
+  /** Baja de la cuenta: deja de ser miembro y su nombre sale del registro de actividad. */
+  async purge(accountId: string): Promise<void> {
+    await this.ctx.db.delete(members).where(eq(members.accountId, accountId));
+    await this.ctx.db
+      .update(activity)
+      .set({ actorId: null, actorName: '' })
+      .where(eq(activity.actorId, accountId));
+  }
+}

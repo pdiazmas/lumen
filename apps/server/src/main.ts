@@ -9,6 +9,7 @@ import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
 import { bootstrapWallet } from './banco/bootstrap';
 import { bootstrapComida } from './comida/bootstrap';
+import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { startMetricsServer } from './observability/metrics';
 
@@ -30,6 +31,7 @@ async function main() {
   const { analytics } = await bootstrapAnalytics(config);
   const { wallet } = await bootstrapWallet(config, identity);
   const { comida } = await bootstrapComida(config, wallet);
+  const { trabajo } = await bootstrapTrabajo(config, identity);
   const app = await createApp({
     config,
     identity,
@@ -42,6 +44,7 @@ async function main() {
     analytics,
     wallet,
     comida,
+    trabajo,
     devOutbox,
   });
   await app.listen(config.port, config.host);
