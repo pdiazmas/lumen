@@ -1,0 +1,151 @@
+import {
+  ADDRESS_MAX,
+  CUISINES,
+  OwnedRestaurantInputSchema,
+  type Cuisine,
+  type PriceLevel,
+} from '@lumen/contracts';
+import { SecurityAlert, Switch, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { Choice } from '@/shell/Choice';
+import { EditScreen } from '@/shell/EditScreen';
+import { euroCents } from '@/shell/euroCents';
+import { comidaApi } from './api';
+
+const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
+
+/**
+ * Dar de alta un restaurante propio (COM-28). Hace falta la identidad verificada; el horario va en
+ * 24 horas y abrir y cerrar a la misma hora significa no cerrar.
+ */
+export default function OpenRestaurant() {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [description, setDescription] = useState('');
+  const [cuisine, setCuisine] = useState<Cuisine>(CUISINES[0]);
+  const [priceLevel, setPriceLevel] = useState<PriceLevel>(2);
+  const [prep, setPrep] = useState('20');
+  const [opensAt, setOpensAt] = useState('12:00');
+  const [closesAt, setClosesAt] = useState('23:00');
+  const [seats, setSeats] = useState('0');
+  const [delivery, setDelivery] = useState(false);
+  const [pickup, setPickup] = useState(true);
+  const [fee, setFee] = useState('0');
+  const body = OwnedRestaurantInputSchema.safeParse({
+    name,
+    address,
+    description,
+    cuisine,
+    priceLevel,
+    prepMinutes: Number(prep),
+    opensAt,
+    closesAt,
+    seats: Number(seats),
+    delivery,
+    pickup,
+    deliveryFeeCents: delivery ? euroCents(fee) : 0,
+  });
+  const save = useAction(async () => {
+    if (!body.success) return;
+    const { id } = await comidaApi.openRestaurant(body.data);
+    router.replace({ pathname: '/comida/panel/[id]', params: { id } });
+  });
+  return (
+    <EditScreen title={t('comida.owner.open')} save={save} canSave={body.success}>
+      {save.errorCode === 'FORBIDDEN' || save.errorCode === 'CONFLICT' ? (
+        <SecurityAlert
+          tone="danger"
+          title={t('comida.owner.cannotOpen')}
+          text={t(
+            save.errorCode === 'FORBIDDEN' ? 'comida.owner.needVerified' : 'comida.owner.limit',
+          )}
+        />
+      ) : null}
+      <TextField
+        label={t('comida.owner.name')}
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+      />
+      <TextField
+        label={t('comida.owner.address')}
+        value={address}
+        onChangeText={setAddress}
+        maxLength={ADDRESS_MAX}
+      />
+      <TextField
+        label={t('comida.owner.about')}
+        value={description}
+        onChangeText={setDescription}
+        maxLength={200}
+        multiline
+      />
+      <Choice
+        title={t('comida.owner.cuisine')}
+        options={CUISINES}
+        value={cuisine}
+        label={(item) => t(`comida.cuisine.${item}`)}
+        onChange={setCuisine}
+      />
+      <Choice
+        title={t('comida.owner.priceLevel')}
+        options={PRICE_LEVELS}
+        value={priceLevel}
+        label={(level) => '€'.repeat(level)}
+        onChange={setPriceLevel}
+      />
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('comida.owner.opensAt')}
+            help={t('comida.owner.hoursHelp')}
+            value={opensAt}
+            onChangeText={setOpensAt}
+            maxLength={5}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('comida.owner.closesAt')}
+            value={closesAt}
+            onChangeText={setClosesAt}
+            maxLength={5}
+          />
+        </View>
+      </View>
+      <TextField
+        label={t('comida.owner.prepMinutes')}
+        value={prep}
+        onChangeText={setPrep}
+        keyboardType="number-pad"
+        maxLength={2}
+      />
+      <TextField
+        label={t('comida.owner.seats')}
+        help={t('comida.owner.seatsHelp')}
+        value={seats}
+        onChangeText={setSeats}
+        keyboardType="number-pad"
+        maxLength={3}
+      />
+      <View>
+        <Switch label={t('comida.mode.recoger')} value={pickup} onChange={setPickup} />
+        <Switch label={t('comida.mode.domicilio')} value={delivery} onChange={setDelivery} last />
+      </View>
+      {delivery ? (
+        <TextField
+          label={t('comida.owner.deliveryFee')}
+          value={fee}
+          onChangeText={setFee}
+          keyboardType="decimal-pad"
+          maxLength={5}
+        />
+      ) : null}
+    </EditScreen>
+  );
+}

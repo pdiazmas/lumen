@@ -78,6 +78,13 @@ export const trabajoApi = {
       schema: WorkContractSchema,
     }),
 
+  restaurantJobs: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/jobs`, { schema: JobListSchema }),
+  setRestaurant: (companyId: string, restaurantId: string | null) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/restaurant`, {
+      method: 'PUT',
+      body: { restaurantId },
+    }),
   myCompanies: () => authedRequest(`${EMPLOYER}/companies`, { schema: MyCompanyListSchema }),
   createCompany: (body: CompanyCreate) =>
     authedRequest(`${EMPLOYER}/companies`, { method: 'POST', body, schema: MyCompanySchema }),

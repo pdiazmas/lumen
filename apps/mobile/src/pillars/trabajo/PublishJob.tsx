@@ -12,53 +12,16 @@ import {
   type JobProvince,
   type JobSchedule,
 } from '@lumen/contracts';
-import { Chip, SecurityAlert, TextField, space } from '@lumen/ui';
+import { SecurityAlert, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { EditScreen } from '@/shell/EditScreen';
-import { HorizontalRow } from '@/shell/HorizontalRow';
-import { SectionTitle } from '@/shell/ListSection';
+import { Choice } from '@/shell/Choice';
+import { euroCents } from '@/shell/euroCents';
 import { trabajoApi } from './api';
-
-/** «19.500» o «11,50» → céntimos enteros; `null` si no es un importe. */
-function cents(text: string): number | null {
-  const clean = text.trim().replace(/\./g, '').replace(',', '.');
-  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
-  return Math.round(Number(clean) * 100);
-}
-
-function Choice<T extends string>({
-  title,
-  options,
-  value,
-  label,
-  onChange,
-}: {
-  title: string;
-  options: readonly T[];
-  value: T;
-  label: (option: T) => string;
-  onChange: (option: T) => void;
-}) {
-  return (
-    <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={title}>
-      <SectionTitle>{title}</SectionTitle>
-      <HorizontalRow>
-        {options.map((option) => (
-          <Chip
-            key={option}
-            label={label(option)}
-            selected={value === option}
-            onPress={() => onChange(option)}
-          />
-        ))}
-      </HorizontalRow>
-    </View>
-  );
-}
 
 /**
  * Publicar una oferta (m-emp-publicar; TRA-16, TRA-33): sin salario y convenio no se puede
@@ -77,7 +40,7 @@ export default function PublishJob() {
   const [max, setMax] = useState('');
   const [agreement, setAgreement] = useState('');
   const [skills, setSkills] = useState('');
-  const minCents = cents(min);
+  const minCents = euroCents(min);
   const body = JobCreateSchema.safeParse({
     title,
     description,
@@ -87,7 +50,7 @@ export default function PublishJob() {
     contract,
     salary: {
       minCents,
-      maxCents: max.trim() ? cents(max) : minCents,
+      maxCents: max.trim() ? euroCents(max) : minCents,
       period: contract === 'turno' ? 'hora' : 'anual',
       agreement,
     },

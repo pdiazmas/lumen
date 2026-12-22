@@ -9,7 +9,13 @@ import {
   RestaurantListSchema,
   RestaurantSchema,
   ReviewListSchema,
+  OwnedDishSchema,
+  OwnedRestaurantListSchema,
+  OwnedRestaurantSchema,
+  RestaurantPanelSchema,
   type AddressInput,
+  type DishInput,
+  type OwnedRestaurantInput,
   type OrderCreate,
   type OrderIssueInput,
   type ReservationCreate,
@@ -82,4 +88,30 @@ export const comidaApi = {
       method: 'POST',
       schema: ReservationSchema,
     }),
+  /* Lado de quien gestiona un restaurante (COM-28, EMP-05). */
+  myRestaurants: () =>
+    authedRequest(`${BASE}/owner/restaurants`, { schema: OwnedRestaurantListSchema }),
+  openRestaurant: (body: OwnedRestaurantInput) =>
+    authedRequest(`${BASE}/owner/restaurants`, {
+      method: 'POST',
+      body,
+      schema: OwnedRestaurantSchema,
+    }),
+  panel: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
+      schema: RestaurantPanelSchema,
+    }),
+  addDish: (restaurantId: string, body: DishInput) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/dishes`, {
+      method: 'POST',
+      body,
+      schema: OwnedDishSchema,
+    }),
+  setDishAvailable: (dishId: string, available: boolean) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}/availability`, {
+      method: 'PUT',
+      body: { available },
+    }),
+  replyReview: (reviewId: string, text: string) =>
+    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

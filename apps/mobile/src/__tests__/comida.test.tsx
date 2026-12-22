@@ -475,7 +475,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
   test('quien ha comido allí escribe su reseña; las reseñas no llevan nombre', async () => {
     const other = { id: id('004e1'), stars: 4, text: 'Buen arroz.', mine: false };
     const mine = { id: id('004e2'), stars: 5, text: '', mine: true };
-    const at = { updatedAt: '2026-12-20T12:00:00.000Z' };
+    const at = { updatedAt: '2026-12-20T12:00:00.000Z', reply: null };
     const path = `${RESTAURANT_PATH}/reviews`;
     const calls = mockServer({
       [path]: [
@@ -620,5 +620,159 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     mockServer({ '/v1/comida/reservations': [{ reservations: [] }] });
     await renderRouter(routes(), { initialUrl: '/comida/reservas' });
     expect(await screen.findByText('No tienes reservas')).toBeTruthy();
+  });
+});
+
+describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
+  const OWNED = { id: CARD.id, name: 'Casa Marta', open: true, rating: null };
+  const OWNER = '/v1/comida/owner';
+  const DISH = { ...FRICANDO, section: 'Platos', available: true };
+  const PANEL = {
+    restaurant: OWNED,
+    ordersToday: 1,
+    salesTodayCents: 2400,
+    orders: [
+      {
+        id: id('004f1'),
+        status: 'en-cocina',
+        mode: 'recoger',
+        items: [{ name: 'Fricandó', quantity: 2, note: 'Poco hecho' }],
+        subtotalCents: 2400,
+        createdAt: '2026-12-21T20:00:00.000Z',
+      },
+    ],
+    reservations: [
+      {
+        id: id('004f2'),
+        date: '2027-01-10',
+        time: '21:00',
+        partySize: 4,
+        occasion: 'cumpleanos',
+        notes: 'Una persona celíaca',
+      },
+    ],
+    dishes: [DISH],
+  };
+
+  test('desde la portada se llega a «Mis restaurantes», vacío invita a abrir uno', async () => {
+    mockServer({
+      '/v1/comida/restaurants': [{ restaurants: [CARD] }],
+      '/v1/comida/orders': [{ orders: [] }],
+      [`${OWNER}/restaurants`]: [{ restaurants: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida' });
+    await fireEvent.press(await screen.findByRole('button', { name: /¿Tienes un restaurante\?/ }));
+    expect(await screen.findByText('Aún no gestionas ningún restaurante')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abrir un restaurante' })).toBeTruthy();
+  });
+
+  test('abrir un restaurante manda los datos en céntimos y sin identidad verificada lo explica', async () => {
+    const calls = mockServer({
+      [`${OWNER}/restaurants`]: [serverFailure(403, 'FORBIDDEN'), OWNED],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida/abrir' });
+    await fireEvent.changeText(
+      await screen.findByLabelText('Nombre del restaurante'),
+      'Casa Marta',
+    );
+    await fireEvent.changeText(screen.getByLabelText('Dirección'), 'Carrer de Baix 3');
+    await fireEvent.press(screen.getByRole('switch', { name: 'A domicilio' }));
+    await fireEvent.changeText(screen.getByLabelText('Precio del envío (€)'), '1,50');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText(/necesitas verificar tu identidad/)).toBeTruthy();
+    expect(calls.at(-1)?.body).toMatchObject({
+      name: 'Casa Marta',
+      delivery: true,
+      pickup: true,
+      deliveryFeeCents: 150,
+      opensAt: '12:00',
+      seats: 0,
+    });
+  });
+
+  test('el panel enseña lo de hoy sin nombres de clientes y quita un plato de la venta', async () => {
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [
+        PANEL,
+        { ...PANEL, dishes: [{ ...DISH, available: false }] },
+      ],
+      [`${OWNER}/dishes/${DISH.id}/availability`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    expect(await screen.findByText('2 × Fricandó')).toBeTruthy();
+    expect(screen.getByLabelText('Pedidos de hoy: 1')).toBeTruthy();
+    expect(screen.getByLabelText('Vendido hoy: 24,00 €')).toBeTruthy();
+    expect(screen.getByText(/21:00 · 4 personas/)).toBeTruthy();
+    expect(screen.getByText(/Cumpleaños · Una persona celíaca/)).toBeTruthy();
+    const onSale = screen.getByRole('switch', { name: /Fricandó/ });
+    expect(onSale.props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(onSale);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('switch', { name: /Fricandó/ }).props.accessibilityState.checked,
+      ).toBe(false),
+    );
+    expect(calls.find((c) => c.path.endsWith('/availability'))?.body).toEqual({ available: false });
+  });
+
+  test('un plato nuevo declara sus alérgenos y su precio va en céntimos', async () => {
+    const calls = mockServer({ [`${OWNER}/restaurants/${CARD.id}/dishes`]: [DISH] });
+    await renderRouter(routes(), { initialUrl: `/comida/plato/${CARD.id}` });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre del plato'), 'Fricandó');
+    await fireEvent.changeText(screen.getByLabelText('Sección de la carta'), 'Platos');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Precio (€)'), '12,50');
+    await fireEvent.press(screen.getAllByText('Gluten')[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.body).toEqual({
+      section: 'Platos',
+      name: 'Fricandó',
+      description: '',
+      priceCents: 1250,
+      allergens: ['gluten'],
+      traces: [],
+      diets: [],
+    });
+  });
+
+  test('el dueño responde a una reseña y la respuesta queda a la vista', async () => {
+    const review = {
+      id: id('004e1'),
+      stars: 4,
+      text: 'Buen arroz.',
+      mine: false,
+      reply: null,
+      updatedAt: '2026-12-20T12:00:00.000Z',
+    };
+    const list = (reply: string | null) => ({
+      rating: { average: 4, count: 1 },
+      reviews: [{ ...review, reply }],
+      canReview: false,
+    });
+    const calls = mockServer({
+      [`${RESTAURANT_PATH}/reviews`]: [list(null), list('Gracias por venir')],
+      [`${OWNER}/reviews/${review.id}/reply`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}?responder=1` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Responder' }));
+    await fireEvent.changeText(await screen.findByLabelText('Tu respuesta'), ' Gracias por venir ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Respuesta del restaurante')).toBeTruthy();
+    expect(screen.getByText('Gracias por venir')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cambiar respuesta' })).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/reply'))?.body).toEqual({
+      text: 'Gracias por venir',
+    });
+  });
+
+  test('la ficha lleva a las ofertas de empleo del restaurante', async () => {
+    mockServer({
+      [RESTAURANT_PATH]: [RESTAURANT],
+      [`/v1/trabajo/restaurants/${CARD.id}/jobs`]: [{ jobs: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Trabaja aquí' }));
+    expect(await screen.findByText('No hay ofertas abiertas')).toBeTruthy();
   });
 });

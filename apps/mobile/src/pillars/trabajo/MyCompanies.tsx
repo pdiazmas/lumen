@@ -1,6 +1,6 @@
 import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
 import { Badge, Button, Chip, EmptyState, ListItem, Sheet, Text, TextField } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -67,6 +67,12 @@ export default function MyCompanies() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(trabajoApi.myCompanies);
   const [adding, setAdding] = useState(false);
+  /** Llegando desde el panel de un restaurante, tocar una empresa la enlaza con él (TRA-29). */
+  const venue = useLocalSearchParams<{ restaurante?: string; nombre?: string }>();
+  const link = useAction(async (companyId: string, linked: boolean) => {
+    await trabajoApi.setRestaurant(companyId, linked ? null : venue.restaurante!);
+    await reload();
+  });
   const companies = data?.companies ?? [];
   return (
     <Screen
@@ -82,6 +88,12 @@ export default function MyCompanies() {
         />
       }
     >
+      {venue.restaurante ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('trabajo.venue.pick', { name: venue.nombre ?? '' })}
+        </Text>
+      ) : null}
+      {link.error ? <Text tone="danger">{t('trabajo.venue.failed')}</Text> : null}
       {data && !companies.length ? (
         <EmptyState
           icon="trabajo"
@@ -97,14 +109,18 @@ export default function MyCompanies() {
             title={company.name}
             subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
             trailing={
-              company.verified ? (
+              venue.restaurante && company.restaurantId === venue.restaurante ? (
+                <Badge label={t('trabajo.venue.linked')} tone="success" icon="confirmar" />
+              ) : company.verified ? (
                 <Badge label={t('trabajo.verified')} tone="verified" icon="verificado" />
               ) : undefined
             }
-            chevron
+            chevron={!venue.restaurante}
             last={i === companies.length - 1}
             onPress={() =>
-              router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
+              venue.restaurante
+                ? void link.run(company.id, company.restaurantId === venue.restaurante)
+                : router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
             }
           />
         ))}

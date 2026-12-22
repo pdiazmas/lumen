@@ -470,3 +470,25 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     });
   });
 });
+
+describe('Empleo en restaurantes (TRA-29)', () => {
+  test('desde el panel del restaurante se elige la empresa y queda enlazada', async () => {
+    const place = id('004a1');
+    const mine = (restaurantId: string | null) => ({
+      companies: [{ ...COMPANY, description: '', role: 'propietario', restaurantId }],
+    });
+    const calls = mockServer({
+      '/v1/trabajo/employer/companies': [mine(null), mine(place)],
+      [`/v1/trabajo/employer/companies/${COMPANY.id}/restaurant`]: [null],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/trabajo/empresas?restaurante=${place}&nombre=Can%20Segre`,
+    });
+    expect(await screen.findByText(/Toca la empresa que es «Can Segre»/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /Can Segre/ }));
+    expect(await screen.findByText('Enlazada')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
+      restaurantId: place,
+    });
+  });
+});

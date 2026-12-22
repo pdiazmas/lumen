@@ -26,6 +26,7 @@ valoraciones mutuas (TRA-28). El dinero solo se mueve por la API pública de la 
 | Repudio                | Negar haber firmado o pagado                                  | Fecha y hora de cada firma y del pago en el contrato; el pago queda en el libro mayor y en el registro de la empresa.                                         |
 | Manipulación           | Valoraciones falsas o repetidas                               | Solo valoran las dos partes de un contrato firmado, una vez cada una.                                                                                         |
 | Elevación              | Datos de demostración en producción                           | Las empresas de prueba solo se siembran fuera de producción.                                                                                                  |
+| Suplantación           | Publicar empleo como si fuera un restaurante ajeno            | Solo el propietario de la empresa la enlaza, y el servidor comprueba en Comida que el restaurante es de esa misma cuenta; si no, 404.                         |
 
 Pendiente: acceso de empresa con passkey obligatoria (EMP-09), verificación de empresas desde el
 panel interno, invitación de miembros y revisión humana de las ofertas retiradas.

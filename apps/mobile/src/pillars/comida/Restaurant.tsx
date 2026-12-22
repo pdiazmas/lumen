@@ -10,6 +10,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
+import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
@@ -135,6 +136,15 @@ export default function Restaurant() {
               router.push({ pathname: '/comida/resenas/[id]', params: { id: restaurant.id } })
             }
           />
+          {hasVenueJobs() ? (
+            <Button
+              label={t('comida.workHere')}
+              icon="trabajo"
+              variant="secondary"
+              small
+              onPress={() => openVenueJobs(restaurant.id, restaurant.name)}
+            />
+          ) : null}
           {canShareToSocial() ? (
             <Button
               label={t('comida.socialPhotos')}

@@ -10,9 +10,10 @@ import { RatingSheet } from '@/shell/RatingSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
+import { ReplySheet } from './ReplySheet';
 import { useRatingLabel } from './texts';
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review, onReply }: { review: Review; onReply?: () => void }) {
   const { t } = useTranslation();
   const date = useFormatDate();
   return (
@@ -26,6 +27,25 @@ function ReviewCard({ review }: { review: Review }) {
           </Text>
         </View>
         {review.text ? <Text>{review.text}</Text> : null}
+        {review.reply ? (
+          <View style={{ gap: space[1], paddingLeft: space[3] }}>
+            <Text variant="label" tone="inkMuted">
+              {t('comida.owner.replyFrom')}
+            </Text>
+            <Text variant="bodySm">{review.reply}</Text>
+          </View>
+        ) : null}
+        {onReply ? (
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              label={t(review.reply ? 'comida.owner.changeReply' : 'comida.owner.reply')}
+              icon="responder"
+              variant="secondary"
+              small
+              onPress={onReply}
+            />
+          </View>
+        ) : null}
       </View>
     </Card>
   );
@@ -38,9 +58,10 @@ function ReviewCard({ review }: { review: Review }) {
 export default function Reviews() {
   const { t } = useTranslation();
   const ratingLabel = useRatingLabel();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
   const { data, failed, reload } = useResource(useCallback(() => comidaApi.reviews(id), [id]));
   const [writing, setWriting] = useState(false);
+  const [replying, setReplying] = useState<Review | null>(null);
   const mine = data?.reviews.find((review) => review.mine);
   return (
     <Screen
@@ -48,7 +69,7 @@ export default function Reviews() {
       failed={failed && !data}
       header={<ScreenHeader title={t('comida.reviews')} leading={<BackButton />} />}
       footer={
-        data?.canReview ? (
+        data?.canReview && !responder ? (
           <Button
             label={t(mine ? 'comida.changeReview' : 'comida.writeReview')}
             variant="primary"
@@ -63,13 +84,17 @@ export default function Reviews() {
           {ratingLabel(data.rating)}
         </Text>
       ) : null}
-      {data && !data.canReview ? (
+      {data && !data.canReview && !responder ? (
         <Text variant="bodySm" tone="inkMuted">
           {t('comida.reviewsOnlyCustomers')}
         </Text>
       ) : null}
       {data?.reviews.map((review) => (
-        <ReviewCard key={review.id} review={review} />
+        <ReviewCard
+          key={review.id}
+          review={review}
+          onReply={responder ? () => setReplying(review) : undefined}
+        />
       ))}
       {data && !data.reviews.length ? (
         <EmptyState
@@ -89,6 +114,16 @@ export default function Reviews() {
             await reload();
           }}
           onClose={() => setWriting(false)}
+        />
+      ) : null}
+      {replying ? (
+        <ReplySheet
+          review={replying}
+          onClose={() => setReplying(null)}
+          onSaved={async () => {
+            setReplying(null);
+            await reload();
+          }}
         />
       ) : null}
     </Screen>

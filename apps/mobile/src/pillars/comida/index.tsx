@@ -5,6 +5,7 @@ import {
   Chip,
   EmptyState,
   IconButton,
+  ListItem,
   Text,
   TextField,
   initials,
@@ -198,6 +199,16 @@ export default function ComidaPillar() {
             icon={saved ? 'guardar' : 'buscar'}
             title={t(saved ? 'comida.noSaved' : 'comida.noResults')}
             text={t(saved ? 'comida.noSavedText' : 'comida.noResultsText')}
+          />
+        ) : null}
+        {data ? (
+          <ListItem
+            icon="comida"
+            title={t('comida.owner.manage')}
+            subtitle={t('comida.owner.manageText')}
+            chevron
+            last
+            onPress={() => router.push('/comida/mis-restaurantes')}
           />
         ) : null}
       </Screen>
