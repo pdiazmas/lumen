@@ -1,11 +1,11 @@
-import { space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import {} from 'react-native';
 import { storiesApi } from './api';
 import { StoryBubble } from './StoryBubble';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 /** Destacadas bajo los botones del perfil (m-soc-perfil, SOC-09); en el propio, «Nueva». */
 export function Highlights({ accountId, own }: { accountId: string; own?: boolean }) {
@@ -15,11 +15,7 @@ export function Highlights({ accountId, own }: { accountId: string; own?: boolea
   const highlights = data?.highlights ?? [];
   if (!own && !highlights.length) return null;
   return (
-    <ScrollView
-      horizontal
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: space[2] }}
-    >
+    <HorizontalRow>
       {own ? (
         <StoryBubble
           name={t('social.newHighlight')}
@@ -40,6 +36,6 @@ export function Highlights({ accountId, own }: { accountId: string; own?: boolea
           }
         />
       ))}
-    </ScrollView>
+    </HorizontalRow>
   );
 }

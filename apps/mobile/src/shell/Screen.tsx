@@ -1,7 +1,8 @@
-import { Text, useTheme, space } from '@lumen/ui';
+import { Button, Text, size, useTheme, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import {
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useRef,
@@ -23,11 +24,34 @@ import { LoadError } from './LoadError';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
+import { useIsSectionRoot } from './useIsSectionRoot';
 
 /** Alto mínimo de la cabecera de cualquier pantalla. */
-export const HEADER_MIN_HEIGHT = 56;
+export const HEADER_MIN_HEIGHT = 60;
 
-/** Cabecera de pantalla (lx-top). big = cabecera de inicio y de pilar con título grande. */
+/** Margen lateral del contenido de cualquier pantalla: todo se alinea a esta línea. */
+export function useScreenMargin() {
+  return useIsDesktop() ? space[8] : space[5];
+}
+
+/** Tamaño del dibujo de un icono dentro de su botón de 44 px. */
+const ICON_GLYPH = 24;
+/**
+ * Lo que un botón de icono se sale del margen para que su dibujo, y no su zona de toque, quede en
+ * la línea del contenido.
+ */
+const ICON_HANG = (size.touch - ICON_GLYPH) / 2;
+
+/** Los botones con texto ya llegan hasta su borde: solo los de icono se alinean por el dibujo. */
+function hang(node: ReactNode): number {
+  return isValidElement(node) && node.type === Button ? 0 : -ICON_HANG;
+}
+
+/**
+ * Cabecera de pantalla (lx-top). Solo hay dos: la de sección (portada de un pilar o pestaña de su
+ * barra), con título grande y sin flecha porque se sale por la barra, y la de detalle, con flecha
+ * y título mediano. `big` fuerza el título grande en una portada que no está en ninguna barra.
+ */
 export function ScreenHeader({
   title,
   big,
@@ -39,7 +63,10 @@ export function ScreenHeader({
   leading?: ReactNode;
   actions?: ReactNode;
 }) {
-  const desktop = useIsDesktop();
+  const margin = useScreenMargin();
+  const root = useIsSectionRoot();
+  const large = big || root;
+  const lead = root ? null : leading;
   return (
     <View
       style={{
@@ -47,24 +74,28 @@ export function ScreenHeader({
         alignItems: 'center',
         gap: space[1],
         minHeight: HEADER_MIN_HEIGHT,
-        paddingHorizontal: desktop ? space[8] : space[5],
+        paddingHorizontal: margin,
         paddingVertical: space[2],
       }}
     >
-      {leading}
+      {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
       <Text
-        variant={big ? 'titleLg' : 'titleMd'}
+        variant={large ? 'titleLg' : 'titleMd'}
         // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
         accessibilityRole={title ? 'header' : undefined}
         accessible={!!title}
         style={{ flex: 1 }}
-        numberOfLines={big ? 1 : 2}
+        numberOfLines={large ? 1 : 2}
         // El título grande ya es grande: con el texto al máximo crece menos para caber.
-        maxFontSizeMultiplier={big ? 1.3 : undefined}
+        maxFontSizeMultiplier={large ? 1.3 : undefined}
       >
         {title}
       </Text>
-      {actions}
+      {actions ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: hang(actions) }}>
+          {actions}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -127,6 +158,7 @@ export function Screen({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const desktop = useIsDesktop();
+  const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
@@ -218,7 +250,7 @@ export function Screen({
               if (now !== scrolled) setScrolled(now);
             }}
             contentContainerStyle={{
-              paddingHorizontal: desktop ? space[8] : space[5],
+              paddingHorizontal: margin,
               paddingVertical: space[4],
               gap: space[6],
               maxWidth: desktop ? 640 + 2 * space[8] : undefined,

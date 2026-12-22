@@ -1,9 +1,9 @@
 import type { Notice, NoticeTopic } from '@lumen/contracts';
-import { Avatar, Chip, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Chip, EmptyState, IconButton, ListItem, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -12,6 +12,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { centerApi } from './api';
 import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 type Day = 'today' | 'yesterday' | 'earlier';
 const DAY_MS = 86_400_000;
@@ -90,11 +91,7 @@ export function Notices() {
       }
     >
       {topics.length > 1 ? (
-        <ScrollView
-          horizontal
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: space[2] }}
-        >
+        <HorizontalRow>
           <Chip label={t('center.all')} selected={!topic} onPress={() => setTopic(null)} />
           {topics.map((k) => (
             <Chip
@@ -104,7 +101,7 @@ export function Notices() {
               onPress={() => setTopic(k)}
             />
           ))}
-        </ScrollView>
+        </HorizontalRow>
       ) : null}
       {failed ? <EmptyState icon="sin-conexion" title={t('center.loadFailed')} /> : null}
       {data && !shown.length ? (

@@ -35,6 +35,7 @@ export function PeoplePicker({
     <>
       <TextField
         label={t('social.searchPeople')}
+        search
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"

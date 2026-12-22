@@ -1,13 +1,14 @@
-import { Button, Chip, TextField, space } from '@lumen/ui';
+import { Button, Chip, TextField } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import {} from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 /** Guardado: «Todo» y colecciones, con buscador y colección nueva (m-soc-guardados, SOC-17). */
 export default function Saved() {
@@ -44,12 +45,8 @@ export default function Saved() {
         </>
       }
     >
-      <TextField label={t('social.searchSaved')} value={query} onChangeText={setQuery} />
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: space[2] }}
-      >
+      <TextField label={t('social.searchSaved')} search value={query} onChangeText={setQuery} />
+      <HorizontalRow>
         <Chip
           label={t('social.collectionCount', {
             name: t('social.all'),
@@ -66,7 +63,7 @@ export default function Saved() {
             onPress={() => setSelected(c.id)}
           />
         ))}
-      </ScrollView>
+      </HorizontalRow>
       <PostList key={selected ?? 'todo'} grid load={load} empty={{ title: t('social.noSaved') }} />
     </Screen>
   );

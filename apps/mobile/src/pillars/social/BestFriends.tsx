@@ -95,6 +95,7 @@ export default function BestFriends() {
       <Text tone="inkMuted">{t('social.bestFriendsText')}</Text>
       <TextField
         label={t('social.search')}
+        search
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"

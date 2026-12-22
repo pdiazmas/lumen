@@ -105,6 +105,12 @@ function Rail({ card }: { card: PostCardState }) {
   );
 }
 
+/** Proporción (ancho entre alto) hasta la que una foto o vídeo llena la pantalla sin perder casi nada. */
+const FILL_RATIO = 0.85;
+
+/** Lo vertical llena la pantalla; lo cuadrado o apaisado se ve entero, sin recortar. */
+const fills = (media: Post['media'][number]) => media.width / media.height <= FILL_RATIO;
+
 /** Fotos y vídeo de una publicación, llenando la pantalla; varias fotos se pasan de lado. */
 function Media({
   post,
@@ -138,7 +144,7 @@ function Media({
           media={media}
           active={active && i === index}
           muted={false}
-          fit="contain"
+          fit={fills(media) ? 'cover' : 'contain'}
           onCompleted={onCompleted}
           label={
             media.kind === 'video'
@@ -204,6 +210,7 @@ const FeedItem = memo(function FeedItem({
       >
         <Media post={post} active={active} width={width} height={height} onCompleted={completed} />
       </Pressable>
+      <Fade edge="bottom" height={height * FOOT_FADE} />
       <Animated.View
         pointerEvents="none"
         style={{
@@ -339,7 +346,7 @@ export function ImmersiveFeed({
             )}
           />
         ) : null}
-        <HeaderFade height={insets.top + HEADER_MIN_HEIGHT} />
+        <Fade edge="top" height={insets.top + HEADER_MIN_HEIGHT} />
         <View
           pointerEvents="box-none"
           style={{
@@ -365,19 +372,28 @@ export function ImmersiveFeed({
 }
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
-/** Franjas de más a menos oscuras: un degradado sin dependencias nuevas. */
-const FADE_STEPS = [0.55, 0.4, 0.26, 0.14, 0.05];
+/** Franjas finas de más a menos oscuras: un degradado suave sin dependencias nuevas. */
+const FADE_STRIPS = 16;
+const FADE_MAX = 0.6;
+const FADE_STEPS = Array.from(
+  { length: FADE_STRIPS },
+  (_, i) => FADE_MAX * ((FADE_STRIPS - i) / FADE_STRIPS) ** 2,
+);
 
-/** Oscurece la parte de arriba de la foto para que el título y los botones se lean encima. */
-function HeaderFade({ height }: { height: number }) {
+/** Parte de abajo de la publicación que se oscurece bajo el autor y el texto. */
+const FOOT_FADE = 0.4;
+
+/** Oscurece un borde de la foto para que lo que va encima (título, autor, texto) se lea. */
+function Fade({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {
   const { colors } = useTheme();
+  const steps = edge === 'top' ? FADE_STEPS : [...FADE_STEPS].reverse();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-      {FADE_STEPS.map((opacity, i) => (
+    <View pointerEvents="none" style={{ position: 'absolute', [edge]: 0, left: 0, right: 0 }}>
+      {steps.map((opacity) => (
         <View
           key={opacity}
           style={{
-            height: i ? height / (FADE_STEPS.length - 1) / 2 : height / 2,
+            height: height / FADE_STRIPS,
             backgroundColor: colors.surface0,
             opacity,
           }}

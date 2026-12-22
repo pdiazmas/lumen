@@ -2,7 +2,7 @@ import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/con
 import { Button, Chip, EmptyState, Text, space } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -10,6 +10,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { MovementRow } from './MovementRow';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 /** Agrupa por mes sin cambiar el orden, del más reciente al más antiguo. */
 function byMonth(movements: Movement[], monthOf: (iso: string) => string) {
@@ -38,7 +39,7 @@ export default function Movements() {
   const { items, next, loaded, failed, more } = usePaged<Movement>(fetchPage);
   return (
     <Screen header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <HorizontalRow>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space[2] }}>
           {MOVEMENT_FILTERS.map((option) => (
             <Chip
@@ -49,7 +50,7 @@ export default function Movements() {
             />
           ))}
         </View>
-      </ScrollView>
+      </HorizontalRow>
       {failed ? <Text tone="danger">{t('banco.loadFailed')}</Text> : null}
       {loaded && !items.length ? (
         <EmptyState icon="tarjeta" title={t('banco.noMovements')} />

@@ -2,12 +2,13 @@ import type { StoryRing } from '@lumen/contracts';
 import { space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import {} from 'react-native';
 import { useSession } from '@/state/session';
 import { storiesApi } from './api';
 import { nameOf } from './profileName';
 import { StoryBubble } from './StoryBubble';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const openStories = (accountId: string) =>
   router.push({ pathname: '/social/historias', params: { autor: accountId } });
@@ -21,11 +22,7 @@ export function StoryTray() {
   const own = rings.find((r) => r.author.accountId === me);
   const others = rings.filter((r) => r !== own);
   return (
-    <ScrollView
-      horizontal
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: space[3] }}
-    >
+    <HorizontalRow gap={space[3]}>
       <StoryBubble
         name={t('social.yourStory')}
         label={t('social.yourStory')}
@@ -45,6 +42,6 @@ export function StoryTray() {
           onPress={() => openStories(ring.author.accountId)}
         />
       ))}
-    </ScrollView>
+    </HorizontalRow>
   );
 }

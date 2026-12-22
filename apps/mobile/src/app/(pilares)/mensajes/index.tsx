@@ -19,6 +19,7 @@ import { MessagingGate } from '@/features/messaging/MessagingGate';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { compiledModes } from '@/pillars/registry';
 
@@ -53,8 +54,8 @@ function SecretSearch({
   }
   return (
     <TextField
-      pill
       label={t('messages.searchChats')}
+      search
       value={query}
       onChangeText={setQuery}
       autoCapitalize="none"
@@ -146,16 +147,6 @@ export default function Mensajes() {
                 onPress={() => router.push('/mensajes/llamadas')}
               />
               <IconButton
-                icon="candado"
-                label={t('messages.privacy')}
-                onPress={() => router.push('/mensajes/privacidad')}
-              />
-              <IconButton
-                icon="llave"
-                label={t('messages.backup')}
-                onPress={() => router.push('/mensajes/copia')}
-              />
-              <IconButton
                 icon="anadir"
                 label={t('messages.newChat')}
                 onPress={() => router.push({ pathname: '/mensajes/nuevo', params: { modo: mode } })}
@@ -172,6 +163,22 @@ export default function Mensajes() {
         note={t('messages.modeNote')}
       />
       <MessagingGate>{(runtime) => <Inbox runtime={runtime} mode={mode} />}</MessagingGate>
+      {/* Lo que se toca pocas veces va al final de la bandeja, no en la cabecera. */}
+      <ListSection title={t('settings.title')}>
+        <ListItem
+          icon="candado"
+          title={t('messages.privacy')}
+          chevron
+          onPress={() => router.push('/mensajes/privacidad')}
+        />
+        <ListItem
+          icon="llave"
+          title={t('messages.backup')}
+          chevron
+          last
+          onPress={() => router.push('/mensajes/copia')}
+        />
+      </ListSection>
     </Screen>
   );
 }

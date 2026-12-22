@@ -1,14 +1,15 @@
 import type { FeedMode } from '@lumen/contracts';
-import { Chip, IconButton, space } from '@lumen/ui';
+import { Chip, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import {} from 'react-native';
 import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
 import { StoryTray } from './StoryTray';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const MODES: { key: FeedMode; label: string }[] = [
   { key: 'para-ti', label: 'social.forYou' },
@@ -67,11 +68,7 @@ export default function Feed() {
       }
     >
       <StoryTray />
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ gap: space[2] }}
-      >
+      <HorizontalRow>
         {MODES.map((m) => (
           <Chip
             key={m.key}
@@ -81,7 +78,7 @@ export default function Feed() {
           />
         ))}
         <Chip label={t('social.reels')} onPress={() => router.push('/social/reels')} />
-      </ScrollView>
+      </HorizontalRow>
       <PostList
         key={mode}
         load={load}

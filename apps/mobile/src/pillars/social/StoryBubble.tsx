@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MediaImage } from './MediaImage';
 
-/** Ancho de cada círculo con su nombre: la foto grande y un poco de aire. */
-const BUBBLE_WIDTH = size.avatarLg + space[2];
+/** Ancho de cada círculo con su nombre: el de la foto, para que la fila empiece en el margen. */
+const BUBBLE_WIDTH = size.avatarLg;
 
 /** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
 export function StoryBubble({

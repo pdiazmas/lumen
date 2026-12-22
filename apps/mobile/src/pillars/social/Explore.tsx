@@ -1,15 +1,16 @@
 import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Chip, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Chip, ListItem, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
 import { nameOf } from './profileName';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const SEARCH_DELAY_MS = 300;
 const INTEREST_KEYS = Object.keys(INTERESTS) as Interest[];
@@ -97,6 +98,7 @@ export default function Explore() {
     <Screen header={<ScreenHeader title={t('social.explore')} leading={<BackButton />} />}>
       <TextField
         label={t('social.exploreSearch')}
+        search
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -108,11 +110,7 @@ export default function Explore() {
         ) : null
       ) : (
         <>
-          <ScrollView
-            horizontal
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: space[2] }}
-          >
+          <HorizontalRow>
             <Chip
               label={t('social.forYou')}
               selected={!interest}
@@ -126,7 +124,7 @@ export default function Explore() {
                 onPress={() => setInterest(key)}
               />
             ))}
-          </ScrollView>
+          </HorizontalRow>
           <PostList
             key={interest ?? 'para-ti'}
             grid

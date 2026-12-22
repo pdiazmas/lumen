@@ -16,7 +16,7 @@ import {
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
@@ -25,6 +25,7 @@ import { comidaApi } from './api';
 import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { isActive, useOrderStatus, useRestaurantSummary } from './texts';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const QUERY_MIN = 2;
 
@@ -47,12 +48,12 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
             width: size.avatarLg,
             height: size.avatarLg,
             borderRadius: radius.md,
-            backgroundColor: restaurant.open ? colors.ink : colors.surface2,
+            backgroundColor: colors.surface2,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text variant="titleLg" tone={restaurant.open ? 'inkInverse' : 'inkSubtle'}>
+          <Text variant="titleLg" tone={restaurant.open ? 'ink' : 'inkSubtle'}>
             {initials(restaurant.name)}
           </Text>
         </View>
@@ -135,17 +136,13 @@ export default function ComidaPillar() {
         <ModeChips mode={mode} onChange={setMode} />
         <TextField
           label={t('comida.search')}
-          pill
+          search
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
           maxLength={40}
         />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: space[2] }}
-        >
+        <HorizontalRow>
           <Chip label={t('comida.all')} selected={!cuisine} onPress={() => setCuisine(null)} />
           {CUISINES.map((item) => (
             <Chip
@@ -155,7 +152,7 @@ export default function ComidaPillar() {
               onPress={() => setCuisine(item)}
             />
           ))}
-        </ScrollView>
+        </HorizontalRow>
         <View style={{ gap: space[3] }}>
           {data?.restaurants.length ? (
             <Text variant="titleSm" accessibilityRole="header">

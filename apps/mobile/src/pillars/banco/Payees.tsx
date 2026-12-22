@@ -24,7 +24,12 @@ function People({ title, people, mode }: { title: string; people: PublicProfile[
             key={p.accountId}
             leading={<Avatar name={personName(p)} verified={p.verified} />}
             title={personName(p)}
-            subtitle={`@${p.username} · ${t(p.verified ? 'banco.verifiedPerson' : 'banco.unverifiedPerson')}`}
+            subtitle={[
+              p.displayName ? `@${p.username}` : null,
+              t(p.verified ? 'banco.verifiedPerson' : 'banco.unverifiedPerson'),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             chevron
             last={i === people.length - 1}
             onPress={() =>
@@ -64,7 +69,7 @@ export default function Payees() {
     >
       <TextField
         label={t('banco.searchPeople')}
-        pill
+        search
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
