@@ -593,6 +593,23 @@ describe('Cobros de los pilares (BAN-38)', () => {
     expect(await ledgerTotal()).toBe(0);
   });
 
+  test('lo cobrado se liquida al comercio una sola vez y nunca más de lo que hay por liquidar (COM-29)', async () => {
+    await topup(MARTA, 5000);
+    await topup(LAIA, 100);
+    await charge(3000);
+    const payout = (amountCents: number, idempotencyKey = uuidv7(), owner = LAIA) =>
+      wallet().merchants.payout(owner, { amountCents, merchant: 'Can Segre', idempotencyKey });
+    await expect(payout(3001)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(payout(100, uuidv7(), NADIE)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const key = uuidv7();
+    const paid = await payout(2700, key);
+    expect((await payout(2700, key)).id).toBe(paid.id);
+    expect(paid).toMatchObject({ kind: 'liquidacion', amountCents: 2700, concept: 'Can Segre' });
+    expect(await balance(LAIA)).toBe(2800);
+    await expect(payout(301)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await ledgerTotal()).toBe(0);
+  });
+
   test('se devuelve entero o por partes, pero nunca más de lo cobrado ni lo de otra persona', async () => {
     await topup(MARTA, 5000);
     await topup(LAIA, 5000);

@@ -775,4 +775,42 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Trabaja aquí' }));
     expect(await screen.findByText('No hay ofertas abiertas')).toBeTruthy();
   });
+
+  test('cobra lo pendiente tras confirmarlo y comparte la factura de la comisión (COM-29, EMP-04)', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const settled = {
+      id: id('004f9'),
+      orders: 1,
+      grossCents: 2400,
+      commissionCents: 240,
+      netCents: 2160,
+      paid: true,
+      createdAt: '2026-12-22T10:00:00.000Z',
+    };
+    const path = `${OWNER}/restaurants/${CARD.id}/settlements`;
+    const calls = mockServer({
+      [path]: [
+        { pending: { orders: 1, netCents: 2160 }, settlements: [] },
+        settled,
+        { pending: { orders: 0, netCents: 0 }, settlements: [settled] },
+      ],
+    });
+    await renderRouter(routes(), {
+      initialUrl: `/comida/liquidaciones/${CARD.id}?nombre=Casa%20Marta`,
+    });
+    expect(await screen.findByText('1 pedido cerrado')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cobrar 21,60 €' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cobrar 21,60 €' })[0]!);
+    expect(await screen.findByText(/1 pedidos · comisión 2,40 €/)).toBeTruthy();
+    expect(calls).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /Compartir la factura/ }));
+    const message = share.mock.calls[0]![0] as { message: string };
+    expect(message.message).toContain('Factura de comisión de LUMEN · Casa Marta');
+    expect(message.message).toMatch(/Comisión de LUMEN \(10 %\): 2,40\s€/);
+    expect(message.message).toMatch(/Ingresado: 21,60\s€/);
+    share.mockRestore();
+  });
 });

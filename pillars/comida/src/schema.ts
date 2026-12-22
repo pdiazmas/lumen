@@ -117,6 +117,8 @@ export const orders = comida.table(
     /** Lo que toca devolver por la cancelación y el movimiento con el que se devolvió. */
     refundCents: integer('refund_cents').notNull().default(0),
     refundId: uuid('refund_id'),
+    /** Liquidación en la que se pagó al restaurante (COM-29). */
+    settlementId: uuid('settlement_id'),
   },
   (t) => [
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
@@ -155,6 +157,26 @@ export const issues = comida.table('issues', {
   positions: integer('positions').array().notNull(),
   createdAt: at('created_at').notNull(),
 });
+
+/** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
+export const settlements = comida.table(
+  'settlements',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    payeeId: uuid('payee_id').notNull(),
+    orders: integer('orders').notNull(),
+    grossCents: integer('gross_cents').notNull(),
+    commissionCents: integer('commission_cents').notNull(),
+    netCents: integer('net_cents').notNull(),
+    createdAt: at('created_at').notNull(),
+    /** Movimiento de la Cartera con el que se ingresó; vacío si aún está por ingresar. */
+    payoutId: uuid('payout_id'),
+  },
+  (t) => [index('settlements_restaurant_idx').on(t.restaurantId, t.id)],
+);
 
 /** Restaurantes guardados (COM-07). */
 export const favorites = comida.table(

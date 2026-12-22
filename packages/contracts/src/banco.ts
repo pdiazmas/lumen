@@ -76,6 +76,7 @@ export const MOVEMENT_KINDS = [
   'compra',
   'reembolso',
   'transferencia',
+  'liquidacion',
 ] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
@@ -331,6 +332,14 @@ export type CardPurchase = z.infer<typeof CardPurchaseSchema>;
 export interface MerchantCharge {
   amountCents: number;
   /** Nombre del comercio, tal como saldrá en los movimientos. */
+  merchant: string;
+  idempotencyKey: string;
+}
+
+/** Liquidación a un comercio de lo que LUMEN cobró por él (COM-29). */
+export interface MerchantPayout {
+  amountCents: number;
+  /** Nombre del comercio, tal como saldrá en los movimientos de quien cobra. */
   merchant: string;
   idempotencyKey: string;
 }

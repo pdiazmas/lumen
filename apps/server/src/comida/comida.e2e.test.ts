@@ -211,6 +211,10 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(panel.body).toMatchObject({ ordersToday: 0, dishes: [{ name: 'Fricandó' }] });
     const seen = await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(200);
     expect(seen.body.sections[0].dishes[0]).toMatchObject({ allergens: ['gluten'] });
+    const money = await http().get(`${base}/restaurants/${id}/settlements`).set(owner.auth);
+    expect(money.body).toEqual({ pending: { orders: 0, netCents: 0 }, settlements: [] });
+    await http().post(`${base}/restaurants/${id}/settlements`).set(owner.auth).expect(409);
+    await http().get(`${base}/restaurants/${id}/settlements`).set(other.auth).expect(404);
     await http()
       .put(`${base}/reviews/${id}/reply`)
       .set(owner.auth)

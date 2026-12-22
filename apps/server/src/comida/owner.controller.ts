@@ -13,6 +13,8 @@ import {
   type OwnedRestaurantList,
   type RestaurantPanel,
   type ReviewReply,
+  type Settlement,
+  type SettlementList,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
@@ -33,6 +35,8 @@ import { COMIDA } from './tokens';
 const OPEN_THROTTLE = perHour(5);
 const MENU_THROTTLE = perHour(120);
 const REPLY_THROTTLE = perHour(60);
+/** Liquidar mueve dinero: pocas veces por hora. */
+const SETTLE_THROTTLE = perHour(10);
 
 /** El restaurante visto por quien lo gestiona: alta, carta, panel y respuestas (COM-28, EMP-03, EMP-05). */
 @Controller('v1/comida/owner')
@@ -63,6 +67,21 @@ export class ComidaOwnerController {
   @Get('restaurants/:id')
   panel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<RestaurantPanel> {
     return this.comida.owners.panel(me.accountId, id);
+  }
+
+  @Get('restaurants/:id/settlements')
+  settlements(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<SettlementList> {
+    return this.comida.settlements.list(me.accountId, id);
+  }
+
+  /** Cobra en la cuenta de Banco del dueño lo vendido y ya cerrado, sin la comisión (COM-29). */
+  @Post('restaurants/:id/settlements')
+  @Throttle(SETTLE_THROTTLE)
+  settle(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Settlement> {
+    return this.comida.settlements.settle(me.accountId, id);
   }
 
   @Post('restaurants/:id/dishes')

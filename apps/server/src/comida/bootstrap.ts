@@ -11,10 +11,11 @@ import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
-/** La Cartera vista desde Comida: solo cobrar y devolver (AGENTS.md, reglas de Banco). */
+/** La Cartera vista desde Comida: solo cobrar, devolver y liquidar (AGENTS.md, reglas de Banco). */
 export const comidaWalletPort = (wallet: Wallet): WalletPort => ({
   charge: (accountId, charge) => wallet.merchants.charge(accountId, charge),
   refund: (accountId, refund) => wallet.merchants.refund(accountId, refund),
+  payout: (accountId, payout) => wallet.merchants.payout(accountId, payout),
 });
 
 /**

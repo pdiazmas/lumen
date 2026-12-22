@@ -1926,7 +1926,8 @@
       "tarjeta": "Card",
       "compra": "Purchase",
       "reembolso": "Refund",
-      "transferencia": "Transfer"
+      "transferencia": "Transfer",
+      "liquidacion": "Settlement"
     },
     "sendTitle": "Send money",
     "requestTitle": "Request money",
@@ -2156,7 +2157,8 @@
     "unblockMerchant": "Unblock {{merchant}}",
     "blockMerchant": "Block this merchant",
     "blockMerchantText": "We will decline future charges from {{merchant}} on your cards. What was already charged does not change and you can unblock it any time.",
-    "merchantBlocked": "{{merchant}} is blocked. Its future charges are declined."
+    "merchantBlocked": "{{merchant}} is blocked. Its future charges are declined.",
+    "payoutFrom": "Payout from {{name}}"
   },
   "comida": {
     "all": "All",
@@ -2416,6 +2418,28 @@
       "replyLabel": "Your reply",
       "replyHelp": "Everyone will see it. Leave it empty to remove it.",
       "replyFrom": "Reply from the restaurant"
+    },
+    "settle": {
+      "title": "Payouts",
+      "pending": "To collect",
+      "pendingOrders_one": "{{count}} closed order",
+      "pendingOrders_other": "{{count}} closed orders",
+      "pendingHelp": "An order can be collected 24 hours after delivery, once it can no longer be disputed. LUMEN keeps a {{percent}}% commission.",
+      "collect": "Collect {{amount}}",
+      "collectText": "It is paid into your LUMEN Bank account.",
+      "needAccount": "To collect you need a LUMEN Bank account. Open one and try again: nothing pending is lost.",
+      "history": "Settlements",
+      "none": "You haven’t collected anything yet",
+      "noneText": "Each payout and its commission will show here.",
+      "unpaid": "To be paid in",
+      "row": "{{count}} orders · commission {{commission}}",
+      "invoice": "LUMEN commission invoice",
+      "sales": "Sales",
+      "commission": "LUMEN commission ({{percent}}%)",
+      "net": "Paid in",
+      "shareInvoice": "Share the invoice from {{date}}",
+      "invoiceNote": "Test document with no tax validity.",
+      "entry": "Payouts and invoices"
     }
   },
   "trabajo": {

@@ -1,4 +1,4 @@
-import type { MerchantCharge, MerchantRefund } from '@lumen/contracts';
+import type { MerchantCharge, MerchantPayout, MerchantRefund } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 
@@ -13,6 +13,8 @@ export type ComidaTx = Parameters<Parameters<ComidaDb['transaction']>[0]>[0];
 export interface WalletPort {
   charge(accountId: string, charge: MerchantCharge): Promise<{ id: string }>;
   refund(accountId: string, refund: MerchantRefund): Promise<{ id: string }>;
+  /** Ingresa al dueño de un restaurante lo vendido, ya sin la comisión (COM-29). */
+  payout(accountId: string, payout: MerchantPayout): Promise<{ id: string }>;
 }
 
 export interface Clock {

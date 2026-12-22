@@ -1,4 +1,4 @@
-import type { Order } from '@lumen/contracts';
+import { SETTLEMENT_COMMISSION_PERCENT, type Order, type Settlement } from '@lumen/contracts';
 import type { TFunction } from 'i18next';
 
 interface TicketFormat {
@@ -26,5 +26,24 @@ export function orderTicket(order: Order, { t, euros, date }: TicketFormat): str
     `${t('comida.total')}: ${euros(order.totalCents)}`,
     ...(order.refundedCents ? [`${t('comida.refunded')}: ${euros(order.refundedCents)}`] : []),
     t('comida.ticketNote'),
+  ].join('\n');
+}
+
+/**
+ * Factura de la comisión de LUMEN en una liquidación (EMP-04), en texto para guardarla o enviarla
+ * a la gestoría: lo vendido, la comisión y lo ingresado.
+ */
+export function commissionInvoice(
+  restaurant: string,
+  settlement: Settlement,
+  { t, euros, date }: TicketFormat,
+): string {
+  return [
+    `${t('comida.settle.invoice')} · ${restaurant}`,
+    `${date(settlement.createdAt)} · ${settlement.id}`,
+    `${t('comida.settle.sales')}: ${euros(settlement.grossCents)}`,
+    `${t('comida.settle.commission', { percent: SETTLEMENT_COMMISSION_PERCENT })}: ${euros(settlement.commissionCents)}`,
+    `${t('comida.settle.net')}: ${euros(settlement.netCents)}`,
+    t('comida.settle.invoiceNote'),
   ].join('\n');
 }

@@ -13,6 +13,8 @@ import {
   OwnedRestaurantListSchema,
   OwnedRestaurantSchema,
   RestaurantPanelSchema,
+  SettlementListSchema,
+  SettlementSchema,
   type AddressInput,
   type DishInput,
   type OwnedRestaurantInput,
@@ -100,6 +102,15 @@ export const comidaApi = {
   panel: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
       schema: RestaurantPanelSchema,
+    }),
+  settlements: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
+      schema: SettlementListSchema,
+    }),
+  settle: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
+      method: 'POST',
+      schema: SettlementSchema,
     }),
   addDish: (restaurantId: string, body: DishInput) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/dishes`, {

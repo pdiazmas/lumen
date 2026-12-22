@@ -9,6 +9,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { setupComida } from '../testing';
 import { isOpen } from '../restaurants';
+import { earnedCents } from '../settlements';
 
 const MARTA = '01900000-0000-7000-8000-000000000001';
 const LAIA = '01900000-0000-7000-8000-000000000002';
@@ -608,5 +609,57 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     await expect(comida().restaurants.get(house.id, MARTA)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+
+  test('el dueño cobra lo vendido sin la comisión, una vez, cuando ya no se puede reclamar (COM-29)', async () => {
+    const DAY = 24 * HOUR;
+    const { house } = await orderStew(2);
+    const due = async () => (await comida().settlements.list(LAIA, house.id)).pending;
+    // Recién entregado aún se puede reclamar: no hay nada que cobrar.
+    later(2 * HOUR);
+    expect(await due()).toEqual({ orders: 0, netCents: 0 });
+    await expect(comida().settlements.settle(LAIA, house.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    later(DAY);
+    expect(await due()).toEqual({ orders: 1, netCents: 2160 });
+    await expect(comida().settlements.list(MARTA, house.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(comida().settlements.settle(MARTA, house.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    // Sin cuenta de Banco la liquidación queda escrita y se ingresa al reintentar, una sola vez.
+    await expect(comida().settlements.settle(LAIA, house.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect((await comida().settlements.list(LAIA, house.id)).settlements).toMatchObject([
+      { paid: false, netCents: 2160 },
+    ]);
+    env.wallet.balances.set(LAIA, 0);
+    const paid = await comida().settlements.settle(LAIA, house.id);
+    expect(paid).toMatchObject({
+      orders: 1,
+      grossCents: 2400,
+      commissionCents: 240,
+      netCents: 2160,
+      paid: true,
+    });
+    expect(env.wallet.balance(LAIA)).toBe(2160);
+    expect(await due()).toEqual({ orders: 0, netCents: 0 });
+    await expect(comida().settlements.settle(LAIA, house.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(env.wallet.balance(LAIA)).toBe(2160);
+  });
+
+  test('lo devuelto al cliente no se liquida, y lo cancelado en cocina sí se paga', () => {
+    const order = { subtotalCents: 2000, deliveryFeeCents: 150, totalCents: 2150 };
+    const earned = (change: object) => earnedCents({ ...order, ...change } as never);
+    expect(earned({ cancelledAt: null, refundCents: 0 })).toBe(2000);
+    expect(earned({ cancelledAt: null, refundCents: 800 })).toBe(1200);
+    expect(earned({ cancelledAt: null, refundCents: 2150 })).toBe(0);
+    expect(earned({ cancelledAt: new Date(), refundCents: 150 })).toBe(2000);
+    expect(earned({ cancelledAt: new Date(), refundCents: 2150 })).toBe(0);
   });
 });

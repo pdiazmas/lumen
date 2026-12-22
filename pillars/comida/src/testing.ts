@@ -1,6 +1,11 @@
 /** Utilidades de prueba: Comida sobre PGlite en memoria con una cartera simulada. */
 import { PGlite } from '@electric-sql/pglite';
-import { LumenError, type MerchantCharge, type MerchantRefund } from '@lumen/contracts';
+import {
+  LumenError,
+  type MerchantCharge,
+  type MerchantPayout,
+  type MerchantRefund,
+} from '@lumen/contracts';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
@@ -29,6 +34,11 @@ export class FakeWallet implements WalletPort {
   }
   async charge(accountId: string, charge: MerchantCharge) {
     return this.once(accountId, charge.idempotencyKey, -charge.amountCents);
+  }
+  /** Sin cuenta de Banco no se puede ingresar: se da de alta poniéndole saldo. */
+  async payout(accountId: string, payout: MerchantPayout) {
+    if (!this.balances.has(accountId)) throw new LumenError('NOT_FOUND');
+    return this.once(accountId, payout.idempotencyKey, payout.amountCents);
   }
   async refund(accountId: string, refund: MerchantRefund) {
     if (this.failNextRefund) {

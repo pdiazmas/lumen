@@ -18,6 +18,7 @@ export function useMovementText() {
       tarjeta: m.concept,
       compra: m.concept,
       reembolso: t('banco.refundFrom', { name: m.concept }),
+      liquidacion: t('banco.payoutFrom', { name: m.concept }),
       // Entre cuentas de LUMEN quien la recibe ve a la persona; quien la envía, al beneficiario.
       transferencia: incoming
         ? t('banco.receivedFrom', { name })

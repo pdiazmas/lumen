@@ -50,7 +50,7 @@ export class OwnerService {
   }
 
   /** Lo ajeno responde igual que lo que no existe. */
-  private async owned(ownerId: string, restaurantId: string): Promise<RestaurantRow> {
+  async owned(ownerId: string, restaurantId: string): Promise<RestaurantRow> {
     const row = await this.find(ownerId, restaurantId);
     if (!row) throw new LumenError('NOT_FOUND');
     return row;

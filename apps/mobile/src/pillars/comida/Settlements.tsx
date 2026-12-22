@@ -1,0 +1,127 @@
+import { SETTLEMENT_COMMISSION_PERCENT } from '@lumen/contracts';
+import { Badge, Button, Card, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Share, View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { comidaApi } from './api';
+import { commissionInvoice } from './ticket';
+
+/**
+ * Cobros del restaurante (COM-29, EMP-04): lo que ya se puede cobrar, cobrarlo en la cuenta de
+ * Banco y, de cada liquidación, la factura de la comisión de LUMEN para compartir.
+ */
+export default function Settlements() {
+  const { t } = useTranslation();
+  const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
+  const euros = useEuros();
+  const date = useFormatDate({ dateStyle: 'medium' });
+  const { data, failed, reload } = useFocusedResource(
+    useCallback(() => comidaApi.settlements(id), [id]),
+  );
+  const [confirming, setConfirming] = useState(false);
+  const collect = useAction(async () => {
+    setConfirming(false);
+    try {
+      await comidaApi.settle(id);
+    } finally {
+      await reload();
+    }
+  });
+  const pending = data?.pending;
+  const stuck = data?.settlements.some((settlement) => !settlement.paid) ?? false;
+  const amount = euros(pending?.netCents ?? 0);
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('comida.settle.title')} leading={<BackButton />} />}
+      footer={
+        pending?.orders || stuck ? (
+          <Button
+            label={t('comida.settle.collect', { amount: stuck ? '' : amount }).trim()}
+            variant="primary"
+            block
+            loading={collect.busy}
+            onPress={() => (stuck ? void collect.run() : setConfirming(true))}
+          />
+        ) : undefined
+      }
+    >
+      {pending ? (
+        <Card>
+          <View style={{ gap: space[1] }}>
+            <Text variant="bodySm" tone="inkMuted">
+              {t('comida.settle.pending')}
+            </Text>
+            <Text variant="amountXl">{amount}</Text>
+            <Text variant="bodySm" tone="inkMuted">
+              {t('comida.settle.pendingOrders', { count: pending.orders })}
+            </Text>
+          </View>
+        </Card>
+      ) : null}
+      <Text variant="bodySm" tone="inkMuted">
+        {t('comida.settle.pendingHelp', { percent: SETTLEMENT_COMMISSION_PERCENT })}
+      </Text>
+      {collect.error ? (
+        <Text tone="danger">
+          {collect.errorCode === 'NOT_FOUND' ? t('comida.settle.needAccount') : collect.error}
+        </Text>
+      ) : null}
+      {data?.settlements.length ? (
+        <ListSection title={t('comida.settle.history')}>
+          {data.settlements.map((settlement, i) => (
+            <ListItem
+              key={settlement.id}
+              title={`${date(settlement.createdAt)} · ${euros(settlement.netCents)}`}
+              subtitle={t('comida.settle.row', {
+                count: settlement.orders,
+                commission: euros(settlement.commissionCents),
+              })}
+              trailing={
+                settlement.paid ? (
+                  <IconButton
+                    icon="compartir"
+                    label={t('comida.settle.shareInvoice', { date: date(settlement.createdAt) })}
+                    onPress={() =>
+                      void Share.share({
+                        message: commissionInvoice(nombre, settlement, { t, euros, date }),
+                      })
+                    }
+                  />
+                ) : (
+                  <Badge label={t('comida.settle.unpaid')} tone="warning" />
+                )
+              }
+              last={i === data.settlements.length - 1}
+            />
+          ))}
+        </ListSection>
+      ) : null}
+      {data && !data.settlements.length ? (
+        <EmptyState
+          icon="banco"
+          title={t('comida.settle.none')}
+          text={t('comida.settle.noneText')}
+        />
+      ) : null}
+      {confirming ? (
+        <ConfirmSheet
+          title={t('comida.settle.collect', { amount })}
+          text={t('comida.settle.collectText')}
+          onConfirm={() => collect.run()}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

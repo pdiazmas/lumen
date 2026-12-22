@@ -81,9 +81,19 @@ export default function RestaurantPanel() {
                 : t('comida.owner.noRating')
             }
             chevron
-            last={!hasVenueJobs()}
             onPress={() =>
               router.push({ pathname: '/comida/resenas/[id]', params: { id, responder: '1' } })
+            }
+          />
+          <ListItem
+            icon="banco"
+            title={t('comida.settle.entry')}
+            chevron
+            onPress={() =>
+              router.push({
+                pathname: '/comida/liquidaciones/[id]',
+                params: { id, nombre: name },
+              })
             }
           />
           {hasVenueJobs() ? (
@@ -92,7 +102,6 @@ export default function RestaurantPanel() {
               title={t('comida.owner.jobs')}
               subtitle={t('comida.owner.jobsText')}
               chevron
-              last
               onPress={() => linkVenueCompany(id, name)}
             />
           ) : null}

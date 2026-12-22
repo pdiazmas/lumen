@@ -1926,7 +1926,8 @@
       "tarjeta": "Tarjeta",
       "compra": "Compra",
       "reembolso": "Reembolso",
-      "transferencia": "Transferencia"
+      "transferencia": "Transferencia",
+      "liquidacion": "Liquidación"
     },
     "sendTitle": "Enviar dinero",
     "requestTitle": "Pedir dinero",
@@ -2156,7 +2157,8 @@
     "unblockMerchant": "Desbloquear {{merchant}}",
     "blockMerchant": "Bloquear este comercio",
     "blockMerchantText": "Rechazaremos los próximos cobros de {{merchant}} con tus tarjetas. Lo ya cobrado no cambia y puedes desbloquearlo cuando quieras.",
-    "merchantBlocked": "{{merchant}} está bloqueado. Sus próximos cobros se rechazan."
+    "merchantBlocked": "{{merchant}} está bloqueado. Sus próximos cobros se rechazan.",
+    "payoutFrom": "Cobro de {{name}}"
   },
   "comida": {
     "all": "Todo",
@@ -2416,6 +2418,28 @@
       "replyLabel": "Tu respuesta",
       "replyHelp": "La verá todo el mundo. Déjala vacía para quitarla.",
       "replyFrom": "Respuesta del restaurante"
+    },
+    "settle": {
+      "title": "Cobros",
+      "pending": "Por cobrar",
+      "pendingOrders_one": "{{count}} pedido cerrado",
+      "pendingOrders_other": "{{count}} pedidos cerrados",
+      "pendingHelp": "Un pedido se puede cobrar 24 horas después de entregarse, cuando ya no admite reclamación. LUMEN se queda un {{percent}} % de comisión.",
+      "collect": "Cobrar {{amount}}",
+      "collectText": "Se ingresa en tu cuenta de Banco de LUMEN.",
+      "needAccount": "Para cobrar necesitas una cuenta de Banco en LUMEN. Ábrela y vuelve a intentarlo: lo pendiente no se pierde.",
+      "history": "Liquidaciones",
+      "none": "Aún no has cobrado nada",
+      "noneText": "Aquí verás cada cobro con su comisión.",
+      "unpaid": "Por ingresar",
+      "row": "{{count}} pedidos · comisión {{commission}}",
+      "invoice": "Factura de comisión de LUMEN",
+      "sales": "Ventas",
+      "commission": "Comisión de LUMEN ({{percent}} %)",
+      "net": "Ingresado",
+      "shareInvoice": "Compartir la factura del {{date}}",
+      "invoiceNote": "Documento de prueba sin validez fiscal.",
+      "entry": "Cobros y facturas"
     }
   },
   "trabajo": {

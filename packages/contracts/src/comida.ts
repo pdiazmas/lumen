@@ -473,3 +473,32 @@ export const ReviewReplySchema = z
   .object({ text: z.string().trim().max(REVIEW_TEXT_MAX) })
   .strict();
 export type ReviewReply = z.infer<typeof ReviewReplySchema>;
+
+/* ---------- Liquidaciones del restaurante (COM-29, EMP-04) ---------- */
+
+/** Comisión de LUMEN sobre lo vendido, en tanto por ciento entero. */
+export const SETTLEMENT_COMMISSION_PERCENT = 10;
+
+/** Una liquidación: lo vendido en unos pedidos, la comisión de LUMEN y lo que cobra el restaurante. */
+export const SettlementSchema = z
+  .object({
+    id: IdSchema,
+    orders: z.number().int(),
+    grossCents: z.number().int(),
+    commissionCents: z.number().int(),
+    netCents: z.number().int(),
+    /** `false` mientras el ingreso en la cuenta de Banco no se ha podido hacer; se reintenta. */
+    paid: z.boolean(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Settlement = z.infer<typeof SettlementSchema>;
+
+export const SettlementListSchema = z
+  .object({
+    /** Lo que se cobraría ahora: pedidos entregados con el plazo de reclamación ya cerrado. */
+    pending: z.object({ orders: z.number().int(), netCents: z.number().int() }).strict(),
+    settlements: z.array(SettlementSchema),
+  })
+  .strict();
+export type SettlementList = z.infer<typeof SettlementListSchema>;

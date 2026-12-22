@@ -1,6 +1,7 @@
 import {
   LumenError,
   type MerchantCharge,
+  type MerchantPayout,
   type MerchantRefund,
   type Movement,
 } from '@lumen/contracts';
@@ -40,6 +41,34 @@ export class MerchantService {
         concept: input.merchant,
       }),
     );
+    const [movement] = await this.movements.hydrate(account, [row]);
+    return movement!;
+  }
+
+  /**
+   * Liquida a la cuenta de quien gestiona un comercio lo que se cobró por él (COM-29). Sale de la
+   * cuenta `comercios` y nunca más de lo que hay en ella: un cálculo equivocado no crea dinero.
+   */
+  async payout(payeeId: string, input: MerchantPayout): Promise<Movement> {
+    const [account, merchants] = await Promise.all([
+      this.accounts.require(payeeId),
+      this.accounts.system('comercios'),
+    ]);
+    const row = await this.ctx.db.transaction(async (tx) => {
+      const repeated = await this.ledger.find(payeeId, input.idempotencyKey, tx);
+      if (!repeated && (await this.ledger.balance(merchants.id, tx)) < input.amountCents) {
+        throw new LumenError('CONFLICT');
+      }
+      return this.ledger.post(tx, {
+        kind: 'liquidacion',
+        initiatorId: payeeId,
+        idempotencyKey: input.idempotencyKey,
+        debit: merchants,
+        credit: account,
+        amountCents: input.amountCents,
+        concept: input.merchant,
+      });
+    });
     const [movement] = await this.movements.hydrate(account, [row]);
     return movement!;
   }

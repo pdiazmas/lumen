@@ -1926,7 +1926,8 @@
       "tarjeta": "Targeta",
       "compra": "Compra",
       "reembolso": "Reemborsament",
-      "transferencia": "Transferència"
+      "transferencia": "Transferència",
+      "liquidacion": "Liquidació"
     },
     "sendTitle": "Enviar diners",
     "requestTitle": "Demanar diners",
@@ -2156,7 +2157,8 @@
     "unblockMerchant": "Desbloqueja {{merchant}}",
     "blockMerchant": "Bloqueja aquest comerç",
     "blockMerchantText": "Rebutjarem els pròxims cobraments de {{merchant}} amb les teves targetes. El que ja s'ha cobrat no canvia i el pots desbloquejar quan vulguis.",
-    "merchantBlocked": "{{merchant}} està bloquejat. Els seus pròxims cobraments es rebutgen."
+    "merchantBlocked": "{{merchant}} està bloquejat. Els seus pròxims cobraments es rebutgen.",
+    "payoutFrom": "Cobrament de {{name}}"
   },
   "comida": {
     "all": "Tot",
@@ -2416,6 +2418,28 @@
       "replyLabel": "La teva resposta",
       "replyHelp": "La veurà tothom. Deixa-la buida per treure-la.",
       "replyFrom": "Resposta del restaurant"
+    },
+    "settle": {
+      "title": "Cobraments",
+      "pending": "Per cobrar",
+      "pendingOrders_one": "{{count}} comanda tancada",
+      "pendingOrders_other": "{{count}} comandes tancades",
+      "pendingHelp": "Una comanda es pot cobrar 24 hores després de lliurar-se, quan ja no admet reclamació. LUMEN es queda un {{percent}} % de comissió.",
+      "collect": "Cobrar {{amount}}",
+      "collectText": "S’ingressa al teu compte de Banc de LUMEN.",
+      "needAccount": "Per cobrar necessites un compte de Banc a LUMEN. Obre’l i torna-ho a provar: el pendent no es perd.",
+      "history": "Liquidacions",
+      "none": "Encara no has cobrat res",
+      "noneText": "Aquí veuràs cada cobrament amb la seva comissió.",
+      "unpaid": "Per ingressar",
+      "row": "{{count}} comandes · comissió {{commission}}",
+      "invoice": "Factura de comissió de LUMEN",
+      "sales": "Vendes",
+      "commission": "Comissió de LUMEN ({{percent}} %)",
+      "net": "Ingressat",
+      "shareInvoice": "Compartir la factura del {{date}}",
+      "invoiceNote": "Document de prova sense validesa fiscal.",
+      "entry": "Cobraments i factures"
     }
   },
   "trabajo": {
