@@ -1,7 +1,7 @@
 import type { Post } from '@lumen/contracts';
 import { Badge, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { haptic } from '@/shell/haptics';
@@ -242,8 +242,16 @@ export function PostActions({ card }: { card: PostCardState }) {
   );
 }
 
-/** Publicación del feed y del detalle (m-soc-feed, m-soc-publicacion, SOC-17). */
-export function PostCard({
+/**
+ * Publicación del feed y del detalle (m-soc-feed, m-soc-publicacion, SOC-17). En el feed solo se
+ * vuelve a pintar si cambia su publicación: cargar otra página no repinta las que ya estaban.
+ */
+export const PostCard = memo(PostCardView, (before, after) => {
+  // `onRemoved` se crea en cada pintado de la lista, pero solo depende del id de la publicación.
+  return before.post === after.post && before.inDetail === after.inDetail;
+});
+
+function PostCardView({
   post: initial,
   onRemoved,
   inDetail,
