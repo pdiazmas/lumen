@@ -10,9 +10,9 @@ import {
   useTheme,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { PanResponder, Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { useMessaging } from '@/messaging/state';
@@ -28,6 +28,10 @@ import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
 
 type Params = { autor?: string; destacada?: string; historia?: string };
+
+/** Arrastre hacia abajo que cierra las historias. */
+const CLOSE_DRAG = 90;
+const noTray = async () => null;
 
 /** Alto máximo de la historia, para que quepan la cabecera y la respuesta. */
 const STORY_MAX_HEIGHT = 520;
@@ -167,12 +171,33 @@ export default function Stories() {
   useEffect(() => {
     if (story && !story.seen) void storiesApi.view(story.id).catch(() => undefined);
   }, [story]);
+  // Vistas las de una cuenta, sigue con la siguiente de la fila; tras la última, se sale.
+  const tray = useResource(autor ? storiesApi.tray : noTray);
+  const nextAuthor = () => {
+    const rings = tray.data?.rings ?? [];
+    const at = rings.findIndex((r) => r.author.accountId === autor);
+    return at < 0 ? undefined : rings[at + 1]?.author.accountId;
+  };
   const go = (step: number) => {
     const next = index + step;
     if (next < 0) return;
-    if (next >= stories.length) leave();
-    else setIndex(next);
+    if (next < stories.length) return setIndex(next);
+    const author = nextAuthor();
+    if (author) router.setParams({ autor: author });
+    else leave();
   };
+  // Arrastrar la historia hacia abajo la cierra.
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
+          dy > 16 && dy > 2 * Math.abs(dx),
+        onPanResponderRelease: (_event, { dy, vy }) => {
+          if (dy > CLOSE_DRAG || vy > 0.9) leave();
+        },
+      }),
+    [],
+  );
   const replace = (updated: Story) =>
     setStories((list) => list.map((s) => (s.id === updated.id ? updated : s)));
   if (!story) {
@@ -214,6 +239,7 @@ export default function Stories() {
       footer={story.own ? null : <ReplyBox story={story} />}
     >
       <View
+        {...pan.panHandlers}
         style={{
           // Centrada: con el alto limitado no llena el ancho de la pantalla.
           alignSelf: 'center',

@@ -231,6 +231,24 @@ describe('Historias (SOC-08)', () => {
     expect(screen.getByLabelText('Paso 2 de 2')).toBeTruthy();
   });
 
+  test('tras la última historia de una cuenta siguen las de la siguiente, y al final se sale', async () => {
+    const rings = [
+      { author: LAIA, stories: [story(1)], seen: false },
+      { author: JORDI, stories: [story(2, { author: JORDI })], seen: false },
+    ];
+    mockServer({
+      '/v1/social/stories/tray': [{ rings }, { rings }],
+      [`/v1/social/profiles/${LAIA.accountId}/stories`]: [{ stories: rings[0]!.stories }],
+      [`/v1/social/profiles/${JORDI.accountId}/stories`]: [{ stories: rings[1]!.stories }],
+    });
+    await renderRouter(routes(), { initialUrl: `/social/historias?autor=${LAIA.accountId}` });
+    expect(await screen.findByText('Historia de Laia Giró')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
+    expect(await screen.findByText('Historia de Jordi Mas')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
+    await waitFor(() => expect(screen).toHavePathname('/social'));
+  });
+
   test('nueva historia con encuesta solo para mejores amigos', async () => {
     const calls = mockServer({ '/v1/social/stories': [story(3, { author: ME, own: true })] });
     await renderRouter(routes(), { initialUrl: '/social/nueva-historia' });
