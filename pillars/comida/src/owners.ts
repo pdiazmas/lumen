@@ -109,12 +109,29 @@ export class OwnerService {
     return { ...view, available: true };
   }
 
-  /** Quitar un plato de la venta no lo borra: los pedidos ya hechos lo siguen nombrando. */
-  async setDishAvailable(ownerId: string, dishId: string, available: boolean): Promise<void> {
-    const [dish] = await this.ctx.db.select().from(dishes).where(eq(dishes.id, dishId));
+  /** El plato, solo si es de un restaurante de quien pregunta. */
+  private async ownDish(ownerId: string, dishId: string): Promise<void> {
+    const [dish] = await this.ctx.db
+      .select({ restaurantId: dishes.restaurantId })
+      .from(dishes)
+      .where(eq(dishes.id, dishId));
     if (!dish) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, dish.restaurantId);
+  }
+
+  /** Quitar un plato de la venta no lo borra: los pedidos ya hechos lo siguen nombrando. */
+  async setDishAvailable(ownerId: string, dishId: string, available: boolean): Promise<void> {
+    await this.ownDish(ownerId, dishId);
     await this.ctx.db.update(dishes).set({ available }).where(eq(dishes.id, dishId));
+  }
+
+  /**
+   * Corregir un plato: nombre, precio, sección y alérgenos. Los pedidos ya hechos guardan el
+   * nombre y el precio que tenía al pedirse, así que no cambian.
+   */
+  async updateDish(ownerId: string, dishId: string, input: DishInput): Promise<void> {
+    await this.ownDish(ownerId, dishId);
+    await this.ctx.db.update(dishes).set(input).where(eq(dishes.id, dishId));
   }
 
   private async menu(restaurantId: string): Promise<OwnedDish[]> {

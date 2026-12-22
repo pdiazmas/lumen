@@ -94,6 +94,17 @@ export class ComidaOwnerController {
     return this.comida.owners.addDish(me.accountId, id, body);
   }
 
+  @Put('dishes/:id')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  updateDish(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(DishInputSchema) body: DishInput,
+  ): Promise<void> {
+    return this.comida.owners.updateDish(me.accountId, id, body);
+  }
+
   @Put('dishes/:id/availability')
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)

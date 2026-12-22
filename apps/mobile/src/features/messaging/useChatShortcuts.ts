@@ -36,7 +36,11 @@ export function useChatShortcuts(peerId: string, enabled: boolean): ChatShortcut
     },
   ];
   const comida: ChatShortcut[] = [
-    { icon: 'comida', label: t('messages.shortcut.food'), run: () => router.push('/comida') },
+    {
+      icon: 'comida',
+      label: t('messages.shortcut.food'),
+      run: () => router.push({ pathname: '/comida', params: { volver: '1' } }),
+    },
   ];
   return [...(isCompiled('banco') ? banco : []), ...(isCompiled('comida') ? comida : [])];
 }

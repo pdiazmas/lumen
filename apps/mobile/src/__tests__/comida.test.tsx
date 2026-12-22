@@ -745,6 +745,27 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     });
   });
 
+  test('editar un plato lo trae relleno y guarda la corrección', async () => {
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, PANEL],
+      [`${OWNER}/dishes/${DISH.id}`]: [undefined],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Editar un plato/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Fricandó/ }));
+    const price = await screen.findByLabelText('Precio (€)');
+    expect(screen.getByLabelText('Nombre del plato').props.value).toBe(DISH.name);
+    await fireEvent.changeText(price, '13,5');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === `${OWNER}/dishes/${DISH.id}`)?.body).toMatchObject({
+        name: DISH.name,
+        priceCents: 1350,
+        allergens: DISH.allergens,
+      }),
+    );
+  });
+
   test('el dueño responde a una reseña y la respuesta queda a la vista', async () => {
     const review = {
       id: id('004e1'),

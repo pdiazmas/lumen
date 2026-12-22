@@ -103,12 +103,14 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         <SectionTitle>{t('comida.time')}</SectionTitle>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {data?.slots.filter(free).map((slot) => (
-            <Chip
-              key={slot.time}
-              label={slot.time}
-              selected={chosen === slot.time}
-              onPress={() => setTime(slot.time)}
-            />
+            // Todas las horas con el mismo ancho: la rejilla queda en columnas.
+            <View key={slot.time} style={{ width: SLOT_WIDTH }}>
+              <Chip
+                label={slot.time}
+                selected={chosen === slot.time}
+                onPress={() => setTime(slot.time)}
+              />
+            </View>
           ))}
         </View>
         {data && !data.slots.some(free) ? (
@@ -146,6 +148,8 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
  * Reservar mesa o cambiar una reserva (COM-18, 31, 32): comensales, día, hora libre, ocasión y notas
  * para el restaurante. Gratis y confirmada al momento.
  */
+const SLOT_WIDTH = 72;
+
 export default function Reserve() {
   const { t } = useTranslation();
   const { id, reserva } = useLocalSearchParams<{ id: string; reserva?: string }>();

@@ -5,31 +5,56 @@ import {
   ORDER_NOTE_MAX,
   type Allergen,
   type Diet,
+  type OwnedDish,
 } from '@lumen/contracts';
 import { SecurityAlert, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
 import { MultiChoice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
-import { euroCents } from '@/shell/euroCents';
+import { euroCents, euroText } from '@/shell/euroCents';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 
 /**
- * Un plato nuevo en la carta (COM-28). Los alérgenos se declaran aquí y salen en la ficha del
- * plato (COM-23): lo que no se marca se publica como «no contiene».
+ * Un plato nuevo en la carta o, con `plato`, la corrección de uno que ya está (COM-28). Los
+ * alérgenos se declaran aquí y salen en la ficha del plato (COM-23): lo que no se marca se publica
+ * como «no contiene».
  */
 export default function AddDish() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const [section, setSection] = useState('');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [allergens, setAllergens] = useState<Allergen[]>([]);
-  const [traces, setTraces] = useState<Allergen[]>([]);
-  const [diets, setDiets] = useState<Diet[]>([]);
+  const { id, plato } = useLocalSearchParams<{ id: string; plato?: string }>();
+  const { data, failed, reload } = useResource(
+    useCallback(async () => (plato ? comidaApi.panel(id) : null), [id, plato]),
+  );
+  const dish = data?.dishes.find((item) => item.id === plato);
+  if (plato && !dish) {
+    return (
+      <Screen
+        header={<ScreenHeader title={t('comida.owner.editDish')} leading={<BackButton />} />}
+        failed={failed}
+        onRefresh={reload}
+      >
+        {null}
+      </Screen>
+    );
+  }
+  return <DishForm restaurantId={id} dish={dish} />;
+}
+
+function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDish }) {
+  const { t } = useTranslation();
+  const [section, setSection] = useState(dish?.section ?? '');
+  const [name, setName] = useState(dish?.name ?? '');
+  const [description, setDescription] = useState(dish?.description ?? '');
+  const [price, setPrice] = useState(dish ? euroText(dish.priceCents) : '');
+  const [allergens, setAllergens] = useState<Allergen[]>(dish?.allergens ?? []);
+  const [traces, setTraces] = useState<Allergen[]>(dish?.traces ?? []);
+  const [diets, setDiets] = useState<Diet[]>(dish?.diets ?? []);
   const body = DishInputSchema.safeParse({
     section,
     name,
@@ -41,12 +66,18 @@ export default function AddDish() {
   });
   const save = useAction(async () => {
     if (!body.success) return;
-    await comidaApi.addDish(id, body.data);
+    await (dish
+      ? comidaApi.updateDish(dish.id, body.data)
+      : comidaApi.addDish(restaurantId, body.data));
     router.back();
   });
   const allergenLabel = (item: Allergen) => t(`comida.allergen.${item}`);
   return (
-    <EditScreen title={t('comida.owner.addDish')} save={save} canSave={body.success}>
+    <EditScreen
+      title={t(dish ? 'comida.owner.editDish' : 'comida.owner.addDish')}
+      save={save}
+      canSave={body.success}
+    >
       <TextField
         label={t('comida.owner.dishName')}
         value={name}

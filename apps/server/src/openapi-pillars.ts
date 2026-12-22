@@ -396,6 +396,7 @@ export const COMIDA_ROUTES = routes([
     '/v1/comida/owner/orders/{id}/rejection',
     'Rechazar un pedido que aún no ha salido; se devuelve entero',
   ],
+  ['put', '/v1/comida/owner/dishes/{id}', 'Corregir un plato de la carta', DishInputSchema],
   [
     'put',
     '/v1/comida/owner/dishes/{id}/availability',

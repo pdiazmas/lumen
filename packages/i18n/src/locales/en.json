@@ -2423,7 +2423,10 @@
       "rejectText": "The customer gets everything back. Only do this if you can’t prepare it.",
       "rejectLabel": "Reject the order of {{items}}",
       "serving": "How it serves",
-      "allergensTitle": "Declare every allergen"
+      "allergensTitle": "Declare every allergen",
+      "editDish": "Edit dish",
+      "editDishPick": "Edit a dish",
+      "editDishPickText": "Fix the name, the price or the allergens."
     },
     "settle": {
       "title": "Payouts",

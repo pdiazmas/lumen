@@ -2423,7 +2423,10 @@
       "rejectText": "El client recupera tot el que va pagar. Fes-ho només si no la pots preparar.",
       "rejectLabel": "Rebutjar la comanda de {{items}}",
       "serving": "Com serveix",
-      "allergensTitle": "Declara tots els al·lèrgens"
+      "allergensTitle": "Declara tots els al·lèrgens",
+      "editDish": "Edita el plat",
+      "editDishPick": "Edita un plat",
+      "editDishPickText": "Corregeix el nom, el preu o els al·lèrgens."
     },
     "settle": {
       "title": "Cobraments",

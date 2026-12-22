@@ -205,12 +205,25 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .set(other.auth)
       .send({ available: false })
       .expect(404);
+    // Corregir el plato es cosa del dueño: otra persona recibe 404 y la carta no cambia.
+    const fixed = {
+      ...dish,
+      priceCents: 1350,
+      allergens: ['gluten', 'sulfitos'],
+      traces: [],
+      diets: [],
+    };
+    await http().put(`${base}/dishes/${stew.body.id}`).set(other.auth).send(fixed).expect(404);
+    await http().put(`${base}/dishes/${stew.body.id}`).set(owner.auth).send(fixed).expect(204);
     const mine = await http().get(`${base}/restaurants`).set(owner.auth).expect(200);
     expect(mine.body.restaurants).toMatchObject([{ id, name: 'Casa Marta' }]);
     const panel = await http().get(`${base}/restaurants/${id}`).set(owner.auth).expect(200);
-    expect(panel.body).toMatchObject({ ordersToday: 0, dishes: [{ name: 'Fricandó' }] });
+    expect(panel.body).toMatchObject({
+      ordersToday: 0,
+      dishes: [{ name: 'Fricandó', priceCents: 1350, allergens: ['gluten', 'sulfitos'] }],
+    });
     const seen = await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(200);
-    expect(seen.body.sections[0].dishes[0]).toMatchObject({ allergens: ['gluten'] });
+    expect(seen.body.sections[0].dishes[0]).toMatchObject({ allergens: ['gluten', 'sulfitos'] });
     const money = await http().get(`${base}/restaurants/${id}/settlements`).set(owner.auth);
     expect(money.body).toEqual({ pending: { orders: 0, netCents: 0 }, settlements: [] });
     await http().post(`${base}/restaurants/${id}/settlements`).set(owner.auth).expect(409);

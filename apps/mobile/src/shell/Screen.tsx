@@ -24,7 +24,8 @@ import { LoadError } from './LoadError';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
-import { useIsSectionRoot } from './useIsSectionRoot';
+import { BackButton } from './BackButton';
+import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
 
 /** Alto mínimo de la cabecera de cualquier pantalla. */
 export const HEADER_MIN_HEIGHT = 60;
@@ -68,8 +69,9 @@ export function ScreenHeader({
 }) {
   const margin = useScreenMargin();
   const root = useIsSectionRoot();
+  const visiting = useOpenedFromElsewhere();
   const large = big || root;
-  const lead = root ? null : leading;
+  const lead = root ? visiting ? <BackButton /> : null : leading;
   return (
     <View
       style={{

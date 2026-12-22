@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router';
+import { useLocalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { PILLAR_BARS } from './pillarBars';
 
@@ -19,4 +19,13 @@ export function useIsSectionRoot(): boolean {
   const pathname = usePathname();
   const [root] = useState(() => SECTION_ROOTS.has(pathname));
   return root;
+}
+
+/**
+ * Una sección abierta desde fuera de su pilar (el atajo «Comer» de un chat) llega con `volver=1`:
+ * lleva flecha para regresar a donde se estaba.
+ */
+export function useOpenedFromElsewhere(): boolean {
+  const { volver } = useLocalSearchParams<{ volver?: string }>();
+  return volver === '1';
 }

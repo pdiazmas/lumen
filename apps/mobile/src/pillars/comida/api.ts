@@ -118,6 +118,8 @@ export const comidaApi = {
       body,
       schema: OwnedDishSchema,
     }),
+  updateDish: (dishId: string, body: DishInput) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}`, { method: 'PUT', body }),
   setDishAvailable: (dishId: string, available: boolean) =>
     authedRequest(`${BASE}/owner/dishes/${id(dishId)}/availability`, {
       method: 'PUT',

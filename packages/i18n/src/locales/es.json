@@ -2423,7 +2423,10 @@
       "rejectText": "El cliente recupera todo lo que pagó. Hazlo solo si no puedes prepararlo.",
       "rejectLabel": "Rechazar el pedido de {{items}}",
       "serving": "Cómo sirve",
-      "allergensTitle": "Declara todos los alérgenos"
+      "allergensTitle": "Declara todos los alérgenos",
+      "editDish": "Editar plato",
+      "editDishPick": "Editar un plato",
+      "editDishPickText": "Corrige el nombre, el precio o los alérgenos."
     },
     "settle": {
       "title": "Cobros",

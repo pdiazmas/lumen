@@ -12,6 +12,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
+import { EditDishEntry } from './EditDishEntry';
 import { KitchenOrders } from './KitchenOrders';
 import { useDayLabel, useRatingLabel } from './texts';
 
@@ -123,6 +124,7 @@ export default function RestaurantPanel() {
           ))}
         </ListSection>
       ) : null}
+      {data?.dishes.length ? <EditDishEntry restaurantId={id} dishes={data.dishes} /> : null}
       {data && !data.dishes.length ? (
         <EmptyState
           icon="comida"
