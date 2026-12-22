@@ -26,12 +26,18 @@ export function useRestaurantSummary() {
 export const isActive = (order: Order) =>
   order.status !== 'entregado' && order.status !== 'cancelado';
 
+/** El nombre de un estado: un pedido para recoger no se «entrega», se recoge. */
+export const statusKey = (order: Order, status: Order['status'] = order.status) =>
+  status === 'entregado' && order.mode === 'recoger'
+    ? 'comida.pickedUp'
+    : `comida.status.${status}`;
+
 /** «En cocina · llega sobre las 21:40»: el estado de un pedido y su hora estimada. */
 export function useOrderStatus() {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   return (order: Order) => {
-    const status = t(`comida.status.${order.status}`);
+    const status = t(statusKey(order));
     if (!isActive(order)) return status;
     const key = order.mode === 'domicilio' ? 'comida.arrivesAt' : 'comida.readyAtTime';
     return `${status} · ${t(key, { time: time(order.etaAt) })}`;

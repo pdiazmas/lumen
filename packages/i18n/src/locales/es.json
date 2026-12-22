@@ -2148,6 +2148,7 @@
     "homeText": "Pide a domicilio o para recoger.",
     "homeLast": "Tu último pedido fue en {{name}}.",
     "homeRepeat": "Repetir pedido",
-    "deleteAddressText": "Dejará de salir al hacer un pedido."
+    "deleteAddressText": "Dejará de salir al hacer un pedido.",
+    "pickedUp": "Recogido"
   }
 }

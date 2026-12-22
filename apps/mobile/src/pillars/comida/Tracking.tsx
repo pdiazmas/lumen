@@ -25,7 +25,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
 import { repeatOrder } from './cartStore';
-import { isActive } from './texts';
+import { isActive, statusKey } from './texts';
 
 /** Cada cuánto se vuelve a mirar un pedido en marcha. */
 const REFRESH_MS = 20_000;
@@ -180,7 +180,7 @@ export default function Tracking() {
             : t(`comida.mode.${order.mode}`)}
         </Text>
         <Text variant="displayXl" accessibilityRole="header">
-          {active ? time(order.etaAt) : t(`comida.status.${order.status}`)}
+          {active ? time(order.etaAt) : t(statusKey(order))}
         </Text>
         {order.status === 'cancelado' ? (
           <Text tone="inkMuted">

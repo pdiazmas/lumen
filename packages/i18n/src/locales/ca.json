@@ -2148,6 +2148,7 @@
     "homeText": "Demana a domicili o per recollir.",
     "homeLast": "L'última comanda va ser a {{name}}.",
     "homeRepeat": "Repeteix la comanda",
-    "deleteAddressText": "Deixarà de sortir en fer una comanda."
+    "deleteAddressText": "Deixarà de sortir en fer una comanda.",
+    "pickedUp": "Recollit"
   }
 }

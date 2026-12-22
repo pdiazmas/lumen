@@ -2148,6 +2148,7 @@
     "homeText": "Order delivery or pickup.",
     "homeLast": "Your last order was at {{name}}.",
     "homeRepeat": "Order again",
-    "deleteAddressText": "It will no longer show when you order."
+    "deleteAddressText": "It will no longer show when you order.",
+    "pickedUp": "Picked up"
   }
 }
