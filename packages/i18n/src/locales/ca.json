@@ -111,7 +111,8 @@
     "cancel": "Cancel·lar",
     "retry": "Torna-ho a provar",
     "details": "Detalls",
-    "and": "i"
+    "and": "i",
+    "close": "Tancar"
   },
   "auth": {
     "createTitle": "Crear compte",

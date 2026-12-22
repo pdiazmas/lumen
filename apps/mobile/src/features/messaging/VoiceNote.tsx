@@ -93,6 +93,7 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
           label={t('messages.transcribe')}
           variant="ghost"
           small
+          tone={tone}
           onPress={startTranscribing}
         />
       )}

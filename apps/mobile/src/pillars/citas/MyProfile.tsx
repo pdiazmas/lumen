@@ -31,7 +31,7 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
       footer={
         <Button
           label={t('citas.editProfile')}
-          variant="solid"
+          variant="primary"
           block
           onPress={() => router.push('/citas/perfil')}
         />

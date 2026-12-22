@@ -33,6 +33,8 @@ function Tab({ item, active, onPress }: { item: TabItem; active: boolean; onPres
       <Text
         variant="caption"
         maxFontSizeMultiplier={1.3}
+        // Con letra grande una etiqueta larga se acorta: partirla en dos líneas descoloca los iconos.
+        numberOfLines={1}
         style={{ fontSize: 11.5, lineHeight: 14, color: active ? colors.ink : colors.inkSubtle }}
       >
         {item.label}
@@ -62,7 +64,8 @@ export function TabBar({
     // actuales de iOS y de Material: se distingue del contenido sin una raya de lado a lado.
     <View
       style={{
-        paddingHorizontal: space[3],
+        // El mismo margen que el contenido: la cápsula no sobresale de lo que tiene encima.
+        paddingHorizontal: space[5],
         paddingTop: space[2],
         paddingBottom: Math.max(bottomInset, space[2]),
         backgroundColor: colors.surface0,

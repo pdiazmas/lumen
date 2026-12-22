@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { BackButton } from '@/shell/BackButton';
+import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { setDraftPhotos, usePostDraft } from './draft';
 import { PhotoOrder } from './PhotoOrder';
@@ -26,7 +26,7 @@ export default function Create() {
       header={
         <ScreenHeader
           title={t('social.newPost')}
-          leading={<BackButton />}
+          leading={<CloseButton to="/social" />}
           actions={
             photos.length < POST_MEDIA_MAX ? (
               <>

@@ -111,7 +111,8 @@
     "cancel": "Cancel",
     "retry": "Try again",
     "details": "Details",
-    "and": "and"
+    "and": "and",
+    "close": "Close"
   },
   "auth": {
     "createTitle": "Create account",

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { BackButton } from '@/shell/BackButton';
+import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { storiesApi } from './api';
 import { leave } from './navigation';
@@ -39,7 +39,7 @@ export default function NewStory() {
     (SINGLE.includes(kind) && stickers.some((s) => s.kind === kind));
   return (
     <Screen
-      header={<ScreenHeader title={t('social.newStory')} leading={<BackButton />} />}
+      header={<ScreenHeader title={t('social.newStory')} leading={<CloseButton to="/social" />} />}
       footer={
         photo ? (
           <View style={{ gap: space[2] }}>

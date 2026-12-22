@@ -2,8 +2,13 @@ import { usePathname } from 'expo-router';
 import { useState } from 'react';
 import { PILLAR_BARS } from './pillarBars';
 
+/** Crear se abre desde la barra pero es una pantalla completa sin barra: lleva su botón de cerrar. */
+const FULL_SCREEN = '/social/crear';
+
 const SECTION_ROOTS = new Set(
-  Object.values(PILLAR_BARS).flatMap((links) => links.map((link) => link.href)),
+  Object.values(PILLAR_BARS)
+    .flatMap((links) => links.map((link) => link.href))
+    .filter((href) => href !== FULL_SCREEN),
 );
 
 /**

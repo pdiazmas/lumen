@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
 import { useTheme } from '../theme';
-import { radius, size, space } from '../tokens';
+import { radius, size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -13,6 +13,8 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   variant?: ButtonVariant;
   icon?: IconName;
   small?: boolean;
+  /** Color del texto de un botón sin fondo, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
+  tone?: ColorToken;
   block?: boolean;
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
   centered?: boolean;
@@ -28,6 +30,7 @@ export function Button({
   variant = 'primary',
   icon,
   small,
+  tone,
   block,
   centered,
   loading,
@@ -46,7 +49,7 @@ export function Button({
     danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
   }[variant];
   const bg = off ? colors.surface2 : palette.bg;
-  const fg = off ? colors.inkSubtle : palette.fg;
+  const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
   const height = small ? 36 : size.control;
   return (
     <Pressable
