@@ -77,7 +77,7 @@ export function createSocial(ctx: SocialContext) {
     /** Retirar, devolver y enseñar contenido denunciado (TRV-07). */
     moderation: new SocialModeration(ctx),
     /** Actividad y publicaciones nuevas para el centro de avisos y el Inicio (TRV-02, TRV-04). */
-    center: socialCenterSource(ctx, activity),
+    center: socialCenterSource(ctx, activity, events),
     /**
      * Al bloquear, se deja de seguir en los dos sentidos, se sale de las listas y se quitan
      * coautorías, reposts y restricciones entre las dos (NUC-19).

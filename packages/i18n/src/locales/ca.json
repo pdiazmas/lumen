@@ -1469,7 +1469,8 @@
       "charge": "Càrrec de {{amount}} al teu compte",
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
-      "holdSub": "Entra a Banc i digues-nos si has estat tu"
+      "holdSub": "Entra a Banc i digues-nos si has estat tu",
+      "event": "{{name}} et convida a un esdeveniment"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",

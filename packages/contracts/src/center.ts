@@ -20,6 +20,7 @@ export const NOTICE_KINDS = [
   'social.mention',
   'social.follow',
   'social.collab',
+  'social.event',
   'citas.match',
   'citas.like',
   'banco.payment',

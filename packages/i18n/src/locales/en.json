@@ -1469,7 +1469,8 @@
       "charge": "{{amount}} charged to your account",
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
-      "holdSub": "Open Bank and tell us if it was you"
+      "holdSub": "Open Bank and tell us if it was you",
+      "event": "{{name}} invited you to an event"
     },
     "home": {
       "moneyRequests_one": "1 money request",

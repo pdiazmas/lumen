@@ -139,6 +139,22 @@ export class EventService {
     });
   }
 
+  /** Invitaciones a eventos por venir que la persona aún no ha contestado, para el centro de avisos. */
+  pendingInvitations(guestId: string): Promise<{ eventId: string; hostId: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ eventId: events.id, hostId: events.hostId, at: events.createdAt })
+      .from(eventGuests)
+      .innerJoin(events, eq(events.id, eventGuests.eventId))
+      .where(
+        and(
+          eq(eventGuests.accountId, guestId),
+          isNull(eventGuests.answer),
+          isNull(events.cancelledAt),
+          gt(events.startsAt, this.ctx.clock.now()),
+        ),
+      );
+  }
+
   /** Un evento al que aún se puede responder o aportar: ni cancelado ni pasado. */
   private async open(viewerId: string, eventId: string): Promise<EventRow> {
     const row = await this.visible(viewerId, eventId);

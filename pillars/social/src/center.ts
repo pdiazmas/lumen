@@ -2,6 +2,7 @@ import type { ActivityItem, CenterSource, HomeItem, Notice, PublicProfile } from
 import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
 import type { ActivityService } from './activity';
 import type { SocialContext } from './context';
+import type { EventService } from './events';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
@@ -65,12 +66,44 @@ function toNotice(item: ActivityItem): Notice {
  * Lo que Social aporta al centro del Núcleo (TRV-02, TRV-04): su actividad como avisos y, en Inicio,
  * quién de la gente que sigues ha publicado en el último día. Cada petición se calcula de nuevo.
  */
-export function socialCenterSource(ctx: SocialContext, activity: ActivityService): CenterSource {
+export function socialCenterSource(
+  ctx: SocialContext,
+  activity: ActivityService,
+  events: EventService,
+): CenterSource {
   return {
     topic: 'social',
 
     async notices({ accountId }): Promise<Notice[]> {
-      return (await activity.get(accountId)).items.map(toNotice);
+      const [items, invitations] = await Promise.all([
+        activity.get(accountId),
+        events.pendingInvitations(accountId),
+      ]);
+      const hosts = new Map(
+        (await ctx.identity.profiles(invitations.map((i) => i.hostId))).map((p) => [
+          p.accountId,
+          p,
+        ]),
+      );
+      // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
+      const invites = invitations.flatMap(({ eventId, hostId, at }): Notice[] => {
+        const host = hosts.get(hostId);
+        return host
+          ? [
+              {
+                id: `social.event:${eventId}`,
+                topic: 'social',
+                kind: 'social.event',
+                actors: [toPublic(host)],
+                others: 0,
+                ref: eventId,
+                detail: null,
+                at: at.toISOString(),
+              },
+            ]
+          : [];
+      });
+      return [...items.items.map(toNotice), ...invites];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {

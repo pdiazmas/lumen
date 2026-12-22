@@ -16,7 +16,7 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   banco: 'banco',
 };
 
-type SocialKind = 'comment' | 'mention' | 'follow' | 'collab';
+type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
 
 /** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
 export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) => string) {
@@ -95,6 +95,10 @@ export function noticeTarget(notice: Notice): Href {
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';
+    case 'social.event':
+      return notice.ref
+        ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
+        : '/social/eventos';
     case 'social.comment':
       return notice.ref
         ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }

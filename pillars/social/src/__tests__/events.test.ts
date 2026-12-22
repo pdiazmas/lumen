@@ -40,6 +40,13 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     });
     expect(created.guests.map((g) => g.profile.accountId).sort()).toEqual([LAIA, JORDI].sort());
     expect((await social().events.upcoming(LAIA)).map((e) => e.id)).toEqual([created.id]);
+    // La invitación sale en el centro de avisos hasta que se contesta.
+    const notices = () => social().center.notices!({ accountId: LAIA, sessionId: 's' });
+    expect(await notices()).toMatchObject([
+      { kind: 'social.event', ref: created.id, actors: [{ accountId: MARTA }], detail: null },
+    ]);
+    await social().events.reply(LAIA, created.id, 'voy');
+    expect(await notices()).toEqual([]);
     expect(await social().events.upcoming(AINA)).toEqual([]);
     await expect(social().events.get(AINA, created.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',

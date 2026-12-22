@@ -1469,7 +1469,8 @@
       "charge": "Cargo de {{amount}} en tu cuenta",
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
-      "holdSub": "Entra en Banco y dinos si has sido tú"
+      "holdSub": "Entra en Banco y dinos si has sido tú",
+      "event": "{{name}} te invita a un evento"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
