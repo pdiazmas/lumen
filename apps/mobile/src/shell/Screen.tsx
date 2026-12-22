@@ -73,6 +73,8 @@ export function ScreenHeader({
 const END_SLACK = 48;
 /** Rebote hacia abajo, con el cuerpo arriba del todo, que cuenta como gesto de cerrar. */
 const PULL_DOWN = 70;
+/** Rebote más allá del final que vuelve a contar como «seguir bajando». */
+const END_PULL = 40;
 
 type EndHandler = (() => void) | null;
 const EndContext = createContext<RefObject<EndHandler> | null>(null);
@@ -196,7 +198,11 @@ export function Screen({
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
             }}
             onScrollEndDrag={(e) => {
-              if (onPullDown && e.nativeEvent.contentOffset.y < -PULL_DOWN) onPullDown();
+              const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+              if (onPullDown && contentOffset.y < -PULL_DOWN) onPullDown();
+              // Ya abajo del todo (al volver), tirar otra vez hacia arriba repite lo del final.
+              const beyond = contentOffset.y + layoutMeasurement.height - contentSize.height;
+              if (beyond > END_PULL && endFired.current) onEnd.current?.();
             }}
             onScroll={(e) => {
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;

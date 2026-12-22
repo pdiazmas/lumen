@@ -109,6 +109,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             </Text>
           </View>
           <ScrollView
+            // Si no cabe (teclado abierto), se encoge y se desplaza en vez de salirse por abajo.
+            style={{ flexShrink: 1 }}
             bounces={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
