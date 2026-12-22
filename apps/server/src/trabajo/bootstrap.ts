@@ -1,3 +1,4 @@
+import type { Comida } from '@lumen/comida';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import {
@@ -26,6 +27,9 @@ export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
   pay: (payerId, payment) => wallet.payments.pay(payerId, payment),
 });
 
+/** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */
+const DEMO_VENUES = ['Can Segre'];
+
 /**
  * Trabajo, si su base de datos está configurada. Fuera de producción arranca con las empresas y
  * ofertas de prueba.
@@ -34,6 +38,7 @@ export async function bootstrapTrabajo(
   config: AppConfig,
   identity?: Identity,
   wallet?: Wallet,
+  comida?: Pick<Comida, 'demoVenueId'>,
 ): Promise<{ trabajo?: Trabajo }> {
   if (!config.trabajo || !identity) return {};
   await initCrypto();
@@ -44,6 +49,12 @@ export async function bootstrapTrabajo(
     wallet: wallet && trabajoWalletPort(wallet),
     clock: { now: () => new Date() },
   });
-  if (config.env !== 'production') await trabajo.seedDemo();
+  if (config.env !== 'production') {
+    await trabajo.seedDemo();
+    for (const name of comida ? DEMO_VENUES : []) {
+      const restaurantId = await comida!.demoVenueId(name);
+      if (restaurantId) await trabajo.linkDemoVenue(name, restaurantId);
+    }
+  }
   return { trabajo };
 }

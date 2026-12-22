@@ -167,6 +167,7 @@ export class ContractService {
     if (row.workerSignedAt) return this.view('trabajador', row);
     const workerSignedAt = this.ctx.clock.now();
     await this.ctx.db.update(contracts).set({ workerSignedAt }).where(eq(contracts.id, id));
+    await this.companies.log(row.companyId, workerId, 'contrato-firmado', row.jobTitle);
     return this.view('trabajador', { ...row, workerSignedAt });
   }
 

@@ -6,7 +6,7 @@ import {
   type Allergen,
   type Diet,
 } from '@lumen/contracts';
-import { Text, TextField } from '@lumen/ui';
+import { SecurityAlert, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,6 +74,10 @@ export default function AddDish() {
         maxLength={ORDER_NOTE_MAX}
         multiline
       />
+      <SecurityAlert
+        title={t('comida.owner.allergensTitle')}
+        text={t('comida.owner.allergensHelp')}
+      />
       <MultiChoice
         title={t('comida.allergens')}
         options={ALLERGENS}
@@ -81,9 +85,6 @@ export default function AddDish() {
         label={allergenLabel}
         onChange={setAllergens}
       />
-      <Text variant="bodySm" tone="inkMuted">
-        {t('comida.owner.allergensHelp')}
-      </Text>
       <MultiChoice
         title={t('comida.owner.traces')}
         options={ALLERGENS}

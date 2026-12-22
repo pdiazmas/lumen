@@ -123,7 +123,7 @@ export class JobService {
    * a los que ya te has inscrito y provincia. Sin perfil ni candidaturas, las más recientes.
    */
   async recommended(viewerId: string): Promise<JobCard[]> {
-    const [profile, rows, past] = await Promise.all([
+    const [profile, rows, past, own] = await Promise.all([
       this.profiles.get(viewerId),
       this.found(visible),
       this.ctx.db
@@ -131,8 +131,13 @@ export class JobService {
         .from(applications)
         .innerJoin(jobs, eq(jobs.id, applications.jobId))
         .where(eq(applications.candidateId, viewerId)),
+      this.companies.mine(viewerId),
     ]);
-    const cards = (await this.cards(viewerId, rows)).filter((card) => !card.applied);
+    // Ni las ofertas a las que ya me inscribí ni las de mis propias empresas.
+    const mine = new Set(own.map((company) => company.id));
+    const cards = (await this.cards(viewerId, rows)).filter(
+      (card) => !card.applied && !mine.has(card.company.id),
+    );
     const skillsOf = new Map(rows.map((row) => [row.id, row.skills]));
     const categories = new Set(past.map((row) => row.category));
     const score = (card: JobCard) => jobScore(card, skillsOf.get(card.id)!, profile, categories);

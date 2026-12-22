@@ -93929,6 +93929,9 @@
                         "descartada"
                       ]
                     },
+                    "hired": {
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -93942,6 +93945,7 @@
                     "id",
                     "job",
                     "status",
+                    "hired",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -94643,6 +94647,9 @@
                               "descartada"
                             ]
                           },
+                          "hired": {
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -94656,6 +94663,7 @@
                           "id",
                           "job",
                           "status",
+                          "hired",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -100112,6 +100120,7 @@
                               "oferta-cerrada",
                               "candidatura-actualizada",
                               "contrato-enviado",
+                              "contrato-firmado",
                               "turno-pagado"
                             ]
                           },

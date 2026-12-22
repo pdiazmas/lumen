@@ -1,6 +1,6 @@
 import type { Allergen, Cuisine, Diet, PriceLevel } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { dishes, restaurants } from './schema';
 
@@ -320,4 +320,14 @@ export async function seedDemo(ctx: ComidaContext): Promise<void> {
       );
     }
   });
+}
+
+/** Un restaurante de prueba por su nombre, para enlazarlo con su empresa de Trabajo (TRA-29). */
+export async function demoVenueId(ctx: ComidaContext, name: string): Promise<string | null> {
+  const [row] = await ctx.db
+    .select({ id: restaurants.id })
+    .from(restaurants)
+    .where(and(eq(restaurants.name, name), isNull(restaurants.ownerId)))
+    .limit(1);
+  return row?.id ?? null;
 }

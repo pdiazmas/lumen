@@ -102,28 +102,36 @@ export default function MyCompanies() {
         />
       ) : null}
       <View>
-        {companies.map((company, i) => (
-          <ListItem
-            key={company.id}
-            icon="trabajo"
-            title={company.name}
-            subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
-            trailing={
-              venue.restaurante && company.restaurantId === venue.restaurante ? (
-                <Badge label={t('trabajo.venue.linked')} tone="success" icon="confirmar" />
-              ) : company.verified ? (
-                <Badge label={t('trabajo.verified')} tone="verified" icon="verificado" />
-              ) : undefined
-            }
-            chevron={!venue.restaurante}
-            last={i === companies.length - 1}
-            onPress={() =>
-              venue.restaurante
-                ? void link.run(company.id, company.restaurantId === venue.restaurante)
-                : router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
-            }
-          />
-        ))}
+        {companies.map((company, i) => {
+          const linked = Boolean(venue.restaurante) && company.restaurantId === venue.restaurante;
+          const place = `${t(`trabajo.role.${company.role}`)} · ${company.city}`;
+          return (
+            <ListItem
+              key={company.id}
+              icon="trabajo"
+              title={company.name}
+              // La insignia no se lee sola: quien usa lector de pantalla oye que ya está enlazada.
+              subtitle={place}
+              accessibilityLabel={
+                linked ? `${company.name}. ${place}. ${t('trabajo.venue.linked')}` : undefined
+              }
+              trailing={
+                linked ? (
+                  <Badge label={t('trabajo.venue.linked')} tone="success" icon="confirmar" />
+                ) : company.verified ? (
+                  <Badge label={t('trabajo.verified')} tone="verified" icon="verificado" />
+                ) : undefined
+              }
+              chevron={!venue.restaurante}
+              last={i === companies.length - 1}
+              onPress={() =>
+                venue.restaurante
+                  ? void link.run(company.id, linked)
+                  : router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
+              }
+            />
+          );
+        })}
       </View>
       {adding ? (
         <NewCompany

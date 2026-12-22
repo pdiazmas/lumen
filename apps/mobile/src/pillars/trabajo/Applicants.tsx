@@ -14,6 +14,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { CardHeading } from '@/shell/CardHeading';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
+import { isoDay, maskDay } from '@/shell/masks';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
 import { STATUS_TONE } from './texts';
@@ -49,7 +50,7 @@ function ContractSheet({
   const [hours, setHours] = useState('');
   const [terms, setTerms] = useState('');
   const body = ContractOfferSchema.safeParse({
-    startsOn: startsOn.trim(),
+    startsOn: isoDay(startsOn),
     hours: shift ? Number(hours) : null,
     terms,
   });
@@ -69,8 +70,8 @@ function ContractSheet({
         label={t('trabajo.deal.starts')}
         help={t('trabajo.deal.startsHelp')}
         value={startsOn}
-        onChangeText={setStartsOn}
-        keyboardType="numbers-and-punctuation"
+        onChangeText={(text) => setStartsOn(maskDay(text))}
+        keyboardType="number-pad"
         maxLength={10}
       />
       {shift ? (

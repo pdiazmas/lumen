@@ -14,6 +14,8 @@ import { useAction } from '@/api/useAction';
 import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents } from '@/shell/euroCents';
+import { SectionTitle } from '@/shell/ListSection';
+import { maskTime } from '@/shell/masks';
 import { comidaApi } from './api';
 
 const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
@@ -85,6 +87,20 @@ export default function OpenRestaurant() {
         maxLength={200}
         multiline
       />
+      <SectionTitle>{t('comida.owner.serving')}</SectionTitle>
+      <View>
+        <Switch label={t('comida.mode.recoger')} value={pickup} onChange={setPickup} />
+        <Switch label={t('comida.mode.domicilio')} value={delivery} onChange={setDelivery} last />
+      </View>
+      {delivery ? (
+        <TextField
+          label={t('comida.owner.deliveryFee')}
+          value={fee}
+          onChangeText={setFee}
+          keyboardType="decimal-pad"
+          maxLength={5}
+        />
+      ) : null}
       <Choice
         title={t('comida.owner.cuisine')}
         options={CUISINES}
@@ -105,7 +121,8 @@ export default function OpenRestaurant() {
             label={t('comida.owner.opensAt')}
             help={t('comida.owner.hoursHelp')}
             value={opensAt}
-            onChangeText={setOpensAt}
+            onChangeText={(text) => setOpensAt(maskTime(text))}
+            keyboardType="number-pad"
             maxLength={5}
           />
         </View>
@@ -113,7 +130,8 @@ export default function OpenRestaurant() {
           <TextField
             label={t('comida.owner.closesAt')}
             value={closesAt}
-            onChangeText={setClosesAt}
+            onChangeText={(text) => setClosesAt(maskTime(text))}
+            keyboardType="number-pad"
             maxLength={5}
           />
         </View>
@@ -133,19 +151,6 @@ export default function OpenRestaurant() {
         keyboardType="number-pad"
         maxLength={3}
       />
-      <View>
-        <Switch label={t('comida.mode.recoger')} value={pickup} onChange={setPickup} />
-        <Switch label={t('comida.mode.domicilio')} value={delivery} onChange={setDelivery} last />
-      </View>
-      {delivery ? (
-        <TextField
-          label={t('comida.owner.deliveryFee')}
-          value={fee}
-          onChangeText={setFee}
-          keyboardType="decimal-pad"
-          maxLength={5}
-        />
-      ) : null}
     </EditScreen>
   );
 }

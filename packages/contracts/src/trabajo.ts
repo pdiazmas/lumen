@@ -235,6 +235,8 @@ export const ApplicationSchema = z
     id: IdSchema,
     job: JobCardSchema,
     status: ApplicationStatusSchema,
+    /** Ya hay contrato firmado por las dos partes: la candidatura acabó en contratación. */
+    hired: z.boolean(),
     createdAt: IsoDateTimeSchema,
     updatedAt: IsoDateTimeSchema,
   })
@@ -349,6 +351,7 @@ export const COMPANY_ACTIONS = [
   'oferta-cerrada',
   'candidatura-actualizada',
   'contrato-enviado',
+  'contrato-firmado',
   'turno-pagado',
 ] as const;
 export const CompanyActivitySchema = z

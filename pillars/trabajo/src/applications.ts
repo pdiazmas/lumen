@@ -48,14 +48,17 @@ export class ApplicationService {
   ) {}
 
   private async views(viewerId: string, rows: ApplicationRow[]): Promise<Application[]> {
-    const cards = await this.jobs.cards(
-      viewerId,
-      await this.jobs.rowsOf(rows.map((row) => row.jobId)),
-    );
+    const [cards, hired] = await Promise.all([
+      this.jobs
+        .rowsOf(rows.map((row) => row.jobId))
+        .then((jobs) => this.jobs.cards(viewerId, jobs)),
+      this.ratings.hired(rows.map((row) => row.id)),
+    ]);
     return rows.map((row, index) => ({
       id: row.id,
       job: cards[index]!,
       status: row.status,
+      hired: hired.has(row.id),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     }));
@@ -103,6 +106,8 @@ export class ApplicationService {
 
   /** Retirar la candidatura la borra: la empresa deja de ver el perfil. */
   async withdraw(candidateId: string, id: string): Promise<void> {
+    // Con el contrato firmado ya no es una candidatura: no se retira.
+    if ((await this.ratings.hired([id])).has(id)) throw new LumenError('CONFLICT');
     await this.ctx.db
       .delete(applications)
       .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)));

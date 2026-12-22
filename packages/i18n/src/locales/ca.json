@@ -2398,7 +2398,7 @@
       "salesToday": "Venut avui",
       "replies": "Ressenyes i respostes",
       "jobs": "Feina al restaurant",
-      "jobsText": "Tria quina de les teves empreses és aquest restaurant i les seves ofertes sortiran a la fitxa.",
+      "jobsText": "Tria o canvia l'empresa que publica les ofertes d'aquest restaurant.",
       "kitchen": "Per a cuina",
       "tables": "Properes reserves",
       "menu": "Carta",
@@ -2421,7 +2421,9 @@
       "reject": "Rebutjar",
       "rejectOrder": "Rebutjar aquesta comanda",
       "rejectText": "El client recupera tot el que va pagar. Fes-ho només si no la pots preparar.",
-      "rejectLabel": "Rebutjar la comanda de {{items}}"
+      "rejectLabel": "Rebutjar la comanda de {{items}}",
+      "serving": "Com serveix",
+      "allergensTitle": "Declara tots els al·lèrgens"
     },
     "settle": {
       "title": "Cobraments",
@@ -2629,7 +2631,8 @@
       "oferta-cerrada": "Oferta tancada: {{subject}}",
       "candidatura-actualizada": "Candidatura actualitzada: {{subject}}",
       "contrato-enviado": "Contracte enviat: {{subject}}",
-      "turno-pagado": "Torn pagat: {{subject}}"
+      "turno-pagado": "Torn pagat: {{subject}}",
+      "contrato-firmado": "Contracte signat: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
@@ -2661,7 +2664,7 @@
       "title": "Contracte",
       "pay": "Retribució",
       "starts": "Comença",
-      "startsHelp": "Any-mes-dia: 2027-01-09",
+      "startsHelp": "Dia, mes i any: 09/01/2027",
       "shift_one": "Torn de {{count}} hora",
       "shift_other": "Torn de {{count}} hores",
       "shiftTotal_one": "{{count}} hora · {{amount}} bruts",
@@ -2713,6 +2716,7 @@
       "failed": "No s’ha pogut enllaçar. Només qui és propietari de l’empresa i del restaurant ho pot fer."
     },
     "chat": "Escriure",
-    "chatWith": "Escriure a {{name}}"
+    "chatWith": "Escriure a {{name}}",
+    "hired": "Contractat"
   }
 }

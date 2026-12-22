@@ -71,6 +71,7 @@ const application = (change: Partial<Application> = {}): Application => ({
   id: id('005d1'),
   job: { ...CARD, applied: 'en-proceso' },
   status: 'en-proceso',
+  hired: false,
   createdAt: '2026-12-20T10:00:00.000Z',
   updatedAt: '2026-12-21T10:00:00.000Z',
   ...change,
@@ -141,6 +142,7 @@ describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
     const calls = mockServer({
       [JOB_PATH]: [JOB, { ...JOB, applied: 'enviada', applicants: 5 }],
       [`${JOB_PATH}/applications`]: [application({ status: 'enviada' })],
+      '/v1/trabajo/profile': [{ profile: PROFILE }],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
     expect(await screen.findByText('Convenio de hostelería de Cataluña')).toBeTruthy();
@@ -149,6 +151,7 @@ describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
     expect(screen.queryByText('Empresa sin verificar')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Inscribirme' }));
+    await screen.findByRole('button', { name: 'Enviar candidatura' });
     const send = () => screen.getByRole('button', { name: 'Enviar candidatura' });
     // Sin contestar todo, el botón no envía.
     await fireEvent.press(send());
@@ -171,13 +174,14 @@ describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
       [JOB_PATH]: [
         { ...JOB, questions: [], company: { ...COMPANY, verified: false, responseHours: null } },
       ],
-      [`${JOB_PATH}/applications`]: [serverFailure(409, 'CONFLICT')],
+      '/v1/trabajo/profile': [{ profile: null }],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
     expect(await screen.findByText('Empresa sin verificar')).toBeTruthy();
+    // Se avisa antes de enseñar el formulario: no se contesta nada en balde.
     await fireEvent.press(screen.getByRole('button', { name: 'Inscribirme' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar candidatura' }));
     expect(await screen.findByText('Falta tu perfil profesional')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enviar candidatura' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Crear perfil' })).toBeTruthy();
   });
 
@@ -213,6 +217,16 @@ describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: withdraw }).at(-1)!);
     expect(await screen.findByText('Aún no te has inscrito')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/trabajo/applications/${application().id}`)).toBe(true);
+  });
+
+  test('con el contrato firmado consta como contratación y ya no se ofrece retirarla', async () => {
+    mockServer({
+      '/v1/trabajo/applications': [{ applications: [application({ hired: true })] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    expect(await screen.findByText('Contratado')).toBeTruthy();
+    expect(screen.queryByText('En proceso')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Retirar/ })).toBeNull();
   });
 
   test('las alertas dicen cuántas ofertas nuevas tienen', async () => {
@@ -437,7 +451,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Enviar contrato a Marta Soler' }),
     );
-    await fireEvent.changeText(screen.getByLabelText('Empieza'), '2027-01-09');
+    await fireEvent.changeText(screen.getByLabelText('Empieza'), '09012027');
     const send = () => screen.getByRole('button', { name: 'Enviar contrato' });
     // Sin las horas del turno no se envía.
     await fireEvent.press(send());

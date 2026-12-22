@@ -68,21 +68,27 @@ export default function Applications() {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                <Badge
-                  label={t(`trabajo.status.${application.status}`)}
-                  tone={STATUS_TONE[application.status]}
-                />
+                {application.hired ? (
+                  <Badge label={t('trabajo.hired')} tone="success" />
+                ) : (
+                  <Badge
+                    label={t(`trabajo.status.${application.status}`)}
+                    tone={STATUS_TONE[application.status]}
+                  />
+                )}
                 <Text variant="bodySm" tone="inkMuted">
                   {date(application.updatedAt)}
                 </Text>
               </View>
-              <Button
-                label={t('trabajo.withdraw')}
-                variant="ghost"
-                small
-                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
-                onPress={() => setWithdrawing(application)}
-              />
+              {application.hired ? null : (
+                <Button
+                  label={t('trabajo.withdraw')}
+                  variant="ghost"
+                  small
+                  accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                  onPress={() => setWithdrawing(application)}
+                />
+              )}
             </View>
           </View>
         </Card>

@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { useResource } from '@/api/useResource';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -42,7 +41,8 @@ export default function TrabajoPillar() {
     }),
     [q, category, schedule],
   );
-  const { data, failed, reload } = useResource(
+  // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura.
+  const { data, failed, reload } = useFocusedResource(
     useCallback(() => trabajoApi.jobs(query()), [query]),
   );
   const recommended = useFocusedResource(trabajoApi.recommended);

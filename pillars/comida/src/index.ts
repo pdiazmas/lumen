@@ -6,7 +6,7 @@ import { SettlementService } from './settlements';
 import { ReservationService } from './reservations';
 import { RestaurantService } from './restaurants';
 import { ReviewService } from './reviews';
-import { seedDemo } from './seed';
+import { demoVenueId, seedDemo } from './seed';
 
 export * from './context';
 export * as comidaSchema from './schema';
@@ -34,6 +34,7 @@ export function createComida(ctx: ComidaContext) {
     settlements,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
+    demoVenueId: (name: string) => demoVenueId(ctx, name),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
 

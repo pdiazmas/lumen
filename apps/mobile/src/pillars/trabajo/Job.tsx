@@ -36,6 +36,27 @@ import { STATUS_TONE, useSalary } from './texts';
 type Reason = JobReport['reason'];
 
 /** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
+/** Sin perfil profesional no hay candidatura: se dice y se lleva a crearlo. */
+function NeedProfile({ onGo }: { onGo: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <SecurityAlert
+      title={t('trabajo.needProfile')}
+      text={t('trabajo.needProfileText')}
+      actions={
+        <Button
+          label={t('trabajo.createProfile')}
+          small
+          onPress={() => {
+            onGo();
+            router.push('/trabajo/perfil');
+          }}
+        />
+      }
+    />
+  );
+}
+
 function ApplySheet({
   job,
   onDone,
@@ -96,20 +117,7 @@ function ApplySheet({
         multiline
       />
       {needsProfile ? (
-        <SecurityAlert
-          title={t('trabajo.needProfile')}
-          text={t('trabajo.needProfileText')}
-          actions={
-            <Button
-              label={t('trabajo.createProfile')}
-              small
-              onPress={() => {
-                onClose();
-                router.push('/trabajo/perfil');
-              }}
-            />
-          }
-        />
+        <NeedProfile onGo={onClose} />
       ) : apply.error ? (
         <Text tone="danger">{apply.error}</Text>
       ) : null}
@@ -178,7 +186,15 @@ export default function JobScreen() {
     missing,
     reload,
   } = useResource(useCallback(() => trabajoApi.job(id), [id]));
-  const [sheet, setSheet] = useState<'apply' | 'report' | null>(null);
+  const [sheet, setSheet] = useState<'apply' | 'profile' | 'report' | null>(null);
+  // Se mira antes de abrir el formulario: sin perfil, contestar las preguntas sería en balde.
+  const start = useAction(async () => {
+    const hasProfile = await trabajoApi.profile().then(
+      (state) => Boolean(state.profile),
+      () => true,
+    );
+    setSheet(hasProfile ? 'apply' : 'profile');
+  });
   const header = (
     <ScreenHeader
       title={t('trabajo.job')}
@@ -224,7 +240,8 @@ export default function JobScreen() {
             label={t('trabajo.apply')}
             variant="primary"
             block
-            onPress={job.open ? () => setSheet('apply') : undefined}
+            loading={start.busy}
+            onPress={job.open ? () => void start.run() : undefined}
           />
         )
       }
@@ -304,6 +321,15 @@ export default function JobScreen() {
             void reload();
           }}
         />
+      ) : null}
+      {sheet === 'profile' ? (
+        <Sheet
+          visible
+          title={t('trabajo.applyTo', { title: job.title })}
+          onClose={() => setSheet(null)}
+        >
+          <NeedProfile onGo={() => setSheet(null)} />
+        </Sheet>
       ) : null}
       {sheet === 'report' ? <ReportSheet jobId={job.id} onClose={() => setSheet(null)} /> : null}
     </Screen>

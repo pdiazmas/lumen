@@ -167,6 +167,15 @@ describe('Ofertas recomendadas (TRA-07)', () => {
     // Haberse inscrito en tecnología sube el resto del sector.
     expect(next[0]!.title).toBe('Desarrollador o desarrolladora móvil');
   });
+
+  it('no recomienda a nadie las ofertas de su propia empresa', async () => {
+    const company = await laiaCompany();
+    await trabajo().jobs.publish(LAIA, company.id, offer({ title: 'Oferta de casa' }));
+    const titles = async (viewer: string) =>
+      (await trabajo().jobs.recommended(viewer)).map((card) => card.title);
+    expect(await titles(MARTA)).toContain('Oferta de casa');
+    expect(await titles(LAIA)).not.toContain('Oferta de casa');
+  });
 });
 
 describe('Candidaturas (TRA-10, TRA-12, TRA-15)', () => {
@@ -516,10 +525,17 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       code: 'FORBIDDEN',
     });
     const log = await trabajo().companies.activity(LAIA, company.id);
-    expect(log.slice(0, 2).map((entry) => entry.action)).toEqual([
+    expect(log.slice(0, 3).map((entry) => entry.action)).toEqual([
       'turno-pagado',
+      'contrato-firmado',
       'contrato-enviado',
     ]);
+    // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
+    const [application] = await trabajo().applications.list(MARTA);
+    expect(application).toMatchObject({ hired: true });
+    await expect(trabajo().applications.withdraw(MARTA, application!.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
   });
 
   it('la analítica de la empresa suma ofertas, candidaturas, contratos y lo pagado, solo para quien la gestiona', async () => {
@@ -583,5 +599,21 @@ describe('Empleo en restaurantes (TRA-29)', () => {
     expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toEqual([]);
     await trabajo().companies.setRestaurant(LAIA, company.id, null);
     expect((await trabajo().companies.mine(LAIA))[0]!.restaurantId).toBeNull();
+  });
+
+  it('la empresa de prueba se enlaza con su restaurante de prueba, y una empresa real con ese nombre no', async () => {
+    await trabajo().profiles.save(LAIA, profile({ name: 'Laia Soler' }));
+    const real = await trabajo().companies.create(LAIA, {
+      name: 'Can Segre',
+      sector: 'hosteleria',
+      city: 'Lleida',
+      description: 'Otra casa.',
+    });
+    await trabajo().linkDemoVenue('Can Segre', PLACE);
+    expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toHaveLength(2);
+    expect((await trabajo().companies.mine(LAIA))[0]).toMatchObject({
+      id: real.id,
+      restaurantId: null,
+    });
   });
 });

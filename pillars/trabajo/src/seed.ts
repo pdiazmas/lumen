@@ -1,7 +1,8 @@
 import type { JobCreate, JobCategory } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
+import { and, eq, isNull, notInArray } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
-import { companies, jobs } from './schema';
+import { companies, jobs, members } from './schema';
 
 type SeedJob = Omit<JobCreate, 'questions' | 'salary'> & {
   /** Banda `[mínimo, máximo]` en euros brutos, al año o por hora según `hourly`. */
@@ -207,4 +208,25 @@ export async function seedDemo(ctx: TrabajoContext): Promise<void> {
       }),
     );
   }
+}
+
+/**
+ * La empresa de prueba con ese nombre pasa a ser la de un restaurante de Comida (TRA-29). Las de
+ * prueba no tienen miembros: una empresa real con el mismo nombre no se toca.
+ */
+export async function linkDemoVenue(
+  ctx: TrabajoContext,
+  name: string,
+  restaurantId: string,
+): Promise<void> {
+  await ctx.db
+    .update(companies)
+    .set({ restaurantId })
+    .where(
+      and(
+        eq(companies.name, name),
+        isNull(companies.restaurantId),
+        notInArray(companies.id, ctx.db.select({ id: members.companyId }).from(members)),
+      ),
+    );
 }
