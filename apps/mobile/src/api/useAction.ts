@@ -11,6 +11,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   ACCOUNT_FROZEN: 'safety.frozenError',
   INSUFFICIENT_FUNDS: 'banco.noFunds',
   CARD_DECLINED: 'banco.cardDeclined',
+  PAYMENTS_HELD: 'banco.security.heldError',
   NETWORK: 'errors.offline',
 };
 

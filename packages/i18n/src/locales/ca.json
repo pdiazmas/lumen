@@ -1419,7 +1419,11 @@
       "decision": "Hem revisat una denúncia",
       "decisionSub": "Mira què hem fet",
       "support": "Suport ha respost al teu cas",
-      "supportSub": "Mira la resposta"
+      "supportSub": "Mira la resposta",
+      "charge": "Càrrec de {{amount}} al teu compte",
+      "income": "Has rebut {{amount}}",
+      "hold": "Hem aturat els teus enviaments per seguretat",
+      "holdSub": "Entra a Banc i digues-nos si has estat tu"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2222,6 +2226,43 @@
       "none": "Encara no tens cashback",
       "noneText": "Paga una comanda de Menjar amb el teu compte i et tornem l'1 %.",
       "help": "Et tornem l'1 % del que pagues a LUMEN amb el teu compte. Apareix aquí al cap de tres dies del pagament, quan ja no admet devolució."
+    },
+    "security": {
+      "heldTitle": "Hem aturat els teus enviaments",
+      "heldText": "Has enviat diners a diverses persones noves en pocs minuts. Per seguretat no surten més diners fins a les {{time}}. Si has estat tu, pots continuar ja.",
+      "itWasMe": "He estat jo",
+      "heldError": "Hem aturat els teus enviaments per seguretat. Mira-ho a Banc.",
+      "callCheck": "Et truca LUMEN?",
+      "callTitle": "Sí, t'estem trucant",
+      "callText": "Aquesta trucada és de l'equip de LUMEN. Tot i així, mai et demanarem claus, codis ni que moguis diners.",
+      "noCallTitle": "Ningú de LUMEN t'està trucant",
+      "noCallText": "Si algú diu que truca de LUMEN ara mateix, és una suplantació. Penja.",
+      "tip": {
+        "never": "LUMEN mai et demanarà per telèfon el teu codi d'accés, les teves claus ni que enviïs diners a un «compte segur».",
+        "hangUp": "Si dubtes, penja i obre aquesta pantalla: quan l'equip et truca de veritat, aquí ho veuràs.",
+        "report": "Si ja has donat alguna dada, bloqueja les targetes a Banc i escriu-nos des d'Ajuda."
+      }
+    },
+    "debits": {
+      "title": "Rebuts domiciliats",
+      "none": "Ningú et passa rebuts",
+      "noneText": "Quan una empresa et passi un rebut, aquí veuràs qui és i podràs tornar-lo o treure-li el permís.",
+      "mandates": "Et poden passar rebuts",
+      "latest": "Últims rebuts",
+      "allowedSince": "Amb permís des del {{date}}",
+      "blocked": "Sense permís: no et pot cobrar",
+      "block": "Treure",
+      "allow": "Permetre",
+      "blockTo": "Treure el permís a {{name}}",
+      "allowTo": "Permetre rebuts de {{name}}",
+      "return": "Tornar",
+      "returnTo": "Tornar {{amount}} de {{name}}",
+      "returnText": "Els diners tornen al teu compte. L'empresa sabrà que has tornat el rebut i et pot reclamar el pagament.",
+      "returned": "Tornat",
+      "billFrom": "Rebut de {{name}}",
+      "sampleTitle": "Banc de proves",
+      "sampleText": "Passa un rebut d'exemple per veure com funciona. No són diners reals.",
+      "sample": "Rebut de prova"
     }
   },
   "comida": {

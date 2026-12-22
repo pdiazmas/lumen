@@ -21,6 +21,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { maskIban } from './money';
 import { MovementRow } from './MovementRow';
+import { SecurityNotice } from './SecurityNotice';
 import { personName } from './useMovementText';
 
 const LATEST = 5;
@@ -71,6 +72,7 @@ export function Home({ account }: { account: BankAccount }) {
         />
       }
     >
+      <SecurityNotice />
       <BalanceCard
         label={t('banco.balance')}
         amount={euros(account.balanceCents)}
@@ -146,6 +148,18 @@ export function Home({ account }: { account: BankAccount }) {
           title={t('banco.dispute.title')}
           chevron
           onPress={() => router.push('/banco/reclamaciones')}
+        />
+        <ListItem
+          icon="calendario"
+          title={t('banco.debits.title')}
+          chevron
+          onPress={() => router.push('/banco/recibos')}
+        />
+        <ListItem
+          icon="telefono"
+          title={t('banco.security.callCheck')}
+          chevron
+          onPress={() => router.push('/banco/llamada')}
         />
         <ListItem
           icon="verificado"

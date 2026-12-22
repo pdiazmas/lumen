@@ -47,6 +47,14 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
       const key = notice.kind === 'banco.payment' ? 'payment' : 'moneyRequest';
       return { title: t(`center.notice.${key}`, { name, amount }), subtitle: topic };
     }
+    case 'banco.charge':
+    case 'banco.income': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.charge' ? 'charge' : 'income';
+      return { title: t(`center.notice.${key}`, { amount }), subtitle: topic };
+    }
+    case 'banco.hold':
+      return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
     case 'social.like':
       return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
     default:
@@ -74,11 +82,15 @@ export function noticeTarget(notice: Notice): Href {
     case 'citas.like':
       return '/citas/likes';
     case 'banco.payment':
+    case 'banco.charge':
+    case 'banco.income':
       return notice.ref
         ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
         : '/banco/movimientos';
     case 'banco.request':
       return '/banco/peticiones';
+    case 'banco.hold':
+      return '/banco';
     case 'social.follow':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }

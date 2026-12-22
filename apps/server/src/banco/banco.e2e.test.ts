@@ -345,4 +345,74 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
       .send({ idempotencyKey: KEY(3) })
       .expect(409);
   });
+
+  test('al cuarto destinatario nuevo seguido se paran los envíos hasta que la persona lo confirma', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const others = [];
+    for (const username of ['polvidal', 'nuriapons', 'jordimas']) {
+      const person = await user(username);
+      await verify(person.auth);
+      await http().post('/v1/banco/account').set(person.auth).send(OPENING).expect(201);
+      others.push(person);
+    }
+    const send = (to: string, n: number) =>
+      http()
+        .post('/v1/banco/payments')
+        .set(marta.auth)
+        .send({ to, amountCents: 100, concept: '', idempotencyKey: KEY(n) });
+    await send(laia.accountId, 10).expect(201);
+    await send(others[0]!.accountId, 11).expect(201);
+    await send(others[1]!.accountId, 12).expect(201);
+    const held = await send(others[2]!.accountId, 13).expect(423);
+    expect(held.body.error.code).toBe('PAYMENTS_HELD');
+    // La parada es de Marta: nadie más puede levantarla ni la ve.
+    await http().post('/v1/banco/security/release').set(laia.auth).expect(204);
+    await send(laia.accountId, 14).expect(423);
+    const theirs = await http().get('/v1/banco/security').set(laia.auth).expect(200);
+    expect(theirs.body.heldUntil).toBeNull();
+    const mine = await http().get('/v1/banco/security').set(marta.auth).expect(200);
+    expect(mine.body.heldUntil).toEqual(expect.any(String));
+    const notices = await http().get('/v1/notices').set(marta.auth).expect(200);
+    expect(notices.body.notices[0]).toMatchObject({ kind: 'banco.hold' });
+    await http().post('/v1/banco/security/release').set(marta.auth).expect(204);
+    await send(others[2]!.accountId, 13).expect(201);
+    await http().get('/v1/banco/security').expect(401);
+  });
+
+  test('recibos domiciliados: se ven, se devuelven una vez y sin permiso no se cobra', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const bill = (n: number) =>
+      http()
+        .post('/v1/banco/debits/simulated')
+        .set(marta.auth)
+        .send({ creditor: 'Aigües de Lleida', amountCents: 1850, idempotencyKey: KEY(n) });
+    const charged = await bill(20).expect(201);
+    expect(charged.body).toMatchObject({ kind: 'recibo', amountCents: -1850 });
+    const theirs = await http().get('/v1/banco/debits').set(laia.auth).expect(200);
+    expect(theirs.body).toEqual({ mandates: [], debits: [] });
+    const mine = await http().get('/v1/banco/debits').set(marta.auth).expect(200);
+    expect(mine.body.debits).toMatchObject([{ id: charged.body.id, returnable: true }]);
+    const [mandate] = mine.body.mandates;
+
+    const giveBack = (auth: typeof marta.auth, n: number) =>
+      http()
+        .post(`/v1/banco/debits/${charged.body.id}/return`)
+        .set(auth)
+        .send({ idempotencyKey: KEY(n) });
+    await giveBack(laia.auth, 21).expect(404);
+    await giveBack(marta.auth, 22).expect(201);
+    await giveBack(marta.auth, 23).expect(409);
+
+    const permit = (auth: typeof marta.auth, allowed: unknown) =>
+      http().put(`/v1/banco/debits/mandates/${mandate.id}`).set(auth).send({ allowed });
+    await permit(laia.auth, false).expect(404);
+    await permit(marta.auth, 'no').expect(400);
+    await permit(marta.auth, false).expect(204);
+    await bill(24).expect(403);
+    const account = await http().get('/v1/banco/account').set(marta.auth).expect(200);
+    expect(account.body.account.balanceCents).toBe(5000);
+    await http().get('/v1/banco/debits').expect(401);
+  });
 });

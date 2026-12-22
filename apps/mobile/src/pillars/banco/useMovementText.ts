@@ -21,6 +21,7 @@ export function useMovementText() {
       liquidacion: t('banco.payoutFrom', { name: m.concept }),
       nomina: t(incoming ? 'banco.payrollFrom' : 'banco.payrollTo', { name }),
       cashback: t('banco.kind.cashback'),
+      recibo: t('banco.debits.billFrom', { name: m.concept }),
       // Entre cuentas de LUMEN quien la recibe ve a la persona; quien la envía, al beneficiario.
       transferencia: incoming
         ? t('banco.receivedFrom', { name })

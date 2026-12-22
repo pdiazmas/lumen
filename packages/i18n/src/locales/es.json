@@ -1419,7 +1419,11 @@
       "decision": "Hemos revisado una denuncia",
       "decisionSub": "Mira qué hicimos",
       "support": "Soporte ha contestado a tu caso",
-      "supportSub": "Mira la respuesta"
+      "supportSub": "Mira la respuesta",
+      "charge": "Cargo de {{amount}} en tu cuenta",
+      "income": "Has recibido {{amount}}",
+      "hold": "Hemos parado tus envíos por seguridad",
+      "holdSub": "Entra en Banco y dinos si has sido tú"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2222,6 +2226,43 @@
       "none": "Aún no tienes cashback",
       "noneText": "Paga un pedido de Comida con tu cuenta y te devolvemos el 1 %.",
       "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí a los tres días del pago, cuando ya no admite devolución."
+    },
+    "security": {
+      "heldTitle": "Hemos parado tus envíos",
+      "heldText": "Has enviado dinero a varias personas nuevas en pocos minutos. Por seguridad no sale más dinero hasta las {{time}}. Si has sido tú, puedes seguir ya.",
+      "itWasMe": "He sido yo",
+      "heldError": "Hemos parado tus envíos por seguridad. Míralo en Banco.",
+      "callCheck": "¿Te llama LUMEN?",
+      "callTitle": "Sí, te estamos llamando",
+      "callText": "Esta llamada es del equipo de LUMEN. Aun así, nunca te pediremos claves, códigos ni que muevas dinero.",
+      "noCallTitle": "Nadie de LUMEN te está llamando",
+      "noCallText": "Si alguien dice llamar de LUMEN ahora mismo, es una suplantación. Cuelga.",
+      "tip": {
+        "never": "LUMEN nunca te pedirá por teléfono tu código de acceso, tus claves ni que envíes dinero a una «cuenta segura».",
+        "hangUp": "Si dudas, cuelga y abre esta pantalla: cuando el equipo te llama de verdad, aquí lo verás.",
+        "report": "Si ya has dado algún dato, bloquea tus tarjetas en Banco y escríbenos desde Ayuda."
+      }
+    },
+    "debits": {
+      "title": "Recibos domiciliados",
+      "none": "Nadie te pasa recibos",
+      "noneText": "Cuando una empresa te pase un recibo, aquí verás quién es y podrás devolverlo o quitarle el permiso.",
+      "mandates": "Pueden pasarte recibos",
+      "latest": "Últimos recibos",
+      "allowedSince": "Con permiso desde el {{date}}",
+      "blocked": "Sin permiso: no puede cobrarte",
+      "block": "Quitar",
+      "allow": "Permitir",
+      "blockTo": "Quitar el permiso a {{name}}",
+      "allowTo": "Permitir recibos de {{name}}",
+      "return": "Devolver",
+      "returnTo": "Devolver {{amount}} de {{name}}",
+      "returnText": "El dinero vuelve a tu cuenta. La empresa sabrá que has devuelto el recibo y puede reclamarte el pago.",
+      "returned": "Devuelto",
+      "billFrom": "Recibo de {{name}}",
+      "sampleTitle": "Banco de pruebas",
+      "sampleText": "Pasa un recibo de ejemplo para ver cómo funciona. No es dinero real.",
+      "sample": "Recibo de prueba"
     }
   },
   "comida": {

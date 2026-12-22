@@ -70,6 +70,7 @@ import { ANALYTICS } from './analytics/tokens';
 import { BancoController } from './banco/banco.controller';
 import { BancoExtrasController } from './banco/extras.controller';
 import { BancoRecurringController } from './banco/recurring.controller';
+import { BancoSafetyController } from './banco/safety.controller';
 import { CardsController } from './banco/cards.controller';
 import { PotsController } from './banco/pots.controller';
 import { WALLET } from './banco/tokens';
@@ -250,6 +251,7 @@ export class AppModule {
               BancoController,
               BancoExtrasController,
               BancoRecurringController,
+              BancoSafetyController,
               PotsController,
               CardsController,
             ]

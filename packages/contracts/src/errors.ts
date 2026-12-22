@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   'DEVICES_CHANGED',
   'INSUFFICIENT_FUNDS',
   'CARD_DECLINED',
+  'PAYMENTS_HELD',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -56,6 +57,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   DEVICES_CHANGED: 409,
   INSUFFICIENT_FUNDS: 402,
   CARD_DECLINED: 402,
+  PAYMENTS_HELD: 423,
   INTERNAL: 500,
 };
 
@@ -78,6 +80,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   DEVICES_CHANGED: 'Los dispositivos del destinatario han cambiado.',
   INSUFFICIENT_FUNDS: 'No hay saldo suficiente.',
   CARD_DECLINED: 'La tarjeta ha rechazado el pago.',
+  PAYMENTS_HELD: 'Hemos parado tus envíos por seguridad.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

@@ -7,6 +7,7 @@ import {
 import { desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
+import type { FraudGuard } from './fraud';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 import { isValidIban } from './sandbox';
@@ -26,11 +27,13 @@ export class SepaService {
     private readonly accounts: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
+    private readonly fraud: FraudGuard,
   ) {}
 
   async send(ownerId: string, input: SepaTransferCreate): Promise<Movement> {
     if (!isValidIban(input.iban)) throw new LumenError('VALIDATION_FAILED');
     const from = await this.accounts.require(ownerId);
+    await this.fraud.assertFree(ownerId);
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
     const [inside] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, input.iban));

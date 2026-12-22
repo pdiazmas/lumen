@@ -291,3 +291,32 @@ export const cashbackClaims = wallet.table('cashback_claims', {
   /** Asiento con el que se abonó. */
   claimKey: uuid('claim_key').notNull(),
 });
+
+/** Envíos parados por sospecha de fraude (BAN-32), hasta `until` o hasta que la persona confirme. */
+export const paymentHolds = wallet.table('payment_holds', {
+  ownerId: uuid('owner_id').primaryKey(),
+  until: at('until').notNull(),
+  createdAt: at('created_at').notNull(),
+  /** Cuándo dijo la persona «he sido yo»: lo pagado antes ya no cuenta para la regla. */
+  clearedAt: at('cleared_at'),
+});
+
+/** Llamadas que el equipo de LUMEN anuncia antes de hacerlas (BAN-31). */
+export const staffCalls = wallet.table('staff_calls', {
+  ownerId: uuid('owner_id').primaryKey(),
+  startedAt: at('started_at').notNull(),
+  until: at('until').notNull(),
+});
+
+/** Permisos para pasar recibos a una cuenta (BAN-39): uno por empresa. */
+export const mandates = wallet.table(
+  'mandates',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    creditor: text('creditor').notNull(),
+    allowed: boolean('allowed').notNull().default(true),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('mandates_owner_creditor_idx').on(t.ownerId, t.creditor)],
+);

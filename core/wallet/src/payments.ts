@@ -9,6 +9,7 @@ import {
 import { and, desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletTx } from './context';
+import type { FraudGuard } from './fraud';
 import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';
 import { accounts, transfers } from './schema';
@@ -24,6 +25,7 @@ export class PaymentService {
     private readonly accounts: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
+    private readonly fraud: FraudGuard,
   ) {}
 
   /** Recarga simulada: el dinero entra desde fuera sin cobrar nada a nadie. */
@@ -82,6 +84,10 @@ export class PaymentService {
 
   async pay(ownerId: string, input: PaymentCreate, kind?: 'pago' | 'nomina'): Promise<Movement> {
     const { from, to } = await this.parties(ownerId, input.to);
+    // Repetir una operación ya hecha no es un envío nuevo: no pasa por la regla de fraude.
+    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) {
+      await this.fraud.beforePayment(from, to);
+    }
     const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;

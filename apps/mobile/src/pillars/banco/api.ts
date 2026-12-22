@@ -1,6 +1,8 @@
 import {
   BankAccountSchema,
+  BankSecuritySchema,
   BankStatusSchema,
+  DirectDebitListSchema,
   BeneficiaryListSchema,
   BlockedMerchantListSchema,
   CardDetailsSchema,
@@ -29,6 +31,7 @@ import {
   type CardPurchase,
   type CardUpdate,
   type DisputeCreate,
+  type SimulatedDebit,
   type MoneyRequestCreate,
   type MovementFilter,
   type PaymentCreate,
@@ -143,6 +146,19 @@ export const bancoApi = {
       schema: DisputeSchema,
     }),
   cashback: () => authedRequest(`${BASE}/cashback`, { schema: CashbackSchema }),
+  debits: () => authedRequest(`${BASE}/debits`, { schema: DirectDebitListSchema }),
+  setMandate: (mandateId: string, allowed: boolean) =>
+    authedRequest(`${BASE}/debits/mandates/${id(mandateId)}`, { method: 'PUT', body: { allowed } }),
+  returnDebit: (movementId: string, idempotencyKey: string) =>
+    authedRequest(`${BASE}/debits/${id(movementId)}/return`, {
+      method: 'POST',
+      body: { idempotencyKey },
+      schema: MovementSchema,
+    }),
+  simulateDebit: (body: SimulatedDebit) =>
+    authedRequest(`${BASE}/debits/simulated`, { method: 'POST', body, schema: MovementSchema }),
+  security: () => authedRequest(`${BASE}/security`, { schema: BankSecuritySchema }),
+  releaseHold: () => authedRequest(`${BASE}/security/release`, { method: 'POST' }),
   claimCashback: (idempotencyKey: string) =>
     authedRequest(`${BASE}/cashback/claim`, {
       method: 'POST',

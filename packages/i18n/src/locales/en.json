@@ -1419,7 +1419,11 @@
       "decision": "We reviewed a report",
       "decisionSub": "See what we did",
       "support": "Support replied to your case",
-      "supportSub": "See the reply"
+      "supportSub": "See the reply",
+      "charge": "{{amount}} charged to your account",
+      "income": "You received {{amount}}",
+      "hold": "We have paused your payments for your safety",
+      "holdSub": "Open Bank and tell us if it was you"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2222,6 +2226,43 @@
       "none": "No cashback yet",
       "noneText": "Pay a Food order with your account and we give you 1% back.",
       "help": "We give you back 1% of what you pay in LUMEN with your account. It shows up here three days after the payment, once it can no longer be refunded."
+    },
+    "security": {
+      "heldTitle": "We have paused your payments",
+      "heldText": "You sent money to several new people within a few minutes. For your safety no more money leaves until {{time}}. If it was you, you can carry on now.",
+      "itWasMe": "It was me",
+      "heldError": "We have paused your payments for your safety. Check Bank.",
+      "callCheck": "Is LUMEN calling you?",
+      "callTitle": "Yes, we are calling you",
+      "callText": "This call is from the LUMEN team. Even so, we will never ask for passwords, codes or for you to move money.",
+      "noCallTitle": "Nobody from LUMEN is calling you",
+      "noCallText": "If someone claims to be calling from LUMEN right now, it is an impersonation. Hang up.",
+      "tip": {
+        "never": "LUMEN will never ask you over the phone for your access code, your passwords or to send money to a “safe account”.",
+        "hangUp": "If in doubt, hang up and open this screen: when the team really calls you, you will see it here.",
+        "report": "If you have already shared any details, freeze your cards in Bank and write to us from Help."
+      }
+    },
+    "debits": {
+      "title": "Direct debits",
+      "none": "Nobody is billing you",
+      "noneText": "When a company sends you a direct debit, you will see who it is here and can return it or withdraw its permission.",
+      "mandates": "Can bill you",
+      "latest": "Latest debits",
+      "allowedSince": "Allowed since {{date}}",
+      "blocked": "Not allowed: it cannot charge you",
+      "block": "Withdraw",
+      "allow": "Allow",
+      "blockTo": "Withdraw permission from {{name}}",
+      "allowTo": "Allow debits from {{name}}",
+      "return": "Return",
+      "returnTo": "Return {{amount}} from {{name}}",
+      "returnText": "The money comes back to your account. The company will know you returned the debit and may claim the payment.",
+      "returned": "Returned",
+      "billFrom": "Direct debit from {{name}}",
+      "sampleTitle": "Test bank",
+      "sampleText": "Send a sample debit to see how it works. It is not real money.",
+      "sample": "Sample debit"
     }
   },
   "comida": {

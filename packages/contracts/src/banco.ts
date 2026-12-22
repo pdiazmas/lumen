@@ -79,6 +79,7 @@ export const MOVEMENT_KINDS = [
   'liquidacion',
   'nomina',
   'cashback',
+  'recibo',
 ] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
@@ -545,3 +546,73 @@ export const CashbackSchema = z
 export type Cashback = z.infer<typeof CashbackSchema>;
 export const CashbackClaimSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
 export type CashbackClaim = z.infer<typeof CashbackClaimSchema>;
+
+/**
+ * Detección de fraude (BAN-32): varios envíos seguidos a personas a las que nunca se había pagado
+ * es el patrón de una cuenta robada o de un engaño. Al cuarto destinatario nuevo en diez minutos
+ * los envíos se paran media hora, o hasta que la persona confirme que ha sido ella.
+ */
+export const FRAUD_NEW_PAYEES_MAX = 3;
+export const FRAUD_WINDOW_MINUTES = 10;
+export const FRAUD_HOLD_MINUTES = 30;
+/** Minutos durante los que la app confirma que una llamada es de LUMEN (BAN-31). */
+export const STAFF_CALL_MINUTES = 10;
+
+/** Estado de seguridad de la cuenta: envíos parados y llamada en curso del equipo de LUMEN. */
+export const BankSecuritySchema = z
+  .object({
+    /** Hasta cuándo están parados los envíos; `null` si no lo están. */
+    heldUntil: IsoDateTimeSchema.nullable(),
+    /** Desde cuándo te está llamando el equipo de LUMEN; `null` si nadie de LUMEN te llama. */
+    staffCallSince: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type BankSecurity = z.infer<typeof BankSecuritySchema>;
+
+/**
+ * Recibos domiciliados (BAN-39). Un recibo se puede devolver sin dar motivo durante ocho semanas,
+ * como en los adeudos SEPA básicos; a quien se le quita el permiso no vuelve a cobrar.
+ */
+export const DEBIT_RETURN_DAYS = 56;
+const CreditorSchema = z.string().trim().min(2).max(60);
+
+/** Permiso dado a una empresa para pasar recibos a la cuenta. */
+export const MandateSchema = z
+  .object({ id: IdSchema, creditor: z.string(), allowed: z.boolean(), since: IsoDateTimeSchema })
+  .strict();
+export type Mandate = z.infer<typeof MandateSchema>;
+
+export const DirectDebitSchema = z
+  .object({
+    /** El movimiento del recibo. */
+    id: IdSchema,
+    creditor: z.string(),
+    amountCents: z.number().int().positive(),
+    at: IsoDateTimeSchema,
+    returned: z.boolean(),
+    /** Aún se puede devolver: no se ha devuelto y está en plazo. */
+    returnable: z.boolean(),
+  })
+  .strict();
+export type DirectDebit = z.infer<typeof DirectDebitSchema>;
+
+export const DirectDebitListSchema = z
+  .object({ mandates: z.array(MandateSchema), debits: z.array(DirectDebitSchema) })
+  .strict();
+export type DirectDebitList = z.infer<typeof DirectDebitListSchema>;
+
+export const MandateUpdateSchema = z.object({ allowed: z.boolean() }).strict();
+export type MandateUpdate = z.infer<typeof MandateUpdateSchema>;
+
+export const DebitReturnSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
+export type DebitReturn = z.infer<typeof DebitReturnSchema>;
+
+/** Recibo de prueba que pasa una empresa. Solo existe con el banco simulado. */
+export const SimulatedDebitSchema = z
+  .object({
+    creditor: CreditorSchema,
+    amountCents: CentsSchema,
+    idempotencyKey: IdempotencyKeySchema,
+  })
+  .strict();
+export type SimulatedDebit = z.infer<typeof SimulatedDebitSchema>;

@@ -60,6 +60,12 @@ export class AccountService {
     return this.system('exterior');
   }
 
+  /** La cuenta de una persona junto a la del exterior: las dos puntas de lo que entra o sale del banco. */
+  async withExterior(ownerId: string): Promise<{ account: AccountRow; exterior: AccountRow }> {
+    const [account, exterior] = await Promise.all([this.require(ownerId), this.exterior()]);
+    return { account, exterior };
+  }
+
   async status(ownerId: string): Promise<BankStatus> {
     const [row, [profile]] = await Promise.all([
       this.find(ownerId),

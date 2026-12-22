@@ -70,10 +70,7 @@ export class CashbackService {
 
   /** Abona lo pendiente. Repetir la clave devuelve el mismo abono; sin nada pendiente, CONFLICT. */
   async claim(ownerId: string, idempotencyKey: string): Promise<Movement> {
-    const [account, exterior] = await Promise.all([
-      this.accounts.require(ownerId),
-      this.accounts.exterior(),
-    ]);
+    const { account, exterior } = await this.accounts.withExterior(ownerId);
     const row = await this.ctx.db.transaction(async (tx) => {
       const repeated = await this.ledger.find(ownerId, idempotencyKey, tx);
       if (repeated) return repeated;

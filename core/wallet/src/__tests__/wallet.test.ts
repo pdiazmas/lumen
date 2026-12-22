@@ -945,3 +945,149 @@ describe('Suscripciones, reclamaciones, nómina y cashback (BAN-08, BAN-33, BAN-
     expect(await ledgerTotal()).toBe(0);
   });
 });
+
+describe('Fraude, llamadas del equipo y avisos de cargos (BAN-32, BAN-31, BAN-34)', () => {
+  const PEOPLE = ['a', 'b', 'c', 'd'].map(
+    (letter, i) => [`01900000-0000-7000-8000-0000000000a${i}`, `persona${letter}`] as const,
+  );
+  const viewer = (accountId: string) => ({ accountId, sessionId: uuidv7() });
+
+  beforeEach(async () => {
+    for (const [id, username] of PEOPLE) {
+      env.identity.add(id, username);
+      await wallet().accounts.open(id, OPENING);
+    }
+    await topup(MARTA, 10_000);
+  });
+
+  test('al cuarto destinatario nuevo en diez minutos se paran los envíos, y «he sido yo» los reanuda', async () => {
+    const held = { code: 'PAYMENTS_HELD' };
+    for (const [id] of PEOPLE.slice(0, 3)) await pay(MARTA, id, 100);
+    // A quien ya se ha pagado se le puede seguir pagando.
+    await pay(MARTA, PEOPLE[0]![0], 100);
+    await expect(pay(MARTA, PEOPLE[3]![0], 100)).rejects.toMatchObject(held);
+    await expect(pay(MARTA, PEOPLE[0]![0], 100)).rejects.toMatchObject(held);
+    await expect(
+      wallet().sepa.send(MARTA, {
+        iban: sandboxIban('0000000077'),
+        beneficiary: 'Otra persona',
+        concept: '',
+        amountCents: 100,
+        instant: false,
+        idempotencyKey: uuidv7(),
+      }),
+    ).rejects.toMatchObject(held);
+    expect(await balance(MARTA)).toBe(9600);
+    expect((await wallet().fraud.state(MARTA)).heldUntil).toBeTruthy();
+    expect(await wallet().center.notices!(viewer(MARTA))).toMatchObject([{ kind: 'banco.hold' }]);
+    // La parada es de quien paga: Laia sigue pudiendo enviar.
+    await topup(LAIA, 500);
+    await pay(LAIA, MARTA, 100);
+
+    await wallet().fraud.release(MARTA);
+    // Tras confirmar, lo pagado antes ya no cuenta: el cuarto destinatario nuevo cobra.
+    await pay(MARTA, PEOPLE[3]![0], 100);
+    expect((await wallet().fraud.state(MARTA)).heldUntil).toBeNull();
+  });
+
+  test('pagos espaciados a gente nueva no paran nada, y la parada caduca sola', async () => {
+    for (const [id] of PEOPLE) {
+      await pay(MARTA, id, 100);
+      later(11 * MINUTE);
+    }
+    expect((await wallet().fraud.state(MARTA)).heldUntil).toBeNull();
+    env.identity.add(NADIE, 'nadie');
+    await wallet().accounts.open(NADIE, OPENING);
+    await topup(LAIA, 1000);
+    for (const [id] of PEOPLE.slice(0, 3)) await pay(LAIA, id, 100);
+    await expect(pay(LAIA, PEOPLE[3]![0], 100)).rejects.toMatchObject({ code: 'PAYMENTS_HELD' });
+    later(31 * MINUTE);
+    await pay(LAIA, PEOPLE[3]![0], 100);
+  });
+
+  test('la llamada anunciada por el equipo consta diez minutos y solo para esa persona', async () => {
+    expect((await wallet().fraud.state(MARTA)).staffCallSince).toBeNull();
+    await wallet().fraud.announceCall(MARTA);
+    expect((await wallet().fraud.state(MARTA)).staffCallSince).toBeTruthy();
+    expect((await wallet().fraud.state(LAIA)).staffCallSince).toBeNull();
+    later(11 * MINUTE);
+    expect((await wallet().fraud.state(MARTA)).staffCallSince).toBeNull();
+  });
+
+  test('cada cargo y cada ingreso que no es de una persona tiene su aviso, sin el comercio', async () => {
+    const charged = await wallet().merchants.charge(MARTA, {
+      amountCents: 2000,
+      merchant: 'Can Segre',
+      idempotencyKey: uuidv7(),
+    });
+    await wallet().merchants.refund(MARTA, {
+      movementId: charged.id,
+      amountCents: 500,
+      idempotencyKey: uuidv7(),
+    });
+    const notices = await wallet().center.notices!(viewer(MARTA));
+    expect(notices).toMatchObject([
+      { kind: 'banco.income', detail: '500', actors: [] },
+      { kind: 'banco.charge', detail: '2000', ref: charged.id },
+    ]);
+    expect(JSON.stringify(notices)).not.toContain('Can Segre');
+  });
+});
+
+describe('Recibos domiciliados (BAN-39)', () => {
+  const bill = (ownerId: string, amountCents: number, creditor = 'Aigües de Lleida') =>
+    wallet().debits.collect(ownerId, { creditor, amountCents, idempotencyKey: uuidv7() });
+
+  beforeEach(() => topup(MARTA, 10_000));
+
+  test('un recibo sale del saldo, deja el permiso a la vista y se devuelve una sola vez', async () => {
+    const charged = await bill(MARTA, 3200);
+    expect(charged).toMatchObject({ kind: 'recibo', amountCents: -3200 });
+    expect(await balance(MARTA)).toBe(6800);
+    const before = await wallet().debits.list(MARTA);
+    expect(before.mandates).toMatchObject([{ creditor: 'Aigües de Lleida', allowed: true }]);
+    expect(before.debits).toMatchObject([{ id: charged.id, returned: false, returnable: true }]);
+
+    const key = uuidv7();
+    const back = await wallet().debits.giveBack(MARTA, charged.id, key);
+    expect(back).toMatchObject({ kind: 'reembolso', amountCents: 3200 });
+    // Repetir la misma operación no devuelve dos veces; otra devolución del mismo recibo, tampoco.
+    await wallet().debits.giveBack(MARTA, charged.id, key);
+    await expect(wallet().debits.giveBack(MARTA, charged.id, uuidv7())).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await balance(MARTA)).toBe(10_000);
+    expect((await wallet().debits.list(MARTA)).debits).toMatchObject([
+      { returned: true, returnable: false },
+    ]);
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  test('sin permiso la empresa no cobra, y solo quien lo dio puede cambiarlo', async () => {
+    await bill(MARTA, 1000);
+    const [permit] = (await wallet().debits.list(MARTA)).mandates;
+    await expect(wallet().debits.setAllowed(LAIA, permit!.id, false)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await wallet().debits.setAllowed(MARTA, permit!.id, false);
+    await expect(bill(MARTA, 1000)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    // Otra empresa sigue pudiendo cobrar, y al devolver el permiso la primera también.
+    await bill(MARTA, 500, 'Llum del Segre');
+    await wallet().debits.setAllowed(MARTA, permit!.id, true);
+    await bill(MARTA, 1000);
+    expect(await balance(MARTA)).toBe(7500);
+  });
+
+  test('un recibo ajeno o fuera de plazo no se devuelve, ni se cobra sin saldo', async () => {
+    const charged = await bill(MARTA, 1000);
+    await expect(wallet().debits.giveBack(LAIA, charged.id, uuidv7())).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    later(57 * 24 * 60 * MINUTE);
+    await expect(wallet().debits.giveBack(MARTA, charged.id, uuidv7())).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(bill(MARTA, 50_000)).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
+    expect(await balance(MARTA)).toBe(9000);
+  });
+});

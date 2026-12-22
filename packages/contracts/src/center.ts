@@ -24,6 +24,9 @@ export const NOTICE_KINDS = [
   'citas.like',
   'banco.payment',
   'banco.request',
+  'banco.charge',
+  'banco.income',
+  'banco.hold',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;

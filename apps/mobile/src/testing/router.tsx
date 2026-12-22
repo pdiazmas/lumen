@@ -97,6 +97,8 @@ const ROUTES = [
   '(pilares)/banco/suscripciones',
   '(pilares)/banco/reclamaciones',
   '(pilares)/banco/cashback',
+  '(pilares)/banco/llamada',
+  '(pilares)/banco/recibos',
   '(pilares)/banco/movimientos',
   '(pilares)/banco/movimiento/[id]',
   '(pilares)/banco/recargar',

@@ -793,3 +793,77 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     });
   });
 });
+
+describe('Seguridad de la cuenta (BAN-31, BAN-32)', () => {
+  const HELD = { heldUntil: '2026-12-22T21:30:00.000Z', staffCallSince: null };
+  const FREE = { heldUntil: null, staffCallSince: null };
+
+  test('con los envíos parados la portada lo avisa y «He sido yo» los reanuda', async () => {
+    const calls = mockServer({
+      '/v1/banco/account': twice(ACCOUNT),
+      '/v1/banco/security': [HELD, FREE],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco' });
+    expect(await screen.findByText('Hemos parado tus envíos')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'He sido yo' }));
+    await waitFor(() => expect(screen.queryByText('Hemos parado tus envíos')).toBeNull());
+    expect(calls.some((c) => c.path === '/v1/banco/security/release')).toBe(true);
+  });
+
+  test.each([
+    [FREE, 'Nadie de LUMEN te está llamando'],
+    [{ ...FREE, staffCallSince: '2026-12-22T21:00:00.000Z' }, 'Sí, te estamos llamando'],
+  ])(
+    '«¿Te llama LUMEN?» dice si la llamada es del equipo o una suplantación',
+    async (state, title) => {
+      mockServer({ '/v1/banco/security': [state] });
+      await renderRouter(routes(), { initialUrl: '/banco/llamada' });
+      expect(await screen.findByText(title)).toBeTruthy();
+    },
+  );
+});
+
+describe('Recibos domiciliados (BAN-39)', () => {
+  const MANDATE = {
+    id: '01900000-0000-7000-8000-0000000003d1',
+    creditor: 'Aigües de Lleida',
+    allowed: true,
+    since: '2026-12-01T10:00:00.000Z',
+  };
+  const DEBIT = {
+    id: '01900000-0000-7000-8000-0000000003d2',
+    creditor: 'Aigües de Lleida',
+    amountCents: 1850,
+    at: '2026-12-20T08:00:00.000Z',
+    returned: false,
+    returnable: true,
+  };
+
+  test('se ve quién pasa recibos, se le quita el permiso y un recibo se devuelve tras confirmar', async () => {
+    const list = { mandates: [MANDATE], debits: [DEBIT] };
+    const calls = mockServer({
+      '/v1/banco/account': [ACCOUNT, ACCOUNT, ACCOUNT],
+      '/v1/banco/debits': [
+        list,
+        { ...list, mandates: [{ ...MANDATE, allowed: false }] },
+        { mandates: [MANDATE], debits: [{ ...DEBIT, returned: true, returnable: false }] },
+      ],
+      [`/v1/banco/debits/${DEBIT.id}/return`]: [movement({ kind: 'reembolso', amountCents: 1850 })],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/recibos' });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Quitar el permiso a Aigües de Lleida' }),
+    );
+    expect(await screen.findByText('Sin permiso: no puede cobrarte')).toBeTruthy();
+    expect(calls.find((c) => c.path.includes('/mandates/'))?.body).toEqual({ allowed: false });
+
+    const name = /Devolver 18,50\s€ de Aigües de Lleida/;
+    await fireEvent.press(screen.getByRole('button', { name }));
+    expect(calls.some((c) => c.path.endsWith('/return'))).toBe(false);
+    await fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+    expect(await screen.findByText('Devuelto')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/return'))?.body).toEqual({
+      idempotencyKey: expect.any(String),
+    });
+  });
+});
