@@ -241,7 +241,9 @@ export class AppModule {
         ...(moderationReady ? [ModerationController] : []),
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
-        ...(walletReady ? [BancoController, BancoExtrasController, PotsController, CardsController] : []),
+        ...(walletReady
+          ? [BancoController, BancoExtrasController, PotsController, CardsController]
+          : []),
         ...(comida && identity ? [ComidaController] : []),
         ...(trabajo && identity ? [TrabajoController, TrabajoCompanyController] : []),
         ...adminControllers,

@@ -1,6 +1,6 @@
 import type { BankStatus, Card, MoneyRequest, Movement, Pot } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { maskIban, parseAmount } from '@/pillars/banco/money';
+import { maskIban, monthsAgo, parseAmount } from '@/pillars/banco/money';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const LAIA = {
@@ -436,5 +436,181 @@ describe('Huchas (BAN-13)', () => {
       amountCents: 2000,
       idempotencyKey: expect.stringMatching(UUID),
     });
+  });
+});
+
+describe('Transferir a un IBAN (BAN-10)', () => {
+  const IBAN = 'ES7999990001861234567890';
+
+  test('un beneficiario reciente rellena los datos y la hoja de pago repite a quién va', async () => {
+    const sent = movement({
+      kind: 'transferencia',
+      counterparty: null,
+      concept: 'Comunidad de vecinos',
+      amountCents: -4000,
+    });
+    const calls = mockServer({
+      '/v1/banco/beneficiaries': [
+        { beneficiaries: [{ iban: IBAN, name: 'Comunidad de vecinos' }] },
+      ],
+      '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/transfers': [serverFailure(402, 'INSUFFICIENT_FUNDS'), sent],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/transferir' });
+    const next = () => screen.getByRole('button', { name: 'Continuar' });
+    await fireEvent.press(await screen.findByText('Comunidad de vecinos'));
+    // Sin importe no se continúa.
+    await fireEvent.press(next());
+    expect(screen.queryByText('Confirmar transferencia')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Importe'), '40');
+    await fireEvent.changeText(screen.getByLabelText('Concepto'), 'Derrama');
+    await fireEvent.press(next());
+    expect(await screen.findByText('Confirmar transferencia')).toBeTruthy();
+    expect(screen.getByText('ES79 9999 0001 8612 3456 7890')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('No tienes saldo suficiente.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText(/^40,00\s€ para Comunidad de vecinos$/)).toBeTruthy();
+    const bodies = calls.filter((c) => c.path === '/v1/banco/transfers').map((c) => c.body);
+    expect(bodies[0]).toEqual({
+      iban: IBAN,
+      beneficiary: 'Comunidad de vecinos',
+      amountCents: 4000,
+      concept: 'Derrama',
+      instant: true,
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    });
+    // Reintentar repite la clave: no se envía dos veces.
+    expect(bodies[1]).toEqual(bodies[0]);
+  });
+
+  test('con un IBAN que no lo parece no se continúa', async () => {
+    mockServer({
+      '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
+      '/v1/banco/account': [ACCOUNT],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/transferir' });
+    await fireEvent.changeText(await screen.findByLabelText('Importe'), '10');
+    await fireEvent.changeText(screen.getByLabelText('Nombre del beneficiario'), 'Casero');
+    await fireEvent.changeText(screen.getByLabelText('IBAN'), '1234');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByText('Confirmar transferencia')).toBeNull();
+  });
+});
+
+describe('Dividir gastos (BAN-12)', () => {
+  const split = {
+    id: '01900000-0000-7000-8000-0000000003d1',
+    concept: 'Cena de Navidad',
+    totalCents: 9000,
+    shareCents: 4500,
+    shares: [{ person: LAIA, status: 'pendiente' }],
+    at: '2026-12-22T21:00:00.000Z',
+  };
+
+  test('se elige con quién y se pide a cada persona su parte', async () => {
+    const calls = mockServer({
+      '/v1/banco/payees': [{ recent: [LAIA], results: [] }],
+      '/v1/banco/splits': [split],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/dividir' });
+    await fireEvent.changeText(await screen.findByLabelText('Importe'), '90');
+    await fireEvent.changeText(screen.getByLabelText('Concepto'), 'Cena de Navidad');
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Laia Giró' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Pedir 45,00\s€ a cada persona$/ }));
+    expect(await screen.findByText(/^Has pedido 45,00\s€ a 1 persona$/)).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      totalCents: 9000,
+      concept: 'Cena de Navidad',
+      people: [LAIA.accountId],
+    });
+  });
+
+  test('la lista dice quién ha pagado ya', async () => {
+    mockServer({
+      '/v1/banco/splits': [
+        { splits: [{ ...split, shares: [{ person: LAIA, status: 'pagada' }] }] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/divididos' });
+    expect(await screen.findByText('Cena de Navidad')).toBeTruthy();
+    expect(screen.getByText('Ha pagado 1 de 1 persona')).toBeTruthy();
+    expect(screen.getByText('Pagada')).toBeTruthy();
+  });
+
+  test('un gasto se divide desde su detalle, con el importe ya puesto', async () => {
+    mockServer({
+      [`/v1/banco/movements/${movement().id}`]: [movement()],
+      '/v1/banco/payees': [{ recent: [], results: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${movement().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Dividir este gasto' }));
+    expect((await screen.findByLabelText('Importe')).props.value).toBe('12,5');
+    expect(screen.getByLabelText('Concepto').props.value).toBe('Cena del viernes');
+  });
+});
+
+describe('Resumen, presupuesto, extracto y comisiones (BAN-20, BAN-35, BAN-45)', () => {
+  const summary = {
+    month: monthsAgo(0),
+    spentCents: 42_000,
+    receivedCents: 120_000,
+    byKind: [
+      { kind: 'compra', cents: 30_000 },
+      { kind: 'pago', cents: 12_000 },
+    ],
+    budgetCents: 50_000,
+  };
+
+  test('enseña lo gastado por tipo y avisa al acercarse al presupuesto', async () => {
+    mockServer({ '/v1/banco/summary': [summary] });
+    await renderRouter(routes(), { initialUrl: '/banco/resumen' });
+    expect(await screen.findByText(/^420,00\s€$/)).toBeTruthy();
+    expect(screen.getByText(/^Recibido: 1\.?200,00\s€$/)).toBeTruthy();
+    expect(screen.getByText(/^420,00\s€ de 500,00\s€$/)).toBeTruthy();
+    expect(screen.getByText('Te acercas a tu presupuesto')).toBeTruthy();
+    expect(screen.getByText('Compra')).toBeTruthy();
+  });
+
+  test('el presupuesto se pone desde el resumen', async () => {
+    const calls = mockServer({
+      '/v1/banco/summary': [
+        { ...summary, budgetCents: null },
+        { ...summary, budgetCents: 60_000 },
+      ],
+      '/v1/banco/budget': [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/resumen' });
+    await fireEvent.press(await screen.findByText('Poner un presupuesto'));
+    await fireEvent.changeText(await screen.findByLabelText('Importe'), '600');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar presupuesto' }));
+    expect(await screen.findByText(/^420,00\s€ de 600,00\s€$/)).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/banco/budget')?.body).toEqual({ limitCents: 60_000 });
+  });
+
+  test('el extracto enseña los saldos y los movimientos del mes', async () => {
+    const calls = mockServer({
+      '/v1/banco/statement': [
+        {
+          month: '2026-11',
+          iban: ACCOUNT.account!.iban,
+          openingCents: 10_000,
+          closingCents: 13_750,
+          movements: [TOPUP, movement()],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/extracto?mes=2026-11' });
+    expect(await screen.findByText('noviembre de 2026')).toBeTruthy();
+    expect(screen.getByText(/^137,50\s€$/)).toBeTruthy();
+    expect(screen.getByText('Enviado a Laia Giró')).toBeTruthy();
+    expect(calls[0]?.query).toBe('?month=2026-11');
+  });
+
+  test('las comisiones dicen que todo es de prueba y quién guardará el dinero', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/banco/comisiones' });
+    expect(await screen.findByText('Transferencia inmediata')).toBeTruthy();
+    expect(screen.getByText(/banco de prueba/)).toBeTruthy();
   });
 });

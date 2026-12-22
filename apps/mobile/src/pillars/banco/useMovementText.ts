@@ -18,6 +18,10 @@ export function useMovementText() {
       tarjeta: m.concept,
       compra: m.concept,
       reembolso: t('banco.refundFrom', { name: m.concept }),
+      // Entre cuentas de LUMEN quien la recibe ve a la persona; quien la envía, al beneficiario.
+      transferencia: incoming
+        ? t('banco.receivedFrom', { name })
+        : t('banco.transferTo', { name: m.concept }),
     };
     return {
       /** Mover dinero a una hucha propia o sacarlo no es un ingreso: no va en verde. */

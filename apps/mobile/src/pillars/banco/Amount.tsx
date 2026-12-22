@@ -1,6 +1,6 @@
 import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, PaymentSheet, Text, TextField } from '@lumen/ui';
+import { Avatar, Button, EmptyState, ListItem, Text, TextField } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Details } from './Details';
@@ -128,26 +129,21 @@ export default function Amount() {
         maxLength={CONCEPT_MAX}
       />
       {ask.error ? <Text tone="danger">{ask.error}</Text> : null}
-      <PaymentSheet
+      <AccountPaymentSheet
         visible={confirming}
         title={t('banco.confirmPayment')}
-        amount={cents ? euros(cents) : ''}
+        amountCents={cents}
+        balanceCents={balance}
         details={[
           {
             label: t('banco.to'),
             value: `${name} · ${t(person.verified ? 'banco.verifiedPerson' : 'banco.unverifiedPerson')}`,
           },
           ...(body.concept ? [{ label: t('banco.concept'), value: body.concept }] : []),
-          { label: t('banco.from'), value: `${t('banco.account')} · ${euros(balance)}` },
-          { label: t('banco.fee'), value: euros(0) },
         ]}
-        confirmLabel={t('banco.confirm')}
-        cancelLabel={t('banco.cancel')}
-        onConfirm={() => void pay.run()}
-        onClose={() => setConfirming(false)}
-        loading={pay.busy}
-        error={pay.error}
         note={t(firstTime ? 'banco.firstTime' : 'banco.cannotCancel')}
+        pay={pay}
+        onClose={() => setConfirming(false)}
       />
     </Screen>
   );

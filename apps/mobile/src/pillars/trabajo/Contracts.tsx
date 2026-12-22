@@ -7,11 +7,11 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
+import { CardHeading } from '@/shell/CardHeading';
 import { ListSection } from '@/shell/ListSection';
 import { RatingSheet } from '@/shell/RatingSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
-import { CardHeading } from './CardHeading';
 
 function useContractTexts() {
   const { t } = useTranslation();
@@ -101,8 +101,12 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
         <CardHeading
           title={contract.jobTitle}
           subtitle={`${texts.party(contract)} · ${texts.starts(contract)}`}
-          badge={t(`trabajo.deal.state.${state}`)}
-          tone={state === 'pending' ? 'warning' : 'success'}
+          trailing={
+            <Badge
+              label={t(`trabajo.deal.state.${state}`)}
+              tone={state === 'pending' ? 'warning' : 'success'}
+            />
+          }
         />
         <Text>
           {contract.totalCents === null

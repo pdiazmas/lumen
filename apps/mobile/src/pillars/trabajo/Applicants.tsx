@@ -11,11 +11,11 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { CardHeading } from '@/shell/CardHeading';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
-import { CardHeading } from './CardHeading';
 import { STATUS_TONE } from './texts';
 
 type Next = ApplicationStatusUpdate['status'];
@@ -126,8 +126,12 @@ function ApplicantCard({
         <CardHeading
           title={profile.name}
           subtitle={profile.headline}
-          badge={t(`trabajo.status.${applicant.status}`)}
-          tone={STATUS_TONE[applicant.status]}
+          trailing={
+            <Badge
+              label={t(`trabajo.status.${applicant.status}`)}
+              tone={STATUS_TONE[applicant.status]}
+            />
+          }
         />
         {applicant.rating ? (
           <View style={{ flexDirection: 'row' }}>

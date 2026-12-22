@@ -1,17 +1,22 @@
 import {
   BankAccountSchema,
   BankStatusSchema,
+  BeneficiaryListSchema,
   CardDetailsSchema,
   CardListSchema,
   CardSchema,
   MoneyRequestListSchema,
   MoneyRequestSchema,
+  MonthSummarySchema,
   MovementPageSchema,
   MovementSchema,
   PayeeSchema,
   PayeesSchema,
   PotListSchema,
   PotSchema,
+  SplitListSchema,
+  SplitSchema,
+  StatementSchema,
   type BankAccountOpen,
   type CardCreate,
   type CardPurchase,
@@ -22,6 +27,8 @@ import {
   type PhysicalCardOrder,
   type PotCreate,
   type PotMove,
+  type SepaTransferCreate,
+  type SplitCreate,
   type TopupCreate,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
@@ -29,7 +36,10 @@ import { authedRequest } from '@/state/session';
 const BASE = '/v1/banco';
 const id = encodeURIComponent;
 
-/** Cuenta, movimientos, recargas, pagos entre personas, peticiones, huchas y tarjetas. */
+/**
+ * Cuenta, movimientos, recargas, pagos entre personas, transferencias, peticiones, gastos
+ * divididos, resumen del mes, huchas y tarjetas.
+ */
 export const bancoApi = {
   status: () => authedRequest(`${BASE}/account`, { schema: BankStatusSchema }),
   open: (body: BankAccountOpen) =>
@@ -94,4 +104,16 @@ export const bancoApi = {
       body,
       schema: MovementSchema,
     }),
+  beneficiaries: () => authedRequest(`${BASE}/beneficiaries`, { schema: BeneficiaryListSchema }),
+  transfer: (body: SepaTransferCreate) =>
+    authedRequest(`${BASE}/transfers`, { method: 'POST', body, schema: MovementSchema }),
+  splits: () => authedRequest(`${BASE}/splits`, { schema: SplitListSchema }),
+  split: (body: SplitCreate) =>
+    authedRequest(`${BASE}/splits`, { method: 'POST', body, schema: SplitSchema }),
+  summary: (month: string) =>
+    authedRequest(`${BASE}/summary?month=${month}`, { schema: MonthSummarySchema }),
+  statement: (month: string) =>
+    authedRequest(`${BASE}/statement?month=${month}`, { schema: StatementSchema }),
+  setBudget: (limitCents: number | null) =>
+    authedRequest(`${BASE}/budget`, { method: 'PUT', body: { limitCents } }),
 };

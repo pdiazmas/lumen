@@ -76,6 +76,16 @@ export default function Payees() {
         autoCorrect={false}
         maxLength={40}
       />
+      {mode === 'enviar' ? (
+        <ListItem
+          icon="banco"
+          title={t('banco.transferTitle')}
+          subtitle={t('banco.transferText')}
+          chevron
+          last
+          onPress={() => router.push('/banco/transferir')}
+        />
+      ) : null}
       {data?.results.length ? (
         <People title={t('banco.results')} people={data.results} mode={mode} />
       ) : null}

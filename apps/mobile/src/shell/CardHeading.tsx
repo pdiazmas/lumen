@@ -1,17 +1,16 @@
-import { Badge, Text, space, type BadgeTone } from '@lumen/ui';
+import { Text, space } from '@lumen/ui';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-/** Cabecera de una tarjeta de Trabajo: título, una línea de apoyo y el estado a la derecha. */
+/** Cabecera de una tarjeta: título, una línea de apoyo y, a la derecha, su estado o su importe. */
 export function CardHeading({
   title,
   subtitle,
-  badge,
-  tone,
+  trailing,
 }: {
   title: string;
   subtitle: string;
-  badge: string;
-  tone: BadgeTone;
+  trailing: ReactNode;
 }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
@@ -21,7 +20,7 @@ export function CardHeading({
           {subtitle}
         </Text>
       </View>
-      <Badge label={badge} tone={tone} />
+      {trailing}
     </View>
   );
 }

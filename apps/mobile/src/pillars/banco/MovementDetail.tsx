@@ -1,5 +1,5 @@
-import { Badge, EmptyState, Text, space } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { Badge, Button, EmptyState, Text, space } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -41,6 +41,23 @@ export default function MovementDetail() {
               { label: t('banco.reference'), value: movement.reference },
             ]}
           />
+          {/* Un gasto con otra gente se reparte desde aquí, con el importe ya puesto (BAN-12). */}
+          {movement.amountCents < 0 && movement.kind !== 'hucha' ? (
+            <Button
+              label={t('banco.splitThis')}
+              variant="secondary"
+              block
+              onPress={() =>
+                router.push({
+                  pathname: '/banco/dividir',
+                  params: {
+                    importe: String(-movement.amountCents / 100).replace('.', ','),
+                    concepto: movement.kind === 'pago' ? movement.concept : shown.title,
+                  },
+                })
+              }
+            />
+          ) : null}
         </>
       ) : null}
     </Screen>

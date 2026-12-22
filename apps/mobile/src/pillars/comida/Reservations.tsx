@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { CardHeading } from '@/shell/CardHeading';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -25,19 +26,16 @@ function ReservationCard({
   return (
     <Card>
       <View style={{ gap: space[2] }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
-          <View style={{ flex: 1, gap: space[1] }}>
-            <Text variant="titleMd">{reservation.restaurantName}</Text>
-            <Text>
-              {dayLabel(reservation.date)} · {reservation.time} ·{' '}
-              {t('comida.people', { count: reservation.partySize })}
-            </Text>
-          </View>
-          <Badge
-            label={t(`comida.reservation.${reservation.status}`)}
-            tone={upcoming ? 'success' : 'neutral'}
-          />
-        </View>
+        <CardHeading
+          title={reservation.restaurantName}
+          subtitle={`${dayLabel(reservation.date)} · ${reservation.time} · ${t('comida.people', { count: reservation.partySize })}`}
+          trailing={
+            <Badge
+              label={t(`comida.reservation.${reservation.status}`)}
+              tone={upcoming ? 'success' : 'neutral'}
+            />
+          }
+        />
         <Text variant="bodySm" tone="inkMuted">
           {reservation.address}
         </Text>

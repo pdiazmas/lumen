@@ -109,8 +109,26 @@ export function Home({ account }: { account: BankAccount }) {
           icon="guardar"
           title={t('banco.pots')}
           chevron
-          last
           onPress={() => router.push('/banco/huchas')}
+        />
+        <ListItem
+          icon="encuesta"
+          title={t('banco.insights')}
+          chevron
+          onPress={() => router.push('/banco/resumen')}
+        />
+        <ListItem
+          icon="compartir"
+          title={t('banco.splits')}
+          chevron
+          onPress={() => router.push('/banco/divididos')}
+        />
+        <ListItem
+          icon="verificado"
+          title={t('banco.fees.title')}
+          chevron
+          last
+          onPress={() => router.push('/banco/comisiones')}
         />
       </View>
       {pending[0] ? (
