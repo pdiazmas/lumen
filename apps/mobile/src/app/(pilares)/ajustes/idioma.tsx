@@ -12,7 +12,7 @@ const THEMES: {
   label: 'settings.dark' | 'settings.light' | 'settings.system';
 }[] = [
   { key: 'dark', icon: 'luna', label: 'settings.dark' },
-  { key: 'light', icon: 'ver', label: 'settings.light' },
+  { key: 'light', icon: 'sol', label: 'settings.light' },
   { key: 'system', icon: 'ajustes', label: 'settings.system' },
 ];
 

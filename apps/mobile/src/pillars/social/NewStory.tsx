@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { CreateModes } from './CreateModes';
 import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { storiesApi } from './api';
@@ -61,6 +62,8 @@ export default function NewStory() {
         ) : null
       }
     >
+      {/* Sin foto elegida aún se puede cambiar a publicación o reel sin cerrar. */}
+      {photo ? null : <CreateModes active="story" />}
       {photo ? (
         <>
           <Image

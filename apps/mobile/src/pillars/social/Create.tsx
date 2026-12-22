@@ -1,10 +1,11 @@
 import { POST_MEDIA_MAX } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, ModeSwitcher } from '@lumen/ui';
+import { Button, EmptyState, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { CreateModes } from './CreateModes';
 import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { setDraftPhotos, usePostDraft } from './draft';
@@ -57,18 +58,7 @@ export default function Create() {
         />
       }
     >
-      <ModeSwitcher
-        modes={[
-          { key: 'post', label: t('social.modePost') },
-          { key: 'story', label: t('social.modeStory') },
-          { key: 'reel', label: t('social.modeReel') },
-        ]}
-        active="post"
-        onChange={(mode) => {
-          if (mode === 'story') router.replace('/social/nueva-historia');
-          if (mode === 'reel') router.replace('/social/camara');
-        }}
-      />
+      <CreateModes active="post" />
       {photos.length ? (
         <>
           <PhotoOrder<LocalPhoto>
