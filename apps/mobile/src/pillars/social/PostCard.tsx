@@ -185,7 +185,7 @@ export function PostAuthor({
         <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={toProfile}>
           <Text variant="label">{name}</Text>
         </Pressable>
-        <View style={{ flexDirection: 'row', marginRight: -ICON_HANG }}>
+        <View style={{ flexDirection: 'row' }}>
           {location ? (
             <Pressable
               accessibilityRole="link"
@@ -205,7 +205,10 @@ export function PostAuthor({
           </Text>
         </View>
       </View>
-      <IconButton icon="mas" label={t('social.more')} onPress={() => card.setSheet('menu')} />
+      {/* El dibujo de los tres puntos, y no su zona de toque, llega al margen. */}
+      <View style={{ marginRight: -ICON_HANG }}>
+        <IconButton icon="mas" label={t('social.more')} onPress={() => card.setSheet('menu')} />
+      </View>
     </View>
   );
 }

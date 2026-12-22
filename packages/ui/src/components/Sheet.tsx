@@ -30,6 +30,9 @@ const CLOSE_VELOCITY = 0.9;
  */
 export const SheetInsetContext = createContext(0);
 
+/** Fondo que siempre queda a la vista sobre la hoja, para tocar fuera y cerrarla. */
+const SCRIM_MIN = 56;
+
 /**
  * Hoja modal inferior: la única superficie de LUMEN con sombra. El teclado la empuja hacia arriba
  * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
@@ -68,8 +71,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* El 90 % de la hoja se mide sobre este hueco, que es lo que deja libre el teclado: medido
-            sobre la pantalla entera, con el teclado abierto la hoja se salía por abajo. */}
+        {/* Este hueco es lo que deja libre el teclado: la hoja nunca ocupa más. */}
         <View style={{ flex: 1 }}>
           {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}
           <View
@@ -77,7 +79,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             importantForAccessibility="no-hide-descendants"
             onStartShouldSetResponder={() => true}
             onResponderRelease={onClose}
-            style={{ flex: 1, backgroundColor: colors.scrim }}
+            style={{ flex: 1, minHeight: SCRIM_MIN, backgroundColor: colors.scrim }}
           />
           <Animated.View
             onAccessibilityEscape={onClose}
@@ -91,7 +93,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               paddingHorizontal: space[5],
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
-              maxHeight: '90%',
+              // Si no cabe en lo que deja libre el teclado, la hoja se encoge y su contenido se desplaza.
+              flexShrink: 1,
               boxShadow: shadowSheet,
             }}
           >

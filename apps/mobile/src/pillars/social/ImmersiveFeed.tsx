@@ -250,7 +250,7 @@ const FeedItem = memo(function FeedItem({
           bottom: space[4],
           flexDirection: 'row',
           alignItems: 'flex-end',
-          gap: space[2],
+          gap: space[4],
         }}
       >
         <View pointerEvents="box-none" style={{ flex: 1, gap: space[2] }}>
