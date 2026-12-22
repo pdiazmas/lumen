@@ -69,6 +69,7 @@ import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
 import { BancoController } from './banco/banco.controller';
 import { BancoExtrasController } from './banco/extras.controller';
+import { BancoRecurringController } from './banco/recurring.controller';
 import { CardsController } from './banco/cards.controller';
 import { PotsController } from './banco/pots.controller';
 import { WALLET } from './banco/tokens';
@@ -245,7 +246,13 @@ export class AppModule {
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
         ...(walletReady
-          ? [BancoController, BancoExtrasController, PotsController, CardsController]
+          ? [
+              BancoController,
+              BancoExtrasController,
+              BancoRecurringController,
+              PotsController,
+              CardsController,
+            ]
           : []),
         ...(comida && identity ? [ComidaController, ComidaOwnerController] : []),
         ...(trabajo && identity ? [TrabajoController, TrabajoCompanyController] : []),

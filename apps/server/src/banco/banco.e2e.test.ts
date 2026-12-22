@@ -288,4 +288,61 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const list = await http().get('/v1/banco/cards').set(marta.auth).expect(200);
     expect(list.body.cards).toMatchObject([{ kind: 'fisica', status: 'activa' }]);
   });
+
+  test('pagos programados, suscripciones, reclamaciones y cashback: cada cual ve solo lo suyo', async () => {
+    const { marta, laia } = await twoAccounts();
+    await topup(marta.auth, 5000, 1).expect(201);
+    const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
+    const plan = { to: laia.accountId, amountCents: 1000, concept: 'Alquiler', every: 'mensual' };
+    await http().post('/v1/banco/scheduled').set(marta.auth).send(plan).expect(400);
+    const scheduled = await http()
+      .post('/v1/banco/scheduled')
+      .set(marta.auth)
+      .send({ ...plan, startsOn: tomorrow })
+      .expect(201);
+    expect(scheduled.body).toMatchObject({ nextOn: tomorrow, every: 'mensual', lastFailed: false });
+    const theirs = await http().get('/v1/banco/scheduled').set(laia.auth).expect(200);
+    expect(theirs.body.scheduled).toEqual([]);
+    await http().delete(`/v1/banco/scheduled/${scheduled.body.id}`).set(laia.auth).expect(204);
+    const mine = await http().get('/v1/banco/scheduled').set(marta.auth).expect(200);
+    expect(mine.body.scheduled).toHaveLength(1);
+    await http().delete(`/v1/banco/scheduled/${scheduled.body.id}`).set(marta.auth).expect(204);
+
+    const card = await http().post('/v1/banco/cards').set(marta.auth).send({ kind: 'virtual' });
+    const bought = await http()
+      .post(`/v1/banco/cards/${card.body.id}/purchases`)
+      .set(marta.auth)
+      .send({
+        amountCents: 899,
+        merchant: 'Cinema Plus',
+        channel: 'online',
+        abroad: false,
+        category: null,
+        idempotencyKey: KEY(2),
+      })
+      .expect(201);
+    const subs = await http().get('/v1/banco/subscriptions').set(marta.auth).expect(200);
+    expect(subs.body).toEqual({ subscriptions: [], yearlyCents: 0 });
+
+    const dispute = `/v1/banco/movements/${bought.body.id}/dispute`;
+    const claim = { reason: 'no-reconozco', details: '' };
+    await http()
+      .post(dispute)
+      .set(marta.auth)
+      .send({ reason: 'porque-si', details: '' })
+      .expect(400);
+    await http().post(dispute).set(laia.auth).send(claim).expect(404);
+    const opened = await http().post(dispute).set(marta.auth).send(claim).expect(201);
+    expect(opened.body).toMatchObject({ merchant: 'Cinema Plus', status: 'abierta' });
+    const disputes = await http().get('/v1/banco/disputes').set(marta.auth).expect(200);
+    expect(disputes.body.disputes).toHaveLength(1);
+
+    const cashback = await http().get('/v1/banco/cashback').set(marta.auth).expect(200);
+    expect(cashback.body).toEqual({ pendingCents: 0, earnedCents: 0 });
+    await http()
+      .post('/v1/banco/cashback/claim')
+      .set(marta.auth)
+      .send({ idempotencyKey: KEY(3) })
+      .expect(409);
+  });
 });

@@ -43,6 +43,13 @@
       "when": 1797965142807,
       "tag": "0005_comercios_bloqueados",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797972975300,
+      "tag": "0006_programados",
+      "breakpoints": true
     }
   ]
 }

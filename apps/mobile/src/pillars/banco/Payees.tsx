@@ -11,6 +11,12 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { personName } from './useMovementText';
 
+const TITLES = {
+  enviar: 'banco.sendTitle',
+  pedir: 'banco.requestTitle',
+  programar: 'banco.scheduled.add',
+} as const;
+
 /** El servidor busca por @usuario a partir de dos letras (NUC-19). */
 const QUERY_MIN = 2;
 
@@ -33,7 +39,12 @@ function People({ title, people, mode }: { title: string; people: PublicProfile[
             chevron
             last={i === people.length - 1}
             onPress={() =>
-              router.push({ pathname: '/banco/importe', params: { para: p.accountId, modo: mode } })
+              mode === 'programar'
+                ? router.push({ pathname: '/banco/programar', params: { para: p.accountId } })
+                : router.push({
+                    pathname: '/banco/importe',
+                    params: { para: p.accountId, modo: mode },
+                  })
             }
           />
         ))}
@@ -44,12 +55,12 @@ function People({ title, people, mode }: { title: string; people: PublicProfile[
 
 /**
  * A quién enviar o pedir dinero (m-ban-enviar, BAN-09): gente reciente y búsqueda por @usuario entre
- * quienes tienen cuenta en Banco. `modo=pedir` usa la misma pantalla para pedir.
+ * quienes tienen cuenta en Banco. `modo=pedir` usa la misma pantalla para pedir y `modo=programar`, para programar un pago.
  */
 export default function Payees() {
   const { t } = useTranslation();
   const { modo } = useLocalSearchParams<{ modo?: string }>();
-  const mode = modo === 'pedir' ? 'pedir' : 'enviar';
+  const mode = modo === 'pedir' || modo === 'programar' ? modo : 'enviar';
   const [query, setQuery] = useState('');
   const term = query.trim().replace(/^@/, '').toLowerCase();
   const search = term.length >= QUERY_MIN ? term : '';
@@ -60,12 +71,7 @@ export default function Payees() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
-      header={
-        <ScreenHeader
-          title={t(mode === 'pedir' ? 'banco.requestTitle' : 'banco.sendTitle')}
-          leading={<BackButton />}
-        />
-      }
+      header={<ScreenHeader title={t(TITLES[mode])} leading={<BackButton />} />}
     >
       <TextField
         label={t('banco.searchPeople')}

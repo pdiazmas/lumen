@@ -19,6 +19,8 @@ export function useMovementText() {
       compra: m.concept,
       reembolso: t('banco.refundFrom', { name: m.concept }),
       liquidacion: t('banco.payoutFrom', { name: m.concept }),
+      nomina: t(incoming ? 'banco.payrollFrom' : 'banco.payrollTo', { name }),
+      cashback: t('banco.kind.cashback'),
       // Entre cuentas de LUMEN quien la recibe ve a la persona; quien la envía, al beneficiario.
       transferencia: incoming
         ? t('banco.receivedFrom', { name })
@@ -29,7 +31,7 @@ export function useMovementText() {
       incoming: incoming && m.kind !== 'hucha',
       title: titles[m.kind],
       /** El concepto solo es texto libre en los pagos entre personas. */
-      note: m.kind === 'pago' ? m.concept : '',
+      note: m.kind === 'pago' || m.kind === 'nomina' ? m.concept : '',
       amount: `${incoming ? '+' : '−'}${euros(Math.abs(m.amountCents))}`,
     };
   };

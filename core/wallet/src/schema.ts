@@ -2,9 +2,12 @@ import type {
   CardCategory,
   CardKind,
   CardStatus,
+  DisputeReason,
+  DisputeStatus,
   EmploymentStatus,
   MoneyRequestStatus,
   MovementKind,
+  SchedulePeriod,
   TopupSource,
 } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
@@ -234,4 +237,57 @@ export const merchantBlocks = wallet.table(
 export const budgets = wallet.table('budgets', {
   ownerId: uuid('owner_id').primaryKey(),
   limitCents: integer('limit_cents').notNull(),
+});
+
+/** Pagos programados a otra persona (BAN-40): con fecha o periódicos. */
+export const scheduledPayments = wallet.table(
+  'scheduled_payments',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    payeeId: uuid('payee_id').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    concept: text('concept').notNull(),
+    every: text('every').$type<SchedulePeriod>().notNull(),
+    /** Día del próximo pago, `AAAA-MM-DD`. */
+    nextOn: text('next_on').notNull(),
+    /** Clave del próximo pago: si el proceso se corta tras pagar, el reintento no paga otra vez. */
+    runKey: uuid('run_key').notNull(),
+    lastFailed: boolean('last_failed').notNull().default(false),
+    createdAt: at('created_at').notNull(),
+    endedAt: at('ended_at'),
+  },
+  (t) => [
+    index('scheduled_owner_idx').on(t.ownerId, t.id),
+    index('scheduled_due_idx').on(t.nextOn),
+    check('scheduled_amount_positive', sql`${t.amountCents} > 0`),
+  ],
+);
+
+/** Reclamaciones de cargos de tarjeta (BAN-33): una por cargo. */
+export const disputes = wallet.table(
+  'disputes',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    transferId: uuid('transfer_id')
+      .notNull()
+      .unique()
+      .references(() => transfers.id),
+    reason: text('reason').$type<DisputeReason>().notNull(),
+    details: text('details').notNull(),
+    status: text('status').$type<DisputeStatus>().notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('disputes_owner_idx').on(t.ownerId, t.id)],
+);
+
+/** Cobros que ya han dado su cashback (BAN-21): cada uno lo da una sola vez. */
+export const cashbackClaims = wallet.table('cashback_claims', {
+  chargeId: uuid('charge_id')
+    .primaryKey()
+    .references(() => transfers.id),
+  ownerId: uuid('owner_id').notNull(),
+  /** Asiento con el que se abonó. */
+  claimKey: uuid('claim_key').notNull(),
 });

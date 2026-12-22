@@ -6,6 +6,9 @@ import {
   CardDetailsSchema,
   CardListSchema,
   CardSchema,
+  CashbackSchema,
+  DisputeListSchema,
+  DisputeSchema,
   MoneyRequestListSchema,
   MoneyRequestSchema,
   MonthSummarySchema,
@@ -15,19 +18,24 @@ import {
   PayeesSchema,
   PotListSchema,
   PotSchema,
+  ScheduledPaymentListSchema,
+  ScheduledPaymentSchema,
   SplitListSchema,
   SplitSchema,
   StatementSchema,
+  SubscriptionListSchema,
   type BankAccountOpen,
   type CardCreate,
   type CardPurchase,
   type CardUpdate,
+  type DisputeCreate,
   type MoneyRequestCreate,
   type MovementFilter,
   type PaymentCreate,
   type PhysicalCardOrder,
   type PotCreate,
   type PotMove,
+  type ScheduledPaymentCreate,
   type SepaTransferCreate,
   type SplitCreate,
   type TopupCreate,
@@ -121,6 +129,26 @@ export const bancoApi = {
     authedRequest(`${BASE}/blocked-merchants`, { method: 'PUT', body: { merchant } }),
   unblockMerchant: (merchant: string) =>
     authedRequest(`${BASE}/blocked-merchants/removal`, { method: 'POST', body: { merchant } }),
+  scheduled: () => authedRequest(`${BASE}/scheduled`, { schema: ScheduledPaymentListSchema }),
+  schedule: (body: ScheduledPaymentCreate) =>
+    authedRequest(`${BASE}/scheduled`, { method: 'POST', body, schema: ScheduledPaymentSchema }),
+  cancelScheduled: (scheduledId: string) =>
+    authedRequest(`${BASE}/scheduled/${id(scheduledId)}`, { method: 'DELETE' }),
+  subscriptions: () => authedRequest(`${BASE}/subscriptions`, { schema: SubscriptionListSchema }),
+  disputes: () => authedRequest(`${BASE}/disputes`, { schema: DisputeListSchema }),
+  dispute: (movementId: string, body: DisputeCreate) =>
+    authedRequest(`${BASE}/movements/${id(movementId)}/dispute`, {
+      method: 'POST',
+      body,
+      schema: DisputeSchema,
+    }),
+  cashback: () => authedRequest(`${BASE}/cashback`, { schema: CashbackSchema }),
+  claimCashback: (idempotencyKey: string) =>
+    authedRequest(`${BASE}/cashback/claim`, {
+      method: 'POST',
+      body: { idempotencyKey },
+      schema: MovementSchema,
+    }),
   setBudget: (limitCents: number | null) =>
     authedRequest(`${BASE}/budget`, { method: 'PUT', body: { limitCents } }),
 };

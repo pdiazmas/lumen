@@ -1927,7 +1927,9 @@
       "compra": "Purchase",
       "reembolso": "Refund",
       "transferencia": "Transfer",
-      "liquidacion": "Settlement"
+      "liquidacion": "Settlement",
+      "nomina": "Payroll",
+      "cashback": "Cashback"
     },
     "sendTitle": "Send money",
     "requestTitle": "Request money",
@@ -2158,7 +2160,69 @@
     "blockMerchant": "Block this merchant",
     "blockMerchantText": "We will decline future charges from {{merchant}} on your cards. What was already charged does not change and you can unblock it any time.",
     "merchantBlocked": "{{merchant}} is blocked. Its future charges are declined.",
-    "payoutFrom": "Payout from {{name}}"
+    "payoutFrom": "Payout from {{name}}",
+    "payrollFrom": "Payroll from {{name}}",
+    "payrollTo": "Payroll to {{name}}",
+    "scheduled": {
+      "title": "Scheduled payments",
+      "add": "Schedule a payment",
+      "none": "You have no scheduled payments",
+      "noneText": "Schedule a payment for a date, or one that repeats every week or month.",
+      "next": "Next: {{date}}",
+      "failed": "Could not be charged",
+      "cancelTo": "Cancel the scheduled payment to {{name}}",
+      "cancelText": "No more payments will be made. Past ones do not change.",
+      "howOften": "How often",
+      "every": {
+        "una-vez": "Once",
+        "semanal": "Every week",
+        "mensual": "Every month"
+      },
+      "startsOn": "First payment",
+      "startsHelp": "Day, month and year, from tomorrow on: 09/01/2027",
+      "confirm": "Schedule payment to {{name}}",
+      "note": "The money leaves your account on the due day. If there is no balance that day, it is not charged and we tell you here."
+    },
+    "subs": {
+      "title": "Subscriptions",
+      "none": "We see no subscriptions",
+      "noneText": "Card charges that repeat every week or month show up here.",
+      "perYear": "Per year",
+      "count": "Subscriptions",
+      "blocked": "Blocked",
+      "block": "Block",
+      "help": "Blocking a merchant declines its next charges on your card. It does not cancel your contract with that merchant: unsubscribe there too."
+    },
+    "dispute": {
+      "title": "Disputes",
+      "none": "You have not disputed any charge",
+      "noneText": "If you do not recognise a card charge, open it in Movements and dispute it.",
+      "open": "Dispute this charge",
+      "text": "Tell us what is wrong with the charge from {{merchant}}. We review it with the card provider.",
+      "details": "What happened",
+      "send": "Send dispute",
+      "sent": "Dispute sent. You will see it in Bank, under Disputes.",
+      "reason": {
+        "no-reconozco": "I do not recognise this charge",
+        "no-recibido": "I did not get what I paid for",
+        "importe": "The amount is wrong",
+        "duplicado": "I was charged twice"
+      },
+      "status": {
+        "abierta": "Under review",
+        "aceptada": "Accepted",
+        "rechazada": "Rejected"
+      }
+    },
+    "cashback": {
+      "title": "Cashback",
+      "pending": "To collect",
+      "earned": "Collected",
+      "claim": "Move {{amount}} to my account",
+      "none": "No cashback yet",
+      "noneText": "Pay a Food order with your account and we give you 1% back.",
+      "help": "We give you back 1% of what you pay in LUMEN with your account. It shows up here three days after the payment, once it can no longer be refunded."
+    }
   },
   "comida": {
     "all": "All",

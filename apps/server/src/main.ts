@@ -70,6 +70,8 @@ async function main() {
     void analytics?.purgeExpired().catch(() => undefined);
     // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
     void comida?.settleRefunds().catch(() => undefined);
+    // Pagos programados que vencen hoy (BAN-40).
+    void wallet?.scheduled.runDue().catch(() => undefined);
   }, PURGE_EVERY_MS).unref();
 }
 

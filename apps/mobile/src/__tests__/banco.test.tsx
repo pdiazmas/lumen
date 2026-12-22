@@ -667,3 +667,129 @@ describe('Resumen, presupuesto, extracto y comisiones (BAN-20, BAN-35, BAN-45)',
     expect(screen.getByText(/banco de prueba/)).toBeTruthy();
   });
 });
+
+describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BAN-08, BAN-33, BAN-21)', () => {
+  const scheduled = {
+    id: '01900000-0000-7000-8000-0000000003e1',
+    person: LAIA,
+    amountCents: 45_000,
+    concept: 'Alquiler',
+    every: 'mensual',
+    nextOn: '2027-01-05',
+    lastFailed: true,
+  };
+  const charge = movement({
+    kind: 'tarjeta',
+    counterparty: null,
+    concept: 'Cinema Plus',
+    amountCents: -899,
+  });
+
+  test('los programados dicen cuándo toca y si falló el último, y cancelar pide confirmación', async () => {
+    const calls = mockServer({
+      '/v1/banco/scheduled': [{ scheduled: [scheduled] }, { scheduled: [] }],
+      [`/v1/banco/scheduled/${scheduled.id}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/programados' });
+    expect(await screen.findByText(/450,00\s€ · Laia Giró/)).toBeTruthy();
+    expect(screen.getByText(/Cada mes · Próximo: 5 ene 2027/)).toBeTruthy();
+    expect(screen.getByText('No se pudo cobrar')).toBeTruthy();
+    const cancel = 'Cancelar el pago programado a Laia Giró';
+    await fireEvent.press(screen.getByRole('button', { name: cancel }));
+    expect(calls).toHaveLength(1);
+    await fireEvent.press(screen.getAllByRole('button', { name: cancel }).at(-1)!);
+    expect(await screen.findByText('No tienes pagos programados')).toBeTruthy();
+  });
+
+  test('programar pide importe, ritmo y fecha, y se confirma en la hoja de pago', async () => {
+    const calls = mockServer({
+      [`/v1/banco/payees/${LAIA.accountId}`]: [{ person: LAIA, firstTime: false }],
+      '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/scheduled': [scheduled, { scheduled: [scheduled] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/programar?para=${LAIA.accountId}` });
+    await fireEvent.changeText(await screen.findByLabelText('Importe'), '450');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    // Sin fecha no se continúa.
+    expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Primer pago'), '05012027');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cada semana' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.body)?.body).toEqual({
+        to: LAIA.accountId,
+        amountCents: 45_000,
+        concept: '',
+        every: 'semanal',
+        startsOn: '2027-01-05',
+      }),
+    );
+  });
+
+  test('las suscripciones enseñan el coste al año y bloquean el comercio', async () => {
+    const sub = {
+      merchant: 'Cinema Plus',
+      amountCents: 899,
+      every: 'mensual',
+      lastAt: '2026-12-20T10:00:00.000Z',
+      nextOn: '2027-01-19',
+      yearlyCents: 10_788,
+      blocked: false,
+    };
+    const calls = mockServer({
+      '/v1/banco/subscriptions': [
+        { subscriptions: [sub], yearlyCents: 10_788 },
+        { subscriptions: [{ ...sub, blocked: true }], yearlyCents: 0 },
+      ],
+      '/v1/banco/blocked-merchants': [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/suscripciones' });
+    expect(await screen.findByText(/107,88\s€/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /próximos cobros de Cinema Plus/ }));
+    expect(await screen.findByText('Bloqueada')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ merchant: 'Cinema Plus' });
+  });
+
+  test('un cargo con tarjeta se reclama desde su detalle eligiendo el motivo', async () => {
+    const calls = mockServer({
+      [`/v1/banco/movements/${charge.id}`]: [charge],
+      [`/v1/banco/movements/${charge.id}/dispute`]: [
+        {
+          id: '01900000-0000-7000-8000-0000000003e2',
+          movementId: charge.id,
+          merchant: 'Cinema Plus',
+          amountCents: 899,
+          reason: 'duplicado',
+          status: 'abierta',
+          at: '2026-12-22T21:00:00.000Z',
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${charge.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reclamar este cargo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar reclamación' }));
+    expect(calls.some((c) => c.body)).toBe(false);
+    await fireEvent.press(screen.getByText('Me lo han cobrado dos veces'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar reclamación' }));
+    expect(await screen.findByText(/Reclamación enviada/)).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ reason: 'duplicado', details: '' });
+  });
+
+  test('el cashback pendiente se pasa a la cuenta con una clave de operación', async () => {
+    const calls = mockServer({
+      '/v1/banco/cashback': [
+        { pendingCents: 50, earnedCents: 120 },
+        { pendingCents: 0, earnedCents: 170 },
+      ],
+      '/v1/banco/cashback/claim': [movement({ kind: 'cashback', amountCents: 50, concept: '' })],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/cashback' });
+    await fireEvent.press(await screen.findByRole('button', { name: /Pasar 0,50\s€ a mi cuenta/ }));
+    expect(await screen.findByText(/1,70\s€/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Pasar/ })).toBeNull();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      idempotencyKey: expect.stringMatching(UUID),
+    });
+  });
+});

@@ -22,9 +22,12 @@ export const trabajoIdentityPort = (identity: Identity): IdentityPort => ({
   },
 });
 
-/** La Cartera vista desde Trabajo: solo pagar un turno de una persona a otra (reglas de Banco). */
+/**
+ * La Cartera vista desde Trabajo: solo pagar un turno de una persona a otra (reglas de Banco). En
+ * la cuenta de quien cobra consta como nómina (BAN-18).
+ */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
-  pay: (payerId, payment) => wallet.payments.pay(payerId, payment),
+  pay: (payerId, payment) => wallet.payments.payroll(payerId, payment),
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */

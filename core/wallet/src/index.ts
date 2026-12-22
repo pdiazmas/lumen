@@ -1,6 +1,8 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
+import { CashbackService } from './cashback';
+import { DisputeService } from './disputes';
 import { InsightService } from './insights';
 import { walletCenterSource } from './center';
 import type { WalletContext } from './context';
@@ -11,8 +13,10 @@ import { MovementService } from './movements';
 import { PaymentService } from './payments';
 import { PotService } from './pots';
 import { RequestService } from './requests';
+import { ScheduledPaymentService } from './scheduled';
 import { SepaService } from './sepa';
 import { SplitService } from './splits';
+import { SubscriptionService } from './subscriptions';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
@@ -41,6 +45,8 @@ export function createWallet(ctx: WalletContext) {
   const sepa = new SepaService(ctx, accounts, ledger, movements);
   const splits = new SplitService(ctx, payments);
   const insights = new InsightService(ctx, accounts, movements);
+  const scheduled = new ScheduledPaymentService(ctx, payments);
+  const disputes = new DisputeService(ctx, accounts);
   return {
     ctx,
     ledger,
@@ -54,6 +60,10 @@ export function createWallet(ctx: WalletContext) {
     sepa,
     splits,
     insights,
+    scheduled,
+    disputes,
+    subscriptions: new SubscriptionService(ctx, accounts, merchantBlocks),
+    cashback: new CashbackService(ctx, accounts, ledger, movements),
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
     merchants: new MerchantService(ctx, accounts, ledger, movements),
     center: walletCenterSource(ctx, accounts, movements, requests),
@@ -102,6 +112,8 @@ export function createWallet(ctx: WalletContext) {
       await sepa.purge(accountId);
       await splits.purge(accountId);
       await insights.purge(accountId);
+      await scheduled.purge(accountId);
+      await disputes.purge(accountId);
       await ctx.db
         .update(accountsTable)
         .set({ closedAt: ctx.clock.now(), address: null, employment: null })

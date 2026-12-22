@@ -62,9 +62,15 @@ export class PaymentService {
   }
 
   /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */
-  async transfer(tx: WalletTx, payment: PaymentCreate, from: AccountRow, to: AccountRow) {
+  async transfer(
+    tx: WalletTx,
+    payment: PaymentCreate,
+    from: AccountRow,
+    to: AccountRow,
+    kind: 'pago' | 'nomina' = 'pago',
+  ) {
     return this.ledger.post(tx, {
-      kind: 'pago',
+      kind,
       initiatorId: from.ownerId!,
       idempotencyKey: payment.idempotencyKey,
       debit: from,
@@ -74,11 +80,16 @@ export class PaymentService {
     });
   }
 
-  async pay(ownerId: string, input: PaymentCreate): Promise<Movement> {
+  async pay(ownerId: string, input: PaymentCreate, kind?: 'pago' | 'nomina'): Promise<Movement> {
     const { from, to } = await this.parties(ownerId, input.to);
-    const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to));
+    const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
+  }
+
+  /** Nómina o pago de un turno de Trabajo (BAN-18): un pago entre personas que consta como tal. */
+  payroll(employerId: string, input: PaymentCreate): Promise<Movement> {
+    return this.pay(employerId, input, 'nomina');
   }
 
   /** Cuentas a las que ya se ha pagado, de la más reciente a la más antigua. */

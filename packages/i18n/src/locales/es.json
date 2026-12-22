@@ -1927,7 +1927,9 @@
       "compra": "Compra",
       "reembolso": "Reembolso",
       "transferencia": "Transferencia",
-      "liquidacion": "Liquidación"
+      "liquidacion": "Liquidación",
+      "nomina": "Nómina",
+      "cashback": "Cashback"
     },
     "sendTitle": "Enviar dinero",
     "requestTitle": "Pedir dinero",
@@ -2158,7 +2160,69 @@
     "blockMerchant": "Bloquear este comercio",
     "blockMerchantText": "Rechazaremos los próximos cobros de {{merchant}} con tus tarjetas. Lo ya cobrado no cambia y puedes desbloquearlo cuando quieras.",
     "merchantBlocked": "{{merchant}} está bloqueado. Sus próximos cobros se rechazan.",
-    "payoutFrom": "Cobro de {{name}}"
+    "payoutFrom": "Cobro de {{name}}",
+    "payrollFrom": "Nómina de {{name}}",
+    "payrollTo": "Nómina a {{name}}",
+    "scheduled": {
+      "title": "Pagos programados",
+      "add": "Programar un pago",
+      "none": "No tienes pagos programados",
+      "noneText": "Programa un pago con fecha o que se repita cada semana o cada mes.",
+      "next": "Próximo: {{date}}",
+      "failed": "No se pudo cobrar",
+      "cancelTo": "Cancelar el pago programado a {{name}}",
+      "cancelText": "No se hará ningún pago más. Los ya hechos no cambian.",
+      "howOften": "Cada cuánto",
+      "every": {
+        "una-vez": "Una vez",
+        "semanal": "Cada semana",
+        "mensual": "Cada mes"
+      },
+      "startsOn": "Primer pago",
+      "startsHelp": "Día, mes y año, de mañana en adelante: 09/01/2027",
+      "confirm": "Programar pago a {{name}}",
+      "note": "El dinero sale de tu cuenta el día que toca. Si ese día no hay saldo, no se cobra y te lo decimos aquí."
+    },
+    "subs": {
+      "title": "Suscripciones",
+      "none": "No vemos suscripciones",
+      "noneText": "Aquí salen los cargos con tarjeta que se repiten cada semana o cada mes.",
+      "perYear": "Al año",
+      "count": "Suscripciones",
+      "blocked": "Bloqueada",
+      "block": "Bloquear",
+      "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí."
+    },
+    "dispute": {
+      "title": "Reclamaciones",
+      "none": "No has reclamado ningún cargo",
+      "noneText": "Si no reconoces un cargo con tarjeta, ábrelo en Movimientos y reclámalo.",
+      "open": "Reclamar este cargo",
+      "text": "Cuéntanos qué pasa con el cargo de {{merchant}}. Lo revisamos con la entidad de la tarjeta.",
+      "details": "Qué ha pasado",
+      "send": "Enviar reclamación",
+      "sent": "Reclamación enviada. La verás en Banco, en Reclamaciones.",
+      "reason": {
+        "no-reconozco": "No reconozco este cargo",
+        "no-recibido": "No he recibido lo que pagué",
+        "importe": "El importe no es correcto",
+        "duplicado": "Me lo han cobrado dos veces"
+      },
+      "status": {
+        "abierta": "En revisión",
+        "aceptada": "Aceptada",
+        "rechazada": "Rechazada"
+      }
+    },
+    "cashback": {
+      "title": "Cashback",
+      "pending": "Por cobrar",
+      "earned": "Ya cobrado",
+      "claim": "Pasar {{amount}} a mi cuenta",
+      "none": "Aún no tienes cashback",
+      "noneText": "Paga un pedido de Comida con tu cuenta y te devolvemos el 1 %.",
+      "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí a los tres días del pago, cuando ya no admite devolución."
+    }
   },
   "comida": {
     "all": "Todo",

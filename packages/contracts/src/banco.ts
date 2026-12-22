@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateSchema, IsoDateTimeSchema } from './common';
 import { PublicProfileSchema } from './identity';
 
 /**
@@ -77,6 +77,8 @@ export const MOVEMENT_KINDS = [
   'reembolso',
   'transferencia',
   'liquidacion',
+  'nomina',
+  'cashback',
 ] as const;
 export const MovementKindSchema = z.enum(MOVEMENT_KINDS);
 export type MovementKind = z.infer<typeof MovementKindSchema>;
@@ -442,3 +444,104 @@ export const StatementSchema = z
   })
   .strict();
 export type Statement = z.infer<typeof StatementSchema>;
+
+/** Cada cuánto se repite un pago programado (BAN-40). */
+export const SCHEDULE_PERIODS = ['una-vez', 'semanal', 'mensual'] as const;
+export const SchedulePeriodSchema = z.enum(SCHEDULE_PERIODS);
+export type SchedulePeriod = z.infer<typeof SchedulePeriodSchema>;
+export const SCHEDULED_PAYMENTS_MAX = 20;
+/** Un pago no se programa a más de un año vista. */
+export const SCHEDULE_AHEAD_DAYS = 366;
+
+/** Programar un pago a otra persona: con fecha futura o periódico (BAN-40). */
+export const ScheduledPaymentCreateSchema = z
+  .object({
+    to: IdSchema,
+    amountCents: CentsSchema,
+    concept: ConceptSchema,
+    every: SchedulePeriodSchema,
+    /** Día del primer pago, de mañana en adelante. */
+    startsOn: IsoDateSchema,
+  })
+  .strict();
+export type ScheduledPaymentCreate = z.infer<typeof ScheduledPaymentCreateSchema>;
+
+export const ScheduledPaymentSchema = z
+  .object({
+    id: IdSchema,
+    /** `null` si la otra persona ya no tiene cuenta activa. */
+    person: PublicProfileSchema.nullable(),
+    amountCents: z.number().int(),
+    concept: z.string(),
+    every: SchedulePeriodSchema,
+    nextOn: IsoDateSchema,
+    /** El último intento no se pudo cobrar (sin saldo o sin cuenta de destino). */
+    lastFailed: z.boolean(),
+  })
+  .strict();
+export type ScheduledPayment = z.infer<typeof ScheduledPaymentSchema>;
+export const ScheduledPaymentListSchema = z
+  .object({ scheduled: z.array(ScheduledPaymentSchema) })
+  .strict();
+export type ScheduledPaymentList = z.infer<typeof ScheduledPaymentListSchema>;
+
+/** Un pago con tarjeta que se repite (BAN-08): se detecta por comercio, importe y ritmo. */
+export const SubscriptionSchema = z
+  .object({
+    merchant: z.string(),
+    amountCents: z.number().int(),
+    every: z.enum(['semanal', 'mensual']),
+    lastAt: IsoDateTimeSchema,
+    nextOn: IsoDateSchema,
+    yearlyCents: z.number().int(),
+    /** El comercio está bloqueado: el próximo cargo se rechazará (BAN-07). */
+    blocked: z.boolean(),
+  })
+  .strict();
+export type Subscription = z.infer<typeof SubscriptionSchema>;
+export const SubscriptionListSchema = z
+  .object({ subscriptions: z.array(SubscriptionSchema), yearlyCents: z.number().int() })
+  .strict();
+export type SubscriptionList = z.infer<typeof SubscriptionListSchema>;
+
+/** Motivos para reclamar un cargo de tarjeta (BAN-33). */
+export const DISPUTE_REASONS = ['no-reconozco', 'no-recibido', 'importe', 'duplicado'] as const;
+export const DisputeReasonSchema = z.enum(DISPUTE_REASONS);
+export type DisputeReason = z.infer<typeof DisputeReasonSchema>;
+export const DISPUTE_STATUSES = ['abierta', 'aceptada', 'rechazada'] as const;
+export const DisputeStatusSchema = z.enum(DISPUTE_STATUSES);
+export type DisputeStatus = z.infer<typeof DisputeStatusSchema>;
+export const DISPUTE_DETAILS_MAX = 500;
+/** Un cargo se reclama hasta 120 días después. */
+export const DISPUTE_WINDOW_DAYS = 120;
+
+export const DisputeCreateSchema = z
+  .object({ reason: DisputeReasonSchema, details: z.string().trim().max(DISPUTE_DETAILS_MAX) })
+  .strict();
+export type DisputeCreate = z.infer<typeof DisputeCreateSchema>;
+
+export const DisputeSchema = z
+  .object({
+    id: IdSchema,
+    movementId: IdSchema,
+    merchant: z.string(),
+    amountCents: z.number().int(),
+    reason: DisputeReasonSchema,
+    status: DisputeStatusSchema,
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type Dispute = z.infer<typeof DisputeSchema>;
+export const DisputeListSchema = z.object({ disputes: z.array(DisputeSchema) }).strict();
+export type DisputeList = z.infer<typeof DisputeListSchema>;
+
+/** Cashback (BAN-21): un porcentaje de lo pagado en los pilares, cuando ya no admite devolución. */
+export const CASHBACK_PERCENT = 1;
+/** Horas que espera un cobro antes de dar cashback: pasado ese plazo ya no se devuelve. */
+export const CASHBACK_MATURITY_HOURS = 72;
+export const CashbackSchema = z
+  .object({ pendingCents: z.number().int(), earnedCents: z.number().int() })
+  .strict();
+export type Cashback = z.infer<typeof CashbackSchema>;
+export const CashbackClaimSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
+export type CashbackClaim = z.infer<typeof CashbackClaimSchema>;

@@ -2,6 +2,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { sql } from 'drizzle-orm';
 import { isValidIban, sandboxCardSecrets, sandboxIban } from '../index';
 import { PAGE_SIZE } from '../movements';
+import { nextRun } from '../scheduled';
 import { setupWallet } from '../testing';
 
 const MARTA = '01900000-0000-7000-8000-000000000001';
@@ -767,5 +768,180 @@ describe('Resumen del mes, presupuesto y extracto (BAN-20, BAN-35)', () => {
     const moved = statement.movements.reduce((sum, m) => sum + m.amountCents, 0);
     expect(statement.openingCents + moved).toBe(statement.closingCents);
     expect(statement.movements.map((m) => m.kind)).toEqual(['recarga', 'pago']);
+  });
+});
+
+describe('Pagos programados (BAN-40)', () => {
+  const DAY = 24 * 60 * MINUTE;
+  const day = (offsetDays: number) =>
+    new Date(Date.now() + env.clock.offsetMs + offsetDays * DAY).toISOString().slice(0, 10);
+  const schedule = (every: 'una-vez' | 'semanal' | 'mensual', startsOn = day(1), to = LAIA) =>
+    wallet().scheduled.create(MARTA, {
+      to,
+      amountCents: 1000,
+      concept: 'Alquiler',
+      every,
+      startsOn,
+    });
+
+  test('las fechas siguientes: una semana después o el mismo día del mes siguiente', () => {
+    expect(nextRun('una-vez', '2027-01-31')).toBeNull();
+    expect(nextRun('semanal', '2027-01-28')).toBe('2027-02-04');
+    expect(nextRun('mensual', '2027-01-31')).toBe('2027-02-28');
+    expect(nextRun('mensual', '2027-12-15')).toBe('2028-01-15');
+  });
+
+  test('se cobra al llegar el día, una sola vez por fecha, y el periódico sigue', async () => {
+    await topup(MARTA, 5000);
+    const once = await schedule('una-vez');
+    const weekly = await schedule('semanal');
+    expect(once).toMatchObject({
+      person: { username: 'laiagiro' },
+      nextOn: day(1),
+      lastFailed: false,
+    });
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    later(DAY);
+    expect(await wallet().scheduled.runDue()).toBe(2);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    expect(await balance(MARTA)).toBe(3000);
+    expect(await balance(LAIA)).toBe(2000);
+    expect(await wallet().scheduled.list(MARTA)).toMatchObject([{ id: weekly.id, nextOn: day(7) }]);
+    expect(await ledgerTotal()).toBe(0);
+  });
+
+  test('sin saldo no se cobra: queda marcado y pasa a la fecha siguiente', async () => {
+    const monthly = await schedule('mensual');
+    later(DAY);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+    const [left] = await wallet().scheduled.list(MARTA);
+    expect(left).toMatchObject({ id: monthly.id, lastFailed: true });
+    expect(left!.nextOn > day(0)).toBe(true);
+    expect(await balance(LAIA)).toBe(0);
+  });
+
+  test('ni fechas pasadas, ni a uno mismo, ni a quien no tiene cuenta; cancelar solo lo propio', async () => {
+    await expect(schedule('una-vez', day(0))).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    await expect(schedule('una-vez', day(400))).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(schedule('una-vez', day(1), MARTA)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(schedule('una-vez', day(1), JORDI)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const { id } = await schedule('semanal');
+    await wallet().scheduled.cancel(LAIA, id);
+    expect(await wallet().scheduled.list(MARTA)).toHaveLength(1);
+    await wallet().scheduled.cancel(MARTA, id);
+    expect(await wallet().scheduled.list(MARTA)).toEqual([]);
+    later(DAY);
+    expect(await wallet().scheduled.runDue()).toBe(0);
+  });
+});
+
+describe('Suscripciones, reclamaciones, nómina y cashback (BAN-08, BAN-33, BAN-18, BAN-21)', () => {
+  const DAY = 24 * 60 * MINUTE;
+  const card = async () => (await wallet().cards.create(MARTA, { kind: 'virtual' })).id;
+  const buy = (cardId: string, merchant: string, amountCents: number, owner = MARTA) =>
+    wallet().cards.purchase(owner, cardId, {
+      amountCents,
+      merchant,
+      channel: 'online',
+      abroad: false,
+      category: null,
+      idempotencyKey: uuidv7(),
+    });
+
+  test('detecta el cargo que se repite cada mes, su coste al año y si está bloqueado', async () => {
+    await topup(MARTA, 10_000);
+    const cardId = await card();
+    await buy(cardId, 'Cinema Plus', 899);
+    await buy(cardId, 'Forn de pa', 320);
+    // El pan se compra a los doce días: mismo importe, pero sin ritmo de suscripción.
+    later(12 * DAY);
+    await buy(cardId, 'Forn de pa', 320);
+    later(18 * DAY);
+    await buy(cardId, 'Cinema Plus', 899);
+    const { subscriptions, yearlyCents } = await wallet().subscriptions.list(MARTA);
+    expect(subscriptions).toMatchObject([
+      { merchant: 'Cinema Plus', amountCents: 899, every: 'mensual', blocked: false },
+    ]);
+    expect(yearlyCents).toBe(899 * 12);
+    await wallet().merchantBlocks.block(MARTA, 'cinema plus');
+    expect(await wallet().subscriptions.list(MARTA)).toMatchObject({
+      subscriptions: [{ blocked: true }],
+      yearlyCents: 0,
+    });
+    expect((await wallet().subscriptions.list(LAIA)).subscriptions).toEqual([]);
+  });
+
+  test('un cargo de tarjeta se reclama una vez, solo por su titular y dentro de plazo', async () => {
+    await topup(MARTA, 5000);
+    const cardId = await card();
+    const charge = await buy(cardId, 'Tienda Rara', 1500);
+    const sent = await pay(MARTA, LAIA, 100);
+    const claim = { reason: 'no-reconozco', details: 'No he comprado ahí.' } as const;
+    await expect(wallet().disputes.open(LAIA, charge.id, claim)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(wallet().disputes.open(MARTA, sent.id, claim)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const opened = await wallet().disputes.open(MARTA, charge.id, claim);
+    expect(opened).toMatchObject({ merchant: 'Tienda Rara', amountCents: 1500, status: 'abierta' });
+    expect((await wallet().disputes.open(MARTA, charge.id, claim)).id).toBe(opened.id);
+    expect(await wallet().disputes.list(MARTA)).toHaveLength(1);
+    const old = await buy(cardId, 'Tienda Vieja', 500);
+    later(121 * DAY);
+    await expect(wallet().disputes.open(MARTA, old.id, claim)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+  });
+
+  test('la nómina es un pago que consta como nómina en las dos cuentas', async () => {
+    await topup(LAIA, 6000);
+    const paid = await wallet().payments.payroll(LAIA, {
+      to: MARTA,
+      amountCents: 5500,
+      concept: 'Refuerzo de barra',
+      idempotencyKey: uuidv7(),
+    });
+    expect(paid).toMatchObject({ kind: 'nomina', amountCents: -5500 });
+    const { movements } = await wallet().movements.list(MARTA, { filter: 'ingresos' });
+    expect(movements[0]).toMatchObject({ kind: 'nomina', amountCents: 5500 });
+  });
+
+  test('el cashback es el 1 % de lo cobrado y no devuelto, tras el plazo, y se abona una vez', async () => {
+    const charge = (amountCents: number) =>
+      wallet().merchants.charge(MARTA, {
+        amountCents,
+        merchant: 'Can Segre',
+        idempotencyKey: uuidv7(),
+      });
+    await topup(MARTA, 10_000);
+    const first = await charge(4000);
+    await charge(2050);
+    await wallet().merchants.refund(MARTA, {
+      movementId: first.id,
+      amountCents: 1000,
+      idempotencyKey: uuidv7(),
+    });
+    expect(await wallet().cashback.summary(MARTA)).toEqual({ pendingCents: 0, earnedCents: 0 });
+    await expect(wallet().cashback.claim(MARTA, uuidv7())).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    later(73 * 60 * MINUTE);
+    expect(await wallet().cashback.summary(MARTA)).toEqual({ pendingCents: 50, earnedCents: 0 });
+    const key = uuidv7();
+    const before = await balance(MARTA);
+    const credited = await wallet().cashback.claim(MARTA, key);
+    expect(credited).toMatchObject({ kind: 'cashback', amountCents: 50 });
+    expect((await wallet().cashback.claim(MARTA, key)).id).toBe(credited.id);
+    await expect(wallet().cashback.claim(MARTA, uuidv7())).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await balance(MARTA)).toBe(before! + 50);
+    expect(await wallet().cashback.summary(MARTA)).toEqual({ pendingCents: 0, earnedCents: 50 });
+    expect(await ledgerTotal()).toBe(0);
   });
 });

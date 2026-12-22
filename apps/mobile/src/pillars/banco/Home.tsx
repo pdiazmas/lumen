@@ -124,6 +124,30 @@ export function Home({ account }: { account: BankAccount }) {
           onPress={() => router.push('/banco/divididos')}
         />
         <ListItem
+          icon="calendario"
+          title={t('banco.scheduled.title')}
+          chevron
+          onPress={() => router.push('/banco/programados')}
+        />
+        <ListItem
+          icon="tarjeta"
+          title={t('banco.subs.title')}
+          chevron
+          onPress={() => router.push('/banco/suscripciones')}
+        />
+        <ListItem
+          icon="estrella"
+          title={t('banco.cashback.title')}
+          chevron
+          onPress={() => router.push('/banco/cashback')}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('banco.dispute.title')}
+          chevron
+          onPress={() => router.push('/banco/reclamaciones')}
+        />
+        <ListItem
           icon="verificado"
           title={t('banco.fees.title')}
           chevron

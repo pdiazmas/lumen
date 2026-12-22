@@ -1927,7 +1927,9 @@
       "compra": "Compra",
       "reembolso": "Reemborsament",
       "transferencia": "Transferència",
-      "liquidacion": "Liquidació"
+      "liquidacion": "Liquidació",
+      "nomina": "Nòmina",
+      "cashback": "Cashback"
     },
     "sendTitle": "Enviar diners",
     "requestTitle": "Demanar diners",
@@ -2158,7 +2160,69 @@
     "blockMerchant": "Bloqueja aquest comerç",
     "blockMerchantText": "Rebutjarem els pròxims cobraments de {{merchant}} amb les teves targetes. El que ja s'ha cobrat no canvia i el pots desbloquejar quan vulguis.",
     "merchantBlocked": "{{merchant}} està bloquejat. Els seus pròxims cobraments es rebutgen.",
-    "payoutFrom": "Cobrament de {{name}}"
+    "payoutFrom": "Cobrament de {{name}}",
+    "payrollFrom": "Nòmina de {{name}}",
+    "payrollTo": "Nòmina a {{name}}",
+    "scheduled": {
+      "title": "Pagaments programats",
+      "add": "Programa un pagament",
+      "none": "No tens pagaments programats",
+      "noneText": "Programa un pagament amb data o que es repeteixi cada setmana o cada mes.",
+      "next": "Pròxim: {{date}}",
+      "failed": "No s'ha pogut cobrar",
+      "cancelTo": "Cancel·la el pagament programat a {{name}}",
+      "cancelText": "No es farà cap pagament més. Els que ja estan fets no canvien.",
+      "howOften": "Cada quant",
+      "every": {
+        "una-vez": "Una vegada",
+        "semanal": "Cada setmana",
+        "mensual": "Cada mes"
+      },
+      "startsOn": "Primer pagament",
+      "startsHelp": "Dia, mes i any, de demà endavant: 09/01/2027",
+      "confirm": "Programa el pagament a {{name}}",
+      "note": "Els diners surten del teu compte el dia que toca. Si aquell dia no hi ha saldo, no es cobra i t'ho diem aquí."
+    },
+    "subs": {
+      "title": "Subscripcions",
+      "none": "No veiem subscripcions",
+      "noneText": "Aquí surten els càrrecs amb targeta que es repeteixen cada setmana o cada mes.",
+      "perYear": "A l'any",
+      "count": "Subscripcions",
+      "blocked": "Bloquejada",
+      "block": "Bloqueja",
+      "help": "Bloquejar un comerç rebutja els seus pròxims càrrecs amb la teva targeta. No cancel·la el contracte amb aquest comerç: dona't de baixa també allà."
+    },
+    "dispute": {
+      "title": "Reclamacions",
+      "none": "No has reclamat cap càrrec",
+      "noneText": "Si no reconeixes un càrrec amb targeta, obre'l a Moviments i reclama'l.",
+      "open": "Reclama aquest càrrec",
+      "text": "Explica què passa amb el càrrec de {{merchant}}. El revisem amb l'entitat de la targeta.",
+      "details": "Què ha passat",
+      "send": "Envia la reclamació",
+      "sent": "Reclamació enviada. La veuràs a Banc, a Reclamacions.",
+      "reason": {
+        "no-reconozco": "No reconec aquest càrrec",
+        "no-recibido": "No he rebut el que vaig pagar",
+        "importe": "L'import no és correcte",
+        "duplicado": "Me l'han cobrat dues vegades"
+      },
+      "status": {
+        "abierta": "En revisió",
+        "aceptada": "Acceptada",
+        "rechazada": "Rebutjada"
+      }
+    },
+    "cashback": {
+      "title": "Cashback",
+      "pending": "Per cobrar",
+      "earned": "Ja cobrat",
+      "claim": "Passa {{amount}} al meu compte",
+      "none": "Encara no tens cashback",
+      "noneText": "Paga una comanda de Menjar amb el teu compte i et tornem l'1 %.",
+      "help": "Et tornem l'1 % del que pagues a LUMEN amb el teu compte. Apareix aquí al cap de tres dies del pagament, quan ja no admet devolució."
+    }
   },
   "comida": {
     "all": "Tot",
