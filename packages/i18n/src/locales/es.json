@@ -2596,6 +2596,12 @@
       "mine_other": "Tu valoración: {{stars}} estrellas",
       "summary_one": "{{average}} de 5 · {{count}} valoración",
       "summary_other": "{{average}} de 5 · {{count}} valoraciones"
+    },
+    "stats": {
+      "open": "Ofertas abiertas",
+      "applications": "Candidaturas recibidas",
+      "contracts": "Contratos firmados",
+      "paid": "Pagado en turnos"
     }
   }
 }

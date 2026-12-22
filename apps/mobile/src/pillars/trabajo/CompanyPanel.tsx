@@ -5,10 +5,12 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { StatGrid } from '@/shell/StatGrid';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { ContractList } from './Contracts';
@@ -26,9 +28,11 @@ export default function CompanyPanel() {
   const jobs = useFocusedResource(useCallback(() => trabajoApi.companyJobs(id), [id]));
   const activity = useFocusedResource(useCallback(() => trabajoApi.activity(id), [id]));
   const contracts = useFocusedResource(useCallback(() => trabajoApi.companyContracts(id), [id]));
+  const stats = useFocusedResource(useCallback(() => trabajoApi.stats(id), [id]));
+  const euros = useEuros();
   const [closing, setClosing] = useState<JobCard | null>(null);
   const reload = async () => {
-    await Promise.all([jobs.reload(), activity.reload(), contracts.reload()]);
+    await Promise.all([jobs.reload(), activity.reload(), contracts.reload(), stats.reload()]);
   };
   const close = async (job: JobCard) => {
     await trabajoApi.closeJob(job.id);
@@ -54,6 +58,16 @@ export default function CompanyPanel() {
         />
       }
     >
+      {stats.data ? (
+        <StatGrid
+          stats={[
+            { label: t('trabajo.stats.open'), value: String(stats.data.openJobs) },
+            { label: t('trabajo.stats.applications'), value: String(stats.data.applications) },
+            { label: t('trabajo.stats.contracts'), value: String(stats.data.contractsSigned) },
+            { label: t('trabajo.stats.paid'), value: euros(stats.data.paidCents) },
+          ]}
+        />
+      ) : null}
       {jobs.data && !list.length ? (
         <EmptyState icon="documento" title={t('trabajo.noJobs')} text={t('trabajo.noJobsText')} />
       ) : null}

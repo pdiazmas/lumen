@@ -349,6 +349,9 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
   test('el panel enseña ofertas con inscritos y el registro de actividad', async () => {
     mockServer({
       [`${PANEL}/jobs`]: [{ jobs: [CARD, { ...SHIFT, open: false }] }],
+      [`${PANEL}/stats`]: [
+        { openJobs: 1, applications: 4, contractsSigned: 1, paidCents: 5500, rating: null },
+      ],
       [`${PANEL}/activity`]: [
         {
           activity: [
@@ -365,6 +368,8 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
     expect(await screen.findByText('Oferta publicada: Refuerzo de sala')).toBeTruthy();
+    expect(await screen.findByLabelText(/^Pagado en turnos: 55,00\s€$/)).toBeTruthy();
+    expect(screen.getByLabelText('Candidaturas recibidas: 4')).toBeTruthy();
     expect(screen.getByText(/^Laia Giró · /)).toBeTruthy();
     expect(screen.getByText('4 personas inscritas')).toBeTruthy();
     expect(screen.getByText('Cerrada')).toBeTruthy();

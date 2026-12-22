@@ -22,6 +22,7 @@ import {
   type ApplicationStatusUpdate,
   type Company,
   type CompanyActivityList,
+  type CompanyStats,
   type CompanyCreate,
   type Job,
   type JobAlert,
@@ -222,6 +223,11 @@ export class TrabajoCompanyController {
     @ZodBody(JobCreateSchema) body: JobCreate,
   ): Promise<Job> {
     return this.trabajo.jobs.publish(me.accountId, id, body);
+  }
+
+  @Get('companies/:id/stats')
+  stats(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<CompanyStats> {
+    return this.trabajo.stats.ofCompany(me.accountId, id);
   }
 
   @Get('companies/:id/activity')

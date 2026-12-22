@@ -519,6 +519,26 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     ]);
   });
 
+  it('la analítica de la empresa suma ofertas, candidaturas, contratos y lo pagado, solo para quien la gestiona', async () => {
+    const { applicationId, company } = await finalist();
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    const stats = () => trabajo().stats.ofCompany(LAIA, company.id);
+    await expect(trabajo().stats.ofCompany(MARTA, company.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(await stats()).toMatchObject({ openJobs: 1, applications: 1, contractsSigned: 0 });
+    await trabajo().contracts.sign(MARTA, id);
+    await trabajo().contracts.pay(LAIA, id, { idempotencyKey: KEY });
+    expect(await stats()).toEqual({
+      openJobs: 1,
+      applications: 1,
+      contractsSigned: 1,
+      paidCents: 5500,
+      rating: null,
+    });
+  });
+
   it('cada parte valora una vez, con el contrato firmado, y la media se enseña a la otra', async () => {
     const { applicationId, company, job } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');

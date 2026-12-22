@@ -7,6 +7,7 @@ import { JobService } from './jobs';
 import { ProfileService } from './profiles';
 import { RatingService } from './ratings';
 import { seedDemo } from './seed';
+import { StatsService } from './stats';
 
 export * from './context';
 export * as trabajoSchema from './schema';
@@ -31,6 +32,7 @@ export function createTrabajo(ctx: TrabajoContext) {
     applications,
     alerts,
     contracts,
+    stats: new StatsService(ctx, companies, ratings),
     /** Empresas y ofertas inventadas para desarrollo y pruebas; no se llama en producción. */
     seedDemo: () => seedDemo(ctx),
 

@@ -2596,6 +2596,12 @@
       "mine_other": "Your rating: {{stars}} stars",
       "summary_one": "{{average}} out of 5 · {{count}} rating",
       "summary_other": "{{average}} out of 5 · {{count}} ratings"
+    },
+    "stats": {
+      "open": "Open jobs",
+      "applications": "Applications received",
+      "contracts": "Signed contracts",
+      "paid": "Paid in shifts"
     }
   }
 }

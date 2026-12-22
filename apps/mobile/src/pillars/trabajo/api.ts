@@ -3,6 +3,7 @@ import {
   ApplicationListSchema,
   ApplicationSchema,
   CompanyActivityListSchema,
+  CompanyStatsSchema,
   CompanySchema,
   JobAlertListSchema,
   JobAlertSchema,
@@ -88,6 +89,8 @@ export const trabajoApi = {
       body,
       schema: JobSchema,
     }),
+  stats: (companyId: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/stats`, { schema: CompanyStatsSchema }),
   activity: (companyId: string) =>
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/activity`, {
       schema: CompanyActivityListSchema,

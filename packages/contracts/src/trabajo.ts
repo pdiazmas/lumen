@@ -355,6 +355,19 @@ export const CompanyActivityListSchema = z
   .strict();
 export type CompanyActivityList = z.infer<typeof CompanyActivityListSchema>;
 
+/** Analítica de una empresa (EMP-03): totales, nunca datos de una candidatura concreta. */
+export const CompanyStatsSchema = z
+  .object({
+    openJobs: z.number().int().nonnegative(),
+    applications: z.number().int().nonnegative(),
+    contractsSigned: z.number().int().nonnegative(),
+    /** Lo pagado por turnos a través de la Cartera. */
+    paidCents: z.number().int().nonnegative(),
+    rating: RatingSummarySchema.nullable(),
+  })
+  .strict();
+export type CompanyStats = z.infer<typeof CompanyStatsSchema>;
+
 /* ---------- Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28) ---------- */
 
 export const CONTRACT_TERMS_MAX = 1000;

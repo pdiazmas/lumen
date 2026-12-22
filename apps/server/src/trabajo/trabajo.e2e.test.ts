@@ -261,6 +261,11 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     expect(await balance(laia.auth)).toBe(4500);
     expect(await balance(marta.auth)).toBe(5500);
 
+    const statsUrl = `/v1/trabajo/employer/companies/${company.body.id}/stats`;
+    await http().get(statsUrl).set(marta.auth).expect(403);
+    const stats = await http().get(statsUrl).set(laia.auth).expect(200);
+    expect(stats.body).toMatchObject({ applications: 1, contractsSigned: 1, paidCents: 5500 });
+
     const rateUrl = `/v1/trabajo/contracts/${contract.body.id}/ratings`;
     await http().post(rateUrl).set(marta.auth).send({ stars: 6, comment: '' }).expect(400);
     await http()
