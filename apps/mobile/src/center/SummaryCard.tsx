@@ -73,3 +73,13 @@ export function SummaryCard({
     </View>
   );
 }
+
+/** Lo principal de la tarjeta: un titular y una línea que lo explica. */
+export function SummaryLines({ title, text }: { title: string; text: string }) {
+  return (
+    <View style={{ gap: space[1] }}>
+      <Text variant="titleMd">{title}</Text>
+      <Text tone="inkMuted">{text}</Text>
+    </View>
+  );
+}

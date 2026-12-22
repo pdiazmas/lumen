@@ -1,0 +1,342 @@
+import type { Applicant, Application, Job, JobCard, WorkProfile } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+
+const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
+const COMPANY = {
+  id: id('005a1'),
+  name: 'Can Segre',
+  sector: 'hosteleria' as const,
+  city: 'Lleida',
+  verified: true,
+  responseHours: 6,
+};
+const CARD: JobCard = {
+  id: id('005b1'),
+  title: 'Camarero o camarera de sala',
+  company: COMPANY,
+  category: 'hosteleria',
+  province: 'lleida',
+  schedule: 'completa',
+  contract: 'indefinido',
+  salary: {
+    minCents: 1_950_000,
+    maxCents: 2_150_000,
+    period: 'anual',
+    agreement: 'Convenio de hostelería de Cataluña',
+  },
+  publishedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+  applicants: 4,
+  applied: null,
+  open: true,
+};
+const SHIFT: JobCard = {
+  ...CARD,
+  id: id('005b2'),
+  title: 'Refuerzo de sala',
+  schedule: 'horas',
+  contract: 'turno',
+  salary: { ...CARD.salary, minCents: 1100, maxCents: 1100, period: 'hora' },
+  applicants: 0,
+};
+const JOB: Job = {
+  ...CARD,
+  description: 'Servicio de comidas y cenas en sala de 60 comensales.',
+  skills: ['sala', 'catalán'],
+  questions: [
+    { id: id('005c1'), text: '¿Tienes experiencia en sala?', options: ['Sí', 'No'] },
+    { id: id('005c2'), text: '¿Qué días puedes empezar?', options: null },
+  ],
+};
+const PROFILE: WorkProfile = {
+  name: 'Marta Soler',
+  headline: 'Camarera con cinco años de sala',
+  about: '',
+  province: 'lleida',
+  experience: [{ role: 'Camarera', company: 'Bar Central', fromYear: 2021, toYear: null }],
+  education: [],
+  skills: ['sala', 'catalán'],
+  languages: [],
+  availability: 'inmediata',
+  openToWork: true,
+};
+const application = (change: Partial<Application> = {}): Application => ({
+  id: id('005d1'),
+  job: { ...CARD, applied: 'en-proceso' },
+  status: 'en-proceso',
+  createdAt: '2026-12-20T10:00:00.000Z',
+  updatedAt: '2026-12-21T10:00:00.000Z',
+  ...change,
+});
+const JOB_PATH = `/v1/trabajo/jobs/${CARD.id}`;
+
+beforeEach(() => signedIn());
+
+describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
+  test('enseña recomendadas y ofertas con su salario, filtra y guarda la búsqueda como alerta', async () => {
+    const calls = mockServer({
+      '/v1/trabajo/jobs': [{ jobs: [CARD, SHIFT] }, { jobs: [SHIFT] }],
+      '/v1/trabajo/jobs/recommended': [{ jobs: [CARD] }],
+      '/v1/trabajo/alerts': [{ id: id('005e1'), query: { schedule: 'horas' }, fresh: 0 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo' });
+    expect(await screen.findByText('Recomendadas para ti')).toBeTruthy();
+    expect(screen.getByText('2 ofertas recientes')).toBeTruthy();
+    expect(screen.getAllByText(/19\.500\s€ – 21\.500\s€ brutos al año/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^11\s€ brutos por hora$/)).toBeTruthy();
+    expect(screen.getAllByText('4 personas inscritas').length).toBeGreaterThan(0);
+    expect(screen.getByText('Nadie inscrito aún')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Por horas' }));
+    expect(await screen.findByText('1 resultado')).toBeTruthy();
+    expect(screen.queryByText('Recomendadas para ti')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear alerta' }));
+    expect(await screen.findByText('Alerta creada')).toBeTruthy();
+    expect(calls.find((c) => c.path === '/v1/trabajo/alerts')?.body).toEqual({ schedule: 'horas' });
+    expect(calls.filter((c) => c.path === '/v1/trabajo/jobs').map((c) => c.query)).toEqual([
+      undefined,
+      '?schedule=horas',
+    ]);
+  });
+
+  test('sin ofertas lo dice', async () => {
+    mockServer({
+      '/v1/trabajo/jobs': [{ jobs: [] }],
+      '/v1/trabajo/jobs/recommended': [{ jobs: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo' });
+    expect(await screen.findByText('No hay ofertas así')).toBeTruthy();
+  });
+});
+
+describe('Ficha de la oferta (TRA-10, TRA-15, TRA-20, TRA-36)', () => {
+  test('enseña salario, convenio y empresa verificada, y se inscribe contestando las preguntas', async () => {
+    const calls = mockServer({
+      [JOB_PATH]: [JOB, { ...JOB, applied: 'enviada', applicants: 5 }],
+      [`${JOB_PATH}/applications`]: [application({ status: 'enviada' })],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    expect(await screen.findByText('Convenio de hostelería de Cataluña')).toBeTruthy();
+    expect(screen.getByText('Lleida · Responde en 6 horas')).toBeTruthy();
+    expect(screen.getByText('Verificada')).toBeTruthy();
+    expect(screen.queryByText('Empresa sin verificar')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Inscribirme' }));
+    const send = () => screen.getByRole('button', { name: 'Enviar candidatura' });
+    // Sin contestar todo, el botón no envía.
+    await fireEvent.press(send());
+    expect(calls.some((c) => c.path.endsWith('/applications'))).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sí' }));
+    await fireEvent.changeText(screen.getByLabelText('¿Qué días puedes empezar?'), ' El lunes ');
+    await fireEvent.press(send());
+    expect(await screen.findByRole('button', { name: 'Ver mis candidaturas' })).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/applications'))?.body).toEqual({
+      coverLetter: '',
+      answers: [
+        { questionId: id('005c1'), answer: 'Sí' },
+        { questionId: id('005c2'), answer: 'El lunes' },
+      ],
+    });
+  });
+
+  test('sin perfil profesional ofrece crearlo, y una empresa sin verificar lleva aviso', async () => {
+    mockServer({
+      [JOB_PATH]: [
+        { ...JOB, questions: [], company: { ...COMPANY, verified: false, responseHours: null } },
+      ],
+      [`${JOB_PATH}/applications`]: [serverFailure(409, 'CONFLICT')],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    expect(await screen.findByText('Empresa sin verificar')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Inscribirme' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar candidatura' }));
+    expect(await screen.findByText('Falta tu perfil profesional')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Crear perfil' })).toBeTruthy();
+  });
+
+  test('denunciar la oferta envía el motivo elegido', async () => {
+    const calls = mockServer({ [JOB_PATH]: [JOB] });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Denunciar oferta' }));
+    await fireEvent.press(screen.getByText('Pide dinero para empezar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText('Denuncia enviada')).toBeTruthy();
+    expect(calls.find((c) => c.path === `${JOB_PATH}/reports`)?.body).toEqual({
+      reason: 'pide-dinero',
+    });
+  });
+
+  test('una oferta retirada lo dice', async () => {
+    mockServer({ [JOB_PATH]: [serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: `/trabajo/oferta/${CARD.id}` });
+    expect(await screen.findByText('Esta oferta ya no está')).toBeTruthy();
+  });
+});
+
+describe('Candidaturas y alertas (TRA-12, TRA-13)', () => {
+  test('enseña el estado de cada candidatura y retirarla pide confirmación', async () => {
+    const calls = mockServer({
+      '/v1/trabajo/applications': [{ applications: [application()] }, { applications: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/candidaturas' });
+    expect(await screen.findByText('En proceso')).toBeTruthy();
+    expect(screen.getByText('Can Segre · Lleida · Jornada completa')).toBeTruthy();
+    const withdraw = 'Retirar la candidatura a Camarero o camarera de sala';
+    await fireEvent.press(screen.getByRole('button', { name: withdraw }));
+    await fireEvent.press(screen.getAllByRole('button', { name: withdraw }).at(-1)!);
+    expect(await screen.findByText('Aún no te has inscrito')).toBeTruthy();
+    expect(calls.some((c) => c.path === `/v1/trabajo/applications/${application().id}`)).toBe(true);
+  });
+
+  test('las alertas dicen cuántas ofertas nuevas tienen', async () => {
+    mockServer({
+      '/v1/trabajo/alerts': [
+        {
+          alerts: [
+            { id: id('005e1'), query: { q: 'sala', category: 'hosteleria' }, fresh: 2 },
+            { id: id('005e2'), query: {}, fresh: 0 },
+          ],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/alertas' });
+    expect(await screen.findByText('sala · Hostelería')).toBeTruthy();
+    expect(screen.getByText('2 ofertas nuevas')).toBeTruthy();
+    expect(screen.getByText('Todas las ofertas')).toBeTruthy();
+    expect(screen.getByText('Sin ofertas nuevas')).toBeTruthy();
+  });
+});
+
+describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
+  test('rellena el formulario con lo guardado, añade una etapa y guarda las habilidades limpias', async () => {
+    const calls = mockServer({ '/v1/trabajo/profile': [{ profile: PROFILE }, PROFILE] });
+    await renderRouter(routes(), { initialUrl: '/trabajo/perfil' });
+    expect(await screen.findByDisplayValue('Marta Soler')).toBeTruthy();
+    expect(screen.getByText('Bar Central · 2021 – hoy')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Habilidades'), 'Sala, caja ,, sala');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir formación' }));
+    await fireEvent.changeText(screen.getByLabelText('Título'), 'Grado medio de servicios');
+    await fireEvent.changeText(screen.getByLabelText('Centro'), 'Institut Torre Vicens');
+    await fireEvent.changeText(screen.getByLabelText('Desde (año)'), '2018');
+    await fireEvent.changeText(screen.getByLabelText('Hasta (año)'), '2020');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir' }));
+    expect(await screen.findByText('Institut Torre Vicens · 2018 – 2020')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Perfil guardado')).toBeTruthy();
+    const saved = calls.find((c) => c.path === '/v1/trabajo/profile' && c.body)?.body;
+    expect(saved).toMatchObject({
+      name: 'Marta Soler',
+      skills: ['sala', 'caja'],
+      education: [
+        {
+          title: 'Grado medio de servicios',
+          school: 'Institut Torre Vicens',
+          fromYear: 2018,
+          toYear: 2020,
+        },
+      ],
+    });
+    expect(screen.getByText('Mis empresas')).toBeTruthy();
+  });
+
+  test('sin identidad verificada explica cómo verificarse', async () => {
+    mockServer({
+      '/v1/trabajo/profile': [{ profile: null }, serverFailure(403, 'FORBIDDEN')],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/perfil' });
+    await fireEvent.changeText(await screen.findByLabelText('Nombre y apellidos'), 'Pol');
+    await fireEvent.changeText(screen.getByLabelText('Titular'), 'Mozo de almacén');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
+    expect(screen.queryByText('Mis empresas')).toBeNull();
+  });
+});
+
+describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
+  const PANEL = `/v1/trabajo/employer/companies/${COMPANY.id}`;
+
+  test('publicar exige salario y convenio, y los envía en céntimos', async () => {
+    const calls = mockServer({
+      [`${PANEL}/jobs`]: [{ jobs: [] }, JOB],
+      [`${PANEL}/activity`]: [{ activity: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/publicar` });
+    await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Ayudante de cocina');
+    await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Mise en place y limpieza.');
+    // Sin salario ni convenio no se envía nada.
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(calls.some((c) => c.body)).toBe(false);
+    await fireEvent.changeText(screen.getByLabelText('Salario bruto al año (€)'), '18.000');
+    await fireEvent.changeText(screen.getByLabelText('Hasta (€)'), '19.500,50');
+    await fireEvent.changeText(
+      screen.getByLabelText('Convenio aplicable'),
+      'Hostelería de Cataluña',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
+    expect(calls.find((c) => c.body)?.body).toMatchObject({
+      title: 'Ayudante de cocina',
+      contract: 'indefinido',
+      salary: {
+        minCents: 1_800_000,
+        maxCents: 1_950_050,
+        period: 'anual',
+        agreement: 'Hostelería de Cataluña',
+      },
+    });
+  });
+
+  test('el panel enseña ofertas con inscritos y el registro de actividad', async () => {
+    mockServer({
+      [`${PANEL}/jobs`]: [{ jobs: [CARD, { ...SHIFT, open: false }] }],
+      [`${PANEL}/activity`]: [
+        {
+          activity: [
+            {
+              id: id('005f1'),
+              action: 'oferta-publicada',
+              actorName: 'Laia Giró',
+              subject: 'Refuerzo de sala',
+              at: '2026-12-21T10:00:00.000Z',
+            },
+          ],
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
+    expect(await screen.findByText('Oferta publicada: Refuerzo de sala')).toBeTruthy();
+    expect(screen.getByText(/^Laia Giró · /)).toBeTruthy();
+    expect(screen.getByText('4 personas inscritas')).toBeTruthy();
+    expect(screen.getByText('Cerrada')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Cerrar la oferta Camarero o camarera de sala' }),
+    ).toBeTruthy();
+  });
+
+  test('los candidatos enseñan perfil y respuestas, y se mueven de estado', async () => {
+    const applicant: Applicant = {
+      id: id('005d1'),
+      status: 'vista',
+      createdAt: '2026-12-21T10:00:00.000Z',
+      profile: PROFILE,
+      coverLetter: 'Me encantaría trabajar con vosotros.',
+      answers: [{ question: '¿Tienes experiencia en sala?', answer: 'Sí' }],
+    };
+    const path = `/v1/trabajo/employer/jobs/${CARD.id}/applicants`;
+    const calls = mockServer({
+      [path]: [
+        { applicants: [applicant] },
+        { applicants: [{ ...applicant, status: 'en-proceso' }] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/candidatos/${CARD.id}` });
+    expect(await screen.findByText('Marta Soler')).toBeTruthy();
+    expect(screen.getByText('Lleida · Inmediata · Camarera, Bar Central')).toBeTruthy();
+    expect(screen.getByText('Me encantaría trabajar con vosotros.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pasar a proceso: Marta Soler' }));
+    expect(
+      await screen.findByRole('button', { name: 'Marcar finalista: Marta Soler' }),
+    ).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/status'))?.body).toEqual({ status: 'en-proceso' });
+  });
+});

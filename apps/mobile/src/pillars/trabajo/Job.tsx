@@ -1,0 +1,293 @@
+import {
+  ANSWER_MAX,
+  COVER_LETTER_MAX,
+  JOB_REPORT_REASONS,
+  type Job,
+  type JobReport,
+} from '@lumen/contracts';
+import {
+  Badge,
+  Button,
+  Chip,
+  EmptyState,
+  ListItem,
+  SecurityAlert,
+  Sheet,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
+import { SectionTitle } from '@/shell/ListSection';
+import { ReportReasons } from '@/shell/ReportReasons';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useTimeAgo } from '@/shell/useFormatDate';
+import { trabajoApi } from './api';
+import { STATUS_TONE, useSalary } from './texts';
+
+type Reason = JobReport['reason'];
+
+/** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
+function ApplySheet({
+  job,
+  onDone,
+  onClose,
+}: {
+  job: Job;
+  onDone: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [coverLetter, setCoverLetter] = useState('');
+  const apply = useAction(async () => {
+    await trabajoApi.apply(job.id, {
+      coverLetter,
+      answers: job.questions.map((q) => ({ questionId: q.id, answer: answers[q.id]!.trim() })),
+    });
+    onDone();
+  });
+  const answer = (id: string, value: string) => setAnswers((all) => ({ ...all, [id]: value }));
+  const ready = job.questions.every((q) => answers[q.id]?.trim());
+  // Sin perfil profesional el servidor responde CONFLICT: se ofrece crearlo.
+  const needsProfile = apply.errorCode === 'CONFLICT';
+  return (
+    <Sheet visible title={t('trabajo.applyTo', { title: job.title })} onClose={onClose}>
+      <Text tone="inkMuted">{t('trabajo.applyText', { company: job.company.name })}</Text>
+      {job.questions.map((question) =>
+        question.options ? (
+          <View key={question.id} style={{ gap: space[2] }} accessibilityRole="radiogroup">
+            <Text variant="label">{question.text}</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+              {question.options.map((option) => (
+                <Chip
+                  key={option}
+                  label={option}
+                  selected={answers[question.id] === option}
+                  onPress={() => answer(question.id, option)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : (
+          <TextField
+            key={question.id}
+            label={question.text}
+            value={answers[question.id] ?? ''}
+            onChangeText={(value) => answer(question.id, value)}
+            maxLength={ANSWER_MAX}
+          />
+        ),
+      )}
+      <TextField
+        label={t('trabajo.coverLetter')}
+        help={t('trabajo.coverLetterHelp')}
+        value={coverLetter}
+        onChangeText={setCoverLetter}
+        maxLength={COVER_LETTER_MAX}
+        multiline
+      />
+      {needsProfile ? (
+        <SecurityAlert
+          title={t('trabajo.needProfile')}
+          text={t('trabajo.needProfileText')}
+          actions={
+            <Button
+              label={t('trabajo.createProfile')}
+              small
+              onPress={() => {
+                onClose();
+                router.push('/trabajo/perfil');
+              }}
+            />
+          }
+        />
+      ) : apply.error ? (
+        <Text tone="danger">{apply.error}</Text>
+      ) : null}
+      <Button
+        label={t('trabajo.sendApplication')}
+        variant="primary"
+        block
+        loading={apply.busy}
+        onPress={ready ? () => void apply.run() : undefined}
+      />
+    </Sheet>
+  );
+}
+
+/** Denunciar una oferta falsa o que pide dinero o datos bancarios (TRA-36). */
+function ReportSheet({ jobId, onClose }: { jobId: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState<Reason | null>(null);
+  const [sent, setSent] = useState(false);
+  const report = useAction(async () => {
+    await trabajoApi.report(jobId, { reason: reason! });
+    setSent(true);
+  });
+  return (
+    <Sheet visible title={t('trabajo.report')} onClose={onClose}>
+      {sent ? (
+        <EmptyState
+          icon="confirmar"
+          title={t('trabajo.reported')}
+          text={t('trabajo.reportedText')}
+        />
+      ) : (
+        <>
+          <ReportReasons<Reason>
+            value={reason}
+            onChange={setReason}
+            reasons={JOB_REPORT_REASONS}
+            label={(item) => t(`trabajo.reason.${item}`)}
+          />
+          {report.error ? <Text tone="danger">{report.error}</Text> : null}
+          <Button
+            label={t('trabajo.sendReport')}
+            variant="solid"
+            block
+            loading={report.busy}
+            onPress={reason ? () => void report.run() : undefined}
+          />
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/**
+ * Ficha de una oferta (m-tra-oferta; TRA-10, 11, 20, 33, 36): salario y convenio arriba, quién
+ * contrata con su insignia y tiempo de respuesta, e inscribirse con el perfil.
+ */
+export default function JobScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const salary = useSalary();
+  const ago = useTimeAgo();
+  const {
+    data: job,
+    failed,
+    missing,
+    reload,
+  } = useResource(useCallback(() => trabajoApi.job(id), [id]));
+  const [sheet, setSheet] = useState<'apply' | 'report' | null>(null);
+  const header = <ScreenHeader title={t('trabajo.job')} leading={<BackButton />} />;
+  if (missing || (failed && !job)) {
+    return (
+      <Screen header={header} failed={failed && !missing} onRefresh={reload}>
+        {missing ? (
+          <EmptyState icon="trabajo" title={t('trabajo.gone')} text={t('trabajo.goneText')} />
+        ) : null}
+      </Screen>
+    );
+  }
+  if (!job) return <Screen header={header}>{null}</Screen>;
+  const { company } = job;
+  return (
+    <Screen
+      onRefresh={reload}
+      header={header}
+      footer={
+        job.applied ? (
+          <Button
+            label={t('trabajo.seeApplications')}
+            variant="secondary"
+            block
+            onPress={() => router.push('/trabajo/candidaturas')}
+          />
+        ) : (
+          <Button
+            label={t('trabajo.apply')}
+            variant="primary"
+            block
+            onPress={job.open ? () => setSheet('apply') : undefined}
+          />
+        )
+      }
+    >
+      <View style={{ gap: space[2] }}>
+        <Text variant="titleLg" accessibilityRole="header">
+          {job.title}
+        </Text>
+        <Text variant="titleMd">{salary(job.salary)}</Text>
+        <Text variant="bodySm" tone="inkMuted">
+          {job.salary.agreement}
+        </Text>
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}
+        >
+          <Badge label={t(`trabajo.province.${job.province}`)} icon="ubicacion" />
+          <Badge label={t(`trabajo.schedule.${job.schedule}`)} />
+          <Badge label={t(`trabajo.contract.${job.contract}`)} />
+          {job.applied ? (
+            <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
+          ) : null}
+          {job.open ? null : <Badge label={t('trabajo.closed')} />}
+        </View>
+        <Text variant="bodySm" tone="inkMuted">
+          {t('trabajo.publishedAgo', { ago: ago(job.publishedAt) })} ·{' '}
+          {t('trabajo.applicants', { count: job.applicants })}
+        </Text>
+      </View>
+      <ListItem
+        icon="trabajo"
+        title={company.name}
+        subtitle={
+          company.responseHours === null
+            ? company.city
+            : `${company.city} · ${t('trabajo.responds', { count: company.responseHours })}`
+        }
+        trailing={
+          company.verified ? (
+            <Badge label={t('trabajo.verified')} tone="verified" icon="verificado" />
+          ) : undefined
+        }
+        chevron
+        last
+        onPress={() =>
+          router.push({ pathname: '/trabajo/empresa/[id]', params: { id: company.id } })
+        }
+      />
+      {company.verified ? null : (
+        <SecurityAlert title={t('trabajo.unverified')} text={t('trabajo.unverifiedText')} />
+      )}
+      <View style={{ gap: space[2] }}>
+        <SectionTitle>{t('trabajo.about')}</SectionTitle>
+        <Text>{job.description}</Text>
+      </View>
+      {job.skills.length ? (
+        <View style={{ gap: space[2] }}>
+          <SectionTitle>{t('trabajo.skills')}</SectionTitle>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {job.skills.map((skill) => (
+              <Badge key={skill} label={skill} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      <Button
+        label={t('trabajo.report')}
+        variant="ghost"
+        icon="escudo-alerta"
+        onPress={() => setSheet('report')}
+      />
+      {sheet === 'apply' ? (
+        <ApplySheet
+          job={job}
+          onClose={() => setSheet(null)}
+          onDone={() => {
+            setSheet(null);
+            void reload();
+          }}
+        />
+      ) : null}
+      {sheet === 'report' ? <ReportSheet jobId={job.id} onClose={() => setSheet(null)} /> : null}
+    </Screen>
+  );
+}

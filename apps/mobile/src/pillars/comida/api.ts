@@ -9,20 +9,16 @@ import {
   type OrderCreate,
   type RestaurantQuery,
 } from '@lumen/contracts';
+import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
 
 const BASE = '/v1/comida';
 const id = encodeURIComponent;
 
-function search(query: RestaurantQuery) {
-  const pairs = Object.entries(query).filter(([, value]) => value);
-  return pairs.length ? `?${pairs.map(([key, value]) => `${key}=${id(value)}`).join('&')}` : '';
-}
-
 /** Restaurantes con su carta, direcciones guardadas y pedidos. */
 export const comidaApi = {
   restaurants: (query: RestaurantQuery) =>
-    authedRequest(`${BASE}/restaurants${search(query)}`, { schema: RestaurantListSchema }),
+    authedRequest(`${BASE}/restaurants${toQuery(query)}`, { schema: RestaurantListSchema }),
   restaurant: (restaurantId: string) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}`, { schema: RestaurantSchema }),
   addresses: () => authedRequest(`${BASE}/addresses`, { schema: AddressListSchema }),

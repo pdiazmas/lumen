@@ -1,6 +1,148 @@
-import { PillarPlaceholder } from '../PillarPlaceholder';
+import {
+  JOB_CATEGORIES,
+  JOB_SCHEDULES,
+  type JobCategory,
+  type JobSchedule,
+} from '@lumen/contracts';
+import { Button, Chip, EmptyState, IconButton, Text, TextField } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useResource } from '@/api/useResource';
+import { HorizontalRow } from '@/shell/HorizontalRow';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { trabajoApi } from './api';
+import { JobRows } from './JobRow';
 
-/** Pilar trabajo. Sus pantallas llegan en su fase del plan; este módulo solo se compila si está en LUMEN_PILLARS. */
+const QUERY_MIN = 2;
+const RECOMMENDED_SHOWN = 3;
+
+/**
+ * Portada de Trabajo (m-tra-inicio; TRA-05, TRA-07, TRA-13): búsqueda con filtros, las ofertas
+ * recomendadas mientras no se busca nada y guardar la búsqueda como alerta.
+ */
 export default function TrabajoPillar() {
-  return <PillarPlaceholder pillar="trabajo" testID="lumen-pillar-module:trabajo" />;
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const [category, setCategory] = useState<JobCategory | null>(null);
+  const [schedule, setSchedule] = useState<JobSchedule | null>(null);
+  const [saved, setSaved] = useState(false);
+  const term = text.trim();
+  const q = term.length >= QUERY_MIN ? term : '';
+  const filtering = Boolean(q || category || schedule);
+  const query = useCallback(
+    () => ({
+      ...(q ? { q } : {}),
+      ...(category ? { category } : {}),
+      ...(schedule ? { schedule } : {}),
+    }),
+    [q, category, schedule],
+  );
+  const { data, failed, reload } = useResource(
+    useCallback(() => trabajoApi.jobs(query()), [query]),
+  );
+  const recommended = useFocusedResource(trabajoApi.recommended);
+  const save = useAction(async () => {
+    await trabajoApi.saveAlert(query());
+    setSaved(true);
+  });
+  const change =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      setSaved(false);
+      set(value);
+    };
+  const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
+  return (
+    <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
+      <Screen
+        onRefresh={async () => {
+          await Promise.all([reload(), recommended.reload()]);
+        }}
+        failed={failed && !data}
+        header={
+          <ScreenHeader
+            title={t('nav.trabajo')}
+            big
+            actions={
+              <IconButton
+                icon="notificacion"
+                label={t('trabajo.alerts')}
+                onPress={() => router.push('/trabajo/alertas')}
+              />
+            }
+          />
+        }
+      >
+        <TextField
+          label={t('trabajo.search')}
+          search
+          value={text}
+          onChangeText={change(setText)}
+          autoCorrect={false}
+          maxLength={40}
+        />
+        <HorizontalRow>
+          <Chip
+            label={t('trabajo.allCategories')}
+            selected={!category}
+            onPress={() => change(setCategory)(null)}
+          />
+          {JOB_CATEGORIES.map((item) => (
+            <Chip
+              key={item}
+              label={t(`trabajo.category.${item}`)}
+              selected={category === item}
+              onPress={() => change(setCategory)(item)}
+            />
+          ))}
+        </HorizontalRow>
+        <HorizontalRow>
+          {JOB_SCHEDULES.map((item) => (
+            <Chip
+              key={item}
+              label={t(`trabajo.schedule.${item}`)}
+              selected={schedule === item}
+              onPress={() => change(setSchedule)(schedule === item ? null : item)}
+            />
+          ))}
+        </HorizontalRow>
+        {!filtering && picks.length ? (
+          <ListSection title={t('trabajo.recommended')}>
+            <JobRows jobs={picks} />
+          </ListSection>
+        ) : null}
+        {data?.jobs.length ? (
+          <ListSection
+            title={t(filtering ? 'trabajo.results' : 'trabajo.latest', { count: data.jobs.length })}
+            action={
+              filtering ? (
+                <Button
+                  label={t(saved ? 'trabajo.alertSaved' : 'trabajo.saveAlert')}
+                  variant="ghost"
+                  small
+                  loading={save.busy}
+                  onPress={saved ? undefined : () => void save.run()}
+                />
+              ) : undefined
+            }
+          >
+            <JobRows jobs={data.jobs} />
+          </ListSection>
+        ) : null}
+        {save.error ? <Text tone="danger">{save.error}</Text> : null}
+        {data && !data.jobs.length ? (
+          <EmptyState
+            icon="buscar"
+            title={t('trabajo.noResults')}
+            text={t('trabajo.noResultsText')}
+          />
+        ) : null}
+      </Screen>
+    </View>
+  );
 }

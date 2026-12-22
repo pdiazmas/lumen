@@ -50,6 +50,11 @@
         "orders": "Comandes",
         "cart": "Cistell",
         "addresses": "Adreces"
+      },
+      "trabajo": {
+        "jobs": "Ofertes",
+        "applications": "Candidatures",
+        "profile": "Perfil"
       }
     }
   },
@@ -112,7 +117,8 @@
     "retry": "Torna-ho a provar",
     "details": "Detalls",
     "and": "i",
-    "close": "Tancar"
+    "close": "Tancar",
+    "add": "Afegeix"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -1526,7 +1532,8 @@
       "social": "Social i missatges",
       "citas": "Cites i seguretat",
       "banco": "Banc i pagaments",
-      "comida": "Menjar i comandes"
+      "comida": "Menjar i comandes",
+      "trabajo": "Feina i candidatures"
     },
     "faq": {
       "nucleo": {
@@ -1601,6 +1608,20 @@
         "allergens": {
           "q": "On veig els al·lèrgens",
           "a": "Toca un plat: els seus al·lèrgens apareixen abans d'afegir-lo. Si tens una al·lèrgia, avisa també el restaurant a la nota."
+        }
+      },
+      "trabajo": {
+        "apply": {
+          "q": "Com m’inscric a una oferta",
+          "a": "Obre l’oferta i toca Inscriu-m’hi. S’envia el teu perfil professional amb les respostes a les preguntes de l’empresa."
+        },
+        "salary": {
+          "q": "Per què totes les ofertes mostren el salari",
+          "a": "A LUMEN no es pot publicar una oferta sense salari brut i conveni. Si en veus una que demana diners o dades bancàries, denuncia-la."
+        },
+        "status": {
+          "q": "Què volen dir els estats",
+          "a": "Enviada: l’empresa encara no l’ha obert. Vista, En procés i Finalista indiquen que avança. Descartada és definitiva."
         }
       }
     }
@@ -2180,5 +2201,214 @@
     "homeRepeat": "Repeteix la comanda",
     "deleteAddressText": "Deixarà de sortir en fer una comanda.",
     "pickedUp": "Recollit"
+  },
+  "trabajo": {
+    "search": "Cerca feina",
+    "allCategories": "Totes",
+    "allJobs": "Totes les ofertes",
+    "recommended": "Recomanades per a tu",
+    "latest_one": "{{count}} oferta recent",
+    "latest_other": "{{count}} ofertes recents",
+    "results_one": "{{count}} resultat",
+    "results_other": "{{count}} resultats",
+    "saveAlert": "Crea una alerta",
+    "alertSaved": "Alerta creada",
+    "noResults": "No hi ha ofertes així",
+    "noResultsText": "Prova amb una altra paraula o treu algun filtre.",
+    "verified": "Verificada",
+    "notVerified": "Sense verificar",
+    "closed": "Tancada",
+    "applicants_zero": "Ningú inscrit encara",
+    "applicants_one": "{{count}} persona inscrita",
+    "applicants_other": "{{count}} persones inscrites",
+    "salary": {
+      "anual": "{{amount}} bruts l’any",
+      "hora": "{{amount}} bruts per hora"
+    },
+    "category": {
+      "hosteleria": "Hostaleria",
+      "comercio": "Comerç",
+      "tecnologia": "Tecnologia",
+      "logistica": "Logística",
+      "salud": "Salut",
+      "administracion": "Administració",
+      "educacion": "Educació",
+      "eventos": "Esdeveniments"
+    },
+    "schedule": {
+      "completa": "Jornada completa",
+      "parcial": "Mitja jornada",
+      "horas": "Per hores"
+    },
+    "contract": {
+      "indefinido": "Indefinit",
+      "temporal": "Temporal",
+      "turno": "Torn solt"
+    },
+    "province": {
+      "barcelona": "Barcelona",
+      "girona": "Girona",
+      "lleida": "Lleida",
+      "tarragona": "Tarragona",
+      "madrid": "Madrid",
+      "valencia": "València",
+      "remoto": "En remot"
+    },
+    "status": {
+      "enviada": "Enviada",
+      "vista": "Vista",
+      "en-proceso": "En procés",
+      "finalista": "Finalista",
+      "descartada": "Descartada"
+    },
+    "job": "Oferta",
+    "gone": "Aquesta oferta ja no hi és",
+    "goneText": "L’empresa l’ha tancat o s’ha retirat.",
+    "publishedAgo": "Publicada {{ago}}",
+    "responds_one": "Respon en {{count}} hora",
+    "responds_other": "Respon en {{count}} hores",
+    "unverified": "Empresa sense verificar",
+    "unverifiedText": "LUMEN encara no ha comprovat qui publica aquesta oferta. No paguis ni enviïs mai dades bancàries per aconseguir una feina.",
+    "about": "Sobre el lloc",
+    "skills": "Habilitats",
+    "skillsHelp": "Separades per comes: sala, caixa, anglès",
+    "apply": "Inscriu-m’hi",
+    "applyTo": "Inscriu-me a {{title}}",
+    "applyText": "{{company}} veurà el teu perfil professional i el que contestis aquí.",
+    "coverLetter": "Carta de presentació",
+    "coverLetterHelp": "Opcional",
+    "needProfile": "Falta el teu perfil professional",
+    "needProfileText": "Les candidatures s’envien amb el teu perfil. Crea’l i torna a inscriure’t.",
+    "createProfile": "Crea el perfil",
+    "seeApplications": "Mostra les meves candidatures",
+    "report": "Denuncia l’oferta",
+    "sendReport": "Envia la denúncia",
+    "reported": "Denúncia enviada",
+    "reportedText": "Gràcies. Si diverses persones la denuncien, l’oferta es retira fins que la revisem.",
+    "reason": {
+      "pide-dinero": "Demana diners per començar",
+      "pide-datos": "Demana dades bancàries o documents",
+      "falsa": "L’oferta o l’empresa no existeixen",
+      "discriminatoria": "És discriminatòria"
+    },
+    "applications": "Candidatures",
+    "noApplications": "Encara no t’has inscrit",
+    "noApplicationsText": "Quan t’inscriguis a una oferta, aquí veuràs en quin punt està.",
+    "seeJobs": "Mostra les ofertes",
+    "withdraw": "Retira",
+    "withdrawFrom": "Retira la candidatura a {{title}}",
+    "withdrawText": "L’empresa deixarà de veure el teu perfil. Podràs tornar a inscriure’t mentre l’oferta continuï oberta.",
+    "alerts": "Alertes",
+    "noAlerts": "Sense alertes",
+    "noAlertsText": "Cerca una feina i toca Crea una alerta: et direm quantes ofertes noves hi ha.",
+    "freshJobs_zero": "Sense ofertes noves",
+    "freshJobs_one": "{{count}} oferta nova",
+    "freshJobs_other": "{{count}} ofertes noves",
+    "deleteAlert": "Esborra l’alerta «{{name}}»",
+    "deleteAlertText": "Deixaràs de veure quantes ofertes noves té aquesta cerca.",
+    "alertJobs": "Ofertes de l’alerta",
+    "noAlertJobsText": "Ara mateix no hi ha ofertes obertes per a aquesta cerca.",
+    "company": "Empresa",
+    "openJobs_one": "{{count}} oferta oberta",
+    "openJobs_other": "{{count}} ofertes obertes",
+    "noOpenJobs": "Sense ofertes obertes",
+    "profile": "Perfil professional",
+    "profileSaved": "Perfil desat",
+    "verifyFirst": "Verifica la teva identitat",
+    "verifyFirstText": "Feina és només per a persones adultes verificades. És un moment i serveix per a tota l’app.",
+    "verify": "Verifica",
+    "openToWork": "Disponible per treballar",
+    "openToWorkText": "Les empreses on t’inscriguis veuran que busques feina.",
+    "name": "Nom i cognoms",
+    "headline": "Titular",
+    "headlineHelp": "Una frase: què fas i quanta experiència tens",
+    "aboutMe": "Sobre tu",
+    "whereLabel": "On",
+    "availability": "Disponibilitat",
+    "available": {
+      "inmediata": "Immediata",
+      "quince-dias": "En 15 dies",
+      "un-mes": "En un mes",
+      "no-disponible": "No disponible"
+    },
+    "experience": "Experiència",
+    "addExperience": "Afegeix experiència",
+    "role": {
+      "label": "Lloc",
+      "propietario": "Propietari",
+      "gestor": "Gestor",
+      "empleado": "Empleat"
+    },
+    "companyField": "Empresa",
+    "education": "Formació",
+    "addEducation": "Afegeix formació",
+    "degree": "Títol",
+    "school": "Centre",
+    "fromYear": "Des de (any)",
+    "toYear": "Fins a (any)",
+    "toYearHelp": "Buit si hi continues",
+    "yearsOrder": "Anterior a l’inici",
+    "present": "avui",
+    "removeEntry": "Treu {{name}}",
+    "languages": "Idiomes",
+    "addLanguage": "Afegeix un idioma",
+    "language": "Idioma",
+    "level": {
+      "basico": "Bàsic",
+      "intermedio": "Intermedi",
+      "avanzado": "Avançat",
+      "nativo": "Natiu"
+    },
+    "hiring": "Contractar",
+    "myCompanies": "Les meves empreses",
+    "myCompaniesText": "Publica ofertes i gestiona candidats",
+    "newCompany": "Nova empresa",
+    "companyName": "Nom de l’empresa",
+    "city": "Ciutat",
+    "companyAbout": "Què fa l’empresa",
+    "createCompany": "Crea l’empresa",
+    "companyLimit": "Has arribat al màxim d’empreses.",
+    "noCompanies": "Encara no gestiones cap empresa",
+    "noCompaniesText": "Crea la teva per publicar ofertes. LUMEN la verificarà abans de donar-li la insígnia.",
+    "panel": "Tauler d’empresa",
+    "publish": "Publica una oferta",
+    "noJobs": "Sense ofertes",
+    "noJobsText": "Publica la primera. El salari i el conveni són obligatoris.",
+    "companyJobs": "Ofertes",
+    "close": "Tanca",
+    "closeJob": "Tanca l’oferta {{title}}",
+    "closeJobText": "Deixarà de sortir a la cerca i no admetrà més candidatures. Les que ja hi ha es conserven.",
+    "activity": "Activitat",
+    "action": {
+      "empresa-creada": "Empresa creada",
+      "oferta-publicada": "Oferta publicada: {{subject}}",
+      "oferta-cerrada": "Oferta tancada: {{subject}}",
+      "candidatura-actualizada": "Candidatura actualitzada: {{subject}}"
+    },
+    "rejected": "No es pot publicar",
+    "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
+    "jobTitle": "Lloc",
+    "jobDescription": "Descripció",
+    "jobDescriptionHelp": "Tasques, horari i què ofereixes",
+    "contractLabel": "Tipus d’oferta",
+    "categoryLabel": "Sector",
+    "scheduleLabel": "Jornada",
+    "salaryMinYear": "Salari brut l’any (€)",
+    "salaryMinHour": "Brut per hora (€)",
+    "salaryMax": "Fins a (€)",
+    "salaryMaxHelp": "Opcional, si és una banda",
+    "agreement": "Conveni aplicable",
+    "agreementHelp": "Obligatori per publicar",
+    "applicantsTitle": "Candidats",
+    "noApplicants": "Encara no hi ha candidats",
+    "noApplicantsText": "Quan algú s’inscrigui veuràs aquí el seu perfil i les seves respostes.",
+    "moveTo": {
+      "en-proceso": "Passa a procés",
+      "finalista": "Marca finalista",
+      "descartada": "Descarta",
+      "vista": "Marca vista"
+    },
+    "moveToFor": "{{action}}: {{name}}",
+    "sendApplication": "Envia la candidatura"
   }
 }

@@ -1,0 +1,91 @@
+import type { Application } from '@lumen/contracts';
+import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { trabajoApi } from './api';
+import { STATUS_TONE, useJobSummary } from './texts';
+
+/** Mis candidaturas con su estado (m-tra-candidaturas; TRA-12). */
+export default function Applications() {
+  const { t } = useTranslation();
+  const date = useFormatDate();
+  const summary = useJobSummary();
+  const { data, failed, reload } = useFocusedResource(trabajoApi.applications);
+  const [withdrawing, setWithdrawing] = useState<Application | null>(null);
+  const withdraw = async (application: Application) => {
+    await trabajoApi.withdraw(application.id);
+    setWithdrawing(null);
+    await reload();
+  };
+  const applications = data?.applications ?? [];
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('trabajo.applications')} />}
+    >
+      {data && !applications.length ? (
+        <EmptyState
+          icon="documento"
+          title={t('trabajo.noApplications')}
+          text={t('trabajo.noApplicationsText')}
+          action={<Button label={t('trabajo.seeJobs')} onPress={() => router.push('/trabajo')} />}
+        />
+      ) : null}
+      {applications.map((application) => (
+        <Card
+          key={application.id}
+          onPress={() =>
+            router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
+          }
+        >
+          <View style={{ gap: space[1] }}>
+            <Text variant="titleMd">{application.job.title}</Text>
+            <Text variant="bodySm" tone="inkMuted">
+              {summary(application.job)}
+            </Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginTop: space[1],
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                <Badge
+                  label={t(`trabajo.status.${application.status}`)}
+                  tone={STATUS_TONE[application.status]}
+                />
+                <Text variant="bodySm" tone="inkMuted">
+                  {date(application.updatedAt)}
+                </Text>
+              </View>
+              <Button
+                label={t('trabajo.withdraw')}
+                variant="ghost"
+                small
+                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                onPress={() => setWithdrawing(application)}
+              />
+            </View>
+          </View>
+        </Card>
+      ))}
+      {withdrawing ? (
+        <ConfirmSheet
+          title={t('trabajo.withdrawFrom', { title: withdrawing.job.title })}
+          text={t('trabajo.withdrawText')}
+          onConfirm={() => withdraw(withdrawing)}
+          onClose={() => setWithdrawing(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

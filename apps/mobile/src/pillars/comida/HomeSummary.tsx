@@ -1,9 +1,9 @@
-import { Button, Text, space } from '@lumen/ui';
+import { Button } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { SummaryCard } from '@/center/SummaryCard';
+import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { comidaApi } from './api';
 import { repeatOrder } from './cartStore';
 import { isActive, useOrderStatus } from './texts';
@@ -34,10 +34,7 @@ export default function ComidaHomeSummary() {
       href={active ? { pathname: '/comida/pedido/[id]', params: { id: active.id } } : '/comida'}
       accessibilityLabel={`${title}. ${text}`}
     >
-      <View style={{ gap: space[1] }}>
-        <Text variant="titleMd">{title}</Text>
-        <Text tone="inkMuted">{text}</Text>
-      </View>
+      <SummaryLines title={title} text={text} />
       {!active && last ? (
         <View style={{ flexDirection: 'row' }}>
           <Button

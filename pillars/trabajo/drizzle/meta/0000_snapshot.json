@@ -80,12 +80,8 @@
           "tableFrom": "activity",
           "tableTo": "companies",
           "schemaTo": "trabajo",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["company_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -258,12 +254,8 @@
           "tableFrom": "applications",
           "tableTo": "jobs",
           "schemaTo": "trabajo",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -487,12 +479,8 @@
           "tableFrom": "jobs",
           "tableTo": "companies",
           "schemaTo": "trabajo",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["company_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -562,12 +550,8 @@
           "tableFrom": "members",
           "tableTo": "companies",
           "schemaTo": "trabajo",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["company_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -575,10 +559,7 @@
       "compositePrimaryKeys": {
         "members_company_id_account_id_pk": {
           "name": "members_company_id_account_id_pk",
-          "columns": [
-            "company_id",
-            "account_id"
-          ]
+          "columns": ["company_id", "account_id"]
         }
       },
       "uniqueConstraints": {},
@@ -653,12 +634,8 @@
           "tableFrom": "reports",
           "tableTo": "jobs",
           "schemaTo": "trabajo",
-          "columnsFrom": [
-            "job_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["job_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -666,10 +643,7 @@
       "compositePrimaryKeys": {
         "reports_job_id_reporter_id_pk": {
           "name": "reports_job_id_reporter_id_pk",
-          "columns": [
-            "job_id",
-            "reporter_id"
-          ]
+          "columns": ["job_id", "reporter_id"]
         }
       },
       "uniqueConstraints": {},

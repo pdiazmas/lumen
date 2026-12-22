@@ -1,0 +1,25 @@
+# Modelo de amenazas · Trabajo (fase 7, STRIDE)
+
+Alcance: perfil profesional (TRA-01, TRA-03), búsqueda y ofertas recomendadas (TRA-05, TRA-07),
+candidaturas con preguntas de selección (TRA-10 a 12, TRA-15), alertas (TRA-13), publicación con
+salario obligatorio (TRA-16, TRA-33), empresas con roles y registro de actividad (TRA-20, TRA-22,
+EMP-01, EMP-08) y ofertas fraudulentas (TRA-36). Las empresas de prueba son sintéticas (D-140).
+Todavía no hay contratos, turnos pagados ni chat con la empresa: no se mueve dinero.
+
+| Amenaza                | Ejemplo                                                       | Mitigación                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Suplantación           | Un menor o una cuenta sin verificar crea perfil o empresa     | El perfil profesional exige identidad verificada (NUC-06), y sin perfil no hay candidaturas ni empresas.                                  |
+| Suplantación           | Una empresa falsa se hace pasar por verificada                | La insignia solo la pone LUMEN; una empresa creada desde la app nace sin ella y la ficha lo avisa.                                        |
+| Manipulación           | Publicar sin salario, o con la banda al revés                 | El contrato exige salario y convenio, y la base de datos lo repite con restricciones.                                                     |
+| Manipulación           | Oferta que pide dinero, datos bancarios o documentos          | Filtro al publicar (`fraud.ts`), que no dice qué regla saltó; denuncias de una por persona que retiran la oferta al llegar a tres.        |
+| Manipulación           | Inscribirse dos veces o saltarse las preguntas                | Índice único por oferta y persona; el servidor comprueba que cada pregunta tiene respuesta y que las de opciones eligen una.              |
+| Divulgación            | Ver candidatos o candidaturas ajenas                          | La lista de candidatos y el cambio de estado comprueban el rol en la empresa; las candidaturas se filtran por la sesión.                  |
+| Divulgación            | Cruce con Social o Citas                                      | El perfil profesional es propio del pilar: Trabajo solo pregunta a la identidad si la cuenta está verificada.                             |
+| Divulgación            | Datos de candidatos en el registro de actividad o en los logs | El registro guarda la acción, quién la hizo y el título de la oferta, nunca el candidato. Los logs no llevan perfiles ni cartas.          |
+| Repudio                | Negar haber publicado o descartado                            | Registro de actividad de la empresa, que solo se añade.                                                                                   |
+| Denegación de servicio | Candidaturas, publicaciones o denuncias en masa               | Límites por hora en inscribirse, publicar y denunciar, además de los generales; topes de alertas, ofertas abiertas y empresas por cuenta. |
+| Elevación              | Un empleado publica o mueve candidaturas                      | Solo propietario y gestor escriben; cada ruta de empresa comprueba el rol en el servidor.                                                 |
+| Elevación              | Datos de demostración en producción                           | Las empresas de prueba solo se siembran fuera de producción.                                                                              |
+
+Pendiente: acceso de empresa con passkey obligatoria (EMP-09), verificación de empresas desde el
+panel interno, invitación de miembros y revisión humana de las ofertas retiradas.

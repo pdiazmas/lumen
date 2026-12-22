@@ -20,6 +20,7 @@ import { centerApi } from '@/center/api';
 import { HomeCard } from '@/center/HomeCard';
 import BancoHomeSummary from '@/pillars/banco/HomeSummary';
 import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
+import TrabajoHomeSummary from '@/pillars/trabajo/HomeSummary';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
 import SocialHomeFeed from '@/pillars/social/HomeFeed';
@@ -142,6 +143,7 @@ export default function Inicio() {
     <View style={{ gap: space[3] }}>
       {banco ? <BancoHomeSummary /> : null}
       {comida ? <ComidaHomeSummary /> : null}
+      {isCompiled('trabajo') ? <TrabajoHomeSummary /> : null}
       {cards}
     </View>
   ) : null;

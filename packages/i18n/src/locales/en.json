@@ -50,6 +50,11 @@
         "orders": "Orders",
         "cart": "Cart",
         "addresses": "Addresses"
+      },
+      "trabajo": {
+        "jobs": "Jobs",
+        "applications": "Applications",
+        "profile": "Profile"
       }
     }
   },
@@ -112,7 +117,8 @@
     "retry": "Try again",
     "details": "Details",
     "and": "and",
-    "close": "Close"
+    "close": "Close",
+    "add": "Add"
   },
   "auth": {
     "createTitle": "Create account",
@@ -1526,7 +1532,8 @@
       "social": "Social and messages",
       "citas": "Dating and safety",
       "banco": "Bank and payments",
-      "comida": "Food and orders"
+      "comida": "Food and orders",
+      "trabajo": "Work and applications"
     },
     "faq": {
       "nucleo": {
@@ -1601,6 +1608,20 @@
         "allergens": {
           "q": "Where do I see allergens",
           "a": "Tap a dish: its allergens appear before you add it. If you have an allergy, also tell the restaurant in the note."
+        }
+      },
+      "trabajo": {
+        "apply": {
+          "q": "How do I apply to a job",
+          "a": "Open the job and tap Apply. Your professional profile is sent with your answers to the company’s questions."
+        },
+        "salary": {
+          "q": "Why every job shows the salary",
+          "a": "On LUMEN a job cannot be posted without gross salary and collective agreement. If you see one asking for money or bank details, report it."
+        },
+        "status": {
+          "q": "What the statuses mean",
+          "a": "Sent: the company has not opened it yet. Viewed, In progress and Shortlisted mean it is moving. Rejected is final."
         }
       }
     }
@@ -2180,5 +2201,214 @@
     "homeRepeat": "Order again",
     "deleteAddressText": "It will no longer show when you order.",
     "pickedUp": "Picked up"
+  },
+  "trabajo": {
+    "search": "Search jobs",
+    "allCategories": "All",
+    "allJobs": "All jobs",
+    "recommended": "Recommended for you",
+    "latest_one": "{{count}} recent job",
+    "latest_other": "{{count}} recent jobs",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "saveAlert": "Create alert",
+    "alertSaved": "Alert created",
+    "noResults": "No jobs like that",
+    "noResultsText": "Try another word or remove a filter.",
+    "verified": "Verified",
+    "notVerified": "Not verified",
+    "closed": "Closed",
+    "applicants_zero": "No applicants yet",
+    "applicants_one": "{{count}} applicant",
+    "applicants_other": "{{count}} applicants",
+    "salary": {
+      "anual": "{{amount}} gross per year",
+      "hora": "{{amount}} gross per hour"
+    },
+    "category": {
+      "hosteleria": "Hospitality",
+      "comercio": "Retail",
+      "tecnologia": "Technology",
+      "logistica": "Logistics",
+      "salud": "Health",
+      "administracion": "Administration",
+      "educacion": "Education",
+      "eventos": "Events"
+    },
+    "schedule": {
+      "completa": "Full time",
+      "parcial": "Part time",
+      "horas": "Hourly"
+    },
+    "contract": {
+      "indefinido": "Permanent",
+      "temporal": "Temporary",
+      "turno": "Single shift"
+    },
+    "province": {
+      "barcelona": "Barcelona",
+      "girona": "Girona",
+      "lleida": "Lleida",
+      "tarragona": "Tarragona",
+      "madrid": "Madrid",
+      "valencia": "Valencia",
+      "remoto": "Remote"
+    },
+    "status": {
+      "enviada": "Sent",
+      "vista": "Viewed",
+      "en-proceso": "In progress",
+      "finalista": "Shortlisted",
+      "descartada": "Rejected"
+    },
+    "job": "Job",
+    "gone": "This job is no longer here",
+    "goneText": "The company closed it or it was taken down.",
+    "publishedAgo": "Posted {{ago}}",
+    "responds_one": "Replies in {{count}} hour",
+    "responds_other": "Replies in {{count}} hours",
+    "unverified": "Unverified company",
+    "unverifiedText": "LUMEN has not yet checked who is posting this job. Never pay or send bank details to get a job.",
+    "about": "About the job",
+    "skills": "Skills",
+    "skillsHelp": "Separated by commas: service, till, English",
+    "apply": "Apply",
+    "applyTo": "Apply to {{title}}",
+    "applyText": "{{company}} will see your professional profile and what you answer here.",
+    "coverLetter": "Cover letter",
+    "coverLetterHelp": "Optional",
+    "needProfile": "Your professional profile is missing",
+    "needProfileText": "Applications are sent with your profile. Create it and apply again.",
+    "createProfile": "Create profile",
+    "seeApplications": "See my applications",
+    "report": "Report job",
+    "sendReport": "Send report",
+    "reported": "Report sent",
+    "reportedText": "Thank you. If several people report it, the job is taken down until we review it.",
+    "reason": {
+      "pide-dinero": "It asks for money to start",
+      "pide-datos": "It asks for bank details or documents",
+      "falsa": "The job or the company does not exist",
+      "discriminatoria": "It is discriminatory"
+    },
+    "applications": "Applications",
+    "noApplications": "You have not applied yet",
+    "noApplicationsText": "When you apply to a job, you will see its progress here.",
+    "seeJobs": "See jobs",
+    "withdraw": "Withdraw",
+    "withdrawFrom": "Withdraw the application to {{title}}",
+    "withdrawText": "The company will stop seeing your profile. You can apply again while the job is open.",
+    "alerts": "Alerts",
+    "noAlerts": "No alerts",
+    "noAlertsText": "Search for a job and tap Create alert: we will tell you how many new jobs there are.",
+    "freshJobs_zero": "No new jobs",
+    "freshJobs_one": "{{count}} new job",
+    "freshJobs_other": "{{count}} new jobs",
+    "deleteAlert": "Delete the alert “{{name}}”",
+    "deleteAlertText": "You will stop seeing how many new jobs this search has.",
+    "alertJobs": "Jobs in this alert",
+    "noAlertJobsText": "There are no open jobs for this search right now.",
+    "company": "Company",
+    "openJobs_one": "{{count}} open job",
+    "openJobs_other": "{{count}} open jobs",
+    "noOpenJobs": "No open jobs",
+    "profile": "Professional profile",
+    "profileSaved": "Profile saved",
+    "verifyFirst": "Verify your identity",
+    "verifyFirstText": "Work is only for verified adults. It takes a moment and covers the whole app.",
+    "verify": "Verify",
+    "openToWork": "Open to work",
+    "openToWorkText": "Companies you apply to will see you are looking for a job.",
+    "name": "Full name",
+    "headline": "Headline",
+    "headlineHelp": "One sentence: what you do and your experience",
+    "aboutMe": "About you",
+    "whereLabel": "Where",
+    "availability": "Availability",
+    "available": {
+      "inmediata": "Immediate",
+      "quince-dias": "In 15 days",
+      "un-mes": "In a month",
+      "no-disponible": "Not available"
+    },
+    "experience": "Experience",
+    "addExperience": "Add experience",
+    "role": {
+      "label": "Role",
+      "propietario": "Owner",
+      "gestor": "Manager",
+      "empleado": "Employee"
+    },
+    "companyField": "Company",
+    "education": "Education",
+    "addEducation": "Add education",
+    "degree": "Qualification",
+    "school": "School",
+    "fromYear": "From (year)",
+    "toYear": "To (year)",
+    "toYearHelp": "Empty if ongoing",
+    "yearsOrder": "Before the start",
+    "present": "today",
+    "removeEntry": "Remove {{name}}",
+    "languages": "Languages",
+    "addLanguage": "Add language",
+    "language": "Language",
+    "level": {
+      "basico": "Basic",
+      "intermedio": "Intermediate",
+      "avanzado": "Advanced",
+      "nativo": "Native"
+    },
+    "hiring": "Hiring",
+    "myCompanies": "My companies",
+    "myCompaniesText": "Post jobs and manage applicants",
+    "newCompany": "New company",
+    "companyName": "Company name",
+    "city": "City",
+    "companyAbout": "What the company does",
+    "createCompany": "Create company",
+    "companyLimit": "You have reached the maximum number of companies.",
+    "noCompanies": "You do not manage any company yet",
+    "noCompaniesText": "Create yours to post jobs. LUMEN will verify it before giving it the badge.",
+    "panel": "Company panel",
+    "publish": "Post a job",
+    "noJobs": "No jobs",
+    "noJobsText": "Post the first one. Salary and collective agreement are required.",
+    "companyJobs": "Jobs",
+    "close": "Close",
+    "closeJob": "Close the job {{title}}",
+    "closeJobText": "It will no longer appear in search or accept applications. Existing ones are kept.",
+    "activity": "Activity",
+    "action": {
+      "empresa-creada": "Company created",
+      "oferta-publicada": "Job posted: {{subject}}",
+      "oferta-cerrada": "Job closed: {{subject}}",
+      "candidatura-actualizada": "Application updated: {{subject}}"
+    },
+    "rejected": "It cannot be posted",
+    "rejectedText": "The job seems to ask for money or bank details, or you are not allowed to post for this company.",
+    "jobTitle": "Role",
+    "jobDescription": "Description",
+    "jobDescriptionHelp": "Tasks, hours and what you offer",
+    "contractLabel": "Type of job",
+    "categoryLabel": "Sector",
+    "scheduleLabel": "Hours",
+    "salaryMinYear": "Gross salary per year (€)",
+    "salaryMinHour": "Gross per hour (€)",
+    "salaryMax": "Up to (€)",
+    "salaryMaxHelp": "Optional, for a range",
+    "agreement": "Collective agreement",
+    "agreementHelp": "Required to post",
+    "applicantsTitle": "Applicants",
+    "noApplicants": "No applicants yet",
+    "noApplicantsText": "When someone applies you will see their profile and answers here.",
+    "moveTo": {
+      "en-proceso": "Move to in progress",
+      "finalista": "Shortlist",
+      "descartada": "Reject",
+      "vista": "Mark viewed"
+    },
+    "moveToFor": "{{action}}: {{name}}",
+    "sendApplication": "Send application"
   }
 }

@@ -50,6 +50,11 @@
         "orders": "Pedidos",
         "cart": "Carrito",
         "addresses": "Direcciones"
+      },
+      "trabajo": {
+        "jobs": "Ofertas",
+        "applications": "Candidaturas",
+        "profile": "Perfil"
       }
     }
   },
@@ -112,7 +117,8 @@
     "retry": "Reintentar",
     "details": "Detalles",
     "and": "y",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "add": "Añadir"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -1526,7 +1532,8 @@
       "social": "Social y mensajes",
       "citas": "Citas y seguridad",
       "banco": "Banco y pagos",
-      "comida": "Comida y pedidos"
+      "comida": "Comida y pedidos",
+      "trabajo": "Trabajo y candidaturas"
     },
     "faq": {
       "nucleo": {
@@ -1601,6 +1608,20 @@
         "allergens": {
           "q": "Dónde veo los alérgenos",
           "a": "Toca un plato: sus alérgenos aparecen antes de añadirlo. Si tienes una alergia, avisa también al restaurante en la nota."
+        }
+      },
+      "trabajo": {
+        "apply": {
+          "q": "Cómo me inscribo en una oferta",
+          "a": "Abre la oferta y toca Inscribirme. Se envía tu perfil profesional con las respuestas a las preguntas de la empresa."
+        },
+        "salary": {
+          "q": "Por qué todas las ofertas enseñan el salario",
+          "a": "En LUMEN no se puede publicar una oferta sin salario bruto y convenio. Si ves una que pide dinero o datos bancarios, denúnciala."
+        },
+        "status": {
+          "q": "Qué significan los estados",
+          "a": "Enviada: la empresa aún no la ha abierto. Vista, En proceso y Finalista indican que avanza. Descartada es definitiva."
         }
       }
     }
@@ -2180,5 +2201,214 @@
     "homeRepeat": "Repetir pedido",
     "deleteAddressText": "Dejará de salir al hacer un pedido.",
     "pickedUp": "Recogido"
+  },
+  "trabajo": {
+    "search": "Buscar empleo",
+    "allCategories": "Todas",
+    "allJobs": "Todas las ofertas",
+    "recommended": "Recomendadas para ti",
+    "latest_one": "{{count}} oferta reciente",
+    "latest_other": "{{count}} ofertas recientes",
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados",
+    "saveAlert": "Crear alerta",
+    "alertSaved": "Alerta creada",
+    "noResults": "No hay ofertas así",
+    "noResultsText": "Prueba con otra palabra o quita algún filtro.",
+    "verified": "Verificada",
+    "notVerified": "Sin verificar",
+    "closed": "Cerrada",
+    "applicants_zero": "Nadie inscrito aún",
+    "applicants_one": "{{count}} persona inscrita",
+    "applicants_other": "{{count}} personas inscritas",
+    "salary": {
+      "anual": "{{amount}} brutos al año",
+      "hora": "{{amount}} brutos por hora"
+    },
+    "category": {
+      "hosteleria": "Hostelería",
+      "comercio": "Comercio",
+      "tecnologia": "Tecnología",
+      "logistica": "Logística",
+      "salud": "Salud",
+      "administracion": "Administración",
+      "educacion": "Educación",
+      "eventos": "Eventos"
+    },
+    "schedule": {
+      "completa": "Jornada completa",
+      "parcial": "Media jornada",
+      "horas": "Por horas"
+    },
+    "contract": {
+      "indefinido": "Indefinido",
+      "temporal": "Temporal",
+      "turno": "Turno suelto"
+    },
+    "province": {
+      "barcelona": "Barcelona",
+      "girona": "Girona",
+      "lleida": "Lleida",
+      "tarragona": "Tarragona",
+      "madrid": "Madrid",
+      "valencia": "Valencia",
+      "remoto": "En remoto"
+    },
+    "status": {
+      "enviada": "Enviada",
+      "vista": "Vista",
+      "en-proceso": "En proceso",
+      "finalista": "Finalista",
+      "descartada": "Descartada"
+    },
+    "job": "Oferta",
+    "gone": "Esta oferta ya no está",
+    "goneText": "La empresa la ha cerrado o se ha retirado.",
+    "publishedAgo": "Publicada {{ago}}",
+    "responds_one": "Responde en {{count}} hora",
+    "responds_other": "Responde en {{count}} horas",
+    "unverified": "Empresa sin verificar",
+    "unverifiedText": "LUMEN aún no ha comprobado quién publica esta oferta. Nunca pagues ni envíes datos bancarios para conseguir un empleo.",
+    "about": "Sobre el puesto",
+    "skills": "Habilidades",
+    "skillsHelp": "Separadas por comas: sala, caja, inglés",
+    "apply": "Inscribirme",
+    "applyTo": "Inscribirme en {{title}}",
+    "applyText": "{{company}} verá tu perfil profesional y lo que contestes aquí.",
+    "coverLetter": "Carta de presentación",
+    "coverLetterHelp": "Opcional",
+    "needProfile": "Falta tu perfil profesional",
+    "needProfileText": "Las candidaturas se envían con tu perfil. Créalo y vuelve a inscribirte.",
+    "createProfile": "Crear perfil",
+    "seeApplications": "Ver mis candidaturas",
+    "report": "Denunciar oferta",
+    "sendReport": "Enviar denuncia",
+    "reported": "Denuncia enviada",
+    "reportedText": "Gracias. Si varias personas la denuncian, la oferta se retira hasta que la revisemos.",
+    "reason": {
+      "pide-dinero": "Pide dinero para empezar",
+      "pide-datos": "Pide datos bancarios o documentos",
+      "falsa": "La oferta o la empresa no existen",
+      "discriminatoria": "Es discriminatoria"
+    },
+    "applications": "Candidaturas",
+    "noApplications": "Aún no te has inscrito",
+    "noApplicationsText": "Cuando te inscribas en una oferta, aquí verás en qué punto está.",
+    "seeJobs": "Ver ofertas",
+    "withdraw": "Retirar",
+    "withdrawFrom": "Retirar la candidatura a {{title}}",
+    "withdrawText": "La empresa dejará de ver tu perfil. Podrás volver a inscribirte mientras la oferta siga abierta.",
+    "alerts": "Alertas",
+    "noAlerts": "Sin alertas",
+    "noAlertsText": "Busca un empleo y toca Crear alerta: te diremos cuántas ofertas nuevas hay.",
+    "freshJobs_zero": "Sin ofertas nuevas",
+    "freshJobs_one": "{{count}} oferta nueva",
+    "freshJobs_other": "{{count}} ofertas nuevas",
+    "deleteAlert": "Borrar la alerta «{{name}}»",
+    "deleteAlertText": "Dejarás de ver cuántas ofertas nuevas tiene esta búsqueda.",
+    "alertJobs": "Ofertas de la alerta",
+    "noAlertJobsText": "Ahora mismo no hay ofertas abiertas para esta búsqueda.",
+    "company": "Empresa",
+    "openJobs_one": "{{count}} oferta abierta",
+    "openJobs_other": "{{count}} ofertas abiertas",
+    "noOpenJobs": "Sin ofertas abiertas",
+    "profile": "Perfil profesional",
+    "profileSaved": "Perfil guardado",
+    "verifyFirst": "Verifica tu identidad",
+    "verifyFirstText": "Trabajo es solo para personas adultas verificadas. Es un momento y sirve para toda la app.",
+    "verify": "Verificar",
+    "openToWork": "Disponible para trabajar",
+    "openToWorkText": "Las empresas a las que te inscribas verán que buscas empleo.",
+    "name": "Nombre y apellidos",
+    "headline": "Titular",
+    "headlineHelp": "Una frase: qué haces y cuánta experiencia tienes",
+    "aboutMe": "Sobre ti",
+    "whereLabel": "Dónde",
+    "availability": "Disponibilidad",
+    "available": {
+      "inmediata": "Inmediata",
+      "quince-dias": "En 15 días",
+      "un-mes": "En un mes",
+      "no-disponible": "No disponible"
+    },
+    "experience": "Experiencia",
+    "addExperience": "Añadir experiencia",
+    "role": {
+      "label": "Puesto",
+      "propietario": "Propietario",
+      "gestor": "Gestor",
+      "empleado": "Empleado"
+    },
+    "companyField": "Empresa",
+    "education": "Formación",
+    "addEducation": "Añadir formación",
+    "degree": "Título",
+    "school": "Centro",
+    "fromYear": "Desde (año)",
+    "toYear": "Hasta (año)",
+    "toYearHelp": "Vacío si sigues",
+    "yearsOrder": "Anterior al inicio",
+    "present": "hoy",
+    "removeEntry": "Quitar {{name}}",
+    "languages": "Idiomas",
+    "addLanguage": "Añadir idioma",
+    "language": "Idioma",
+    "level": {
+      "basico": "Básico",
+      "intermedio": "Intermedio",
+      "avanzado": "Avanzado",
+      "nativo": "Nativo"
+    },
+    "hiring": "Contratar",
+    "myCompanies": "Mis empresas",
+    "myCompaniesText": "Publica ofertas y gestiona candidatos",
+    "newCompany": "Nueva empresa",
+    "companyName": "Nombre de la empresa",
+    "city": "Ciudad",
+    "companyAbout": "Qué hace la empresa",
+    "createCompany": "Crear empresa",
+    "companyLimit": "Has llegado al máximo de empresas.",
+    "noCompanies": "Aún no gestionas ninguna empresa",
+    "noCompaniesText": "Crea la tuya para publicar ofertas. LUMEN la verificará antes de darle la insignia.",
+    "panel": "Panel de empresa",
+    "publish": "Publicar oferta",
+    "noJobs": "Sin ofertas",
+    "noJobsText": "Publica la primera. El salario y el convenio son obligatorios.",
+    "companyJobs": "Ofertas",
+    "close": "Cerrar",
+    "closeJob": "Cerrar la oferta {{title}}",
+    "closeJobText": "Dejará de salir en la búsqueda y no admitirá más candidaturas. Las que ya hay se conservan.",
+    "activity": "Actividad",
+    "action": {
+      "empresa-creada": "Empresa creada",
+      "oferta-publicada": "Oferta publicada: {{subject}}",
+      "oferta-cerrada": "Oferta cerrada: {{subject}}",
+      "candidatura-actualizada": "Candidatura actualizada: {{subject}}"
+    },
+    "rejected": "No se puede publicar",
+    "rejectedText": "La oferta parece pedir dinero o datos bancarios, o no tienes permiso para publicar en esta empresa.",
+    "jobTitle": "Puesto",
+    "jobDescription": "Descripción",
+    "jobDescriptionHelp": "Tareas, horario y qué ofreces",
+    "contractLabel": "Tipo de oferta",
+    "categoryLabel": "Sector",
+    "scheduleLabel": "Jornada",
+    "salaryMinYear": "Salario bruto al año (€)",
+    "salaryMinHour": "Bruto por hora (€)",
+    "salaryMax": "Hasta (€)",
+    "salaryMaxHelp": "Opcional, si es una banda",
+    "agreement": "Convenio aplicable",
+    "agreementHelp": "Obligatorio para publicar",
+    "applicantsTitle": "Candidatos",
+    "noApplicants": "Aún no hay candidatos",
+    "noApplicantsText": "Cuando alguien se inscriba verás aquí su perfil y sus respuestas.",
+    "moveTo": {
+      "en-proceso": "Pasar a proceso",
+      "finalista": "Marcar finalista",
+      "descartada": "Descartar",
+      "vista": "Marcar vista"
+    },
+    "moveToFor": "{{action}}: {{name}}",
+    "sendApplication": "Enviar candidatura"
   }
 }

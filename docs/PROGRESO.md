@@ -280,29 +280,45 @@ Banco trabaja solo contra la entidad simulada: no hay dinero real. Modelo de ame
 `security/threat-models/banco.md`. Comida usa restaurantes sintéticos y simulados (D-132); su modelo
 de amenazas está en `security/threat-models/comida.md`.
 
-| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                |
-| ------ | -------- | ---------------------------- | --- | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| BAN-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Abrir cuenta con IBAN de prueba tras verificar la identidad (`core/wallet`, D-130). Falta: entidad real.               |
-| BAN-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Saldo, cambio de la semana, movimientos con filtros y detalle con referencia. Falta: ahorro e inversiones.             |
-| BAN-09 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Enviar y pedir dinero entre personas, con peticiones que se pagan, rechazan o cancelan. Falta: desde el chat (MSG-29). |
-| BAN-11 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Recargar con tarjeta o monedero simulados. Falta: por transferencia.                                                   |
-| BAN-03 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjeta virtual al instante con «Ver datos». Falta: añadirla al monedero del móvil (entidad real).                     |
-| BAN-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir la tarjeta física y activarla al llegar. Falta: envío real y PIN.                                                |
-| BAN-05 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjetas desechables que se destruyen tras su primer pago (hasta 5 a la vez).                                          |
-| BAN-06 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Congelar, límite mensual y pagos por internet, sin contacto, en el extranjero y en cajeros, aplicados al autorizar.    |
-| BAN-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Huchas con objetivo: meter, sacar y cerrar. Falta: tarjetas o recibos vinculados.                                      |
-| BAN-42 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Bloqueo de juego, contenido para adultos y criptoactivos por tarjeta.                                                  |
-| BAN-44 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Retirada en cajeros como canal con su control. Falta: límite gratuito mensual y comisiones.                            |
-| BAN-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Comida paga con la Cartera (`wallet.merchants`: cobrar y devolver). Falta: Citas y Trabajo.                            |
-| COM-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Restaurantes con carta por secciones, horario, precio y dirección. Falta: fotos y restaurantes reales.                 |
-| COM-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Búsqueda por nombre o plato y filtros por cocina, dieta y forma de pedir. Falta: precio, distancia, valoración y mapa. |
-| COM-10 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Carrito de un restaurante con cantidades y nota para la cocina por plato. Falta: opciones de plato.                    |
-| COM-11 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir para recoger, sin envío ni dirección.                                                                            |
-| COM-12 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Estado, hora estimada y pasos del pedido, que se refrescan solos. Falta: reparto real y mapa (COM-30).                 |
-| COM-23 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Alérgenos y trazas obligatorios en cada plato; «sin alérgenos declarados» si no hay.                                   |
-| COM-24 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pago con la Cartera por la hoja de pago. Falta: otra tarjeta.                                                          |
-| COM-33 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Direcciones guardadas con instrucciones y entrega sin contacto.                                                        |
-| COM-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Cancelación con lo que se devuelve a la vista antes de confirmar. Falta: reservas.                                     |
+| ID     | Estado   | Rama                         | PR  | Fecha      | Detalle                                                                                                                                            |
+| ------ | -------- | ---------------------------- | --- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BAN-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Abrir cuenta con IBAN de prueba tras verificar la identidad (`core/wallet`, D-130). Falta: entidad real.                                           |
+| BAN-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Saldo, cambio de la semana, movimientos con filtros y detalle con referencia. Falta: ahorro e inversiones.                                         |
+| BAN-09 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Enviar y pedir dinero entre personas, con peticiones que se pagan, rechazan o cancelan. Falta: desde el chat (MSG-29).                             |
+| BAN-11 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Recargar con tarjeta o monedero simulados. Falta: por transferencia.                                                                               |
+| BAN-03 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjeta virtual al instante con «Ver datos». Falta: añadirla al monedero del móvil (entidad real).                                                 |
+| BAN-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir la tarjeta física y activarla al llegar. Falta: envío real y PIN.                                                                            |
+| BAN-05 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Tarjetas desechables que se destruyen tras su primer pago (hasta 5 a la vez).                                                                      |
+| BAN-06 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Congelar, límite mensual y pagos por internet, sin contacto, en el extranjero y en cajeros, aplicados al autorizar.                                |
+| BAN-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Huchas con objetivo: meter, sacar y cerrar. Falta: tarjetas o recibos vinculados.                                                                  |
+| BAN-42 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Bloqueo de juego, contenido para adultos y criptoactivos por tarjeta.                                                                              |
+| BAN-44 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Retirada en cajeros como canal con su control. Falta: límite gratuito mensual y comisiones.                                                        |
+| BAN-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Comida paga con la Cartera (`wallet.merchants`: cobrar y devolver). Falta: Citas y Trabajo.                                                        |
+| COM-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Restaurantes con carta por secciones, horario, precio y dirección. Falta: fotos y restaurantes reales.                                             |
+| COM-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Búsqueda por nombre o plato y filtros por cocina, dieta y forma de pedir. Falta: precio, distancia, valoración y mapa.                             |
+| COM-10 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Carrito de un restaurante con cantidades y nota para la cocina por plato. Falta: opciones de plato.                                                |
+| COM-11 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir para recoger, sin envío ni dirección.                                                                                                        |
+| COM-12 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Estado, hora estimada y pasos del pedido, que se refrescan solos. Falta: reparto real y mapa (COM-30).                                             |
+| COM-23 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Alérgenos y trazas obligatorios en cada plato; «sin alérgenos declarados» si no hay.                                                               |
+| COM-24 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Pago con la Cartera por la hoja de pago. Falta: otra tarjeta.                                                                                      |
+| COM-33 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Direcciones guardadas con instrucciones y entrega sin contacto.                                                                                    |
+| COM-38 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Cancelación con lo que se devuelve a la vista antes de confirmar. Falta: reservas.                                                                 |
+| TRA-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Perfil profesional propio del modo Trabajo: experiencia, formación, habilidades, idiomas y disponibilidad (`pillars/trabajo`, D-140). Falta: foto. |
+| TRA-03 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Señal «Disponible para trabajar» en el perfil, visible para las empresas a las que te inscribes.                                                   |
+| TRA-05 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Búsqueda por texto, sector, provincia, jornada, contrato y salario mínimo.                                                                         |
+| TRA-07 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Recomendadas por habilidades, sectores a los que ya te has inscrito y provincia. Falta: búsquedas recientes.                                       |
+| TRA-10 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Candidatura rápida con el perfil, una sola por oferta.                                                                                             |
+| TRA-11 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Número de inscritos en cada oferta.                                                                                                                |
+| TRA-12 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Estados enviada, vista, en proceso, finalista y descartada; la empresa los mueve y la persona los ve.                                              |
+| TRA-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Búsquedas guardadas con contador de ofertas nuevas. Falta: aviso push.                                                                             |
+| TRA-15 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Preguntas de opciones o abiertas, obligatorias al inscribirse.                                                                                     |
+| TRA-16 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Publicar ofertas fijas, temporales o turnos desde la app. Falta: preguntas en el formulario y panel web.                                           |
+| TRA-20 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Insignia de empresa verificada y tiempo de respuesta. Falta: verificar desde el panel interno.                                                     |
+| TRA-22 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Página de empresa con sus ofertas. Falta: valoraciones y fotos.                                                                                    |
+| TRA-33 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Salario bruto y convenio obligatorios en el contrato y en la base de datos.                                                                        |
+| TRA-36 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Filtro al publicar y denuncias que retiran la oferta. Falta: cola de revisión en el panel interno.                                                 |
+| EMP-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Empresas con roles propietario, gestor y empleado, comprobados en el servidor. Falta: invitar miembros.                                            |
+| EMP-08 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Registro de quién hizo qué en la empresa, solo de altas.                                                                                           |
 
 ## Tareas de la fase 7 en el tablero
 

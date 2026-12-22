@@ -26,6 +26,11 @@ export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
     { key: 'send', icon: 'enviar', href: '/banco/enviar' },
     { key: 'pots', icon: 'guardar', href: '/banco/huchas' },
   ],
+  trabajo: [
+    { key: 'jobs', icon: 'trabajo', href: '/trabajo' },
+    { key: 'applications', icon: 'documento', href: '/trabajo/candidaturas' },
+    { key: 'profile', icon: 'perfil', href: '/trabajo/perfil' },
+  ],
   citas: [
     { key: 'discover', icon: 'citas', href: '/citas' },
     { key: 'likes', icon: 'me-gusta', href: '/citas/likes' },

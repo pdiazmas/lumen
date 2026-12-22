@@ -14,7 +14,7 @@ export default function ForYou() {
     <ImmersiveFeed
       title={t('social.forYou')}
       load={load}
-      empty={{ title: t('social.feedEmpty'), text: t('social.feedEmptyText') }}
+      empty={{ title: t('social.emptyFeed'), text: t('social.emptyFeedText') }}
     />
   );
 }
