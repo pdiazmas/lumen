@@ -498,6 +498,49 @@ describe('Transferir a un IBAN (BAN-10)', () => {
   });
 });
 
+describe('Bloquear comercios (BAN-07)', () => {
+  const charge = movement({
+    kind: 'tarjeta',
+    counterparty: null,
+    concept: 'Gimnasio Ponent',
+    amountCents: -2990,
+  });
+
+  test('un pago con tarjeta se bloquea desde su detalle, tras confirmarlo', async () => {
+    const calls = mockServer({
+      [`/v1/banco/movements/${charge.id}`]: [charge],
+      '/v1/banco/blocked-merchants': [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${charge.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Bloquear este comercio' }));
+    expect(calls.some((c) => c.body)).toBe(false);
+    expect(await screen.findByText(/próximos cobros de Gimnasio Ponent/)).toBeTruthy();
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Bloquear este comercio' }).at(-1)!,
+    );
+    expect(await screen.findByText(/Gimnasio Ponent está bloqueado/)).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ merchant: 'Gimnasio Ponent' });
+  });
+
+  test('la lista deja desbloquear', async () => {
+    const calls = mockServer({
+      '/v1/banco/blocked-merchants': [
+        { merchants: [{ merchant: 'Gimnasio Ponent', since: '2026-12-22T10:00:00.000Z' }] },
+        { merchants: [] },
+      ],
+      '/v1/banco/blocked-merchants/removal': [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/comercios' });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Desbloquear Gimnasio Ponent' }),
+    );
+    expect(await screen.findByText('No has bloqueado ningún comercio')).toBeTruthy();
+    expect(calls.find((c) => c.path.endsWith('/removal'))?.body).toEqual({
+      merchant: 'Gimnasio Ponent',
+    });
+  });
+});
+
 describe('Dividir gastos (BAN-12)', () => {
   const split = {
     id: '01900000-0000-7000-8000-0000000003d1',

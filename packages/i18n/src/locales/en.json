@@ -2147,7 +2147,16 @@
       "custodyTitle": "Who holds your money",
       "custodyText": "Today LUMEN runs on a test bank: there is no real money and no institution holding it.",
       "guaranteeText": "Once there is a partner institution, you will see here its name, its supervisor and the guarantee that protects your deposits, before you pay in a single euro."
-    }
+    },
+    "blockedMerchants": "Blocked merchants",
+    "noBlockedMerchants": "You have not blocked any merchant",
+    "noBlockedMerchantsText": "Open a card payment and tap “Block this merchant” to decline its future charges.",
+    "blockedSince": "Blocked since {{date}}",
+    "unblock": "Unblock",
+    "unblockMerchant": "Unblock {{merchant}}",
+    "blockMerchant": "Block this merchant",
+    "blockMerchantText": "We will decline future charges from {{merchant}} on your cards. What was already charged does not change and you can unblock it any time.",
+    "merchantBlocked": "{{merchant}} is blocked. Its future charges are declined."
   },
   "comida": {
     "all": "All",
@@ -2353,7 +2362,10 @@
       "send": "Send report",
       "done": "Report: {{reason}}. We refunded {{amount}}."
     },
-    "socialPhotos": "Photos on Social"
+    "socialPhotos": "Photos on Social",
+    "ticket": "Receipt",
+    "shareTicket": "Share receipt",
+    "ticketNote": "Receipt for a test order. Not an invoice."
   },
   "trabajo": {
     "search": "Search jobs",

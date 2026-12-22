@@ -1,9 +1,12 @@
 import {
   BudgetSchema,
+  MerchantBlockSchema,
   MonthQuerySchema,
   SepaTransferCreateSchema,
   SplitCreateSchema,
   type BeneficiaryList,
+  type BlockedMerchantList,
+  type MerchantBlock,
   type Budget,
   type MonthQuery,
   type MonthSummary,
@@ -20,7 +23,10 @@ import { CurrentPrincipal, ZodBody, ZodQuery, type Principal } from '../http/pil
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
-/** Transferencias a un IBAN, gastos divididos, resumen del mes y extracto (BAN-10, 12, 20, 35). */
+/**
+ * Transferencias a un IBAN, comercios bloqueados, gastos divididos, resumen del mes y extracto
+ * (BAN-07, 10, 12, 20, 35).
+ */
 @BancoRoutes()
 export class BancoExtrasController extends BancoEndpoints {
   @Get('beneficiaries')
@@ -35,6 +41,30 @@ export class BancoExtrasController extends BancoEndpoints {
     @ZodBody(SepaTransferCreateSchema) body: SepaTransferCreate,
   ): Promise<Movement> {
     return this.wallet.sepa.send(me.accountId, body);
+  }
+
+  @Get('blocked-merchants')
+  async blockedMerchants(@CurrentPrincipal() me: Principal): Promise<BlockedMerchantList> {
+    return { merchants: await this.wallet.merchantBlocks.list(me.accountId) };
+  }
+
+  @Put('blocked-merchants')
+  @Throttle(MONEY_THROTTLE)
+  @HttpCode(204)
+  blockMerchant(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(MerchantBlockSchema) body: MerchantBlock,
+  ): Promise<void> {
+    return this.wallet.merchantBlocks.block(me.accountId, body.merchant);
+  }
+
+  @Post('blocked-merchants/removal')
+  @HttpCode(204)
+  unblockMerchant(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(MerchantBlockSchema) body: MerchantBlock,
+  ): Promise<void> {
+    return this.wallet.merchantBlocks.unblock(me.accountId, body.merchant);
   }
 
   @Get('splits')

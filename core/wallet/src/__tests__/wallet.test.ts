@@ -437,6 +437,26 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42, BAN-44)', () => {
     });
   });
 
+  test('un comercio bloqueado no vuelve a cobrar con la tarjeta hasta que se desbloquea (BAN-07)', async () => {
+    await topup(MARTA, 10_000);
+    const card = await wallet().cards.create(MARTA, { kind: 'virtual' });
+    await buy(card.id);
+    await wallet().merchantBlocks.block(MARTA, 'Librería Laie');
+    await wallet().merchantBlocks.block(MARTA, '  librería laie ');
+    expect(await wallet().merchantBlocks.list(MARTA)).toMatchObject([
+      { merchant: 'Librería Laie' },
+    ]);
+    await expect(buy(card.id, { merchant: 'LIBRERÍA LAIE' })).rejects.toMatchObject(declined);
+    // Los demás comercios y las demás personas siguen igual.
+    await buy(card.id, { merchant: 'Forn de pa' });
+    expect(await wallet().merchantBlocks.list(LAIA)).toEqual([]);
+    await wallet().merchantBlocks.unblock(MARTA, 'librería laie');
+    await buy(card.id);
+    await wallet().merchantBlocks.block(MARTA, 'Otro');
+    await wallet().purgeAccount(MARTA);
+    expect(await wallet().merchantBlocks.list(MARTA)).toEqual([]);
+  });
+
   test('una virtual por persona, pocas desechables y la física llega sin activar', async () => {
     const virtual = await wallet().cards.create(MARTA, { kind: 'virtual' });
     expect(virtual).toMatchObject({

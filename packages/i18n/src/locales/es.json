@@ -2147,7 +2147,16 @@
       "custodyTitle": "Quién guarda tu dinero",
       "custodyText": "Hoy LUMEN funciona con un banco de prueba: no hay dinero real ni entidad que lo custodie.",
       "guaranteeText": "Cuando haya una entidad socia, aquí verás su nombre, su supervisor y la garantía que protege tus depósitos, antes de que ingreses un euro."
-    }
+    },
+    "blockedMerchants": "Comercios bloqueados",
+    "noBlockedMerchants": "No has bloqueado ningún comercio",
+    "noBlockedMerchantsText": "Abre un pago con tarjeta y pulsa «Bloquear este comercio» para rechazar sus próximos cobros.",
+    "blockedSince": "Bloqueado desde el {{date}}",
+    "unblock": "Desbloquear",
+    "unblockMerchant": "Desbloquear {{merchant}}",
+    "blockMerchant": "Bloquear este comercio",
+    "blockMerchantText": "Rechazaremos los próximos cobros de {{merchant}} con tus tarjetas. Lo ya cobrado no cambia y puedes desbloquearlo cuando quieras.",
+    "merchantBlocked": "{{merchant}} está bloqueado. Sus próximos cobros se rechazan."
   },
   "comida": {
     "all": "Todo",
@@ -2353,7 +2362,10 @@
       "send": "Enviar incidencia",
       "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}."
     },
-    "socialPhotos": "Fotos en Social"
+    "socialPhotos": "Fotos en Social",
+    "ticket": "Ticket",
+    "shareTicket": "Compartir ticket",
+    "ticketNote": "Ticket de un pedido de prueba. No es una factura."
   },
   "trabajo": {
     "search": "Buscar empleo",

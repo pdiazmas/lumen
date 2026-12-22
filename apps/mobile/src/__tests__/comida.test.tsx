@@ -1,4 +1,5 @@
 import type { Address, Order, Reservation, Restaurant, RestaurantCard } from '@lumen/contracts';
+import { Share } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
   resetCart,
@@ -331,6 +332,21 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     }
     expect(screen.getByText('2 × Fricandó amb moixernons')).toBeTruthy();
     expect(screen.getByText('30,90 €')).toBeTruthy();
+  });
+
+  test('el ticket se comparte como texto, con lo pedido y el total (COM-36)', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    mockServer({ [ORDER_PATH]: [order({ status: 'entregado' })] });
+    await renderRouter(routes(), { initialUrl: `/comida/pedido/${order().id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Compartir ticket' }));
+    const message = share.mock.calls[0]?.[0] as { message: string };
+    expect(message.message).toContain(`Ticket · ${order().restaurantName}`);
+    expect(message.message).toContain('2 × Fricandó amb moixernons');
+    expect(message.message).toMatch(/Total: 30,90\s€/);
+    expect(message.message).toContain('No es una factura');
+    share.mockRestore();
   });
 
   test('cancelar dice cuánto vuelve y cuánto no antes de confirmar', async () => {

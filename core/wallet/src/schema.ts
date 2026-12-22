@@ -217,6 +217,19 @@ export const splits = wallet.table(
   (t) => [index('splits_owner_idx').on(t.ownerId, t.id)],
 );
 
+/** Comercios cuyos cobros con tarjeta rechaza cada persona (BAN-07). */
+export const merchantBlocks = wallet.table(
+  'merchant_blocks',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    /** El nombre en minúsculas y sin espacios alrededor: con él se compara. */
+    key: text('key').notNull(),
+    merchant: text('merchant').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.key] })],
+);
+
 /** Presupuesto mensual de gasto de cada persona (BAN-20). */
 export const budgets = wallet.table('budgets', {
   ownerId: uuid('owner_id').primaryKey(),

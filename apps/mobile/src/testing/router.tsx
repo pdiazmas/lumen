@@ -91,6 +91,7 @@ const ROUTES = [
   '(pilares)/social/seguridad',
   '(pilares)/social/restringidos',
   '(pilares)/banco/index',
+  '(pilares)/banco/comercios',
   '(pilares)/banco/movimientos',
   '(pilares)/banco/movimiento/[id]',
   '(pilares)/banco/recargar',

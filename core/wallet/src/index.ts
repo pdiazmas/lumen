@@ -5,6 +5,7 @@ import { InsightService } from './insights';
 import { walletCenterSource } from './center';
 import type { WalletContext } from './context';
 import { Ledger } from './ledger';
+import { MerchantBlockService } from './merchant-blocks';
 import { MerchantService } from './merchants';
 import { MovementService } from './movements';
 import { PaymentService } from './payments';
@@ -35,7 +36,8 @@ export function createWallet(ctx: WalletContext) {
   const payments = new PaymentService(ctx, accounts, ledger, movements);
   const requests = new RequestService(ctx, payments, movements);
   const pots = new PotService(ctx, accounts, ledger);
-  const cards = new CardService(ctx, accounts, ledger, movements);
+  const merchantBlocks = new MerchantBlockService(ctx, accounts);
+  const cards = new CardService(ctx, accounts, ledger, movements, merchantBlocks);
   const sepa = new SepaService(ctx, accounts, ledger, movements);
   const splits = new SplitService(ctx, payments);
   const insights = new InsightService(ctx, accounts, movements);
@@ -48,6 +50,7 @@ export function createWallet(ctx: WalletContext) {
     requests,
     pots,
     cards,
+    merchantBlocks,
     sepa,
     splits,
     insights,
@@ -95,6 +98,7 @@ export function createWallet(ctx: WalletContext) {
       await requests.cancelAll(accountId);
       await pots.purge(accountId);
       await cards.purge(accountId);
+      await merchantBlocks.purge(accountId);
       await sepa.purge(accountId);
       await splits.purge(accountId);
       await insights.purge(accountId);

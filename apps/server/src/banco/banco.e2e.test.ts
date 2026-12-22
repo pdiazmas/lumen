@@ -156,6 +156,19 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const saved = await http().get('/v1/banco/beneficiaries').set(marta.auth).expect(200);
     expect(saved.body.beneficiaries).toEqual([{ iban: laiaIban, name: 'Laia Giró' }]);
 
+    const blocked = '/v1/banco/blocked-merchants';
+    await http().put(blocked).set(marta.auth).send({ merchant: '' }).expect(400);
+    await http().put(blocked).set(marta.auth).send({ merchant: 'Gimnasio Ponent' }).expect(204);
+    const mine = await http().get(blocked).set(marta.auth).expect(200);
+    expect(mine.body.merchants).toMatchObject([{ merchant: 'Gimnasio Ponent' }]);
+    expect((await http().get(blocked).set(laia.auth).expect(200)).body.merchants).toEqual([]);
+    await http()
+      .post(`${blocked}/removal`)
+      .set(marta.auth)
+      .send({ merchant: 'gimnasio ponent' })
+      .expect(204);
+    expect((await http().get(blocked).set(marta.auth).expect(200)).body.merchants).toEqual([]);
+
     const split = { totalCents: 3_001, concept: 'Cena', people: [laia.accountId] };
     const created = await http().post('/v1/banco/splits').set(marta.auth).send(split).expect(201);
     expect(created.body).toMatchObject({ shareCents: 1_500, shares: [{ status: 'pendiente' }] });

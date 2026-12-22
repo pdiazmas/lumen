@@ -3,6 +3,7 @@ import {
   Button,
   EmptyState,
   Icon,
+  IconButton,
   KeyValue,
   ListItem,
   Sheet,
@@ -15,7 +16,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
@@ -27,6 +28,7 @@ import { comidaApi } from './api';
 import { IssueSheet } from './IssueSheet';
 import { repeatOrder } from './cartStore';
 import { isActive, statusKey } from './texts';
+import { orderTicket } from './ticket';
 
 /** Cada cuánto se vuelve a mirar un pedido en marcha. */
 const REFRESH_MS = 20_000;
@@ -143,6 +145,7 @@ export default function Tracking() {
   const { t } = useTranslation();
   const euros = useEuros();
   const time = useFormatDate({ timeStyle: 'short' });
+  const day = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
     data: order,
@@ -172,7 +175,21 @@ export default function Tracking() {
   };
   return (
     <Screen
-      header={<ScreenHeader title={order.restaurantName} leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title={order.restaurantName}
+          leading={<BackButton />}
+          actions={
+            <IconButton
+              icon="compartir"
+              label={t('comida.shareTicket')}
+              onPress={() =>
+                void Share.share({ message: orderTicket(order, { t, euros, date: day }) })
+              }
+            />
+          }
+        />
+      }
       footer={active ? undefined : <Button label={t('comida.repeat')} block onPress={repeat} />}
     >
       <View style={{ gap: space[1] }}>

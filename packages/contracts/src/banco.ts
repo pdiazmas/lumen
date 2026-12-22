@@ -299,11 +299,26 @@ export const CARD_CHANNELS = ['online', 'contactless', 'cajero'] as const;
 export const CardChannelSchema = z.enum(CARD_CHANNELS);
 export type CardChannel = z.infer<typeof CardChannelSchema>;
 
+const MerchantNameSchema = z.string().trim().min(1).max(60);
+
+/** Comercios bloqueados (BAN-07): sus cobros con tarjeta se rechazan. */
+export const MERCHANT_BLOCKS_MAX = 50;
+export const MerchantBlockSchema = z.object({ merchant: MerchantNameSchema }).strict();
+export type MerchantBlock = z.infer<typeof MerchantBlockSchema>;
+export const BlockedMerchantSchema = z
+  .object({ merchant: z.string(), since: IsoDateTimeSchema })
+  .strict();
+export type BlockedMerchant = z.infer<typeof BlockedMerchantSchema>;
+export const BlockedMerchantListSchema = z
+  .object({ merchants: z.array(BlockedMerchantSchema) })
+  .strict();
+export type BlockedMerchantList = z.infer<typeof BlockedMerchantListSchema>;
+
 /** Una compra con tarjeta tal como la manda la red de tarjetas; en el banco simulado, la app. */
 export const CardPurchaseSchema = z
   .object({
     amountCents: CentsSchema,
-    merchant: z.string().trim().min(1).max(60),
+    merchant: MerchantNameSchema,
     channel: CardChannelSchema,
     abroad: z.boolean(),
     category: CardCategorySchema.nullable(),

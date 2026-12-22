@@ -2,6 +2,7 @@ import {
   BankAccountSchema,
   BankStatusSchema,
   BeneficiaryListSchema,
+  BlockedMerchantListSchema,
   CardDetailsSchema,
   CardListSchema,
   CardSchema,
@@ -114,6 +115,12 @@ export const bancoApi = {
     authedRequest(`${BASE}/summary?month=${month}`, { schema: MonthSummarySchema }),
   statement: (month: string) =>
     authedRequest(`${BASE}/statement?month=${month}`, { schema: StatementSchema }),
+  blockedMerchants: () =>
+    authedRequest(`${BASE}/blocked-merchants`, { schema: BlockedMerchantListSchema }),
+  blockMerchant: (merchant: string) =>
+    authedRequest(`${BASE}/blocked-merchants`, { method: 'PUT', body: { merchant } }),
+  unblockMerchant: (merchant: string) =>
+    authedRequest(`${BASE}/blocked-merchants/removal`, { method: 'POST', body: { merchant } }),
   setBudget: (limitCents: number | null) =>
     authedRequest(`${BASE}/budget`, { method: 'PUT', body: { limitCents } }),
 };

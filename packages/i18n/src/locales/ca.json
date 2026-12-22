@@ -2147,7 +2147,16 @@
       "custodyTitle": "Qui guarda els teus diners",
       "custodyText": "Avui LUMEN funciona amb un banc de prova: no hi ha diners reals ni cap entitat que els custodiï.",
       "guaranteeText": "Quan hi hagi una entitat sòcia, aquí en veuràs el nom, el supervisor i la garantia que protegeix els teus dipòsits, abans que hi ingressis un euro."
-    }
+    },
+    "blockedMerchants": "Comerços bloquejats",
+    "noBlockedMerchants": "No has bloquejat cap comerç",
+    "noBlockedMerchantsText": "Obre un pagament amb targeta i prem «Bloqueja aquest comerç» per rebutjar-ne els pròxims cobraments.",
+    "blockedSince": "Bloquejat des del {{date}}",
+    "unblock": "Desbloqueja",
+    "unblockMerchant": "Desbloqueja {{merchant}}",
+    "blockMerchant": "Bloqueja aquest comerç",
+    "blockMerchantText": "Rebutjarem els pròxims cobraments de {{merchant}} amb les teves targetes. El que ja s'ha cobrat no canvia i el pots desbloquejar quan vulguis.",
+    "merchantBlocked": "{{merchant}} està bloquejat. Els seus pròxims cobraments es rebutgen."
   },
   "comida": {
     "all": "Tot",
@@ -2353,7 +2362,10 @@
       "send": "Envia la incidència",
       "done": "Incidència: {{reason}}. T’hem tornat {{amount}}."
     },
-    "socialPhotos": "Fotos a Social"
+    "socialPhotos": "Fotos a Social",
+    "ticket": "Tiquet",
+    "shareTicket": "Comparteix el tiquet",
+    "ticketNote": "Tiquet d'una comanda de prova. No és una factura."
   },
   "trabajo": {
     "search": "Cerca feina",

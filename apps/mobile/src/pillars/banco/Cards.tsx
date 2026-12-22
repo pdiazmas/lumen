@@ -90,6 +90,15 @@ export default function Cards() {
           ) : null}
         </View>
       ) : null}
+      {data ? (
+        <ListItem
+          icon="escudo-alerta"
+          title={t('banco.blockedMerchants')}
+          chevron
+          last
+          onPress={() => router.push('/banco/comercios')}
+        />
+      ) : null}
       {create.error ? <Text tone="danger">{create.error}</Text> : null}
     </Screen>
   );

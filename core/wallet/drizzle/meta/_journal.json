@@ -36,6 +36,13 @@
       "when": 1797960826152,
       "tag": "0004_transferencias",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797965142807,
+      "tag": "0005_comercios_bloqueados",
+      "breakpoints": true
     }
   ]
 }

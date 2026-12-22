@@ -1,10 +1,11 @@
 import { Badge, Button, EmptyState, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
@@ -19,6 +20,13 @@ export default function MovementDetail() {
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const text = useMovementText();
   const shown = movement ? text(movement) : null;
+  const [blocking, setBlocking] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const block = async (merchant: string) => {
+    await bancoApi.blockMerchant(merchant);
+    setBlocking(false);
+    setBlocked(true);
+  };
   return (
     <Screen header={<ScreenHeader title={t('banco.detail')} leading={<BackButton />} />}>
       {failed ? <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} /> : null}
@@ -56,6 +64,29 @@ export default function MovementDetail() {
                   },
                 })
               }
+            />
+          ) : null}
+          {/* Un cobro con tarjeta que no se quiere repetir: se rechaza ese comercio (BAN-07). */}
+          {movement.kind === 'tarjeta' && movement.amountCents < 0 ? (
+            blocked ? (
+              <Text tone="inkMuted" accessibilityLiveRegion="polite">
+                {t('banco.merchantBlocked', { merchant: movement.concept })}
+              </Text>
+            ) : (
+              <Button
+                label={t('banco.blockMerchant')}
+                variant="ghost"
+                block
+                onPress={() => setBlocking(true)}
+              />
+            )
+          ) : null}
+          {blocking ? (
+            <ConfirmSheet
+              title={t('banco.blockMerchant')}
+              text={t('banco.blockMerchantText', { merchant: movement.concept })}
+              onConfirm={() => block(movement.concept)}
+              onClose={() => setBlocking(false)}
             />
           ) : null}
         </>

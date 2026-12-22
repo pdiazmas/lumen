@@ -17,6 +17,7 @@ import { and, asc, eq, gte, ne, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
+import type { MerchantBlockService } from './merchant-blocks';
 import type { MovementService } from './movements';
 import { cards, transfers } from './schema';
 
@@ -32,6 +33,7 @@ export class CardService {
     private readonly accountService: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
+    private readonly merchantBlocks: MerchantBlockService,
   ) {}
 
   private rows(ownerId: string) {
@@ -222,9 +224,10 @@ export class CardService {
           .where(and(eq(cards.id, cardId), eq(cards.ownerId, ownerId)))
           .for('update');
         if (!row) throw new LumenError('NOT_FOUND');
-        if (!this.allows(row, input, await this.spentThisMonth(cardId, tx))) {
-          throw new LumenError('CARD_DECLINED');
-        }
+        const declined =
+          !this.allows(row, input, await this.spentThisMonth(cardId, tx)) ||
+          (await this.merchantBlocks.isBlocked(tx, ownerId, input.merchant));
+        if (declined) throw new LumenError('CARD_DECLINED');
         const posted = await this.ledger.post(tx, {
           kind: 'tarjeta',
           initiatorId: ownerId,
