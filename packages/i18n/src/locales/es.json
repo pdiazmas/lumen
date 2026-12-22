@@ -1524,7 +1524,9 @@
     "guide": {
       "nucleo": "Cuenta y seguridad",
       "social": "Social y mensajes",
-      "citas": "Citas y seguridad"
+      "citas": "Citas y seguridad",
+      "banco": "Banco y pagos",
+      "comida": "Comida y pedidos"
     },
     "faq": {
       "nucleo": {
@@ -1571,6 +1573,34 @@
         "hide": {
           "q": "Cómo ocultarme de alguien",
           "a": "En Ajustes de Citas puedes ocultarte de tus contactos o de personas concretas sin que lo sepan."
+        }
+      },
+      "banco": {
+        "topup": {
+          "q": "Cómo añadir dinero",
+          "a": "En Banco toca Recargar, elige el importe y de dónde viene. En esta versión de prueba el dinero es inventado: no se cobra nada."
+        },
+        "request": {
+          "q": "Cómo pedir dinero a alguien",
+          "a": "En Banco toca Pedir, busca a la persona por su @usuario y pon el importe. Le llega un aviso y decide si paga o rechaza."
+        },
+        "card": {
+          "q": "Cómo gestionar una tarjeta",
+          "a": "En Tarjetas abre la tarjeta: desde ahí cambias sus controles o la cancelas."
+        }
+      },
+      "comida": {
+        "cancel": {
+          "q": "Cómo cancelar un pedido",
+          "a": "Abre el pedido en Pedidos y toca Cancelar pedido. Antes de confirmar verás cuánto se te devuelve."
+        },
+        "pickup": {
+          "q": "Cómo pedir para recoger",
+          "a": "En Comida elige Para recoger antes de pedir. No hay gastos de envío y verás la hora a la que estará listo."
+        },
+        "allergens": {
+          "q": "Dónde veo los alérgenos",
+          "a": "Toca un plato: sus alérgenos aparecen antes de añadirlo. Si tienes una alergia, avisa también al restaurante en la nota."
         }
       }
     }

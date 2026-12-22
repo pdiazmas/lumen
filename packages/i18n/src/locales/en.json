@@ -1524,7 +1524,9 @@
     "guide": {
       "nucleo": "Account and security",
       "social": "Social and messages",
-      "citas": "Dating and safety"
+      "citas": "Dating and safety",
+      "banco": "Bank and payments",
+      "comida": "Food and orders"
     },
     "faq": {
       "nucleo": {
@@ -1571,6 +1573,34 @@
         "hide": {
           "q": "How to hide from someone",
           "a": "In Dating settings you can hide from your contacts or from specific people without them knowing."
+        }
+      },
+      "banco": {
+        "topup": {
+          "q": "How to add money",
+          "a": "In Bank tap Top up, choose the amount and where it comes from. In this test version the money is made up: nothing is charged."
+        },
+        "request": {
+          "q": "How to request money from someone",
+          "a": "In Bank tap Request, find the person by their @username and enter the amount. They get a notice and decide whether to pay or decline."
+        },
+        "card": {
+          "q": "How to manage a card",
+          "a": "In Cards open the card: from there you change its controls or cancel it."
+        }
+      },
+      "comida": {
+        "cancel": {
+          "q": "How to cancel an order",
+          "a": "Open the order in Orders and tap Cancel order. Before confirming you will see how much is refunded."
+        },
+        "pickup": {
+          "q": "How to order for pickup",
+          "a": "In Food choose Pickup before ordering. There is no delivery fee and you will see the time it will be ready."
+        },
+        "allergens": {
+          "q": "Where do I see allergens",
+          "a": "Tap a dish: its allergens appear before you add it. If you have an allergy, also tell the restaurant in the note."
         }
       }
     }

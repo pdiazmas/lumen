@@ -1524,7 +1524,9 @@
     "guide": {
       "nucleo": "Compte i seguretat",
       "social": "Social i missatges",
-      "citas": "Cites i seguretat"
+      "citas": "Cites i seguretat",
+      "banco": "Banc i pagaments",
+      "comida": "Menjar i comandes"
     },
     "faq": {
       "nucleo": {
@@ -1571,6 +1573,34 @@
         "hide": {
           "q": "Com amagar-me d'algú",
           "a": "Als Ajustos de Cites pots amagar-te dels teus contactes o de persones concretes sense que ho sàpiguen."
+        }
+      },
+      "banco": {
+        "topup": {
+          "q": "Com afegir diners",
+          "a": "A Banc toca Recarregar, tria l'import i d'on ve. En aquesta versió de prova els diners són inventats: no es cobra res."
+        },
+        "request": {
+          "q": "Com demanar diners a algú",
+          "a": "A Banc toca Demanar, busca la persona pel seu @usuari i posa l'import. Li arriba un avís i decideix si paga o rebutja."
+        },
+        "card": {
+          "q": "Com gestionar una targeta",
+          "a": "A Targetes obre la targeta: des d'allà en canvies els controls o la cancel·les."
+        }
+      },
+      "comida": {
+        "cancel": {
+          "q": "Com cancel·lar una comanda",
+          "a": "Obre la comanda a Comandes i toca Cancel·lar comanda. Abans de confirmar veuràs quant se't retorna."
+        },
+        "pickup": {
+          "q": "Com demanar per recollir",
+          "a": "A Menjar tria Per recollir abans de demanar. No hi ha despeses d'enviament i veuràs l'hora en què estarà a punt."
+        },
+        "allergens": {
+          "q": "On veig els al·lèrgens",
+          "a": "Toca un plat: els seus al·lèrgens apareixen abans d'afegir-lo. Si tens una al·lèrgia, avisa també el restaurant a la nota."
         }
       }
     }

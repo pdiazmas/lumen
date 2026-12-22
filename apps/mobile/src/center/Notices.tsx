@@ -12,18 +12,8 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { centerApi } from './api';
 import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
+import { dayOf, groupByDay } from '@/shell/days';
 import { HorizontalRow } from '@/shell/HorizontalRow';
-
-type Day = 'today' | 'yesterday' | 'earlier';
-const DAY_MS = 86_400_000;
-
-/** Hoy, ayer o antes, según el día del móvil. */
-function dayOf(iso: string, now: Date): Day {
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const at = new Date(iso).getTime();
-  if (at >= startOfToday) return 'today';
-  return at >= startOfToday - DAY_MS ? 'yesterday' : 'earlier';
-}
 
 function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
   const { t } = useTranslation();
@@ -68,11 +58,7 @@ export function Notices() {
   const { data, failed } = useFocusedResource(load);
   const topics = [...new Set(data?.map((n) => n.topic))];
   const shown = data?.filter((n) => !topic || n.topic === topic) ?? [];
-  const now = new Date();
-  const days = (['today', 'yesterday', 'earlier'] as const).flatMap((day) => {
-    const list = shown.filter((n) => dayOf(n.at, now) === day);
-    return list.length ? [{ day, list }] : [];
-  });
+  const days = groupByDay(shown, (n) => n.at);
   return (
     <Screen
       header={
