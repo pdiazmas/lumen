@@ -1,5 +1,5 @@
 import type { ActivityItem } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Text, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { PersonAvatar } from './PersonAvatar';
@@ -13,6 +13,7 @@ import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { SectionTitle } from '@/shell/ListSection';
 
 const DAY = 86_400_000;
 type Period = 'today' | 'thisWeek' | 'earlier';
@@ -111,7 +112,7 @@ export default function Activity() {
     <Screen header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}>
       {data?.requests.length ? (
         <View>
-          <Text variant="titleSm">{t('social.activityRequests')}</Text>
+          <SectionTitle>{t('social.activityRequests')}</SectionTitle>
           {data.requests.map((p, i) => (
             <PersonRow
               key={p.accountId}
@@ -135,7 +136,7 @@ export default function Activity() {
         if (!items.length) return null;
         return (
           <View key={period}>
-            <Text variant="titleSm">{t(`social.${period}`)}</Text>
+            <SectionTitle>{t(`social.${period}`)}</SectionTitle>
             {items.map((item, i) => (
               <ActivityRow
                 key={`${item.kind}-${item.at}-${i}`}

@@ -1,5 +1,5 @@
 import { TOPUP_SOURCES, type Movement, type TopupSource } from '@lumen/contracts';
-import { Button, Chip, ListItem, PaymentSheet, Text, space, type IconName } from '@lumen/ui';
+import { Button, Chip, ListItem, PaymentSheet, Text, type IconName } from '@lumen/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -12,6 +12,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
 import { newOperationKey, parseAmount } from './money';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const QUICK_EUROS = [20, 50, 100, 200];
 const SOURCE_ICONS: Record<TopupSource, IconName> = { tarjeta: 'tarjeta', monedero: 'movil' };
@@ -63,7 +64,8 @@ export default function Topup() {
           key.current = newOperationKey();
         }}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+      {/* Los importes rápidos en una sola fila, sin partirse en dos líneas. */}
+      <HorizontalRow>
         {QUICK_EUROS.map((value) => (
           <Chip
             key={value}
@@ -75,7 +77,7 @@ export default function Topup() {
             }}
           />
         ))}
-      </View>
+      </HorizontalRow>
       <ListSection title={t('banco.topupSource')} radiogroup>
         <View>
           {TOPUP_SOURCES.map((option, i) => (

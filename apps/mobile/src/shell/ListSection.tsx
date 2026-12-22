@@ -2,6 +2,15 @@ import { Text, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+/** Título de un grupo dentro de una pantalla: el mismo en toda la app. */
+export function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text variant="label" tone="inkMuted" accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
 /** Grupo de filas con título (lm-list-title). radiogroup cuando las filas son opciones excluyentes. */
 export function ListSection({
   title,
@@ -26,9 +35,7 @@ export function ListSection({
           marginBottom: space[2],
         }}
       >
-        <Text variant="label" tone="inkMuted" accessibilityRole="header">
-          {title}
-        </Text>
+        <SectionTitle>{title}</SectionTitle>
         {/* El enlace acaba en el margen: su texto, no su zona de toque. */}
         {action ? <View style={{ marginRight: -space[2] }}>{action}</View> : null}
       </View>

@@ -38,7 +38,8 @@ export default function Restaurant() {
   const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
   return (
     <Screen
-      header={<ScreenHeader title={restaurant.name} leading={<BackButton />} />}
+      // El nombre va grande en el cuerpo: repetirlo en la cabecera lo enseñaba dos veces.
+      header={<ScreenHeader title="" leading={<BackButton />} />}
       footer={
         priced.count ? (
           <Button
