@@ -5,7 +5,7 @@ import {
   type Cuisine,
   type PriceLevel,
 } from '@lumen/contracts';
-import { SecurityAlert, Switch, TextField, space } from '@lumen/ui';
+import { SecurityAlert, Switch, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,8 +15,8 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents } from '@/shell/euroCents';
 import { SectionTitle } from '@/shell/ListSection';
-import { maskTime } from '@/shell/masks';
 import { comidaApi } from './api';
+import { HourFields } from './HourFields';
 
 const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
 
@@ -115,27 +115,12 @@ export default function OpenRestaurant() {
         label={(level) => '€'.repeat(level)}
         onChange={setPriceLevel}
       />
-      <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label={t('comida.owner.opensAt')}
-            help={t('comida.owner.hoursHelp')}
-            value={opensAt}
-            onChangeText={(text) => setOpensAt(maskTime(text))}
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label={t('comida.owner.closesAt')}
-            value={closesAt}
-            onChangeText={(text) => setClosesAt(maskTime(text))}
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-        </View>
-      </View>
+      <HourFields
+        opensAt={opensAt}
+        closesAt={closesAt}
+        onOpensAt={setOpensAt}
+        onClosesAt={setClosesAt}
+      />
       <TextField
         label={t('comida.owner.prepMinutes')}
         value={prep}

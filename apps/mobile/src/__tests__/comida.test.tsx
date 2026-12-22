@@ -6,6 +6,7 @@ import {
   modeFor,
   priceCart,
   repeatOrder,
+  joinGroup,
   setLine,
   setMode,
   useCart,
@@ -28,6 +29,8 @@ const CARD: RestaurantCard = {
   rating: { average: 4.5, count: 12 },
   favorite: false,
   reservable: true,
+  bookingDiscountPercent: 0,
+  recommended: false,
 };
 const FRICANDO = {
   id: id('004b1'),
@@ -91,6 +94,8 @@ const order = (change: Partial<Order> = {}): Order => ({
   issue: null,
   canReport: false,
   rejected: false,
+  courier: null,
+  groupId: null,
   createdAt: '2026-12-21T20:00:00.000Z',
   ...change,
 });
@@ -275,6 +280,39 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     expect(useCart.getState().lines).toEqual([]);
   });
 
+  test('una parte de un pedido de grupo va a la dirección del grupo y no paga otra vez el envío', async () => {
+    withCart();
+    const group = {
+      id: '01900000-0000-7000-8000-0000000005a1',
+      restaurantId: CARD.id,
+      restaurantName: CARD.name,
+      mode: 'domicilio',
+      address: 'Plaça Sant Joan 3',
+      open: true,
+      host: false,
+      feePending: false,
+      parts: [],
+    };
+    joinGroup(group);
+    const calls = await openCart({
+      [`/v1/comida/groups/${group.id}`]: [group],
+      '/v1/comida/orders': [order({ groupId: group.id })],
+    });
+    expect(await screen.findByText('Esta parte va a un pedido de grupo')).toBeTruthy();
+    expect(screen.getByText('Plaça Sant Joan 3')).toBeTruthy();
+    expect(screen.queryByLabelText('Dirección de entrega')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pagar ahora' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/comida/orders')?.body).toMatchObject({
+        groupId: group.id,
+        address: 'Plaça Sant Joan 3',
+        expectedTotalCents: 2900,
+      }),
+    );
+    expect(useCart.getState().groupId).toBeNull();
+  });
+
   test('para recoger no hay envío ni dirección', async () => {
     withCart();
     setMode('recoger');
@@ -376,10 +414,18 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
   });
 
   test('cuando ya ha salido no se puede cancelar', async () => {
-    const out = order({ status: 'en-camino', cancellation: { allowed: false, refundCents: 0 } });
+    const out = order({
+      status: 'en-camino',
+      cancellation: { allowed: false, refundCents: 0 },
+      courier: { progress: 0.4 },
+    });
     mockServer({ [ORDER_PATH]: twice(out) });
     await renderRouter(routes(), { initialUrl: `/comida/pedido/${order().id}` });
     expect(await screen.findByText('El pedido ya no se puede cancelar.')).toBeTruthy();
+    // En camino se ve por dónde va el reparto (COM-34).
+    expect(screen.getByRole('progressbar', { name: /El reparto llega en/ }).props).toMatchObject({
+      accessibilityValue: { now: 40 },
+    });
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });
 });
@@ -550,6 +596,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     restaurantName: CARD.name,
     address: 'Carrer Major 12, Lleida',
     status: 'confirmada',
+    discountPercent: 15,
     date: dayFromToday(1),
     time: '21:00',
     partySize: 2,
@@ -562,6 +609,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
       { time: '21:00', free: true },
       { time: '21:30', free: true },
     ],
+    discountPercent: 15,
   };
 
   test('se elige gente, día y una hora libre, y la reserva queda en «Reservas»', async () => {
@@ -625,7 +673,15 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
 });
 
 describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
-  const OWNED = { id: CARD.id, name: 'Casa Marta', open: true, rating: null };
+  const OWNED = {
+    id: CARD.id,
+    name: 'Casa Marta',
+    open: true,
+    rating: null,
+    bookingDiscountPercent: 0,
+    opensAt: '12:00',
+    closesAt: '23:30',
+  };
   const OWNER = '/v1/comida/owner';
   const DISH = { ...FRICANDO, section: 'Platos', available: true };
   const PANEL = {
@@ -640,6 +696,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
         items: [{ name: 'Fricandó', quantity: 2, note: 'Poco hecho' }],
         subtotalCents: 2400,
         canReject: true,
+        groupId: null,
         createdAt: '2026-12-21T20:00:00.000Z',
       },
     ],
@@ -842,5 +899,105 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(message.message).toMatch(/Comisión de LUMEN \(10 %\): 2,40\s€/);
     expect(message.message).toMatch(/Ingresado: 21,60\s€/);
     share.mockRestore();
+  });
+});
+
+describe('Portada personal, recomendar y descuentos (COM-01, COM-08, COM-19)', () => {
+  const HOME = {
+    again: [CARD],
+    forYou: [],
+    deals: [
+      {
+        ...CARD,
+        id: '01900000-0000-7000-8000-0000000005f1',
+        name: 'Can Segre',
+        bookingDiscountPercent: 15,
+      },
+    ],
+    friends: [
+      {
+        restaurant: { ...CARD, id: '01900000-0000-7000-8000-0000000005f2', name: 'Forno Ponent' },
+        people: [
+          {
+            accountId: '01900000-0000-7000-8000-000000000002',
+            username: 'laiagiro',
+            displayName: 'Laia Giró',
+            verified: true,
+          },
+        ],
+        others: 2,
+      },
+    ],
+  };
+
+  test('la portada enseña solo los módulos con algo y los quita al buscar', async () => {
+    mockServer({
+      '/v1/comida/home': [HOME],
+      '/v1/comida/restaurants': [{ restaurants: [CARD] }, { restaurants: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida' });
+    expect(await screen.findByText('Pide otra vez')).toBeTruthy();
+    expect(screen.getByText('Recomendado por Laia y 2 más')).toBeTruthy();
+    expect(screen.getByText('Descuento al reservar')).toBeTruthy();
+    expect(screen.getByText('−15 % al reservar')).toBeTruthy();
+    expect(screen.queryByText('Para ti')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Buscar restaurante o plato'), 'sushi');
+    await waitFor(() => expect(screen.queryByText('Pide otra vez')).toBeNull());
+  });
+
+  test('recomendar un restaurante lo marca y se puede quitar', async () => {
+    const calls = mockServer({
+      [RESTAURANT_PATH]: [RESTAURANT, { ...RESTAURANT, recommended: true }],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Recomendar' }));
+    expect(await screen.findByRole('button', { name: 'Lo recomiendas' })).toBeTruthy();
+    expect(calls.some((c) => c.path === `${RESTAURANT_PATH}/recommendation`)).toBe(true);
+  });
+});
+
+describe('Pedido de grupo (COM-14)', () => {
+  const GROUP = {
+    id: '01900000-0000-7000-8000-0000000005a1',
+    restaurantId: CARD.id,
+    restaurantName: CARD.name,
+    mode: 'domicilio',
+    address: 'Carrer Major 14, 2n 1a',
+    open: true,
+    host: true,
+    feePending: false,
+    parts: [
+      {
+        person: {
+          accountId: '01900000-0000-7000-8000-000000000002',
+          username: 'laiagiro',
+          displayName: 'Laia Giró',
+          verified: true,
+        },
+        mine: false,
+        itemCount: 2,
+        totalCents: 1780,
+      },
+    ],
+  };
+  const GROUP_PATH = `/v1/comida/groups/${GROUP.id}`;
+
+  test('se ve quién ha pedido y cuánto, y quien lo abrió puede cerrarlo', async () => {
+    const calls = mockServer({ [GROUP_PATH]: [GROUP, { ...GROUP, open: false }] });
+    await renderRouter(routes(), { initialUrl: `/comida/grupo/${GROUP.id}` });
+    expect(await screen.findByText('Laia Giró')).toBeTruthy();
+    expect(screen.getByText('2 platos')).toBeTruthy();
+    expect(screen.getByText('Ya está pagado')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Añadir mi parte' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar el grupo' }));
+    expect(await screen.findByText('El grupo está cerrado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Añadir mi parte' })).toBeNull();
+    expect(calls.some((c) => c.path === `${GROUP_PATH}/close`)).toBe(true);
+  });
+
+  test('un enlace que no existe lo dice en vez de quedarse en blanco', async () => {
+    mockServer({ [GROUP_PATH]: [serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: `/comida/grupo/${GROUP.id}` });
+    expect(await screen.findByText('No encontramos este pedido de grupo')).toBeTruthy();
   });
 });

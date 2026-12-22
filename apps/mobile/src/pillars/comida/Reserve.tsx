@@ -5,7 +5,7 @@ import {
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +72,14 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         />
       }
     >
+      {data?.discountPercent ? (
+        <SecurityAlert
+          tone="success"
+          icon="confirmar"
+          title={t('comida.bookingDiscount', { percent: data.discountPercent })}
+          text={t('comida.bookingDiscountText')}
+        />
+      ) : null}
       <View style={{ gap: space[3] }}>
         <SectionTitle>{t('comida.party')}</SectionTitle>
         <HorizontalRow>

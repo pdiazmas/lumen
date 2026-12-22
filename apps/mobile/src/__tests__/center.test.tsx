@@ -130,6 +130,8 @@ describe('Inicio unificado (TRV-02)', () => {
       issue: null,
       canReport: false,
       rejected: false,
+      courier: null,
+      groupId: null,
       createdAt: minutesAgo(92),
     };
     const status = {

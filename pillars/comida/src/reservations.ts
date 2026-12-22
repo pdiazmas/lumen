@@ -54,6 +54,7 @@ export class ReservationService {
       restaurantName: restaurant.name,
       address: restaurant.address,
       status: row.cancelledAt ? 'cancelada' : past ? 'pasada' : 'confirmada',
+      discountPercent: row.discountPercent,
       date: row.day,
       time: clockText(row.minutes),
       partySize: row.partySize,
@@ -98,11 +99,12 @@ export class ReservationService {
         time: clockText(slot),
         free: taken(slot) + party <= restaurant.seats,
       })),
+      discountPercent: restaurant.bookingDiscount,
     };
   }
 
   /** Comprueba, con el restaurante bloqueado, que la hora existe y que cabe el grupo. */
-  private async hold(tx: Tx, restaurantId: string, when: When, except?: string): Promise<number> {
+  private async hold(tx: Tx, restaurantId: string, when: When, except?: string) {
     const [restaurant] = await tx
       .select()
       .from(restaurants)
@@ -115,7 +117,7 @@ export class ReservationService {
     const taken = await this.taken(tx, restaurantId, when.date, except);
     // Sin sitio a esa hora: quien reserva elige otra.
     if (taken(slot) + when.partySize > restaurant.seats) throw new LumenError('CONFLICT');
-    return slot;
+    return { minutes: slot, discountPercent: restaurant.bookingDiscount };
   }
 
   private async owned(ownerId: string, id: string): Promise<Row> {
@@ -148,7 +150,7 @@ export class ReservationService {
     const createdAt = this.ctx.clock.now();
     const id = uuidv7(createdAt.getTime());
     await this.ctx.db.transaction(async (tx) => {
-      const minutes = await this.hold(tx, input.restaurantId, input);
+      const { minutes, discountPercent } = await this.hold(tx, input.restaurantId, input);
       const active = await tx
         .select({ id: reservations.id })
         .from(reservations)
@@ -169,6 +171,7 @@ export class ReservationService {
         partySize: input.partySize,
         occasion: input.occasion,
         notes: input.notes,
+        discountPercent,
         createdAt,
       });
     });
@@ -180,7 +183,7 @@ export class ReservationService {
     const current = await this.one(ownerId, id);
     if (current.status !== 'confirmada') throw new LumenError('CONFLICT');
     await this.ctx.db.transaction(async (tx) => {
-      const minutes = await this.hold(tx, current.restaurantId, input, id);
+      const { minutes } = await this.hold(tx, current.restaurantId, input, id);
       await tx
         .update(reservations)
         .set({

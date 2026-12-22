@@ -2531,7 +2531,11 @@
       "allergensTitle": "Declara tots els al·lèrgens",
       "editDish": "Edita el plat",
       "editDishPick": "Edita un plat",
-      "editDishPickText": "Corregeix el nom, el preu o els al·lèrgens."
+      "editDishPickText": "Corregeix el nom, el preu o els al·lèrgens.",
+      "bookingDiscount": "Descompte per reservar",
+      "noDiscount": "Sense descompte",
+      "hours": "Horari",
+      "saveHours": "Desar l'horari"
     },
     "settle": {
       "title": "Cobraments",
@@ -2555,7 +2559,59 @@
       "invoiceNote": "Document de prova sense validesa fiscal.",
       "entry": "Cobraments i factures"
     },
-    "rejectedText": "El restaurant no ha pogut preparar la teva comanda. T’hem tornat {{amount}}."
+    "rejectedText": "El restaurant no ha pogut preparar la teva comanda. T’hem tornat {{amount}}.",
+    "bookingDiscount": "−{{percent}} % en reservar",
+    "bookingDiscountText": "El descompte s'aplica a la carta en arribar, en reservar per LUMEN.",
+    "discountAtTable": "−{{percent}} % a la carta amb aquesta reserva",
+    "recommend": "Recomanar",
+    "recommended": "El recomanes",
+    "recommendHint": "Qui et segueix veurà que el recomanes",
+    "home": {
+      "again": "Demana un altre cop",
+      "forYou": "Per a tu",
+      "friends": "El recomanen",
+      "deals": "Descompte en reservar",
+      "recommendedBy_one": "Recomanat per {{names}} i 1 més",
+      "recommendedBy_other": "Recomanat per {{names}} i {{count}} més",
+      "recommendedBy_zero": "Recomanat per {{names}}"
+    },
+    "courier": {
+      "label_one": "El repartiment arriba en 1 minut",
+      "label_other": "El repartiment arriba en {{count}} minuts",
+      "from": "Restaurant",
+      "to": "La teva porta",
+      "left_one": "1 min",
+      "left_other": "{{count}} min"
+    },
+    "group": {
+      "title": "Comanda de grup",
+      "start": "Demanar en grup",
+      "startHint": "Obre una comanda perquè altres persones hi afegeixin i paguin la seva part",
+      "open": "Obert",
+      "closed": "El grup està tancat",
+      "closedText": "Ja no admet parts. Pots demanar pel teu compte sortint del grup.",
+      "how": "Cada persona hi afegeix el que vol i ho paga amb el seu compte. Tot arriba junt.",
+      "pickup": "Es recull a",
+      "feePending": "El paga la primera part",
+      "feePaid": "Ja està pagat",
+      "parts": "Qui ha demanat",
+      "noParts": "Encara no ha demanat ningú.",
+      "you": "Tu",
+      "someone": "Algú",
+      "items_one": "1 plat",
+      "items_other": "{{count}} plats",
+      "addMine": "Afegir la meva part",
+      "addMore": "Afegir alguna cosa més",
+      "share": "Compartir l'enllaç",
+      "shareText": "Suma't a la meva comanda de grup a {{name}}: {{link}}",
+      "close": "Tancar el grup",
+      "gone": "No trobem aquesta comanda de grup",
+      "goneText": "Pot ser que l'enllaç estigui malament o que ja no existeixi.",
+      "inCart": "Aquesta part va a una comanda de grup",
+      "inCartText": "S'entrega amb la resta del grup. Només pagues la teva part.",
+      "see": "Veure el grup",
+      "leave": "Sortir"
+    }
   },
   "trabajo": {
     "search": "Cerca feina",

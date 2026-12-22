@@ -7,6 +7,7 @@ import {
   RatingSummarySchema,
   StarsSchema,
 } from './common';
+import { PublicProfileSchema } from './identity';
 
 /**
  * Comida (COM): restaurantes, carta con alérgenos, pedidos a domicilio o para recoger y su
@@ -56,6 +57,9 @@ export const PRICE_LEVELS = [1, 2, 3] as const;
 export const PriceLevelSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export type PriceLevel = z.infer<typeof PriceLevelSchema>;
 
+/** Descuento máximo que un restaurante puede ofrecer por reservar (COM-19). */
+export const BOOKING_DISCOUNT_MAX = 50;
+
 /** Un restaurante en una lista (m-com-inicio, m-com-buscar; COM-02). */
 export const RestaurantCardSchema = z
   .object({
@@ -77,6 +81,10 @@ export const RestaurantCardSchema = z
     favorite: z.boolean(),
     /** Admite reservas de mesa (COM-18). */
     reservable: z.boolean(),
+    /** Descuento en la carta al reservar por LUMEN; 0 si no ofrece (COM-19). */
+    bookingDiscountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
+    /** Lo recomiendo a quienes me siguen (COM-08). */
+    recommended: z.boolean(),
   })
   .strict();
 export type RestaurantCard = z.infer<typeof RestaurantCardSchema>;
@@ -148,6 +156,8 @@ export const OrderCreateSchema = z
     /** Lo que la persona ha visto que iba a pagar: si la carta ha cambiado, el pedido no se hace. */
     expectedTotalCents: CentsSchema,
     idempotencyKey: IdempotencyKeySchema,
+    /** Pedido de grupo al que se suma esta parte (COM-14): manda su forma de entrega y su dirección. */
+    groupId: IdSchema.optional(),
   })
   .strict()
   .refine((order) => order.mode === 'recoger' || order.address.length >= 5, {
@@ -248,6 +258,16 @@ export const OrderSchema = z
     canReport: z.boolean(),
     /** Lo canceló el restaurante porque no podía prepararlo; se devuelve entero (COM-28). */
     rejected: z.boolean(),
+    /**
+     * Por dónde va el reparto, de 0 (sale del restaurante) a 1 (llega): solo mientras el pedido
+     * está en camino; antes y después no se sigue a nadie (COM-34).
+     */
+    courier: z
+      .object({ progress: z.number().min(0).max(1) })
+      .strict()
+      .nullable(),
+    /** Pedido de grupo del que forma parte (COM-14). */
+    groupId: IdSchema.nullable(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();
@@ -325,7 +345,11 @@ export const AvailabilityQuerySchema = z
 export type AvailabilityQuery = z.infer<typeof AvailabilityQuerySchema>;
 
 export const AvailabilitySchema = z
-  .object({ slots: z.array(z.object({ time: SlotTimeSchema, free: z.boolean() }).strict()) })
+  .object({
+    slots: z.array(z.object({ time: SlotTimeSchema, free: z.boolean() }).strict()),
+    /** Descuento en la carta que se lleva quien reserve ahora (COM-19); 0 si no hay. */
+    discountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
+  })
   .strict();
 export type Availability = z.infer<typeof AvailabilitySchema>;
 
@@ -352,6 +376,8 @@ export const ReservationSchema = z
     restaurantName: z.string(),
     address: z.string(),
     status: z.enum(RESERVATION_STATUSES),
+    /** Descuento en la carta que tenía el restaurante al reservar; se aplica al llegar (COM-19). */
+    discountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
     ...reservationFields,
   })
   .strict();
@@ -426,6 +452,8 @@ export const KitchenOrderSchema = z
     subtotalCents: z.number().int(),
     /** Aún no ha salido de cocina: el restaurante puede rechazarlo. */
     canReject: z.boolean(),
+    /** Pedido de grupo: sus partes llevan el mismo valor y van a la misma entrega (COM-14). */
+    groupId: IdSchema.nullable(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();
@@ -450,6 +478,10 @@ export const OwnedRestaurantSchema = z
     name: z.string(),
     open: z.boolean(),
     rating: RatingSummarySchema.nullable(),
+    bookingDiscountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
+    /** Horario de hoy en la hora local, `HH:MM`; iguales si no cierra. */
+    opensAt: SlotTimeSchema,
+    closesAt: SlotTimeSchema,
   })
   .strict();
 export type OwnedRestaurant = z.infer<typeof OwnedRestaurantSchema>;
@@ -506,3 +538,96 @@ export const SettlementListSchema = z
   })
   .strict();
 export type SettlementList = z.infer<typeof SettlementListSchema>;
+
+/** Descuento en la carta por reservar que fija quien gestiona el restaurante (COM-19). */
+export const BOOKING_DISCOUNTS = [0, 10, 15, 20, 30] as const;
+export const BookingDiscountSchema = z
+  .object({ percent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX) })
+  .strict();
+export type BookingDiscount = z.infer<typeof BookingDiscountSchema>;
+
+export const RecommendationSchema = z.object({ recommended: z.boolean() }).strict();
+export type Recommendation = z.infer<typeof RecommendationSchema>;
+
+/** Restaurantes por módulo de la portada. */
+export const HOME_MODULE_MAX = 6;
+/** Personas que se enseñan junto a un restaurante recomendado. */
+export const HOME_FRIENDS_SHOWN = 3;
+
+/**
+ * Portada personal de Comida (COM-01, COM-08, COM-19): lo que se adapta a lo que cada persona pide
+ * y a quién sigue. Un módulo sin nada llega vacío y la app no lo pinta.
+ */
+export const ComidaHomeSchema = z
+  .object({
+    /** Donde más ha pedido. */
+    again: z.array(RestaurantCardSchema),
+    /** De la cocina que más pide, sitios donde aún no ha pedido. */
+    forYou: z.array(RestaurantCardSchema),
+    /** Con descuento por reservar. */
+    deals: z.array(RestaurantCardSchema),
+    /** Lo que recomiendan las personas a las que sigue. */
+    friends: z.array(
+      z
+        .object({
+          restaurant: RestaurantCardSchema,
+          people: z.array(PublicProfileSchema),
+          others: z.number().int().min(0),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type ComidaHome = z.infer<typeof ComidaHomeSchema>;
+
+/** Horas que un pedido de grupo admite partes nuevas si quien lo abrió no lo cierra antes. */
+export const GROUP_ORDER_HOURS = 2;
+export const GROUP_PARTS_MAX = 12;
+
+/**
+ * Pedido de grupo (COM-14): una persona lo abre en un restaurante con su forma de entrega y las
+ * demás se suman con el enlace. Cada una pide y paga lo suyo; el envío se paga una vez, con la
+ * primera parte.
+ */
+export const GroupOrderCreateSchema = z
+  .object({
+    restaurantId: IdSchema,
+    mode: OrderModeSchema,
+    address: z.string().trim().max(ADDRESS_MAX),
+  })
+  .strict()
+  .refine((group) => group.mode === 'recoger' || group.address.length >= 5, { path: ['address'] });
+export type GroupOrderCreate = z.infer<typeof GroupOrderCreateSchema>;
+
+export const GroupOrderSchema = z
+  .object({
+    id: IdSchema,
+    restaurantId: IdSchema,
+    restaurantName: z.string(),
+    mode: OrderModeSchema,
+    address: z.string(),
+    /** Aún admite partes. */
+    open: z.boolean(),
+    /** Lo abrí yo: puedo cerrarlo. */
+    host: z.boolean(),
+    /** Nadie ha pagado aún el envío: lo paga la siguiente parte. */
+    feePending: z.boolean(),
+    parts: z.array(
+      z
+        .object({
+          person: PublicProfileSchema.nullable(),
+          mine: z.boolean(),
+          itemCount: z.number().int(),
+          totalCents: z.number().int(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type GroupOrder = z.infer<typeof GroupOrderSchema>;
+
+/** Cambiar el horario de un restaurante propio (COM-28); abrir y cerrar a la misma hora es no cerrar. */
+export const OpeningHoursSchema = z
+  .object({ opensAt: SlotTimeSchema, closesAt: SlotTimeSchema })
+  .strict();
+export type OpeningHours = z.infer<typeof OpeningHoursSchema>;

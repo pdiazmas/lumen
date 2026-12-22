@@ -241,4 +241,74 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     const off = await http().get('/v1/comida/restaurants').set(me.auth).expect(404);
     expect(off.body.error.code).toBe('PILLAR_DISABLED');
   });
+
+  test('la portada cruza a quién sigo con lo que recomiendan, y el descuento solo lo pone el dueño', async () => {
+    await start('', { comida: true, social: true });
+    const [me, laia, pol] = [
+      await user('martasoler'),
+      await user('laiagiro'),
+      await user('polvidal'),
+    ];
+    const list = await http().get('/v1/comida/restaurants?q=forno').set(me.auth).expect(200);
+    const { id } = list.body.restaurants[0];
+    for (const person of [laia, pol]) {
+      await http().put(`/v1/comida/restaurants/${id}/recommendation`).set(person.auth).expect(204);
+    }
+    // Sin seguir a nadie no se ve la recomendación de nadie.
+    const before = await http().get('/v1/comida/home').set(me.auth).expect(200);
+    expect(before.body).toMatchObject({ again: [], forYou: [], friends: [] });
+    expect(before.body.deals).toMatchObject([{ name: 'Can Segre', bookingDiscountPercent: 15 }]);
+
+    await http().post(`/v1/social/follows/${laia.accountId}`).set(me.auth).expect(201);
+    const home = await http().get('/v1/comida/home').set(me.auth).expect(200);
+    expect(home.body.friends).toMatchObject([
+      { restaurant: { id, recommended: false }, people: [{ username: 'laiagiro' }], others: 0 },
+    ]);
+    await http().delete(`/v1/comida/restaurants/${id}/recommendation`).set(laia.auth).expect(204);
+    const after = await http().get('/v1/comida/home').set(me.auth).expect(200);
+    expect(after.body.friends).toEqual([]);
+
+    await http()
+      .put(`/v1/comida/owner/restaurants/${id}/discount`)
+      .set(me.auth)
+      .send({ percent: 30 })
+      .expect(404);
+    await http()
+      .put(`/v1/comida/owner/restaurants/${id}/discount`)
+      .set(me.auth)
+      .send({ percent: 80 })
+      .expect(400);
+    await http().get('/v1/comida/home').expect(401);
+  });
+
+  test('pedido de grupo: quien tiene el enlace se suma, cada cual paga lo suyo y solo cierra quien abrió', async () => {
+    const me = await marta();
+    const laia = await user('laiagiro');
+    const mine = await pizzas(me.auth);
+    const opened = await http()
+      .post('/v1/comida/groups')
+      .set(me.auth)
+      .send({ restaurantId: mine.restaurantId, mode: 'domicilio', address: '' })
+      .expect(400);
+    expect(opened.body.error.code).toBe('VALIDATION_FAILED');
+    const group = await http()
+      .post('/v1/comida/groups')
+      .set(me.auth)
+      .send({ restaurantId: mine.restaurantId, mode: 'domicilio', address: mine.address })
+      .expect(201);
+    expect(group.body).toMatchObject({ open: true, host: true, parts: [] });
+    await http()
+      .post('/v1/comida/orders')
+      .set(me.auth)
+      .send({ ...mine, groupId: group.body.id })
+      .expect(201);
+    const seen = await http().get(`/v1/comida/groups/${group.body.id}`).set(laia.auth).expect(200);
+    expect(seen.body).toMatchObject({
+      host: false,
+      parts: [{ person: { username: 'martasoler' }, mine: false, itemCount: 2, totalCents: 1780 }],
+    });
+    await http().post(`/v1/comida/groups/${group.body.id}/close`).set(laia.auth).expect(404);
+    await http().post(`/v1/comida/groups/${group.body.id}/close`).set(me.auth).expect(204);
+    await http().get(`/v1/comida/groups/${group.body.id}`).expect(401);
+  });
 });

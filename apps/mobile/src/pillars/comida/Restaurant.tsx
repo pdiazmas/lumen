@@ -36,6 +36,10 @@ export default function Restaurant() {
     await comidaApi.setFavorite(id, value);
     await reload();
   });
+  const recommend = useAction(async (value: boolean) => {
+    await comidaApi.setRecommended(id, value);
+    await reload();
+  });
   const cart = useCart();
   const [dish, setDish] = useState<Dish | null>(null);
   if (!restaurant) {
@@ -111,6 +115,12 @@ export default function Restaurant() {
             />
           ) : null}
           {restaurant.pickup ? <Badge label={t('comida.pickupOffered')} /> : null}
+          {restaurant.bookingDiscountPercent ? (
+            <Badge
+              label={t('comida.bookingDiscount', { percent: restaurant.bookingDiscountPercent })}
+              tone="success"
+            />
+          ) : null}
         </View>
         <Text variant="bodySm" tone="inkMuted">
           {restaurant.address}
@@ -135,6 +145,15 @@ export default function Restaurant() {
             onPress={() =>
               router.push({ pathname: '/comida/resenas/[id]', params: { id: restaurant.id } })
             }
+          />
+          <Button
+            label={t(restaurant.recommended ? 'comida.recommended' : 'comida.recommend')}
+            icon="confirmar"
+            variant={restaurant.recommended ? 'solid' : 'secondary'}
+            small
+            accessibilityState={{ selected: restaurant.recommended }}
+            accessibilityHint={t('comida.recommendHint')}
+            onPress={() => void recommend.run(!restaurant.recommended)}
           />
           {hasVenueJobs() ? (
             <Button

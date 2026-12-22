@@ -1,4 +1,4 @@
-import type { TableBooking } from '@lumen/contracts';
+import { BOOKING_DISCOUNTS, type TableBooking } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, Switch } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -6,13 +6,16 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
+import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
+import { Choice } from '@/shell/Choice';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
 import { EditDishEntry } from './EditDishEntry';
+import { HoursEditor } from './HoursEditor';
 import { KitchenOrders } from './KitchenOrders';
 import { useDayLabel, useRatingLabel } from './texts';
 
@@ -31,6 +34,10 @@ export default function RestaurantPanel() {
     await comidaApi.setDishAvailable(dishId, available);
     await reload();
   };
+  const discount = useAction(async (percent: number) => {
+    await comidaApi.setBookingDiscount(id, percent);
+    await reload();
+  });
   const bookingSubtitle = (booking: TableBooking) =>
     [booking.occasion === 'ninguna' ? '' : t(`comida.occasion.${booking.occasion}`), booking.notes]
       .filter(Boolean)
@@ -98,6 +105,24 @@ export default function RestaurantPanel() {
       ) : null}
       {data ? <KitchenOrders orders={data.orders} onChanged={reload} /> : null}
       {data?.reservations.length ? (
+        <HoursEditor
+          hours={data.restaurant}
+          onSave={async (hours) => {
+            await comidaApi.setHours(id, hours);
+            await reload();
+          }}
+        />
+      ) : null}
+      {data ? (
+        <Choice
+          title={t('comida.owner.bookingDiscount')}
+          options={BOOKING_DISCOUNTS}
+          value={data.restaurant.bookingDiscountPercent as (typeof BOOKING_DISCOUNTS)[number]}
+          label={(percent) => (percent ? `${percent} %` : t('comida.owner.noDiscount'))}
+          onChange={(percent) => void discount.run(percent)}
+        />
+      ) : null}
+      {data ? (
         <ListSection title={t('comida.owner.tables')}>
           {data.reservations.map((booking, i) => (
             <ListItem

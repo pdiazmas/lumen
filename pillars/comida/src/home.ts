@@ -1,0 +1,92 @@
+import { HOME_MODULE_MAX, type RestaurantCard } from '@lumen/contracts';
+import { and, desc, eq, gt, inArray, isNull, notInArray, sql } from 'drizzle-orm';
+import type { ComidaContext } from './context';
+import type { RestaurantRow, RestaurantService } from './restaurants';
+import { orders, recommendations, restaurants } from './schema';
+
+export interface FriendPick {
+  restaurant: RestaurantCard;
+  /** Quién lo recomienda, de entre las cuentas por las que se preguntó. */
+  by: string[];
+}
+
+/**
+ * Portada personal de Comida (COM-01, COM-08, COM-19). Sale solo de lo que la persona ha pedido y
+ * de lo que otras han recomendado a propósito: ni los favoritos ni las reseñas de nadie se enseñan.
+ */
+export class HomeService {
+  constructor(
+    private readonly ctx: ComidaContext,
+    private readonly restaurantService: RestaurantService,
+  ) {}
+
+  private active(...conditions: Parameters<typeof and>): Promise<RestaurantRow[]> {
+    return this.ctx.db
+      .select()
+      .from(restaurants)
+      .where(and(restaurants.active, ...conditions))
+      .orderBy(desc(restaurants.bookingDiscount), restaurants.position)
+      .limit(HOME_MODULE_MAX);
+  }
+
+  /** Dónde ha pedido la persona, lo más repetido primero; los pedidos cancelados no cuentan. */
+  private async habits(viewerId: string): Promise<RestaurantRow[]> {
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants, times: sql<number>`count(*)::int` })
+      .from(orders)
+      .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
+      .where(and(eq(orders.ownerId, viewerId), isNull(orders.cancelledAt), restaurants.active))
+      .groupBy(restaurants.id)
+      .orderBy(desc(sql`count(*)`), desc(sql`max(${orders.id}::text)`));
+    return rows.map((row) => row.restaurant);
+  }
+
+  async modules(viewerId: string) {
+    const ordered = await this.habits(viewerId);
+    const favourite = ordered[0]?.cuisine;
+    const [forYou, deals] = await Promise.all([
+      favourite
+        ? this.active(
+            eq(restaurants.cuisine, favourite),
+            notInArray(
+              restaurants.id,
+              ordered.map((row) => row.id),
+            ),
+          )
+        : [],
+      this.active(gt(restaurants.bookingDiscount, 0), gt(restaurants.seats, 0)),
+    ]);
+    const cards = (rows: RestaurantRow[]) => this.restaurantService.cards(rows, viewerId);
+    const [again, forYouCards, dealCards] = await Promise.all([
+      cards(ordered.slice(0, HOME_MODULE_MAX)),
+      cards(forYou),
+      cards(deals),
+    ]);
+    return { again, forYou: forYouCards, deals: dealCards };
+  }
+
+  /** Restaurantes recomendados por alguna de esas cuentas, el más recomendado primero. */
+  async recommendedBy(viewerId: string, accountIds: string[]): Promise<FriendPick[]> {
+    if (!accountIds.length) return [];
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants, by: recommendations.ownerId })
+      .from(recommendations)
+      .innerJoin(restaurants, eq(restaurants.id, recommendations.restaurantId))
+      .where(and(inArray(recommendations.ownerId, accountIds), restaurants.active))
+      .orderBy(desc(recommendations.createdAt));
+    const picks = new Map<string, { row: RestaurantRow; by: string[] }>();
+    for (const { restaurant, by } of rows) {
+      const pick = picks.get(restaurant.id) ?? { row: restaurant, by: [] };
+      pick.by.push(by);
+      picks.set(restaurant.id, pick);
+    }
+    const top = [...picks.values()]
+      .sort((a, b) => b.by.length - a.by.length)
+      .slice(0, HOME_MODULE_MAX);
+    const cards = await this.restaurantService.cards(
+      top.map((pick) => pick.row),
+      viewerId,
+    );
+    return top.map((pick, i) => ({ restaurant: cards[i]!, by: pick.by }));
+  }
+}

@@ -1,5 +1,7 @@
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
+import { GroupOrderService } from './groups';
+import { HomeService } from './home';
 import { OrderService } from './orders';
 import { OwnerService } from './owners';
 import { SettlementService } from './settlements';
@@ -18,14 +20,18 @@ export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createComida(ctx: ComidaContext) {
   const reviews = new ReviewService(ctx);
   const restaurants = new RestaurantService(ctx, reviews);
+  const home = new HomeService(ctx, restaurants);
   const reservations = new ReservationService(ctx, restaurants);
-  const orders = new OrderService(ctx, restaurants);
+  const groups = new GroupOrderService(ctx, restaurants);
+  const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
   const owners = new OwnerService(ctx, reviews, orders);
   const settlements = new SettlementService(ctx, owners);
   return {
     ctx,
     restaurants,
+    home,
+    groups,
     orders,
     addresses,
     reviews,
@@ -66,6 +72,7 @@ export function createComida(ctx: ComidaContext) {
       await reviews.purge(accountId);
       await reservations.purge(accountId);
       await owners.purge(accountId);
+      await groups.purge(accountId);
     },
   };
 }

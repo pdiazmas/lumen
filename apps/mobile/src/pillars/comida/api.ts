@@ -1,4 +1,8 @@
 import {
+  ComidaHomeSchema,
+  GroupOrderSchema,
+  type GroupOrderCreate,
+  type OpeningHours,
   AddressListSchema,
   AddressSchema,
   AvailabilitySchema,
@@ -58,6 +62,27 @@ export const comidaApi = {
       body,
       schema: OrderSchema,
     }),
+  home: () => authedRequest(`${BASE}/home`, { schema: ComidaHomeSchema }),
+  setRecommended: (restaurantId: string, recommended: boolean) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/recommendation`, {
+      method: recommended ? 'PUT' : 'DELETE',
+    }),
+  setHours: (restaurantId: string, hours: OpeningHours) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/hours`, {
+      method: 'PUT',
+      body: hours,
+    }),
+  setBookingDiscount: (restaurantId: string, percent: number) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/discount`, {
+      method: 'PUT',
+      body: { percent },
+    }),
+  openGroup: (body: GroupOrderCreate) =>
+    authedRequest(`${BASE}/groups`, { method: 'POST', body, schema: GroupOrderSchema }),
+  group: (groupId: string) =>
+    authedRequest(`${BASE}/groups/${id(groupId)}`, { schema: GroupOrderSchema }),
+  closeGroup: (groupId: string) =>
+    authedRequest(`${BASE}/groups/${id(groupId)}/close`, { method: 'POST' }),
   favorites: () => authedRequest(`${BASE}/favorites`, { schema: RestaurantListSchema }),
   setFavorite: (restaurantId: string, favorite: boolean) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}/favorite`, {

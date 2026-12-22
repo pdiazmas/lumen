@@ -24,7 +24,17 @@ import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
-import { clearCart, priceCart, setDelivery, setLine, setMode, useCart } from './cartStore';
+import {
+  clearCart,
+  joinGroup,
+  leaveGroup,
+  priceCart,
+  setDelivery,
+  setLine,
+  setMode,
+  useCart,
+} from './cartStore';
+import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
 import { Stepper } from './Stepper';
 
@@ -56,17 +66,31 @@ export default function Cart() {
   const [confirming, setConfirming] = useState(false);
   // Una clave por pedido: si la red falla y se reintenta lo mismo, no se cobra dos veces.
   const key = useRef({ signature: '', value: '' });
-  const priced = restaurant ? priceCart(cart, restaurant) : null;
+  const { groupId } = cart;
+  const { data: group } = useResource(
+    useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
+  );
+  const priced = restaurant ? priceCart(cart, restaurant, group) : null;
   const delivery = priced?.mode === 'domicilio';
   const order = {
     restaurantId: restaurantId ?? '',
     mode: priced?.mode ?? cart.mode,
     items: priced?.lines.map(({ dishId, quantity, note }) => ({ dishId, quantity, note })) ?? [],
-    address: delivery ? address.trim() : '',
+    address: delivery ? (group?.address ?? address.trim()) : '',
     instructions: delivery ? instructions.trim() : '',
     contactless: delivery && contactless,
     expectedTotalCents: priced?.totalCents ?? 0,
+    ...(groupId ? { groupId } : {}),
   };
+  const openGroup = useAction(async () => {
+    const opened = await comidaApi.openGroup({
+      restaurantId: order.restaurantId,
+      mode: order.mode,
+      address: order.address,
+    });
+    joinGroup(opened);
+    router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
+  });
   const pay = useAction(async () => {
     const placed = await comidaApi.createOrder({ ...order, idempotencyKey: key.current.value });
     setConfirming(false);
@@ -125,7 +149,9 @@ export default function Cart() {
         <Text variant="titleLg" accessibilityRole="header">
           {restaurant.name}
         </Text>
-        {restaurant.delivery && restaurant.pickup ? (
+        {group ? (
+          <GroupNotice group={group} onLeave={leaveGroup} />
+        ) : restaurant.delivery && restaurant.pickup ? (
           <ModeChips mode={priced.mode} onChange={setMode} />
         ) : (
           <Text tone="inkMuted">{t(`comida.only.${priced.mode}`)}</Text>
@@ -153,7 +179,13 @@ export default function Cart() {
           />
         ))}
       </View>
-      {delivery ? (
+      {group ? (
+        <KeyValue
+          label={t(delivery ? 'comida.delivery' : 'comida.pickupAt')}
+          value={delivery ? group.address : restaurant.address}
+          last
+        />
+      ) : delivery ? (
         <View style={{ gap: space[3] }}>
           <Text variant="titleSm" accessibilityRole="header">
             {t('comida.delivery')}
@@ -208,6 +240,17 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last />
       </View>
+      {group ? null : (
+        <Button
+          label={t('comida.group.start')}
+          icon="perfil"
+          variant="ghost"
+          loading={openGroup.busy}
+          accessibilityHint={t('comida.group.startHint')}
+          onPress={ready ? () => void openGroup.run() : undefined}
+        />
+      )}
+      {openGroup.error ? <Text tone="danger">{openGroup.error}</Text> : null}
       <PaymentSheet
         visible={confirming}
         title={t('comida.confirmOrder')}

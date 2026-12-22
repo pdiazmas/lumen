@@ -47,6 +47,8 @@ export const restaurants = comida.table('restaurants', {
   seats: integer('seats').notNull().default(0),
   /** Cuenta que lo dio de alta y lo gestiona (COM-28); los de prueba no tienen. */
   ownerId: uuid('owner_id'),
+  /** Descuento en la carta por reservar, en tanto por ciento; 0 si no ofrece (COM-19). */
+  bookingDiscount: integer('booking_discount').notNull().default(0),
 });
 
 export const dishes = comida.table(
@@ -121,10 +123,13 @@ export const orders = comida.table(
     settlementId: uuid('settlement_id'),
     /** Lo canceló el restaurante, no quien pidió (COM-28). */
     rejected: boolean('rejected').notNull().default(false),
+    /** Pedido de grupo del que es una parte (COM-14). */
+    groupId: uuid('group_id'),
   },
   (t) => [
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
     index('orders_owner_idx').on(t.ownerId, t.id),
+    index('orders_group_idx').on(t.groupId),
     check('orders_total_positive', sql`${t.totalCents} > 0`),
   ],
 );
@@ -180,18 +185,19 @@ export const settlements = comida.table(
   (t) => [index('settlements_restaurant_idx').on(t.restaurantId, t.id)],
 );
 
+/** La marca de una persona sobre un restaurante: guardado o recomendado. */
+const markColumns = () => ({
+  ownerId: uuid('owner_id').notNull(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  createdAt: at('created_at').notNull(),
+});
+
 /** Restaurantes guardados (COM-07). */
-export const favorites = comida.table(
-  'favorites',
-  {
-    ownerId: uuid('owner_id').notNull(),
-    restaurantId: uuid('restaurant_id')
-      .notNull()
-      .references(() => restaurants.id),
-    createdAt: at('created_at').notNull(),
-  },
-  (t) => [primaryKey({ columns: [t.ownerId, t.restaurantId] })],
-);
+export const favorites = comida.table('favorites', markColumns(), (t) => [
+  primaryKey({ columns: [t.ownerId, t.restaurantId] }),
+]);
 
 /** Reseñas verificadas (COM-06): una por persona y restaurante, que se puede cambiar. */
 export const reviews = comida.table(
@@ -231,6 +237,8 @@ export const reservations = comida.table(
     partySize: integer('party_size').notNull(),
     occasion: text('occasion').$type<Occasion>().notNull(),
     notes: text('notes').notNull(),
+    /** Descuento que ofrecía el restaurante al reservar: el que vale para esta mesa (COM-19). */
+    discountPercent: integer('discount_percent').notNull().default(0),
     createdAt: at('created_at').notNull(),
     cancelledAt: at('cancelled_at'),
   },
@@ -240,3 +248,22 @@ export const reservations = comida.table(
     check('reservations_party_positive', sql`${t.partySize} > 0`),
   ],
 );
+
+/** Restaurantes que una persona recomienda a quienes la siguen (COM-08). Es público a propósito. */
+export const recommendations = comida.table('recommendations', markColumns(), (t) => [
+  primaryKey({ columns: [t.ownerId, t.restaurantId] }),
+  index('recommendations_restaurant_idx').on(t.restaurantId),
+]);
+
+/** Pedidos de grupo (COM-14): quien lo abre fija restaurante, forma de entrega y dirección. */
+export const groupOrders = comida.table('group_orders', {
+  id: uuid('id').primaryKey(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  hostId: uuid('host_id').notNull(),
+  mode: text('mode').$type<OrderMode>().notNull(),
+  address: text('address').notNull(),
+  createdAt: at('created_at').notNull(),
+  closedAt: at('closed_at'),
+});

@@ -27,6 +27,7 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
 import { IssueSheet } from './IssueSheet';
 import { repeatOrder } from './cartStore';
+import { CourierTrack } from './CourierTrack';
 import { isActive, statusKey } from './texts';
 import { orderTicket } from './ticket';
 
@@ -217,6 +218,22 @@ export default function Tracking() {
           </Text>
         ) : null}
       </View>
+      {order.groupId ? (
+        <Button
+          label={t('comida.group.see')}
+          icon="perfil"
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: '/comida/grupo/[id]', params: { id: order.groupId! } })
+          }
+        />
+      ) : null}
+      {order.courier ? (
+        <CourierTrack
+          progress={order.courier.progress}
+          minutesLeft={Math.max(1, Math.ceil((Date.parse(order.etaAt) - Date.now()) / 60_000))}
+        />
+      ) : null}
       {order.status === 'cancelado' ? null : <Steps order={order} />}
       <View>
         {order.items.map((item, i) => (

@@ -2531,7 +2531,11 @@
       "allergensTitle": "Declara todos los alérgenos",
       "editDish": "Editar plato",
       "editDishPick": "Editar un plato",
-      "editDishPickText": "Corrige el nombre, el precio o los alérgenos."
+      "editDishPickText": "Corrige el nombre, el precio o los alérgenos.",
+      "bookingDiscount": "Descuento por reservar",
+      "noDiscount": "Sin descuento",
+      "hours": "Horario",
+      "saveHours": "Guardar horario"
     },
     "settle": {
       "title": "Cobros",
@@ -2555,7 +2559,59 @@
       "invoiceNote": "Documento de prueba sin validez fiscal.",
       "entry": "Cobros y facturas"
     },
-    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te hemos devuelto {{amount}}."
+    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te hemos devuelto {{amount}}.",
+    "bookingDiscount": "−{{percent}} % al reservar",
+    "bookingDiscountText": "El descuento se aplica en la carta al llegar, al reservar por LUMEN.",
+    "discountAtTable": "−{{percent}} % en la carta con esta reserva",
+    "recommend": "Recomendar",
+    "recommended": "Lo recomiendas",
+    "recommendHint": "Quienes te siguen verán que lo recomiendas",
+    "home": {
+      "again": "Pide otra vez",
+      "forYou": "Para ti",
+      "friends": "Lo recomiendan",
+      "deals": "Descuento al reservar",
+      "recommendedBy_one": "Recomendado por {{names}} y 1 más",
+      "recommendedBy_other": "Recomendado por {{names}} y {{count}} más",
+      "recommendedBy_zero": "Recomendado por {{names}}"
+    },
+    "courier": {
+      "label_one": "El reparto llega en 1 minuto",
+      "label_other": "El reparto llega en {{count}} minutos",
+      "from": "Restaurante",
+      "to": "Tu puerta",
+      "left_one": "1 min",
+      "left_other": "{{count}} min"
+    },
+    "group": {
+      "title": "Pedido de grupo",
+      "start": "Pedir en grupo",
+      "startHint": "Abre un pedido para que otras personas añadan y paguen su parte",
+      "open": "Abierto",
+      "closed": "El grupo está cerrado",
+      "closedText": "Ya no admite partes. Puedes pedir por tu cuenta saliendo del grupo.",
+      "how": "Cada persona añade lo suyo y lo paga con su cuenta. Todo llega junto.",
+      "pickup": "Se recoge en",
+      "feePending": "Lo paga la primera parte",
+      "feePaid": "Ya está pagado",
+      "parts": "Quién ha pedido",
+      "noParts": "Aún no ha pedido nadie.",
+      "you": "Tú",
+      "someone": "Alguien",
+      "items_one": "1 plato",
+      "items_other": "{{count}} platos",
+      "addMine": "Añadir mi parte",
+      "addMore": "Añadir algo más",
+      "share": "Compartir el enlace",
+      "shareText": "Súmate a mi pedido de grupo en {{name}}: {{link}}",
+      "close": "Cerrar el grupo",
+      "gone": "No encontramos este pedido de grupo",
+      "goneText": "Puede que el enlace esté mal o que ya no exista.",
+      "inCart": "Esta parte va a un pedido de grupo",
+      "inCartText": "Se entrega con el resto del grupo. Solo pagas lo tuyo.",
+      "see": "Ver el grupo",
+      "leave": "Salir"
+    }
   },
   "trabajo": {
     "search": "Buscar empleo",

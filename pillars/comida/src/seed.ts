@@ -27,6 +27,8 @@ interface SeedRestaurant {
   delivery?: boolean;
   /** Plazas que se reservan a la vez; 0 si no admite reservas. */
   seats?: number;
+  /** Descuento en la carta por reservar, en tanto por ciento. */
+  bookingDiscount?: number;
   menu: Record<string, SeedDish[]>;
 }
 
@@ -44,6 +46,7 @@ const DEMO: SeedRestaurant[] = [
     prepMinutes: 20,
     deliveryFeeCents: 190,
     hours: [12, 23.5],
+    bookingDiscount: 15,
     menu: {
       Arroces: [
         {

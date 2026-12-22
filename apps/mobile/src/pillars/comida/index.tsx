@@ -23,6 +23,7 @@ import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
+import { HomeModules } from './HomeModules';
 import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { isActive, useOrderStatus, useRatingLabel, useRestaurantSummary } from './texts';
@@ -68,6 +69,11 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
             {restaurant.open ? null : <Badge label={t('comida.closed')} />}
             {restaurant.rating ? (
               <Badge label={ratingLabel(restaurant.rating)} icon="estrella" />
+            ) : null}
+            {restaurant.bookingDiscountPercent ? (
+              <Badge
+                label={t('comida.bookingDiscount', { percent: restaurant.bookingDiscountPercent })}
+              />
             ) : null}
             {mode === 'domicilio' ? (
               <Badge
@@ -142,6 +148,7 @@ export default function ComidaPillar() {
         }
       >
         <ActiveOrder />
+        {saved || q || cuisine ? null : <HomeModules />}
         <ModeChips mode={mode} onChange={setMode} />
         <TextField
           label={t('comida.search')}

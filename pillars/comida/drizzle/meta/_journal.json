@@ -36,6 +36,20 @@
       "when": 1797968084594,
       "tag": "0004_rechazo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797975715381,
+      "tag": "0005_portada",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797976331766,
+      "tag": "0006_grupos",
+      "breakpoints": true
     }
   ]
 }

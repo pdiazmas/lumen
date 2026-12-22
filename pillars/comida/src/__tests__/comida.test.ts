@@ -188,6 +188,18 @@ describe('Pedidos (COM-10, COM-11, COM-24)', () => {
 });
 
 describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
+  test('el reparto solo se sigue mientras el pedido está en camino (COM-34)', async () => {
+    const order = await comida().orders.create(MARTA, await twoRices());
+    const courier = async () => (await comida().orders.get(MARTA, order.id)).courier;
+    expect(await courier()).toBeNull();
+    later(23 * MINUTE);
+    expect((await courier())!.progress).toBeCloseTo(1 / 15);
+    later(12 * MINUTE);
+    expect((await courier())!.progress).toBeCloseTo(13 / 15);
+    later(3 * MINUTE);
+    expect(await courier()).toBeNull();
+  });
+
   test('el pedido avanza: recibido, en cocina, en camino y entregado', async () => {
     const order = await comida().orders.create(MARTA, await twoRices());
     const status = async () => (await comida().orders.get(MARTA, order.id)).status;
@@ -688,5 +700,171 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     await expect(comida().owners.rejectOrder(LAIA, order.id)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+  });
+});
+
+describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, COM-08, COM-19)', () => {
+  const NURIA = '01900000-0000-7000-8000-000000000003';
+  const names = (cards: { name: string }[]) => cards.map((card) => card.name);
+
+  test('sin historial solo salen los descuentos; al pedir aparecen «otra vez» y «para ti»', async () => {
+    const empty = await comida().home.modules(MARTA);
+    expect(empty.again).toEqual([]);
+    expect(empty.forYou).toEqual([]);
+    expect(empty.deals).toMatchObject([{ name: 'Can Segre', bookingDiscountPercent: 15 }]);
+
+    const cancelled = await comida().orders.create(MARTA, await twoRices());
+    await comida().orders.cancel(MARTA, cancelled.id);
+    expect((await comida().home.modules(MARTA)).again).toEqual([]);
+
+    await comida().orders.create(MARTA, await twoRices());
+    const home = await comida().home.modules(MARTA);
+    expect(names(home.again)).toEqual(['Can Segre']);
+    // «Para ti» propone la misma cocina en sitios donde aún no ha pedido, nunca el mismo sitio.
+    expect(names(home.forYou)).not.toContain('Can Segre');
+    for (const card of home.forYou) expect(card.cuisine).toBe('catalana');
+    // Los hábitos son de cada persona.
+    expect((await comida().home.modules(LAIA)).again).toEqual([]);
+  });
+
+  test('una recomendación se ve solo entre las cuentas por las que se pregunta y se puede quitar', async () => {
+    const place = await restaurant('Can Segre');
+    await comida().restaurants.setRecommended(LAIA, place.id, true);
+    await comida().restaurants.setRecommended(LAIA, place.id, true);
+    await comida().restaurants.setRecommended(NURIA, place.id, true);
+    expect(await comida().home.recommendedBy(MARTA, [])).toEqual([]);
+    const picks = await comida().home.recommendedBy(MARTA, [LAIA, NURIA, MARTA]);
+    expect(picks).toHaveLength(1);
+    expect(picks[0]!.restaurant).toMatchObject({ name: 'Can Segre', recommended: false });
+    expect(picks[0]!.by.sort()).toEqual([LAIA, NURIA]);
+    expect((await comida().restaurants.get(place.id, LAIA)).recommended).toBe(true);
+
+    await comida().restaurants.setRecommended(LAIA, place.id, false);
+    await comida().purgeAccount(NURIA);
+    expect(await comida().home.recommendedBy(MARTA, [LAIA, NURIA])).toEqual([]);
+    await expect(comida().restaurants.setRecommended(MARTA, uuidv7(), true)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
+  test('la reserva guarda el descuento del día en que se hizo, y solo el dueño lo cambia', async () => {
+    const house = await comida().owners.create(LAIA, {
+      name: 'Casa Laia',
+      cuisine: 'catalana',
+      priceLevel: 2,
+      description: 'Cocina de mercado',
+      address: 'Carrer de Baix 3',
+      prepMinutes: 20,
+      delivery: true,
+      pickup: true,
+      deliveryFeeCents: 150,
+      opensAt: '00:00',
+      closesAt: '00:00',
+      seats: 20,
+    });
+    const book = (time: string) =>
+      comida().reservations.create(MARTA, {
+        restaurantId: house.id,
+        date: '2026-12-22',
+        time,
+        partySize: 2,
+        occasion: 'ninguna',
+        notes: '',
+      });
+    expect((await book('20:00')).discountPercent).toBe(0);
+    await expect(comida().owners.setBookingDiscount(MARTA, house.id, 20)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.setBookingDiscount(LAIA, house.id, 20);
+    expect((await comida().restaurants.get(house.id, MARTA)).bookingDiscountPercent).toBe(20);
+    const discounted = await book('21:00');
+    expect(discounted.discountPercent).toBe(20);
+    // El horario también es cosa del dueño y vale desde ya (COM-28).
+    await expect(
+      comida().owners.setHours(MARTA, house.id, { opensAt: '20:00', closesAt: '23:00' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await comida().owners.setHours(LAIA, house.id, { opensAt: '20:00', closesAt: '23:00' });
+    expect(await comida().restaurants.get(house.id, MARTA)).toMatchObject({
+      open: false,
+      closesAt: '23:00',
+    });
+    expect((await comida().owners.list(LAIA))[0]).toMatchObject({ opensAt: '20:00' });
+    // Quitar el descuento no cambia las reservas ya hechas.
+    await comida().owners.setBookingDiscount(LAIA, house.id, 0);
+    const mine = await comida().reservations.list(MARTA);
+    expect(mine.map((r) => r.discountPercent).sort()).toEqual([0, 20]);
+  });
+});
+
+describe('Pedido de grupo (COM-14)', () => {
+  const HOME = 'Carrer Major 14, 2n 1a';
+  const open = async () => {
+    const place = await restaurant('Can Segre');
+    return comida().groups.create(MARTA, {
+      restaurantId: place.id,
+      mode: 'domicilio',
+      address: HOME,
+    });
+  };
+  /** Dos arroces dentro del grupo: 29,00 €, más 1,90 € de envío solo para la primera parte. */
+  const part = async (groupId: string, expectedTotalCents: number) =>
+    twoRices({ groupId, expectedTotalCents, address: 'Otra calle 1', mode: 'recoger' });
+
+  beforeEach(() => {
+    env.wallet.balances.set(LAIA, 10_000);
+  });
+
+  test('cada persona paga lo suyo, el envío se paga una vez y todo va a la dirección del grupo', async () => {
+    const group = await open();
+    expect(group).toMatchObject({ open: true, hostId: MARTA, feePending: true, parts: [] });
+    const first = await comida().orders.create(LAIA, await part(group.id, 3090));
+    // La parte no elige entrega: manda la del grupo.
+    expect(first).toMatchObject({ mode: 'domicilio', address: HOME, groupId: group.id });
+    // Quien llega después con el total viejo (con envío) no paga: tiene que ver el nuevo.
+    await expect(comida().orders.create(MARTA, await part(group.id, 3090))).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await comida().orders.create(MARTA, await part(group.id, 2900));
+    expect(env.wallet.balance(LAIA)).toBe(10_000 - 3090);
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 2900);
+    const seen = await comida().groups.get(group.id);
+    expect(seen.feePending).toBe(false);
+    expect(seen.parts).toEqual([
+      { ownerId: LAIA, itemCount: 2, totalCents: 3090 },
+      { ownerId: MARTA, itemCount: 2, totalCents: 2900 },
+    ]);
+  });
+
+  test('solo quien lo abrió lo cierra; cerrado, caducado o de otro restaurante no admite partes', async () => {
+    const group = await open();
+    await expect(comida().groups.close(LAIA, group.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    const other = await restaurant('Forno Ponent');
+    await expect(
+      comida().orders.create(LAIA, {
+        ...(await part(group.id, 3090)),
+        restaurantId: other.id,
+      }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await comida().groups.close(MARTA, group.id);
+    expect((await comida().groups.get(group.id)).open).toBe(false);
+    await expect(comida().orders.create(LAIA, await part(group.id, 3090))).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    const second = await open();
+    later(2 * HOUR + MINUTE);
+    expect((await comida().groups.get(second.id)).open).toBe(false);
+    expect(env.wallet.balance(LAIA)).toBe(10_000);
+    await expect(comida().groups.get(uuidv7())).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('una parte cancelada deja de contar, y la baja de quien lo abrió borra la dirección', async () => {
+    const group = await open();
+    const mine = await comida().orders.create(LAIA, await part(group.id, 3090));
+    await comida().orders.cancel(LAIA, mine.id);
+    expect(await comida().groups.get(group.id)).toMatchObject({ parts: [], feePending: true });
+    await comida().purgeAccount(MARTA);
+    expect(await comida().groups.get(group.id)).toMatchObject({ address: '', open: false });
   });
 });

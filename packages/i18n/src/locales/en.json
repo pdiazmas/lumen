@@ -2531,7 +2531,11 @@
       "allergensTitle": "Declare every allergen",
       "editDish": "Edit dish",
       "editDishPick": "Edit a dish",
-      "editDishPickText": "Fix the name, the price or the allergens."
+      "editDishPickText": "Fix the name, the price or the allergens.",
+      "bookingDiscount": "Booking discount",
+      "noDiscount": "No discount",
+      "hours": "Opening hours",
+      "saveHours": "Save hours"
     },
     "settle": {
       "title": "Payouts",
@@ -2555,7 +2559,59 @@
       "invoiceNote": "Test document with no tax validity.",
       "entry": "Payouts and invoices"
     },
-    "rejectedText": "The restaurant couldn’t prepare your order. We’ve refunded {{amount}}."
+    "rejectedText": "The restaurant couldn’t prepare your order. We’ve refunded {{amount}}.",
+    "bookingDiscount": "−{{percent}}% when you book",
+    "bookingDiscountText": "The discount applies to the menu when you arrive, for bookings made through LUMEN.",
+    "discountAtTable": "−{{percent}}% off the menu with this booking",
+    "recommend": "Recommend",
+    "recommended": "You recommend it",
+    "recommendHint": "People who follow you will see you recommend it",
+    "home": {
+      "again": "Order again",
+      "forYou": "For you",
+      "friends": "Recommended",
+      "deals": "Discount when you book",
+      "recommendedBy_one": "Recommended by {{names}} and 1 more",
+      "recommendedBy_other": "Recommended by {{names}} and {{count}} more",
+      "recommendedBy_zero": "Recommended by {{names}}"
+    },
+    "courier": {
+      "label_one": "Your delivery arrives in 1 minute",
+      "label_other": "Your delivery arrives in {{count}} minutes",
+      "from": "Restaurant",
+      "to": "Your door",
+      "left_one": "1 min",
+      "left_other": "{{count}} min"
+    },
+    "group": {
+      "title": "Group order",
+      "start": "Order as a group",
+      "startHint": "Opens an order so other people can add and pay for their part",
+      "open": "Open",
+      "closed": "The group is closed",
+      "closedText": "It no longer takes new parts. Leave the group to order on your own.",
+      "how": "Everyone adds their own food and pays with their account. It all arrives together.",
+      "pickup": "Pick up at",
+      "feePending": "Paid by the first part",
+      "feePaid": "Already paid",
+      "parts": "Who has ordered",
+      "noParts": "Nobody has ordered yet.",
+      "you": "You",
+      "someone": "Someone",
+      "items_one": "1 dish",
+      "items_other": "{{count}} dishes",
+      "addMine": "Add my part",
+      "addMore": "Add something else",
+      "share": "Share the link",
+      "shareText": "Join my group order at {{name}}: {{link}}",
+      "close": "Close the group",
+      "gone": "We cannot find this group order",
+      "goneText": "The link may be wrong or the order may no longer exist.",
+      "inCart": "This part goes to a group order",
+      "inCartText": "It is delivered with the rest of the group. You only pay your part.",
+      "see": "See the group",
+      "leave": "Leave"
+    }
   },
   "trabajo": {
     "search": "Search jobs",

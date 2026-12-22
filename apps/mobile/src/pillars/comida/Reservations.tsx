@@ -39,6 +39,11 @@ function ReservationCard({
         <Text variant="bodySm" tone="inkMuted">
           {reservation.address}
         </Text>
+        {reservation.discountPercent ? (
+          <Text variant="bodySm">
+            {t('comida.discountAtTable', { percent: reservation.discountPercent })}
+          </Text>
+        ) : null}
         {reservation.occasion === 'ninguna' ? null : (
           <Text variant="bodySm" tone="inkMuted">
             {t(`comida.occasion.${reservation.occasion}`)}

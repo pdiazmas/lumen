@@ -4,6 +4,7 @@ import {
   OWNED_RESTAURANTS_MAX,
   type DishInput,
   type KitchenOrder,
+  type OpeningHours,
   type OwnedDish,
   type OwnedRestaurant,
   type OwnedRestaurantInput,
@@ -66,6 +67,9 @@ export class OwnerService {
       name: row.name,
       open: isOpen(row, now),
       rating: ratings.get(row.id) ?? null,
+      bookingDiscountPercent: row.bookingDiscount,
+      opensAt: clockText(row.opensAt),
+      closesAt: clockText(row.closesAt),
     }));
   }
 
@@ -110,6 +114,24 @@ export class OwnerService {
   }
 
   /** El plato, solo si es de un restaurante de quien pregunta. */
+  /** El descuento por reservar vale para las reservas que se hagan desde ahora (COM-19). */
+  async setBookingDiscount(ownerId: string, restaurantId: string, percent: number): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.ctx.db
+      .update(restaurants)
+      .set({ bookingDiscount: percent })
+      .where(eq(restaurants.id, restaurantId));
+  }
+
+  /** El horario nuevo vale desde ya: decide si está abierto y qué horas se pueden reservar. */
+  async setHours(ownerId: string, restaurantId: string, hours: OpeningHours): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.ctx.db
+      .update(restaurants)
+      .set({ opensAt: clockMinutes(hours.opensAt), closesAt: clockMinutes(hours.closesAt) })
+      .where(eq(restaurants.id, restaurantId));
+  }
+
   private async ownDish(ownerId: string, dishId: string): Promise<void> {
     const [dish] = await this.ctx.db
       .select({ restaurantId: dishes.restaurantId })
@@ -178,6 +200,7 @@ export class OwnerService {
         .map(({ name, quantity, note }) => ({ name, quantity, note })),
       subtotalCents: row.subtotalCents,
       canReject: rejectable(row, now),
+      groupId: row.groupId,
       createdAt: row.createdAt.toISOString(),
     }));
   }

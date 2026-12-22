@@ -1,10 +1,14 @@
 import type { Comida } from '@lumen/comida';
 import {
+  BookingDiscountSchema,
   DishAvailabilitySchema,
+  OpeningHoursSchema,
   DishInputSchema,
   LumenError,
   OwnedRestaurantInputSchema,
   ReviewReplySchema,
+  type BookingDiscount,
+  type OpeningHours,
   type DishAvailability,
   type DishInput,
   type OwnedDish,
@@ -133,5 +137,29 @@ export class ComidaOwnerController {
     @ZodBody(ReviewReplySchema) body: ReviewReply,
   ): Promise<void> {
     return this.comida.owners.reply(me.accountId, id, body.text);
+  }
+
+  /** Descuento en la carta para quien reserve por LUMEN (COM-19); 0 lo quita. */
+  @Put('restaurants/:id/discount')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setDiscount(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(BookingDiscountSchema) body: BookingDiscount,
+  ): Promise<void> {
+    return this.comida.owners.setBookingDiscount(me.accountId, id, body.percent);
+  }
+
+  /** Cambiar el horario (COM-28). */
+  @Put('restaurants/:id/hours')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setHours(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(OpeningHoursSchema) body: OpeningHours,
+  ): Promise<void> {
+    return this.comida.owners.setHours(me.accountId, id, body);
   }
 }

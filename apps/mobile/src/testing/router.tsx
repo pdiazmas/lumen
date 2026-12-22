@@ -140,6 +140,7 @@ const ROUTES = [
   '(pilares)/citas/perfil',
   '(pilares)/citas/planes',
   '(pilares)/citas/preferencias',
+  '(pilares)/comida/grupo/[id]',
   '(pilares)/comida/index',
   '(pilares)/comida/restaurante/[id]',
   '(pilares)/comida/carrito',

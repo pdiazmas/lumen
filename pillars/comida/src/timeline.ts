@@ -54,3 +54,10 @@ export function cancellationOf(order: OrderTimes, now: Date): OrderCancellation 
   if (status === 'en-cocina') return { allowed: true, refundCents: order.deliveryFeeCents };
   return { allowed: false, refundCents: 0 };
 }
+
+/** Tramo recorrido del reparto, de 0 a 1; `null` si el pedido no está en camino (COM-34). */
+export function courierProgress(order: OrderTimes, now: Date): number | null {
+  if (statusOf(order, now) !== 'en-camino') return null;
+  const { readyAt, etaAt } = timeline(order);
+  return (now.getTime() - readyAt.getTime()) / (etaAt.getTime() - readyAt.getTime());
+}

@@ -10,9 +10,10 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
+import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
 import { dishes, issues, orderItems, orders } from './schema';
-import { cancellationOf, statusOf, timeline } from './timeline';
+import { cancellationOf, courierProgress, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
 type ItemRow = typeof orderItems.$inferSelect;
@@ -49,6 +50,7 @@ export class OrderService {
   constructor(
     private readonly ctx: ComidaContext,
     private readonly restaurants: RestaurantService,
+    private readonly groups: GroupOrderService,
   ) {}
 
   private async view(rows: OrderRow[]): Promise<Order[]> {
@@ -77,6 +79,7 @@ export class OrderService {
     return rows.map((row) => {
       const { acceptedAt, readyAt, etaAt } = timeline(row);
       const issue = issueOf.get(row.id);
+      const progress = courierProgress(row, now);
       return {
         id: row.id,
         restaurantId: row.restaurantId,
@@ -104,6 +107,8 @@ export class OrderService {
           : null,
         canReport: !issue && reportable(row, now),
         rejected: row.rejected,
+        courier: progress === null ? null : { progress },
+        groupId: row.groupId,
         createdAt: row.createdAt.toISOString(),
       };
     });
@@ -150,7 +155,10 @@ export class OrderService {
     const repeated = await this.byKey(ownerId, input.idempotencyKey);
     if (repeated) return this.get(ownerId, repeated.id);
     const restaurant = await this.restaurants.row(input.restaurantId);
-    const offered = input.mode === 'domicilio' ? restaurant.delivery : restaurant.pickup;
+    // En un pedido de grupo la forma de entrega y la dirección son las del grupo (COM-14).
+    const group = input.groupId ? await this.groups.joinable(input.groupId, restaurant.id) : null;
+    const mode = group?.mode ?? input.mode;
+    const offered = mode === 'domicilio' ? restaurant.delivery : restaurant.pickup;
     if (!offered) throw new LumenError('VALIDATION_FAILED');
     if (!isOpen(restaurant, this.ctx.clock.now())) throw new LumenError('CONFLICT');
     const menu = await this.restaurants.dishRows(
@@ -165,7 +173,8 @@ export class OrderService {
       return { ...item, position, name: dish.name, unitPriceCents: dish.priceCents };
     });
     const subtotalCents = lines.reduce((sum, l) => sum + l.unitPriceCents * l.quantity, 0);
-    const deliveryFeeCents = input.mode === 'domicilio' ? restaurant.deliveryFeeCents : 0;
+    const paysFee = mode === 'domicilio' && (group?.paysFee ?? true);
+    const deliveryFeeCents = paysFee ? restaurant.deliveryFeeCents : 0;
     const totalCents = subtotalCents + deliveryFeeCents;
     if (totalCents > MONEY_MAX_CENTS) throw new LumenError('VALIDATION_FAILED');
     // La carta ha cambiado desde que la persona vio el total: no se cobra otro importe.
@@ -180,13 +189,15 @@ export class OrderService {
     const id = uuidv7(createdAt.getTime());
     try {
       await this.ctx.db.transaction(async (tx) => {
+        if (group) await this.groups.hold(tx, group.id, group.paysFee);
         await tx.insert(orders).values({
           id,
           ownerId,
           restaurantId: restaurant.id,
           restaurantName: restaurant.name,
-          mode: input.mode,
-          address: input.mode === 'domicilio' ? input.address : '',
+          groupId: group?.id ?? null,
+          mode,
+          address: mode === 'domicilio' ? (group?.address ?? input.address) : '',
           instructions: input.instructions,
           contactless: input.contactless,
           subtotalCents,

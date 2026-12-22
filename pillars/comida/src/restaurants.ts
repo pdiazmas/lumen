@@ -9,7 +9,7 @@ import { and, arrayContains, asc, desc, eq, exists, ilike, inArray, or } from 'd
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
-import { dishes, favorites, restaurants } from './schema';
+import { dishes, favorites, recommendations, restaurants } from './schema';
 
 export type RestaurantRow = typeof restaurants.$inferSelect;
 export type DishRow = typeof dishes.$inferSelect;
@@ -43,17 +43,21 @@ export class RestaurantService {
   ) {}
 
   /** Tarjetas con lo que depende de quien mira: su valoración media y si lo tiene guardado. */
-  private async cards(rows: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
+  async cards(rows: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
     if (!rows.length) return [];
     const ids = rows.map((row) => row.id);
-    const [ratings, saved] = await Promise.all([
+    const marked = async (table: typeof favorites | typeof recommendations) => {
+      const found = await this.ctx.db
+        .select({ id: table.restaurantId })
+        .from(table)
+        .where(and(eq(table.ownerId, viewerId), inArray(table.restaurantId, ids)));
+      return new Set(found.map((row) => row.id));
+    };
+    const [ratings, mine, praised] = await Promise.all([
       this.reviews.summaries(ids),
-      this.ctx.db
-        .select({ id: favorites.restaurantId })
-        .from(favorites)
-        .where(and(eq(favorites.ownerId, viewerId), inArray(favorites.restaurantId, ids))),
+      marked(favorites),
+      marked(recommendations),
     ]);
-    const mine = new Set(saved.map((row) => row.id));
     const now = this.ctx.clock.now();
     return rows.map((row) => ({
       id: row.id,
@@ -69,6 +73,8 @@ export class RestaurantService {
       rating: ratings.get(row.id) ?? null,
       favorite: mine.has(row.id),
       reservable: row.seats > 0,
+      bookingDiscountPercent: row.seats > 0 ? row.bookingDiscount : 0,
+      recommended: praised.has(row.id),
     }));
   }
 
@@ -120,22 +126,38 @@ export class RestaurantService {
     );
   }
 
-  async setFavorite(viewerId: string, id: string, favorite: boolean): Promise<void> {
+  /** Pone o quita la marca de una persona sobre un restaurante: guardado o recomendado. */
+  private async mark(
+    table: typeof favorites | typeof recommendations,
+    viewerId: string,
+    id: string,
+    on: boolean,
+  ): Promise<void> {
     await this.row(id);
-    if (favorite) {
+    if (on) {
       await this.ctx.db
-        .insert(favorites)
+        .insert(table)
         .values({ ownerId: viewerId, restaurantId: id, createdAt: this.ctx.clock.now() })
         .onConflictDoNothing();
     } else {
       await this.ctx.db
-        .delete(favorites)
-        .where(and(eq(favorites.ownerId, viewerId), eq(favorites.restaurantId, id)));
+        .delete(table)
+        .where(and(eq(table.ownerId, viewerId), eq(table.restaurantId, id)));
     }
+  }
+
+  setFavorite(viewerId: string, id: string, favorite: boolean): Promise<void> {
+    return this.mark(favorites, viewerId, id, favorite);
+  }
+
+  /** Recomendarlo lo enseña, con el nombre de quien recomienda, a quienes le siguen (COM-08). */
+  setRecommended(viewerId: string, id: string, recommended: boolean): Promise<void> {
+    return this.mark(recommendations, viewerId, id, recommended);
   }
 
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db.delete(favorites).where(eq(favorites.ownerId, ownerId));
+    await this.ctx.db.delete(recommendations).where(eq(recommendations.ownerId, ownerId));
   }
 
   async row(id: string): Promise<RestaurantRow> {
