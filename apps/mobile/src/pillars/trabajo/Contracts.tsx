@@ -1,16 +1,5 @@
 import { RATING_COMMENT_MAX, type WorkContract } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  Card,
-  Chip,
-  KeyValue,
-  PaymentSheet,
-  Sheet,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Badge, Button, Card, KeyValue, PaymentSheet, Sheet, Text, space } from '@lumen/ui';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,11 +8,10 @@ import { useAction } from '@/api/useAction';
 import { useEuros } from '@/purchases/useEuros';
 import { haptic } from '@/shell/haptics';
 import { ListSection } from '@/shell/ListSection';
+import { RatingSheet } from '@/shell/RatingSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
 import { CardHeading } from './CardHeading';
-
-const STARS = [1, 2, 3, 4, 5] as const;
 
 function useContractTexts() {
   const { t } = useTranslation();
@@ -81,64 +69,6 @@ function SignSheet({
         block
         loading={sign.busy}
         onPress={() => void sign.run()}
-      />
-    </Sheet>
-  );
-}
-
-/** Valoración a la otra parte tras el trabajo (TRA-28). */
-function RateSheet({
-  contract,
-  onDone,
-  onClose,
-}: {
-  contract: WorkContract;
-  onDone: () => void;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const texts = useContractTexts();
-  const [stars, setStars] = useState<number | null>(null);
-  const [comment, setComment] = useState('');
-  const rate = useAction(async () => {
-    await trabajoApi.rate(contract.id, { stars: stars!, comment });
-    onDone();
-  });
-  return (
-    <Sheet
-      visible
-      title={t('trabajo.rate.title', { name: texts.party(contract) })}
-      onClose={onClose}
-    >
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={t('trabajo.rate.stars')}
-        style={{ flexDirection: 'row', gap: space[2] }}
-      >
-        {STARS.map((value) => (
-          <Chip
-            key={value}
-            label={String(value)}
-            icon="estrella"
-            selected={stars === value}
-            onPress={() => setStars(value)}
-          />
-        ))}
-      </View>
-      <TextField
-        label={t('trabajo.rate.comment')}
-        help={t('trabajo.coverLetterHelp')}
-        value={comment}
-        onChangeText={setComment}
-        maxLength={RATING_COMMENT_MAX}
-        multiline
-      />
-      {rate.error ? <Text tone="danger">{rate.error}</Text> : null}
-      <Button
-        label={t('trabajo.rate.send')}
-        block
-        loading={rate.busy}
-        onPress={stars ? () => void rate.run() : undefined}
       />
     </Sheet>
   );
@@ -224,7 +154,16 @@ function ContractCard({ contract, onChanged }: { contract: WorkContract; onChang
         <SignSheet contract={contract} onDone={done} onClose={() => setSheet(null)} />
       ) : null}
       {sheet === 'rate' ? (
-        <RateSheet contract={contract} onDone={done} onClose={() => setSheet(null)} />
+        // Valoración a la otra parte tras el trabajo (TRA-28).
+        <RatingSheet
+          title={t('trabajo.rate.title', { name: texts.party(contract) })}
+          commentMax={RATING_COMMENT_MAX}
+          onSend={async (stars, comment) => {
+            await trabajoApi.rate(contract.id, { stars, comment });
+            done();
+          }}
+          onClose={() => setSheet(null)}
+        />
       ) : null}
       {payable ? (
         <PaymentSheet

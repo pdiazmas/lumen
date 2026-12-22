@@ -1,13 +1,21 @@
 import {
   AddressListSchema,
   AddressSchema,
+  AvailabilitySchema,
   OrderListSchema,
   OrderSchema,
+  ReservationListSchema,
+  ReservationSchema,
   RestaurantListSchema,
   RestaurantSchema,
+  ReviewListSchema,
   type AddressInput,
   type OrderCreate,
+  type OrderIssueInput,
+  type ReservationCreate,
+  type ReservationUpdate,
   type RestaurantQuery,
+  type ReviewInput,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
@@ -15,7 +23,7 @@ import { authedRequest } from '@/state/session';
 const BASE = '/v1/comida';
 const id = encodeURIComponent;
 
-/** Restaurantes con su carta, direcciones guardadas y pedidos. */
+/** Restaurantes con su carta, reseñas y reservas, direcciones guardadas y pedidos. */
 export const comidaApi = {
   restaurants: (query: RestaurantQuery) =>
     authedRequest(`${BASE}/restaurants${toQuery(query)}`, { schema: RestaurantListSchema }),
@@ -35,5 +43,43 @@ export const comidaApi = {
     authedRequest(`${BASE}/orders/${id(orderId)}/cancellation`, {
       method: 'POST',
       schema: OrderSchema,
+    }),
+  reportOrder: (orderId: string, body: OrderIssueInput) =>
+    authedRequest(`${BASE}/orders/${id(orderId)}/issue`, {
+      method: 'POST',
+      body,
+      schema: OrderSchema,
+    }),
+  favorites: () => authedRequest(`${BASE}/favorites`, { schema: RestaurantListSchema }),
+  setFavorite: (restaurantId: string, favorite: boolean) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/favorite`, {
+      method: favorite ? 'PUT' : 'DELETE',
+    }),
+  reviews: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews`, { schema: ReviewListSchema }),
+  saveReview: (restaurantId: string, body: ReviewInput) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, {
+      method: 'PUT',
+      body,
+      schema: ReviewListSchema,
+    }),
+  availability: (restaurantId: string, date: string, party: number) =>
+    authedRequest(
+      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party) })}`,
+      { schema: AvailabilitySchema },
+    ),
+  reservations: () => authedRequest(`${BASE}/reservations`, { schema: ReservationListSchema }),
+  reserve: (body: ReservationCreate) =>
+    authedRequest(`${BASE}/reservations`, { method: 'POST', body, schema: ReservationSchema }),
+  changeReservation: (reservationId: string, body: ReservationUpdate) =>
+    authedRequest(`${BASE}/reservations/${id(reservationId)}`, {
+      method: 'PUT',
+      body,
+      schema: ReservationSchema,
+    }),
+  cancelReservation: (reservationId: string) =>
+    authedRequest(`${BASE}/reservations/${id(reservationId)}/cancellation`, {
+      method: 'POST',
+      schema: ReservationSchema,
     }),
 };

@@ -24,6 +24,12 @@ const restaurant = async (name: string): Promise<Restaurant> => {
 };
 const dish = (place: Restaurant, name: string) =>
   place.sections.flatMap((section) => section.dishes).find((d) => d.name === name)!;
+/** La devolución pendiente se hace al reintentar, una sola vez, y el saldo vuelve entero. */
+const expectRefundRetried = async () => {
+  expect(await comida().settleRefunds()).toBe(1);
+  expect(await comida().settleRefunds()).toBe(0);
+  expect(env.wallet.balance(MARTA)).toBe(10_000);
+};
 /** Dos arroces de montaña a domicilio en Can Segre: 29,00 € más 1,90 € de envío. */
 const twoRices = async (change: Partial<OrderCreate> = {}): Promise<OrderCreate> => {
   const place = await restaurant('Can Segre');
@@ -235,9 +241,7 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     });
     expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
     expect((await comida().orders.get(MARTA, order.id)).status).toBe('cancelado');
-    expect(await comida().settleRefunds()).toBe(1);
-    expect(await comida().settleRefunds()).toBe(0);
-    expect(env.wallet.balance(MARTA)).toBe(10_000);
+    await expectRefundRetried();
   });
 });
 
@@ -342,9 +346,7 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     await expect(
       comida().orders.report(MARTA, order.id, { reason: 'no-llego', items: [], text: '' }),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
-    expect(await comida().settleRefunds()).toBe(1);
-    expect(await comida().settleRefunds()).toBe(0);
-    expect(env.wallet.balance(MARTA)).toBe(10_000);
+    await expectRefundRetried();
   });
 });
 

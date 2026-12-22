@@ -1,9 +1,10 @@
 import type { Dish } from '@lumen/contracts';
-import { Badge, Button, EmptyState, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -11,20 +12,28 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
-import { useRestaurantSummary } from './texts';
+import { useRatingLabel, useRestaurantSummary } from './texts';
 
 /**
  * Ficha de un restaurante con su carta (m-com-restaurante; COM-04): secciones, platos con precio
- * y el carrito siempre a mano. Valoraciones, reseñas y reservas llegan con sus requisitos.
+ * y el carrito siempre a mano. Arriba, guardarlo en favoritos; debajo del nombre, sus reseñas y la
+ * reserva de mesa (COM-06, 07, 18).
  */
 export default function Restaurant() {
   const { t } = useTranslation();
   const euros = useEuros();
   const summary = useRestaurantSummary();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: restaurant, failed } = useResource(
-    useCallback(() => comidaApi.restaurant(id), [id]),
-  );
+  const ratingLabel = useRatingLabel();
+  const {
+    data: restaurant,
+    failed,
+    reload,
+  } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
+  const favorite = useAction(async (value: boolean) => {
+    await comidaApi.setFavorite(id, value);
+    await reload();
+  });
   const cart = useCart();
   const [dish, setDish] = useState<Dish | null>(null);
   if (!restaurant) {
@@ -39,7 +48,20 @@ export default function Restaurant() {
   return (
     <Screen
       // El nombre va grande en el cuerpo: repetirlo en la cabecera lo enseñaba dos veces.
-      header={<ScreenHeader title="" leading={<BackButton />} />}
+      header={
+        <ScreenHeader
+          title=""
+          leading={<BackButton />}
+          actions={
+            <IconButton
+              icon="guardar"
+              label={t(restaurant.favorite ? 'comida.removeFavorite' : 'comida.addFavorite')}
+              active={restaurant.favorite}
+              onPress={() => void favorite.run(!restaurant.favorite)}
+            />
+          }
+        />
+      }
       footer={
         priced.count ? (
           <Button
@@ -80,6 +102,28 @@ export default function Restaurant() {
         <Text variant="bodySm" tone="inkMuted">
           {restaurant.address}
         </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {restaurant.reservable ? (
+            <Button
+              label={t('comida.reserveTable')}
+              icon="calendario"
+              variant="solid"
+              small
+              onPress={() =>
+                router.push({ pathname: '/comida/reservar/[id]', params: { id: restaurant.id } })
+              }
+            />
+          ) : null}
+          <Button
+            label={restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.reviews')}
+            icon="estrella"
+            variant="secondary"
+            small
+            onPress={() =>
+              router.push({ pathname: '/comida/resenas/[id]', params: { id: restaurant.id } })
+            }
+          />
+        </View>
       </View>
       {restaurant.sections.map((section) => (
         <View key={section.name}>

@@ -87,7 +87,7 @@ function ApplySheet({
       )}
       <TextField
         label={t('trabajo.coverLetter')}
-        help={t('trabajo.coverLetterHelp')}
+        help={t('common.optional')}
         value={coverLetter}
         onChangeText={setCoverLetter}
         maxLength={COVER_LETTER_MAX}

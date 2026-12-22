@@ -118,7 +118,13 @@
     "details": "Detalles",
     "and": "y",
     "close": "Cerrar",
-    "add": "Añadir"
+    "add": "Añadir",
+    "rating": {
+      "stars": "Estrellas",
+      "comment": "Comentario",
+      "send": "Enviar valoración"
+    },
+    "optional": "Opcional"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -2200,7 +2206,73 @@
     "homeLast": "Tu último pedido fue en {{name}}.",
     "homeRepeat": "Repetir pedido",
     "deleteAddressText": "Dejará de salir al hacer un pedido.",
-    "pickedUp": "Recogido"
+    "pickedUp": "Recogido",
+    "rating_one": "{{average}} · {{count}} reseña",
+    "rating_other": "{{average}} · {{count}} reseñas",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrellas",
+    "yourReview": "Tu reseña",
+    "verifiedCustomer": "Cliente verificado",
+    "reviews": "Reseñas",
+    "changeReview": "Cambiar mi reseña",
+    "writeReview": "Escribir reseña",
+    "reviewsOnlyCustomers": "Solo escribe quien ha recibido un pedido o ha ido con reserva.",
+    "noReviews": "Todavía no hay reseñas",
+    "noReviewsText": "Aparecerán cuando sus clientes escriban la primera.",
+    "reserveTable": "Reservar mesa",
+    "changeReservation": "Cambiar la reserva",
+    "saveReservation": "Guardar cambios",
+    "reserve": "Reservar",
+    "party": "Comensales",
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} personas",
+    "day": "Día",
+    "time": "Hora",
+    "noTables": "No quedan mesas ese día. Prueba con otro.",
+    "occasion": {
+      "title": "Ocasión",
+      "ninguna": "Ninguna",
+      "cumpleanos": "Cumpleaños",
+      "aniversario": "Aniversario",
+      "cita": "Cita",
+      "trabajo": "Trabajo"
+    },
+    "reservationNotes": "Notas para el restaurante",
+    "reservationNotesHelp": "Alergias, trona, mesa tranquila…",
+    "reservation": {
+      "confirmada": "Confirmada",
+      "pasada": "Pasada",
+      "cancelada": "Cancelada"
+    },
+    "change": "Cambiar",
+    "changeAt": "Cambiar la reserva en {{name}}",
+    "cancelAt": "Cancelar la reserva en {{name}}",
+    "reservations": "Reservas",
+    "upcoming": "Próximas",
+    "noReservations": "No tienes reservas",
+    "noReservationsText": "Reserva mesa desde la ficha de un restaurante. Es gratis.",
+    "cancelReservation": "Cancelar la reserva",
+    "cancelReservationText": "Se libera tu mesa en {{name}}. No tiene coste.",
+    "addFavorite": "Guardar en favoritos",
+    "removeFavorite": "Quitar de favoritos",
+    "saved": "Guardados",
+    "noSaved": "Aún no has guardado ninguno",
+    "noSavedText": "Toca el marcador en la ficha de un restaurante para tenerlo aquí.",
+    "issue": {
+      "open": "Tengo un problema con el pedido",
+      "title": "¿Qué ha pasado?",
+      "reason": {
+        "no-llego": "No ha llegado",
+        "falta-algo": "Falta algo",
+        "llego-mal": "Ha llegado mal"
+      },
+      "text": "Cuéntanos más",
+      "refund": "Te devolvemos {{amount}} a tu cuenta.",
+      "send": "Enviar incidencia",
+      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}."
+    }
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -2276,7 +2348,6 @@
     "applyTo": "Inscribirme en {{title}}",
     "applyText": "{{company}} verá tu perfil profesional y lo que contestes aquí.",
     "coverLetter": "Carta de presentación",
-    "coverLetterHelp": "Opcional",
     "needProfile": "Falta tu perfil profesional",
     "needProfileText": "Las candidaturas se envían con tu perfil. Créalo y vuelve a inscribirte.",
     "createProfile": "Crear perfil",
@@ -2449,9 +2520,6 @@
     "rate": {
       "action": "Valorar",
       "title": "Valorar a {{name}}",
-      "stars": "Estrellas",
-      "comment": "Comentario",
-      "send": "Enviar valoración",
       "mine_one": "Tu valoración: {{stars}} estrella",
       "mine_other": "Tu valoración: {{stars}} estrellas",
       "summary_one": "{{average}} de 5 · {{count}} valoración",

@@ -24,7 +24,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
-import { isActive, useOrderStatus, useRestaurantSummary } from './texts';
+import { isActive, useOrderStatus, useRatingLabel, useRestaurantSummary } from './texts';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const QUERY_MIN = 2;
@@ -33,6 +33,7 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
   const { t } = useTranslation();
   const euros = useEuros();
   const summary = useRestaurantSummary();
+  const ratingLabel = useRatingLabel();
   const { colors } = useTheme();
   return (
     <Card
@@ -64,6 +65,9 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {restaurant.open ? null : <Badge label={t('comida.closed')} />}
+            {restaurant.rating ? (
+              <Badge label={ratingLabel(restaurant.rating)} icon="estrella" />
+            ) : null}
             {mode === 'domicilio' ? (
               <Badge
                 label={
@@ -98,19 +102,23 @@ function ActiveOrder() {
 
 /**
  * Portada de Comida (m-com-inicio; COM-02): a domicilio o para recoger, búsqueda, cocinas y los
- * restaurantes. Mesa, ofertas y valoraciones llegan con sus requisitos.
+ * restaurantes con su valoración. «Guardados» enseña solo mis favoritos (COM-07).
  */
 export default function ComidaPillar() {
   const { t } = useTranslation();
   const mode = useCart((cart) => cart.mode);
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState<Cuisine | null>(null);
+  const [saved, setSaved] = useState(false);
   const term = query.trim();
   const q = term.length >= QUERY_MIN ? term : '';
   const { data, failed, reload } = useResource(
     useCallback(
-      () => comidaApi.restaurants({ mode, ...(q ? { q } : {}), ...(cuisine ? { cuisine } : {}) }),
-      [mode, q, cuisine],
+      () =>
+        saved
+          ? comidaApi.favorites()
+          : comidaApi.restaurants({ mode, ...(q ? { q } : {}), ...(cuisine ? { cuisine } : {}) }),
+      [saved, mode, q, cuisine],
     ),
   );
   return (
@@ -124,9 +132,9 @@ export default function ComidaPillar() {
             big
             actions={
               <IconButton
-                icon="documento"
-                label={t('comida.orders')}
-                onPress={() => router.push('/comida/pedidos')}
+                icon="calendario"
+                label={t('comida.reservations')}
+                onPress={() => router.push('/comida/reservas')}
               />
             }
           />
@@ -143,20 +151,42 @@ export default function ComidaPillar() {
           maxLength={40}
         />
         <HorizontalRow>
-          <Chip label={t('comida.all')} selected={!cuisine} onPress={() => setCuisine(null)} />
+          <Chip
+            label={t('comida.saved')}
+            icon="guardar"
+            selected={saved}
+            onPress={() => setSaved(!saved)}
+          />
+          <Chip
+            label={t('comida.all')}
+            selected={!saved && !cuisine}
+            onPress={() => {
+              setSaved(false);
+              setCuisine(null);
+            }}
+          />
           {CUISINES.map((item) => (
             <Chip
               key={item}
               label={t(`comida.cuisine.${item}`)}
-              selected={cuisine === item}
-              onPress={() => setCuisine(item)}
+              selected={!saved && cuisine === item}
+              onPress={() => {
+                setSaved(false);
+                setCuisine(item);
+              }}
             />
           ))}
         </HorizontalRow>
         <View style={{ gap: space[3] }}>
           {data?.restaurants.length ? (
             <Text variant="titleSm" accessibilityRole="header">
-              {t(mode === 'domicilio' ? 'comida.nearYou' : 'comida.toPickUp')}
+              {t(
+                saved
+                  ? 'comida.saved'
+                  : mode === 'domicilio'
+                    ? 'comida.nearYou'
+                    : 'comida.toPickUp',
+              )}
             </Text>
           ) : null}
           {data?.restaurants.map((restaurant) => (
@@ -165,9 +195,9 @@ export default function ComidaPillar() {
         </View>
         {data && !data.restaurants.length ? (
           <EmptyState
-            icon="buscar"
-            title={t('comida.noResults')}
-            text={t('comida.noResultsText')}
+            icon={saved ? 'guardar' : 'buscar'}
+            title={t(saved ? 'comida.noSaved' : 'comida.noResults')}
+            text={t(saved ? 'comida.noSavedText' : 'comida.noResultsText')}
           />
         ) : null}
       </Screen>

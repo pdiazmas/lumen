@@ -2,6 +2,7 @@ import {
   ORDER_DELIVERY_MINUTES,
   type Order,
   type OrderMode,
+  type RatingSummary,
   type RestaurantCard,
 } from '@lumen/contracts';
 import { useTranslation } from 'react-i18next';
@@ -41,5 +42,34 @@ export function useOrderStatus() {
     if (!isActive(order)) return status;
     const key = order.mode === 'domicilio' ? 'comida.arrivesAt' : 'comida.readyAtTime';
     return `${status} · ${t(key, { time: time(order.etaAt) })}`;
+  };
+}
+
+/** «4,5 · 12 reseñas», con la media en el formato del idioma. */
+export function useRatingLabel() {
+  const { t, i18n } = useTranslation();
+  const average = new Intl.NumberFormat(i18n.language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return (rating: RatingSummary) =>
+    t('comida.rating', { average: average.format(rating.average), count: rating.count });
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** El día del calendario del móvil, `AAAA-MM-DD`, tantos días después de hoy. */
+export function dayFromToday(days: number, now = new Date()): string {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** «Hoy», «Mañana» o «mié, 24 dic» para un día `AAAA-MM-DD`. */
+export function useDayLabel() {
+  const { t } = useTranslation();
+  const date = useFormatDate({ weekday: 'short', day: 'numeric', month: 'short' });
+  return (day: string) => {
+    if (day === dayFromToday(0)) return t('comida.today');
+    if (day === dayFromToday(1)) return t('comida.tomorrow');
+    return date(`${day}T12:00:00`);
   };
 }

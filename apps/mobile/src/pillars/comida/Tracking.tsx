@@ -24,6 +24,7 @@ import { ProgressBar } from '@/shell/ProgressBar';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
+import { IssueSheet } from './IssueSheet';
 import { repeatOrder } from './cartStore';
 import { isActive, statusKey } from './texts';
 
@@ -149,6 +150,7 @@ export default function Tracking() {
     reload,
   } = useFocusedResource(useCallback(() => comidaApi.order(id), [id]));
   const [cancelling, setCancelling] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const active = order ? isActive(order) : false;
   useEffect(() => {
     if (!active) return undefined;
@@ -185,6 +187,14 @@ export default function Tracking() {
         {order.status === 'cancelado' ? (
           <Text tone="inkMuted">
             {t('comida.refundedText', { amount: euros(order.refundedCents) })}
+          </Text>
+        ) : null}
+        {order.issue ? (
+          <Text tone="inkMuted">
+            {t('comida.issue.done', {
+              reason: t(`comida.issue.reason.${order.issue.reason}`),
+              amount: euros(order.issue.refundCents),
+            })}
           </Text>
         ) : null}
       </View>
@@ -224,6 +234,24 @@ export default function Tracking() {
         <Text variant="bodySm" tone="inkMuted" align="center">
           {t('comida.cannotCancel')}
         </Text>
+      ) : null}
+      {order.canReport ? (
+        <Button
+          label={t('comida.issue.open')}
+          variant="secondary"
+          block
+          onPress={() => setReporting(true)}
+        />
+      ) : null}
+      {reporting ? (
+        <IssueSheet
+          order={order}
+          onClose={() => setReporting(false)}
+          onDone={() => {
+            setReporting(false);
+            void reload();
+          }}
+        />
       ) : null}
       {cancelling ? (
         <CancelSheet

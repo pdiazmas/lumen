@@ -29,10 +29,15 @@ import {
 } from '@lumen/contracts';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IdParam, perHour } from '../http/routes';
-import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
-import { ZodBody, ZodQuery } from '../security/validation';
+import {
+  CurrentPrincipal,
+  IdParam,
+  PillarRoute,
+  ZodBody,
+  ZodQuery,
+  perHour,
+  type Principal,
+} from '../http/pillar';
 import { COMIDA } from './tokens';
 
 /** Pedir mueve dinero: un límite bajo frena pruebas automáticas y errores en bucle. */

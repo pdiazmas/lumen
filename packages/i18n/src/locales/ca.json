@@ -118,7 +118,13 @@
     "details": "Detalls",
     "and": "i",
     "close": "Tancar",
-    "add": "Afegeix"
+    "add": "Afegeix",
+    "rating": {
+      "stars": "Estrelles",
+      "comment": "Comentari",
+      "send": "Envia la valoració"
+    },
+    "optional": "Opcional"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -2200,7 +2206,73 @@
     "homeLast": "L'última comanda va ser a {{name}}.",
     "homeRepeat": "Repeteix la comanda",
     "deleteAddressText": "Deixarà de sortir en fer una comanda.",
-    "pickedUp": "Recollit"
+    "pickedUp": "Recollit",
+    "rating_one": "{{average}} · {{count}} ressenya",
+    "rating_other": "{{average}} · {{count}} ressenyes",
+    "today": "Avui",
+    "tomorrow": "Demà",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrelles",
+    "yourReview": "La teva ressenya",
+    "verifiedCustomer": "Client verificat",
+    "reviews": "Ressenyes",
+    "changeReview": "Canvia la meva ressenya",
+    "writeReview": "Escriu una ressenya",
+    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o hi ha anat amb reserva.",
+    "noReviews": "Encara no hi ha ressenyes",
+    "noReviewsText": "Apareixeran quan els seus clients escriguin la primera.",
+    "reserveTable": "Reserva taula",
+    "changeReservation": "Canvia la reserva",
+    "saveReservation": "Desa els canvis",
+    "reserve": "Reserva",
+    "party": "Comensals",
+    "people_one": "{{count}} persona",
+    "people_other": "{{count}} persones",
+    "day": "Dia",
+    "time": "Hora",
+    "noTables": "No queden taules aquell dia. Prova’n un altre.",
+    "occasion": {
+      "title": "Ocasió",
+      "ninguna": "Cap",
+      "cumpleanos": "Aniversari",
+      "aniversario": "Aniversari de parella",
+      "cita": "Cita",
+      "trabajo": "Feina"
+    },
+    "reservationNotes": "Notes per al restaurant",
+    "reservationNotesHelp": "Al·lèrgies, trona, taula tranquil·la…",
+    "reservation": {
+      "confirmada": "Confirmada",
+      "pasada": "Passada",
+      "cancelada": "Cancel·lada"
+    },
+    "change": "Canvia",
+    "changeAt": "Canvia la reserva a {{name}}",
+    "cancelAt": "Cancel·la la reserva a {{name}}",
+    "reservations": "Reserves",
+    "upcoming": "Properes",
+    "noReservations": "No tens reserves",
+    "noReservationsText": "Reserva taula des de la fitxa d’un restaurant. És gratis.",
+    "cancelReservation": "Cancel·la la reserva",
+    "cancelReservationText": "S’allibera la teva taula a {{name}}. No té cap cost.",
+    "addFavorite": "Desa als preferits",
+    "removeFavorite": "Treu dels preferits",
+    "saved": "Desats",
+    "noSaved": "Encara no n’has desat cap",
+    "noSavedText": "Toca el marcador a la fitxa d’un restaurant per tenir-lo aquí.",
+    "issue": {
+      "open": "Tinc un problema amb la comanda",
+      "title": "Què ha passat?",
+      "reason": {
+        "no-llego": "No ha arribat",
+        "falta-algo": "Falta alguna cosa",
+        "llego-mal": "Ha arribat malament"
+      },
+      "text": "Explica’ns-ho",
+      "refund": "Et tornem {{amount}} al teu compte.",
+      "send": "Envia la incidència",
+      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}."
+    }
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -2276,7 +2348,6 @@
     "applyTo": "Inscriu-me a {{title}}",
     "applyText": "{{company}} veurà el teu perfil professional i el que contestis aquí.",
     "coverLetter": "Carta de presentació",
-    "coverLetterHelp": "Opcional",
     "needProfile": "Falta el teu perfil professional",
     "needProfileText": "Les candidatures s’envien amb el teu perfil. Crea’l i torna a inscriure’t.",
     "createProfile": "Crea el perfil",
@@ -2449,9 +2520,6 @@
     "rate": {
       "action": "Valora",
       "title": "Valora {{name}}",
-      "stars": "Estrelles",
-      "comment": "Comentari",
-      "send": "Envia la valoració",
       "mine_one": "La teva valoració: {{stars}} estrella",
       "mine_other": "La teva valoració: {{stars}} estrelles",
       "summary_one": "{{average}} de 5 · {{count}} valoració",

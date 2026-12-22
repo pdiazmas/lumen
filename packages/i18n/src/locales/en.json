@@ -118,7 +118,13 @@
     "details": "Details",
     "and": "and",
     "close": "Close",
-    "add": "Add"
+    "add": "Add",
+    "rating": {
+      "stars": "Stars",
+      "comment": "Comment",
+      "send": "Send rating"
+    },
+    "optional": "Optional"
   },
   "auth": {
     "createTitle": "Create account",
@@ -2200,7 +2206,73 @@
     "homeLast": "Your last order was at {{name}}.",
     "homeRepeat": "Order again",
     "deleteAddressText": "It will no longer show when you order.",
-    "pickedUp": "Picked up"
+    "pickedUp": "Picked up",
+    "rating_one": "{{average}} · {{count}} review",
+    "rating_other": "{{average}} · {{count}} reviews",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "yourReview": "Your review",
+    "verifiedCustomer": "Verified customer",
+    "reviews": "Reviews",
+    "changeReview": "Change my review",
+    "writeReview": "Write a review",
+    "reviewsOnlyCustomers": "Only people who received an order or went with a booking can write.",
+    "noReviews": "No reviews yet",
+    "noReviewsText": "They will show up when customers write the first one.",
+    "reserveTable": "Book a table",
+    "changeReservation": "Change booking",
+    "saveReservation": "Save changes",
+    "reserve": "Book",
+    "party": "Guests",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "day": "Day",
+    "time": "Time",
+    "noTables": "No tables left that day. Try another one.",
+    "occasion": {
+      "title": "Occasion",
+      "ninguna": "None",
+      "cumpleanos": "Birthday",
+      "aniversario": "Anniversary",
+      "cita": "Date",
+      "trabajo": "Work"
+    },
+    "reservationNotes": "Notes for the restaurant",
+    "reservationNotesHelp": "Allergies, high chair, quiet table…",
+    "reservation": {
+      "confirmada": "Confirmed",
+      "pasada": "Past",
+      "cancelada": "Cancelled"
+    },
+    "change": "Change",
+    "changeAt": "Change the booking at {{name}}",
+    "cancelAt": "Cancel the booking at {{name}}",
+    "reservations": "Bookings",
+    "upcoming": "Upcoming",
+    "noReservations": "You have no bookings",
+    "noReservationsText": "Book a table from a restaurant page. It is free.",
+    "cancelReservation": "Cancel booking",
+    "cancelReservationText": "Your table at {{name}} is released. There is no charge.",
+    "addFavorite": "Save to favourites",
+    "removeFavorite": "Remove from favourites",
+    "saved": "Saved",
+    "noSaved": "Nothing saved yet",
+    "noSavedText": "Tap the bookmark on a restaurant page to keep it here.",
+    "issue": {
+      "open": "I have a problem with my order",
+      "title": "What happened?",
+      "reason": {
+        "no-llego": "It did not arrive",
+        "falta-algo": "Something is missing",
+        "llego-mal": "It arrived in bad shape"
+      },
+      "text": "Tell us more",
+      "refund": "We will refund {{amount}} to your account.",
+      "send": "Send report",
+      "done": "Report: {{reason}}. We refunded {{amount}}."
+    }
   },
   "trabajo": {
     "search": "Search jobs",
@@ -2276,7 +2348,6 @@
     "applyTo": "Apply to {{title}}",
     "applyText": "{{company}} will see your professional profile and what you answer here.",
     "coverLetter": "Cover letter",
-    "coverLetterHelp": "Optional",
     "needProfile": "Your professional profile is missing",
     "needProfileText": "Applications are sent with your profile. Create it and apply again.",
     "createProfile": "Create profile",
@@ -2449,9 +2520,6 @@
     "rate": {
       "action": "Rate",
       "title": "Rate {{name}}",
-      "stars": "Stars",
-      "comment": "Comment",
-      "send": "Send rating",
       "mine_one": "Your rating: {{stars}} star",
       "mine_other": "Your rating: {{stars}} stars",
       "summary_one": "{{average}} out of 5 · {{count}} rating",

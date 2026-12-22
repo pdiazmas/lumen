@@ -12,9 +12,12 @@ export function Chip({
   label,
   selected = false,
   icon,
+  accessibilityLabel,
   onPress,
 }: {
   label: string;
+  /** Lo que lee el lector de pantalla cuando el texto solo no basta («2» → «2 personas»). */
+  accessibilityLabel?: string;
   selected?: boolean;
   icon?: IconName;
   onPress?: () => void;
@@ -25,7 +28,7 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}

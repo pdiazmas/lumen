@@ -84,7 +84,7 @@ function ContractSheet({
       ) : null}
       <TextField
         label={t('trabajo.deal.terms')}
-        help={t('trabajo.coverLetterHelp')}
+        help={t('common.optional')}
         value={terms}
         onChangeText={setTerms}
         maxLength={CONTRACT_TERMS_MAX}

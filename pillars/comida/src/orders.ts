@@ -9,7 +9,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import type { ComidaContext, ComidaTx } from './context';
 import { isOpen, type RestaurantService } from './restaurants';
 import { dishes, issues, orderItems, orders } from './schema';
 import { cancellationOf, statusOf, timeline } from './timeline';
@@ -25,6 +25,17 @@ const HOUR_MS = 3_600_000;
 function reportable(row: OrderRow, now: Date): boolean {
   const deadline = timeline(row).doneAt.getTime() + ISSUE_WINDOW_HOURS * HOUR_MS;
   return statusOf(row, now) === 'entregado' && now.getTime() < deadline;
+}
+
+/** El pedido de quien pregunta, bloqueado hasta que acabe la transacción. */
+async function lockOwned(tx: ComidaTx, ownerId: string, id: string): Promise<OrderRow> {
+  const [row] = await tx
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, id), eq(orders.ownerId, ownerId)))
+    .for('update');
+  if (!row) throw new LumenError('NOT_FOUND');
+  return row;
 }
 
 /** Pedidos a domicilio y para recoger, pagados con la Cartera (COM-10 a COM-12, COM-24, COM-38). */
@@ -225,12 +236,7 @@ export class OrderService {
    */
   async cancel(ownerId: string, id: string): Promise<Order> {
     const cancelled = await this.ctx.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select()
-        .from(orders)
-        .where(and(eq(orders.id, id), eq(orders.ownerId, ownerId)))
-        .for('update');
-      if (!row) throw new LumenError('NOT_FOUND');
+      const row = await lockOwned(tx, ownerId, id);
       if (row.cancelledAt) return row;
       const now = this.ctx.clock.now();
       const { allowed, refundCents } = cancellationOf(row, now);
@@ -252,12 +258,7 @@ export class OrderService {
    */
   async report(ownerId: string, id: string, input: OrderIssueInput): Promise<Order> {
     const reported = await this.ctx.db.transaction(async (tx) => {
-      const [row] = await tx
-        .select()
-        .from(orders)
-        .where(and(eq(orders.id, id), eq(orders.ownerId, ownerId)))
-        .for('update');
-      if (!row) throw new LumenError('NOT_FOUND');
+      const row = await lockOwned(tx, ownerId, id);
       const now = this.ctx.clock.now();
       const [already] = await tx.select().from(issues).where(eq(issues.orderId, id));
       if (already || !reportable(row, now)) throw new LumenError('CONFLICT');

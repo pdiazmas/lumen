@@ -11,13 +11,12 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, gte, isNull, ne } from 'drizzle-orm';
-import type { ComidaContext, ComidaDb } from './context';
+import type { ComidaContext, ComidaDb, ComidaTx as Tx } from './context';
 import { DAY_MINUTES, addDays, clockMinutes, clockText, localNow } from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
 import { reservations, restaurants } from './schema';
 
 type Row = typeof reservations.$inferSelect;
-type Tx = Parameters<Parameters<ComidaDb['transaction']>[0]>[0];
 type When = Pick<ReservationUpdate, 'date' | 'time' | 'partySize'>;
 
 /** Con cuánta antelación mínima se reserva para hoy. */

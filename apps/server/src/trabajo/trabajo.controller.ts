@@ -39,10 +39,15 @@ import {
 import type { Trabajo } from '@lumen/trabajo';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IdParam, perHour } from '../http/routes';
-import { CurrentPrincipal, type Principal } from '../security/auth';
-import { PillarRoute } from '../security/decorators';
-import { ZodBody, ZodQuery } from '../security/validation';
+import {
+  CurrentPrincipal,
+  IdParam,
+  PillarRoute,
+  ZodBody,
+  ZodQuery,
+  perHour,
+  type Principal,
+} from '../http/pillar';
 import { TRABAJO } from './tokens';
 
 /** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */

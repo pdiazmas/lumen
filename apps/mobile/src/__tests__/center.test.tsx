@@ -127,6 +127,8 @@ describe('Inicio unificado (TRV-02)', () => {
       readyAt: minutesAgo(70),
       etaAt: minutesAgo(70),
       cancellation: { allowed: false, refundCents: 0 },
+      issue: null,
+      canReport: false,
       createdAt: minutesAgo(92),
     };
     const status = {
