@@ -38,6 +38,9 @@ describe('fuzzing de las APIs (SEC-03)', () => {
       analytics: true,
       social: true,
       messaging: true,
+      banco: true,
+      comida: true,
+      trabajo: true,
     });
     const routes = Object.entries(buildOpenApi().paths ?? {}).flatMap(([path, item]) =>
       (['get', 'post', 'put', 'delete'] as const)

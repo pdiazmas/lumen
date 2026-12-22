@@ -3,6 +3,7 @@ import {
   OpenApiGeneratorV31,
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
+import { BANCO_ROUTES, COMIDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
   HomeSchema,
   NoticesSchema,
@@ -1522,6 +1523,9 @@ export function buildOpenApi() {
     ...ANALYTICS_ROUTES,
     ...SUPPORT_ROUTES,
     ...ADMIN_ROUTES,
+    ...BANCO_ROUTES,
+    ...COMIDA_ROUTES,
+    ...TRABAJO_ROUTES,
   ].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
