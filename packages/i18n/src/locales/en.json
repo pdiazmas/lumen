@@ -2711,6 +2711,8 @@
       "pick": "Tap the company that is “{{name}}”. Its open jobs will show on the restaurant’s page.",
       "linked": "Linked",
       "failed": "Couldn’t link it. Only the owner of both the company and the restaurant can do this."
-    }
+    },
+    "chat": "Message",
+    "chatWith": "Message {{name}}"
   }
 }

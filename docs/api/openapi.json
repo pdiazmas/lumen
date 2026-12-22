@@ -100861,6 +100861,13 @@
                             ],
                             "additionalProperties": false
                           },
+                          "chatWith": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
                           "contracted": {
                             "type": "boolean"
                           }
@@ -100873,6 +100880,7 @@
                           "coverLetter",
                           "answers",
                           "rating",
+                          "chatWith",
                           "contracted"
                         ],
                         "additionalProperties": false

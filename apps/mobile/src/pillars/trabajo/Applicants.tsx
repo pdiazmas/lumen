@@ -5,7 +5,7 @@ import {
   type ApplicationStatusUpdate,
 } from '@lumen/contracts';
 import { Badge, Button, Card, EmptyState, Sheet, Text, TextField, space } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -172,6 +172,21 @@ function ApplicantCard({
               small
               accessibilityLabel={t('trabajo.deal.sendTo', { name: profile.name })}
               onPress={() => setContracting(true)}
+            />
+          ) : null}
+          {applicant.chatWith ? (
+            <Button
+              label={t('trabajo.chat')}
+              icon="chat"
+              variant="secondary"
+              small
+              accessibilityLabel={t('trabajo.chatWith', { name: profile.name })}
+              onPress={() =>
+                router.push({
+                  pathname: '/mensajes/[id]',
+                  params: { id: applicant.chatWith!, modo: 'work' },
+                })
+              }
             />
           ) : null}
           {applicant.contracted ? <Badge label={t('trabajo.deal.sent')} tone="success" /> : null}

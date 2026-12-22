@@ -2711,6 +2711,8 @@
       "pick": "Toca la empresa que es «{{name}}». Sus ofertas abiertas saldrán en la ficha del restaurante.",
       "linked": "Enlazada",
       "failed": "No se ha podido enlazar. Solo quien es propietario de la empresa y del restaurante puede hacerlo."
-    }
+    },
+    "chat": "Escribir",
+    "chatWith": "Escribir a {{name}}"
   }
 }

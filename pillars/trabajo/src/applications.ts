@@ -35,6 +35,9 @@ function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['an
 }
 
 /** Candidaturas: inscribirse con el perfil, seguir su estado y gestionarlas (TRA-10, 12, 15). */
+/** Estados en los que la empresa puede escribir a la persona (TRA-14). */
+const CHAT_STATUSES: ApplicationStatus[] = ['en-proceso', 'finalista'];
+
 export class ApplicationService {
   constructor(
     private readonly ctx: TrabajoContext,
@@ -139,6 +142,7 @@ export class ApplicationService {
           answer: entry.answer,
         })),
         rating: stars.get(row.candidateId) ?? null,
+        chatWith: CHAT_STATUSES.includes(row.status) ? row.candidateId : null,
         contracted: contracted.has(row.id),
       };
     });

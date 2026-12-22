@@ -387,6 +387,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       coverLetter: 'Me encantaría trabajar con vosotros.',
       answers: [{ question: '¿Tienes experiencia en sala?', answer: 'Sí' }],
       rating: { average: 4.5, count: 2 },
+      chatWith: null,
       contracted: false,
     };
     const path = `/v1/trabajo/employer/jobs/${CARD.id}/applicants`;
@@ -417,6 +418,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       coverLetter: '',
       answers: [],
       rating: null,
+      chatWith: id('005e9'),
       contracted: false,
     };
     const calls = mockServer({
@@ -430,6 +432,8 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       ],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/candidatos/${SHIFT.id}` });
+    // A una persona finalista se le puede escribir en modo Trabajo (TRA-14).
+    expect(await screen.findByRole('button', { name: 'Escribir a Marta Soler' })).toBeTruthy();
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Enviar contrato a Marta Soler' }),
     );

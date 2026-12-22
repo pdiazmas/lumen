@@ -2711,6 +2711,8 @@
       "pick": "Toca l’empresa que és «{{name}}». Les seves ofertes obertes sortiran a la fitxa del restaurant.",
       "linked": "Enllaçada",
       "failed": "No s’ha pogut enllaçar. Només qui és propietari de l’empresa i del restaurant ho pot fer."
-    }
+    },
+    "chat": "Escriure",
+    "chatWith": "Escriure a {{name}}"
   }
 }

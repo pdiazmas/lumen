@@ -323,6 +323,11 @@ export const ApplicantSchema = z
     answers: z.array(z.object({ question: z.string(), answer: z.string() }).strict()),
     /** Media de las valoraciones que le han puesto otras empresas (TRA-28). */
     rating: RatingSummarySchema.nullable(),
+    /**
+     * Cuenta con la que abrir el chat en modo Trabajo (TRA-14). Solo si la empresa ya la ha pasado
+     * a «en proceso» o «finalista»: a quien no se ha seleccionado no se le puede escribir.
+     */
+    chatWith: IdSchema.nullable(),
     /** `true` si ya se le ha enviado contrato por esta candidatura. */
     contracted: z.boolean(),
   })

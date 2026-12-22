@@ -289,6 +289,8 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     const [applicant] = await trabajo().applications.applicants(LAIA, published.id);
     expect(applicant).toMatchObject({
       status: 'vista',
+      // A quien aún no se ha seleccionado no se le puede escribir (TRA-14).
+      chatWith: null,
       coverLetter: 'Me encantaría.',
       profile: { name: 'Marta Vila' },
       answers: [{ question: '¿Tienes carné de manipulador?', answer: 'Sí' }],
@@ -302,6 +304,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
     expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('finalista');
+    expect((await trabajo().applications.applicants(LAIA, published.id))[0]!.chatWith).toBe(MARTA);
     await trabajo().applications.setStatus(LAIA, sent.id, 'descartada');
     await expect(
       trabajo().applications.setStatus(LAIA, sent.id, 'en-proceso'),
