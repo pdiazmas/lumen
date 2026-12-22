@@ -291,6 +291,8 @@ export function ImmersiveFeed({
   return (
     <DarkTheme>
       <Backdrop onLayout={setFrame}>
+        {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
+        {items.length ? null : <View style={{ height: insets.top + HEADER_MIN_HEIGHT }} />}
         {failed ? (
           <EmptyState
             icon="video"
@@ -337,6 +339,7 @@ export function ImmersiveFeed({
             )}
           />
         ) : null}
+        <HeaderFade height={insets.top + HEADER_MIN_HEIGHT} />
         <View
           pointerEvents="box-none"
           style={{
@@ -362,6 +365,27 @@ export function ImmersiveFeed({
 }
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+/** Franjas de más a menos oscuras: un degradado sin dependencias nuevas. */
+const FADE_STEPS = [0.55, 0.4, 0.26, 0.14, 0.05];
+
+/** Oscurece la parte de arriba de la foto para que el título y los botones se lean encima. */
+function HeaderFade({ height }: { height: number }) {
+  const { colors } = useTheme();
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      {FADE_STEPS.map((opacity, i) => (
+        <View
+          key={opacity}
+          style={{
+            height: i ? height / (FADE_STEPS.length - 1) / 2 : height / 2,
+            backgroundColor: colors.surface0,
+            opacity,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
 
 /** Fondo oscuro que mide el hueco de cada publicación. */
 function Backdrop({

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView } from 'react-native';
+import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
@@ -18,6 +19,7 @@ const MODES: { key: FeedMode; label: string }[] = [
 /** Feed: Para ti, Siguiendo (cronológico) y Amigos (m-soc-feed, SOC-11). Portada del pilar. */
 export default function Feed() {
   const { t } = useTranslation();
+  const desktop = useIsDesktop();
   const [mode, setMode] = useState<FeedMode>('para-ti');
   const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
   return (
@@ -29,16 +31,21 @@ export default function Feed() {
           big
           actions={
             <>
-              <IconButton
-                icon="buscar"
-                label={t('social.explore')}
-                onPress={() => router.push('/social/explorar')}
-              />
-              <IconButton
-                icon="anadir"
-                label={t('social.newPost')}
-                onPress={() => router.push('/social/crear')}
-              />
+              {/* Explorar y Crear están en la barra de Social; en ordenador no hay barra. */}
+              {desktop ? (
+                <>
+                  <IconButton
+                    icon="buscar"
+                    label={t('social.explore')}
+                    onPress={() => router.push('/social/explorar')}
+                  />
+                  <IconButton
+                    icon="anadir"
+                    label={t('social.newPost')}
+                    onPress={() => router.push('/social/crear')}
+                  />
+                </>
+              ) : null}
               <IconButton
                 icon="me-gusta"
                 label={t('social.activity')}

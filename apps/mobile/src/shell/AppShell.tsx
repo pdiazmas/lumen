@@ -78,7 +78,13 @@ export function AppShell() {
         contentStyle: { backgroundColor: colors.surface0 },
         animation: reduceMotion ? 'none' : 'default',
       }}
-    />
+    >
+      {/* «Para ti» sube desde abajo: se siente como seguir bajando en Inicio, no como otra pantalla. */}
+      <Stack.Screen
+        name="social/para-ti"
+        options={{ animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+      />
+    </Stack>
   );
 
   if (desktop) {

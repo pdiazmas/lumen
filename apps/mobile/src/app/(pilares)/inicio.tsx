@@ -132,6 +132,8 @@ export default function Inicio() {
   const social = isCompiled('social');
   const cards = (data?.items ?? [])
     .filter((item) => !social || item.kind !== 'social.posts')
+    // Una tarjeta por pilar, la más reciente: dos seguidas del mismo parecen un error.
+    .filter((item, i, all) => all.findIndex((other) => other.topic === item.topic) === i)
     .map((item) => <HomeCard key={item.kind} item={item} />);
   const banco = isCompiled('banco');
   const comida = isCompiled('comida');

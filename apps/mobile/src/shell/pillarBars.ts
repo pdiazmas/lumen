@@ -40,9 +40,16 @@ export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
   ],
 };
 
-/** La sección de la barra en la que está una ruta: la de dirección más larga que la contiene. */
+/**
+ * La sección de la barra en la que está una ruta: la de dirección más larga que la contiene. La
+ * portada del pilar (la primera) solo se marca en su propia pantalla: en Ajustes o en un detalle no
+ * hay ninguna marcada, en vez de marcar una que no es.
+ */
 export function activeLink(links: BarLink[], pathname: string): BarLink | undefined {
+  const [home] = links;
   return links
-    .filter((link) => pathname === link.href || pathname.startsWith(`${link.href}/`))
+    .filter(
+      (link) => pathname === link.href || (link !== home && pathname.startsWith(`${link.href}/`)),
+    )
     .sort((a, b) => b.href.length - a.href.length)[0];
 }

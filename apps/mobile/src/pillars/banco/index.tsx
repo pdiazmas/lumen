@@ -1,8 +1,7 @@
-import { EmptyState } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { Screen } from '@/shell/Screen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { Home } from './Home';
 import { OpenAccount } from './OpenAccount';
@@ -18,8 +17,8 @@ export default function BancoPillar() {
         <OpenAccount verified={status.verified} onOpened={() => void reload()} />
       ) : null}
       {!status && failed ? (
-        <Screen>
-          <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} />
+        <Screen header={<ScreenHeader title={t('banco.title')} big />} onRefresh={reload} failed>
+          {null}
         </Screen>
       ) : null}
     </View>

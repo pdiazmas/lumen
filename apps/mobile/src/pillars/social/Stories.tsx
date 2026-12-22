@@ -10,9 +10,9 @@ import {
   useTheme,
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PanResponder, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { useMessaging } from '@/messaging/state';
@@ -29,8 +29,6 @@ import { StoryInsightsSheet } from './StoryInsightsSheet';
 
 type Params = { autor?: string; destacada?: string; historia?: string };
 
-/** Arrastre hacia abajo que cierra las historias. */
-const CLOSE_DRAG = 90;
 const noTray = async () => null;
 
 /** Alto máximo de la historia, para que quepan la cabecera y la respuesta. */
@@ -186,18 +184,6 @@ export default function Stories() {
     if (author) router.setParams({ autor: author });
     else leave();
   };
-  // Arrastrar la historia hacia abajo la cierra.
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) =>
-          dy > 16 && dy > 2 * Math.abs(dx),
-        onPanResponderRelease: (_event, { dy, vy }) => {
-          if (dy > CLOSE_DRAG || vy > 0.9) leave();
-        },
-      }),
-    [],
-  );
   const replace = (updated: Story) =>
     setStories((list) => list.map((s) => (s.id === updated.id ? updated : s)));
   if (!story) {
@@ -216,6 +202,8 @@ export default function Stories() {
     .join(' · ');
   return (
     <Screen
+      // Arrastrar hacia abajo cierra las historias.
+      onPullDown={leave}
       header={
         <View style={{ gap: space[2], padding: space[4] }}>
           <Progress index={index} total={stories.length} />
@@ -239,7 +227,6 @@ export default function Stories() {
       footer={story.own ? null : <ReplyBox story={story} />}
     >
       <View
-        {...pan.panHandlers}
         style={{
           // Centrada: con el alto limitado no llena el ancho de la pantalla.
           alignSelf: 'center',

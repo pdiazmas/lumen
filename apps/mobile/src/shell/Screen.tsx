@@ -71,6 +71,8 @@ export function ScreenHeader({
 
 /** Margen para dar por hecho que se está al final de la lista. */
 const END_SLACK = 48;
+/** Rebote hacia abajo, con el cuerpo arriba del todo, que cuenta como gesto de cerrar. */
+const PULL_DOWN = 70;
 
 type EndHandler = (() => void) | null;
 const EndContext = createContext<RefObject<EndHandler> | null>(null);
@@ -100,6 +102,7 @@ export function Screen({
   onRefresh,
   failed,
   resetKey,
+  onPullDown,
   testID,
 }: {
   header?: ReactNode;
@@ -115,6 +118,8 @@ export function Screen({
   failed?: boolean;
   /** Al cambiar (otro perfil en la misma pantalla), el cuerpo vuelve arriba. */
   resetKey?: string;
+  /** Arrastrar hacia abajo desde arriba del todo (cerrar unas historias). */
+  onPullDown?: () => void;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -189,6 +194,9 @@ export function Screen({
             onContentSizeChange={(_w, h) => {
               reveal.onContentHeight(h);
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
+            }}
+            onScrollEndDrag={(e) => {
+              if (onPullDown && e.nativeEvent.contentOffset.y < -PULL_DOWN) onPullDown();
             }}
             onScroll={(e) => {
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
