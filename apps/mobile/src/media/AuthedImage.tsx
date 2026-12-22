@@ -12,6 +12,8 @@ export interface AuthedImageProps {
   label?: string;
   /** `contain` enseña la foto entera (pantalla completa); por defecto llena su hueco. */
   fit?: 'cover' | 'contain';
+  /** Difuminado, para usar la foto de fondo de sí misma. */
+  blur?: number;
   style?: StyleProp<ImageStyle>;
 }
 
@@ -20,7 +22,7 @@ export interface AuthedImageProps {
  * no se vuelve a bajar. Si no se puede cargar (borrada, sin conexión), ocupa su sitio un hueco con
  * un icono en vez de un bloque negro.
  */
-export function AuthedImage({ url, label, fit = 'cover', style }: AuthedImageProps) {
+export function AuthedImage({ url, label, fit = 'cover', blur, style }: AuthedImageProps) {
   const { colors, reduceMotion } = useTheme();
   const source = useAuthedSource(url);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -44,6 +46,7 @@ export function AuthedImage({ url, label, fit = 'cover', style }: AuthedImagePro
       accessible={!!label}
       accessibilityLabel={label}
       contentFit={fit}
+      blurRadius={blur}
       cachePolicy="disk"
       // La clave es la dirección: renovar la sesión no obliga a bajar la foto otra vez.
       recyclingKey={url}

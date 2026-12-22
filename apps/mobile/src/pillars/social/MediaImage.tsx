@@ -8,10 +8,13 @@ export interface MediaImageProps {
   /** Miniatura: la portada si es un vídeo, la propia foto si no. */
   poster?: boolean;
   fit?: 'cover' | 'contain';
+  blur?: number;
   style?: StyleProp<ImageStyle>;
 }
 
 /** Foto de Social, pedida con la sesión. */
-export function MediaImage({ id, label, poster, fit, style }: MediaImageProps) {
-  return <AuthedImage url={mediaUrl(id, poster)} label={label} fit={fit} style={style} />;
+export function MediaImage({ id, label, poster, fit, blur, style }: MediaImageProps) {
+  return (
+    <AuthedImage url={mediaUrl(id, poster)} label={label} fit={fit} blur={blur} style={style} />
+  );
 }

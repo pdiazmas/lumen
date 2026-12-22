@@ -68,57 +68,61 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onStartShouldSetResponder={() => true}
-          onResponderRelease={onClose}
-          style={{ flex: 1, backgroundColor: colors.scrim }}
-        />
-        <Animated.View
-          onAccessibilityEscape={onClose}
-          accessibilityRole="none"
-          style={{
-            transform: [{ translateY: drag }],
-            backgroundColor: colors.surface1,
-            borderTopLeftRadius: radius.xl,
-            borderTopRightRadius: radius.xl,
-            paddingTop: space[3],
-            paddingHorizontal: space[5],
-            paddingBottom: space[6] + bottomInset,
-            gap: space[4],
-            maxHeight: '90%',
-            boxShadow: shadowSheet,
-          }}
-        >
-          {/* Con el teclado abierto casi no queda fondo que tocar: tocar la cabecera lo baja y
-              arrastrarla cierra la hoja. Arrastrar el contenido también baja el teclado. */}
-          <View {...pan.panHandlers} style={{ gap: space[4] }}>
-            <View
-              style={{
-                alignSelf: 'center',
-                width: 36,
-                height: 4,
-                borderRadius: radius.full,
-                backgroundColor: colors.borderStrong,
-              }}
-            />
-            <Text variant="titleMd" accessibilityRole="header">
-              {title}
-            </Text>
-          </View>
-          <ScrollView
-            // Si no cabe (teclado abierto), se encoge y se desplaza en vez de salirse por abajo.
-            style={{ flexShrink: 1 }}
-            bounces={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            contentContainerStyle={{ gap: space[4] }}
+        {/* El 90 % de la hoja se mide sobre este hueco, que es lo que deja libre el teclado: medido
+            sobre la pantalla entera, con el teclado abierto la hoja se salía por abajo. */}
+        <View style={{ flex: 1 }}>
+          {/* Tocar fuera cierra; con lector de pantalla se cierra con el gesto de escape. */}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onStartShouldSetResponder={() => true}
+            onResponderRelease={onClose}
+            style={{ flex: 1, backgroundColor: colors.scrim }}
+          />
+          <Animated.View
+            onAccessibilityEscape={onClose}
+            accessibilityRole="none"
+            style={{
+              transform: [{ translateY: drag }],
+              backgroundColor: colors.surface1,
+              borderTopLeftRadius: radius.xl,
+              borderTopRightRadius: radius.xl,
+              paddingTop: space[3],
+              paddingHorizontal: space[5],
+              paddingBottom: space[6] + bottomInset,
+              gap: space[4],
+              maxHeight: '90%',
+              boxShadow: shadowSheet,
+            }}
           >
-            {children}
-          </ScrollView>
-        </Animated.View>
+            {/* Con el teclado abierto casi no queda fondo que tocar: tocar la cabecera lo baja y
+              arrastrarla cierra la hoja. Arrastrar el contenido también baja el teclado. */}
+            <View {...pan.panHandlers} style={{ gap: space[4] }}>
+              <View
+                style={{
+                  alignSelf: 'center',
+                  width: 36,
+                  height: 4,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.borderStrong,
+                }}
+              />
+              <Text variant="titleMd" accessibilityRole="header">
+                {title}
+              </Text>
+            </View>
+            <ScrollView
+              // Si no cabe (teclado abierto), se encoge y se desplaza en vez de salirse por abajo.
+              style={{ flexShrink: 1 }}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              contentContainerStyle={{ gap: space[4] }}
+            >
+              {children}
+            </ScrollView>
+          </Animated.View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );

@@ -15,6 +15,7 @@ import { PostMenu } from './PostMenu';
 import { nameOf } from './profileName';
 import { RichText } from './RichText';
 import { ShareSheet } from './ShareSheet';
+import { ICON_HANG } from '@/shell/Screen';
 
 type Sheet = 'share' | 'collection' | 'menu' | null;
 
@@ -184,7 +185,7 @@ export function PostAuthor({
         <Pressable accessibilityRole="link" accessibilityLabel={name} onPress={toProfile}>
           <Text variant="label">{name}</Text>
         </Pressable>
-        <View style={{ flexDirection: 'row' }}>
+        <View style={{ flexDirection: 'row', marginRight: -ICON_HANG }}>
           {location ? (
             <Pressable
               accessibilityRole="link"

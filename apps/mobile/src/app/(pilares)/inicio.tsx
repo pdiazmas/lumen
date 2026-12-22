@@ -24,7 +24,7 @@ import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
 import SocialHomeFeed from '@/pillars/social/HomeFeed';
 import { ListSection } from '@/shell/ListSection';
-import { HEADER_MIN_HEIGHT, Screen } from '@/shell/Screen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
 import { useSession } from '@/state/session';
@@ -173,20 +173,7 @@ export default function Inicio() {
       onRefresh={reload}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space[1],
-            minHeight: HEADER_MIN_HEIGHT,
-            paddingHorizontal: desktop ? space[8] : space[5],
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <Logo height={LOGO_HEIGHT} />
-          </View>
-          {actions}
-        </View>
+        <ScreenHeader title="" brand={<Logo height={LOGO_HEIGHT} />} actions={actions} />
       }
       aside={
         <>

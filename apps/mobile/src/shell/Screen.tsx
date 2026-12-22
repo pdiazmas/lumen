@@ -40,7 +40,7 @@ const ICON_GLYPH = 24;
  * Lo que un botón de icono se sale del margen para que su dibujo, y no su zona de toque, quede en
  * la línea del contenido.
  */
-const ICON_HANG = (size.touch - ICON_GLYPH) / 2;
+export const ICON_HANG = (size.touch - ICON_GLYPH) / 2;
 
 /** Los botones con texto ya llegan hasta su borde: solo los de icono se alinean por el dibujo. */
 function hang(node: ReactNode): number {
@@ -54,11 +54,14 @@ function hang(node: ReactNode): number {
  */
 export function ScreenHeader({
   title,
+  brand,
   big,
   leading,
   actions,
 }: {
   title: string;
+  /** Inicio: la marca ocupa el sitio del título. */
+  brand?: ReactNode;
   big?: boolean;
   leading?: ReactNode;
   actions?: ReactNode;
@@ -79,18 +82,22 @@ export function ScreenHeader({
       }}
     >
       {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
-      <Text
-        variant={large ? 'titleLg' : 'titleMd'}
-        // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
-        accessibilityRole={title ? 'header' : undefined}
-        accessible={!!title}
-        style={{ flex: 1 }}
-        numberOfLines={large ? 1 : 2}
-        // El título grande ya es grande: con el texto al máximo crece menos para caber.
-        maxFontSizeMultiplier={large ? 1.3 : undefined}
-      >
-        {title}
-      </Text>
+      {brand ? (
+        <View style={{ flex: 1 }}>{brand}</View>
+      ) : (
+        <Text
+          variant={large ? 'titleLg' : 'titleMd'}
+          // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
+          accessibilityRole={title ? 'header' : undefined}
+          accessible={!!title}
+          style={{ flex: 1 }}
+          numberOfLines={large ? 1 : 2}
+          // El título grande ya es grande: con el texto al máximo crece menos para caber.
+          maxFontSizeMultiplier={large ? 1.3 : undefined}
+        >
+          {title}
+        </Text>
+      )}
       {actions ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: hang(actions) }}>
           {actions}

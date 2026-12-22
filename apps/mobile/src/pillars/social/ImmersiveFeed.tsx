@@ -16,8 +16,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { DarkTheme } from '@/shell/DarkTheme';
-import { HEADER_MIN_HEIGHT } from '@/shell/Screen';
+import { HEADER_MIN_HEIGHT, ICON_HANG } from '@/shell/Screen';
+import { useIsSectionRoot } from '@/shell/useIsSectionRoot';
 import { useTimeAgo } from '@/shell/useFormatDate';
+import { MediaImage } from './MediaImage';
 import { MediaView } from './MediaView';
 import { PostAuthor, usePostCard, type PostCardState } from './PostCard';
 import { nameOf } from './profileName';
@@ -108,6 +110,10 @@ function Rail({ card }: { card: PostCardState }) {
 /** Proporción (ancho entre alto) hasta la que una foto o vídeo llena la pantalla sin perder casi nada. */
 const FILL_RATIO = 0.85;
 
+/** Difuminado y fuerza del fondo de lo que no llena la pantalla. */
+const BACKDROP_BLUR = 40;
+const BACKDROP_OPACITY = 0.5;
+
 /** Lo vertical llena la pantalla; lo cuadrado o apaisado se ve entero, sin recortar. */
 const fills = (media: Post['media'][number]) => media.width / media.height <= FILL_RATIO;
 
@@ -139,20 +145,30 @@ function Media({
       }
     >
       {post.media.map((media, i) => (
-        <MediaView
-          key={media.id}
-          media={media}
-          active={active && i === index}
-          muted={false}
-          fit={fills(media) ? 'cover' : 'contain'}
-          onCompleted={onCompleted}
-          label={
-            media.kind === 'video'
-              ? t('social.reelOf', { name: nameOf(post.author) })
-              : t('social.photoOf', { index: i + 1, total })
-          }
-          style={{ width, height }}
-        />
+        <View key={media.id} style={{ width, height }}>
+          {/* Lo apaisado se ve entero sobre su propia imagen difuminada, no sobre negro. */}
+          {fills(media) ? null : (
+            <MediaImage
+              id={media.id}
+              poster
+              blur={BACKDROP_BLUR}
+              style={{ position: 'absolute', width, height, opacity: BACKDROP_OPACITY }}
+            />
+          )}
+          <MediaView
+            media={media}
+            active={active && i === index}
+            muted={false}
+            fit={fills(media) ? 'cover' : 'contain'}
+            onCompleted={onCompleted}
+            label={
+              media.kind === 'video'
+                ? t('social.reelOf', { name: nameOf(post.author) })
+                : t('social.photoOf', { index: i + 1, total })
+            }
+            style={{ width, height }}
+          />
+        </View>
       ))}
     </ScrollView>
   );
@@ -266,6 +282,7 @@ export function ImmersiveFeed({
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const root = useIsSectionRoot();
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       const page = await load(cursor);
@@ -357,14 +374,22 @@ export function ImmersiveFeed({
             minHeight: HEADER_MIN_HEIGHT,
             flexDirection: 'row',
             alignItems: 'center',
-            paddingHorizontal: space[2],
+            paddingHorizontal: space[5],
           }}
         >
-          <BackButton />
-          <Text variant="titleSm" accessibilityRole="header" style={[onMedia, { flex: 1 }]}>
+          {root ? null : (
+            <View style={{ marginLeft: -ICON_HANG }}>
+              <BackButton />
+            </View>
+          )}
+          <Text
+            variant={root ? 'titleLg' : 'titleSm'}
+            accessibilityRole="header"
+            style={[onMedia, { flex: 1 }]}
+          >
             {title}
           </Text>
-          {actions}
+          {actions ? <View style={{ marginRight: -ICON_HANG }}>{actions}</View> : null}
         </View>
       </Backdrop>
     </DarkTheme>
