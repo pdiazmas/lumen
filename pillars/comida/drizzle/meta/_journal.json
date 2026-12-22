@@ -29,6 +29,13 @@
       "when": 1797967345641,
       "tag": "0003_liquidaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797968084594,
+      "tag": "0004_rechazo",
+      "breakpoints": true
     }
   ]
 }

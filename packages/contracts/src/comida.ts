@@ -246,6 +246,8 @@ export const OrderSchema = z
     issue: OrderIssueSchema.nullable(),
     /** Aún se puede reclamar: entregado, dentro del plazo y sin incidencia. */
     canReport: z.boolean(),
+    /** Lo canceló el restaurante porque no podía prepararlo; se devuelve entero (COM-28). */
+    rejected: z.boolean(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();
@@ -422,6 +424,8 @@ export const KitchenOrderSchema = z
       z.object({ name: z.string(), quantity: z.number().int(), note: z.string() }).strict(),
     ),
     subtotalCents: z.number().int(),
+    /** Aún no ha salido de cocina: el restaurante puede rechazarlo. */
+    canReject: z.boolean(),
     createdAt: IsoDateTimeSchema,
   })
   .strict();

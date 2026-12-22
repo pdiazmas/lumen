@@ -362,7 +362,7 @@ docker compose up  # entorno local
 pnpm --filter @lumen/mobile start   # app en Expo
 ```
 
-| COM-28 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Restaurantes con dueño: alta con identidad verificada (máximo 3 por cuenta), carta con alérgenos obligatorios, quitar platos de la venta y panel con pedidos y reservas sin datos del cliente. Falta: aceptar o rechazar pedidos a mano y editar platos y horario. |
+| COM-28 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Restaurantes con dueño: alta con identidad verificada (máximo 3 por cuenta), carta con alérgenos obligatorios, quitar platos de la venta y panel con pedidos y reservas sin datos del cliente. El dueño puede rechazar un pedido que aún no ha salido de cocina, con devolución íntegra. Falta: editar platos y horario. |
 | EMP-05 | hecho | claude/project-thread-39avgz | #19 | 2026-12-22 | El dueño responde en público a las reseñas de su restaurante, cambia la respuesta o la quita; solo él puede. |
 | TRA-29 | hecho | claude/project-thread-39avgz | #19 | 2026-12-22 | Una empresa de Trabajo se enlaza con un restaurante de la misma cuenta (lo comprueba el servidor en Comida) y sus ofertas abiertas salen en «Trabaja aquí» de la ficha. |
 | COM-29 | hecho | claude/project-thread-39avgz | #19 | 2026-12-22 | Liquidaciones: el dueño cobra en su cuenta de Banco lo vendido en pedidos ya cerrados (24 h tras la entrega), sin el 10 % de comisión. Cada pedido entra en una sola liquidación y el ingreso es idempotente; la Cartera nunca liquida más de lo que hay en la cuenta de comercios. |

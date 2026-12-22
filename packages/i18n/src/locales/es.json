@@ -2417,7 +2417,11 @@
       "changeReply": "Cambiar respuesta",
       "replyLabel": "Tu respuesta",
       "replyHelp": "La verá todo el mundo. Déjala vacía para quitarla.",
-      "replyFrom": "Respuesta del restaurante"
+      "replyFrom": "Respuesta del restaurante",
+      "reject": "Rechazar",
+      "rejectOrder": "Rechazar este pedido",
+      "rejectText": "El cliente recupera todo lo que pagó. Hazlo solo si no puedes prepararlo.",
+      "rejectLabel": "Rechazar el pedido de {{items}}"
     },
     "settle": {
       "title": "Cobros",
@@ -2440,7 +2444,8 @@
       "shareInvoice": "Compartir la factura del {{date}}",
       "invoiceNote": "Documento de prueba sin validez fiscal.",
       "entry": "Cobros y facturas"
-    }
+    },
+    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te hemos devuelto {{amount}}."
   },
   "trabajo": {
     "search": "Buscar empleo",

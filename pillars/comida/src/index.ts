@@ -21,7 +21,7 @@ export function createComida(ctx: ComidaContext) {
   const reservations = new ReservationService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants);
   const addresses = new AddressService(ctx);
-  const owners = new OwnerService(ctx, reviews);
+  const owners = new OwnerService(ctx, reviews, orders);
   const settlements = new SettlementService(ctx, owners);
   return {
     ctx,

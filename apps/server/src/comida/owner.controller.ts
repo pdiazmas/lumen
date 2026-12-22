@@ -105,6 +105,14 @@ export class ComidaOwnerController {
     return this.comida.owners.setDishAvailable(me.accountId, id, body.available);
   }
 
+  /** El restaurante no puede prepararlo: se cancela y se devuelve entero al cliente. */
+  @Post('orders/:id/rejection')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  rejectOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.owners.rejectOrder(me.accountId, id);
+  }
+
   @Put('reviews/:id/reply')
   @HttpCode(204)
   @Throttle(REPLY_THROTTLE)

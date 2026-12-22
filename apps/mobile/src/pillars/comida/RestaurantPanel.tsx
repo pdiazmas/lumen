@@ -1,5 +1,5 @@
-import type { KitchenOrder, TableBooking } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Switch, Text } from '@lumen/ui';
+import type { TableBooking } from '@lumen/contracts';
+import { Button, EmptyState, ListItem, Switch } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,14 +10,10 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
-import { useFormatDate } from '@/shell/useFormatDate';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
+import { KitchenOrders } from './KitchenOrders';
 import { useDayLabel, useRatingLabel } from './texts';
-
-/** «2 × Fricandó, 1 × Flan»: lo que hay que preparar, de un vistazo. */
-const itemsLine = (order: KitchenOrder) =>
-  order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ');
 
 /**
  * Panel del restaurante (COM-28, EMP-03): lo vendido hoy, los pedidos para cocina, las reservas
@@ -27,7 +23,6 @@ export default function RestaurantPanel() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const euros = useEuros();
-  const time = useFormatDate({ timeStyle: 'short' });
   const dayLabel = useDayLabel();
   const ratingLabel = useRatingLabel();
   const { data, failed, reload } = useFocusedResource(useCallback(() => comidaApi.panel(id), [id]));
@@ -35,13 +30,6 @@ export default function RestaurantPanel() {
     await comidaApi.setDishAvailable(dishId, available);
     await reload();
   };
-  const orderSubtitle = (order: KitchenOrder) =>
-    [
-      t(`comida.status.${order.status}`),
-      t(`comida.mode.${order.mode}`),
-      time(order.createdAt),
-      ...order.items.map((item) => item.note).filter(Boolean),
-    ].join(' · ');
   const bookingSubtitle = (booking: TableBooking) =>
     [booking.occasion === 'ninguna' ? '' : t(`comida.occasion.${booking.occasion}`), booking.notes]
       .filter(Boolean)
@@ -107,19 +95,7 @@ export default function RestaurantPanel() {
           ) : null}
         </View>
       ) : null}
-      {data?.orders.length ? (
-        <ListSection title={t('comida.owner.kitchen')}>
-          {data.orders.map((order, i) => (
-            <ListItem
-              key={order.id}
-              title={itemsLine(order)}
-              subtitle={orderSubtitle(order)}
-              trailing={<Text>{euros(order.subtotalCents)}</Text>}
-              last={i === data.orders.length - 1}
-            />
-          ))}
-        </ListSection>
-      ) : null}
+      {data ? <KitchenOrders orders={data.orders} onChanged={reload} /> : null}
       {data?.reservations.length ? (
         <ListSection title={t('comida.owner.tables')}>
           {data.reservations.map((booking, i) => (

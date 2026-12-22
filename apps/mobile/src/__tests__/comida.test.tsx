@@ -90,6 +90,7 @@ const order = (change: Partial<Order> = {}): Order => ({
   cancellation: { allowed: true, refundCents: 3090 },
   issue: null,
   canReport: false,
+  rejected: false,
   createdAt: '2026-12-21T20:00:00.000Z',
   ...change,
 });
@@ -638,6 +639,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
         mode: 'recoger',
         items: [{ name: 'Fricandó', quantity: 2, note: 'Poco hecho' }],
         subtotalCents: 2400,
+        canReject: true,
         createdAt: '2026-12-21T20:00:00.000Z',
       },
     ],
@@ -694,8 +696,10 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     const calls = mockServer({
       [`${OWNER}/restaurants/${CARD.id}`]: [
         PANEL,
+        PANEL,
         { ...PANEL, dishes: [{ ...DISH, available: false }] },
       ],
+      [`${OWNER}/orders/${PANEL.orders[0]!.id}/rejection`]: [null],
       [`${OWNER}/dishes/${DISH.id}/availability`]: [null],
     });
     await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
@@ -704,6 +708,11 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByLabelText('Vendido hoy: 24,00 €')).toBeTruthy();
     expect(screen.getByText(/21:00 · 4 personas/)).toBeTruthy();
     expect(screen.getByText(/Cumpleaños · Una persona celíaca/)).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Rechazar el pedido de 2 × Fricandó' }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Rechazar este pedido' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/rejection'))).toBe(true));
     const onSale = screen.getByRole('switch', { name: /Fricandó/ });
     expect(onSale.props.accessibilityState.checked).toBe(true);
     await fireEvent.press(onSale);

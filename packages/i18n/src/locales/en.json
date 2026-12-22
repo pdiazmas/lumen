@@ -2417,7 +2417,11 @@
       "changeReply": "Change reply",
       "replyLabel": "Your reply",
       "replyHelp": "Everyone will see it. Leave it empty to remove it.",
-      "replyFrom": "Reply from the restaurant"
+      "replyFrom": "Reply from the restaurant",
+      "reject": "Reject",
+      "rejectOrder": "Reject this order",
+      "rejectText": "The customer gets everything back. Only do this if you can’t prepare it.",
+      "rejectLabel": "Reject the order of {{items}}"
     },
     "settle": {
       "title": "Payouts",
@@ -2440,7 +2444,8 @@
       "shareInvoice": "Share the invoice from {{date}}",
       "invoiceNote": "Test document with no tax validity.",
       "entry": "Payouts and invoices"
-    }
+    },
+    "rejectedText": "The restaurant couldn’t prepare your order. We’ve refunded {{amount}}."
   },
   "trabajo": {
     "search": "Search jobs",

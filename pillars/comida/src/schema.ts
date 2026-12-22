@@ -119,6 +119,8 @@ export const orders = comida.table(
     refundId: uuid('refund_id'),
     /** Liquidación en la que se pagó al restaurante (COM-29). */
     settlementId: uuid('settlement_id'),
+    /** Lo canceló el restaurante, no quien pidió (COM-28). */
+    rejected: boolean('rejected').notNull().default(false),
   },
   (t) => [
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),

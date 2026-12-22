@@ -2417,7 +2417,11 @@
       "changeReply": "Canviar la resposta",
       "replyLabel": "La teva resposta",
       "replyHelp": "La veurà tothom. Deixa-la buida per treure-la.",
-      "replyFrom": "Resposta del restaurant"
+      "replyFrom": "Resposta del restaurant",
+      "reject": "Rebutjar",
+      "rejectOrder": "Rebutjar aquesta comanda",
+      "rejectText": "El client recupera tot el que va pagar. Fes-ho només si no la pots preparar.",
+      "rejectLabel": "Rebutjar la comanda de {{items}}"
     },
     "settle": {
       "title": "Cobraments",
@@ -2440,7 +2444,8 @@
       "shareInvoice": "Compartir la factura del {{date}}",
       "invoiceNote": "Document de prova sense validesa fiscal.",
       "entry": "Cobraments i factures"
-    }
+    },
+    "rejectedText": "El restaurant no ha pogut preparar la teva comanda. T’hem tornat {{amount}}."
   },
   "trabajo": {
     "search": "Cerca feina",

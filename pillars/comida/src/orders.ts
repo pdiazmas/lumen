@@ -27,6 +27,12 @@ function reportable(row: OrderRow, now: Date): boolean {
   return statusOf(row, now) === 'entregado' && now.getTime() < deadline;
 }
 
+/** El restaurante puede rechazar un pedido hasta que sale de cocina. */
+export function rejectable(row: OrderRow, now: Date): boolean {
+  const status = statusOf(row, now);
+  return status === 'recibido' || status === 'en-cocina';
+}
+
 /** El pedido de quien pregunta, bloqueado hasta que acabe la transacción. */
 async function lockOwned(tx: ComidaTx, ownerId: string, id: string): Promise<OrderRow> {
   const [row] = await tx
@@ -97,6 +103,7 @@ export class OrderService {
             }
           : null,
         canReport: !issue && reportable(row, now),
+        rejected: row.rejected,
         createdAt: row.createdAt.toISOString(),
       };
     });
@@ -250,6 +257,31 @@ export class OrderService {
     });
     if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refund(cancelled);
     return this.get(ownerId, id);
+  }
+
+  /**
+   * El restaurante rechaza un pedido que no puede preparar (COM-28): mientras no haya salido de
+   * cocina, y devolviéndolo entero. Quien llama ya ha comprobado que el restaurante es suyo.
+   */
+  async reject(restaurantId: string, id: string): Promise<void> {
+    const rejected = await this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(orders)
+        .where(and(eq(orders.id, id), eq(orders.restaurantId, restaurantId)))
+        .for('update');
+      if (!row) throw new LumenError('NOT_FOUND');
+      if (row.rejected) return row;
+      const now = this.ctx.clock.now();
+      if (!rejectable(row, now)) throw new LumenError('CONFLICT');
+      const [updated] = await tx
+        .update(orders)
+        .set({ cancelledAt: now, refundCents: row.totalCents, rejected: true })
+        .where(eq(orders.id, id))
+        .returning();
+      return updated!;
+    });
+    if (!rejected.refundId) await this.refund(rejected);
   }
 
   /**

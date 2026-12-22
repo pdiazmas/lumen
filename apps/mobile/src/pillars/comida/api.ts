@@ -123,6 +123,8 @@ export const comidaApi = {
       method: 'PUT',
       body: { available },
     }),
+  rejectOrder: (orderId: string) =>
+    authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
   replyReview: (reviewId: string, text: string) =>
     authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

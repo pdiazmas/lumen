@@ -203,7 +203,9 @@ export default function Tracking() {
         </Text>
         {order.status === 'cancelado' ? (
           <Text tone="inkMuted">
-            {t('comida.refundedText', { amount: euros(order.refundedCents) })}
+            {t(order.rejected ? 'comida.rejectedText' : 'comida.refundedText', {
+              amount: euros(order.refundedCents),
+            })}
           </Text>
         ) : null}
         {order.issue ? (

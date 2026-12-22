@@ -662,4 +662,31 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     expect(earned({ cancelledAt: new Date(), refundCents: 150 })).toBe(2000);
     expect(earned({ cancelledAt: new Date(), refundCents: 2150 })).toBe(0);
   });
+
+  test('el dueño rechaza un pedido que no ha salido: el cliente recupera todo y no se liquida', async () => {
+    const { house, order } = await orderStew(2);
+    expect((await comida().owners.panel(LAIA, house.id)).orders[0]!.canReject).toBe(true);
+    await expect(comida().owners.rejectOrder(MARTA, order.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.rejectOrder(LAIA, order.id);
+    await comida().owners.rejectOrder(LAIA, order.id);
+    expect(env.wallet.balance(MARTA)).toBe(10_000);
+    expect(await comida().orders.get(MARTA, order.id)).toMatchObject({
+      status: 'cancelado',
+      rejected: true,
+      refundedCents: 2400,
+    });
+    expect((await comida().owners.panel(LAIA, house.id)).orders).toEqual([]);
+    later(48 * HOUR);
+    expect((await comida().settlements.list(LAIA, house.id)).pending.orders).toBe(0);
+  });
+
+  test('un pedido que ya ha salido no se puede rechazar', async () => {
+    const { order } = await orderStew(1);
+    later(2 * HOUR);
+    await expect(comida().owners.rejectOrder(LAIA, order.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+  });
 });

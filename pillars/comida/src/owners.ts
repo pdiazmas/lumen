@@ -15,6 +15,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, max } from 'drizzle-or
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import { isOpen, type RestaurantRow } from './restaurants';
+import { rejectable, type OrderService } from './orders';
 import type { ReviewService } from './reviews';
 import { dishes, orderItems, orders, reservations, restaurants, reviews } from './schema';
 import { statusOf } from './timeline';
@@ -32,6 +33,7 @@ export class OwnerService {
   constructor(
     private readonly ctx: ComidaContext,
     private readonly reviewService: ReviewService,
+    private readonly orderService: OrderService,
   ) {}
 
   /** `true` si la cuenta gestiona ese restaurante; lo usan otros pilares a través del servidor. */
@@ -158,6 +160,7 @@ export class OwnerService {
         .filter((line) => line.orderId === row.id)
         .map(({ name, quantity, note }) => ({ name, quantity, note })),
       subtotalCents: row.subtotalCents,
+      canReject: rejectable(row, now),
       createdAt: row.createdAt.toISOString(),
     }));
   }
@@ -203,6 +206,17 @@ export class OwnerService {
       reservations: tables,
       dishes: menu,
     };
+  }
+
+  /** Rechaza un pedido del restaurante propio que aún no ha salido; el cliente recupera todo. */
+  async rejectOrder(ownerId: string, orderId: string): Promise<void> {
+    const [order] = await this.ctx.db
+      .select({ restaurantId: orders.restaurantId })
+      .from(orders)
+      .where(eq(orders.id, orderId));
+    if (!order) throw new LumenError('NOT_FOUND');
+    await this.owned(ownerId, order.restaurantId);
+    await this.orderService.reject(order.restaurantId, orderId);
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */

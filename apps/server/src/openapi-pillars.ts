@@ -392,6 +392,11 @@ export const COMIDA_ROUTES = routes([
     SettlementSchema,
   ],
   [
+    'post',
+    '/v1/comida/owner/orders/{id}/rejection',
+    'Rechazar un pedido que aún no ha salido; se devuelve entero',
+  ],
+  [
     'put',
     '/v1/comida/owner/dishes/{id}/availability',
     'Poner o quitar un plato de la venta',
