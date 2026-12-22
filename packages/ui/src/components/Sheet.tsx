@@ -49,6 +49,9 @@ const SCRIM_MIN = 120;
 /** Hasta cuánto contenido oculto se baja solo hasta el final al abrirse el teclado. */
 const SMALL_OVERFLOW = 96;
 
+/** Lo que tarda el teclado en acabar de subir. */
+const KEYBOARD_SETTLE_MS = 350;
+
 /** Alto del teclado mientras está abierto (0 si no lo está). */
 function useKeyboardHeight(): number {
   const [height, setHeight] = useState(0);
@@ -84,10 +87,15 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const overflow = useRef({ content: 0, frame: 0 });
   // Si al abrirse el teclado falta poco para que quepa, se baja hasta el botón de abajo, que es lo
   // que quedaría cortado. Si falta mucho no: se taparía el campo en el que se escribe.
-  const revealEnd = () => {
-    const hidden = overflow.current.content - overflow.current.frame;
-    if (keyboard && hidden > 0 && hidden <= SMALL_OVERFLOW) body.current?.scrollToEnd();
-  };
+  // El hueco tarda un momento en encogerse tras abrirse el teclado: se mira cuando ya lo ha hecho.
+  useEffect(() => {
+    if (!keyboard) return undefined;
+    const timer = setTimeout(() => {
+      const hidden = overflow.current.content - overflow.current.frame;
+      if (hidden > 0 && hidden <= SMALL_OVERFLOW) body.current?.scrollToEnd();
+    }, KEYBOARD_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [keyboard]);
   const drag = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (visible) drag.setValue(0);
@@ -165,7 +173,6 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               ref={body}
               onLayout={(event) => {
                 overflow.current.frame = event.nativeEvent.layout.height;
-                revealEnd();
               }}
               onContentSizeChange={(_width, height) => {
                 overflow.current.content = height;
