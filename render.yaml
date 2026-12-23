@@ -1,0 +1,25 @@
+# Versión de prueba alojada gratis (docs/ALOJAMIENTO.md): el servidor en Render; PostgreSQL y archivos en Neon.
+# Las claves las genera Render; las direcciones y credenciales de Neon se ponen en su panel, nunca aquí.
+services:
+  - type: web
+    name: lumen
+    runtime: docker
+    dockerfilePath: ./infra/docker/server.Dockerfile
+    plan: free
+    region: frankfurt
+    branch: beta
+    autoDeployTrigger: checksPass
+    healthCheckPath: /v1/health
+    envVars:
+      - { key: NODE_ENV, value: preview }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: DATABASE_SERVER_URL, sync: false }
+      - { key: S3_ENDPOINT, sync: false }
+      - { key: S3_ACCESS_KEY, sync: false }
+      - { key: S3_SECRET_KEY, sync: false }
+      - { key: S3_REGION, value: eu-central-1 }
+      - { key: S3_BUCKET, value: lumen }
+      - { key: IDENTITY_MASTER_KEY, generateValue: true }
+      - { key: CITAS_MASTER_KEY, generateValue: true }
+      - { key: STAFF_MASTER_KEY, generateValue: true }
+      - { key: DEV_OUTBOX_KEY, generateValue: true }

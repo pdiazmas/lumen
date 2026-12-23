@@ -201,8 +201,36 @@ function devOutboxConfig(e: z.infer<typeof EnvSchema>): AppConfig['devOutbox'] {
   return { key: e.DEV_OUTBOX_KEY };
 }
 
-export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
-  const e = EnvSchema.parse(env);
+type Env = Record<string, string | undefined>;
+
+/** Módulos con base propia (NFR-08): `lumen_<módulo>` y su variable `<MÓDULO>_DATABASE_URL`. */
+const DATABASE_MODULES = [
+  'identity',
+  'messaging',
+  'social',
+  'citas',
+  'moderation',
+  'staff',
+  'support',
+  'analytics',
+  'ledger',
+  'comida',
+  'trabajo',
+];
+
+/** Con todas las bases en el mismo PostgreSQL basta DATABASE_SERVER_URL; la de un módulo manda. */
+function withModuleDatabases(env: Env): Env {
+  if (!env.DATABASE_SERVER_URL) return env;
+  const derived = DATABASE_MODULES.map((module) => {
+    const url = new URL(env.DATABASE_SERVER_URL!);
+    url.pathname = `/lumen_${module}`;
+    return [`${module.toUpperCase()}_DATABASE_URL`, url.toString()];
+  });
+  return { ...Object.fromEntries(derived), ...env };
+}
+
+export function loadConfig(env: Env = process.env): AppConfig {
+  const e = EnvSchema.parse(withModuleDatabases(env));
   return {
     env: e.NODE_ENV,
     devOutbox: devOutboxConfig(e),

@@ -1,29 +1,53 @@
 # LUMEN alojado, sin el Mac
 
-La versión de prueba completa (los cinco pilares) corre en una máquina propia en internet, dentro de la
-UE (NFR-10). El Mac no hace falta para usar la app. Todo es una sola máquina con los mismos contenedores
-que en local (D-147): servidor, PostgreSQL, almacén de archivos, llamadas y Caddy, que pone el HTTPS.
+La versión de prueba completa (los cinco pilares) corre en internet, dentro de la UE (NFR-10). El Mac no
+hace falta para usar la app. Hay dos formas, con la misma imagen y el mismo entorno `preview` (D-147):
+
+- **Gratis (ahora):** el servidor en Render y PostgreSQL y los archivos en Neon, los dos en Fráncfort.
+- **Máquina propia (más adelante):** todo en una sola máquina con `infra/online`.
+
+Pau, 23-12-2026: «escoge por ahora variantes gratuitas y ya migraremos servicios a unos de pago más
+adelante».
 
 **Sigue siendo una versión de prueba:** SMS, verificación de identidad, banco y compras son simulados, y
 solo debe haber datos de prueba (SEC-38). Para abrirla al público, `docs/LANZAMIENTO.md`.
 
-## Qué máquina hace falta
+## Gratis: Render y Neon
+
+Ninguno pide tarjeta. Se entra en los dos con GitHub.
+
+1. **Neon:** proyecto en `aws-eu-central-1`. En su editor SQL, crear las bases de
+   `infra/postgres/init.sql`, de una en una. En «Settings → Credentials», una credencial con
+   `storage:read` y `storage:write`.
+2. **Render:** «New → Blueprint» con este repositorio y la rama `beta`; lee `render.yaml`. Pide cuatro
+   valores: `DATABASE_SERVER_URL` (la conexión directa de Neon, sin `-pooler`), `S3_ENDPOINT`,
+   `S3_ACCESS_KEY` y `S3_SECRET_KEY`. Las demás claves las genera Render.
+3. Cada cambio en `beta` con el CI en verde se despliega solo.
+
+`DATABASE_SERVER_URL` da a cada módulo su base (`lumen_social`, `lumen_ledger`…). El cubo de archivos lo
+crea el servidor al arrancar. La clave del buzón es `DEV_OUTBOX_KEY`, en «Environment» del panel de Render.
+
+Límites del plan gratuito (diciembre de 2026):
+
+- El servidor se duerme tras 15 minutos sin uso y tarda alrededor de un minuto en despertar.
+- Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
+- 1 GB de base de datos, 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
+- Sin las copias nocturnas de `infra/online`.
+
+Para migrar: `pg_dump` de cada base, copiar los archivos y llevarse las claves `*_MASTER_KEY`; sin ellas
+los datos cifrados no se pueden leer.
+
+## Máquina propia: qué hace falta
 
 Ubuntu 24.04 o Debian 13, amd64 o arm64, con IPv4 pública y puertos 80, 443, 7881 (TCP) y 7882 (UDP)
 abiertos. En marcha y sin gente, los contenedores ocupan unos 320 MB de memoria; construir la imagen
 pide más, así que lo mínimo son 4 GB (el instalador añade intercambio) y 40 GB de disco. Sin
 dominio propio, el instalador usa `IP.sslip.io`, un nombre gratuito que apunta a la IP que lleva escrita.
 
-De momento se usan solo servicios gratuitos (decisión de Pau, 23-12-2026: «escoge por ahora variantes
-gratuitas y ya migraremos servicios a unos de pago más adelante»). La máquina es una
-`VM.Standard.A1.Flex` de Oracle Cloud Always Free (hasta 2 OCPU y 12 GB, arm64, 200 GB de disco), con
-los cuatro puertos abiertos también en la lista de seguridad de su red. Oracle puede retirar las que pasan
-7 días casi sin uso. Para migrar, se instala en la máquina nueva con el mismo `lumen.env` y se restauran
-las copias y los archivos.
+## Instalar en la máquina propia (una vez)
 
-## Instalar (una vez)
-
-El repositorio es privado: la máquina lo lee con una llave que solo sirve para eso.
+Una sola máquina con los mismos contenedores que en local: servidor, PostgreSQL, almacén de archivos,
+llamadas y Caddy, que pone el HTTPS. La máquina lee el repositorio con una llave que solo sirve para eso.
 
 ```sh
 sudo -i
@@ -56,7 +80,7 @@ y hay que repetirlo; con la cuenta de desarrollador (99 € al año) se instala 
 El código de acceso está en `https://DOMINIO/v1/dev/outbox`. El navegador pide usuario (cualquiera) y
 contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en cualquier cuenta.
 
-## Día a día
+## Día a día de la máquina propia
 
 | Orden                                   | Qué hace                                                    |
 | --------------------------------------- | ----------------------------------------------------------- |
@@ -70,7 +94,7 @@ contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en
 Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio.
 Las migraciones ya aplicadas no se deshacen.
 
-## Lo que no cubre
+## Lo que no cubre la máquina propia
 
 - Las copias están en la misma máquina y no incluyen las fotos ni los vídeos: protegen de un error, no
   de perder la máquina. Para eso, activa la copia del disco completo del proveedor.

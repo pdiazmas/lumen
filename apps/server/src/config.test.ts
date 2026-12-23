@@ -54,6 +54,22 @@ describe('acceso seguro de empresa (EMP-09)', () => {
   });
 });
 
+describe('bases de datos por módulo (NFR-08)', () => {
+  test('una sola dirección da a cada módulo su base, y la propia de un módulo manda', () => {
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      DATABASE_SERVER_URL: 'postgres://lumen:clave@db.example/otra?sslmode=require',
+      SOCIAL_DATABASE_URL: 'postgres://lumen@aparte.example/social',
+      CITAS_MASTER_KEY: key(32),
+      STAFF_MASTER_KEY: key(32),
+    });
+    expect(config.ledger?.databaseUrl).toBe(
+      'postgres://lumen:clave@db.example/lumen_ledger?sslmode=require',
+    );
+    expect(config.social?.databaseUrl).toBe('postgres://lumen@aparte.example/social');
+  });
+});
+
 describe('versión de prueba alojada', () => {
   test('no arranca con el buzón de códigos abierto a internet', () => {
     expect(() => loadConfig({ NODE_ENV: 'preview' })).toThrow('Falta DEV_OUTBOX_KEY');
