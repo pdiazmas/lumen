@@ -801,6 +801,19 @@ y oscuro. Todos los arreglos comprobados siguen bien; confirmados AUD-106 y AUD-
 
 Propuestas sin aplicar: MEJ-133 y MEJ-134.
 
+Ciclo 10 (b2f697f; ronda final): 3.838 peticiones, 0 errores 5xx, 145/145 accesos ajenos bloqueados,
+43 pantallas repasadas sin regresiones ni fallos nuevos. Confirmados AUD-103 y AUD-109.
+
+Resumen de la cuarta serie: 37.690 peticiones, 1.373/1.373 accesos ajenos bloqueados y ningún error
+5xx salvo los cinco provocados a propósito en el ciclo 5 (ya corregido). 43 fallos (1 alto, 16 medios
+y 26 bajos), 39 corregidos y confirmados. Abiertos, todos bajos: AUD-75 (arranque en frío de
+`/v1/comida/home`), AUD-94 y AUD-105 (propuestas) y AUD-108 (feed con mucha carga). De antes siguen
+AUD-61 (aplazado), AUD-65 (decisión de Pau) y AUD-23 (online). Propuestas por orden de valor: bandeja
+de salida del chat (MEJ-130), última respuesta guardada sin conexión (MEJ-127/128), aviso de carga
+lenta (MEJ-134), rendimiento del feed e historias (AUD-108, MEJ-126/132), zonas de toque de 44 pt y
+rol de pestaña (MEJ-120/124) y flujos que se cortan (MEJ-107 a 109). Sin cubrir: iPhone SE, pagos y
+Citas (por norma) y passkeys.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
