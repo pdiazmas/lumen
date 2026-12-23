@@ -97,8 +97,11 @@ export function ListItem({
     <Pressable
       accessibilityRole={selected === undefined ? 'button' : 'radio'}
       accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
+      // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto
+      // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
       accessibilityLabel={
-        accessibilityLabel ?? [title, subtitle, amount].filter(Boolean).join('. ')
+        accessibilityLabel ??
+        (trailing ? undefined : [title, subtitle, amount].filter(Boolean).join('. '))
       }
       onPress={onPress}
       {...focusProps}

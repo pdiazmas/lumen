@@ -6,7 +6,7 @@ import { personName, useMovementText } from './useMovementText';
 
 /** Sin persona al otro lado, el icono dice de qué va: hucha, recarga o, si no, tarjeta. */
 const KIND_ICON: Partial<Record<Movement['kind'], IconName>> = {
-  hucha: 'guardar',
+  hucha: 'hucha',
   recarga: 'anadir',
 };
 

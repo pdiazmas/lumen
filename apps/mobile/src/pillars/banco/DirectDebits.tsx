@@ -37,7 +37,7 @@ export default function DirectDebits() {
     >
       {data && !mandates.length ? (
         <EmptyState
-          icon="calendario"
+          icon="recibo"
           title={t('banco.debits.none')}
           text={t('banco.debits.noneText')}
         />

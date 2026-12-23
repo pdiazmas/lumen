@@ -14,14 +14,14 @@ import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
-import { SheetInsetContext, ThemeProvider, useTheme } from '@lumen/ui';
+import { SheetInsetContext, ThemeProvider, UiLabelsProvider, useTheme } from '@lumen/ui';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { I18nextProvider } from 'react-i18next';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
@@ -33,6 +33,13 @@ import { useSession } from '@/state/session';
 void SplashScreen.preventAutoHideAsync();
 // En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
 if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => undefined);
+
+/** Los componentes de @lumen/ui no llevan textos: lo que dicen al lector de pantalla va en el idioma de la app. */
+function Labelled({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const labels = useMemo(() => ({ verified: t('kyc.verified').toLowerCase() }), [t]);
+  return <UiLabelsProvider labels={labels}>{children}</UiLabelsProvider>;
+}
 
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();
@@ -107,7 +114,9 @@ export default function RootLayout() {
           boldText={boldText}
           reduceMotion={reduceMotion}
         >
-          <Themed />
+          <Labelled>
+            <Themed />
+          </Labelled>
         </ThemeProvider>
       </I18nextProvider>
     </SafeAreaProvider>

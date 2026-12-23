@@ -48,7 +48,7 @@ export default function Scheduled() {
     >
       {data && !list.length ? (
         <EmptyState
-          icon="calendario"
+          icon="reloj"
           title={t('banco.scheduled.none')}
           text={t('banco.scheduled.noneText')}
         />

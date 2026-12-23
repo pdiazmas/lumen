@@ -22,7 +22,7 @@ export function Mandates({
         {mandates.map((mandate, i) => (
           <ListItem
             key={mandate.id}
-            icon="calendario"
+            icon="recibo"
             title={mandate.creditor}
             subtitle={t(mandate.allowed ? 'banco.debits.allowedSince' : 'banco.debits.blocked', {
               date: date(mandate.since),

@@ -10,6 +10,9 @@ const BUBBLE_WIDTH = size.avatarLg;
 const SKIN = { width: 68, avatar: 66, badge: 24 } as const;
 
 /** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
+/** Lado de la insignia «+» de «Tu historia» sin piel. */
+const ADD_BADGE = 22;
+
 export function StoryBubble({
   name,
   label,
@@ -95,7 +98,29 @@ export function StoryBubble({
       onPress={onPress}
       style={{ alignItems: 'center', gap: space[2], width: BUBBLE_WIDTH }}
     >
-      <Avatar name={name} story={ring} photo={content} large />
+      <View>
+        <Avatar name={name} story={ring} photo={content} large />
+        {add ? (
+          // Igual que en Social: la cara de la persona con el «+» en la esquina.
+          <View
+            style={{
+              position: 'absolute',
+              right: -2,
+              bottom: -2,
+              width: ADD_BADGE,
+              height: ADD_BADGE,
+              borderRadius: ADD_BADGE / 2,
+              backgroundColor: colors.ink,
+              borderWidth: 2,
+              borderColor: colors.surface0,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="anadir" size={14} color={colors.surface0} />
+          </View>
+        ) : null}
+      </View>
       <Text variant="bodySm" numberOfLines={2} align="center" maxFontSizeMultiplier={1.3}>
         {label}
       </Text>

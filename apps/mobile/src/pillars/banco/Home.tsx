@@ -168,7 +168,7 @@ export function Home({ account }: { account: BankAccount }) {
             onPress={() => router.push('/banco/divididos')}
           />
           <ListItem
-            icon="calendario"
+            icon="reloj"
             title={t('banco.scheduled.title')}
             chevron
             onPress={() => router.push('/banco/programados')}
@@ -192,7 +192,7 @@ export function Home({ account }: { account: BankAccount }) {
             onPress={() => router.push('/banco/reclamaciones')}
           />
           <ListItem
-            icon="calendario"
+            icon="recibo"
             title={t('banco.debits.title')}
             chevron
             onPress={() => router.push('/banco/recibos')}

@@ -86,13 +86,13 @@ export default function Pots() {
         </View>
       ) : null}
       {data && !data.pots.length ? (
-        <EmptyState icon="guardar" title={t('banco.noPots')} text={t('banco.noPotsText')} />
+        <EmptyState icon="hucha" title={t('banco.noPots')} text={t('banco.noPotsText')} />
       ) : null}
       <View>
         {data?.pots.map((pot, i) => (
           <ListItem
             key={pot.id}
-            icon="guardar"
+            icon="hucha"
             title={pot.name}
             subtitle={progress(pot)}
             amount={euros(pot.balanceCents)}
