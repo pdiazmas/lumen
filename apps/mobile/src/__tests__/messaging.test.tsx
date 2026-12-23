@@ -75,6 +75,20 @@ describe('Chat cifrado (MSG-01)', () => {
     ]);
   });
 
+  test('si la otra persona no ha abierto LUMEN en ningún móvil, se dice y el texto no se pierde (AUD-09)', async () => {
+    await marta.accept(JORDI);
+    await renderRouter(routes(), { initialUrl: `/mensajes/${JORDI}?modo=social` });
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Hola, Jordi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(
+      await screen.findByText(
+        'Jordi Puig todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('No se ha enviado. Inténtalo de nuevo.')).toBeNull();
+    expect(screen.getByLabelText('Mensaje').props.value).toBe('Hola, Jordi');
+  });
+
   test('el número de seguridad es el mismo en los dos móviles (SEC-17)', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'social', 'Hola');
     await marta.sync();

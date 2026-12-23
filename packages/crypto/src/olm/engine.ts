@@ -74,7 +74,9 @@ export interface SafetyNumber {
 }
 
 /** Errores que la app distingue por su código. */
-export type E2eErrorCode = 'UNTRUSTED_IDENTITY' | 'DUPLICATE_MESSAGE' | 'INVALID_MESSAGE';
+/** `NO_DEVICES`: la otra persona no tiene ningún dispositivo registrado al que cifrar. */
+export type E2eErrorCode =
+  'UNTRUSTED_IDENTITY' | 'DUPLICATE_MESSAGE' | 'INVALID_MESSAGE' | 'NO_DEVICES';
 
 export class E2eError extends Error {
   constructor(

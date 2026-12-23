@@ -757,7 +757,8 @@
       "split": "Split",
       "food": "Eat",
       "plan": "Plan a date"
-    }
+    },
+    "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages."
   },
   "calls": {
     "calls": "Calls",
@@ -1173,7 +1174,9 @@
       "guestCount_other": "{{count}} guests",
       "cancel": "Cancel event",
       "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself."
-    }
+    },
+    "pauseStory": "Pause",
+    "resumeStory": "Resume"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

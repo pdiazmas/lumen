@@ -3,7 +3,6 @@ import { Chip, IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {} from 'react-native';
 import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
@@ -56,11 +55,6 @@ export default function Feed() {
                 icon="chat"
                 label={t('social.messages')}
                 onPress={() => router.push('/mensajes')}
-              />
-              <IconButton
-                icon="perfil"
-                label={t('social.myProfile')}
-                onPress={() => router.push('/social/perfil')}
               />
             </>
           }

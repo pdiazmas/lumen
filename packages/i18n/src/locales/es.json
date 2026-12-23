@@ -757,7 +757,8 @@
       "split": "Dividir",
       "food": "Comer",
       "plan": "Planear cita"
-    }
+    },
+    "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados."
   },
   "calls": {
     "calls": "Llamadas",
@@ -1173,7 +1174,9 @@
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
       "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
-    }
+    },
+    "pauseStory": "Pausar",
+    "resumeStory": "Seguir"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

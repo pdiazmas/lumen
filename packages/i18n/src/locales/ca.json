@@ -757,7 +757,8 @@
       "split": "Dividir",
       "food": "Menjar",
       "plan": "Planeja la cita"
-    }
+    },
+    "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats."
   },
   "calls": {
     "calls": "Trucades",
@@ -1173,7 +1174,9 @@
       "guestCount_other": "{{count}} convidats",
       "cancel": "Cancel·la l’esdeveniment",
       "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
-    }
+    },
+    "pauseStory": "Pausa",
+    "resumeStory": "Continua"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

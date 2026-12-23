@@ -24,6 +24,7 @@ import { canSend } from '@/messaging/groups';
 import { FileTooLargeError } from '@/messaging/media';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
+import { sendErrorKey } from '@/messaging/sendError';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
@@ -87,21 +88,29 @@ function Composer({
   );
 
   const [warned, setWarned] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const send = useAction(async (anyway: boolean = false) => {
+    setSendError(null);
     const value = text.trim();
     if (!anyway && runtime.rules(mode).screenOffensive && isOffensive(value)) {
       setWarned(true);
       return;
     }
     setWarned(false);
-    if (draft.kind === 'edit') await runtime.edit(draft.target, value);
-    else
-      await runtime.sendText(
-        peerId,
-        mode,
-        value,
-        draft.kind === 'reply' ? draft.target.id : undefined,
-      );
+    try {
+      if (draft.kind === 'edit') await runtime.edit(draft.target, value);
+      else
+        await runtime.sendText(
+          peerId,
+          mode,
+          value,
+          draft.kind === 'reply' ? draft.target.id : undefined,
+        );
+    } catch (error) {
+      // El texto se queda en el campo y se dice por qué no ha salido.
+      setSendError(t(sendErrorKey(error), { name }));
+      return;
+    }
     setText('');
     setSent((n) => n + 1);
     onDraftDone();
@@ -196,7 +205,7 @@ function Composer({
           }
         />
       ) : null}
-      {send.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
+      {sendError ? <Text tone="danger">{sendError}</Text> : null}
       {error ? <Text tone="danger">{error}</Text> : null}
     </View>
   );
@@ -267,6 +276,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const [actionsFor, setActionsFor] = useState<StoredMessage | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [composing, setComposing] = useState<'poll' | 'event' | null>(null);
+  const peerName = usePeerName(peerId);
   const [fileError, setFileError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<StoredMessage | null>(null);
   const [reported, setReported] = useState(false);
@@ -278,7 +288,9 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const shortcuts = useChatShortcuts(peerId, group === null, mode);
   const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
     setComposing(null);
-    runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));
+    runtime
+      .send(peerId, mode, body)
+      .catch((error) => setFileError(t(sendErrorKey(error), { name: peerName })));
   };
 
   const sendFile = async (pick: () => Promise<OutgoingFile | null>, viewOnce = false) => {
@@ -290,7 +302,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
       setFileError(
         error instanceof FileTooLargeError
           ? t('messages.tooLarge', { size: formatBytes(error.maxBytes) })
-          : t('messages.sendFailed'),
+          : t(sendErrorKey(error), { name: peerName }),
       );
     }
   };
@@ -300,7 +312,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
       followEnd
       header={
         <ScreenHeader
-          title={usePeerName(peerId)}
+          title={peerName}
           leading={<BackButton />}
           actions={
             <>

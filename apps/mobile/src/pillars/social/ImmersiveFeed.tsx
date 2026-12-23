@@ -409,7 +409,7 @@ const FADE_STEPS = Array.from(
 const FOOT_FADE = 0.4;
 
 /** Oscurece un borde de la foto para que lo que va encima (título, autor, texto) se lea. */
-function Fade({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {
+export function Fade({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {
   const { colors } = useTheme();
   const steps = edge === 'top' ? FADE_STEPS : [...FADE_STEPS].reverse();
   return (

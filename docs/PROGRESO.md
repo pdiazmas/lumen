@@ -414,3 +414,18 @@ a un evento en 12 ms (p95 28 ms); 50 peticiones a la vez, p95 176 ms. Ruta más 
 | V33-3  | Baja     | Común   | Las iniciales del avatar cogían signos («M(»).                                              | hecho     | Solo letras y cifras.                                                                                  |
 | V33-4  | Baja     | Citas   | «Planear cita» enseñaba la barra de Comida.                                                 | hecho     | Sin barra, como el chat del que viene.                                                                 |
 | V33-5  | Baja     | Comida  | El carrito desactivaba «Pagar» sin decir que faltaba la dirección.                          | hecho     | Lo dice.                                                                                               |
+
+### Ronda 2 (23-12-2026, 01:50 a 02:01, servidor 85cce5a)
+
+Cifras: 1.656 peticiones sin ningún 5xx; 33 de 33 accesos indebidos bloqueados; 68 de 68 entradas
+inválidas rechazadas; 312 de 312 comprobaciones de coherencia; publicación en el feed de quien sigue
+en 8 ms (p95 11 ms); 50 peticiones a la vez, p95 187 ms. No reaparece ningún hallazgo de la ronda 1.
+
+| Id     | Gravedad | Pilar    | Hallazgo                                                                                          | Estado | Arreglo                                                                                                      |
+| ------ | -------- | -------- | ------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
+| AUD-09 | Alta     | Mensajes | Escribir a quien nunca ha abierto LUMEN en un móvil decía «No se ha enviado. Inténtalo de nuevo». | hecho  | Código `NO_DEVICES`: la app dice que esa persona aún no puede recibir mensajes cifrados y conserva el texto. |
+| AUD-10 | Media    | Social   | La historia ocupaba tres cuartos del ancho, solo respondía dentro de la imagen y no pasaba sola.  | hecho  | Visor a pantalla completa, toda la pantalla responde, las fotos pasan solas cada 5 s y se pueden pausar.     |
+
+Además, por petición de Pau («para la red social, básate en el proyecto Órbita»), Social toma de
+Órbita el visor de historias, la portada con solo actividad y mensajes en la cabecera y la rejilla de
+fotos de borde a borde con la marca de vídeo o carrusel.
