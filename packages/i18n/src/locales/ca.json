@@ -1210,7 +1210,9 @@
       "mention": "Mencions",
       "follow": "Seguidors",
       "collab": "Coautories"
-    }
+    },
+    "emptyInterest": "Encara no hi ha res de {{name}}",
+    "emptyInterestText": "Prova una altra categoria o torna a Per a tu."
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -3114,6 +3116,9 @@
     "shiftDay": "Dia del torn",
     "shiftsOn": "Torns del dia: {{day}}",
     "notifyMe": "Avisa'm quan hi hagi ofertes",
-    "jobClosed": "Oferta tancada"
+    "jobClosed": "Oferta tancada",
+    "openJobs": "Ofertes obertes ({{count}})",
+    "closedJobs": "Ofertes tancades ({{count}})",
+    "openJob": "Oberta"
   }
 }

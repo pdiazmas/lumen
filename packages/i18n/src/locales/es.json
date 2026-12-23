@@ -1210,7 +1210,9 @@
       "mention": "Menciones",
       "follow": "Seguidores",
       "collab": "Coautorías"
-    }
+    },
+    "emptyInterest": "Aún no hay nada de {{name}}",
+    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti."
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -3114,6 +3116,9 @@
     "shiftDay": "Día del turno",
     "shiftsOn": "Turnos del día: {{day}}",
     "notifyMe": "Avisarme cuando haya ofertas",
-    "jobClosed": "Oferta cerrada"
+    "jobClosed": "Oferta cerrada",
+    "openJobs": "Ofertas abiertas ({{count}})",
+    "closedJobs": "Ofertas cerradas ({{count}})",
+    "openJob": "Abierta"
   }
 }

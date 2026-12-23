@@ -40,6 +40,11 @@ export default function CompanyPanel() {
     await reload();
   };
   const list = jobs.data?.jobs ?? [];
+  // Abiertas y cerradas por separado: mezcladas no cuadraban con el contador de arriba.
+  const groups = [
+    { key: 'openJobs' as const, jobs: list.filter((job) => job.open) },
+    { key: 'closedJobs' as const, jobs: list.filter((job) => !job.open) },
+  ].filter((group) => group.jobs.length);
   const log = activity.data?.activity.slice(0, ACTIVITY_SHOWN) ?? [];
   return (
     <Screen
@@ -71,13 +76,14 @@ export default function CompanyPanel() {
       {jobs.data && !list.length ? (
         <EmptyState icon="documento" title={t('trabajo.noJobs')} text={t('trabajo.noJobsText')} />
       ) : null}
-      {list.length ? (
-        <ListSection title={t('trabajo.companyJobs')}>
-          {list.map((job, i) => (
+      {groups.map(({ key, jobs: group }) => (
+        <ListSection key={key} title={t(`trabajo.${key}`, { count: group.length })}>
+          {group.map((job, i) => (
             <ListItem
               key={job.id}
               title={job.title}
               subtitle={t('trabajo.applicants', { count: job.applicants })}
+              accessibilityLabel={`${job.title}. ${t(job.open ? 'trabajo.openJob' : 'trabajo.closed')}. ${t('trabajo.applicants', { count: job.applicants })}`}
               trailing={
                 job.open ? (
                   <Button
@@ -91,14 +97,14 @@ export default function CompanyPanel() {
                   <Badge label={t('trabajo.closed')} />
                 )
               }
-              last={i === list.length - 1}
+              last={i === group.length - 1}
               onPress={() =>
                 router.push({ pathname: '/trabajo/candidatos/[id]', params: { id: job.id } })
               }
             />
           ))}
         </ListSection>
-      ) : null}
+      ))}
       <ContractList contracts={contracts.data?.contracts ?? []} onChanged={() => void reload()} />
       <ListItem
         icon="social"

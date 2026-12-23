@@ -138,7 +138,14 @@ export default function Explore() {
           key={interest ?? 'para-ti'}
           grid
           load={load}
-          empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
+          empty={
+            interest
+              ? {
+                  title: t('social.emptyInterest', { name: t(`social.interests.${interest}`) }),
+                  text: t('social.emptyInterestText'),
+                }
+              : { title: t('social.emptyExplore'), text: t('social.emptyExploreText') }
+          }
         />
       )}
     </Screen>

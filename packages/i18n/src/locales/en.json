@@ -1210,7 +1210,9 @@
       "mention": "Mentions",
       "follow": "Followers",
       "collab": "Collabs"
-    }
+    },
+    "emptyInterest": "Nothing in {{name}} yet",
+    "emptyInterestText": "Try another category or go back to For you."
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -3114,6 +3116,9 @@
     "shiftDay": "Shift day",
     "shiftsOn": "Shifts on: {{day}}",
     "notifyMe": "Notify me about new offers",
-    "jobClosed": "Offer closed"
+    "jobClosed": "Offer closed",
+    "openJobs": "Open offers ({{count}})",
+    "closedJobs": "Closed offers ({{count}})",
+    "openJob": "Open"
   }
 }

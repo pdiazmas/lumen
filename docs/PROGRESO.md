@@ -498,6 +498,27 @@ Mejoras aplicadas: MEJ-16 (texto de recomendadas), MEJ-17 (Inicio abre «Para ti
 MEJ-21 («Guardar» del perfil profesional solo con cambios). Queda MEJ-20 (borrar la búsqueda y
 filtro de provincia) y, de antes, MEJ-08, 10 y 14.
 
+### Segunda serie, ciclo 3 (23-12, 14:39–14:55, rama en c90d94f)
+
+3.206 peticiones, 0 errores 5xx, 213 de 213 accesos indebidos bloqueados, 129 de 129 entradas
+inválidas rechazadas, 783 de 783 comprobaciones de coherencia, sincronía 81 de 81 (los avisos nuevos
+de Trabajo y Comida llegan en unos 15 ms) y p95 de 212 ms con 50 peticiones a la vez. Todos los
+arreglos del ciclo 2 quedan confirmados. Ningún fallo funcional; seis de presentación:
+
+| Id     | Gravedad | Zona    | Qué pasa                                                       | Estado    | Arreglo                                                                                                   |
+| ------ | -------- | ------- | -------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| AUD-30 | Media    | Trabajo | El panel de empresa mezclaba ofertas abiertas y cerradas.      | hecho     | Dos bloques con su cuenta, «Ofertas abiertas» y «Ofertas cerradas», y el estado en la etiqueta accesible. |
+| AUD-31 | Baja     | Común   | Los buscadores en píldora leen el texto de ejemplo como valor. | pendiente | Es como iOS lee un campo sin etiqueta visible; pide rediseñar el campo.                                   |
+| AUD-32 | Baja     | Social  | Una categoría vacía de Explorar enseñaba el texto genérico.    | hecho     | «Aún no hay nada de X» y la salida a otra categoría.                                                      |
+| AUD-33 | Baja     | Banco   | Iconos repetidos (hucha, calendario).                          | pendiente | El juego de iconos es generado y no tiene más formas.                                                     |
+| AUD-34 | Baja     | Social  | En Crear, «Siguiente» y el selector quedan algo descolocados.  | pendiente | Por ver en simulador.                                                                                     |
+| AUD-35 | Baja     | Social  | «Tu historia» se pinta distinto en Inicio y en Social.         | pendiente | Diferencia entre la piel de Órbita y la de LUMEN.                                                         |
+
+Propuestas sin aplicar: MEJ-22 (abrir «Para ti» dentro de Inicio y con aviso «Suelta para abrir»),
+MEJ-23 (el registro de la empresa con el nombre del candidato: se deja, porque guardaría su nombre
+después de darse de baja), MEJ-24 (chat por el canal de tiempo real), MEJ-25 (buscar en las guías de
+Ayuda), MEJ-26 (portada de Comida) y MEJ-27 (agrupar comentarios en Notificaciones).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
