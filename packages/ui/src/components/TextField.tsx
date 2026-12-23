@@ -56,7 +56,6 @@ export function TextField({
         <TextInput
           accessibilityLabel={label}
           accessibilityLabelledBy={pill ? undefined : `${id}-label`}
-          placeholder={pill ? label : undefined}
           accessibilityHint={message}
           aria-invalid={!!error}
           placeholderTextColor={colors.inkSubtle}
@@ -95,6 +94,24 @@ export function TextField({
             focusStyle,
           ]}
         />
+        {pill && !rest.value && !rest.placeholder ? (
+          // El texto de ejemplo va pintado encima y oculto al lector de pantalla: como `placeholder`
+          // se leía dos veces, una como nombre y otra como si fuera texto escrito.
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: 'absolute',
+              left: search ? space[4] + ICON + space[2] : space[4],
+              right: space[4],
+            }}
+          >
+            <Text variant="bodyLg" tone="inkSubtle" numberOfLines={1} maxFontSizeMultiplier={1.4}>
+              {label}
+            </Text>
+          </View>
+        ) : null}
         {search ? (
           <View pointerEvents="none" style={{ position: 'absolute', left: space[4] }}>
             <Icon name="buscar" size={ICON} tone="inkSubtle" />

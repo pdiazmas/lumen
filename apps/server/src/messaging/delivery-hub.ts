@@ -6,6 +6,8 @@ import type { AuthVerifier } from '../security/auth';
 
 const AUTH_TIMEOUT_MS = 5_000;
 const MAX_MESSAGE_BYTES = 1_024;
+/** Cada cuánto se comprueba que el otro lado sigue ahí; también evita que un proxy corte por inactividad. */
+const HEARTBEAT_MS = 25_000;
 export const STREAM_PATH = '/v1/messaging/stream';
 
 /**
@@ -15,6 +17,8 @@ export const STREAM_PATH = '/v1/messaging/stream';
 export class DeliveryHub implements DeliveryNotifier {
   private readonly sockets = new Map<string, Set<WebSocket>>();
   private server: WebSocketServer | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | undefined;
+  private readonly silent = new WeakSet<WebSocket>();
 
   notify(accountId: string, deviceId: number): void {
     for (const socket of this.sockets.get(`${accountId}.${deviceId}`) ?? []) {
@@ -37,10 +41,28 @@ export class DeliveryHub implements DeliveryNotifier {
       verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
         !origin || allowedOrigins.includes(origin) || sameHost(origin, req.headers.host),
     });
-    this.server.on('connection', (socket) => this.accept(socket, verifier, messaging));
+    this.server.on('connection', (socket) => {
+      socket.on('pong', () => this.silent.delete(socket));
+      this.accept(socket, verifier, messaging);
+    });
+    this.heartbeat = setInterval(() => this.checkAlive(), HEARTBEAT_MS);
+    this.heartbeat.unref();
+  }
+
+  /** Quien no contestó al ping anterior se da por caído: su app volverá a conectar y descargará. */
+  private checkAlive(): void {
+    for (const socket of this.server?.clients ?? []) {
+      if (this.silent.has(socket)) {
+        socket.terminate();
+        continue;
+      }
+      this.silent.add(socket);
+      socket.ping();
+    }
   }
 
   close(): void {
+    clearInterval(this.heartbeat);
     this.server?.clients.forEach((s) => s.terminate());
     this.server?.close();
   }

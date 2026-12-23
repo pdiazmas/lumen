@@ -15,9 +15,13 @@ function isServerMessage(data: unknown): boolean {
 /**
  * Aviso en tiempo real de que hay sobres nuevos. No transporta mensajes: solo despierta a la app
  * para que los descargue. El token va en el primer mensaje, nunca en la URL (regla de código 9).
- * Si se corta, vuelve a conectar con esperas crecientes.
+ * Si se corta, vuelve a conectar con esperas crecientes. `wake` es para cuando la app vuelve a
+ * primer plano: el sistema puede haber cerrado la conexión sin avisar.
  */
-export function connectStream(getToken: () => string | null, onEnvelopes: () => void): () => void {
+export function connectStream(
+  getToken: () => string | null,
+  onEnvelopes: () => void,
+): { close: () => void; wake: () => void } {
   let socket: WebSocket | null = null;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,9 +45,24 @@ export function connectStream(getToken: () => string | null, onEnvelopes: () => 
   };
 
   open();
-  return () => {
-    closed = true;
-    clearTimeout(timer);
-    socket?.close();
+  return {
+    close: () => {
+      closed = true;
+      clearTimeout(timer);
+      socket?.close();
+    },
+    wake: () => {
+      onEnvelopes();
+      if (closed || socket?.readyState === WebSocket.OPEN) return;
+      clearTimeout(timer);
+      attempt = 0;
+      const stale = socket;
+      socket = null;
+      if (stale) {
+        stale.onclose = null;
+        stale.close();
+      }
+      open();
+    },
   };
 }

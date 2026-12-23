@@ -782,6 +782,50 @@ export const iconData = {
       }
     }
   ],
+  "hucha": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5 11a6.5 5.5 0 0 1 13 .5l2 1v3l-2 .5a6.5 5.5 0 0 1-2 2V20h-3v-1.5h-2V20H8v-2.2a5.5 5.5 0 0 1-3-4.3H3.5V11z"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M10 8.5h3.5"
+      }
+    }
+  ],
+  "reloj": [
+    {
+      "type": "circle",
+      "attrs": {
+        "cx": "12",
+        "cy": "12",
+        "r": "8.5"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M12 7.5V12l3 2"
+      }
+    }
+  ],
+  "recibo": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M6.5 3.5h11v17l-2.75-1.5L12 20.5 9.25 19 6.5 20.5z"
+      }
+    },
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M9.5 8h5M9.5 12h5"
+      }
+    }
+  ],
   "estrella": [
     {
       "type": "path",

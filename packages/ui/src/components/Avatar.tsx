@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { Icon } from './Icon';
@@ -46,7 +47,8 @@ function tintOf(name: string, tints: string[]): string | undefined {
 export function Avatar({ name, photo, large, size: custom, story, ring, verified }: AvatarProps) {
   const { colors, skin } = useTheme();
   const d = custom ?? (large ? size.avatarLg : size.avatarSm);
-  const label = verified ? `${name}, verificado` : name;
+  const labels = useUiLabels();
+  const label = verified ? `${name}, ${labels.verified}` : name;
   const state = ring ?? (story && skin ? 'unseen' : null);
   // Con piel, quien no tiene foto lleva un fondo pastel propio (siempre el mismo para su nombre).
   const tint = skin && !photo ? tintOf(name, skin.avatarTints) : undefined;

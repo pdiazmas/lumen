@@ -1,4 +1,5 @@
 import type { OlmEngine } from '@lumen/crypto/engine';
+import { AppState } from 'react-native';
 import { callsApi } from '@/calls/api';
 import { liveKitEngine } from '@/calls/livekit';
 import { CallManager } from '@/calls/manager';
@@ -32,13 +33,18 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
   void backupIfDue(runtime).catch(() => undefined);
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
-  const disconnect = connectStream(
+  const stream = connectStream(
     () => useSession.getState().tokens?.accessToken ?? null,
     () => void runtime.sync().catch(() => undefined),
   );
+  // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
+  const foreground = AppState.addEventListener('change', (state) => {
+    if (state === 'active') stream.wake();
+  });
   const stop = () => {
     clearInterval(purge);
-    disconnect();
+    foreground.remove();
+    stream.close();
   };
   return { runtime, calls, stop };
 }

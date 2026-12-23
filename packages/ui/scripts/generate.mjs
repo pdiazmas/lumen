@@ -111,6 +111,11 @@ const extra = {
     '<svg><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
   guardar: '<svg><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>',
   menos: '<svg><path d="M5 12h14"/></svg>',
+  hucha:
+    '<svg><path d="M5 11a6.5 5.5 0 0 1 13 .5l2 1v3l-2 .5a6.5 5.5 0 0 1-2 2V20h-3v-1.5h-2V20H8v-2.2a5.5 5.5 0 0 1-3-4.3H3.5V11z"/><path d="M10 8.5h3.5"/></svg>',
+  reloj: '<svg><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  recibo:
+    '<svg><path d="M6.5 3.5h11v17l-2.75-1.5L12 20.5 9.25 19 6.5 20.5z"/><path d="M9.5 8h5M9.5 12h5"/></svg>',
   estrella:
     '<svg><path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></svg>',
 };

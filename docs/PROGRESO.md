@@ -578,6 +578,24 @@ MEJ-29 a MEJ-32 (permisos y consentimientos con interruptores, textos de Segurid
 plegar ofertas cerradas) y MEJ-34 a MEJ-36 (orden y «Ver todos» en la búsqueda, renovar la fecha al
 volver a recomendar). No cubierto: iPhone SE, alta e inicio de sesión y Citas en pantalla.
 
+### Segunda serie: fallos que quedaban abiertos (23-12, tarde)
+
+| Id     | Estado    | Arreglo                                                                                                     |
+| ------ | --------- | ----------------------------------------------------------------------------------------------------------- |
+| AUD-31 | hecho     | El texto de ejemplo de un buscador en píldora se pinta encima, oculto al lector, y ya no se lee dos veces.  |
+| AUD-33 | hecho     | Iconos nuevos `hucha`, `reloj` y `recibo` para Huchas, Pagos programados y Recibos.                         |
+| AUD-35 | hecho     | «Tu historia» es igual en Inicio y en Social: la cara de la persona con el «+» en la esquina.               |
+| AUD-39 | hecho     | `UiLabelsProvider` pasa a `@lumen/ui` los textos que dice al lector en el idioma de la app.                 |
+| AUD-41 | hecho     | Una fila con dato a la derecha no fija etiqueta: el lector lee toda la fila.                                |
+| AUD-43 | explicado | La franja de 17 pt sobre la cápsula es el margen de la propia barra: no hay contenido debajo. No se cambia. |
+
+Chat en tiempo real (MEJ-24, 33 y 37): la app ya recibía los mensajes por el canal de tiempo real
+(`/v1/messaging/stream`); la espera de 0,5 a 2,9 s que midió la auditoría era de la herramienta de
+auditoría, que consulta por HTTP. Lo que faltaba era que el canal aguantase: el servidor comprueba
+cada 25 s que el otro lado sigue ahí (y así un proxy no lo corta por inactividad) y la app, al volver
+a primer plano, descarga lo pendiente y rehace la conexión si el sistema la cerró. Sin coste: es la
+misma conexión en el mismo servidor.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

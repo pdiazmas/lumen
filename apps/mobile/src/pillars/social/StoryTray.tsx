@@ -34,7 +34,7 @@ export function StoryTray() {
         // Las iniciales son las de la persona, no las de «Tu historia».
         name={account?.displayName ?? account?.username ?? t('social.yourStory')}
         label={t('social.yourStory')}
-        photo={own ? (own.stories.at(-1)?.media.id ?? null) : skin ? null : 'nueva'}
+        photo={own ? (own.stories.at(-1)?.media.id ?? null) : null}
         ring={!!own}
         state={own?.seen ? 'seen' : 'unseen'}
         add={!own}

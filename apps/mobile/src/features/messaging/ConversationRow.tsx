@@ -37,7 +37,12 @@ export function ConversationRow({
   if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
     <ListItem
-      leading={<Avatar name={name} story={unread > 0} />}
+      leading={
+        // El nombre ya lo dice el título: el avatar no lo repite al lector de pantalla.
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Avatar name={name} story={unread > 0} />
+        </View>
+      }
       title={name}
       subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
       trailing={
