@@ -13,6 +13,7 @@ import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/share
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
 import { Photo } from '@/shell/Photo';
 import { cuisinePhoto } from '@/shell/photos';
+import { ListSection } from '@/shell/ListSection';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
@@ -196,10 +197,7 @@ export default function Restaurant() {
         </View>
       </View>
       {restaurant.sections.map((section) => (
-        <View key={section.name}>
-          <Text variant="titleSm" accessibilityRole="header">
-            {section.name}
-          </Text>
+        <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (
             <ListItem
               key={item.id}
@@ -210,7 +208,7 @@ export default function Restaurant() {
               onPress={() => setDish(item)}
             />
           ))}
-        </View>
+        </ListSection>
       ))}
       {dish ? (
         <DishSheet

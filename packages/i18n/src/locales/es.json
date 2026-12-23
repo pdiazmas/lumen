@@ -108,7 +108,9 @@
     "securitySub": "Passkeys, sesiones, dos pasos",
     "help": "Ayuda",
     "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
-    "privacySub": "Tus datos: permisos, copia y baja de la cuenta"
+    "privacySub": "Tus datos: permisos, copia y baja de la cuenta",
+    "signOut": "Cerrar sesión",
+    "signOutText": "Tus chats se borran de este móvil. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar."
   },
   "common": {
     "back": "Atrás",

@@ -14,12 +14,15 @@ export function EditScreen({
   save,
   canSave = true,
   changed = true,
+  saveLabel,
   children,
 }: {
   title: string;
   save: { run: () => Promise<void>; busy: boolean; error: string | null };
   canSave?: boolean;
   changed?: boolean;
+  /** Si guardar es otra cosa («Publicar»), el botón lo dice. */
+  saveLabel?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -31,7 +34,7 @@ export function EditScreen({
           <View style={{ gap: space[2] }}>
             {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
             <Button
-              label={t('common.save')}
+              label={saveLabel ?? t('common.save')}
               block
               loading={save.busy}
               onPress={canSave && !save.busy ? () => void save.run() : undefined}

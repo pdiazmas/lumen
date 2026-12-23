@@ -395,7 +395,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.changeText(await screen.findByLabelText('Puesto'), 'Ayudante de cocina');
     await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Mise en place y limpieza.');
     // Sin salario ni convenio no se envía nada.
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.changeText(screen.getByLabelText('Salario bruto al año (€)'), '18.000');
     await fireEvent.changeText(screen.getByLabelText('Hasta (€)'), '19.500,50');
@@ -407,7 +407,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       screen.getByLabelText('Preguntas para quien se inscribe'),
       '¿Tienes carné de manipulador?\n\n¿Puedes empezar en enero?',
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar oferta' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       title: 'Ayudante de cocina',

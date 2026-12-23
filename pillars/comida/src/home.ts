@@ -67,7 +67,11 @@ export class HomeService {
   }
 
   /** Restaurantes recomendados por alguna de esas cuentas, el más recomendado primero. */
-  async recommendedBy(viewerId: string, accountIds: string[]): Promise<FriendPick[]> {
+  async recommendedBy(
+    viewerId: string,
+    accountIds: string[],
+    max = HOME_MODULE_MAX,
+  ): Promise<FriendPick[]> {
     if (!accountIds.length) return [];
     const rows = await this.ctx.db
       .select({ restaurant: restaurants, by: recommendations.ownerId })
@@ -81,9 +85,13 @@ export class HomeService {
       pick.by.push(by);
       picks.set(restaurant.id, pick);
     }
-    const top = [...picks.values()]
-      .sort((a, b) => b.by.length - a.by.length)
-      .slice(0, HOME_MODULE_MAX);
+    // Las filas llegan de la más reciente a la más antigua: la última recomendación siempre sale,
+    // aunque otros locales tengan más votos, y el resto se ordena por cuánta gente lo recomienda.
+    const [latest, ...older] = [...picks.values()];
+    const top = [...older, ...(latest ? [latest] : [])]
+      .sort((a, b) => Number(b === latest) - Number(a === latest) || b.by.length - a.by.length)
+      .slice(0, max)
+      .sort((a, b) => b.by.length - a.by.length);
     const cards = await this.restaurantService.cards(
       top.map((pick) => pick.row),
       viewerId,

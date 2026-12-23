@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
@@ -47,6 +48,7 @@ export default function Applications() {
           action={<Button label={t('trabajo.seeJobs')} onPress={() => router.push('/trabajo')} />}
         />
       ) : null}
+      {applications.length ? <SectionTitle>{t('trabajo.applications')}</SectionTitle> : null}
       {applications.map((application) => (
         <Card
           key={application.id}

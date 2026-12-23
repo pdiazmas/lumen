@@ -10,7 +10,7 @@ import {
   type ReservationUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, ne, not } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx as Tx } from './context';
 import { DAY_MINUTES, addDays, clockMinutes, clockText, localNow } from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
@@ -135,14 +135,24 @@ export class ReservationService {
   }
 
   async list(ownerId: string): Promise<Reservation[]> {
-    const rows = await this.ctx.db
-      .select({ reservation: reservations, name: restaurants.name, address: restaurants.address })
-      .from(reservations)
-      .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId))
-      .where(eq(reservations.ownerId, ownerId))
-      .orderBy(desc(reservations.day), asc(reservations.minutes))
+    const { day } = localNow(this.ctx.clock.now());
+    const pending = and(isNull(reservations.cancelledAt), gte(reservations.day, day));
+    const select = () =>
+      this.ctx.db
+        .select({ reservation: reservations, name: restaurants.name, address: restaurants.address })
+        .from(reservations)
+        .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId));
+    // Primero las que están por venir, de la más cercana a la más lejana: nunca las desplazan las
+    // pasadas ni las canceladas. El resto del hueco es el historial, de lo más nuevo a lo más viejo.
+    const upcoming = await select()
+      .where(and(eq(reservations.ownerId, ownerId), pending))
+      .orderBy(asc(reservations.day), asc(reservations.minutes))
       .limit(RESERVATIONS_SHOWN);
-    return rows.map((row) => this.view(row.reservation, row));
+    const history = await select()
+      .where(and(eq(reservations.ownerId, ownerId), not(pending!)))
+      .orderBy(desc(reservations.day), asc(reservations.minutes))
+      .limit(RESERVATIONS_SHOWN - upcoming.length);
+    return [...upcoming, ...history].map((row) => this.view(row.reservation, row));
   }
 
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {

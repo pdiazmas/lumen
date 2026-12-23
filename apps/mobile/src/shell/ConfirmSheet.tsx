@@ -1,4 +1,5 @@
 import { Button, Sheet, Text, space } from '@lumen/ui';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 
@@ -14,6 +15,7 @@ export function ConfirmSheet({
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const action = useAction(onConfirm);
   return (
     <Sheet visible title={title} onClose={onClose}>
@@ -27,6 +29,7 @@ export function ConfirmSheet({
           loading={action.busy}
           onPress={() => void action.run()}
         />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
       </View>
     </Sheet>
   );

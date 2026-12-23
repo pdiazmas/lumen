@@ -5,6 +5,7 @@ import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { LoadError } from '@/shell/LoadError';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
@@ -58,7 +59,7 @@ export function PostList({
   const removed = (id: string) => setItems((current) => current.filter((p) => p.id !== id));
   return (
     <>
-      {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {failed ? <LoadError onRetry={reload} /> : null}
       {!loaded && !failed && !grid ? <PostSkeleton /> : null}
       {loaded && !items.length ? (
         isValidElement(empty) ? (

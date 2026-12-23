@@ -134,11 +134,20 @@ export class MessagingClient {
   /** Descarga, descifra y valida todo lo pendiente; confirma la recepción al servidor. */
   async fetch(): Promise<FetchResult> {
     const result: FetchResult = { messages: [], identityChanges: [], undecryptable: 0 };
+    // Lo que llega de un contacto cuya identidad ha cambiado no se confirma: se queda en el
+    // servidor y se abre cuando la persona acepta la identidad nueva. Confirmarlo lo perdía.
+    const seen = new Set<string>();
     for (;;) {
       const page = await this.api.inbox();
-      for (const envelope of page.envelopes) await this.open(envelope, result);
-      if (page.envelopes.length) await this.api.ack(page.envelopes.map((e) => e.id));
-      if (!page.more) return result;
+      const fresh = page.envelopes.filter((envelope) => !seen.has(envelope.id));
+      const opened: string[] = [];
+      for (const envelope of fresh) {
+        seen.add(envelope.id);
+        if (await this.open(envelope, result)) opened.push(envelope.id);
+      }
+      if (opened.length) await this.api.ack(opened);
+      // Sin nada nuevo en la página solo quedan sobres retenidos: no hay más que hacer por ahora.
+      if (!page.more || !fresh.length) return result;
     }
   }
 
@@ -193,7 +202,8 @@ export class MessagingClient {
     }
   }
 
-  private async open(envelope: IncomingEnvelope, result: FetchResult) {
+  /** false si el sobre se queda sin abrir a la espera de que se acepte una identidad nueva. */
+  private async open(envelope: IncomingEnvelope, result: FetchResult): Promise<boolean> {
     const from: E2eAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
     try {
       const plaintext = await this.persist(this.engine.decrypt(from, envelope));
@@ -207,7 +217,7 @@ export class MessagingClient {
         (parsed.data.conversationWith === undefined || envelope.senderId === this.accountId);
       if (!valid) {
         result.undecryptable++;
-        return;
+        return true;
       }
       result.messages.push({
         senderId: envelope.senderId,
@@ -219,10 +229,11 @@ export class MessagingClient {
       if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
         if (!result.identityChanges.includes(envelope.senderId))
           result.identityChanges.push(envelope.senderId);
-      } else {
-        result.undecryptable++;
+        return false;
       }
+      result.undecryptable++;
     }
+    return true;
   }
 
   private async isRegistered(): Promise<boolean> {

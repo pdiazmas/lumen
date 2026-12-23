@@ -596,6 +596,84 @@ cada 25 s que el otro lado sigue ahí (y así un proxy no lo corta por inactivid
 a primer plano, descarga lo pendiente y rehace la conexión si el sistema la cerró. Sin coste: es la
 misma conexión en el mismo servidor.
 
+### Tercera serie de auditorías (23-12, tarde): seguridad, velocidad y diseño
+
+Ciclo 1 (559aa8f, servidor local): 3.062 peticiones, 0 errores 5xx, 107/107 accesos ajenos bloqueados,
+182/182 entradas inválidas rechazadas, ninguna ruta con p95 por encima de 300 ms (la más lenta,
+`/v1/home`, 220 ms con carga y 8 a 23 ms en reposo), 50 peticiones a la vez en 243 ms. Arranque de la
+app hasta ver Inicio: 1,3 s; memoria estable en unos 200 MB; consola sin errores.
+
+| Id     | Gravedad | Qué pasa                                                      | Estado    | Arreglo                                                                       |
+| ------ | -------- | ------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------- |
+| AUD-49 | Baja     | Franja sobre la cápsula de la barra inferior que no responde. | explicado | Es el margen de la barra (AUD-43).                                            |
+| AUD-50 | Baja     | Al arrancar se descargaban dos veces los mensajes pendientes. | hecho     | El canal se abre antes del arranque y su aviso inicial no repite la descarga. |
+| AUD-51 | Baja     | El 429 no llevaba la cabecera estándar `Retry-After`.         | hecho     | El filtro de errores la añade.                                                |
+| MEJ-38 | Mejora   | Títulos de sección distintos en Comida.                       | hecho     | Pedidos y la carta usan `ListSection`.                                        |
+| MEJ-39 | Mejora   | Candidaturas sin encabezado bajo Contratos.                   | hecho     | Título «Candidaturas».                                                        |
+| MEJ-40 | Mejora   | Campo de varias líneas con una sola línea de alto.            | hecho     | `TextField multiline` nace con dos alturas.                                   |
+| MEJ-41 | Mejora   | El 400 de JSON roto no llevaba `requestId`.                   | hecho     | Se le da uno.                                                                 |
+| MEJ-42 | Mejora   | `/v1/home` es la ruta más lenta con carga.                    | sin tocar | Ya consulta en paralelo; dentro del objetivo.                                 |
+| MEJ-43 | Mejora   | Un 401 y una renovación cada 15 minutos.                      | sin tocar | Coste mínimo; propuesta.                                                      |
+
+Ciclo 2 (930b783): 4.804 peticiones, 0 errores 5xx, 125/125 accesos ajenos bloqueados, 187/187
+entradas inválidas rechazadas, ninguna ruta con p95 por encima de 300 ms.
+
+| Id     | Gravedad | Qué pasa                                                                                  | Estado    | Arreglo                                                                        |
+| ------ | -------- | ----------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| AUD-50 | Baja     | Seguía la descarga doble al arrancar.                                                     | hecho     | Un solo arranque de mensajería por cuenta (`acquire` en `messaging/state.ts`). |
+| MEJ-41 | Mejora   | El 400 de JSON roto seguía sin `requestId`.                                               | hecho     | Lo pone también el filtro de errores de Nest.                                  |
+| AUD-52 | Media    | Una recomendación nueva no salía en «Lo recomiendan» si había seis locales con más votos. | hecho     | La más reciente siempre entra.                                                 |
+| AUD-53 | Media    | No había «Cerrar sesión».                                                                 | hecho     | Botón al final de Ajustes; cierra la sesión en el servidor y borra el móvil.   |
+| AUD-54 | Baja     | Con letra muy grande un título se partía a media palabra.                                 | hecho     | El título encoge antes de partirse.                                            |
+| AUD-55 | Baja     | Con letra muy grande «Ordenar: …» se sale por la derecha.                                 | pendiente |                                                                                |
+| AUD-56 | Media    | Social sin conexión: solo un texto rojo.                                                  | hecho     | Estado de error común con «Reintentar».                                        |
+| AUD-57 | Baja     | «Reintentar» de Comida no recargaba todos los módulos.                                    | hecho     | Cada carga se reintenta sola.                                                  |
+| AUD-58 | Baja     | Las portadas no se recuperaban solas al volver la conexión.                               | hecho     | `useRetryWhile`: reintentos con espera creciente mientras no hay red.          |
+| MEJ-48 | Mejora   | Publicar oferta terminaba en «Guardar».                                                   | hecho     | «Publicar oferta».                                                             |
+| MEJ-54 | Mejora   | Compositor del chat de soporte con doble altura.                                          | hecho     | `TextField compact`.                                                           |
+
+Propuestas sin aplicar: MEJ-44 (aviso común «sin conexión» conservando datos), MEJ-45, MEJ-46 (dos
+estilos de cabecera secundaria), MEJ-47 (Plus solo habla de Citas), MEJ-49, MEJ-50, MEJ-51 (ya es el
+botón principal), MEJ-52 (rol de pestaña), MEJ-53.
+
+Ciclo 3 (bab978e): 3.092 peticiones, 0 errores 5xx, 74/74 accesos ajenos bloqueados, ninguna ruta
+con p95 por encima de 300 ms.
+
+| Id        | Gravedad | Qué pasa                                                    | Estado    | Arreglo                                                                             |
+| --------- | -------- | ----------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| AUD-59    | Alta     | Abierta sin conexión, la mensajería no arrancaba nunca.     | hecho     | El arranque se reintenta con esperas crecientes y la cuenta se vuelve a pedir sola. |
+| AUD-60    | Media    | Una reserva próxima podía no salir entre muchas canceladas. | hecho     | Las próximas van primero; el historial rellena el resto.                            |
+| AUD-61    | Baja     | Una publicación editada no se marca como editada.           | pendiente | Propuesta.                                                                          |
+| AUD-62    | Baja     | Sin conexión «Tu historia» mostraba «TH».                   | hecho     | La cuenta se reintenta sola.                                                        |
+| AUD-50    | Baja     | Seguía una segunda descarga al conectar el canal.           | hecho     | La primera descarga la pide el canal al conectar.                                   |
+| AUD-57/58 | Baja     | Solo Social se recuperaba solo.                             | hecho     | El ciclo de reintentos ya no depende de que la pantalla se pinte y la espera crece. |
+| MEJ-55    | Mejora   | La hoja de confirmación no tenía «Cancelar».                | hecho     | Botón «Cancelar».                                                                   |
+
+Propuestas sin aplicar: MEJ-56 (fondo de hojas), MEJ-57, MEJ-58, MEJ-60 (reintentos del cliente),
+MEJ-61.
+
+Ciclo 4 (5847c6f): 3.234 peticiones, 0 errores 5xx, 167/167 accesos ajenos bloqueados, ninguna ruta
+con p95 por encima de 300 ms. Todos los arreglos del ciclo 3 confirmados y ninguna regresión. Un único
+fallo nuevo, leve: AUD-63 (con letra muy grande las etiquetas de las tarjetas de Comida se cortaban;
+hecho: `Badge` con altura mínima en vez de fija). Siguen como propuesta AUD-61, MEJ-56 a 58 y MEJ-60
+a 63.
+
+Ciclo 5 (ad83447): 3.183 peticiones, 0 errores 5xx, 133/133 accesos ajenos bloqueados, 16/16 chats
+entregados, ninguna ruta con p95 por encima de 300 ms, sin regresiones.
+
+| Id     | Gravedad | Qué pasa                                                                                                           | Estado      | Arreglo                                                                                             |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| AUD-64 | Alta     | El primer mensaje de un contacto tras cambiar de identidad se perdía: se confirmaba al servidor sin poder abrirlo. | hecho       | El cliente no confirma lo que no puede abrir por identidad nueva; al aceptar se descarga y se abre. |
+| AUD-65 | Media    | Un dispositivo nuevo con otro número se acepta sin aviso; solo avisa si reutiliza el número.                       | por decidir | Cambia cuándo se enseña el aviso de seguridad: propuesta para Pau.                                  |
+| AUD-66 | Baja     | El aviso de identidad no aparecía ni se iba con el chat abierto.                                                   | hecho       | El campo de escribir se suscribe a los cambios (`useMessagingVersion`).                             |
+
+Propuestas: MEJ-64 (estado «Entregado»), MEJ-65 (borrar el dispositivo de mensajería al cerrar
+sesión).
+
+Resumen de la tercera serie: 17.375 peticiones en cinco ciclos, 0 errores 5xx, 606 accesos a datos
+ajenos intentados y bloqueados, ninguna ruta por encima de 300 ms de p95. 18 fallos (2 altos, 5
+medios, 11 leves): 15 corregidos, AUD-49 explicado, AUD-55 y AUD-61 pendientes y AUD-65 por decidir.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

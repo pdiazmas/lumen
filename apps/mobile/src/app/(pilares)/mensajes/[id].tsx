@@ -25,7 +25,7 @@ import { FileTooLargeError } from '@/messaging/media';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { sendErrorKey } from '@/messaging/sendError';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useIdentityChanged, useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -115,7 +115,7 @@ function Composer({
     setSent((n) => n + 1);
     onDraftDone();
   });
-  const blocked = runtime.identityChanges.has(peerId);
+  const blocked = useIdentityChanged(peerId);
 
   if (recording) {
     return (
@@ -234,6 +234,7 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   const messages = useMessagingData(read);
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
   const authorOf = useAuthors(group, messages ?? []);
+  const identityChanged = useIdentityChanged(peerId);
   const unread = messages?.some((m) => !m.read);
   useEffect(() => {
     if (unread) void runtime.markRead(mode, peerId);
@@ -242,7 +243,7 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   return (
     <View style={{ gap: space[2] }}>
       <E2eNotice label={t(mode === 'dating' ? 'messages.e2eDating' : 'messages.e2e')} />
-      {runtime.identityChanges.has(peerId) ? (
+      {identityChanged ? (
         <SecurityAlert
           tone="warning"
           title={t('messages.identityChanged', { name })}

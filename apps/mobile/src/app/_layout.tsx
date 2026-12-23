@@ -20,11 +20,12 @@ import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
+import { useRetryWhile } from '@/api/useRetryWhile';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
 import { restorePreferences, usePreferences } from '@/state/preferences';
@@ -84,13 +85,20 @@ export default function RootLayout() {
     void useSession.getState().restore();
     void restorePreferences();
   }, []);
-  useEffect(() => {
-    if (sessionStatus === 'signedIn' && !hasAccount)
+  const needsAccount = sessionStatus === 'signedIn' && !hasAccount;
+  const loadAccount = useCallback(
+    () =>
       accountApi
         .me()
         .then(useSession.getState().setAccount)
-        .catch(() => undefined);
-  }, [sessionStatus, hasAccount]);
+        .catch(() => undefined),
+    [],
+  );
+  useEffect(() => {
+    if (needsAccount) void loadAccount();
+  }, [needsAccount, loadAccount]);
+  // Abierta sin conexión, la cuenta se vuelve a pedir sola hasta que llega.
+  useRetryWhile(needsAccount, loadAccount);
   useEffect(() => {
     if (sessionStatus === 'signedIn') void acceptPendingInvite();
   }, [sessionStatus]);

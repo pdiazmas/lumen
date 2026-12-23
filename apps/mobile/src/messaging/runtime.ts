@@ -121,10 +121,11 @@ export class MessagingRuntime {
     this.client = new MessagingClient(deps.accountId, deps.engine, deps.api, deps.store);
   }
 
-  async start(): Promise<void> {
+  /** `sync: false` si quien arranca va a pedir la primera descarga por su cuenta. */
+  async start({ sync = true }: { sync?: boolean } = {}): Promise<void> {
     await initCrypto();
     await this.client.start();
-    await this.sync();
+    if (sync) await this.sync();
   }
 
   /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
@@ -488,6 +489,8 @@ export class MessagingRuntime {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
     this.notify();
+    // Lo que esa persona envió con su identidad nueva estaba retenido: ahora sí se puede abrir.
+    await this.sync();
   }
 
   private envelope(body: ChatBody, mode: ModeKey, groupId?: string): ChatContent {

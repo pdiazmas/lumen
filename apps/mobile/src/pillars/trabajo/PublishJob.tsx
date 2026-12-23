@@ -80,7 +80,12 @@ export default function PublishJob() {
   });
   const hourly = contract === 'turno';
   return (
-    <EditScreen title={t('trabajo.publish')} save={save} canSave={body.success}>
+    <EditScreen
+      title={t('trabajo.publish')}
+      save={save}
+      canSave={body.success}
+      saveLabel={t('trabajo.publish')}
+    >
       {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
       {save.errorCode === 'FORBIDDEN' ? (
         <SecurityAlert

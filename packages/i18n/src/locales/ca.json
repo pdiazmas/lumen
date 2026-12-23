@@ -108,7 +108,9 @@
     "securitySub": "Passkeys, sessions, dos passos",
     "help": "Ajuda",
     "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
-    "privacySub": "Les teves dades: permisos, còpia i baixa del compte"
+    "privacySub": "Les teves dades: permisos, còpia i baixa del compte",
+    "signOut": "Tanca la sessió",
+    "signOutText": "Els teus xats s'esborren d'aquest mòbil. El teu compte i tota la resta continuen allà quan tornis a entrar."
   },
   "common": {
     "back": "Enrere",

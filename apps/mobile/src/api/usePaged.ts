@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAction } from './useAction';
+import { useRetryWhile } from './useRetryWhile';
 
 export interface Page<T> {
   items: T[];
@@ -28,6 +29,12 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const { run } = load;
   const reload = useCallback(() => void run(null), [run]);
   useEffect(reload, [reload]);
+  // Durante un reintento el error se borra un momento: sigue contando como sin conexión hasta que
+  // el intento acaba, para que la espera crezca en vez de empezar de cero.
+  const offline = useRef(false);
+  if (load.errorCode === 'NETWORK') offline.current = true;
+  else if (!load.busy) offline.current = false;
+  useRetryWhile(offline.current && !loaded, reload);
   const more = useCallback(() => {
     if (next && !load.busy) void run(next);
   }, [next, load.busy, run]);

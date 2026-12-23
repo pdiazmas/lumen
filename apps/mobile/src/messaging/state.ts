@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { setCryptoBackend } from '@lumen/crypto';
 import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
+import { retryWait } from '@/api/useRetryWhile';
 import { useSession } from '@/state/session';
 import type { MessagingRuntime } from './runtime';
 
@@ -41,6 +42,55 @@ async function start(accountId: string): Promise<() => void> {
 }
 
 /**
+ * Arranca y, si falla (app abierta sin conexión), lo vuelve a intentar con esperas crecientes
+ * mientras alguien lo necesite: los chats llegan solos cuando vuelve la red.
+ */
+async function startUntilReady(
+  accountId: string,
+  wanted: () => boolean,
+): Promise<(() => void) | null> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await start(accountId);
+    } catch (error: unknown) {
+      // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
+      console.warn('No se ha podido arrancar la mensajería', String(error));
+      useMessaging.setState({ status: 'failed' });
+      await new Promise((resolve) => setTimeout(resolve, retryWait(attempt)));
+      if (!wanted()) return null;
+    }
+  }
+}
+
+interface Boot {
+  accountId: string;
+  users: number;
+  stop: Promise<(() => void) | null>;
+}
+let boot: Boot | null = null;
+
+/**
+ * Un solo arranque por cuenta aunque el efecto se monte dos veces seguidas: el segundo se suma al
+ * primero en vez de dar de alta el dispositivo y descargar otra vez. Se para cuando nadie lo usa.
+ */
+function acquire(accountId: string): () => void {
+  if (boot?.accountId !== accountId) {
+    const fresh: Boot = { accountId, users: 0, stop: Promise.resolve(null) };
+    fresh.stop = startUntilReady(accountId, () => fresh.users > 0);
+    boot = fresh;
+  }
+  const mine = boot;
+  mine.users += 1;
+  return () => {
+    mine.users -= 1;
+    if (mine.users === 0 && boot === mine) boot = null;
+    void mine.stop.then((stop) => {
+      if (mine.users === 0) stop?.();
+    });
+  };
+}
+
+/**
  * Arranca la mensajería al entrar y la para al salir. Al cerrar sesión el servidor borra el
  * dispositivo, así que se borra también todo lo guardado en el móvil.
  */
@@ -49,20 +99,8 @@ export function useMessagingLifecycle() {
   const signedOut = useSession((s) => s.status === 'signedOut');
 
   useEffect(() => {
-    if (!accountId || useMessaging.getState().runtime) return;
-    let stop: (() => void) | undefined;
-    let cancelled = false;
-    start(accountId)
-      .then((s) => (cancelled ? s() : (stop = s)))
-      .catch((error: unknown) => {
-        // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
-        console.warn('No se ha podido arrancar la mensajería', String(error));
-        useMessaging.setState({ status: 'failed' });
-      });
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
+    if (!accountId) return;
+    return acquire(accountId);
   }, [accountId]);
 
   useEffect(() => {
@@ -91,4 +129,16 @@ export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise
     };
   }, [runtime, read, version]);
   return data;
+}
+
+/**
+ * Si la identidad de un contacto ha cambiado y falta aceptarla. Es un dato leído con cada cambio de
+ * la mensajería, no una consulta directa al runtime: así la pantalla se entera con el chat abierto.
+ */
+export function useIdentityChanged(peerId: string): boolean {
+  const read = useCallback(
+    async (runtime: MessagingRuntime) => runtime.identityChanges.has(peerId),
+    [peerId],
+  );
+  return useMessagingData(read) ?? false;
 }
