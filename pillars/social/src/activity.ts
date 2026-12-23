@@ -67,6 +67,8 @@ export class ActivityService {
             actorId: mentions.actorId,
             caption: posts.caption,
             comment: comments.body,
+            commentId: mentions.commentId,
+            postAuthorId: posts.authorId,
             at: mentions.createdAt,
           })
           .from(mentions)
@@ -125,14 +127,17 @@ export class ActivityService {
             ]
           : [];
       }),
-      ...mentionRows.flatMap((r) => {
-        const actor = actors.get(r.actorId);
-        const text = snippet(r.comment ?? r.caption ?? '');
-        const { postId, storyId } = r;
-        return actor
-          ? [{ kind: 'mention' as const, postId, storyId, actor, text, at: iso(r.at) }]
-          : [];
-      }),
+      // Una mención dentro de un comentario a mi publicación ya sale como comentario.
+      ...mentionRows
+        .filter((r) => !(r.commentId && r.postAuthorId === me))
+        .flatMap((r) => {
+          const actor = actors.get(r.actorId);
+          const text = snippet(r.comment ?? r.caption ?? '');
+          const { postId, storyId } = r;
+          return actor
+            ? [{ kind: 'mention' as const, postId, storyId, actor, text, at: iso(r.at) }]
+            : [];
+        }),
       ...followRows.flatMap((r) => {
         const actor = people.get(r.actorId);
         return actor ? [{ kind: 'follow' as const, actor, at: iso(r.at) }] : [];
