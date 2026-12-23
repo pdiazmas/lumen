@@ -100,7 +100,7 @@ export default function Reviews() {
         <EmptyState
           icon="estrella"
           title={t('comida.noReviews')}
-          text={t('comida.noReviewsText')}
+          text={t(responder ? 'comida.noReviewsText' : 'comida.noReviewsGuest')}
         />
       ) : null}
       {writing ? (

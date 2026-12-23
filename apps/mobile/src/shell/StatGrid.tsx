@@ -18,8 +18,11 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
           accessibilityLabel={`${stat.label}: ${stat.value}`}
         >
           <Card>
-            <Text variant="titleLg">{stat.value}</Text>
-            <Text variant="bodySm" tone="inkMuted">
+            {/* Con la letra al máximo la cifra se encoge para caber entera en su mitad. */}
+            <Text variant="titleLg" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {stat.value}
+            </Text>
+            <Text variant="bodySm" tone="inkMuted" maxFontSizeMultiplier={1.4}>
               {stat.label}
             </Text>
           </Card>

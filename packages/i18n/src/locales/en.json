@@ -2787,7 +2787,8 @@
     "reserveAgain": "Book again",
     "reserveAgainAt": "Book again at {{name}}",
     "pastReservations": "Past and cancelled",
-    "pickTime": "Pick a time"
+    "pickTime": "Pick a time",
+    "noReviewsGuest": "They will show up here once someone writes the first one."
   },
   "trabajo": {
     "search": "Search jobs",

@@ -93,9 +93,9 @@ export function Button({
       <View>
         <Text
           variant="label"
-          // Un botón pequeño vive en sitios estrechos (cabeceras de sección): crece menos con la
-          // letra del sistema al máximo para no salirse.
-          maxFontSizeMultiplier={small ? 1.3 : undefined}
+          // Con la letra del sistema al máximo un botón no dobla su tamaño: taparía lo que tiene
+          // encima. El pequeño vive en sitios estrechos (cabeceras de sección) y crece aún menos.
+          maxFontSizeMultiplier={small ? 1.3 : 1.4}
           style={[
             { color: fg },
             small ? { fontSize: 13 } : null,

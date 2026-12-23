@@ -185,7 +185,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               bounces={false}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-              contentContainerStyle={{ gap: space[4] }}
+              // Un respiro al final: el botón de abajo no queda a ras del teclado.
+              contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >
               {children}
             </ScrollView>
@@ -197,7 +198,18 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
 }
 
 /** Fila clave-valor de las hojas: quién, qué, cuánto y a quién. */
-export function KeyValue({ label, value, last }: { label: string; value: string; last?: boolean }) {
+export function KeyValue({
+  label,
+  value,
+  last,
+  strong,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+  /** La fila que resume las demás (el total): con más peso que el resto. */
+  strong?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <View
@@ -210,8 +222,8 @@ export function KeyValue({ label, value, last }: { label: string; value: string;
         borderBottomColor: colors.border,
       }}
     >
-      <Text tone="inkMuted">{label}</Text>
-      <Text align="right" style={{ flexShrink: 1 }}>
+      <Text tone={strong ? 'ink' : 'inkMuted'}>{label}</Text>
+      <Text variant={strong ? 'amount' : 'body'} align="right" style={{ flexShrink: 1 }}>
         {value}
       </Text>
     </View>

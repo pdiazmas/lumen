@@ -707,6 +707,23 @@ bloqueados, 148/148 entradas no válidas rechazadas. Confirmados los arreglos de
 Propuestas sin aplicar: MEJ-76 a MEJ-83 (buscadores y estados vacíos unificados, insignias de no
 leídos, llamadas repetidas).
 
+Ciclo 3 (ea4531b; Banco y Comida, sin pagos): 3.905 peticiones, 0 errores 5xx, 256 acciones sin
+fallos, ráfaga con p95 de 222 ms. Confirmados los arreglos del ciclo 2.
+
+| Id     | Gravedad | Qué pasa                                                                                        | Estado | Arreglo                                                                               |
+| ------ | -------- | ----------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| AUD-81 | Media    | En Publicar oferta el teclado tapaba «Salario» y «Preguntas».                                   | hecho  | `useRevealFocusedInput` mide con el cuerpo ya encogido y también al cambiar de campo. |
+| AUD-82 | Baja     | Lugar y Etiquetado no encontrados titulaban «Aún no hay publicaciones».                         | hecho  | Título «Publicaciones».                                                               |
+| AUD-83 | Baja     | «Inscribirme» 2 o 3 puntos cortado con teclado.                                                 | hecho  | Respiro al final de la hoja.                                                          |
+| AUD-84 | Media    | Con la letra al máximo los botones doblaban su tamaño y tapaban contenido.                      | hecho  | Tope de 1,4 en el texto del botón.                                                    |
+| AUD-85 | Media    | Con la letra al máximo, en Mis pedidos el nombre se partía letra a letra.                       | hecho  | `ListItem` pasa importe y botón debajo del texto.                                     |
+| AUD-86 | Baja     | Cifras del panel del restaurante partidas.                                                      | hecho  | `StatGrid` encoge la cifra a una línea.                                               |
+| AUD-87 | Baja     | Reseñas vacías con un texto pensado para el dueño.                                              | hecho  | Texto propio para clientes.                                                           |
+| AUD-88 | Baja     | El Total del pedido, más pequeño y gris que un plato.                                           | hecho  | `KeyValue strong`.                                                                    |
+| AUD-89 | Baja     | Un enlace a «Añadir plato» de un local ajeno abría el formulario (el servidor ya lo rechazaba). | hecho  | El formulario solo sale si el panel responde.                                         |
+
+Propuestas sin aplicar: MEJ-84 a MEJ-91.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -256,7 +256,7 @@ export default function Tracking() {
             <KeyValue label={t('comida.shipping')} value={euros(order.deliveryFeeCents)} />
           </>
         ) : null}
-        <KeyValue label={t('comida.total')} value={euros(order.totalCents)} last />
+        <KeyValue label={t('comida.total')} value={euros(order.totalCents)} last strong />
       </View>
       {order.cancellation.allowed ? (
         <Button

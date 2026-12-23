@@ -24,7 +24,7 @@ export function PostGridScreen({
 }) {
   const { t } = useTranslation();
   return (
-    <Screen header={<ScreenHeader title={title || t('social.noPosts')} leading={<BackButton />} />}>
+    <Screen header={<ScreenHeader title={title || t('social.posts')} leading={<BackButton />} />}>
       {load ? (
         <PostList grid load={load} empty={{ title: t('social.noPosts'), text: emptyText }} />
       ) : (

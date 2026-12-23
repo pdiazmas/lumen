@@ -238,7 +238,7 @@ export default function Cart() {
         {delivery ? (
           <KeyValue label={t('comida.shipping')} value={euros(priced.deliveryFeeCents)} />
         ) : null}
-        <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last />
+        <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
       {restaurant.open && !ready ? <Text tone="inkMuted">{t('comida.addressNeeded')}</Text> : null}
       {group ? null : (

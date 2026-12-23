@@ -19,9 +19,7 @@ import {
   Platform,
   RefreshControl,
   ScrollView,
-  TextInput,
   View,
-  findNodeHandle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadError } from './LoadError';
@@ -176,8 +174,6 @@ export function ScreenHeader({
 
 /** Margen para dar por hecho que se está al final de la lista. */
 const END_SLACK = 48;
-/** Hueco que se deja entre el campo enfocado y el teclado: cabe el pie con su botón. */
-const FOCUS_MARGIN = 120;
 /** Rebote hacia abajo, con el cuerpo arriba del todo, que cuenta como gesto de cerrar. */
 const PULL_DOWN = 70;
 /** Rebote más allá del final que vuelve a contar como «seguir bajando». */
@@ -266,19 +262,6 @@ export function Screen({
   const [track] = useState(chromeScrollTracker);
   const [headerHeight, setHeaderHeight] = useState(0);
   const atEnd = useRef(true);
-  // Al salir el teclado, el campo que se está escribiendo sube a la vista: el pie y el teclado
-  // dejan poco hueco y un campo largo podía quedar a medias detrás del pie.
-  useEffect(() => {
-    if (followEnd) return;
-    const shown = Keyboard.addListener('keyboardDidShow', () => {
-      const input = TextInput.State.currentlyFocusedInput();
-      const node = input ? findNodeHandle(input) : null;
-      if (node) {
-        scroll.current?.scrollResponderScrollNativeHandleToKeyboard(node, FOCUS_MARGIN, true);
-      }
-    });
-    return () => shown.remove();
-  }, [followEnd]);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
   const onPull = useRef<EndHandler>(null);
@@ -343,6 +326,7 @@ export function Screen({
             ref={scroll}
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
+            onFocus={reveal.onFocusChange}
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
