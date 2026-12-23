@@ -67,6 +67,9 @@ function Carousel({
       <ScrollView
         horizontal
         pagingEnabled
+        // Con una sola foto no hay nada que pasar: el gesto de lado cambia de sección.
+        scrollEnabled={total > 1}
+        bounces={false}
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={(e) =>
           width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))
