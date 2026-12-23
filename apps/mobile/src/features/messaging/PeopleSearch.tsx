@@ -14,8 +14,11 @@ interface PeopleSearchProps {
   /** Texto del campo y título de la lista; por defecto, los de un chat nuevo. */
   label?: string;
   sectionTitle?: string;
-  /** Más resultados para el mismo texto (búsqueda global): con ellos no se dice «nadie». */
-  more?: (query: string) => ReactNode;
+  /**
+   * Más resultados para el mismo texto (búsqueda global): con ellos no se dice «nadie»; el vacío
+   * común lo pinta quien los junta, que recibe cuántas personas hay (`null` si no se ha buscado).
+   */
+  more?: (query: string, people: number | null) => ReactNode;
 }
 
 /** Buscar personas de LUMEN por nombre o @usuario y elegir una. */
@@ -65,7 +68,7 @@ export function PeopleSearch({
           </View>
         </ListSection>
       ) : null}
-      {more?.(query)}
+      {more?.(query, found?.length ?? null)}
     </>
   );
 }

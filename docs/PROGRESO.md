@@ -542,6 +542,42 @@ Mejora aplicada: MEJ-28 (botón «Para ti» en una categoría vacía de Explorar
 MEJ-29 a MEJ-33 (permisos y consentimientos con interruptores, textos de Seguridad, iconos de
 Privacidad, plegar ofertas cerradas, chat en tiempo real).
 
+### Segunda serie, ciclo 5 (23-12, 15:10–15:35, rama en 67f1db3)
+
+3.018 peticiones, 0 errores 5xx, 171 de 171 accesos indebidos bloqueados, 171 de 171 entradas
+inválidas rechazadas, sin sobreventa en tres carreras de reservas y p95 de 180 ms con 50 peticiones a
+la vez. Los ocho arreglos del ciclo 4 quedan confirmados. Lo nuevo está solo en la búsqueda recién
+ampliada:
+
+| Id     | Gravedad | Zona     | Qué pasa                                                 | Estado | Arreglo                                                                    |
+| ------ | -------- | -------- | -------------------------------------------------------- | ------ | -------------------------------------------------------------------------- |
+| AUD-46 | Media    | Búsqueda | El campo seguía diciendo «Busca personas…» y se cortaba. | hecho  | «Busca personas, ofertas y locales».                                       |
+| AUD-47 | Media    | Búsqueda | Sin coincidencias, la pantalla quedaba en blanco.        | hecho  | Un único «Sin resultados» cuando personas, ofertas y locales salen vacíos. |
+| AUD-48 | Baja     | Búsqueda | Los minutos de un local no coincidían con su ficha.      | hecho  | Mismo tiempo que la ficha (a domicilio).                                   |
+
+### Segunda serie: resumen de los cinco ciclos
+
+| Ciclo | Peticiones | 5xx | Accesos indebidos bloqueados | Fallos nuevos | Mejoras nuevas |
+| ----- | ---------- | --- | ---------------------------- | ------------- | -------------- |
+| 1     | 2.860      | 0   | 109 de 109                   | 11            | 15             |
+| 2     | 2.965      | 0   | 151 de 151                   | 6             | 6              |
+| 3     | 3.206      | 0   | 213 de 213                   | 6             | 6              |
+| 4     | 3.168      | 0   | 148 de 148                   | 9             | 6              |
+| 5     | 3.018      | 0   | 171 de 171                   | 3             | 4              |
+| Total | 15.217     | 0   | 792 de 792                   | 35            | 37             |
+
+Corregidos 29 de los 35 fallos. Abiertos, todos de presentación o de lector de pantalla: AUD-31
+(buscadores en píldora), AUD-33 (iconos repetidos en Banco), AUD-35 («Tu historia» distinta en Inicio
+y Social), AUD-39 («verificado» sin traducir en el avatar), AUD-41 (dato de la derecha en algunas
+filas) y AUD-43 (un toque sin respuesta, sin confirmar). AUD-23 queda como requisito de lanzamiento.
+
+Propuestas para decidir, por importancia: MEJ-08 (Social: juntar las tres filas de navegación),
+MEJ-22 (abrir «Para ti» dentro de Inicio con aviso «Suelta para abrir»), chat en tiempo real en vez
+de por sondeo (MEJ-24, 33 y 37; hoy tarda entre 0,5 y 2,9 s), MEJ-10 y MEJ-13 (iconos de Banco),
+MEJ-29 a MEJ-32 (permisos y consentimientos con interruptores, textos de Seguridad y Privacidad,
+plegar ofertas cerradas) y MEJ-34 a MEJ-36 (orden y «Ver todos» en la búsqueda, renovar la fecha al
+volver a recomendar). No cubierto: iPhone SE, alta e inicio de sesión y Citas en pantalla.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

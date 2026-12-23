@@ -1542,7 +1542,7 @@
     "settings": "Configuració de notificacions",
     "unread_one": "Notificacions, 1 sense veure",
     "unread_other": "Notificacions, {{count}} sense veure",
-    "searchLabel": "Cerca persones pel nom o @usuari",
+    "searchLabel": "Cerca persones, ofertes i locals",
     "people": "Persones",
     "loadFailed": "No s'han pogut carregar els avisos.",
     "newNotices_one": "Tens {{count}} avís nou",
@@ -1553,7 +1553,8 @@
       "trabajo": "Hi ha ofertes noves esperant-te. Revisa les teves candidatures.",
       "citas": "Algú et podria estar esperant a Cites.",
       "social": "Mira què s'ha publicat avui a Social."
-    }
+    },
+    "noResults": "Sense resultats"
   },
   "moderation": {
     "reportTitle": "Denunciar",

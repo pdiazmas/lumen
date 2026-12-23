@@ -3,16 +3,16 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
-import { useSearchResults } from '@/shell/useSearchResults';
+import { useSearchResults, type SearchBlockProps } from '@/shell/useSearchResults';
 import { trabajoApi } from './api';
 
 const SHOWN = 5;
 const search = async (q: string) => (await trabajoApi.jobs({ q })).jobs.slice(0, SHOWN);
 
 /** Lo que Trabajo aporta a la búsqueda global (TRV-05): ofertas abiertas que casan con el texto. */
-export default function TrabajoSearchResults({ query }: { query: string }) {
+export default function TrabajoSearchResults({ query, onFound }: SearchBlockProps) {
   const { t } = useTranslation();
-  const jobs = useSearchResults(query, search);
+  const jobs = useSearchResults(query, search, onFound);
   if (!jobs?.length) return null;
   return (
     <ListSection title={t('nav.trabajo')}>
