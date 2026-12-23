@@ -106,7 +106,9 @@
     "account": "Account",
     "preferences": "Preferences",
     "securitySub": "Passkeys, sessions, two-step",
-    "help": "Help"
+    "help": "Help",
+    "modesSub": "What each mode shows about you: Social, Dating and Work",
+    "privacySub": "Your data: permissions, export and account deletion"
   },
   "common": {
     "back": "Back",
@@ -2356,7 +2358,8 @@
       "sample": "Sample debit"
     },
     "payeeNoBank": "Not using Banco yet",
-    "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN."
+    "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
+    "more": "More services"
   },
   "comida": {
     "all": "All",

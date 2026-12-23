@@ -100,75 +100,6 @@ export function Home({ account }: { account: BankAccount }) {
           </View>
         ))}
       </View>
-      <View>
-        <ListItem
-          icon="tarjeta"
-          title={t('banco.cards')}
-          chevron
-          onPress={() => router.push('/banco/tarjetas')}
-        />
-        <ListItem
-          icon="guardar"
-          title={t('banco.pots')}
-          chevron
-          onPress={() => router.push('/banco/huchas')}
-        />
-        <ListItem
-          icon="encuesta"
-          title={t('banco.insights')}
-          chevron
-          onPress={() => router.push('/banco/resumen')}
-        />
-        <ListItem
-          icon="compartir"
-          title={t('banco.splits')}
-          chevron
-          onPress={() => router.push('/banco/divididos')}
-        />
-        <ListItem
-          icon="calendario"
-          title={t('banco.scheduled.title')}
-          chevron
-          onPress={() => router.push('/banco/programados')}
-        />
-        <ListItem
-          icon="tarjeta"
-          title={t('banco.subs.title')}
-          chevron
-          onPress={() => router.push('/banco/suscripciones')}
-        />
-        <ListItem
-          icon="estrella"
-          title={t('banco.cashback.title')}
-          chevron
-          onPress={() => router.push('/banco/cashback')}
-        />
-        <ListItem
-          icon="escudo-alerta"
-          title={t('banco.dispute.title')}
-          chevron
-          onPress={() => router.push('/banco/reclamaciones')}
-        />
-        <ListItem
-          icon="calendario"
-          title={t('banco.debits.title')}
-          chevron
-          onPress={() => router.push('/banco/recibos')}
-        />
-        <ListItem
-          icon="telefono"
-          title={t('banco.security.callCheck')}
-          chevron
-          onPress={() => router.push('/banco/llamada')}
-        />
-        <ListItem
-          icon="verificado"
-          title={t('banco.fees.title')}
-          chevron
-          last
-          onPress={() => router.push('/banco/comisiones')}
-        />
-      </View>
       {pending[0] ? (
         <SecurityAlert
           tone="info"
@@ -221,6 +152,66 @@ export function Home({ account }: { account: BankAccount }) {
           </View>
         </ListSection>
       ) : null}
+      {/* Lo de cada día va arriba (saldo, acciones, movimientos); el resto de servicios, debajo. */}
+      <ListSection title={t('banco.more')}>
+        <View>
+          <ListItem
+            icon="encuesta"
+            title={t('banco.insights')}
+            chevron
+            onPress={() => router.push('/banco/resumen')}
+          />
+          <ListItem
+            icon="compartir"
+            title={t('banco.splits')}
+            chevron
+            onPress={() => router.push('/banco/divididos')}
+          />
+          <ListItem
+            icon="calendario"
+            title={t('banco.scheduled.title')}
+            chevron
+            onPress={() => router.push('/banco/programados')}
+          />
+          <ListItem
+            icon="tarjeta"
+            title={t('banco.subs.title')}
+            chevron
+            onPress={() => router.push('/banco/suscripciones')}
+          />
+          <ListItem
+            icon="estrella"
+            title={t('banco.cashback.title')}
+            chevron
+            onPress={() => router.push('/banco/cashback')}
+          />
+          <ListItem
+            icon="escudo-alerta"
+            title={t('banco.dispute.title')}
+            chevron
+            onPress={() => router.push('/banco/reclamaciones')}
+          />
+          <ListItem
+            icon="calendario"
+            title={t('banco.debits.title')}
+            chevron
+            onPress={() => router.push('/banco/recibos')}
+          />
+          <ListItem
+            icon="telefono"
+            title={t('banco.security.callCheck')}
+            chevron
+            onPress={() => router.push('/banco/llamada')}
+          />
+          <ListItem
+            icon="verificado"
+            title={t('banco.fees.title')}
+            chevron
+            last
+            onPress={() => router.push('/banco/comisiones')}
+          />
+        </View>
+      </ListSection>
       <SecurityAlert tone="info" title={t('banco.sandboxTitle')} text={t('banco.sandboxText')} />
     </Screen>
   );

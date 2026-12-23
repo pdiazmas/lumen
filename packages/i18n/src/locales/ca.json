@@ -106,7 +106,9 @@
     "account": "Compte",
     "preferences": "Preferències",
     "securitySub": "Passkeys, sessions, dos passos",
-    "help": "Ajuda"
+    "help": "Ajuda",
+    "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
+    "privacySub": "Les teves dades: permisos, còpia i baixa del compte"
   },
   "common": {
     "back": "Enrere",
@@ -2356,7 +2358,8 @@
       "sample": "Rebut de prova"
     },
     "payeeNoBank": "Encara no fa servir Banc",
-    "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN."
+    "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
+    "more": "Més serveis"
   },
   "comida": {
     "all": "Tot",

@@ -106,7 +106,9 @@
     "account": "Cuenta",
     "preferences": "Preferencias",
     "securitySub": "Passkeys, sesiones, dos pasos",
-    "help": "Ayuda"
+    "help": "Ayuda",
+    "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
+    "privacySub": "Tus datos: permisos, copia y baja de la cuenta"
   },
   "common": {
     "back": "Atrás",
@@ -2356,7 +2358,8 @@
       "sample": "Recibo de prueba"
     },
     "payeeNoBank": "Todavía no usa Banco",
-    "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN."
+    "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
+    "more": "Más servicios"
   },
   "comida": {
     "all": "Todo",

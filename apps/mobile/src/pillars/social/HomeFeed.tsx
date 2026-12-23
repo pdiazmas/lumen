@@ -81,7 +81,7 @@ export default function SocialHomeFeed({
   useOnScreenEnd(first ? openForYou : null);
   return (
     <>
-      <StoryTray />
+      <StoryTray hideWhenAlone />
       {children}
       {first ? <Peek post={first} /> : data ? empty : null}
     </>
