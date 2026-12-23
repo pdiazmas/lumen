@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { Screen, useScreenMargin } from '@/shell/Screen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
@@ -94,7 +94,6 @@ export default function Explore() {
     [interest],
   );
   const { colors } = useTheme();
-  const margin = useScreenMargin();
   const chips = (
     <HorizontalRow>
       <Chip label={t('social.forYou')} selected={!interest} onPress={() => setInterest(null)} />
@@ -109,31 +108,26 @@ export default function Explore() {
     </HorizontalRow>
   );
   return (
-    <Screen
-      tight
-      // Como en Órbita: sin título; el buscador y las categorías hacen de cabecera.
-      header={
-        <View
-          style={{
-            paddingHorizontal: margin,
-            paddingTop: 10,
-            paddingBottom: space[2],
-            gap: 10,
-            borderBottomWidth: StyleSheet.hairlineWidth,
-            borderBottomColor: q ? colors.border : colors.surface0,
-          }}
-        >
-          <TextField
-            label={t('social.exploreSearch')}
-            search
-            value={query}
-            onChangeText={setQuery}
-            autoCapitalize="none"
-          />
-          {q ? null : chips}
-        </View>
-      }
-    >
+    <Screen tight header={<ScreenHeader title={t('social.explore')} plain />}>
+      {/* El buscador y las categorías van bajo el título y las pestañas de Social. */}
+      <View
+        style={{
+          paddingTop: 10,
+          paddingBottom: space[2],
+          gap: 10,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: q ? colors.border : colors.surface0,
+        }}
+      >
+        <TextField
+          label={t('social.exploreSearch')}
+          search
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+        />
+        {q ? null : chips}
+      </View>
       {q && searchFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {q ? (
         results ? (

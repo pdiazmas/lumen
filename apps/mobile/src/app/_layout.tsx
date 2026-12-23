@@ -44,6 +44,7 @@ function Themed() {
       <Stack
         screenOptions={{
           headerShown: false,
+          statusBarStyle: name === 'dark' ? 'light' : 'dark',
           contentStyle: { backgroundColor: colors.surface0 },
           animation: reduceMotion ? 'none' : 'default',
         }}
