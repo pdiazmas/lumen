@@ -990,7 +990,7 @@ const SOCIAL_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/social/reels',
-      summary: 'Reels recomendados (paginado)',
+      summary: 'Reels recomendados o, con scope=siguiendo, de las cuentas que se siguen (paginado)',
       response: PostPageSchema,
     },
     {

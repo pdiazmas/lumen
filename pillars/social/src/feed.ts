@@ -4,6 +4,7 @@ import {
   type HashtagInfo,
   type Interest,
   type PostPage,
+  type ReelsScope,
   type LumenTagRef,
 } from '@lumen/contracts';
 import { and, count, desc, eq, gt, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
@@ -61,10 +62,15 @@ export class FeedService {
     return this.chronological(viewerId, inArray(posts.authorId, authors), cursor);
   }
 
-  /** Reels: como «Para ti», pero solo con publicaciones de un vídeo (m-soc-reels, SOC-05). */
-  async reels(viewerId: string, cursor?: string): Promise<PostPage> {
-    const scope = and(eq(posts.reel, true), await this.safety.sensitiveFilter(viewerId));
-    return this.forYou(viewerId, cursor, scope);
+  /**
+   * Reels (m-soc-reels, SOC-05): como «Para ti», pero solo con publicaciones de un vídeo; con
+   * `siguiendo`, los de las cuentas que se siguen, del más reciente al más antiguo.
+   */
+  async reels(viewerId: string, cursor?: string, scope: ReelsScope = 'para-ti'): Promise<PostPage> {
+    const reels = and(eq(posts.reel, true), await this.safety.sensitiveFilter(viewerId));
+    if (scope === 'para-ti') return this.forYou(viewerId, cursor, reels);
+    const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
+    return this.chronological(viewerId, and(reels, inArray(posts.authorId, followed))!, cursor);
   }
 
   /**

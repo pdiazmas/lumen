@@ -359,6 +359,20 @@ describe('Reels y editor de vídeo (SOC-05, SOC-06, SOC-31)', () => {
     );
   });
 
+  test('arriba se cambia de «Para ti» a los reels de quien sigo', async () => {
+    const calls = mockServer({ '/v1/social/reels': [page([reel]), page([])] });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    expect(await screen.findByText('Sonido original · Jordi Mas')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Siguiendo' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/social/reels').map((c) => c.query)).toEqual([
+        '?scope=para-ti',
+        '?scope=siguiendo',
+      ]),
+    );
+    expect(screen.getByRole('tab', { name: 'Siguiendo', selected: true })).toBeTruthy();
+  });
+
   test('con ahorro de datos el vídeo no se carga hasta pulsar reproducir (NFR-18)', async () => {
     const { useVideoPlayer } = require('expo-video');
     useVideoPlayer.mockClear();

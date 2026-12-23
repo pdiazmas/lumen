@@ -73,6 +73,11 @@ describe('Vídeos y Reels (SOC-05, SOC-06, SEC-31)', () => {
     expect(carousel.reel).toBe(false);
 
     expect((await social().feed.reels(LAIA)).posts.map((p) => p.id)).toEqual([reel.id]);
+    // «Siguiendo» solo trae los reels de las cuentas que se siguen: Laia sigue a Marta; Jordi, no.
+    const followed = async (viewer: string) =>
+      (await social().feed.reels(viewer, undefined, 'siguiendo')).posts.map((p) => p.id);
+    expect(await followed(LAIA)).toEqual([reel.id]);
+    expect(await followed(JORDI)).toEqual([]);
     const tab = await social().posts.byAuthor(LAIA, MARTA, undefined, true);
     expect(tab.posts.map((p) => p.id)).toEqual([reel.id]);
     await expect(

@@ -274,8 +274,15 @@ export function ImmersiveFeed({
   load,
   empty,
   actions,
+  tabs,
 }: {
   title: string;
+  /** Pestañas de texto en la cabecera, junto al título (Reels: Para ti y Siguiendo). */
+  tabs?: {
+    items: { key: string; label: string }[];
+    active: string;
+    onChange: (key: string) => void;
+  };
   load: (cursor: string | null) => Promise<PostPage>;
   empty: { title: string; text?: string };
   actions?: ReactNode;
@@ -385,10 +392,39 @@ export function ImmersiveFeed({
           <Text
             variant={root ? 'titleLg' : 'titleSm'}
             accessibilityRole="header"
-            style={[onMedia, { flex: 1 }]}
+            style={[onMedia, tabs ? null : { flex: 1 }]}
           >
             {title}
           </Text>
+          {tabs ? (
+            <View
+              accessibilityRole="tablist"
+              style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: space[1] }}
+            >
+              {tabs.items.map((tab) => {
+                const selected = tab.key === tabs.active;
+                return (
+                  <Pressable
+                    key={tab.key}
+                    accessibilityRole="tab"
+                    accessibilityLabel={tab.label}
+                    accessibilityState={{ selected }}
+                    onPress={() => tabs.onChange(tab.key)}
+                    style={{
+                      minHeight: size.touch,
+                      justifyContent: 'center',
+                      paddingHorizontal: space[2],
+                      opacity: selected ? 1 : 0.6,
+                    }}
+                  >
+                    <Text variant="label" style={onMedia}>
+                      {tab.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           {actions ? <View style={{ marginRight: -ICON_HANG }}>{actions}</View> : null}
         </View>
       </Backdrop>

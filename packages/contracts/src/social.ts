@@ -84,6 +84,13 @@ export type PeoplePage = z.infer<typeof PeoplePageSchema>;
 export const PageQuerySchema = z.object({ cursor: z.string().max(120).optional() }).strict();
 export type PageQuery = z.infer<typeof PageQuerySchema>;
 
+/** Reels recomendados (`para-ti`) o solo de las cuentas que se siguen, del más reciente al más antiguo. */
+export const ReelsQuerySchema = PageQuerySchema.extend({
+  scope: z.enum(['para-ti', 'siguiendo']).default('para-ti'),
+}).strict();
+export type ReelsQuery = z.infer<typeof ReelsQuerySchema>;
+export type ReelsScope = ReelsQuery['scope'];
+
 export const BestFriendsRequestSchema = z
   .object({ accountIds: z.array(IdSchema).max(BEST_FRIENDS_MAX) })
   .strict();

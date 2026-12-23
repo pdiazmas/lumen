@@ -24405,7 +24405,7 @@
     },
     "/v1/social/reels": {
       "get": {
-        "summary": "Reels recomendados (paginado)",
+        "summary": "Reels recomendados o, con scope=siguiendo, de las cuentas que se siguen (paginado)",
         "security": [
           {
             "bearer": []

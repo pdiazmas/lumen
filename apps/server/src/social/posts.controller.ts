@@ -4,6 +4,7 @@ import {
   FeedQuerySchema,
   HashtagQuerySchema,
   PageQuerySchema,
+  ReelsQuerySchema,
   PostCreateSchema,
   PostUpdateSchema,
   PostViewsSchema,
@@ -20,6 +21,7 @@ import {
   type HashtagQuery,
   type LikeResponse,
   type PageQuery,
+  type ReelsQuery,
   type Post as PostView,
   type PostCreate,
   type PostPage,
@@ -104,9 +106,9 @@ export class SocialPostsController {
   @Get('reels')
   reels(
     @CurrentPrincipal() me: Principal,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(ReelsQuerySchema) query: ReelsQuery,
   ): Promise<PostPage> {
-    return this.social.feed.reels(me.accountId, query.cursor);
+    return this.social.feed.reels(me.accountId, query.cursor, query.scope);
   }
 
   @Get('profiles/:accountId/reels')

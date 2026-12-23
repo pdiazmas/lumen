@@ -24,6 +24,7 @@ import {
   StorySchema,
   StoryTraySchema,
   type FeedMode,
+  type ReelsScope,
   type Interest,
   type SafetySettings,
   type SocialReport,
@@ -120,8 +121,8 @@ export const postsApi = {
   /** Lo mirado en el feed, para las recomendaciones de quien lo manda (SOC-11). */
   views: (views: PostView[]) => authedRequest(`${BASE}/views`, { method: 'POST', body: { views } }),
   resetViews: () => authedRequest(`${BASE}/views`, { method: 'DELETE' }),
-  reels: (cursor?: string | null) =>
-    authedRequest(`${BASE}/reels${query({ cursor })}`, { schema: PostPageSchema }),
+  reels: (scope: ReelsScope, cursor?: string | null) =>
+    authedRequest(`${BASE}/reels${query({ scope, cursor })}`, { schema: PostPageSchema }),
   reelsOf: (accountId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/profiles/${id(accountId)}/reels${query({ cursor })}`, {
       schema: PostPageSchema,
