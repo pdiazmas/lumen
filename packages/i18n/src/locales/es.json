@@ -190,7 +190,8 @@
     "phoneInvalid": "Revisa el número. Si no es de España, escríbelo con su prefijo, como +33.",
     "emailInvalid": "Revisa el email: parece incompleto.",
     "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
-    "changeContact": "Cambiar el teléfono o el email",
+    "changePhone": "Cambiar el teléfono",
+    "changeEmail": "Cambiar el email",
     "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta."
   },
   "security": {

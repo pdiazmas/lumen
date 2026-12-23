@@ -2,7 +2,7 @@ import { CURRENT_TERMS_VERSION, type Destination, type OtpStartRequest } from '@
 import type { Language } from '@lumen/i18n';
 import { Button, Checkbox, ModeSwitcher, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
@@ -12,6 +12,9 @@ import { useAccessFlow } from '@/state/accessFlow';
 import { parseContact } from './contact';
 
 type Channel = Destination['channel'];
+
+/** Sin escribir este tiempo se da lo escrito por acabado. */
+const TYPING_PAUSE_MS = 2000;
 
 const FIELDS = {
   phone: {
@@ -45,12 +48,16 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
     email: '',
     ...(previous ? { [previous.channel]: previous.destination } : {}),
   });
-  /** El aviso de formato espera a que se salga del campo: no se corrige a nadie a media palabra. */
+  /** El aviso de formato espera a una pausa o a salir del campo: no corrige a media palabra. */
   const [checked, setChecked] = useState(false);
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
   const field = FIELDS[channel];
   const contact = parseContact(channel, typed[channel]);
+  useEffect(() => {
+    const pause = setTimeout(() => setChecked(true), TYPING_PAUSE_MS);
+    return () => clearTimeout(pause);
+  }, [typed]);
   const ready = contact !== null && (!signUp || (terms && adult));
   const invalid = checked && typed[channel].trim() !== '' && !contact;
 
@@ -95,7 +102,10 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         help={t('auth.codeHelp')}
         error={invalid ? t(field.invalid) : (error ?? undefined)}
         value={typed[channel]}
-        onChangeText={(text) => setTyped((all) => ({ ...all, [channel]: text }))}
+        onChangeText={(text) => {
+          setChecked(false);
+          setTyped((all) => ({ ...all, [channel]: text }));
+        }}
         onBlur={() => setChecked(true)}
         keyboardType={field.keyboardType}
         autoComplete={field.autoComplete}

@@ -190,7 +190,8 @@
     "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
     "emailInvalid": "Check the email: it looks incomplete.",
     "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can't see it, check your spam folder.",
-    "changeContact": "Change phone or email",
+    "changePhone": "Change phone number",
+    "changeEmail": "Change email",
     "codeResent": "We've sent you a new code. You don't need the previous one."
   },
   "security": {
