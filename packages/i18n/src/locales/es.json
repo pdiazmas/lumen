@@ -3044,7 +3044,8 @@
       "notFound": "No se ha podido añadir",
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
       "already": "Ya está en el equipo",
-      "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo."
+      "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
+      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa."
     }
   }
 }

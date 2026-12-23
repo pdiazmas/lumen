@@ -3044,7 +3044,8 @@
       "notFound": "Couldn't add them",
       "notFoundText": "That user doesn't exist or hasn't created a professional profile yet.",
       "already": "Already on the team",
-      "alreadyText": "That person is already on the team, or the team is full."
+      "alreadyText": "That person is already on the team, or the team is full.",
+      "removeText": "They will no longer see the company's panel, jobs or applications."
     }
   }
 }

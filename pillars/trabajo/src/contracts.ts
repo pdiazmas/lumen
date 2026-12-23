@@ -157,7 +157,12 @@ export class ContractService {
       .where(eq(contracts.companyId, companyId))
       .orderBy(desc(contracts.id))
       .limit(CONTRACTS_SHOWN);
-    return this.views('empresa', rows);
+    // Quien es del equipo y además tiene contrato con la empresa no gestiona el suyo: lo ve y lo
+    // valora como persona contratada, en sus candidaturas.
+    return this.views(
+      'empresa',
+      rows.filter((row) => row.workerId !== actorId),
+    );
   }
 
   /** Firma de la persona contratada. Firmar dos veces deja la primera fecha. */

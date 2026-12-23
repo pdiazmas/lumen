@@ -13,6 +13,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
@@ -44,10 +45,12 @@ export default function Team() {
     setUsername('');
     await reload();
   });
-  const remove = useAction(async (member: CompanyMember) => {
+  const [leaving, setLeaving] = useState<CompanyMember | null>(null);
+  const remove = async (member: CompanyMember) => {
     await trabajoApi.removeMember(id, member.accountId);
+    setLeaving(null);
     await reload();
-  });
+  };
   const members = data?.members ?? [];
   return (
     <Screen
@@ -70,7 +73,7 @@ export default function Team() {
                     accessibilityLabel={t('trabajo.team.removeName', { name: member.name })}
                     variant="ghost"
                     small
-                    onPress={() => void remove.run(member)}
+                    onPress={() => setLeaving(member)}
                   />
                 ) : undefined
               }
@@ -120,6 +123,14 @@ export default function Team() {
             onPress={() => void add.run()}
           />
         </View>
+      ) : null}
+      {leaving ? (
+        <ConfirmSheet
+          title={t('trabajo.team.removeName', { name: leaving.name })}
+          text={t('trabajo.team.removeText')}
+          onConfirm={() => remove(leaving)}
+          onClose={() => setLeaving(null)}
+        />
       ) : null}
     </Screen>
   );

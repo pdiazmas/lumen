@@ -563,6 +563,14 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       'contrato-firmado',
       'contrato-enviado',
     ]);
+    // Si Marta entra en el equipo, su propio contrato no le sale por el lado de la empresa.
+    identity.usernames.set('martasoler', MARTA);
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    expect(await trabajo().contracts.ofCompany(MARTA, company.id)).toEqual([]);
+    expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
     const [application] = await trabajo().applications.list(MARTA);
     expect(application).toMatchObject({ hired: true });

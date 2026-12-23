@@ -388,6 +388,9 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     expect(await screen.findByText('Pol Vidal')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'gestor' });
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
+    // Quitar pide confirmación.
+    const confirm = await screen.findAllByRole('button', { name: 'Quitar a Pol Vidal del equipo' });
+    await fireEvent.press(confirm.at(-1)!);
     await waitFor(() => expect(screen.queryByText('Pol Vidal')).toBeNull());
     expect(calls.some((c) => c.path === `${TEAM}/${pol.accountId}`)).toBe(true);
   });

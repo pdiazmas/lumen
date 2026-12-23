@@ -3044,7 +3044,8 @@
       "notFound": "No s'ha pogut afegir",
       "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
       "already": "Ja és a l'equip",
-      "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet."
+      "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
+      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
     }
   }
 }
