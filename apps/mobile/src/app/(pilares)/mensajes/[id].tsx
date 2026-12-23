@@ -188,7 +188,9 @@ function Composer({
             icon="enviar"
             label={t('messages.send')}
             filled
-            onPress={text.trim() && !blocked && !send.busy ? () => void send.run(false) : undefined}
+            // Mientras sale, el botón se ve apagado: con mala red el envío puede tardar.
+            disabled={send.busy}
+            onPress={text.trim() && !blocked ? () => void send.run(false) : undefined}
           />
         ) : (
           <IconButton

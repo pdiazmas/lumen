@@ -451,6 +451,13 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     });
   };
 
+  test('repetir la misma reserva devuelve la que ya hay, sin ocupar otra mesa (AUD-107)', async () => {
+    const first = await book(MARTA);
+    const again = await book(MARTA);
+    expect(again.id).toBe(first.id);
+    expect(await comida().reservations.list(MARTA)).toHaveLength(1);
+  });
+
   test('hoy solo se ofrecen las horas que quedan, hasta una hora antes de cerrar', async () => {
     const place = await restaurant('Can Segre');
     const today = await comida().reservations.availability(place.id, '2026-12-21', 2);

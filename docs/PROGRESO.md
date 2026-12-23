@@ -777,6 +777,20 @@ los arreglos del ciclo 6.
 
 Propuestas sin aplicar: MEJ-120 a 122, 124 y 125.
 
+Ciclo 8 (e1884a9; rendimiento y sin conexión): 6.037 peticiones, 0 errores 5xx. Arranque en frío
+con contenido en 1,8 s, vuelta de segundo plano en 0,8 s, ninguna petición repetida por portada, sin
+fugas de memoria. Confirmados los arreglos del ciclo 7.
+
+| Id      | Gravedad | Qué pasa                                                                            | Estado    | Arreglo                                                                                                   |
+| ------- | -------- | ----------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| AUD-103 | Media    | VoiceOver leía en inglés los rasgos de los controles con el teléfono en castellano. | hecho     | La app declara sus idiomas (`CFBundleLocalizations`). En catalán los rasgos los pone iOS en castellano.   |
+| AUD-106 | Media    | Con la red colgada, una petición esperaba sin límite y sin decir nada.              | hecho     | Límite de 15 s al leer y 25 s al escribir (120 s en archivos); el botón de enviar se apaga mientras sale. |
+| AUD-107 | Media    | Repetir una reserva idéntica ocupaba dos mesas.                                     | hecho     | La misma cuenta, local, día y hora devuelve la reserva que ya hay.                                        |
+| AUD-108 | Baja     | El feed de Social crece en línea recta con la carga (1,1 s con 100 a la vez).       | propuesta | Perfilar y caché corta por persona.                                                                       |
+
+Propuestas sin aplicar: MEJ-126 a MEJ-132 (bandeja de historias más ligera, última respuesta guardada
+sin conexión, cola de mensajes pendientes, pantalla de arranque según el tema).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
