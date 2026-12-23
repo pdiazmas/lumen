@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # Prepara una máquina nueva (Ubuntu 24.04 o Debian 13, amd64 o arm64) y deja LUMEN en marcha.
 #
-#   sudo ./instalar.sh DOMINIO          p. ej. vps-1234.vps.ovh.net
+#   sudo ./instalar.sh [DOMINIO]
+#
+# Sin dominio propio usa IP.sslip.io, un nombre gratuito que apunta a la IP que lleva escrita.
 #
 # Se puede repetir: no cambia las claves que ya existen. El repositorio tiene que estar en /opt/lumen
 # (docs/ALOJAMIENTO.md explica cómo llega ahí con una llave de solo lectura).
 set -euo pipefail
 
-domain="${1:?Uso: instalar.sh DOMINIO}"
+domain="${1:-$(curl -fsS4 https://api.ipify.org | tr . -).sslip.io}"
 [[ "$domain" =~ ^[a-z0-9.-]+$ ]] || { echo "Dominio no válido: $domain" >&2; exit 2; }
 [[ $EUID -eq 0 ]] || { echo 'Hace falta ser root (sudo).' >&2; exit 2; }
 # La IP con la que los móviles llegan a las llamadas: la misma a la que apunta el dominio.
@@ -21,7 +23,7 @@ echo '▶ Sistema: Docker, actualizaciones de seguridad y cortafuegos'
 export DEBIAN_FRONTEND=noninteractive
 . /etc/os-release
 apt-get update -q
-apt-get install -qy ca-certificates curl git ufw unattended-upgrades
+apt-get install -qy ca-certificates curl git unattended-upgrades
 if ! command -v docker >/dev/null; then
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL "https://download.docker.com/linux/$ID/gpg" -o /etc/apt/keyrings/docker.asc
@@ -32,9 +34,13 @@ if ! command -v docker >/dev/null; then
 fi
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
   >/etc/apt/apt.conf.d/20auto-upgrades
-ufw allow OpenSSH
-for port in 80/tcp 443 7881/tcp 7882/udp; do ufw allow "$port"; done
-ufw --force enable
+# Oracle Cloud trae su propio cortafuegos (solo SSH) y ufw lo rompe. En cualquier caso, los puertos de
+# los contenedores los abre Docker; el resto de la máquina queda cerrado.
+if [[ ! -f /etc/iptables/rules.v4 ]]; then
+  apt-get install -qy ufw
+  ufw allow OpenSSH
+  ufw --force enable
+fi
 
 # Construir la imagen pide más memoria que servirla: con 4 GB hace falta algo de intercambio.
 if [[ -z "$(swapon --noheadings)" ]]; then

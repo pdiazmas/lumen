@@ -11,8 +11,15 @@ solo debe haber datos de prueba (SEC-38). Para abrirla al público, `docs/LANZAM
 
 Ubuntu 24.04 o Debian 13, amd64 o arm64, con IPv4 pública y puertos 80, 443, 7881 (TCP) y 7882 (UDP)
 abiertos. En marcha y sin gente, los contenedores ocupan unos 320 MB de memoria; construir la imagen
-pide más, así que lo mínimo son 4 GB (el instalador añade intercambio) y 40 GB de disco. Hace falta un
-nombre que apunte a la máquina: vale el que da el proveedor o un dominio propio.
+pide más, así que lo mínimo son 4 GB (el instalador añade intercambio) y 40 GB de disco. Sin
+dominio propio, el instalador usa `IP.sslip.io`, un nombre gratuito que apunta a la IP que lleva escrita.
+
+De momento se usan solo servicios gratuitos (decisión de Pau, 23-12-2026: «escoge por ahora variantes
+gratuitas y ya migraremos servicios a unos de pago más adelante»). La máquina es una
+`VM.Standard.A1.Flex` de Oracle Cloud Always Free (hasta 2 OCPU y 12 GB, arm64, 200 GB de disco), con
+los cuatro puertos abiertos también en la lista de seguridad de su red. Oracle puede retirar las que pasan
+7 días casi sin uso. Para migrar, se instala en la máquina nueva con el mismo `lumen.env` y se restauran
+las copias y los archivos.
 
 ## Instalar (una vez)
 
@@ -25,7 +32,7 @@ ssh-keygen -t ed25519 -N '' -f ~/.ssh/lumen
 cat ~/.ssh/lumen.pub   # GitHub → repositorio → Settings → Deploy keys, sin permiso de escritura
 git -c core.sshCommand='ssh -i ~/.ssh/lumen' clone -b beta \
   -c core.sshCommand='ssh -i ~/.ssh/lumen' git@github.com:pdiazmas/lumen.git /opt/lumen
-/opt/lumen/infra/online/instalar.sh DOMINIO
+/opt/lumen/infra/online/instalar.sh   # o instalar.sh DOMINIO, si hay uno propio
 ```
 
 El instalador pone Docker, cortafuegos y actualizaciones de seguridad, genera las claves en
