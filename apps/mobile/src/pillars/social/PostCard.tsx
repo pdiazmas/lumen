@@ -60,9 +60,11 @@ function Carousel({
     // En el móvil la foto va de borde a borde de la pantalla, sin el margen del texto.
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={
-        desktop ? { borderRadius: radius.lg, overflow: 'hidden' } : { marginHorizontal: -margin }
-      }
+      // El hueco de la foto se reserva antes de medir el ancho: la tarjeta no da un salto al cargar.
+      style={[
+        { aspectRatio: 1 / ratio },
+        desktop ? { borderRadius: radius.lg, overflow: 'hidden' } : { marginHorizontal: -margin },
+      ]}
     >
       <ScrollView
         horizontal

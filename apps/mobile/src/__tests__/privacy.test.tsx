@@ -50,7 +50,7 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
     const calls = mockServer({ '/v1/modes': [modes, modes], '/v1/consents': [consents()] });
     await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
     await fireEvent.press(await screen.findByRole('button', { name: /^Quién puede escribirte/ }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Nadie' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nadie' }));
     await waitFor(() =>
       expect(calls).toContainEqual({ path: '/v1/modes/social', body: { messages: 'nobody' } }),
     );

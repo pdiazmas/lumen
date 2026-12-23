@@ -188,6 +188,8 @@ export default function JobScreen() {
     missing,
     reload,
   } = useResource(useCallback(() => trabajoApi.job(id), [id]));
+  // Quien gestiona la empresa ve su oferta como gestor: sin inscribirse ni avisos para candidatos.
+  const mine = useResource(trabajoApi.myCompanies);
   const [sheet, setSheet] = useState<'apply' | 'profile' | 'report' | null>(null);
   // Se mira antes de abrir el formulario: sin perfil, contestar las preguntas sería en balde.
   const start = useAction(async () => {
@@ -225,12 +227,22 @@ export default function JobScreen() {
   }
   if (!job) return <Screen header={header}>{null}</Screen>;
   const { company } = job;
+  const manages = Boolean(mine.data?.companies.some((own) => own.id === company.id));
   return (
     <Screen
       onRefresh={reload}
       header={header}
       footer={
-        job.applied ? (
+        manages ? (
+          <Button
+            label={t('trabajo.panel')}
+            variant="secondary"
+            block
+            onPress={() =>
+              router.push({ pathname: '/trabajo/empresas/[id]', params: { id: company.id } })
+            }
+          />
+        ) : job.applied ? (
           <Button
             label={t('trabajo.seeApplications')}
             variant="secondary"
@@ -291,7 +303,7 @@ export default function JobScreen() {
           router.push({ pathname: '/trabajo/empresa/[id]', params: { id: company.id } })
         }
       />
-      {company.verified ? null : (
+      {company.verified || manages ? null : (
         <SecurityAlert title={t('trabajo.unverified')} text={t('trabajo.unverifiedText')} />
       )}
       <View style={{ gap: space[2] }}>

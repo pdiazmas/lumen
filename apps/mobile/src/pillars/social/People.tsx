@@ -98,7 +98,7 @@ function PeopleTab({
         autoCapitalize="none"
       />
       {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
-      {loaded && !people.length ? <EmptyState icon="social" title={t(EMPTY[list])} /> : null}
+      {loaded && !people.length ? <EmptyState icon="perfil" title={t(EMPTY[list])} /> : null}
       <View>
         {shown.map((p, i) => (
           <PersonRow

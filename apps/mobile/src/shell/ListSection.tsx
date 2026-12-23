@@ -35,7 +35,9 @@ export function ListSection({
           marginBottom: space[2],
         }}
       >
-        <SectionTitle>{title}</SectionTitle>
+        <View style={{ flex: 1 }}>
+          <SectionTitle>{title}</SectionTitle>
+        </View>
         {/* El enlace acaba en el margen: su texto, no su zona de toque. */}
         {action ? <View style={{ marginRight: -space[2] }}>{action}</View> : null}
       </View>

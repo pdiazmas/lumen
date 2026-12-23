@@ -1,4 +1,5 @@
 import { Animated, Easing } from 'react-native';
+import { usePreferences } from '@/state/preferences';
 
 /**
  * Los menús de la app (pestañas y título arriba, barra de pilares abajo) se esconden al bajar por
@@ -11,10 +12,12 @@ let shown = true;
 function move(to: boolean) {
   if (shown === to) return;
   shown = to;
+  const { reduceMotion } = usePreferences.getState().accessibility;
   // Se anima el alto, que no puede ir por el hilo nativo.
   Animated.timing(chromeShown, {
     toValue: to ? 1 : 0,
-    duration: 180,
+    // Con «reducir movimiento» los menús aparecen y desaparecen sin deslizarse.
+    duration: reduceMotion ? 0 : 180,
     easing: Easing.out(Easing.quad),
     useNativeDriver: false,
   }).start();

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useTheme } from '../theme';
 import { size, space } from '../tokens';
 import { useFocusRing } from './focus';
@@ -39,8 +39,22 @@ export function ListItem({
   accessibilityLabel,
   onPress,
 }: ListItemProps) {
-  const { colors, skin } = useTheme();
+  const { colors, skin, allowFontScaling } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  // Con la letra muy grande, el importe y el botón de la derecha dejarían el título en una columna
+  // de una letra: pasan debajo del texto.
+  const { fontScale } = useWindowDimensions();
+  const stacked = allowFontScaling && fontScale > 1.5 && Boolean(amount || trailing);
+  const side = (
+    <>
+      {amount ? (
+        <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
+          {amount}
+        </Text>
+      ) : null}
+      {trailing}
+    </>
+  );
   const content = (
     <>
       {leading ??
@@ -71,13 +85,11 @@ export function ListItem({
             {subtitle}
           </Text>
         ) : null}
+        {stacked ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
+        ) : null}
       </View>
-      {amount ? (
-        <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
-          {amount}
-        </Text>
-      ) : null}
-      {trailing}
+      {stacked ? null : side}
       {selected ? <Icon name="confirmar" /> : null}
       {chevron ? <Icon name="siguiente" size={16} tone="inkSubtle" /> : null}
     </>
@@ -95,13 +107,21 @@ export function ListItem({
   if (!onPress) return <View style={style}>{content}</View>;
   return (
     <Pressable
-      accessibilityRole={selected === undefined ? 'button' : 'radio'}
-      accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
+      // Una opción de una lista es un botón «seleccionado»: iOS lo dice en el idioma del teléfono;
+      // el rasgo de botón de opción lo lee siempre en inglés.
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
       // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto
       // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
       accessibilityLabel={
         accessibilityLabel ??
-        (trailing ? undefined : [title, subtitle, amount].filter(Boolean).join('. '))
+        (trailing
+          ? undefined
+          : [title, subtitle, amount]
+              .filter(Boolean)
+              // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».
+              .map((part) => String(part).replace(/[.\s]+$/, ''))
+              .join('. '))
       }
       onPress={onPress}
       {...focusProps}

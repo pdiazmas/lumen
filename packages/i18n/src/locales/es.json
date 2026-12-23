@@ -202,7 +202,8 @@
   "security": {
     "title": "Seguridad",
     "protected": "Tu cuenta está protegida",
-    "protectedText": "Passkey activa, verificación en dos pasos y {{count}} dispositivos de confianza.",
+    "protectedText_one": "Passkey activa, verificación en dos pasos y {{count}} dispositivo de confianza.",
+    "protectedText_other": "Passkey activa, verificación en dos pasos y {{count}} dispositivos de confianza.",
     "improve": "Refuerza tu cuenta",
     "improveTextNoPasskey": "Activa la verificación en dos pasos.",
     "improveText": "Activa una passkey y la verificación en dos pasos.",
@@ -428,7 +429,8 @@
     "payments": "Pagos",
     "paymentsValue": "Parados",
     "sessions": "Sesiones",
-    "sessionsValue": "{{count}} activa",
+    "sessionsValue_one": "{{count}} activa",
+    "sessionsValue_other": "{{count}} activas",
     "reactivate": "Reactivar con passkey y selfie",
     "reactivateTitle": "Reactivar la cuenta",
     "proofTitle": "Confirma que eres tú",
@@ -540,7 +542,8 @@
     "backupFailed": "No se ha podido hacer la copia.",
     "restore": "Recuperar una copia",
     "restoreCode": "Código de recuperación",
-    "restoreDone": "Recuperados {{count}} mensajes",
+    "restoreDone_one": "Recuperado {{count}} mensaje",
+    "restoreDone_other": "Recuperados {{count}} mensajes",
     "restoreFailed": "El código no abre la copia.",
     "attach": "Adjuntar",
     "share": "Compartir",
@@ -778,7 +781,9 @@
       "plan": "Planear cita"
     },
     "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.",
-    "unnamedGroup": "Grupo sin nombre"
+    "unnamedGroup": "Grupo sin nombre",
+    "unreadChats_one": "Mensajes, {{count}} conversación sin leer",
+    "unreadChats_other": "Mensajes, {{count}} conversaciones sin leer"
   },
   "calls": {
     "calls": "Llamadas",
@@ -2665,7 +2670,8 @@
       "none": "Aún no has cobrado nada",
       "noneText": "Aquí verás cada cobro con su comisión.",
       "unpaid": "Por ingresar",
-      "row": "{{count}} pedidos · comisión {{commission}}",
+      "row_one": "{{count}} pedido · comisión {{commission}}",
+      "row_other": "{{count}} pedidos · comisión {{commission}}",
       "invoice": "Factura de comisión de LUMEN",
       "sales": "Ventas",
       "commission": "Comisión de LUMEN ({{percent}} %)",
@@ -2787,7 +2793,8 @@
     "reserveAgain": "Reservar otra vez",
     "reserveAgainAt": "Reservar otra vez en {{name}}",
     "pastReservations": "Anteriores y canceladas",
-    "pickTime": "Elige una hora"
+    "pickTime": "Elige una hora",
+    "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera."
   },
   "trabajo": {
     "search": "Buscar empleo",

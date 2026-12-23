@@ -935,7 +935,10 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   });
 
   test('un plato nuevo declara sus alérgenos y su precio va en céntimos', async () => {
-    const calls = mockServer({ [`${OWNER}/restaurants/${CARD.id}/dishes`]: [DISH] });
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [PANEL],
+      [`${OWNER}/restaurants/${CARD.id}/dishes`]: [DISH],
+    });
     await renderRouter(routes(), { initialUrl: `/comida/plato/${CARD.id}` });
     await fireEvent.changeText(await screen.findByLabelText('Nombre del plato'), 'Fricandó');
     await fireEvent.changeText(screen.getByLabelText('Sección de la carta'), 'Platos');
@@ -943,8 +946,8 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     await fireEvent.changeText(screen.getByLabelText('Precio (€)'), '12,50');
     await fireEvent.press(screen.getAllByText('Gluten')[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.body).toEqual({
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]?.body).toEqual({
       section: 'Platos',
       name: 'Fricandó',
       description: '',
@@ -1043,7 +1046,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(await screen.findByText('1 pedido cerrado')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cobrar 21,60 €' }));
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cobrar 21,60 €' })[0]!);
-    expect(await screen.findByText(/1 pedidos · comisión 2,40 €/)).toBeTruthy();
+    expect(await screen.findByText(/1 pedido · comisión 2,40 €/)).toBeTruthy();
     expect(calls).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /Compartir la factura/ }));

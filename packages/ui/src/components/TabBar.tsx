@@ -108,6 +108,7 @@ export function TabBar({
   label,
   bottomInset = 0,
   onMedia,
+  backdrop,
 }: {
   items: TabItem[];
   active: string;
@@ -117,6 +118,8 @@ export function TabBar({
   bottomInset?: number;
   /** Sobre vídeo a pantalla completa (Reels): la barra plana va en negro con iconos blancos. */
   onMedia?: boolean;
+  /** Fondo de la franja tras la cápsula, si la pantalla de encima no usa el de LUMEN. */
+  backdrop?: string;
 }) {
   const { colors, skin } = useTheme();
   if (skin) {
@@ -155,7 +158,7 @@ export function TabBar({
         paddingHorizontal: space[5],
         paddingTop: space[2],
         paddingBottom: Math.max(bottomInset, space[2]),
-        backgroundColor: colors.surface0,
+        backgroundColor: backdrop ?? colors.surface0,
       }}
     >
       <View

@@ -15,6 +15,8 @@ import { S3BlobStore } from './messaging/s3-blobs';
 import { startMetricsServer } from './observability/metrics';
 
 const PURGE_EVERY_MS = 3_600_000;
+/** Lo que se deja a las peticiones en curso para terminar antes de salir del todo. */
+const SHUTDOWN_GRACE_MS = 5_000;
 
 async function main() {
   const config = loadConfig();
@@ -53,6 +55,14 @@ async function main() {
   if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
+  }
+  // Al parar (cada despliegue), los canales abiertos se cortan ya: las apps reconectan con el
+  // proceso nuevo en vez de quedarse colgadas de este, y el cierre no espera a nadie.
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    process.once(signal, () => {
+      hub?.close();
+      setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
+    });
   }
   // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas:
   // se borran cada hora.

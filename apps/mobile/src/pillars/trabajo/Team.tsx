@@ -26,7 +26,7 @@ type Role = CompanyMemberAdd['role'];
 export default function Team() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, failed, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(async () => {
       const [{ members }, { companies }] = await Promise.all([
         trabajoApi.members(id),
@@ -55,6 +55,7 @@ export default function Team() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      missing={missing}
       header={<ScreenHeader title={t('trabajo.team.title')} leading={<BackButton />} />}
     >
       <ListSection title={t('trabajo.team.members')}>

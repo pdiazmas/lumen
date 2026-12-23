@@ -28,15 +28,22 @@ import { comidaApi } from './api';
 export default function AddDish() {
   const { t } = useTranslation();
   const { id, plato } = useLocalSearchParams<{ id: string; plato?: string }>();
-  const { data, failed, reload } = useResource(
-    useCallback(async () => (plato ? comidaApi.panel(id) : null), [id, plato]),
+  const { data, failed, missing, reload } = useResource(
+    // El panel solo responde a quien lleva el local: con un enlace a uno ajeno no hay formulario.
+    useCallback(() => comidaApi.panel(id), [id]),
   );
   const dish = data?.dishes.find((item) => item.id === plato);
-  if (plato && !dish) {
+  if (!data || (plato && !dish)) {
     return (
       <Screen
-        header={<ScreenHeader title={t('comida.owner.editDish')} leading={<BackButton />} />}
+        header={
+          <ScreenHeader
+            title={t(plato ? 'comida.owner.editDish' : 'comida.owner.addDish')}
+            leading={<BackButton />}
+          />
+        }
         failed={failed}
+        missing={missing}
         onRefresh={reload}
       >
         {null}

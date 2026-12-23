@@ -20,6 +20,9 @@ const config: ExpoConfig = {
     bundleIdentifier: 'app.lumen.dev',
     supportsTablet: false,
     config: { usesNonExemptEncryption: true },
+    // Los idiomas de la app: sin esto iOS la trata como solo en inglés y VoiceOver lee en inglés
+    // los rasgos de los controles («radio button») aunque el teléfono esté en castellano.
+    infoPlist: { CFBundleDevelopmentRegion: 'es', CFBundleLocalizations: ['es', 'ca', 'en'] },
   },
   android: {
     package: 'app.lumen.dev',

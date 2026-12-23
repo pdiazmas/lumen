@@ -28,6 +28,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
+import { useUnreadChats } from '@/messaging/state';
 import { useSession } from '@/state/session';
 
 const LOGO_HEIGHT = 24;
@@ -129,6 +130,7 @@ export default function Inicio() {
   );
   const { data, reload } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
+  const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
   const social = isCompiled('social');
   const cards = (data?.items ?? [])
@@ -157,13 +159,19 @@ export default function Inicio() {
       ) : null}
       {HEADER_LINKS.filter((l) => !desktop || l.href !== '/ajustes').map((l) => {
         const notices = l.href === '/notificaciones' && unread > 0;
+        const chats = l.href === '/mensajes' && unreadChats > 0;
+        const label = notices
+          ? t('center.unread', { count: unread })
+          : chats
+            ? t('messages.unreadChats', { count: unreadChats })
+            : t(l.label);
         return (
           <IconButton
             key={l.label}
             icon={l.icon}
-            label={notices ? t('center.unread', { count: unread }) : t(l.label)}
+            label={label}
             filled={desktop}
-            dot={notices}
+            dot={notices || chats}
             onPress={() => router.navigate(l.href)}
           />
         );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import { MODES } from '@lumen/contracts';
 import { setCryptoBackend } from '@lumen/crypto';
 import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
@@ -141,4 +142,17 @@ export function useIdentityChanged(peerId: string): boolean {
     [peerId],
   );
   return useMessagingData(read) ?? false;
+}
+
+/** Los modos cuyos chats cuentan fuera de Mensajes: los de Citas no se asoman a otras pantallas. */
+const COUNTED_MODES = MODES.filter((mode) => mode !== 'dating');
+
+const readUnread = async (runtime: MessagingRuntime) => {
+  const lists = await Promise.all(COUNTED_MODES.map((mode) => runtime.conversations(mode)));
+  return lists.flat().filter((chat) => chat.unread > 0).length;
+};
+
+/** Cuántas conversaciones tienen algo sin leer, para el punto del acceso a Mensajes. */
+export function useUnreadChats(): number {
+  return useMessagingData(readUnread) ?? 0;
 }

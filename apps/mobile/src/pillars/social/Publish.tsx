@@ -129,7 +129,7 @@ export default function Publish() {
         />
       ) : null}
       <ListItem
-        icon="social"
+        icon="perfil"
         title={t('social.collaborators')}
         subtitle={t('social.collaboratorsHelp')}
         trailing={

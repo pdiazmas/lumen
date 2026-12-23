@@ -140,7 +140,7 @@ describe('Copia cifrada (MSG-28)', () => {
     const code = screen.getByText(/^[0-9a-f]{4}( [0-9a-f]{4}){15}$/).props.children as string;
     await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
-    expect(await screen.findByText('Recuperados 1 mensajes')).toBeTruthy();
+    expect(await screen.findByText('Recuperado 1 mensaje')).toBeTruthy();
   });
 });
 

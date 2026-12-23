@@ -23,6 +23,9 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
+/** Hasta dónde crece un campo de mensaje antes de desplazarse por dentro. */
+const PILL_MAX_HEIGHT = 132;
+
 /** Lado de la lupa del buscador. */
 const ICON = 20;
 
@@ -97,6 +100,12 @@ export function TextField({
                   paddingVertical: space[2],
                 }
               : null,
+            // Varias líneas en una píldora (escribir un mensaje): crece hasta unas cinco líneas y
+            // luego se desplaza por dentro; con más de una línea las esquinas dejan de ser un óvalo.
+            pill && rest.multiline
+              ? { maxHeight: PILL_MAX_HEIGHT, borderRadius: skin ? radius.lg : radius.xl }
+              : null,
+            rest.editable === false ? { opacity: 0.5 } : null,
             search ? { paddingLeft: space[4] + ICON + space[2] } : null,
             focusStyle,
           ]}

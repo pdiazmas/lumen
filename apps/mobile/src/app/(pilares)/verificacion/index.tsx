@@ -1,4 +1,4 @@
-import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -9,16 +9,26 @@ import { StepDots } from '@/shell/StepDots';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
+import { useSession } from '@/state/session';
 
 /** Verifica tu identidad (m-nuc-kyc-intro, NUC-05): qué se pide y qué se hace con los datos. */
 export default function VerificacionIntro() {
   const { t } = useTranslation();
   const { volver } = useLocalSearchParams<{ volver?: string }>();
+  const verified = useSession((s) => Boolean(s.account?.verified));
   const { run, busy, error } = useAction(async () => {
     const { sessionId } = await accountApi.startVerification();
     router.push({ pathname: '/verificacion/captura', params: { sessionId, volver } });
   });
 
+  // Con la identidad ya verificada no hay nada que empezar (un enlace antiguo puede traer aquí).
+  if (verified) {
+    return (
+      <Screen header={<ScreenHeader title={t('kyc.title')} leading={<BackButton />} />}>
+        <EmptyState icon="verificado" title={t('kyc.approved')} />
+      </Screen>
+    );
+  }
   return (
     <Screen
       header={<ScreenHeader title={t('kyc.title')} leading={<BackButton />} />}

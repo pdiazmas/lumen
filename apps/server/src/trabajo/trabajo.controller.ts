@@ -62,6 +62,8 @@ import { TRABAJO } from './tokens';
 /** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
 const APPLY_THROTTLE = perHour(40);
 const WRITE_THROTTLE = perHour(60);
+/** Buscar ofertas: de sobra para una persona, corto para quien rastrea el catálogo. */
+const SEARCH_THROTTLE = perHour(900);
 /** Publicar y denunciar son lo que más se abusa (TRA-36). */
 const PUBLISH_THROTTLE = perHour(20);
 const REPORT_THROTTLE = perHour(20);
@@ -89,6 +91,7 @@ export class TrabajoController {
   }
 
   @Get('jobs')
+  @Throttle(SEARCH_THROTTLE)
   async jobs(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(JobQuerySchema) query: JobQuery,

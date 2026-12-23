@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './client';
 import { useRetryWhile } from './useRetryWhile';
 
+/** Respuestas que reintentar no arregla: lo pedido no está para esta cuenta. */
+const GONE: string[] = ['NOT_FOUND', 'FORBIDDEN'];
+
 /** Carga datos del servidor al montar la pantalla y permite recargarlos tras un cambio. */
 export function useResource<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [failed, setFailed] = useState(false);
-  /** Lo pedido no existe o se ha borrado: no es un fallo de conexión. */
+  /** Lo pedido no existe, se ha borrado o no es de quien pregunta: no es un fallo de conexión. */
   const [missing, setMissing] = useState(false);
   const [offline, setOffline] = useState(false);
   // Si se pide dos veces seguidas (escribir en un buscador), solo vale la última respuesta.
@@ -23,7 +26,7 @@ export function useResource<T>(load: () => Promise<T>) {
     } catch (error) {
       if (request !== latest.current) return;
       setFailed(true);
-      setMissing(error instanceof ApiError && error.code === 'NOT_FOUND');
+      setMissing(error instanceof ApiError && GONE.includes(error.code));
       setOffline(error instanceof ApiError && error.code === 'NETWORK');
     }
   }, [load]);

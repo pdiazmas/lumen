@@ -1,4 +1,4 @@
-import { TabBar, colors as palette, useTheme } from '@lumen/ui';
+import { TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -125,7 +125,12 @@ export function AppShell() {
                 </View>
               </DarkTheme>
             ) : (
-              <TabBar {...bar} bottomInset={insets.bottom} />
+              // En Social la franja de la barra sigue el fondo de sus pantallas, no el negro de LUMEN.
+              <TabBar
+                {...bar}
+                bottomInset={insets.bottom}
+                backdrop={active === 'social' ? orbitaSkin.colors[name].surface0 : undefined}
+              />
             )}
           </View>
         </Animated.View>

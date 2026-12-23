@@ -674,6 +674,146 @@ Resumen de la tercera serie: 17.375 peticiones en cinco ciclos, 0 errores 5xx, 6
 ajenos intentados y bloqueados, ninguna ruta por encima de 300 ms de p95. 18 fallos (2 altos, 5
 medios, 11 leves): 15 corregidos, AUD-49 explicado, AUD-55 y AUD-61 pendientes y AUD-65 por decidir.
 
+### Cuarta serie de auditorías (23-12, noche): diez ciclos de interfaz, seguridad y usabilidad
+
+Ciclo 1 (30c3812; teclado en pantalla, soporte y usabilidad): 3.309 peticiones, 0 errores 5xx, 136/136
+accesos ajenos bloqueados, ninguna ruta con p95 por encima de 300 ms.
+
+| Id     | Gravedad | Qué pasa                                                              | Estado    | Arreglo                                                                                            |
+| ------ | -------- | --------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| AUD-55 | Baja     | «Ordenar» de Comida se salía con la letra al máximo.                  | hecho     | El botón pequeño crece menos y el título de sección cede sitio.                                    |
+| AUD-67 | Media    | El campo de escribir del chat crecía sin límite y recortaba el texto. | hecho     | Tope de altura y esquinas rectas con varias líneas.                                                |
+| AUD-68 | Media    | La respuesta de soporte no aparecía con el caso abierto.              | hecho     | El caso se vuelve a leer cada 8 s.                                                                 |
+| AUD-69 | Baja     | El caso no bajaba al último mensaje.                                  | hecho     | `followEnd`.                                                                                       |
+| AUD-70 | Baja     | En «Hablar con soporte» el teclado deja el texto tras el pie.         | hecho     | Al salir el teclado, `Screen` sube el campo enfocado a la vista.                                   |
+| AUD-71 | Baja     | En Reservar la ayuda del último campo queda cortada por el pie.       | hecho     | Confirmado en el ciclo 2.                                                                          |
+| AUD-72 | Baja     | En la hoja de inscripción el botón queda recortado con teclado.       | hecho     | La hoja deja menos fondo libre con el teclado abierto.                                             |
+| AUD-73 | Baja     | VoiceOver leía «persona.. 14,50 €».                                   | hecho     | La etiqueta no dobla el punto.                                                                     |
+| AUD-74 | Baja     | «Añade un comentario» se leía como texto escrito.                     | hecho     | Texto de ejemplo pintado encima, oculto al lector.                                                 |
+| AUD-75 | Baja     | Primera petición de `/v1/comida/home` lenta (arranque en frío).       | sin tocar |                                                                                                    |
+| AUD-61 | Baja     | Publicación editada sin marca.                                        | aplazado  | Cambia el contrato de la publicación: la app instalada dejaría de leer el feed hasta actualizarla. |
+
+Ciclo 2 (59c8e05; Social y Mensajes): 3.474 peticiones, 0 errores 5xx, 137/137 accesos ajenos
+bloqueados, 148/148 entradas no válidas rechazadas. Confirmados los arreglos del ciclo 1.
+
+| Id     | Gravedad | Qué pasa                                                                                              | Estado | Arreglo                                                                                        |
+| ------ | -------- | ----------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| AUD-76 | Media    | El aviso de cambio de dispositivo quedaba arriba del chat, fuera de la vista, con el campo bloqueado. | hecho  | El aviso va justo encima del campo; adjuntar y grabar se ven apagados (`IconButton disabled`). |
+| AUD-77 | Baja     | Icono de casa donde van personas (Colaboradores, perfil, listas vacías).                              | hecho  | Icono `perfil`.                                                                                |
+| AUD-78 | Baja     | La foto de una publicación daba un salto al cargar.                                                   | hecho  | El hueco se reserva con `aspectRatio`.                                                         |
+| AUD-79 | Baja     | Etiquetado y Lugar sin datos daban un falso error de conexión; Historias sin id, sin volver.          | hecho  | Estado «no encontrado» y cabecera con volver.                                                  |
+| AUD-80 | Baja     | En oscuro, la franja de la barra no casaba con el fondo de Social.                                    | hecho  | `TabBar backdrop` con el fondo de Órbita.                                                      |
+
+Propuestas sin aplicar: MEJ-76 a MEJ-83 (buscadores y estados vacíos unificados, insignias de no
+leídos, llamadas repetidas).
+
+Ciclo 3 (ea4531b; Banco y Comida, sin pagos): 3.905 peticiones, 0 errores 5xx, 256 acciones sin
+fallos, ráfaga con p95 de 222 ms. Confirmados los arreglos del ciclo 2.
+
+| Id     | Gravedad | Qué pasa                                                                                        | Estado | Arreglo                                                                               |
+| ------ | -------- | ----------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------- |
+| AUD-81 | Media    | En Publicar oferta el teclado tapaba «Salario» y «Preguntas».                                   | hecho  | `useRevealFocusedInput` mide con el cuerpo ya encogido y también al cambiar de campo. |
+| AUD-82 | Baja     | Lugar y Etiquetado no encontrados titulaban «Aún no hay publicaciones».                         | hecho  | Título «Publicaciones».                                                               |
+| AUD-83 | Baja     | «Inscribirme» 2 o 3 puntos cortado con teclado.                                                 | hecho  | Respiro al final de la hoja.                                                          |
+| AUD-84 | Media    | Con la letra al máximo los botones doblaban su tamaño y tapaban contenido.                      | hecho  | Tope de 1,4 en el texto del botón.                                                    |
+| AUD-85 | Media    | Con la letra al máximo, en Mis pedidos el nombre se partía letra a letra.                       | hecho  | `ListItem` pasa importe y botón debajo del texto.                                     |
+| AUD-86 | Baja     | Cifras del panel del restaurante partidas.                                                      | hecho  | `StatGrid` encoge la cifra a una línea.                                               |
+| AUD-87 | Baja     | Reseñas vacías con un texto pensado para el dueño.                                              | hecho  | Texto propio para clientes.                                                           |
+| AUD-88 | Baja     | El Total del pedido, más pequeño y gris que un plato.                                           | hecho  | `KeyValue strong`.                                                                    |
+| AUD-89 | Baja     | Un enlace a «Añadir plato» de un local ajeno abría el formulario (el servidor ya lo rechazaba). | hecho  | El formulario solo sale si el panel responde.                                         |
+
+Propuestas sin aplicar: MEJ-84 a MEJ-91.
+
+Ciclo 4 (10f01ba; Trabajo y Ajustes, Privacidad y Seguridad): 3.478 peticiones, 0 errores 5xx, 241
+acciones sin fallos. Confirmados los arreglos del ciclo 3.
+
+| Id     | Gravedad | Qué pasa                                                               | Estado    | Arreglo                                                                                                                   |
+| ------ | -------- | ---------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| AUD-88 | Baja     | El Total seguía pesando como una línea.                                | hecho     | `KeyValue strong` con letra de título.                                                                                    |
+| AUD-90 | Media    | Quien gestiona una empresa podía inscribirse en su oferta.             | hecho     | `apply` responde FORBIDDEN a miembros; la oferta propia enseña «Panel de empresa» y no el aviso de empresa sin verificar. |
+| AUD-91 | Media    | Los 403 y 404 se enseñaban como fallo de conexión, con el pie visible. | hecho     | `Screen missing`: «No hemos encontrado esta página», sin pie (paneles, equipo, candidatos, plato).                        |
+| AUD-92 | Baja     | Verificación ofrecía «Empezar» a una cuenta ya verificada.             | hecho     | Estado «Identidad verificada».                                                                                            |
+| AUD-93 | Baja     | Invitar decía que Banco no estaba disponible a quien ya lo usa.        | hecho     | La nota solo sale sin Banco.                                                                                              |
+| AUD-94 | Baja     | Passkeys sin acción en esta versión.                                   | propuesta | Es informativa; se deja para cuando haya dominio asociado.                                                                |
+
+Propuestas sin aplicar: MEJ-92 a MEJ-99.
+
+Ciclo 5 (1b93c84; seguridad a fondo): 4.204 peticiones, 80 pruebas de seguridad. Control de acceso
+objeto a objeto, sesiones, límites de códigos, validación estricta, subidas, cabeceras y cifrado de
+mensajes: bien. Los únicos 5xx fueron los cinco de AUD-95.
+
+| Id      | Gravedad | Qué pasa                                                                       | Estado | Arreglo                                                                      |
+| ------- | -------- | ------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| AUD-95  | Media    | Un carácter nulo en una búsqueda o un nombre daba 500.                         | hecho  | `ZodPipe` lo rechaza con 400 en cualquier cuerpo o consulta.                 |
+| AUD-96  | Media    | Un error de base de datos escribía en el registro la consulta con sus valores. | hecho  | `safeError`: solo tipo, código y pila, también en pino-http.                 |
+| AUD-97  | Baja     | Buscar locales y ofertas solo tenía el límite general.                         | hecho  | 900 por hora en `comida/restaurants` y `trabajo/jobs` (Social ya tenía 600). |
+| MEJ-100 | Baja     | Retirar una candidatura ajena respondía 204 sin borrar nada.                   | hecho  | Responde NOT_FOUND.                                                          |
+
+Propuestas sin aplicar: MEJ-101 a MEJ-106.
+
+Ciclo 6 (d3e5f4c; usabilidad y flujos de principio a fin): 4.493 peticiones, 0 errores 5xx, 239
+acciones sin fallos. Confirmados los arreglos del ciclo 5.
+
+| Id      | Gravedad | Qué pasa                                                                          | Estado | Arreglo                                                                                                         |
+| ------- | -------- | --------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| AUD-98  | Media    | Sin cuenta de Banco, Tarjetas, Enviar y Huchas decían «comprueba la conexión».    | hecho  | `AccountGate`: enseñan «abrir la cuenta», como la portada.                                                      |
+| AUD-99  | Alta     | Tras reiniciarse el servidor, una app abierta dejaba de recibir mensajes en vivo. | hecho  | El canal exige el saludo en 5 s y, mientras no lo haya, cada reintento descarga por HTTP (y renueva la sesión). |
+| AUD-100 | Baja     | La hora elegida al reservar se ensanchaba y descolocaba la rejilla.               | hecho  | Columnas más anchas.                                                                                            |
+| AUD-101 | Baja     | Inicio no avisaba de chats sin leer.                                              | hecho  | Punto en el acceso a Mensajes (`useUnreadChats`, sin los de Citas).                                             |
+
+Propuestas sin aplicar: MEJ-107 a MEJ-119.
+
+Ciclo 7 (e6ca11e; accesibilidad e idiomas): 4.302 peticiones, 0 errores 5xx, 124/124 accesos
+ajenos bloqueados. Catalán e inglés completos (2.698 claves) y con formatos correctos. Confirmados
+los arreglos del ciclo 6.
+
+| Id      | Gravedad | Qué pasa                                                                                                                     | Estado     | Arreglo                                                                             |
+| ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------- |
+| AUD-102 | Media    | El servidor no terminaba con SIGTERM mientras hubiera canales de chat abiertos: las apps seguían colgadas del proceso viejo. | hecho      | Al parar se cortan los canales (`hub.close()`) y el proceso sale como mucho en 5 s. |
+| AUD-103 | Media    | VoiceOver decía «radio button» en inglés en Idioma y apariencia.                                                             | descartado | El rasgo lo lee el sistema en su idioma (el simulador está en inglés), no la app.   |
+| AUD-104 | Baja     | Plurales sin forma singular («1 dispositivos»).                                                                              | hecho      | `_one`/`_other` en los cuatro textos con número variable, en los tres idiomas.      |
+| AUD-105 | Baja     | En Social oscuro, blanco sobre el azul principal da 3,82:1.                                                                  | propuesta  | Es el color de Órbita, que Pau pidió copiar tal cual.                               |
+| MEJ-123 | Baja     | Los menús que se pliegan no miraban «reducir movimiento».                                                                    | hecho      | Sin animación con esa opción.                                                       |
+
+Propuestas sin aplicar: MEJ-120 a 122, 124 y 125.
+
+Ciclo 8 (e1884a9; rendimiento y sin conexión): 6.037 peticiones, 0 errores 5xx. Arranque en frío
+con contenido en 1,8 s, vuelta de segundo plano en 0,8 s, ninguna petición repetida por portada, sin
+fugas de memoria. Confirmados los arreglos del ciclo 7.
+
+| Id      | Gravedad | Qué pasa                                                                            | Estado    | Arreglo                                                                                                   |
+| ------- | -------- | ----------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| AUD-103 | Media    | VoiceOver leía en inglés los rasgos de los controles con el teléfono en castellano. | hecho     | La app declara sus idiomas (`CFBundleLocalizations`). En catalán los rasgos los pone iOS en castellano.   |
+| AUD-106 | Media    | Con la red colgada, una petición esperaba sin límite y sin decir nada.              | hecho     | Límite de 15 s al leer y 25 s al escribir (120 s en archivos); el botón de enviar se apaga mientras sale. |
+| AUD-107 | Media    | Repetir una reserva idéntica ocupaba dos mesas.                                     | hecho     | La misma cuenta, local, día y hora devuelve la reserva que ya hay.                                        |
+| AUD-108 | Baja     | El feed de Social crece en línea recta con la carga (1,1 s con 100 a la vez).       | propuesta | Perfilar y caché corta por persona.                                                                       |
+
+Propuestas sin aplicar: MEJ-126 a MEJ-132 (bandeja de historias más ligera, última respuesta guardada
+sin conexión, cola de mensajes pendientes, pantalla de arranque según el tema).
+
+Ciclo 9 (d3dfa31; regresión completa): unas 3.600 peticiones, 0 errores 5xx, 45 pantallas en claro
+y oscuro. Todos los arreglos comprobados siguen bien; confirmados AUD-106 y AUD-107.
+
+| Id      | Gravedad | Qué pasa                                                                                  | Estado | Arreglo                                                                                             |
+| ------- | -------- | ----------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
+| AUD-103 | Media    | VoiceOver seguía diciendo «radio button» en inglés (React Native no trae esa traducción). | hecho  | Las opciones de lista son botones con estado «seleccionado», que iOS lee en el idioma del teléfono. |
+| AUD-109 | Media    | Una segunda reserva a la misma hora para otro grupo devolvía la antigua.                  | hecho  | Solo se considera repetida si pide exactamente lo mismo.                                            |
+
+Propuestas sin aplicar: MEJ-133 y MEJ-134.
+
+Ciclo 10 (b2f697f; ronda final): 3.838 peticiones, 0 errores 5xx, 145/145 accesos ajenos bloqueados,
+43 pantallas repasadas sin regresiones ni fallos nuevos. Confirmados AUD-103 y AUD-109.
+
+Resumen de la cuarta serie: 37.690 peticiones, 1.373/1.373 accesos ajenos bloqueados y ningún error
+5xx salvo los cinco provocados a propósito en el ciclo 5 (ya corregido). 43 fallos (1 alto, 16 medios
+y 26 bajos), 39 corregidos y confirmados. Abiertos, todos bajos: AUD-75 (arranque en frío de
+`/v1/comida/home`), AUD-94 y AUD-105 (propuestas) y AUD-108 (feed con mucha carga). De antes siguen
+AUD-61 (aplazado), AUD-65 (decisión de Pau) y AUD-23 (online). Propuestas por orden de valor: bandeja
+de salida del chat (MEJ-130), última respuesta guardada sin conexión (MEJ-127/128), aviso de carga
+lenta (MEJ-134), rendimiento del feed e historias (AUD-108, MEJ-126/132), zonas de toque de 44 pt y
+rol de pestaña (MEJ-120/124) y flujos que se cortan (MEJ-107 a 109). Sin cubrir: iPhone SE, pagos y
+Citas (por norma) y passkeys.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

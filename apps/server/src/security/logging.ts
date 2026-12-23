@@ -21,6 +21,25 @@ export const REDACT_PATHS = [
   '*.document',
 ];
 
+/**
+ * Lo que se registra de un error: su tipo, su código y por dónde pasó. Nunca su mensaje: el de un
+ * error de base de datos lleva la consulta con sus valores (lo que alguien escribió, su cuenta).
+ */
+export function safeError(error: unknown): { type: string; code?: string; stack?: string } {
+  if (!(error instanceof Error)) return { type: typeof error };
+  const cause = error.cause instanceof Error ? error.cause : undefined;
+  const code =
+    (cause as { code?: unknown } | undefined)?.code ?? (error as { code?: unknown }).code;
+  const frames = (error.stack ?? '')
+    .split('\n')
+    .filter((line) => line.trimStart().startsWith('at '));
+  return {
+    type: cause ? `${error.name} (${cause.name})` : error.name,
+    code: typeof code === 'string' ? code : undefined,
+    stack: frames.slice(0, 12).join('\n'),
+  };
+}
+
 export function loggerParams(level: string, pretty: boolean): Params {
   return {
     pinoHttp: {
@@ -38,6 +57,7 @@ export function loggerParams(level: string, pretty: boolean): Params {
           path: String(req.url).split('?')[0],
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+        err: safeError,
       },
       customProps: () => ({ service: 'lumen-server' }),
       ...(pretty ? { transport: undefined } : {}),

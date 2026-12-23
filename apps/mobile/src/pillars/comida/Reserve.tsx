@@ -203,7 +203,7 @@ function ReserveForm({
  * Reservar mesa o cambiar una reserva (COM-18, 31, 32): comensales, día, hora libre, ocasión y notas
  * para el restaurante. Gratis y confirmada al momento.
  */
-const SLOT_WIDTH = 84;
+const SLOT_WIDTH = 100;
 
 export default function Reserve() {
   const { t } = useTranslation();

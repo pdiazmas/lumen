@@ -202,7 +202,8 @@
   "security": {
     "title": "Seguretat",
     "protected": "El teu compte està protegit",
-    "protectedText": "Passkey activa, verificació en dos passos i {{count}} dispositius de confiança.",
+    "protectedText_one": "Passkey activa, verificació en dos passos i {{count}} dispositiu de confiança.",
+    "protectedText_other": "Passkey activa, verificació en dos passos i {{count}} dispositius de confiança.",
     "improve": "Reforça el teu compte",
     "improveTextNoPasskey": "Activa la verificació en dos passos.",
     "improveText": "Activa una passkey i la verificació en dos passos.",
@@ -428,7 +429,8 @@
     "payments": "Pagaments",
     "paymentsValue": "Aturats",
     "sessions": "Sessions",
-    "sessionsValue": "{{count}} activa",
+    "sessionsValue_one": "{{count}} activa",
+    "sessionsValue_other": "{{count}} actives",
     "reactivate": "Reactivar amb passkey i selfie",
     "reactivateTitle": "Reactivar el compte",
     "proofTitle": "Confirma que ets tu",
@@ -540,7 +542,8 @@
     "backupFailed": "No s’ha pogut fer la còpia.",
     "restore": "Recupera una còpia",
     "restoreCode": "Codi de recuperació",
-    "restoreDone": "Recuperats {{count}} missatges",
+    "restoreDone_one": "Recuperat {{count}} missatge",
+    "restoreDone_other": "Recuperats {{count}} missatges",
     "restoreFailed": "El codi no obre la còpia.",
     "attach": "Adjuntar",
     "share": "Compartir",
@@ -778,7 +781,9 @@
       "plan": "Planeja la cita"
     },
     "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
-    "unnamedGroup": "Grup sense nom"
+    "unnamedGroup": "Grup sense nom",
+    "unreadChats_one": "Missatges, {{count}} conversa sense llegir",
+    "unreadChats_other": "Missatges, {{count}} converses sense llegir"
   },
   "calls": {
     "calls": "Trucades",
@@ -2665,7 +2670,8 @@
       "none": "Encara no has cobrat res",
       "noneText": "Aquí veuràs cada cobrament amb la seva comissió.",
       "unpaid": "Per ingressar",
-      "row": "{{count}} comandes · comissió {{commission}}",
+      "row_one": "{{count}} comanda · comissió {{commission}}",
+      "row_other": "{{count}} comandes · comissió {{commission}}",
       "invoice": "Factura de comissió de LUMEN",
       "sales": "Vendes",
       "commission": "Comissió de LUMEN ({{percent}} %)",
@@ -2787,7 +2793,8 @@
     "reserveAgain": "Reserva una altra vegada",
     "reserveAgainAt": "Reserva una altra vegada a {{name}}",
     "pastReservations": "Anteriors i cancel·lades",
-    "pickTime": "Tria una hora"
+    "pickTime": "Tria una hora",
+    "noReviewsGuest": "Apareixeran aquí quan algú escrigui la primera."
   },
   "trabajo": {
     "search": "Cerca feina",

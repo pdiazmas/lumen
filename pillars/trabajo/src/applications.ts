@@ -81,6 +81,9 @@ export class ApplicationService {
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
     const job = await this.jobs.row(jobId);
     if (job.closedAt || job.hiddenAt) throw new LumenError('CONFLICT');
+    // Quien gestiona la empresa no se inscribe en sus propias ofertas.
+    if (await this.companies.isMember(candidateId, job.companyId))
+      throw new LumenError('FORBIDDEN');
     if (!(await this.profiles.get(candidateId))) throw new LumenError('CONFLICT');
     assertAnswered(job.questions, input.answers);
     const now = this.ctx.clock.now();
@@ -108,9 +111,12 @@ export class ApplicationService {
   async withdraw(candidateId: string, id: string): Promise<void> {
     // Con el contrato firmado ya no es una candidatura: no se retira.
     if ((await this.ratings.hired([id])).has(id)) throw new LumenError('CONFLICT');
-    await this.ctx.db
+    const gone = await this.ctx.db
       .delete(applications)
-      .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)));
+      .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)))
+      .returning({ id: applications.id });
+    // La de otra persona no existe para quien pregunta.
+    if (!gone.length) throw new LumenError('NOT_FOUND');
   }
 
   /** Candidatos de una oferta, para quien gestiona la empresa. Abrirla marca las nuevas como vistas. */

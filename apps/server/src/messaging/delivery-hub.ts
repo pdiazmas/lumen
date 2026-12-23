@@ -61,6 +61,7 @@ export class DeliveryHub implements DeliveryNotifier {
     }
   }
 
+  /** Corta todos los canales: quien estuviera conectado vuelve a conectar (con otro proceso, si este para). */
   close(): void {
     clearInterval(this.heartbeat);
     this.server?.clients.forEach((s) => s.terminate());

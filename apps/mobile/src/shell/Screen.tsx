@@ -1,4 +1,4 @@
-import { Button, Text, displayFont, size, useTheme, space } from '@lumen/ui';
+import { Button, EmptyState, Text, displayFont, size, useTheme, space } from '@lumen/ui';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -224,6 +224,7 @@ export function Screen({
   followEnd,
   onRefresh,
   failed,
+  missing,
   resetKey,
   onPullDown,
   tight,
@@ -240,6 +241,8 @@ export function Screen({
   onRefresh?: () => Promise<unknown>;
   /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
   failed?: boolean;
+  /** Lo que se abre no existe para esta cuenta: se dice en vez del contenido y sin pie. */
+  missing?: boolean;
   /** Al cambiar (otro perfil en la misma pantalla), el cuerpo vuelve arriba. */
   resetKey?: string;
   /** Arrastrar hacia abajo desde arriba del todo (cerrar unas historias). */
@@ -326,6 +329,7 @@ export function Screen({
             ref={scroll}
             style={{ flex: 1 }}
             keyboardShouldPersistTaps="handled"
+            onFocus={reveal.onFocusChange}
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
@@ -381,10 +385,16 @@ export function Screen({
               width: '100%',
             }}
           >
-            {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
-            <EndContext.Provider value={onEnd}>
-              <PullContext.Provider value={onPull}>{children}</PullContext.Provider>
-            </EndContext.Provider>
+            {missing ? (
+              <EmptyState icon="buscar" title={t('errors.notFound')} />
+            ) : (
+              <>
+                {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
+                <EndContext.Provider value={onEnd}>
+                  <PullContext.Provider value={onPull}>{children}</PullContext.Provider>
+                </EndContext.Provider>
+              </>
+            )}
           </ScrollView>
           {desktop && aside ? (
             <View
@@ -401,7 +411,7 @@ export function Screen({
             </View>
           ) : null}
         </View>
-        {footer ? <ScreenFooter>{footer}</ScreenFooter> : null}
+        {footer && !missing ? <ScreenFooter>{footer}</ScreenFooter> : null}
       </KeyboardAvoidingView>
     </View>
   );

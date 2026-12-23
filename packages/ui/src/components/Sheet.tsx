@@ -46,6 +46,9 @@ export const SheetInsetContext = createContext(0);
  */
 const SCRIM_MIN = 120;
 
+/** Con el teclado abierto basta con librar la barra de estado: cada punto cuenta para el botón. */
+const SCRIM_MIN_KEYBOARD = 72;
+
 /** Hasta cuánto contenido oculto se baja solo hasta el final al abrirse el teclado. */
 const SMALL_OVERFLOW = 96;
 
@@ -149,7 +152,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
               // Lo que deja libre el teclado, en puntos: si el contenido no cabe, se desplaza dentro.
-              maxHeight: window.height - keyboard - SCRIM_MIN,
+              maxHeight: window.height - keyboard - (keyboard ? SCRIM_MIN_KEYBOARD : SCRIM_MIN),
               boxShadow: shadowSheet,
             }}
           >
@@ -182,7 +185,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               bounces={false}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-              contentContainerStyle={{ gap: space[4] }}
+              // Un respiro al final: el botón de abajo no queda a ras del teclado.
+              contentContainerStyle={{ gap: space[4], paddingBottom: space[1] }}
             >
               {children}
             </ScrollView>
@@ -194,7 +198,18 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
 }
 
 /** Fila clave-valor de las hojas: quién, qué, cuánto y a quién. */
-export function KeyValue({ label, value, last }: { label: string; value: string; last?: boolean }) {
+export function KeyValue({
+  label,
+  value,
+  last,
+  strong,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+  /** La fila que resume las demás (el total): con más peso que el resto. */
+  strong?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <View
@@ -207,8 +222,10 @@ export function KeyValue({ label, value, last }: { label: string; value: string;
         borderBottomColor: colors.border,
       }}
     >
-      <Text tone="inkMuted">{label}</Text>
-      <Text align="right" style={{ flexShrink: 1 }}>
+      <Text variant={strong ? 'titleMd' : 'body'} tone={strong ? 'ink' : 'inkMuted'}>
+        {label}
+      </Text>
+      <Text variant={strong ? 'titleMd' : 'body'} align="right" style={{ flexShrink: 1 }}>
         {value}
       </Text>
     </View>

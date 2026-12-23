@@ -147,12 +147,28 @@ function Composer({
           <IconButton icon="cerrar" label={t('messages.cancel')} onPress={onDraftDone} />
         </View>
       ) : null}
+      {blocked ? (
+        // Justo encima del campo que bloquea: se ve sin subir al principio de la conversación.
+        <SecurityAlert
+          tone="warning"
+          title={t('messages.identityChanged', { name })}
+          text={t('messages.identityChangedText')}
+          actions={
+            <Button
+              label={t('messages.accept')}
+              small
+              onPress={() => void runtime.acceptIdentity(peerId)}
+            />
+          }
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
         {draft.kind === 'edit' ? null : (
           <IconButton
             icon="anadir"
             label={t('messages.attach')}
-            onPress={blocked ? undefined : onAttach}
+            disabled={blocked}
+            onPress={onAttach}
           />
         )}
         <View style={{ flex: 1 }}>
@@ -172,14 +188,17 @@ function Composer({
             icon="enviar"
             label={t('messages.send')}
             filled
-            onPress={text.trim() && !blocked && !send.busy ? () => void send.run(false) : undefined}
+            // Mientras sale, el botón se ve apagado: con mala red el envío puede tardar.
+            disabled={send.busy}
+            onPress={text.trim() && !blocked ? () => void send.run(false) : undefined}
           />
         ) : (
           <IconButton
             icon="microfono"
             label={t('messages.record')}
             filled
-            onPress={blocked ? undefined : () => setRecording(true)}
+            disabled={blocked}
+            onPress={() => setRecording(true)}
           />
         )}
       </View>
@@ -229,12 +248,10 @@ function useAuthors(group: GroupRecord | null, messages: StoredMessage[]) {
 
 function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   const { t } = useTranslation();
-  const name = usePeerName(peerId);
   const read = useCallback((r: MessagingRuntime) => r.thread(mode, peerId), [mode, peerId]);
   const messages = useMessagingData(read);
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
   const authorOf = useAuthors(group, messages ?? []);
-  const identityChanged = useIdentityChanged(peerId);
   const unread = messages?.some((m) => !m.read);
   useEffect(() => {
     if (unread) void runtime.markRead(mode, peerId);
@@ -243,20 +260,6 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   return (
     <View style={{ gap: space[2] }}>
       <E2eNotice label={t(mode === 'dating' ? 'messages.e2eDating' : 'messages.e2e')} />
-      {identityChanged ? (
-        <SecurityAlert
-          tone="warning"
-          title={t('messages.identityChanged', { name })}
-          text={t('messages.identityChangedText')}
-          actions={
-            <Button
-              label={t('messages.accept')}
-              small
-              onPress={() => void runtime.acceptIdentity(peerId)}
-            />
-          }
-        />
-      ) : null}
       {(messages ?? []).map((m) => (
         <MessageContent
           key={m.id}

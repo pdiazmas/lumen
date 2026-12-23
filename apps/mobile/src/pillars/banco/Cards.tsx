@@ -7,6 +7,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
 import { CardFace } from './CardFace';
 
@@ -16,7 +17,7 @@ const openCard = (card: Card) =>
 /** Tarjetas (m-ban-tarjetas, BAN-03 a BAN-05): las que hay y las que se pueden crear. */
 export default function Cards() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(bancoApi.cards);
+  const { data, failed, missing, reload } = useFocusedResource(bancoApi.cards);
   const create = useAction(async (kind: CardCreate['kind']) => {
     openCard(await bancoApi.createCard({ kind }));
     await reload();
@@ -24,6 +25,7 @@ export default function Cards() {
   const cards = data?.cards ?? [];
   const has = (kind: Card['kind']) => cards.some((card) => card.kind === kind);
   const disposables = cards.filter((card) => card.kind === 'desechable').length;
+  if (missing) return <AccountGate onOpened={() => void reload()} />;
   return (
     <Screen
       onRefresh={reload}

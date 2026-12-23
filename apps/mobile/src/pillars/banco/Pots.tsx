@@ -9,6 +9,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
 import { parseAmount } from './money';
 
@@ -63,9 +64,10 @@ export default function Pots() {
   const { t } = useTranslation();
   const euros = useEuros();
   const progress = usePotProgress();
-  const { data, failed, reload } = useFocusedResource(bancoApi.pots);
+  const { data, failed, missing, reload } = useFocusedResource(bancoApi.pots);
   const [creating, setCreating] = useState(false);
   const open = (pot: Pot) => router.push({ pathname: '/banco/hucha/[id]', params: { id: pot.id } });
+  if (missing) return <AccountGate onOpened={() => void reload()} />;
   return (
     <Screen
       onRefresh={reload}

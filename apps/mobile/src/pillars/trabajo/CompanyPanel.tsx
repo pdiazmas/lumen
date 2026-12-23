@@ -50,6 +50,7 @@ export default function CompanyPanel() {
     <Screen
       onRefresh={reload}
       failed={jobs.failed && !jobs.data}
+      missing={jobs.missing}
       header={<ScreenHeader title={t('trabajo.panel')} leading={<BackButton />} />}
       footer={
         <Button

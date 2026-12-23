@@ -158,9 +158,41 @@ export class ReservationService {
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {
     const { day } = localNow(this.ctx.clock.now());
     const createdAt = this.ctx.clock.now();
-    const id = uuidv7(createdAt.getTime());
+    let id = uuidv7(createdAt.getTime());
     await this.ctx.db.transaction(async (tx) => {
+      // Repetir la misma reserva (un reintento con mala red) devuelve la que ya hay: una sola mesa.
+      // Se mira antes de comprobar el sitio (la suya ya lo ocupa) y otra vez con el local bloqueado,
+      // por si las dos peticiones llegan a la vez.
+      const repeated = async () => {
+        const [same] = await tx
+          .select({ id: reservations.id })
+          .from(reservations)
+          .where(
+            and(
+              eq(reservations.ownerId, ownerId),
+              eq(reservations.restaurantId, input.restaurantId),
+              eq(reservations.day, input.date),
+              eq(reservations.minutes, clockMinutes(input.time)),
+              // Solo es la misma si pide lo mismo: otra mesa a esa hora para más gente es otra reserva.
+              eq(reservations.partySize, input.partySize),
+              eq(reservations.occasion, input.occasion),
+              eq(reservations.notes, input.notes),
+              isNull(reservations.cancelledAt),
+            ),
+          );
+        return same?.id;
+      };
+      const before = await repeated();
+      if (before) {
+        id = before;
+        return;
+      }
       const { minutes, discountPercent } = await this.hold(tx, input.restaurantId, input);
+      const meanwhile = await repeated();
+      if (meanwhile) {
+        id = meanwhile;
+        return;
+      }
       const active = await tx
         .select({ id: reservations.id })
         .from(reservations)

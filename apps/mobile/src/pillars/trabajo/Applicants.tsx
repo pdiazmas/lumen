@@ -225,7 +225,7 @@ function ApplicantCard({
 export default function Applicants() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, failed, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => trabajoApi.applicants(id), [id]),
   );
   // La oferta dice si es un turno suelto: de eso depende que el contrato pida las horas.
@@ -236,6 +236,7 @@ export default function Applicants() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      missing={missing}
       header={<ScreenHeader title={t('trabajo.applicantsTitle')} leading={<BackButton />} />}
     >
       {data && !applicants.length ? (

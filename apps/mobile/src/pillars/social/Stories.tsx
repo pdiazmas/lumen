@@ -18,7 +18,8 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { sendErrorKey } from '@/messaging/sendError';
 import { useMessaging } from '@/messaging/state';
-import { Screen } from '@/shell/Screen';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { PersonAvatar } from './PersonAvatar';
 import { storiesApi } from './api';
@@ -252,7 +253,7 @@ export default function Stories() {
     setStories((list) => list.map((s) => (s.id === updated.id ? updated : s)));
   if (!story) {
     return (
-      <Screen>
+      <Screen header={<ScreenHeader title={t('social.stories')} leading={<BackButton />} />}>
         {failed || data ? <EmptyState icon="ocultar" title={t('social.storyUnavailable')} /> : null}
       </Screen>
     );

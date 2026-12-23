@@ -8,6 +8,7 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
 import { personName } from './useMovementText';
 
@@ -64,9 +65,10 @@ export default function Payees() {
   const [query, setQuery] = useState('');
   const term = query.trim().replace(/^@/, '').toLowerCase();
   const search = term.length >= QUERY_MIN ? term : '';
-  const { data, failed, reload } = useResource(
+  const { data, failed, missing, reload } = useResource(
     useCallback(() => bancoApi.payees(search), [search]),
   );
+  if (missing) return <AccountGate onOpened={() => void reload()} />;
   return (
     <Screen
       onRefresh={reload}
