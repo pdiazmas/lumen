@@ -2,10 +2,8 @@ import { LUMEN_TAG_KINDS } from '@lumen/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackButton } from '@/shell/BackButton';
-import { Screen, ScreenHeader } from '@/shell/Screen';
 import { discoveryApi } from './api';
-import { PostList } from './PostList';
+import { PostGridScreen } from './PostGridScreen';
 
 /**
  * Publicaciones que etiquetan un restaurante o una oferta (SOC-21, SOC-23): las fotos de quienes han
@@ -28,12 +26,10 @@ export default function Tagged() {
     [kind, id],
   );
   return (
-    <Screen header={<ScreenHeader title={nombre} leading={<BackButton />} />}>
-      <PostList
-        grid
-        load={load}
-        empty={{ title: t('social.noPosts'), text: t('social.lumenTag.emptyText') }}
-      />
-    </Screen>
+    <PostGridScreen
+      title={nombre}
+      load={id ? load : null}
+      emptyText={t('social.lumenTag.emptyText')}
+    />
   );
 }

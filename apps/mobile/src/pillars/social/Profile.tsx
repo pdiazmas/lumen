@@ -44,7 +44,7 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           onPress={() => go('/social/archivo')}
         />
         <ListItem
-          icon="social"
+          icon="perfil"
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}

@@ -46,6 +46,9 @@ export const SheetInsetContext = createContext(0);
  */
 const SCRIM_MIN = 120;
 
+/** Con el teclado abierto basta con librar la barra de estado: cada punto cuenta para el botón. */
+const SCRIM_MIN_KEYBOARD = 72;
+
 /** Hasta cuánto contenido oculto se baja solo hasta el final al abrirse el teclado. */
 const SMALL_OVERFLOW = 96;
 
@@ -149,7 +152,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               paddingBottom: space[6] + bottomInset,
               gap: space[4],
               // Lo que deja libre el teclado, en puntos: si el contenido no cabe, se desplaza dentro.
-              maxHeight: window.height - keyboard - SCRIM_MIN,
+              maxHeight: window.height - keyboard - (keyboard ? SCRIM_MIN_KEYBOARD : SCRIM_MIN),
               boxShadow: shadowSheet,
             }}
           >

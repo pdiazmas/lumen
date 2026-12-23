@@ -14,6 +14,7 @@ export function IconButton({
   dot,
   size: glyph,
   color,
+  disabled,
 }: {
   icon: AnyIconName;
   label: string;
@@ -26,6 +27,8 @@ export function IconButton({
   /** Tamaño del dibujo (24 si no se da). */
   size?: number;
   color?: string;
+  /** No se puede usar ahora: se ve apagado y los lectores lo dicen. */
+  disabled?: boolean;
 }) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
@@ -33,7 +36,8 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={active === undefined ? undefined : { selected: active }}
+      accessibilityState={{ selected: active, disabled }}
+      disabled={disabled}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [
@@ -44,7 +48,7 @@ export function IconButton({
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: filled ? colors.surface1 : 'transparent',
-          opacity: pressed ? 0.7 : 1,
+          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
         },
         focusStyle,
       ]}
