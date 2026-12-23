@@ -652,6 +652,12 @@ con p95 por encima de 300 ms.
 Propuestas sin aplicar: MEJ-56 (fondo de hojas), MEJ-57, MEJ-58, MEJ-60 (reintentos del cliente),
 MEJ-61.
 
+Ciclo 4 (5847c6f): 3.234 peticiones, 0 errores 5xx, 167/167 accesos ajenos bloqueados, ninguna ruta
+con p95 por encima de 300 ms. Todos los arreglos del ciclo 3 confirmados y ninguna regresión. Un único
+fallo nuevo, leve: AUD-63 (con letra muy grande las etiquetas de las tarjetas de Comida se cortaban;
+hecho: `Badge` con altura mínima en vez de fija). Siguen como propuesta AUD-61, MEJ-56 a 58 y MEJ-60
+a 63.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
