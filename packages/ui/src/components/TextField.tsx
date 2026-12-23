@@ -18,6 +18,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   pill?: boolean;
   /** Buscador: la pastilla con la lupa delante. Es el único aspecto de un campo de búsqueda. */
   search?: boolean;
+  /** Campo de varias líneas que nace con una sola, como el de escribir en un chat. */
+  compact?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
@@ -32,6 +34,7 @@ export function TextField({
   mono,
   search,
   pill = search,
+  compact,
   onFocus,
   onBlur,
   ...rest
@@ -83,7 +86,7 @@ export function TextField({
             },
             mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
             // Un campo de varias líneas enseña desde vacío que cabe un párrafo.
-            rest.multiline && !pill
+            rest.multiline && !pill && !compact
               ? { minHeight: size.control * 2, paddingVertical: space[3], textAlignVertical: 'top' }
               : null,
             pill

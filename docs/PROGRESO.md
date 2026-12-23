@@ -615,6 +615,27 @@ app hasta ver Inicio: 1,3 s; memoria estable en unos 200 MB; consola sin errores
 | MEJ-42 | Mejora   | `/v1/home` es la ruta más lenta con carga.                    | sin tocar | Ya consulta en paralelo; dentro del objetivo.                                 |
 | MEJ-43 | Mejora   | Un 401 y una renovación cada 15 minutos.                      | sin tocar | Coste mínimo; propuesta.                                                      |
 
+Ciclo 2 (930b783): 4.804 peticiones, 0 errores 5xx, 125/125 accesos ajenos bloqueados, 187/187
+entradas inválidas rechazadas, ninguna ruta con p95 por encima de 300 ms.
+
+| Id     | Gravedad | Qué pasa                                                                                  | Estado    | Arreglo                                                                        |
+| ------ | -------- | ----------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------ |
+| AUD-50 | Baja     | Seguía la descarga doble al arrancar.                                                     | hecho     | Un solo arranque de mensajería por cuenta (`acquire` en `messaging/state.ts`). |
+| MEJ-41 | Mejora   | El 400 de JSON roto seguía sin `requestId`.                                               | hecho     | Lo pone también el filtro de errores de Nest.                                  |
+| AUD-52 | Media    | Una recomendación nueva no salía en «Lo recomiendan» si había seis locales con más votos. | hecho     | La más reciente siempre entra.                                                 |
+| AUD-53 | Media    | No había «Cerrar sesión».                                                                 | hecho     | Botón al final de Ajustes; cierra la sesión en el servidor y borra el móvil.   |
+| AUD-54 | Baja     | Con letra muy grande un título se partía a media palabra.                                 | hecho     | El título encoge antes de partirse.                                            |
+| AUD-55 | Baja     | Con letra muy grande «Ordenar: …» se sale por la derecha.                                 | pendiente |                                                                                |
+| AUD-56 | Media    | Social sin conexión: solo un texto rojo.                                                  | hecho     | Estado de error común con «Reintentar».                                        |
+| AUD-57 | Baja     | «Reintentar» de Comida no recargaba todos los módulos.                                    | hecho     | Cada carga se reintenta sola.                                                  |
+| AUD-58 | Baja     | Las portadas no se recuperaban solas al volver la conexión.                               | hecho     | `useRetryWhile`: reintentos con espera creciente mientras no hay red.          |
+| MEJ-48 | Mejora   | Publicar oferta terminaba en «Guardar».                                                   | hecho     | «Publicar oferta».                                                             |
+| MEJ-54 | Mejora   | Compositor del chat de soporte con doble altura.                                          | hecho     | `TextField compact`.                                                           |
+
+Propuestas sin aplicar: MEJ-44 (aviso común «sin conexión» conservando datos), MEJ-45, MEJ-46 (dos
+estilos de cabecera secundaria), MEJ-47 (Plus solo habla de Citas), MEJ-49, MEJ-50, MEJ-51 (ya es el
+botón principal), MEJ-52 (rol de pestaña), MEJ-53.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

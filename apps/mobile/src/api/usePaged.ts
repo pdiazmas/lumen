@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAction } from './useAction';
+import { useRetryWhile } from './useRetryWhile';
 
 export interface Page<T> {
   items: T[];
@@ -28,6 +29,7 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const { run } = load;
   const reload = useCallback(() => void run(null), [run]);
   useEffect(reload, [reload]);
+  useRetryWhile(load.errorCode === 'NETWORK' && !loaded, reload);
   const more = useCallback(() => {
     if (next && !load.busy) void run(next);
   }, [next, load.busy, run]);

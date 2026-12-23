@@ -58,6 +58,13 @@ function isBodyParserError(err: unknown): err is { type: string } {
   );
 }
 
+/** Un cuerpo roto falla antes de que la petición tenga identificador: se le da uno aquí. */
+function requestIdOf(req: Request & { id?: string }, res: Response): string {
+  const requestId = req.id ? String(req.id) : randomUUID();
+  if (!res.getHeader('X-Request-Id')) res.setHeader('X-Request-Id', requestId);
+  return requestId;
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
@@ -66,7 +73,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const req = ctx.getRequest<Request & { id?: string }>();
     const res = ctx.getResponse<Response>();
-    const { status, body } = toErrorResponse(exception, req.id ? String(req.id) : undefined);
+    const { status, body } = toErrorResponse(exception, requestIdOf(req, res));
     if (status >= 500) this.logger.error({ err: exception, requestId: req.id }, 'Error interno');
     // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
     if (status === 429 && !res.getHeader('Retry-After')) {
@@ -84,9 +91,6 @@ export function expressErrorHandler(
   next: NextFunction,
 ) {
   if (res.headersSent) return next(err);
-  // Un cuerpo roto falla antes de que la petición tenga identificador: se le da uno aquí.
-  const requestId = req.id ? String(req.id) : randomUUID();
-  if (!res.getHeader('X-Request-Id')) res.setHeader('X-Request-Id', requestId);
-  const { status, body } = toErrorResponse(err, requestId);
+  const { status, body } = toErrorResponse(err, requestIdOf(req, res));
   res.status(status).json(body);
 }

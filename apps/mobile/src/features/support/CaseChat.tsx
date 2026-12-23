@@ -53,6 +53,7 @@ export default function CaseChat() {
                 value={text}
                 onChangeText={setText}
                 multiline
+                compact
               />
             </View>
             <IconButton

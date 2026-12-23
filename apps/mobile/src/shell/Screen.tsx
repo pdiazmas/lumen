@@ -154,8 +154,11 @@ export function ScreenHeader({
           // Todos los títulos de página van en la letra de titulares.
           style={{ flex: 1, fontFamily: displayFont }}
           numberOfLines={large ? 1 : 2}
-          // El título grande ya es grande: con el texto al máximo crece menos para caber.
-          maxFontSizeMultiplier={large ? 1.3 : undefined}
+          // Con el texto al máximo el título crece menos y, si aun así no cabe, encoge antes que
+          // partir una palabra por la mitad.
+          maxFontSizeMultiplier={large ? 1.3 : 1.6}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
         >
           {title}
         </Text>

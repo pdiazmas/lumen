@@ -1,8 +1,11 @@
-import { Avatar, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Button, ListItem, Text, space } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { accountApi } from '@/api/identity';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -39,6 +42,13 @@ export default function Ajustes() {
   const account = useSession((s) => s.account);
   const name = account?.displayName ?? account?.username ?? '';
   const handle = account?.username ? `@${account.username}` : '';
+  const [leaving, setLeaving] = useState(false);
+  const signOut = async () => {
+    // La sesión se cierra también en el servidor; sin conexión, al menos se borra de este móvil.
+    const current = (await accountApi.sessions().catch(() => [])).find((s) => s.current);
+    if (current) await accountApi.closeSession(current.id).catch(() => undefined);
+    await useSession.getState().signOut();
+  };
 
   return (
     <Screen header={<ScreenHeader title={t('settings.title')} big leading={<BackButton />} />}>
@@ -97,6 +107,15 @@ export default function Ajustes() {
           { icon: 'documento', title: t('legal.title'), href: '/legal' },
         ]}
       />
+      <Button label={t('settings.signOut')} variant="secondary" onPress={() => setLeaving(true)} />
+      {leaving ? (
+        <ConfirmSheet
+          title={t('settings.signOut')}
+          text={t('settings.signOutText')}
+          onConfirm={signOut}
+          onClose={() => setLeaving(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

@@ -3,6 +3,7 @@ import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
+import { useSession } from '@/state/session';
 
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
 const consents = (granted = false) => ({
@@ -153,5 +154,30 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
       expect.stringMatching(/lumen-datos-2026-12-21\.json$/),
       expect.objectContaining({ mimeType: 'application/json' }),
     );
+  });
+});
+
+describe('Cerrar sesión (AUD-53)', () => {
+  beforeEach(signedIn);
+
+  test('desde Ajustes cierra la sesión en el servidor y en el móvil', async () => {
+    const session = {
+      id: '0192f0c0-0000-7000-8000-000000000001',
+      deviceName: 'iPhone',
+      platform: 'ios',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      lastSeenAt: '2026-12-23T10:00:00.000Z',
+      current: true,
+    };
+    const calls = mockServer({
+      '/v1/account/sessions': [[session]],
+      [`/v1/account/sessions/${session.id}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    const confirm = await screen.findAllByRole('button', { name: 'Cerrar sesión' });
+    await fireEvent.press(confirm.at(-1)!);
+    await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
+    expect(calls.map((c) => c.path)).toContain(`/v1/account/sessions/${session.id}`);
   });
 });

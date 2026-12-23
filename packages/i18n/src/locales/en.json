@@ -108,7 +108,9 @@
     "securitySub": "Passkeys, sessions, two-step",
     "help": "Help",
     "modesSub": "What each mode shows about you: Social, Dating and Work",
-    "privacySub": "Your data: permissions, export and account deletion"
+    "privacySub": "Your data: permissions, export and account deletion",
+    "signOut": "Sign out",
+    "signOutText": "Your chats are deleted from this phone. Your account and everything else are still there when you sign back in."
   },
   "common": {
     "back": "Back",

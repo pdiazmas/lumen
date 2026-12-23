@@ -793,6 +793,21 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
     expect((await comida().home.modules(LAIA)).again).toEqual([]);
   });
 
+  test('la recomendación más reciente sale aunque otros locales tengan más votos (AUD-52)', async () => {
+    const cards = await comida().restaurants.list({}, MARTA);
+    const [fresh, ...popular] = cards;
+    for (const place of popular.slice(0, 3)) {
+      await comida().restaurants.setRecommended(LAIA, place.id, true);
+      await comida().restaurants.setRecommended(NURIA, place.id, true);
+    }
+    later(60_000);
+    await comida().restaurants.setRecommended(LAIA, fresh!.id, true);
+    const picks = await comida().home.recommendedBy(MARTA, [LAIA, NURIA], 3);
+    expect(picks).toHaveLength(3);
+    expect(picks.map((pick) => pick.restaurant.id)).toContain(fresh!.id);
+    expect(picks[0]!.by).toHaveLength(2);
+  });
+
   test('una recomendación se ve solo entre las cuentas por las que se pregunta y se puede quitar', async () => {
     const place = await restaurant('Can Segre');
     await comida().restaurants.setRecommended(LAIA, place.id, true);

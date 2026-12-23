@@ -40,6 +40,42 @@ async function start(accountId: string): Promise<() => void> {
   return stop;
 }
 
+interface Boot {
+  accountId: string;
+  users: number;
+  stop: Promise<(() => void) | null>;
+}
+let boot: Boot | null = null;
+
+/**
+ * Un solo arranque por cuenta aunque el efecto se monte dos veces seguidas: el segundo se suma al
+ * primero en vez de dar de alta el dispositivo y descargar otra vez. Se para cuando nadie lo usa.
+ */
+function acquire(accountId: string): () => void {
+  if (boot?.accountId !== accountId) {
+    boot = {
+      accountId,
+      users: 0,
+      stop: start(accountId).catch((error: unknown) => {
+        // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
+        console.warn('No se ha podido arrancar la mensajería', String(error));
+        useMessaging.setState({ status: 'failed' });
+        return null;
+      }),
+    };
+  }
+  const mine = boot;
+  mine.users += 1;
+  return () => {
+    mine.users -= 1;
+    void mine.stop.then((stop) => {
+      if (mine.users > 0) return;
+      stop?.();
+      if (boot === mine) boot = null;
+    });
+  };
+}
+
 /**
  * Arranca la mensajería al entrar y la para al salir. Al cerrar sesión el servidor borra el
  * dispositivo, así que se borra también todo lo guardado en el móvil.
@@ -49,20 +85,8 @@ export function useMessagingLifecycle() {
   const signedOut = useSession((s) => s.status === 'signedOut');
 
   useEffect(() => {
-    if (!accountId || useMessaging.getState().runtime) return;
-    let stop: (() => void) | undefined;
-    let cancelled = false;
-    start(accountId)
-      .then((s) => (cancelled ? s() : (stop = s)))
-      .catch((error: unknown) => {
-        // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
-        console.warn('No se ha podido arrancar la mensajería', String(error));
-        useMessaging.setState({ status: 'failed' });
-      });
-    return () => {
-      cancelled = true;
-      stop?.();
-    };
+    if (!accountId) return;
+    return acquire(accountId);
   }, [accountId]);
 
   useEffect(() => {
