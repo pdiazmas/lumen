@@ -101187,6 +101187,902 @@
         }
       }
     },
+    "/v1/comida/waitlist": {
+      "get": {
+        "summary": "Horas llenas en las que se espera sitio",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "restaurantId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "restaurantName": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "partySize": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          },
+                          "free": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "restaurantId",
+                          "restaurantName",
+                          "date",
+                          "time",
+                          "partySize",
+                          "free"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "entries"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Apuntarse a la espera de una hora llena",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "restaurantId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "partySize": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                },
+                "required": [
+                  "restaurantId",
+                  "date",
+                  "time",
+                  "partySize"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "restaurantId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "restaurantName": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "partySize": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          },
+                          "free": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "restaurantId",
+                          "restaurantName",
+                          "date",
+                          "time",
+                          "partySize",
+                          "free"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "entries"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/waitlist/{id}": {
+      "delete": {
+        "summary": "Dejar de esperar una hora",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "PASSKEY_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comida/addresses": {
       "get": {
         "summary": "Direcciones de entrega guardadas",
@@ -104603,6 +105499,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -104670,6 +105573,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -107160,6 +108064,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -107227,6 +108138,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -107597,6 +108509,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -107664,6 +108583,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -108029,6 +108949,13 @@
                         "turno"
                       ]
                     },
+                    "shiftDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "salary": {
                       "type": "object",
                       "properties": {
@@ -108141,6 +109068,7 @@
                     "province",
                     "schedule",
                     "contract",
+                    "shiftDate",
                     "salary",
                     "publishedAt",
                     "applicants",
@@ -108552,6 +109480,13 @@
                             "turno"
                           ]
                         },
+                        "shiftDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
                         "salary": {
                           "type": "object",
                           "properties": {
@@ -108619,6 +109554,7 @@
                         "province",
                         "schedule",
                         "contract",
+                        "shiftDate",
                         "salary",
                         "publishedAt",
                         "applicants",
@@ -109294,6 +110230,13 @@
                                   "turno"
                                 ]
                               },
+                              "shiftDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              },
                               "salary": {
                                 "type": "object",
                                 "properties": {
@@ -109361,6 +110304,7 @@
                               "province",
                               "schedule",
                               "contract",
+                              "shiftDate",
                               "salary",
                               "publishedAt",
                               "applicants",
@@ -109970,6 +110914,10 @@
                                   "turno"
                                 ]
                               },
+                              "shiftDate": {
+                                "type": "string",
+                                "format": "date"
+                              },
                               "minSalaryCents": {
                                 "type": [
                                   "integer",
@@ -110300,6 +111248,10 @@
                       "turno"
                     ]
                   },
+                  "shiftDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
                   "minSalaryCents": {
                     "type": [
                       "integer",
@@ -110377,6 +111329,10 @@
                             "temporal",
                             "turno"
                           ]
+                        },
+                        "shiftDate": {
+                          "type": "string",
+                          "format": "date"
                         },
                         "minSalaryCents": {
                           "type": [
@@ -110759,6 +111715,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -110826,6 +111789,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -112612,6 +113576,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -112679,6 +113650,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -114863,6 +115835,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -114930,6 +115909,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -115248,6 +116228,13 @@
                       "turno"
                     ]
                   },
+                  "shiftDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
                   "salary": {
                     "type": "object",
                     "properties": {
@@ -115442,6 +116429,13 @@
                         "turno"
                       ]
                     },
+                    "shiftDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "salary": {
                       "type": "object",
                       "properties": {
@@ -115554,6 +116548,7 @@
                     "province",
                     "schedule",
                     "contract",
+                    "shiftDate",
                     "salary",
                     "publishedAt",
                     "applicants",

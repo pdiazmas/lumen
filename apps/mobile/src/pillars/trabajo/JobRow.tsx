@@ -3,6 +3,7 @@ import { Badge, Card, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useDayLabel } from '@/shell/calendarDay';
 import { Photo } from '@/shell/Photo';
 import { jobPhoto } from '@/shell/photos';
 import { STATUS_TONE, useJobSummary, useSalary } from './texts';
@@ -12,6 +13,7 @@ export function JobRow({ job }: { job: JobCard }) {
   const { t } = useTranslation();
   const salary = useSalary();
   const summary = useJobSummary();
+  const dayLabel = useDayLabel();
   return (
     <Card onPress={() => router.push({ pathname: '/trabajo/oferta/[id]', params: { id: job.id } })}>
       <View style={{ flexDirection: 'row', gap: space[4] }}>
@@ -29,6 +31,7 @@ export function JobRow({ job }: { job: JobCard }) {
               <Badge label={t('trabajo.verified')} tone="verified" icon="verificado" />
             ) : null}
             <Badge label={t(`trabajo.contract.${job.contract}`)} />
+            {job.shiftDate ? <Badge label={dayLabel(job.shiftDate)} icon="calendario" /> : null}
             {job.applied ? (
               <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
             ) : (

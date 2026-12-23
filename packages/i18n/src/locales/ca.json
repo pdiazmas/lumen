@@ -125,7 +125,9 @@
       "send": "Envia la valoració"
     },
     "optional": "Opcional",
-    "shareToSocial": "Comparteix a Social"
+    "shareToSocial": "Comparteix a Social",
+    "today": "Avui",
+    "tomorrow": "Demà"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -2725,6 +2727,17 @@
       "valoracion": "més ben valorats",
       "precio": "més barats",
       "rapidez": "més ràpids"
+    },
+    "waitlist": {
+      "title": "Llista d'espera",
+      "offer": "Hores plenes. Toca'n una per esperar lloc:",
+      "joinAt": "Esperar lloc a les {{time}}",
+      "joined": "T'hi has apuntat. Si queda lloc ho veuràs a les teves reserves; apuntar-s'hi no guarda la taula.",
+      "free": "Hi ha lloc",
+      "waiting": "Esperant",
+      "leave": "Deixa d'esperar",
+      "leaveAt": "Deixa d'esperar a {{name}}",
+      "reserveAt": "Reserva a {{name}}"
     }
   },
   "trabajo": {
@@ -3049,6 +3062,11 @@
       "already": "Ja és a l'equip",
       "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
       "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
-    }
+    },
+    "recentSearches": "Cerques recents",
+    "clearSearches": "Esborra",
+    "searchAgain": "Torna a cercar «{{term}}»",
+    "shiftDay": "Dia del torn",
+    "shiftsOn": "Torns del dia: {{day}}"
   }
 }

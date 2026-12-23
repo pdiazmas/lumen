@@ -224,17 +224,22 @@ export const reviews = comida.table(
  * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
  * quien reserva: así no hay cambios de hora que mover.
  */
+/** Quién pide mesa, dónde, qué día, a qué hora y para cuántos: lo comparten reservas y esperas. */
+const tableSlot = () => ({
+  ownerId: uuid('owner_id').notNull(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  day: text('day').notNull(),
+  minutes: integer('minutes').notNull(),
+  partySize: integer('party_size').notNull(),
+});
+
 export const reservations = comida.table(
   'reservations',
   {
     id: uuid('id').primaryKey(),
-    ownerId: uuid('owner_id').notNull(),
-    restaurantId: uuid('restaurant_id')
-      .notNull()
-      .references(() => restaurants.id),
-    day: text('day').notNull(),
-    minutes: integer('minutes').notNull(),
-    partySize: integer('party_size').notNull(),
+    ...tableSlot(),
     occasion: text('occasion').$type<Occasion>().notNull(),
     notes: text('notes').notNull(),
     /** Descuento que ofrecía el restaurante al reservar: el que vale para esta mesa (COM-19). */
@@ -246,6 +251,20 @@ export const reservations = comida.table(
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),
     index('reservations_owner_idx').on(t.ownerId, t.day),
     check('reservations_party_positive', sql`${t.partySize} > 0`),
+  ],
+);
+
+/** Quien espera a que quede sitio en una hora llena (COM-31). No guarda notas ni ocasión. */
+export const waitlist = comida.table(
+  'waitlist',
+  {
+    id: uuid('id').primaryKey(),
+    ...tableSlot(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('waitlist_owner_slot_idx').on(t.ownerId, t.restaurantId, t.day, t.minutes),
+    check('waitlist_party_positive', sql`${t.partySize} > 0`),
   ],
 );
 

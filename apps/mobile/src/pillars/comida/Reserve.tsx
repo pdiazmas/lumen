@@ -2,6 +2,7 @@ import {
   OCCASIONS,
   PARTY_MAX,
   RESERVATION_NOTES_MAX,
+  ReservationUpdateSchema,
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
@@ -22,15 +23,28 @@ import { dayFromToday, useDayLabel } from './texts';
 
 /** Días que se ofrecen de un vistazo; el servidor admite más. */
 const DAYS_SHOWN = 14;
+/** Los que caben en la fila sin deslizar. */
+const DAYS_IN_VIEW = 3;
 const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
-function ReserveForm({ restaurantId, current }: { restaurantId: string; current?: Reservation }) {
+/** Lo que ya viene elegido: una reserva que se cambia o una hora que se esperaba (COM-31). */
+type Preset = Pick<Reservation, 'date' | 'time' | 'partySize'>;
+
+function ReserveForm({
+  restaurantId,
+  current,
+  preset = current,
+}: {
+  restaurantId: string;
+  current?: Reservation;
+  preset?: Preset;
+}) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
-  const [party, setParty] = useState(current?.partySize ?? 2);
-  const [date, setDate] = useState(current?.date ?? dayFromToday(0));
-  const [time, setTime] = useState<string | null>(current?.time ?? null);
+  const [party, setParty] = useState(preset?.partySize ?? 2);
+  const [date, setDate] = useState(preset?.date ?? dayFromToday(0));
+  const [time, setTime] = useState<string | null>(preset?.time ?? null);
   const [occasion, setOccasion] = useState<Occasion>(current?.occasion ?? 'ninguna');
   const [notes, setNotes] = useState(current?.notes ?? '');
   const { data, failed } = useResource(
@@ -51,9 +65,20 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
     haptic.success();
     router.dismissTo('/comida/reservas');
   });
-  // El día de una reserva ya hecha puede caer fuera de los que se ofrecen: se enseña igual.
+  // Las horas llenas se pueden esperar (COM-31); al cambiar de día o de comensales se empieza de cero.
+  const full = data?.slots.filter((slot) => !free(slot)) ?? [];
+  const [joined, setJoined] = useState<string[]>([]);
+  const waitKey = (slot: string) => `${date}|${party}|${slot}`;
+  const waiting = full.map((slot) => slot.time).filter((slot) => joined.includes(waitKey(slot)));
+  const wait = useAction(async (slot: string) => {
+    await comidaApi.joinWaitlist({ restaurantId, date, time: slot, partySize: party });
+    setJoined((keys) => [...keys, waitKey(slot)]);
+    haptic.success();
+  });
+  // El día que ya viene elegido va delante si no se vería sin deslizar (o cae fuera de los ofrecidos).
   const days = DAYS.map((offset) => dayFromToday(offset));
-  const shown = current && !days.includes(current.date) ? [current.date, ...days] : days;
+  const hidden = preset && !days.slice(0, DAYS_IN_VIEW).includes(preset.date);
+  const shown = hidden ? [preset.date, ...days.filter((day) => day !== preset.date)] : days;
   return (
     <Screen
       header={
@@ -112,7 +137,7 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {data?.slots.filter(free).map((slot) => (
             // Todas las horas con el mismo ancho: la rejilla queda en columnas.
-            <View key={slot.time} style={{ width: SLOT_WIDTH }}>
+            <View key={slot.time} style={{ minWidth: SLOT_WIDTH }}>
               <Chip
                 label={slot.time}
                 selected={chosen === slot.time}
@@ -123,6 +148,26 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         </View>
         {data && !data.slots.some(free) ? (
           <Text tone="inkMuted">{t('comida.noTables')}</Text>
+        ) : null}
+        {full.length ? (
+          <View style={{ gap: space[2] }}>
+            <Text variant="bodySm" tone="inkMuted">
+              {t('comida.waitlist.offer')}
+            </Text>
+            <HorizontalRow>
+              {full.map((slot) => (
+                <Chip
+                  key={slot.time}
+                  label={slot.time}
+                  accessibilityLabel={t('comida.waitlist.joinAt', { time: slot.time })}
+                  selected={waiting.includes(slot.time)}
+                  onPress={() => void wait.run(slot.time)}
+                />
+              ))}
+            </HorizontalRow>
+            {waiting.length ? <Text variant="bodySm">{t('comida.waitlist.joined')}</Text> : null}
+            {wait.error ? <Text tone="danger">{wait.error}</Text> : null}
+          </View>
         ) : null}
         {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
       </View>
@@ -156,15 +201,32 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
  * Reservar mesa o cambiar una reserva (COM-18, 31, 32): comensales, día, hora libre, ocasión y notas
  * para el restaurante. Gratis y confirmada al momento.
  */
-const SLOT_WIDTH = 72;
+const SLOT_WIDTH = 84;
 
 export default function Reserve() {
   const { t } = useTranslation();
-  const { id, reserva } = useLocalSearchParams<{ id: string; reserva?: string }>();
+  const { id, reserva, dia, hora, personas } = useLocalSearchParams<{
+    id: string;
+    reserva?: string;
+    dia?: string;
+    hora?: string;
+    personas?: string;
+  }>();
   const mine = useResource(
     useCallback(async () => (reserva ? comidaApi.reservations() : null), [reserva]),
   );
-  if (!reserva) return <ReserveForm restaurantId={id} />;
+  if (!reserva) {
+    const preset = ReservationUpdateSchema.pick({
+      date: true,
+      time: true,
+      partySize: true,
+    }).safeParse({
+      date: dia,
+      time: hora,
+      partySize: Number(personas),
+    });
+    return <ReserveForm restaurantId={id} preset={preset.success ? preset.data : undefined} />;
+  }
   const current = mine.data?.reservations.find((item) => item.id === reserva);
   if (current) return <ReserveForm restaurantId={id} current={current} />;
   return (

@@ -1,7 +1,7 @@
-import type { Reservation } from '@lumen/contracts';
+import type { Reservation, WaitlistEntry } from '@lumen/contracts';
 import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -82,10 +82,66 @@ function ReservationCard({
   );
 }
 
+/** Una hora llena que se está esperando: avisa cuando queda sitio y lleva a reservar. */
+function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => void }) {
+  const { t } = useTranslation();
+  const dayLabel = useDayLabel();
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <CardHeading
+          title={entry.restaurantName}
+          subtitle={`${dayLabel(entry.date)} · ${entry.time} · ${t('comida.people', { count: entry.partySize })}`}
+          trailing={
+            <Badge
+              label={t(entry.free ? 'comida.waitlist.free' : 'comida.waitlist.waiting')}
+              tone={entry.free ? 'success' : 'neutral'}
+            />
+          }
+        />
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          {entry.free ? (
+            <Button
+              label={t('comida.reserve')}
+              variant="secondary"
+              small
+              accessibilityLabel={t('comida.waitlist.reserveAt', { name: entry.restaurantName })}
+              onPress={() =>
+                router.push({
+                  pathname: '/comida/reservar/[id]',
+                  params: {
+                    id: entry.restaurantId,
+                    dia: entry.date,
+                    hora: entry.time,
+                    personas: String(entry.partySize),
+                  },
+                })
+              }
+            />
+          ) : null}
+          <Button
+            label={t('comida.waitlist.leave')}
+            variant="ghost"
+            small
+            accessibilityLabel={t('comida.waitlist.leaveAt', { name: entry.restaurantName })}
+            onPress={onLeave}
+          />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
 /** Mis reservas de mesa (COM-31): las que vienen, con cambiar y cancelar, y las anteriores. */
 export default function Reservations() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(comidaApi.reservations);
+  const { data, failed, reload } = useFocusedResource(
+    useCallback(async () => {
+      const [booked, waiting] = await Promise.all([comidaApi.reservations(), comidaApi.waitlist()]);
+      return { ...booked, ...waiting };
+    }, []),
+  );
+  const waiting = data?.entries ?? [];
   const [cancelling, setCancelling] = useState<Reservation | null>(null);
   const all = data?.reservations ?? [];
   // Las que vienen, de la más cercana a la más lejana.
@@ -104,11 +160,27 @@ export default function Reservations() {
       failed={failed && !data}
       header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
     >
+      {waiting.length ? (
+        <ListSection title={t('comida.waitlist.title')}>
+          <View style={{ gap: space[3] }}>
+            {waiting.map((entry) => (
+              <WaitingCard
+                key={entry.id}
+                entry={entry}
+                onLeave={async () => {
+                  await comidaApi.leaveWaitlist(entry.id);
+                  await reload();
+                }}
+              />
+            ))}
+          </View>
+        </ListSection>
+      ) : null}
       {upcoming.length ? (
         <ListSection title={t('comida.upcoming')}>{cards(upcoming)}</ListSection>
       ) : null}
       {past.length ? <ListSection title={t('comida.past')}>{cards(past)}</ListSection> : null}
-      {data && !all.length ? (
+      {data && !all.length && !waiting.length ? (
         <EmptyState
           icon="calendario"
           title={t('comida.noReservations')}

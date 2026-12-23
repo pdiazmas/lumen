@@ -6,7 +6,7 @@ import {
 } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -14,11 +14,16 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
 import { trabajoApi } from './api';
 import { JobRows } from './JobRow';
+import { restoreRecentSearches, useRecentSearches } from './recentSearches';
 
 const QUERY_MIN = 2;
 const RECOMMENDED_SHOWN = 3;
+
+/** Días que se ofrecen para buscar turnos sueltos. */
+const SHIFT_DAYS = Array.from({ length: 7 }, (_, i) => i);
 
 /**
  * Portada de Trabajo (m-tra-inicio; TRA-05, TRA-07, TRA-13): búsqueda con filtros, las ofertas
@@ -29,6 +34,10 @@ export default function TrabajoPillar() {
   const [text, setText] = useState('');
   const [category, setCategory] = useState<JobCategory | null>(null);
   const [schedule, setSchedule] = useState<JobSchedule | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const dayLabel = useDayLabel();
+  // El día solo filtra turnos por horas (TRA-24): al quitar esa jornada deja de contar.
+  const shiftDate = schedule === 'horas' ? day : null;
   const [saved, setSaved] = useState(false);
   const term = text.trim();
   const q = term.length >= QUERY_MIN ? term : '';
@@ -38,14 +47,17 @@ export default function TrabajoPillar() {
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
       ...(schedule ? { schedule } : {}),
+      ...(shiftDate ? { shiftDate } : {}),
     }),
-    [q, category, schedule],
+    [q, category, schedule, shiftDate],
   );
   // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura.
   const { data, failed, reload } = useFocusedResource(
     useCallback(() => trabajoApi.jobs(query()), [query]),
   );
   const recommended = useFocusedResource(trabajoApi.recommended);
+  const recent = useRecentSearches();
+  useEffect(() => void restoreRecentSearches(), []);
   const save = useAction(async () => {
     await trabajoApi.saveAlert(query());
     setSaved(true);
@@ -91,7 +103,33 @@ export default function TrabajoPillar() {
           onChangeText={change(setText)}
           autoCorrect={false}
           maxLength={40}
+          returnKeyType="search"
+          onSubmitEditing={() => recent.remember(q)}
         />
+        {!term && recent.terms.length ? (
+          <ListSection
+            title={t('trabajo.recentSearches')}
+            action={
+              <Button
+                label={t('trabajo.clearSearches')}
+                variant="ghost"
+                small
+                onPress={recent.clear}
+              />
+            }
+          >
+            <HorizontalRow>
+              {recent.terms.map((item) => (
+                <Chip
+                  key={item}
+                  label={item}
+                  accessibilityLabel={t('trabajo.searchAgain', { term: item })}
+                  onPress={() => change(setText)(item)}
+                />
+              ))}
+            </HorizontalRow>
+          </ListSection>
+        ) : null}
         <HorizontalRow>
           <Chip
             label={t('trabajo.allCategories')}
@@ -117,6 +155,22 @@ export default function TrabajoPillar() {
             />
           ))}
         </HorizontalRow>
+        {schedule === 'horas' ? (
+          <HorizontalRow>
+            {SHIFT_DAYS.map((offset) => {
+              const item = dayFromToday(offset);
+              return (
+                <Chip
+                  key={item}
+                  label={dayLabel(item)}
+                  accessibilityLabel={t('trabajo.shiftsOn', { day: dayLabel(item) })}
+                  selected={day === item}
+                  onPress={() => change(setDay)(day === item ? null : item)}
+                />
+              );
+            })}
+          </HorizontalRow>
+        ) : null}
         {!filtering && picks.length ? (
           <ListSection title={t('trabajo.recommended')}>
             <JobRows jobs={picks} />

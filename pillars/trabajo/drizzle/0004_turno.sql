@@ -1,0 +1,1 @@
+ALTER TABLE "trabajo"."jobs" ADD COLUMN "shift_day" text;

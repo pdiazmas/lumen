@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { IdempotencyKeySchema } from './banco';
-import { IdSchema, IsoDateTimeSchema, LocaleSchema, RatingSummarySchema } from './common';
+import {
+  IdSchema,
+  IsoDateSchema,
+  IsoDateTimeSchema,
+  LocaleSchema,
+  RatingSummarySchema,
+} from './common';
 import { UsernameSchema } from './identity';
 
 /**
@@ -121,6 +127,8 @@ export const JobCardSchema = z
     province: JobProvinceSchema,
     schedule: JobScheduleSchema,
     contract: JobContractSchema,
+    /** Día en que se trabaja un turno suelto (TRA-24); `null` en el resto de ofertas. */
+    shiftDate: IsoDateSchema.nullable(),
     salary: SalarySchema,
     publishedAt: IsoDateTimeSchema,
     /** Personas ya inscritas (TRA-11). */
@@ -150,6 +158,8 @@ export const JobQuerySchema = z
     province: JobProvinceSchema.optional(),
     schedule: JobScheduleSchema.optional(),
     contract: JobContractSchema.optional(),
+    /** Turnos sueltos de ese día (TRA-24). */
+    shiftDate: IsoDateSchema.optional(),
     minSalaryCents: z.coerce.number().int().min(0).max(SALARY_MAX_CENTS).optional(),
     company: IdSchema.optional(),
   })
@@ -164,6 +174,8 @@ export const JobCreateSchema = z
     province: JobProvinceSchema,
     schedule: JobScheduleSchema,
     contract: JobContractSchema,
+    /** Solo cuenta en un turno suelto; en el resto se ignora. */
+    shiftDate: IsoDateSchema.nullable().optional(),
     salary: SalarySchema,
     skills: z.array(SkillSchema).max(JOB_SKILLS_MAX),
     questions: z.array(JobQuestionInputSchema).max(JOB_QUESTIONS_MAX),

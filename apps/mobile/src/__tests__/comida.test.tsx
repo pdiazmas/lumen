@@ -617,6 +617,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     const calls = mockServer({
       [`${RESTAURANT_PATH}/availability`]: [SLOTS, SLOTS, SLOTS],
       '/v1/comida/reservations': [RESERVATION, { reservations: [RESERVATION] }],
+      '/v1/comida/waitlist': [{ entries: [] }],
     });
     await renderRouter(routes(), { initialUrl: `/comida/reservar/${CARD.id}` });
     expect(await screen.findByRole('button', { name: '21:00' })).toBeTruthy();
@@ -655,6 +656,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
         { reservations: [{ ...RESERVATION, status: 'cancelada' }] },
       ],
       [path]: [{ ...RESERVATION, status: 'cancelada' }],
+      '/v1/comida/waitlist': [{ entries: [] }, { entries: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/comida/reservas' });
     expect(await screen.findByText('Mañana · 21:00 · 2 personas')).toBeTruthy();
@@ -667,8 +669,61 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
   });
 
   test('sin reservas lo dice', async () => {
-    mockServer({ '/v1/comida/reservations': [{ reservations: [] }] });
+    mockServer({
+      '/v1/comida/reservations': [{ reservations: [] }],
+      '/v1/comida/waitlist': [{ entries: [] }],
+    });
     await renderRouter(routes(), { initialUrl: '/comida/reservas' });
+    expect(await screen.findByText('No tienes reservas')).toBeTruthy();
+  });
+
+  const WAITING = {
+    id: id('004f9'),
+    restaurantId: CARD.id,
+    restaurantName: CARD.name,
+    date: dayFromToday(0),
+    time: '20:30',
+    partySize: 2,
+    free: true,
+  };
+
+  test('una hora llena se puede esperar (COM-31)', async () => {
+    const calls = mockServer({
+      [`${RESTAURANT_PATH}/availability`]: [SLOTS],
+      '/v1/comida/waitlist': [{ entries: [{ ...WAITING, free: false }] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/reservar/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Esperar sitio a las 20:30' }));
+    expect(await screen.findByText(/Te has apuntado/)).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({
+      restaurantId: CARD.id,
+      date: dayFromToday(0),
+      time: '20:30',
+      partySize: 2,
+    });
+  });
+
+  test('desde una espera con sitio, el formulario se abre en su día, su hora y sus comensales', async () => {
+    const calls = mockServer({ [`${RESTAURANT_PATH}/availability`]: [SLOTS] });
+    const tomorrow = dayFromToday(1);
+    await renderRouter(routes(), {
+      initialUrl: `/comida/reservar/${CARD.id}?dia=${tomorrow}&hora=21:30&personas=4`,
+    });
+    const chosen = await screen.findByRole('button', { name: '21:30' });
+    expect(chosen.props.accessibilityState.selected).toBe(true);
+    expect(calls[0]?.query).toBe(`?date=${tomorrow}&party=4`);
+  });
+
+  test('«Reservas» avisa cuando queda sitio en una hora que esperabas y deja salir de la lista', async () => {
+    mockServer({
+      '/v1/comida/waitlist': [{ entries: [WAITING] }, { entries: [] }],
+      [`/v1/comida/waitlist/${WAITING.id}`]: [null],
+      '/v1/comida/reservations': [{ reservations: [] }, { reservations: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida/reservas' });
+    expect(await screen.findByText('Hay sitio')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reservar en Can Segre' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dejar de esperar en Can Segre' }));
     expect(await screen.findByText('No tienes reservas')).toBeTruthy();
   });
 });

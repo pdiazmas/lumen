@@ -81,6 +81,8 @@ export const jobs = trabajo.table(
     province: text('province').$type<JobProvince>().notNull(),
     schedule: text('schedule').$type<JobSchedule>().notNull(),
     contract: text('contract').$type<JobContract>().notNull(),
+    /** Día del turno suelto, `AAAA-MM-DD` (TRA-24). */
+    shiftDay: text('shift_day'),
     salaryMinCents: integer('salary_min_cents').notNull(),
     salaryMaxCents: integer('salary_max_cents').notNull(),
     salaryPeriod: text('salary_period').$type<SalaryPeriod>().notNull(),
