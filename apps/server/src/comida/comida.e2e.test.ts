@@ -143,6 +143,21 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .send({ ...booking, time: '21:30' })
       .expect(200);
     expect(moved.body.time).toBe('21:30');
+    // Una lista propia con el local dentro; sin sesión no se ve ni compartida.
+    const made = await http()
+      .post('/v1/comida/lists')
+      .set(me.auth)
+      .send({ name: 'Cenas' })
+      .expect(200);
+    const listId = made.body.lists[0].id;
+    await http().put(`/v1/comida/lists/${listId}/restaurants/${id}`).set(me.auth).expect(204);
+    const sharing = `/v1/comida/lists/${listId}/sharing`;
+    await http().put(sharing).set(me.auth).send({ shared: true }).expect(204);
+    const opened = await http().get(`/v1/comida/lists/${listId}`).set(me.auth).expect(200);
+    expect(opened.body).toMatchObject({ name: 'Cenas', mine: true, shared: true });
+    expect(opened.body.restaurants).toHaveLength(1);
+    await http().get(`/v1/comida/lists/${listId}`).expect(401);
+    await http().post('/v1/comida/lists').set(me.auth).send({ name: 'x' }).expect(400);
     // Con sitio no hay lista de espera; sin sesión, tampoco.
     const wait = { restaurantId: id, date, time: '20:00', partySize: 2 };
     await http().post('/v1/comida/waitlist').set(me.auth).send(wait).expect(409);

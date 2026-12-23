@@ -12,6 +12,7 @@ import { demoVenueId, seedDemo } from './seed';
 
 export * from './context';
 export * as comidaSchema from './schema';
+import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
 
 /** Carpeta con las migraciones SQL del esquema `comida`. */
@@ -24,6 +25,7 @@ export function createComida(ctx: ComidaContext) {
   const home = new HomeService(ctx, restaurants);
   const reservations = new ReservationService(ctx, restaurants);
   const waiting = new WaitlistService(ctx, reservations);
+  const lists = new FoodListService(ctx, restaurants);
   const groups = new GroupOrderService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
@@ -39,6 +41,7 @@ export function createComida(ctx: ComidaContext) {
     reviews,
     reservations,
     waitlist: waiting,
+    lists,
     owners,
     settlements,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
@@ -49,18 +52,24 @@ export function createComida(ctx: ComidaContext) {
 
     /** Copia de los datos de Comida de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [saved, history, booked, liked] = await Promise.all([
+      const [saved, history, booked, liked, own] = await Promise.all([
         addresses.list(accountId),
         orders.list(accountId),
         reservations.list(accountId),
         restaurants.favorites(accountId),
+        lists.list(accountId),
       ]);
-      if (!saved.length && !history.length && !booked.length && !liked.length) return null;
+      if (![saved, history, booked, liked, own].some((part) => part.length)) return null;
       return {
         addresses: saved,
         orders: history,
         reservations: booked,
         favorites: liked.map((restaurant) => restaurant.name),
+        lists: own.map(({ name, shared, restaurantIds }) => ({
+          name,
+          shared,
+          restaurants: restaurantIds.length,
+        })),
       };
     },
 
@@ -75,6 +84,7 @@ export function createComida(ctx: ComidaContext) {
       await reviews.purge(accountId);
       await reservations.purge(accountId);
       await waiting.purge(accountId);
+      await lists.purge(accountId);
       await owners.purge(accountId);
       await groups.purge(accountId);
     },

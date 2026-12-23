@@ -388,6 +388,46 @@ export const ReservationListSchema = z
   .strict();
 export type ReservationList = z.infer<typeof ReservationListSchema>;
 
+/* ---------- Listas de restaurantes para compartir (COM-07) ---------- */
+
+export const FOOD_LISTS_MAX = 10;
+export const FOOD_LIST_ITEMS_MAX = 50;
+export const FOOD_LIST_NAME_MAX = 40;
+
+export const FoodListInputSchema = z
+  .object({ name: z.string().trim().min(2).max(FOOD_LIST_NAME_MAX) })
+  .strict();
+export type FoodListInput = z.infer<typeof FoodListInputSchema>;
+
+export const FoodListSharingSchema = z.object({ shared: z.boolean() }).strict();
+export type FoodListSharing = z.infer<typeof FoodListSharingSchema>;
+
+/** Una lista propia: con qué locales, para marcar en cuáles está ya un restaurante. */
+export const FoodListSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    /** Con el enlace, cualquier persona con cuenta puede verla; nunca dice de quién es. */
+    shared: z.boolean(),
+    restaurantIds: z.array(IdSchema),
+  })
+  .strict();
+export type FoodList = z.infer<typeof FoodListSchema>;
+
+export const FoodListsSchema = z.object({ lists: z.array(FoodListSchema) }).strict();
+export type FoodLists = z.infer<typeof FoodListsSchema>;
+
+export const FoodListDetailSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    shared: z.boolean(),
+    mine: z.boolean(),
+    restaurants: z.array(RestaurantCardSchema),
+  })
+  .strict();
+export type FoodListDetail = z.infer<typeof FoodListDetailSchema>;
+
 /* ---------- Lista de espera de una hora llena (COM-31) ---------- */
 
 export const WAITLIST_MAX = 5;

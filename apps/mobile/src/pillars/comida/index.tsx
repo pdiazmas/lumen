@@ -1,80 +1,23 @@
-import { CUISINES, type Cuisine, type OrderMode, type RestaurantCard } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  IconButton,
-  ListItem,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { CUISINES, type Cuisine } from '@lumen/contracts';
+import { Button, Card, Chip, EmptyState, IconButton, ListItem, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
-import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
+import { RestaurantRow } from './RestaurantRow';
 import { HomeModules } from './HomeModules';
 import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { nextSort, sortRestaurants, type Sort } from './sorting';
-import { isActive, useOrderStatus, useRatingLabel, useRestaurantSummary } from './texts';
+import { isActive, useOrderStatus } from './texts';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
-import { Photo } from '@/shell/Photo';
-import { cuisinePhoto } from '@/shell/photos';
 
 const QUERY_MIN = 2;
-
-function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode: OrderMode }) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const summary = useRestaurantSummary();
-  const ratingLabel = useRatingLabel();
-  return (
-    <Card
-      onPress={() =>
-        router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })
-      }
-    >
-      <View style={{ gap: space[3] }}>
-        <Photo source={cuisinePhoto(restaurant.cuisine)} dimmed={!restaurant.open} />
-        <View style={{ gap: space[1] }}>
-          <Text variant="titleMd">{restaurant.name}</Text>
-          <Text variant="bodySm" tone="inkMuted">
-            {summary(restaurant, mode)}
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-            {restaurant.open ? null : <Badge label={t('comida.closed')} />}
-            {restaurant.rating ? (
-              <Badge label={ratingLabel(restaurant.rating)} icon="estrella" />
-            ) : null}
-            {restaurant.bookingDiscountPercent ? (
-              <Badge
-                label={t('comida.bookingDiscount', { percent: restaurant.bookingDiscountPercent })}
-              />
-            ) : null}
-            {mode === 'domicilio' ? (
-              <Badge
-                label={
-                  restaurant.deliveryFeeCents
-                    ? t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })
-                    : t('comida.freeDelivery')
-                }
-              />
-            ) : null}
-          </View>
-        </View>
-      </View>
-    </Card>
-  );
-}
 
 /** El pedido que está en marcha, arriba del todo: es lo que la persona viene a mirar. */
 function ActiveOrder() {
@@ -124,11 +67,18 @@ export default function ComidaPillar() {
             title={t('nav.comida')}
             big
             actions={
-              <IconButton
-                icon="calendario"
-                label={t('comida.reservations')}
-                onPress={() => router.push('/comida/reservas')}
-              />
+              <>
+                <IconButton
+                  icon="guardar"
+                  label={t('comida.lists.title')}
+                  onPress={() => router.push('/comida/listas')}
+                />
+                <IconButton
+                  icon="calendario"
+                  label={t('comida.reservations')}
+                  onPress={() => router.push('/comida/reservas')}
+                />
+              </>
             }
           />
         }

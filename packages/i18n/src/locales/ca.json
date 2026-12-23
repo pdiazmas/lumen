@@ -2744,6 +2744,29 @@
       "leave": "Deixa d'esperar",
       "leaveAt": "Deixa d'esperar a {{name}}",
       "reserveAt": "Reserva a {{name}}"
+    },
+    "lists": {
+      "title": "Les meves llistes",
+      "name": "Nom de la llista",
+      "create": "Crea la llista",
+      "places_one": "{{count}} local",
+      "places_other": "{{count}} locals",
+      "sharedBadge": "Compartida",
+      "empty": "Encara no tens llistes",
+      "emptyText": "Crea una llista, per exemple «Per sopar», i desa-hi els locals que vulguis.",
+      "saveTo": "Desa en una llista",
+      "share": "Comparteix amb enllaç",
+      "shareText": "Qui tingui l'enllaç i compte a LUMEN la podrà veure. No diu de qui és.",
+      "send": "Envia l'enllaç",
+      "message": "Mira la meva llista «{{name}}» a LUMEN: {{link}}",
+      "noPlaces": "Aquesta llista és buida",
+      "noPlacesText": "Obre un restaurant i toca «Desa en una llista».",
+      "remove": "Esborra la llista",
+      "removeText": "«{{name}}» s'esborra i el seu enllaç deixa de funcionar.",
+      "gone": "Aquesta llista no està disponible",
+      "goneText": "Pot ser que s'hagi esborrat o que ja no estigui compartida.",
+      "yours": "Les teves llistes",
+      "new": "Llista nova"
     }
   },
   "trabajo": {

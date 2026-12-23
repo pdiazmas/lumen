@@ -2744,6 +2744,29 @@
       "leave": "Dejar de esperar",
       "leaveAt": "Dejar de esperar en {{name}}",
       "reserveAt": "Reservar en {{name}}"
+    },
+    "lists": {
+      "title": "Mis listas",
+      "name": "Nombre de la lista",
+      "create": "Crear lista",
+      "places_one": "{{count}} local",
+      "places_other": "{{count}} locales",
+      "sharedBadge": "Compartida",
+      "empty": "Aún no tienes listas",
+      "emptyText": "Crea una lista, por ejemplo «Para cenar», y guarda en ella los locales que quieras.",
+      "saveTo": "Guardar en una lista",
+      "share": "Compartir con enlace",
+      "shareText": "Quien tenga el enlace y cuenta en LUMEN podrá verla. No dice de quién es.",
+      "send": "Enviar enlace",
+      "message": "Mira mi lista «{{name}}» en LUMEN: {{link}}",
+      "noPlaces": "Esta lista está vacía",
+      "noPlacesText": "Abre un restaurante y toca «Guardar en una lista».",
+      "remove": "Borrar lista",
+      "removeText": "«{{name}}» se borra y su enlace deja de funcionar.",
+      "gone": "Esta lista no está disponible",
+      "goneText": "Puede que se haya borrado o que ya no esté compartida.",
+      "yours": "Tus listas",
+      "new": "Nueva lista"
     }
   },
   "trabajo": {

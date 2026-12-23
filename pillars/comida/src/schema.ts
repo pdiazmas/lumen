@@ -199,6 +199,33 @@ export const favorites = comida.table('favorites', markColumns(), (t) => [
   primaryKey({ columns: [t.ownerId, t.restaurantId] }),
 ]);
 
+/** Listas propias de restaurantes (COM-07); `shared` las abre a quien tenga el enlace. */
+export const foodLists = comida.table(
+  'food_lists',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    name: text('name').notNull(),
+    shared: boolean('shared').notNull().default(false),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('food_lists_owner_idx').on(t.ownerId, t.id)],
+);
+
+export const foodListItems = comida.table(
+  'food_list_items',
+  {
+    listId: uuid('list_id')
+      .notNull()
+      .references(() => foodLists.id, { onDelete: 'cascade' }),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.restaurantId] })],
+);
+
 /** Reseñas verificadas (COM-06): una por persona y restaurante, que se puede cambiar. */
 export const reviews = comida.table(
   'reviews',
