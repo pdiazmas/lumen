@@ -22,7 +22,8 @@ export function StoryTray() {
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const margin = useScreenMargin();
-  const me = useSession((s) => s.account?.id);
+  const account = useSession((s) => s.account);
+  const me = account?.id;
   const { data } = useFocusedResource(storiesApi.tray);
   const rings = data?.rings ?? [];
   const own = rings.find((r) => r.author.accountId === me);
@@ -30,7 +31,8 @@ export function StoryTray() {
   const row = (
     <HorizontalRow gap={skin ? TRAY_GAP : space[3]}>
       <StoryBubble
-        name={t('social.yourStory')}
+        // Las iniciales son las de la persona, no las de «Tu historia».
+        name={account?.displayName ?? account?.username ?? t('social.yourStory')}
         label={t('social.yourStory')}
         photo={own ? (own.stories.at(-1)?.media.id ?? null) : skin ? null : 'nueva'}
         ring={!!own}

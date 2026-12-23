@@ -94,13 +94,13 @@ export class CompanyService {
     };
   }
 
-  /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no se gestiona. */
+  /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
   async role(accountId: string, companyId: string): Promise<CompanyRole> {
     const [member] = await this.ctx.db
       .select()
       .from(members)
       .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
-    if (!member) throw new LumenError('FORBIDDEN');
+    if (!member) throw new LumenError('NOT_FOUND');
     return member.role;
   }
 

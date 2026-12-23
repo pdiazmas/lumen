@@ -1,39 +1,38 @@
 import type { Post } from '@lumen/contracts';
-import { Text, onMedia, radius, space } from '@lumen/ui';
+import { Button, Text, onMedia, radius, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { postsApi } from './api';
 import { MediaImage } from './MediaImage';
 import { StoryTray } from './StoryTray';
 
-/** Parte de la pantalla que ocupa el asomo de «Para ti»: lo bastante para que haya que bajar. */
-const PEEK_SHARE = 0.55;
+/** Parte de la pantalla que ocupa el asomo de «Para ti»: se ve entero sin tapar lo demás. */
+const PEEK_SHARE = 0.4;
 
 /** Si Social no responde, Inicio sigue enseñando lo de los demás pilares. */
 const loadFirst = () => postsApi.feed('para-ti').catch(() => ({ posts: [], next: null }));
 const openForYou = () => router.push('/social/para-ti');
 
-/** La primera publicación recomendada, asomando: al tocarla o seguir bajando se abre el feed. */
+/**
+ * La primera publicación recomendada, asomando: dice de quién es y solo su botón abre el feed.
+ * La tarjeta entera no es un botón, para que deslizar el dedo por encima no la abra sin querer.
+ */
 function Peek({ post }: { post: Post }) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const cover = post.media[0];
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('home.openForYou')}
-      onPress={openForYou}
-      style={({ pressed }) => ({
+    <View
+      style={{
         height: height * PEEK_SHARE,
         borderRadius: radius.lg,
         overflow: 'hidden',
-        justifyContent: 'flex-end',
-        opacity: pressed ? 0.85 : 1,
-      })}
+        justifyContent: 'space-between',
+      }}
     >
       {cover ? (
         <MediaImage
@@ -43,14 +42,24 @@ function Peek({ post }: { post: Post }) {
         />
       ) : null}
       <View style={{ padding: space[4] }}>
+        <Text variant="bodySm" style={onMedia}>
+          {t('home.fromSocial', { name: post.author.username })}
+        </Text>
+      </View>
+      <View style={{ padding: space[4], gap: space[2] }}>
         <Text variant="titleMd" style={onMedia}>
           {t('home.forYou')}
         </Text>
-        <Text variant="bodySm" style={onMedia}>
-          {t('home.keepScrolling')}
-        </Text>
+        {post.caption ? (
+          <Text variant="bodySm" style={onMedia} numberOfLines={2}>
+            {post.caption}
+          </Text>
+        ) : null}
+        <View style={{ alignSelf: 'flex-start' }}>
+          <Button label={t('home.openForYou')} variant="secondary" small onPress={openForYou} />
+        </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 

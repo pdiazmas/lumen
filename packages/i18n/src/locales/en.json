@@ -69,7 +69,8 @@
     "todayEmpty": "Nothing for today yet.",
     "social": "On Social",
     "openForYou": "Open For you",
-    "keepScrolling": "Keep scrolling to see more"
+    "keepScrolling": "Keep scrolling to see more",
+    "fromSocial": "From Social · @{{name}}"
   },
   "pillar": {
     "soonTitle": "{{pillar}} is being built",
@@ -772,7 +773,8 @@
       "food": "Eat",
       "plan": "Plan a date"
     },
-    "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages."
+    "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages.",
+    "unnamedGroup": "Unnamed group"
   },
   "calls": {
     "calls": "Calls",
@@ -2768,7 +2770,10 @@
       "goneText": "It may have been deleted or is no longer shared.",
       "yours": "Your lists",
       "new": "New list"
-    }
+    },
+    "reserveAgain": "Book again",
+    "reserveAgainAt": "Book again at {{name}}",
+    "pastReservations": "Past and cancelled"
   },
   "trabajo": {
     "search": "Search jobs",
@@ -3091,12 +3096,15 @@
       "notFoundText": "That user doesn't exist or hasn't created a professional profile yet.",
       "already": "Already on the team",
       "alreadyText": "That person is already on the team, or the team is full.",
-      "removeText": "They will no longer see the company's panel, jobs or applications."
+      "removeText": "They will no longer see the company's panel, jobs or applications.",
+      "removeEmployeeText": "They will no longer appear as part of the company's team."
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
     "searchAgain": "Search “{{term}}” again",
     "shiftDay": "Shift day",
-    "shiftsOn": "Shifts on: {{day}}"
+    "shiftsOn": "Shifts on: {{day}}",
+    "noRecommended": "No offers match your profile yet. Add experience and skills to fine-tune.",
+    "notifyMe": "Notify me about new offers"
   }
 }

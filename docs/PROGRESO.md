@@ -451,6 +451,32 @@ fallo: la cuenta ya estaba inscrita en todas y la app lo dice. AUD-05 (t048) se 
 panel del dueño avisa de lo que falta en la ficha (descripción, carta, plazas de comedor) con el campo
 `missing` del panel.
 
+### Segunda serie, ciclo 1 (23-12, 13:40–13:52, beta 900b7a9)
+
+Pau, 23-12 (13:36): otra auditoría con cinco cuentas, hasta cinco ciclos de informe, mejoras y
+vuelta a auditar, ahora también con mejoras propuestas como usuarios. 2.860 peticiones, 0 errores
+5xx, 109 de 109 accesos indebidos bloqueados, 122 de 122 entradas inválidas rechazadas, sincronía
+60 de 60 y p95 de 212 ms con 50 peticiones a la vez.
+
+| Id     | Gravedad | Zona     | Qué pasa                                                                      | Estado    | Arreglo                                                                                                      |
+| ------ | -------- | -------- | ----------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ |
+| AUD-13 | Alta     | Trabajo  | «Mis empresas» quedaba tapado por el pie «Guardar» del perfil y no respondía. | hecho     | Botón «Mis empresas» en la cabecera de Trabajo y el bloque «Contratar» arriba del perfil.                    |
+| AUD-14 | Media    | Inicio   | Pasar el dedo por la tarjeta «Para ti» abría el feed de Social.               | hecho     | La tarjeta ya no es un botón: dice de quién es, enseña el texto y solo «Abrir Para ti» la abre; ocupa menos. |
+| AUD-15 | Media    | Comida   | Borrar la espera de otra persona respondía 204 sin borrar nada.               | hecho     | Responde 404, igual que una que no existe.                                                                   |
+| AUD-16 | Media    | Banco    | La fila de un movimiento no decía el importe al lector de pantalla.           | hecho     | `ListItem` suma el importe a su etiqueta.                                                                    |
+| AUD-17 | Baja     | Social   | «Tu historia» enseñaba las iniciales «TH».                                    | hecho     | Iniciales de la persona.                                                                                     |
+| AUD-18 | Baja     | Trabajo  | Sin recomendadas y sin explicación cuando nada encaja con el perfil.          | hecho     | Texto que invita a completar el perfil.                                                                      |
+| AUD-19 | Baja     | Mensajes | Un grupo sin nombre salía sin título propio.                                  | hecho     | «Grupo sin nombre».                                                                                          |
+| AUD-20 | Baja     | Trabajo  | Al quitar a un empleado se hablaba de accesos que nunca tuvo.                 | hecho     | Texto propio para el rol empleado.                                                                           |
+| AUD-21 | Baja     | Trabajo  | Las rutas de empresa respondían 403 a quien no es miembro.                    | hecho     | 404: la empresa no existe para quien no es del equipo.                                                       |
+| AUD-22 | Baja     | Trabajo  | Las pastillas de rol del equipo se salían de la pantalla.                     | hecho     | Roles en lista; por defecto «Empleado».                                                                      |
+| AUD-23 | Revisar  | Online   | Confirmar `EMPLOYER_PASSKEY_REQUIRED=true` en el servidor online.             | pendiente | Lo comprueba el alojamiento.                                                                                 |
+
+Mejoras de este ciclo aplicadas: MEJ-01 (entrada a empresas), MEJ-03 (tarjeta «Para ti»), MEJ-04
+(«Avisarme cuando haya ofertas» en una búsqueda vacía), MEJ-05 (roles), MEJ-07 (Reservas: próximas,
+lista de espera, anteriores y canceladas, con «Reservar otra vez») y MEJ-09 (en la bandeja, «Ayer»
+o el día en vez de una hora suelta). Quedan para los ciclos siguientes: MEJ-02, 06, 08, 10 a 15.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

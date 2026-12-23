@@ -97,7 +97,9 @@ export function ListItem({
     <Pressable
       accessibilityRole={selected === undefined ? 'button' : 'radio'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
+      accessibilityLabel={
+        accessibilityLabel ?? [title, subtitle, amount].filter(Boolean).join('. ')
+      }
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [style, { opacity: pressed ? 0.7 : 1 }, focusStyle]}

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Conversation } from '@/messaging/store';
+import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useBodyText } from './bodyText';
 import { usePeerName } from './usePeerName';
@@ -20,9 +21,18 @@ export function ConversationRow({
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
+  const date = useFormatDate({ day: 'numeric', month: 'short' });
   const name = usePeerName(conversation.peerId);
   const { last: message, unread } = conversation;
   const preview = useBodyText()(message.body);
+  // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
+  const day = dayOf(message.sentAt, new Date());
+  const when =
+    day === 'today'
+      ? time(message.sentAt)
+      : day === 'yesterday'
+        ? t('center.yesterday')
+        : date(message.sentAt);
   const wanted = query.trim().toLowerCase();
   if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
@@ -33,7 +43,7 @@ export function ConversationRow({
       trailing={
         <View style={{ alignItems: 'flex-end', gap: space[1] }}>
           <Text variant="bodySm" tone="inkMuted">
-            {time(message.sentAt)}
+            {when}
           </Text>
           {unread > 0 ? <Badge label={String(unread)} /> : null}
         </View>

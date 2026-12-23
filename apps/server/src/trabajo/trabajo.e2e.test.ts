@@ -91,7 +91,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     // Sin salario no se publica (TRA-33), y quien no es de la empresa no publica (EMP-01).
     const { salary: _salary, ...noSalary } = OFFER;
     await http().post(jobsUrl).set(laia.auth).send(noSalary).expect(400);
-    await http().post(jobsUrl).set(marta.auth).send(OFFER).expect(403);
+    await http().post(jobsUrl).set(marta.auth).send(OFFER).expect(404);
     await http()
       .post(jobsUrl)
       .set(laia.auth)
@@ -111,14 +111,14 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     expect(again.body.id).toBe(sent.body.id);
 
     const applicantsUrl = `/v1/trabajo/employer/jobs/${job.body.id}/applicants`;
-    await http().get(applicantsUrl).set(marta.auth).expect(403);
+    await http().get(applicantsUrl).set(marta.auth).expect(404);
     const applicants = await http().get(applicantsUrl).set(laia.auth).expect(200);
     expect(applicants.body.applicants[0]).toMatchObject({
       status: 'vista',
       profile: { name: 'Marta Soler' },
     });
     const statusUrl = `/v1/trabajo/employer/applications/${sent.body.id}/status`;
-    await http().put(statusUrl).set(marta.auth).send({ status: 'finalista' }).expect(403);
+    await http().put(statusUrl).set(marta.auth).send({ status: 'finalista' }).expect(404);
     await http().put(statusUrl).set(laia.auth).send({ status: 'enviada' }).expect(400);
     await http().put(statusUrl).set(laia.auth).send({ status: 'finalista' }).expect(204);
     const mine = await http().get('/v1/trabajo/applications').set(marta.auth).expect(200);
@@ -218,7 +218,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .expect(204);
     const offerUrl = `/v1/trabajo/employer/applications/${sent.body.id}/contract`;
     const terms = { startsOn: '2027-01-09', hours: 5, terms: '' };
-    await http().post(offerUrl).set(marta.auth).send(terms).expect(403);
+    await http().post(offerUrl).set(marta.auth).send(terms).expect(404);
     await http()
       .post(offerUrl)
       .set(laia.auth)
@@ -245,7 +245,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .post(payUrl)
       .set(marta.auth)
       .send({ idempotencyKey: key(2) })
-      .expect(403);
+      .expect(404);
     await http()
       .post(payUrl)
       .set(laia.auth)
@@ -262,7 +262,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     expect(await balance(marta.auth)).toBe(5500);
 
     const statsUrl = `/v1/trabajo/employer/companies/${company.body.id}/stats`;
-    await http().get(statsUrl).set(marta.auth).expect(403);
+    await http().get(statsUrl).set(marta.auth).expect(404);
     const stats = await http().get(statsUrl).set(laia.auth).expect(200);
     expect(stats.body).toMatchObject({ applications: 1, contractsSigned: 1, paidCents: 5500 });
 

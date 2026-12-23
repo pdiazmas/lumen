@@ -76,7 +76,20 @@ function ReservationCard({
               onPress={onCancel}
             />
           </View>
-        ) : null}
+        ) : (
+          <Button
+            label={t('comida.reserveAgain')}
+            variant="secondary"
+            small
+            accessibilityLabel={t('comida.reserveAgainAt', { name: reservation.restaurantName })}
+            onPress={() =>
+              router.push({
+                pathname: '/comida/reservar/[id]',
+                params: { id: reservation.restaurantId, personas: String(reservation.partySize) },
+              })
+            }
+          />
+        )}
       </View>
     </Card>
   );
@@ -160,6 +173,9 @@ export default function Reservations() {
       failed={failed && !data}
       header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
     >
+      {upcoming.length ? (
+        <ListSection title={t('comida.upcoming')}>{cards(upcoming)}</ListSection>
+      ) : null}
       {waiting.length ? (
         <ListSection title={t('comida.waitlist.title')}>
           <View style={{ gap: space[3] }}>
@@ -176,10 +192,9 @@ export default function Reservations() {
           </View>
         </ListSection>
       ) : null}
-      {upcoming.length ? (
-        <ListSection title={t('comida.upcoming')}>{cards(upcoming)}</ListSection>
+      {past.length ? (
+        <ListSection title={t('comida.pastReservations')}>{cards(past)}</ListSection>
       ) : null}
-      {past.length ? <ListSection title={t('comida.past')}>{cards(past)}</ListSection> : null}
       {data && !all.length && !waiting.length ? (
         <EmptyState
           icon="calendario"

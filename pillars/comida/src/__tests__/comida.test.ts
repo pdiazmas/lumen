@@ -477,7 +477,9 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect(await comida().waitlist.join(AINA, { ...wait, partySize: 3 })).toHaveLength(1);
     // Nadie más ve ni borra la espera de Aina.
     expect(await comida().waitlist.list(MARTA)).toEqual([]);
-    await comida().waitlist.leave(MARTA, entry!.id);
+    await expect(comida().waitlist.leave(MARTA, entry!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await comida().waitlist.list(AINA)).toHaveLength(1);
     await comida().reservations.cancel(MARTA, full.id);
     expect((await comida().waitlist.list(AINA))[0]).toMatchObject({ free: true, partySize: 3 });

@@ -122,6 +122,19 @@ export default function Profile() {
       save={save}
       canSave={Boolean(profile.name.trim() && profile.headline.trim())}
     >
+      {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
+      {exists ? (
+        <ListSection title={t('trabajo.hiring')}>
+          <ListItem
+            icon="trabajo"
+            title={t('trabajo.myCompanies')}
+            subtitle={t('trabajo.myCompaniesText')}
+            chevron
+            last
+            onPress={() => router.push('/trabajo/empresas')}
+          />
+        </ListSection>
+      ) : null}
       {notVerified ? (
         <SecurityAlert
           title={t('trabajo.verifyFirst')}
@@ -263,18 +276,6 @@ export default function Profile() {
         />
       </ListSection>
       {exists ? <ProfileDocuments /> : null}
-      {exists ? (
-        <ListSection title={t('trabajo.hiring')}>
-          <ListItem
-            icon="trabajo"
-            title={t('trabajo.myCompanies')}
-            subtitle={t('trabajo.myCompaniesText')}
-            chevron
-            last
-            onPress={() => router.push('/trabajo/empresas')}
-          />
-        </ListSection>
-      ) : null}
       {addingLanguage ? (
         <LanguageSheet
           onClose={() => setAddingLanguage(false)}

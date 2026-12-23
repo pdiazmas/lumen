@@ -69,7 +69,8 @@
     "todayEmpty": "Encara no hi ha res per a avui.",
     "social": "A Social",
     "openForYou": "Obre Per a tu",
-    "keepScrolling": "Continua baixant per veure'n més"
+    "keepScrolling": "Continua baixant per veure'n més",
+    "fromSocial": "De Social · @{{name}}"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -772,7 +773,8 @@
       "food": "Menjar",
       "plan": "Planeja la cita"
     },
-    "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats."
+    "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
+    "unnamedGroup": "Grup sense nom"
   },
   "calls": {
     "calls": "Trucades",
@@ -2768,7 +2770,10 @@
       "goneText": "Pot ser que s'hagi esborrat o que ja no estigui compartida.",
       "yours": "Les teves llistes",
       "new": "Llista nova"
-    }
+    },
+    "reserveAgain": "Reserva una altra vegada",
+    "reserveAgainAt": "Reserva una altra vegada a {{name}}",
+    "pastReservations": "Anteriors i cancel·lades"
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -3091,12 +3096,15 @@
       "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
       "already": "Ja és a l'equip",
       "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
-      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
+      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa.",
+      "removeEmployeeText": "Deixarà de constar com a part de l'equip de l'empresa."
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
     "searchAgain": "Torna a cercar «{{term}}»",
     "shiftDay": "Dia del torn",
-    "shiftsOn": "Torns del dia: {{day}}"
+    "shiftsOn": "Torns del dia: {{day}}",
+    "noRecommended": "Encara no hi ha ofertes que encaixin amb el teu perfil. Afegeix experiència i habilitats per afinar.",
+    "notifyMe": "Avisa'm quan hi hagi ofertes"
   }
 }

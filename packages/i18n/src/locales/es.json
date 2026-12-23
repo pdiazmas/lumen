@@ -69,7 +69,8 @@
     "todayEmpty": "Nada para hoy todavía.",
     "social": "En Social",
     "openForYou": "Abrir Para ti",
-    "keepScrolling": "Sigue bajando para ver más"
+    "keepScrolling": "Sigue bajando para ver más",
+    "fromSocial": "De Social · @{{name}}"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -772,7 +773,8 @@
       "food": "Comer",
       "plan": "Planear cita"
     },
-    "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados."
+    "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.",
+    "unnamedGroup": "Grupo sin nombre"
   },
   "calls": {
     "calls": "Llamadas",
@@ -2768,7 +2770,10 @@
       "goneText": "Puede que se haya borrado o que ya no esté compartida.",
       "yours": "Tus listas",
       "new": "Nueva lista"
-    }
+    },
+    "reserveAgain": "Reservar otra vez",
+    "reserveAgainAt": "Reservar otra vez en {{name}}",
+    "pastReservations": "Anteriores y canceladas"
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -3091,12 +3096,15 @@
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
       "already": "Ya está en el equipo",
       "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
-      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa."
+      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
+      "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa."
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
     "searchAgain": "Buscar otra vez «{{term}}»",
     "shiftDay": "Día del turno",
-    "shiftsOn": "Turnos del día: {{day}}"
+    "shiftsOn": "Turnos del día: {{day}}",
+    "noRecommended": "Todavía no hay ofertas que encajen con tu perfil. Añade experiencia y habilidades para afinar.",
+    "notifyMe": "Avisarme cuando haya ofertas"
   }
 }
