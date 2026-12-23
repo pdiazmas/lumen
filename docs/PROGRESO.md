@@ -589,6 +589,13 @@ volver a recomendar). No cubierto: iPhone SE, alta e inicio de sesión y Citas e
 | AUD-41 | hecho     | Una fila con dato a la derecha no fija etiqueta: el lector lee toda la fila.                               |
 | AUD-43 | sin tocar | No se ha podido reproducir.                                                                                |
 
+Chat en tiempo real (MEJ-24, 33 y 37): la app ya recibía los mensajes por el canal de tiempo real
+(`/v1/messaging/stream`); la espera de 0,5 a 2,9 s que midió la auditoría era de la herramienta de
+auditoría, que consulta por HTTP. Lo que faltaba era que el canal aguantase: el servidor comprueba
+cada 25 s que el otro lado sigue ahí (y así un proxy no lo corta por inactividad) y la app, al volver
+a primer plano, descarga lo pendiente y rehace la conexión si el sistema la cerró. Sin coste: es la
+misma conexión en el mismo servidor.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
