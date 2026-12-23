@@ -1,4 +1,4 @@
-import { Button, Text, size, useTheme, space, fontFamily } from '@lumen/ui';
+import { Button, Text, displayFont, size, useTheme, space } from '@lumen/ui';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -26,6 +26,8 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
+import { SectionTabs } from './SectionTabs';
+import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
 
 /** Alto mínimo de la cabecera de cualquier pantalla. */
@@ -105,6 +107,8 @@ export function ScreenHeader({
         {lead}
         {brand ? (
           <View style={inset}>{brand}</View>
+        ) : large && title ? (
+          <Wordmark title={title} style={inset} />
         ) : (
           <Text
             variant="titleSm"
@@ -112,7 +116,7 @@ export function ScreenHeader({
             accessible={!!title}
             numberOfLines={1}
             maxFontSizeMultiplier={1.3}
-            style={[inset, { fontFamily: fontFamily('sans', '700'), fontSize: 18, lineHeight: 24 }]}
+            style={[inset, { fontFamily: displayFont, fontSize: 18, lineHeight: 24 }]}
           >
             {title}
           </Text>
@@ -137,13 +141,16 @@ export function ScreenHeader({
       {lead ? <View style={{ marginLeft: hang(lead) }}>{lead}</View> : null}
       {brand ? (
         <View style={{ flex: 1 }}>{brand}</View>
+      ) : large && title ? (
+        <Wordmark title={title} style={{ flex: 1 }} />
       ) : (
         <Text
           variant={large ? 'titleLg' : 'titleMd'}
           // Sin título no hay encabezado que leer: el hueco solo empuja las acciones a la derecha.
           accessibilityRole={title ? 'header' : undefined}
           accessible={!!title}
-          style={{ flex: 1 }}
+          // Todos los títulos de página van en la letra de titulares.
+          style={{ flex: 1, fontFamily: displayFont }}
           numberOfLines={large ? 1 : 2}
           // El título grande ya es grande: con el texto al máximo crece menos para caber.
           maxFontSizeMultiplier={large ? 1.3 : undefined}
@@ -221,6 +228,7 @@ export function Screen({
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const desktop = useIsDesktop();
+  const root = useIsSectionRoot();
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -261,6 +269,7 @@ export function Screen({
         }}
       >
         {header}
+        {root && !desktop ? <SectionTabs /> : null}
       </View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}

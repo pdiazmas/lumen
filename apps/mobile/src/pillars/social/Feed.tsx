@@ -1,5 +1,5 @@
 import type { FeedMode } from '@lumen/contracts';
-import { Chip, IconButton, Text, space, useTheme } from '@lumen/ui';
+import { Chip, IconButton, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,23 +17,6 @@ const MODES: { key: FeedMode; label: string }[] = [
   { key: 'amigos', label: 'social.friendsFeed' },
 ];
 
-/** La marca de la portada, como el logo de Órbita: letra de titulares y el punto en el color de acento. */
-function Wordmark() {
-  const { t } = useTranslation();
-  const { skin } = useTheme();
-  return (
-    <Text
-      accessibilityRole="header"
-      accessibilityLabel={t('nav.social')}
-      maxFontSizeMultiplier={1.2}
-      style={{ fontFamily: skin?.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8 }}
-    >
-      {t('nav.social').toLowerCase()}
-      <Text style={{ fontFamily: skin?.display, fontSize: 28, color: skin?.accent }}>.</Text>
-    </Text>
-  );
-}
-
 /** Feed: Para ti, Siguiendo (cronológico) y Amigos (m-soc-feed, SOC-11). Portada del pilar. */
 export default function Feed() {
   const { t } = useTranslation();
@@ -48,15 +31,6 @@ export default function Feed() {
         <ScreenHeader
           title={t('nav.social')}
           big
-          brand={<Wordmark />}
-          // La barra de Social no lleva la vuelta a LUMEN: está aquí, junto a la marca.
-          rootLeading={
-            <IconButton
-              icon="atras"
-              label={t('social.backToLumen')}
-              onPress={() => router.dismissTo('/inicio')}
-            />
-          }
           actions={
             <>
               {/* Explorar y Crear están en la barra de Social; en ordenador no hay barra. */}

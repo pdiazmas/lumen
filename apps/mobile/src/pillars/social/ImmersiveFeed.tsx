@@ -28,6 +28,7 @@ import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { DarkTheme } from '@/shell/DarkTheme';
 import { HEADER_MIN_HEIGHT, ICON_HANG } from '@/shell/Screen';
+import { SECTION_TABS_HEIGHT, SectionTabs } from '@/shell/SectionTabs';
 import { useIsSectionRoot } from '@/shell/useIsSectionRoot';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { MediaImage } from './MediaImage';
@@ -340,7 +341,13 @@ export function ImmersiveFeed({
     <DarkTheme>
       <Backdrop onLayout={setFrame}>
         {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
-        {items.length ? null : <View style={{ height: insets.top + HEADER_MIN_HEIGHT }} />}
+        {items.length ? null : (
+          <View
+            style={{
+              height: insets.top + HEADER_MIN_HEIGHT + (root ? SECTION_TABS_HEIGHT : 0),
+            }}
+          />
+        )}
         {failed ? (
           <EmptyState
             icon="video"
@@ -387,12 +394,20 @@ export function ImmersiveFeed({
             )}
           />
         ) : null}
-        <Fade edge="top" height={insets.top + HEADER_MIN_HEIGHT} />
+        <Fade
+          edge="top"
+          height={insets.top + HEADER_MIN_HEIGHT + (root ? SECTION_TABS_HEIGHT : 0)}
+        />
+        {root ? (
+          <View style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
+            <SectionTabs media />
+          </View>
+        ) : null}
         <View
           pointerEvents="box-none"
           style={{
             position: 'absolute',
-            top: insets.top,
+            top: insets.top + (root ? SECTION_TABS_HEIGHT : 0),
             left: 0,
             right: 0,
             minHeight: HEADER_MIN_HEIGHT,

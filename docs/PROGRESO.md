@@ -461,3 +461,9 @@ letra (Inter y Space Grotesk), iconos y forma de los controles sin tocar el rest
 | Actividad             | en curso | Lleva la piel; faltan los filtros por tipo.                                                                                                                       |
 | Crear                 | en curso | Sobre oscuro, «Siguiente» en la cabecera y modos al pie. La galería propia de cuatro columnas necesita un permiso nuevo (galería); sigue el selector del sistema. |
 | Hoja de compartir     | hecho    | Personas en rejilla de cuatro con marca, copiar enlace y guardar como botones pequeños.                                                                           |
+
+### Barra única y títulos de marca (D-142)
+
+Pau, 23-12, tras probar Social con el diseño de Órbita: la barra inferior no debe cambiar al entrar
+en un pilar y el estilo de título de Social se usa en todas las páginas. Hecho: barra única con los
+pilares, secciones de cada pilar en pestañas bajo la cabecera y títulos «pilar.» en todas las portadas.

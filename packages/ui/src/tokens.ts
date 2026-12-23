@@ -29,6 +29,9 @@ export function fontFamily(family: 'sans' | 'mono', weight: string): string {
   return fontFiles.sans[w];
 }
 
+/** Letra de titulares: la marca de cada apartado («social.», «banco.») y los títulos de página. */
+export const displayFont = 'SpaceGrotesk_700Bold';
+
 /** Texto sobre fotos y vídeos: claro y con sombra en cualquier tema, para que se lea sobre la imagen. */
 export const onMedia = {
   color: colors.dark.ink,

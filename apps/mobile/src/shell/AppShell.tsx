@@ -4,11 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
-import { compiledPillars, PILLAR_ICONS, type AppPillar } from '@/pillars/registry';
+import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { haptic } from './haptics';
-import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
-import { SocialTheme } from './SocialTheme';
 import { useIsDesktop } from './useLayout';
 
 /** Rutas de la cuenta que solo aparecen en la barra lateral de ordenador. */
@@ -29,16 +27,10 @@ const IMMERSIVE = [
   /^\/comida\/plan/,
 ];
 
-/** Vídeo a pantalla completa con la barra debajo: la barra de Social va en negro. */
-const ON_MEDIA = /^\/social\/(reels|para-ti)/;
-
-/** La vuelta a Inicio desde la barra de un pilar. */
-const HOME_KEY = 'inicio';
-
 /**
- * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador. En Inicio la
- * barra lleva los pilares compilados y activos (TRV-18); dentro de un pilar, sus propias secciones
- * y la vuelta a LUMEN. Las pantallas van en una pila: se entra y se sale con transición y con el
+ * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador. La barra
+ * lleva siempre los pilares compilados y activos (TRV-18), para saltar de uno a otro desde
+ * cualquier pantalla; las secciones de cada pilar van en pestañas bajo su cabecera. Las pantallas van en una pila: se entra y se sale con transición y con el
  * gesto de volver, y la pantalla anterior conserva dónde estaba.
  */
 export function AppShell() {
@@ -61,25 +53,9 @@ export function AppShell() {
     router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
-  const links = PILLAR_BARS[active as AppPillar];
-  // Social lleva el diseño de Órbita: su barra son cinco iconos, sin la vuelta a LUMEN (está en la
-  // cabecera de su portada).
-  const social = active === 'social';
-  const bar = links
-    ? {
-        items: [
-          ...(social ? [] : [{ key: HOME_KEY, label: t('nav.lumen'), icon: 'inicio' as const }]),
-          ...links.map((link) => ({
-            key: link.href,
-            label: t(`nav.bar.${active}.${link.key}`),
-            icon: link.icon,
-          })),
-        ],
-        active: activeLink(links, pathname)?.href ?? '',
-        onSelect: (key: string) => open(key === HOME_KEY ? '/inicio' : key),
-        label: t('nav.sections', { pillar: t(`nav.${active}`) }),
-      }
-    : { items: pillars, active, onSelect: go, label: t('nav.pillars') };
+  // Una sola barra en toda la app: los pilares. Las secciones de cada pilar van arriba, en sus
+  // portadas (`SectionTabs`).
+  const bar = { items: pillars, active, onSelect: go, label: t('nav.pillars') };
   const screens = (
     <Stack
       screenOptions={{
@@ -114,11 +90,7 @@ export function AppShell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
       <View style={{ flex: 1 }}>{screens}</View>
-      {IMMERSIVE.some((r) => r.test(pathname)) ? null : social ? (
-        <SocialTheme>
-          <TabBar {...bar} bottomInset={insets.bottom} onMedia={ON_MEDIA.test(pathname)} />
-        </SocialTheme>
-      ) : (
+      {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
         <TabBar {...bar} bottomInset={insets.bottom} />
       )}
     </View>

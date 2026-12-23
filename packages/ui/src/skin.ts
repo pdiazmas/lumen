@@ -1,5 +1,5 @@
 import { skinExtraIcons, skinIconPaths } from './skinIcons';
-import type { Colors, ThemeName } from './tokens';
+import { displayFont, type Colors, type ThemeName } from './tokens';
 
 type Weight = '400' | '500' | '600' | '700';
 
@@ -132,7 +132,7 @@ export const orbitaSkin: Skin = {
     '600': 'Inter_600SemiBold',
     '700': 'Inter_700Bold',
   },
-  display: 'SpaceGrotesk_700Bold',
+  display: displayFont,
   icons: skinIconPaths,
   iconStroke: 1.8,
   avatarInk: light.ink,
