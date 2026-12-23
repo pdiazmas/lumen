@@ -69,7 +69,8 @@
     "todayEmpty": "Encara no hi ha res per a avui.",
     "social": "A Social",
     "openForYou": "Obre Per a tu",
-    "keepScrolling": "Continua baixant per veure'n més"
+    "keepScrolling": "Continua estirant cap amunt per obrir-lo",
+    "fromSocial": "De Social · @{{name}}"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -105,7 +106,9 @@
     "account": "Compte",
     "preferences": "Preferències",
     "securitySub": "Passkeys, sessions, dos passos",
-    "help": "Ajuda"
+    "help": "Ajuda",
+    "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
+    "privacySub": "Les teves dades: permisos, còpia i baixa del compte"
   },
   "common": {
     "back": "Enrere",
@@ -772,7 +775,8 @@
       "food": "Menjar",
       "plan": "Planeja la cita"
     },
-    "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats."
+    "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
+    "unnamedGroup": "Grup sense nom"
   },
   "calls": {
     "calls": "Trucades",
@@ -1206,7 +1210,9 @@
       "mention": "Mencions",
       "follow": "Seguidors",
       "collab": "Coautories"
-    }
+    },
+    "emptyInterest": "Encara no hi ha res de {{name}}",
+    "emptyInterestText": "Prova una altra categoria o torna a Per a tu."
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -1474,7 +1480,9 @@
       "seguridad": "Seguretat",
       "social": "Social",
       "citas": "Cites",
-      "banco": "Banc"
+      "banco": "Banc",
+      "trabajo": "Feina",
+      "comida": "Menjar"
     },
     "notice": {
       "payment": "{{name}} t'ha enviat {{amount}}",
@@ -1503,7 +1511,10 @@
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
-      "event": "{{name}} et convida a un esdeveniment"
+      "event": "{{name}} et convida a un esdeveniment",
+      "jobStatus": "La teva candidatura ha canviat: {{status}}",
+      "tableFree": "Hi ha lloc a les {{time}}",
+      "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi."
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2354,7 +2365,8 @@
       "sample": "Rebut de prova"
     },
     "payeeNoBank": "Encara no fa servir Banc",
-    "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN."
+    "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
+    "more": "Més serveis"
   },
   "comida": {
     "all": "Tot",
@@ -2768,7 +2780,11 @@
       "goneText": "Pot ser que s'hagi esborrat o que ja no estigui compartida.",
       "yours": "Les teves llistes",
       "new": "Llista nova"
-    }
+    },
+    "reserveAgain": "Reserva una altra vegada",
+    "reserveAgainAt": "Reserva una altra vegada a {{name}}",
+    "pastReservations": "Anteriors i cancel·lades",
+    "pickTime": "Tria una hora"
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -2867,7 +2883,7 @@
     "withdrawText": "L’empresa deixarà de veure el teu perfil. Podràs tornar a inscriure’t mentre l’oferta continuï oberta.",
     "alerts": "Alertes",
     "noAlerts": "Sense alertes",
-    "noAlertsText": "Cerca una feina i toca Crea una alerta: et direm quantes ofertes noves hi ha.",
+    "noAlertsText": "Cerca una feina i toca «Crea una alerta» al costat dels resultats, o «Avisa'm quan hi hagi ofertes» si no n'hi ha cap.",
     "freshJobs_zero": "Sense ofertes noves",
     "freshJobs_one": "{{count}} oferta nova",
     "freshJobs_other": "{{count}} ofertes noves",
@@ -3069,7 +3085,7 @@
       "create": "Crea una passkey",
       "error": "Per gestionar una empresa cal una passkey."
     },
-    "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves.",
+    "allApplied": "Ja t'has inscrit a totes les ofertes obertes. T'avisarem de les noves.",
     "questions": "Preguntes per a qui s'inscriu",
     "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure's.",
     "team": {
@@ -3091,12 +3107,18 @@
       "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
       "already": "Ja és a l'equip",
       "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
-      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
+      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa.",
+      "removeEmployeeText": "Deixarà de constar com a part de l'equip de l'empresa."
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
     "searchAgain": "Torna a cercar «{{term}}»",
     "shiftDay": "Dia del torn",
-    "shiftsOn": "Torns del dia: {{day}}"
+    "shiftsOn": "Torns del dia: {{day}}",
+    "notifyMe": "Avisa'm quan hi hagi ofertes",
+    "jobClosed": "Oferta tancada",
+    "openJobs": "Ofertes obertes ({{count}})",
+    "closedJobs": "Ofertes tancades ({{count}})",
+    "openJob": "Oberta"
   }
 }

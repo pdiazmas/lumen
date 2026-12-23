@@ -194,6 +194,24 @@ export function useOnScreenEnd(handler: EndHandler) {
   }, [end, handler]);
 }
 
+const PullContext = createContext<RefObject<EndHandler> | null>(null);
+
+/**
+ * Lo que pasa al tirar más allá del final de la pantalla, ya con todo a la vista (Inicio abre el
+ * feed a pantalla completa). A diferencia de `useOnScreenEnd`, llegar al final no basta: hace falta
+ * un gesto más, para que no salte sin querer.
+ */
+export function useOnScreenPull(handler: EndHandler) {
+  const pull = useContext(PullContext);
+  useEffect(() => {
+    if (!pull) return undefined;
+    pull.current = handler;
+    return () => {
+      pull.current = null;
+    };
+  }, [pull, handler]);
+}
+
 /** Pantalla con cabecera fija y cuerpo desplazable. En ordenador, columna de 640 px y panel lateral opcional. */
 export function Screen({
   header,
@@ -243,6 +261,9 @@ export function Screen({
   const atEnd = useRef(true);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
+  const onPull = useRef<EndHandler>(null);
+  /** El gesto empezó ya en el final: en Android, que no rebota, eso es «tirar más allá». */
+  const dragFromEnd = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -322,12 +343,18 @@ export function Screen({
               reveal.onContentHeight(h);
               if (followEnd && atEnd.current) scroll.current?.scrollToEnd({ animated: false });
             }}
+            onScrollBeginDrag={() => {
+              dragFromEnd.current = atEnd.current;
+            }}
             onScrollEndDrag={(e) => {
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
               if (onPullDown && contentOffset.y < -PULL_DOWN) onPullDown();
               // Ya abajo del todo (al volver), tirar otra vez hacia arriba repite lo del final.
               const beyond = contentOffset.y + layoutMeasurement.height - contentSize.height;
               if (beyond > END_PULL && endFired.current) onEnd.current?.();
+              const pulled =
+                Platform.OS === 'ios' ? beyond > END_PULL : dragFromEnd.current && beyond >= 0;
+              if (pulled && contentOffset.y > 0) onPull.current?.();
             }}
             onScroll={(e) => {
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
@@ -352,7 +379,9 @@ export function Screen({
             }}
           >
             {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
-            <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
+            <EndContext.Provider value={onEnd}>
+              <PullContext.Provider value={onPull}>{children}</PullContext.Provider>
+            </EndContext.Provider>
           </ScrollView>
           {desktop && aside ? (
             <View

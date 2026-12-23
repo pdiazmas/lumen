@@ -55,6 +55,9 @@ const parseSkills = (text: string) => [
   ),
 ];
 
+/** El formulario entero como texto: comparar dos dice si hay cambios sin guardar. */
+const snapshot = (profile: WorkProfile, skills: string) => JSON.stringify([profile, skills]);
+
 function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClose: () => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
@@ -96,6 +99,8 @@ export default function Profile() {
   const [loaded, setLoaded] = useState(false);
   const [addingLanguage, setAddingLanguage] = useState(false);
   const [savedOnce, setSavedOnce] = useState(false);
+  // Lo último guardado (o cargado), para saber si hay cambios que guardar.
+  const [baseline, setBaseline] = useState('');
   // Lo que venga del servidor rellena el formulario una sola vez: después manda lo que se escribe.
   useEffect(() => {
     if (!data || loaded) return;
@@ -103,6 +108,7 @@ export default function Profile() {
     if (data.profile) {
       setProfile(data.profile);
       setSkills(data.profile.skills.join(', '));
+      setBaseline(snapshot(data.profile, data.profile.skills.join(', ')));
     }
   }, [data, loaded]);
   const set = <K extends keyof WorkProfile>(key: K, value: WorkProfile[K]) =>
@@ -113,6 +119,7 @@ export default function Profile() {
       skills: parseSkills(skills).slice(0, PROFILE_SKILLS_MAX),
     });
     setSavedOnce(true);
+    setBaseline(snapshot(profile, skills));
   });
   const exists = Boolean(data?.profile) || savedOnce;
   const notVerified = save.errorCode === 'FORBIDDEN';
@@ -121,7 +128,21 @@ export default function Profile() {
       title={t('trabajo.profile')}
       save={save}
       canSave={Boolean(profile.name.trim() && profile.headline.trim())}
+      changed={snapshot(profile, skills) !== baseline}
     >
+      {/* Arriba del todo: al final del formulario quedaba junto al pie «Guardar» y no se llegaba. */}
+      {exists ? (
+        <ListSection title={t('trabajo.hiring')}>
+          <ListItem
+            icon="trabajo"
+            title={t('trabajo.myCompanies')}
+            subtitle={t('trabajo.myCompaniesText')}
+            chevron
+            last
+            onPress={() => router.push('/trabajo/empresas')}
+          />
+        </ListSection>
+      ) : null}
       {notVerified ? (
         <SecurityAlert
           title={t('trabajo.verifyFirst')}
@@ -263,18 +284,6 @@ export default function Profile() {
         />
       </ListSection>
       {exists ? <ProfileDocuments /> : null}
-      {exists ? (
-        <ListSection title={t('trabajo.hiring')}>
-          <ListItem
-            icon="trabajo"
-            title={t('trabajo.myCompanies')}
-            subtitle={t('trabajo.myCompaniesText')}
-            chevron
-            last
-            onPress={() => router.push('/trabajo/empresas')}
-          />
-        </ListSection>
-      ) : null}
       {addingLanguage ? (
         <LanguageSheet
           onClose={() => setAddingLanguage(false)}

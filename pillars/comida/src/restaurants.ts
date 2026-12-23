@@ -1,11 +1,23 @@
 import {
+  DIETS,
   LumenError,
   type Dish,
   type Restaurant,
   type RestaurantCard,
   type RestaurantQuery,
 } from '@lumen/contracts';
-import { and, arrayContains, asc, desc, eq, exists, ilike, inArray, or } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  asc,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  or,
+} from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
@@ -88,6 +100,9 @@ export class RestaurantService {
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
     const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
+    // «vegan» también encuentra los locales con platos de la dieta «vegano».
+    const wanted = query.q?.trim().toLowerCase() ?? '';
+    const diets = wanted.length >= 3 ? DIETS.filter((diet) => diet.startsWith(wanted)) : [];
     const rows = await this.ctx.db
       .select()
       .from(restaurants)
@@ -103,6 +118,7 @@ export class RestaurantService {
                 ilike(restaurants.name, pattern),
                 ilike(restaurants.description, pattern),
                 dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
+                diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
               )
             : undefined,
         ),

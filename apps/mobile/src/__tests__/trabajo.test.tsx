@@ -443,7 +443,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), '@PolVidal');
     await fireEvent.press(screen.getByRole('button', { name: 'Añadir al equipo' }));
     expect(await screen.findByText('Pol Vidal')).toBeTruthy();
-    expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'gestor' });
+    expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'empleado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
     // Quitar pide confirmación.
     const confirm = await screen.findAllByRole('button', { name: 'Quitar a Pol Vidal del equipo' });

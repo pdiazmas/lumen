@@ -14,6 +14,8 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   social: 'social',
   citas: 'citas',
   banco: 'banco',
+  trabajo: 'trabajo',
+  comida: 'comida',
 };
 
 type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
@@ -55,6 +57,16 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
     }
     case 'banco.hold':
       return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'trabajo.status':
+      return {
+        title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
+        subtitle: topic,
+      };
+    case 'comida.table':
+      return {
+        title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
+        subtitle: t('center.notice.tableFreeSub'),
+      };
     case 'social.like':
       return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
     default:
@@ -91,6 +103,12 @@ export function noticeTarget(notice: Notice): Href {
       return '/banco/peticiones';
     case 'banco.hold':
       return '/banco';
+    case 'trabajo.status':
+      return notice.ref
+        ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
+        : '/trabajo/candidaturas';
+    case 'comida.table':
+      return '/comida/reservas';
     case 'social.follow':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }

@@ -56,14 +56,24 @@ export default function Ajustes() {
       <Entries
         title={t('settings.account')}
         entries={[
-          { icon: 'social', title: t('modes.privacyTitle'), href: '/ajustes/modos' },
+          {
+            icon: 'social',
+            title: t('modes.privacyTitle'),
+            subtitle: t('settings.modesSub'),
+            href: '/ajustes/modos',
+          },
           {
             icon: 'escudo-alerta',
             title: t('security.title'),
             subtitle: t('settings.securitySub'),
             href: '/seguridad',
           },
-          { icon: 'candado', title: t('privacy.centerTitle'), href: '/privacidad' },
+          {
+            icon: 'candado',
+            title: t('privacy.centerTitle'),
+            subtitle: t('settings.privacySub'),
+            href: '/privacidad',
+          },
           { icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' },
           { icon: 'compartir', title: t('invite.title'), href: '/ajustes/invitar' },
         ]}

@@ -77,9 +77,12 @@ export class WaitlistService {
   }
 
   async leave(ownerId: string, id: string): Promise<void> {
-    await this.ctx.db
+    const gone = await this.ctx.db
       .delete(waitlist)
-      .where(and(eq(waitlist.id, id), eq(waitlist.ownerId, ownerId)));
+      .where(and(eq(waitlist.id, id), eq(waitlist.ownerId, ownerId)))
+      .returning({ id: waitlist.id });
+    // La de otra persona no se distingue de una que no existe.
+    if (!gone.length) throw new LumenError('NOT_FOUND');
   }
 
   /** Baja de la cuenta: fuera todas sus esperas. */

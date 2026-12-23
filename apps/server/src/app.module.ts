@@ -179,6 +179,8 @@ export class AppModule {
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
       ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
+      ...(trabajo ? [{ pillar: 'trabajo' as const, source: trabajo.center }] : []),
+      ...(comida ? [{ pillar: 'comida' as const, source: comida.center }] : []),
       ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
       ...(support ? [{ pillar: null, source: support.center }] : []),
     ];

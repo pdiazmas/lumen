@@ -69,12 +69,9 @@ export default function TrabajoPillar() {
       set(value);
     };
   const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
-  // Inscrito en todo lo que hay: se dice, en vez de dejar el bloque de recomendadas vacío.
-  const allApplied =
-    Boolean(recommended.data) &&
-    !picks.length &&
-    Boolean(data?.jobs.length) &&
-    data!.jobs.every((job) => job.applied);
+  // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
+  // dice, en vez de dejar el bloque vacío.
+  const allApplied = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
   return (
     <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
       <Screen
@@ -87,11 +84,21 @@ export default function TrabajoPillar() {
             title={t('nav.trabajo')}
             big
             actions={
-              <IconButton
-                icon="notificacion"
-                label={t('trabajo.alerts')}
-                onPress={() => router.push('/trabajo/alertas')}
-              />
+              <>
+                {/* Con texto: el maletín ya es el icono del pilar y de la pestaña Ofertas. */}
+                <Button
+                  label={t('trabajo.hiring')}
+                  accessibilityLabel={t('trabajo.myCompanies')}
+                  variant="ghost"
+                  small
+                  onPress={() => router.push('/trabajo/empresas')}
+                />
+                <IconButton
+                  icon="notificacion"
+                  label={t('trabajo.alerts')}
+                  onPress={() => router.push('/trabajo/alertas')}
+                />
+              </>
             }
           />
         }
@@ -205,6 +212,16 @@ export default function TrabajoPillar() {
             icon="buscar"
             title={t('trabajo.noResults')}
             text={t('trabajo.noResultsText')}
+            action={
+              filtering ? (
+                <Button
+                  label={t(saved ? 'trabajo.alertSaved' : 'trabajo.notifyMe')}
+                  variant="secondary"
+                  loading={save.busy}
+                  onPress={saved ? undefined : () => void save.run()}
+                />
+              ) : undefined
+            }
           />
         ) : null}
       </Screen>

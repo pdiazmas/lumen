@@ -38,27 +38,30 @@ export default function Alerts() {
         />
       ) : null}
       <View>
-        {alerts.map((alert, i) => (
-          <ListItem
-            key={alert.id}
-            icon="buscar"
-            title={summary(alert.query)}
-            subtitle={t('trabajo.freshJobs', { count: alert.fresh })}
-            trailing={
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {alert.fresh ? <Badge label={String(alert.fresh)} tone="success" /> : null}
-                <IconButton
-                  icon="papelera"
-                  label={t('trabajo.deleteAlert', { name: summary(alert.query) })}
-                  onPress={() => setRemoving(alert)}
-                />
-              </View>
-            }
-            last={i === alerts.length - 1}
-            onPress={() =>
-              router.push({ pathname: '/trabajo/alerta/[id]', params: { id: alert.id } })
-            }
-          />
+        {alerts.map((alert) => (
+          // La papelera va fuera de la fila: dentro, el lector de pantalla la leía como parte del
+          // botón de abrir y no se podía borrar.
+          <View key={alert.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <ListItem
+                icon="buscar"
+                title={summary(alert.query)}
+                subtitle={t('trabajo.freshJobs', { count: alert.fresh })}
+                trailing={
+                  alert.fresh ? <Badge label={String(alert.fresh)} tone="success" /> : undefined
+                }
+                last
+                onPress={() =>
+                  router.push({ pathname: '/trabajo/alerta/[id]', params: { id: alert.id } })
+                }
+              />
+            </View>
+            <IconButton
+              icon="papelera"
+              label={t('trabajo.deleteAlert', { name: summary(alert.query) })}
+              onPress={() => setRemoving(alert)}
+            />
+          </View>
         ))}
       </View>
       {removing ? (

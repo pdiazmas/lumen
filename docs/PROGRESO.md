@@ -451,6 +451,74 @@ fallo: la cuenta ya estaba inscrita en todas y la app lo dice. AUD-05 (t048) se 
 panel del dueño avisa de lo que falta en la ficha (descripción, carta, plazas de comedor) con el campo
 `missing` del panel.
 
+### Segunda serie, ciclo 1 (23-12, 13:40–13:52, beta 900b7a9)
+
+Pau, 23-12 (13:36): otra auditoría con cinco cuentas, hasta cinco ciclos de informe, mejoras y
+vuelta a auditar, ahora también con mejoras propuestas como usuarios. 2.860 peticiones, 0 errores
+5xx, 109 de 109 accesos indebidos bloqueados, 122 de 122 entradas inválidas rechazadas, sincronía
+60 de 60 y p95 de 212 ms con 50 peticiones a la vez.
+
+| Id     | Gravedad | Zona     | Qué pasa                                                                      | Estado   | Arreglo                                                                                                                                |
+| ------ | -------- | -------- | ----------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| AUD-13 | Alta     | Trabajo  | «Mis empresas» quedaba tapado por el pie «Guardar» del perfil y no respondía. | hecho    | Botón «Mis empresas» en la cabecera de Trabajo y el bloque «Contratar» arriba del perfil.                                              |
+| AUD-14 | Media    | Inicio   | Pasar el dedo por la tarjeta «Para ti» abría el feed de Social.               | hecho    | La tarjeta ya no es un botón: dice de quién es, enseña el texto y solo «Abrir Para ti» la abre; ocupa menos.                           |
+| AUD-15 | Media    | Comida   | Borrar la espera de otra persona respondía 204 sin borrar nada.               | hecho    | Responde 404, igual que una que no existe.                                                                                             |
+| AUD-16 | Media    | Banco    | La fila de un movimiento no decía el importe al lector de pantalla.           | hecho    | `ListItem` suma el importe a su etiqueta.                                                                                              |
+| AUD-17 | Baja     | Social   | «Tu historia» enseñaba las iniciales «TH».                                    | hecho    | Iniciales de la persona.                                                                                                               |
+| AUD-18 | Baja     | Trabajo  | Sin recomendadas y sin explicación cuando nada encaja con el perfil.          | hecho    | Texto que invita a completar el perfil.                                                                                                |
+| AUD-19 | Baja     | Mensajes | Un grupo sin nombre salía sin título propio.                                  | hecho    | «Grupo sin nombre».                                                                                                                    |
+| AUD-20 | Baja     | Trabajo  | Al quitar a un empleado se hablaba de accesos que nunca tuvo.                 | hecho    | Texto propio para el rol empleado.                                                                                                     |
+| AUD-21 | Baja     | Trabajo  | Las rutas de empresa respondían 403 a quien no es miembro.                    | hecho    | 404: la empresa no existe para quien no es del equipo.                                                                                 |
+| AUD-22 | Baja     | Trabajo  | Las pastillas de rol del equipo se salían de la pantalla.                     | hecho    | Roles en lista; por defecto «Empleado».                                                                                                |
+| AUD-23 | Revisar  | Online   | Confirmar `EMPLOYER_PASSKEY_REQUIRED=true` en el servidor online.             | aplazado | Online corre como versión de prueba y no la exige: las passkeys necesitan dominio asociado (D-21). Requisito de lanzamiento, no fallo. |
+
+Mejoras de este ciclo aplicadas: MEJ-01 (entrada a empresas), MEJ-03 (tarjeta «Para ti»), MEJ-04
+(«Avisarme cuando haya ofertas» en una búsqueda vacía), MEJ-05 (roles), MEJ-07 (Reservas: próximas,
+lista de espera, anteriores y canceladas, con «Reservar otra vez») y MEJ-09 (en la bandeja, «Ayer»
+o el día en vez de una hora suelta). También MEJ-02 (portada de Banco: movimientos bajo el saldo y el resto en «Más servicios», sin repetir Tarjetas y Huchas), MEJ-11 (Ajustes explica «Modos y privacidad» y «Centro de privacidad»), MEJ-12 descartada (Pau pidió las historias en Inicio) y MEJ-13 (icono de hucha y de recarga en los movimientos). Y MEJ-06: Trabajo y Comida ya aportan avisos al centro (`pillars/trabajo/src/center.ts`: cambio de estado de una candidatura; `pillars/comida/src/center.ts`: hay sitio en una hora que se esperaba, que cierra el aviso pendiente de COM-31), con su filtro en Notificaciones. Quedan: MEJ-08, 10, 14 y 15.
+
+### Segunda serie, ciclo 2 (23-12, 14:19–14:35, rama en 820bb90)
+
+2.965 peticiones, 0 errores 5xx, 151 de 151 accesos indebidos bloqueados (las rutas de empresa ajena
+ya dan 404), 115 de 115 entradas inválidas rechazadas, 639 de 639 comprobaciones de coherencia,
+sincronía 49 de 49 y p95 de 170 ms con 50 peticiones a la vez. Diez de los once arreglos del ciclo 1
+quedan confirmados; el de Inicio (AUD-14) quedaba a medias y pasa a ser AUD-24.
+
+| Id     | Gravedad | Zona    | Qué pasa                                                             | Estado | Arreglo                                                                                                                                                                                                                   |
+| ------ | -------- | ------- | -------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AUD-24 | Media    | Inicio  | Llegar al final abría «Para ti» sola y la tarjeta no se veía entera. | hecho  | Llegar al final ya no abre nada: se abre con el botón de la tarjeta o tirando más allá del final, con la tarjeta entera a la vista (`useOnScreenPull`). Se mantiene la apertura al seguir bajando que pidió Pau el 22-12. |
+| AUD-25 | Baja     | Trabajo | Con lector de pantalla no se podía borrar una alerta.                | hecho  | La papelera va fuera de la fila, como botón propio.                                                                                                                                                                       |
+| AUD-26 | Baja     | Trabajo | El texto de Alertas vacía hablaba de un botón con otro nombre.       | hecho  | Texto con los dos nombres reales.                                                                                                                                                                                         |
+| AUD-27 | Baja     | Comida  | Buscar «vegan» no encontraba los locales con platos veganos.         | hecho  | El buscador también compara con el principio de cada dieta.                                                                                                                                                               |
+| AUD-28 | Baja     | Trabajo | Una candidatura a una oferta cerrada no lo decía.                    | hecho  | Etiqueta «Oferta cerrada».                                                                                                                                                                                                |
+| AUD-29 | Baja     | Trabajo | Los roles del equipo no decían su estado al lector de pantalla.      | hecho  | `ListItem` marca también `selected`.                                                                                                                                                                                      |
+
+Mejoras aplicadas: MEJ-16 (texto de recomendadas), MEJ-17 (Inicio abre «Para ti» solo con un tirón más allá del final), MEJ-18
+(«Elige una hora» en el botón de reservar), MEJ-19 («Contratar» con texto en la cabecera de Trabajo) y
+MEJ-21 («Guardar» del perfil profesional solo con cambios). Queda MEJ-20 (borrar la búsqueda y
+filtro de provincia) y, de antes, MEJ-08, 10 y 14.
+
+### Segunda serie, ciclo 3 (23-12, 14:39–14:55, rama en c90d94f)
+
+3.206 peticiones, 0 errores 5xx, 213 de 213 accesos indebidos bloqueados, 129 de 129 entradas
+inválidas rechazadas, 783 de 783 comprobaciones de coherencia, sincronía 81 de 81 (los avisos nuevos
+de Trabajo y Comida llegan en unos 15 ms) y p95 de 212 ms con 50 peticiones a la vez. Todos los
+arreglos del ciclo 2 quedan confirmados. Ningún fallo funcional; seis de presentación:
+
+| Id     | Gravedad | Zona    | Qué pasa                                                       | Estado    | Arreglo                                                                                                   |
+| ------ | -------- | ------- | -------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| AUD-30 | Media    | Trabajo | El panel de empresa mezclaba ofertas abiertas y cerradas.      | hecho     | Dos bloques con su cuenta, «Ofertas abiertas» y «Ofertas cerradas», y el estado en la etiqueta accesible. |
+| AUD-31 | Baja     | Común   | Los buscadores en píldora leen el texto de ejemplo como valor. | pendiente | Es como iOS lee un campo sin etiqueta visible; pide rediseñar el campo.                                   |
+| AUD-32 | Baja     | Social  | Una categoría vacía de Explorar enseñaba el texto genérico.    | hecho     | «Aún no hay nada de X» y la salida a otra categoría.                                                      |
+| AUD-33 | Baja     | Banco   | Iconos repetidos (hucha, calendario).                          | pendiente | El juego de iconos es generado y no tiene más formas.                                                     |
+| AUD-34 | Baja     | Social  | En Crear, «Siguiente» y el selector quedan algo descolocados.  | pendiente | Por ver en simulador.                                                                                     |
+| AUD-35 | Baja     | Social  | «Tu historia» se pinta distinto en Inicio y en Social.         | pendiente | Diferencia entre la piel de Órbita y la de LUMEN.                                                         |
+
+Propuestas sin aplicar: MEJ-22 (abrir «Para ti» dentro de Inicio y con aviso «Suelta para abrir»),
+MEJ-23 (el registro de la empresa con el nombre del candidato: se deja, porque guardaría su nombre
+después de darse de baja), MEJ-24 (chat por el canal de tiempo real), MEJ-25 (buscar en las guías de
+Ayuda), MEJ-26 (portada de Comida) y MEJ-27 (agrupar comentarios en Notificaciones).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

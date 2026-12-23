@@ -12,9 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
-import { Choice } from '@/shell/Choice';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
-import { ListSection } from '@/shell/ListSection';
+import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
 
@@ -37,7 +36,7 @@ export default function Team() {
     }, [id]),
   );
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState<Role>('gestor');
+  const [role, setRole] = useState<Role>('empleado');
   const handle = UsernameSchema.safeParse(username.trim().replace(/^@/, '').toLowerCase());
   const add = useAction(async () => {
     if (!handle.success) return;
@@ -107,13 +106,19 @@ export default function Team() {
             autoCorrect={false}
             maxLength={31}
           />
-          <Choice
-            title={t('trabajo.team.roleLabel')}
-            options={INVITABLE_ROLES}
-            value={role}
-            label={(item) => t(`trabajo.team.role.${item}`)}
-            onChange={setRole}
-          />
+          {/* En lista y no en pastillas: cada rol explica lo que permite y no cabe en una fila. */}
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('trabajo.team.roleLabel')}>
+            <SectionTitle>{t('trabajo.team.roleLabel')}</SectionTitle>
+            {INVITABLE_ROLES.map((item, i) => (
+              <ListItem
+                key={item}
+                title={t(`trabajo.team.role.${item}`)}
+                selected={role === item}
+                last={i === INVITABLE_ROLES.length - 1}
+                onPress={() => setRole(item)}
+              />
+            ))}
+          </View>
           <Button
             label={t('trabajo.team.add')}
             variant="primary"
@@ -127,7 +132,11 @@ export default function Team() {
       {leaving ? (
         <ConfirmSheet
           title={t('trabajo.team.removeName', { name: leaving.name })}
-          text={t('trabajo.team.removeText')}
+          text={t(
+            leaving.role === 'empleado'
+              ? 'trabajo.team.removeEmployeeText'
+              : 'trabajo.team.removeText',
+          )}
           onConfirm={() => remove(leaving)}
           onClose={() => setLeaving(null)}
         />

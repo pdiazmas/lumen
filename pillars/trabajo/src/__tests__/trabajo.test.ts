@@ -253,7 +253,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
   it('solo quien gestiona la empresa publica, y la oferta sale en la búsqueda', async () => {
     const company = await laiaCompany();
     await expect(trabajo().jobs.publish(MARTA, company.id, offer())).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     const published = await trabajo().jobs.publish(LAIA, company.id, offer());
     expect(published.questions[0]!.id).toBeTruthy();
@@ -263,7 +263,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     });
     expect(await trabajo().jobs.ofCompany(LAIA, company.id)).toHaveLength(1);
     await expect(trabajo().jobs.ofCompany(MARTA, company.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
   });
 
@@ -292,7 +292,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       answers: [{ questionId: published.questions[0]!.id, answer: 'Sí' }],
     });
     await expect(trabajo().applications.applicants(MARTA, published.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     later(5 * HOUR);
     const [applicant] = await trabajo().applications.applicants(LAIA, published.id);
@@ -310,9 +310,14 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
 
     await expect(
       trabajo().applications.setStatus(MARTA, sent.id, 'finalista'),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
     expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('finalista');
+    // El cambio de estado sale como aviso en el centro, solo a quien se inscribió.
+    expect(await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([
+      { kind: 'trabajo.status', ref: published.id, detail: 'finalista' },
+    ]);
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toEqual([]);
     expect((await trabajo().applications.applicants(LAIA, published.id))[0]!.chatWith).toBe(MARTA);
     await trabajo().applications.setStatus(LAIA, sent.id, 'descartada');
     await expect(
@@ -324,7 +329,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     const company = await laiaCompany();
     const published = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
     await expect(trabajo().jobs.close(MARTA, published.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     await trabajo().jobs.close(LAIA, published.id);
     await trabajo().jobs.close(LAIA, published.id);
@@ -347,7 +352,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     ]);
     expect(log[0]).toMatchObject({ actorName: 'Laia Soler', subject: 'Ayudante de cocina' });
     await expect(trabajo().companies.activity(MARTA, company.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
   });
 
@@ -377,7 +382,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     const outsider = await trabajo()
       .companies.team(MARTA, company.id)
       .catch((error: { code: string }) => error.code);
-    expect(outsider).toBe('FORBIDDEN');
+    expect(outsider).toBe('NOT_FOUND');
     const actions = (await trabajo().companies.activity(LAIA, company.id)).map((e) => e.action);
     expect(actions.slice(0, 3)).toEqual(['miembro-quitado', 'oferta-publicada', 'miembro-anadido']);
   });
@@ -447,7 +452,7 @@ describe('Copia y baja de la cuenta (NUC-13, NUC-14)', () => {
     expect(await trabajo().companies.mine(LAIA)).toEqual([]);
     await trabajo().profiles.save(POL, profile({ name: 'Pol' }));
     await expect(trabajo().companies.activity(POL, company.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
   });
 });
@@ -515,7 +520,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       trabajo().contracts.offer(who, applicationId, input);
     await expect(send(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
-    await expect(send(MARTA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(send(MARTA)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(send(LAIA, { ...OFFER, hours: null as unknown as number })).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
     });
@@ -574,7 +579,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     later(HOUR);
     expect((await trabajo().contracts.sign(MARTA, id)).workerSignedAt).toBe(signed.workerSignedAt);
 
-    await expect(pay(MARTA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(pay(MARTA)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const done = await pay(LAIA);
     await pay(LAIA);
     expect(done.paidAt).toBeTruthy();
@@ -587,7 +592,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     await expect(trabajo().contracts.ofCompany(MARTA, company.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     const log = await trabajo().companies.activity(LAIA, company.id);
     expect(log.slice(0, 3).map((entry) => entry.action)).toEqual([
@@ -617,7 +622,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     const stats = () => trabajo().stats.ofCompany(LAIA, company.id);
     await expect(trabajo().stats.ofCompany(MARTA, company.id)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      code: 'NOT_FOUND',
     });
     expect(await stats()).toMatchObject({ openJobs: 1, applications: 1, contractsSigned: 0 });
     await trabajo().contracts.sign(MARTA, id);
@@ -662,7 +667,7 @@ describe('Empleo en restaurantes (TRA-29)', () => {
     await trabajo().jobs.publish(LAIA, company.id, offer({ title: 'Jefe de sala' }));
     expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toEqual([]);
     await expect(trabajo().companies.setRestaurant(MARTA, company.id, PLACE)).rejects.toMatchObject(
-      { code: 'FORBIDDEN' },
+      { code: 'NOT_FOUND' },
     );
     await trabajo().companies.setRestaurant(LAIA, company.id, PLACE);
     expect((await trabajo().companies.mine(LAIA))[0]!.restaurantId).toBe(PLACE);

@@ -7,7 +7,14 @@ import { PublicProfileSchema } from './identity';
  * en Inicio (TRV-02). El Núcleo no guarda nada de los pilares: cada uno aporta sus avisos al
  * pedirlos, y el Núcleo solo los junta y recuerda cuándo se vieron por última vez (D-93).
  */
-export const NOTICE_TOPICS = ['seguridad', 'social', 'citas', 'banco'] as const;
+export const NOTICE_TOPICS = [
+  'seguridad',
+  'social',
+  'citas',
+  'banco',
+  'trabajo',
+  'comida',
+] as const;
 export const NoticeTopicSchema = z.enum(NOTICE_TOPICS);
 export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
 
@@ -28,6 +35,8 @@ export const NOTICE_KINDS = [
   'banco.charge',
   'banco.income',
   'banco.hold',
+  'trabajo.status',
+  'comida.table',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;

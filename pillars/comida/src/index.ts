@@ -14,6 +14,7 @@ export * from './context';
 export * as comidaSchema from './schema';
 import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
+import { comidaCenterSource } from './center';
 
 /** Carpeta con las migraciones SQL del esquema `comida`. */
 export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -41,6 +42,8 @@ export function createComida(ctx: ComidaContext) {
     reviews,
     reservations,
     waitlist: waiting,
+    /** Avisos para el centro del Núcleo: horas en espera que ya tienen sitio. */
+    center: comidaCenterSource(ctx, waiting),
     lists,
     owners,
     settlements,

@@ -623,7 +623,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect(await screen.findByRole('button', { name: '21:00' })).toBeTruthy();
     // La hora ocupada no se ofrece, y sin hora no hay reserva.
     expect(screen.queryByRole('button', { name: '20:30' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Reservar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Elige una hora' }));
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.press(screen.getByRole('button', { name: '4 personas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Mañana' }));

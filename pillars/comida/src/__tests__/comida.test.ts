@@ -76,6 +76,8 @@ describe('Restaurantes y carta (COM-02, COM-04, COM-23)', () => {
     expect(await names({ q: 'nori' })).toEqual(['Nori Sushi']);
     expect(await names({ q: 'pizza' })).toEqual(['Forno Ponent']);
     expect(await names({ q: '100%' })).toEqual([]);
+    // Buscar el principio de una dieta encuentra lo mismo que su filtro.
+    expect(await names({ q: 'vegan' })).toEqual(await names({ diet: 'vegano' }));
     // De madrugada solo quedan los que no cierran, y los cerrados van al final.
     later(15 * HOUR);
     const night = await comida().restaurants.list({}, MARTA);
@@ -477,10 +479,17 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect(await comida().waitlist.join(AINA, { ...wait, partySize: 3 })).toHaveLength(1);
     // Nadie más ve ni borra la espera de Aina.
     expect(await comida().waitlist.list(MARTA)).toEqual([]);
-    await comida().waitlist.leave(MARTA, entry!.id);
+    await expect(comida().waitlist.leave(MARTA, entry!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await comida().waitlist.list(AINA)).toHaveLength(1);
     await comida().reservations.cancel(MARTA, full.id);
     expect((await comida().waitlist.list(AINA))[0]).toMatchObject({ free: true, partySize: 3 });
+    // Con sitio, el centro avisa a quien esperaba; a nadie más.
+    expect(await comida().center.notices!({ accountId: AINA, sessionId: 's' })).toMatchObject([
+      { kind: 'comida.table', detail: '20:30' },
+    ]);
+    expect(await comida().center.notices!({ accountId: MARTA, sessionId: 's' })).toEqual([]);
     await book(AINA, { partySize: 3, time: '20:30' });
     expect(await comida().waitlist.list(AINA)).toEqual([]);
   });

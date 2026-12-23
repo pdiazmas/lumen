@@ -69,7 +69,8 @@
     "todayEmpty": "Nada para hoy todavía.",
     "social": "En Social",
     "openForYou": "Abrir Para ti",
-    "keepScrolling": "Sigue bajando para ver más"
+    "keepScrolling": "Sigue tirando hacia arriba para abrirlo",
+    "fromSocial": "De Social · @{{name}}"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -105,7 +106,9 @@
     "account": "Cuenta",
     "preferences": "Preferencias",
     "securitySub": "Passkeys, sesiones, dos pasos",
-    "help": "Ayuda"
+    "help": "Ayuda",
+    "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
+    "privacySub": "Tus datos: permisos, copia y baja de la cuenta"
   },
   "common": {
     "back": "Atrás",
@@ -772,7 +775,8 @@
       "food": "Comer",
       "plan": "Planear cita"
     },
-    "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados."
+    "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.",
+    "unnamedGroup": "Grupo sin nombre"
   },
   "calls": {
     "calls": "Llamadas",
@@ -1206,7 +1210,9 @@
       "mention": "Menciones",
       "follow": "Seguidores",
       "collab": "Coautorías"
-    }
+    },
+    "emptyInterest": "Aún no hay nada de {{name}}",
+    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti."
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -1474,7 +1480,9 @@
       "seguridad": "Seguridad",
       "social": "Social",
       "citas": "Citas",
-      "banco": "Banco"
+      "banco": "Banco",
+      "trabajo": "Trabajo",
+      "comida": "Comida"
     },
     "notice": {
       "payment": "{{name}} te ha enviado {{amount}}",
@@ -1503,7 +1511,10 @@
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
       "holdSub": "Entra en Banco y dinos si has sido tú",
-      "event": "{{name}} te invita a un evento"
+      "event": "{{name}} te invita a un evento",
+      "jobStatus": "Tu candidatura ha cambiado: {{status}}",
+      "tableFree": "Hay sitio a las {{time}}",
+      "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe."
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2354,7 +2365,8 @@
       "sample": "Recibo de prueba"
     },
     "payeeNoBank": "Todavía no usa Banco",
-    "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN."
+    "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
+    "more": "Más servicios"
   },
   "comida": {
     "all": "Todo",
@@ -2768,7 +2780,11 @@
       "goneText": "Puede que se haya borrado o que ya no esté compartida.",
       "yours": "Tus listas",
       "new": "Nueva lista"
-    }
+    },
+    "reserveAgain": "Reservar otra vez",
+    "reserveAgainAt": "Reservar otra vez en {{name}}",
+    "pastReservations": "Anteriores y canceladas",
+    "pickTime": "Elige una hora"
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -2867,7 +2883,7 @@
     "withdrawText": "La empresa dejará de ver tu perfil. Podrás volver a inscribirte mientras la oferta siga abierta.",
     "alerts": "Alertas",
     "noAlerts": "Sin alertas",
-    "noAlertsText": "Busca un empleo y toca Crear alerta: te diremos cuántas ofertas nuevas hay.",
+    "noAlertsText": "Busca un empleo y toca «Crear alerta» junto a los resultados, o «Avisarme cuando haya ofertas» si no hay ninguno.",
     "freshJobs_zero": "Sin ofertas nuevas",
     "freshJobs_one": "{{count}} oferta nueva",
     "freshJobs_other": "{{count}} ofertas nuevas",
@@ -3069,7 +3085,7 @@
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
     },
-    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.",
+    "allApplied": "Ya te has inscrito en todas las ofertas abiertas. Te avisaremos de las nuevas.",
     "questions": "Preguntas para quien se inscribe",
     "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
     "team": {
@@ -3091,12 +3107,18 @@
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
       "already": "Ya está en el equipo",
       "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
-      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa."
+      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
+      "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa."
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
     "searchAgain": "Buscar otra vez «{{term}}»",
     "shiftDay": "Día del turno",
-    "shiftsOn": "Turnos del día: {{day}}"
+    "shiftsOn": "Turnos del día: {{day}}",
+    "notifyMe": "Avisarme cuando haya ofertas",
+    "jobClosed": "Oferta cerrada",
+    "openJobs": "Ofertas abiertas ({{count}})",
+    "closedJobs": "Ofertas cerradas ({{count}})",
+    "openJob": "Abierta"
   }
 }
