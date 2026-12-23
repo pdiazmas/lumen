@@ -11,6 +11,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "eslint . --max-warnings=0",
     "test": "turbo run test",
+    "test:latency": "pnpm --filter @lumen/server test:latency",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",

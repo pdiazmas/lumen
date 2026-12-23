@@ -50,6 +50,11 @@ describe('rutas de identidad', () => {
     expect(me.body).toMatchObject({ username: 'marta.lleida', displayName: 'Marta' });
   });
 
+  test('dice por dónde se pueden recibir los códigos, sin sesión', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/auth/methods').expect(200);
+    expect(res.body).toEqual({ channels: ['phone', 'email'] });
+  });
+
   test('las rutas de cuenta exigen sesión', async () => {
     await request(app.getHttpServer()).get('/v1/account').expect(401);
     await request(app.getHttpServer())

@@ -1,4 +1,5 @@
 import {
+  AccessMethodsSchema,
   AccountSchema,
   AuthResultSchema,
   OtpStartResponseSchema,
@@ -31,6 +32,7 @@ export function currentDevice(): DeviceInfo {
 }
 
 export const authApi = {
+  methods: () => request('/v1/auth/methods', { schema: AccessMethodsSchema }),
   startCode: (body: OtpStartRequest) =>
     request('/v1/auth/otp/start', { method: 'POST', body, schema: OtpStartResponseSchema }),
   verifyCode: (challengeId: string, code: string) =>

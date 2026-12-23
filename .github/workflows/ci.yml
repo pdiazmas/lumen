@@ -67,6 +67,9 @@ jobs:
       - run: pnpm typecheck
       # De dos en dos: con todos los paquetes a la vez las bases de prueba se quedan sin CPU.
       - run: pnpm test --concurrency=2
+      # Aparte: con las demás suites a la vez mediría el reparto de CPU y no la API.
+      - name: Tiempo de respuesta de la API (NFR-03)
+        run: pnpm test:latency
       # Arranque real (main.js) con PostgreSQL, como en docs/PROBAR.md: las pruebas montan el
       # servidor por piezas y no ven fallos del arranque. Claves de un solo uso, generadas aquí.
       - name: El servidor arranca con PostgreSQL

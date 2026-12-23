@@ -1,3 +1,4 @@
+import type { Locale } from '../common';
 import type { ModerationReason } from '../moderation';
 
 /**
@@ -25,8 +26,10 @@ export interface VerificationChecks {
 }
 
 export interface MessageSender {
+  /** Canales que llegan de verdad a su destinatario. */
+  readonly channels: readonly ('sms' | 'email')[];
   send(
-    to: { channel: 'sms' | 'email'; address: string },
+    to: { channel: 'sms' | 'email'; address: string; language?: Locale },
     template: string,
     vars: Record<string, string>,
   ): Promise<void>;

@@ -1,0 +1,113 @@
+import { LumenError, type Locale, type MessageSender } from '@lumen/contracts';
+import { Logger } from '@nestjs/common';
+import type { AppConfig, EmailConfig, SmsConfig } from '../config';
+import { messageText } from './message-texts';
+
+type Channel = MessageSender['channels'][number];
+interface Message {
+  address: string;
+  template: string;
+  vars: Record<string, string>;
+  language?: Locale;
+}
+type Transport = (message: Message) => Promise<void>;
+
+const TIMEOUT_MS = 10_000;
+const logger = new Logger('Mensajes');
+
+/**
+ * Llama a la API del proveedor. Si falla, en el registro queda el motivo sin el destinatario ni el
+ * código, y quien lo pidió solo sabe que no ha salido.
+ */
+async function post(provider: string, url: string, init: RequestInit): Promise<void> {
+  const response = await fetch(url, {
+    ...init,
+    method: 'POST',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch((error: Error) => {
+    logger.error(`${provider} no responde: ${error.name}`);
+    throw new LumenError('DELIVERY_FAILED');
+  });
+  if (response.ok) return;
+  const { code } = (await response.json().catch(() => ({}))) as { code?: string | number };
+  logger.error(`${provider} ha rechazado el envío: ${response.status} ${code ?? ''}`.trim());
+  throw new LumenError('DELIVERY_FAILED');
+}
+
+function html(title: string, highlight: string | undefined, body: string): string {
+  const code = highlight
+    ? `<p style="font:600 34px/1.2 monospace;letter-spacing:6px;margin:24px 0">${highlight}</p>`
+    : '';
+  return `<div style="max-width:440px;margin:auto;padding:32px 20px;font:16px/1.5 -apple-system,Segoe UI,sans-serif;color:#111"><p style="font-weight:700;letter-spacing:2px">LUMEN</p><h1 style="font-size:20px">${title}</h1>${code}<p style="color:#555">${body}</p></div>`;
+}
+
+/** Emails con la API HTTP de Brevo: el plan gratuito de Render no deja salir por SMTP. */
+export function brevoEmail({ apiKey, from }: EmailConfig): Transport {
+  return ({ address, template, vars, language }) => {
+    const text = messageText(template, language);
+    const highlight = text.highlight?.(vars);
+    const body = text.body(vars);
+    return post('Brevo', 'https://api.brevo.com/v3/smtp/email', {
+      headers: {
+        'api-key': apiKey,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'LUMEN', email: from },
+        to: [{ email: address }],
+        subject: text.subject(vars),
+        htmlContent: html(text.title, highlight, body),
+        textContent: [text.title, highlight, body].filter(Boolean).join('\n\n'),
+        tags: [template],
+      }),
+    });
+  };
+}
+
+/** SMS con Twilio, solo a los países permitidos. */
+export function twilioSms({ accountSid, authToken, from, prefixes }: SmsConfig): Transport {
+  const sender = from.startsWith('MG') ? 'MessagingServiceSid' : 'From';
+  const authorization = `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`;
+  return async ({ address, template, vars, language }) => {
+    if (!prefixes.some((prefix) => address.startsWith(prefix)))
+      throw new LumenError('VALIDATION_FAILED', undefined, [
+        { path: 'contact.destination', message: 'No enviamos SMS a ese país.' },
+      ]);
+    await post(
+      'Twilio',
+      `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`,
+      {
+        headers: { authorization },
+        body: new URLSearchParams({
+          To: address,
+          [sender]: from,
+          Body: messageText(template, language).sms(vars),
+        }),
+      },
+    );
+  };
+}
+
+/**
+ * Cada canal sale por su proveedor. El que no tiene va al buzón simulado y, si el otro sí es real,
+ * no se anuncia: la app no debe ofrecer un código que no va a llegar.
+ */
+export function createMessageSender(
+  config: Pick<AppConfig, 'email' | 'sms'>,
+  outbox: MessageSender,
+): MessageSender {
+  const transports: Partial<Record<Channel, Transport>> = {
+    ...(config.sms ? { sms: twilioSms(config.sms) } : {}),
+    ...(config.email ? { email: brevoEmail(config.email) } : {}),
+  };
+  const real = Object.keys(transports) as Channel[];
+  return {
+    channels: real.length > 0 ? real : outbox.channels,
+    async send(to, template, vars) {
+      const transport = transports[to.channel];
+      if (!transport) return outbox.send(to, template, vars);
+      await transport({ address: to.address, language: to.language, template, vars });
+    },
+  };
+}
