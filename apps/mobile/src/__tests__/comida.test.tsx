@@ -703,6 +703,17 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     });
   });
 
+  test('desde una espera con sitio, el formulario se abre en su día, su hora y sus comensales', async () => {
+    const calls = mockServer({ [`${RESTAURANT_PATH}/availability`]: [SLOTS] });
+    const tomorrow = dayFromToday(1);
+    await renderRouter(routes(), {
+      initialUrl: `/comida/reservar/${CARD.id}?dia=${tomorrow}&hora=21:30&personas=4`,
+    });
+    const chosen = await screen.findByRole('button', { name: '21:30' });
+    expect(chosen.props.accessibilityState.selected).toBe(true);
+    expect(calls[0]?.query).toBe(`?date=${tomorrow}&party=4`);
+  });
+
   test('«Reservas» avisa cuando queda sitio en una hora que esperabas y deja salir de la lista', async () => {
     mockServer({
       '/v1/comida/waitlist': [{ entries: [WAITING] }, { entries: [] }],

@@ -109,7 +109,12 @@ function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => 
               onPress={() =>
                 router.push({
                   pathname: '/comida/reservar/[id]',
-                  params: { id: entry.restaurantId },
+                  params: {
+                    id: entry.restaurantId,
+                    dia: entry.date,
+                    hora: entry.time,
+                    personas: String(entry.partySize),
+                  },
                 })
               }
             />

@@ -2,6 +2,7 @@ import {
   OCCASIONS,
   PARTY_MAX,
   RESERVATION_NOTES_MAX,
+  ReservationUpdateSchema,
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
@@ -25,12 +26,23 @@ const DAYS_SHOWN = 14;
 const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
-function ReserveForm({ restaurantId, current }: { restaurantId: string; current?: Reservation }) {
+/** Lo que ya viene elegido: una reserva que se cambia o una hora que se esperaba (COM-31). */
+type Preset = Pick<Reservation, 'date' | 'time' | 'partySize'>;
+
+function ReserveForm({
+  restaurantId,
+  current,
+  preset = current,
+}: {
+  restaurantId: string;
+  current?: Reservation;
+  preset?: Preset;
+}) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
-  const [party, setParty] = useState(current?.partySize ?? 2);
-  const [date, setDate] = useState(current?.date ?? dayFromToday(0));
-  const [time, setTime] = useState<string | null>(current?.time ?? null);
+  const [party, setParty] = useState(preset?.partySize ?? 2);
+  const [date, setDate] = useState(preset?.date ?? dayFromToday(0));
+  const [time, setTime] = useState<string | null>(preset?.time ?? null);
   const [occasion, setOccasion] = useState<Occasion>(current?.occasion ?? 'ninguna');
   const [notes, setNotes] = useState(current?.notes ?? '');
   const { data, failed } = useResource(
@@ -63,7 +75,7 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
   });
   // El día de una reserva ya hecha puede caer fuera de los que se ofrecen: se enseña igual.
   const days = DAYS.map((offset) => dayFromToday(offset));
-  const shown = current && !days.includes(current.date) ? [current.date, ...days] : days;
+  const shown = preset && !days.includes(preset.date) ? [preset.date, ...days] : days;
   return (
     <Screen
       header={
@@ -122,7 +134,7 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           {data?.slots.filter(free).map((slot) => (
             // Todas las horas con el mismo ancho: la rejilla queda en columnas.
-            <View key={slot.time} style={{ width: SLOT_WIDTH }}>
+            <View key={slot.time} style={{ minWidth: SLOT_WIDTH }}>
               <Chip
                 label={slot.time}
                 selected={chosen === slot.time}
@@ -186,15 +198,32 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
  * Reservar mesa o cambiar una reserva (COM-18, 31, 32): comensales, día, hora libre, ocasión y notas
  * para el restaurante. Gratis y confirmada al momento.
  */
-const SLOT_WIDTH = 72;
+const SLOT_WIDTH = 84;
 
 export default function Reserve() {
   const { t } = useTranslation();
-  const { id, reserva } = useLocalSearchParams<{ id: string; reserva?: string }>();
+  const { id, reserva, dia, hora, personas } = useLocalSearchParams<{
+    id: string;
+    reserva?: string;
+    dia?: string;
+    hora?: string;
+    personas?: string;
+  }>();
   const mine = useResource(
     useCallback(async () => (reserva ? comidaApi.reservations() : null), [reserva]),
   );
-  if (!reserva) return <ReserveForm restaurantId={id} />;
+  if (!reserva) {
+    const preset = ReservationUpdateSchema.pick({
+      date: true,
+      time: true,
+      partySize: true,
+    }).safeParse({
+      date: dia,
+      time: hora,
+      partySize: Number(personas),
+    });
+    return <ReserveForm restaurantId={id} preset={preset.success ? preset.data : undefined} />;
+  }
   const current = mine.data?.reservations.find((item) => item.id === reserva);
   if (current) return <ReserveForm restaurantId={id} current={current} />;
   return (
