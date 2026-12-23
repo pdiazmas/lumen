@@ -3117,8 +3117,8 @@
     "shiftsOn": "Shifts on: {{day}}",
     "notifyMe": "Notify me about new offers",
     "jobClosed": "Offer closed",
-    "openJobs": "Open offers ({{count}})",
-    "closedJobs": "Closed offers ({{count}})",
+    "openOffers": "Open offers ({{count}})",
+    "closedOffers": "Closed offers ({{count}})",
     "openJob": "Open"
   }
 }

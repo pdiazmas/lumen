@@ -519,6 +519,29 @@ MEJ-23 (el registro de la empresa con el nombre del candidato: se deja, porque g
 después de darse de baja), MEJ-24 (chat por el canal de tiempo real), MEJ-25 (buscar en las guías de
 Ayuda), MEJ-26 (portada de Comida) y MEJ-27 (agrupar comentarios en Notificaciones).
 
+### Segunda serie, ciclo 4 (23-12, 14:57–15:20, rama en 79c1fb1)
+
+Ciclo centrado en accesibilidad, idiomas, Ajustes y búsqueda. 3.168 peticiones, 0 errores 5xx, 148
+de 148 accesos indebidos bloqueados, 164 de 164 entradas inválidas rechazadas, 741 de 741
+comprobaciones de coherencia, sincronía 83 de 83 y p95 de 223 ms con 50 peticiones a la vez.
+
+| Id     | Gravedad | Zona     | Qué pasa                                                                | Estado    | Arreglo                                                                                             |
+| ------ | -------- | -------- | ----------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| AUD-34 | Baja     | Social   | En Crear, «Siguiente» quedaba alto y el selector pegado a la izquierda. | hecho     | Botón centrado en la cabecera y `ModeSwitcher` con `centered`.                                      |
+| AUD-36 | Media    | Trabajo  | El bloque de abiertas del panel decía «1 oferta abierta».               | hecho     | Choque de claves con el plural de la ficha de empresa: claves nuevas `openOffers` y `closedOffers`. |
+| AUD-37 | Media    | Búsqueda | La búsqueda global solo encontraba personas.                            | hecho     | Trabajo y Comida aportan sus resultados (`pillars/*/SearchResults.tsx`, `shell/useSearchResults`).  |
+| AUD-38 | Media    | Común    | Con texto muy grande, el buscador se llenaba con su propio texto.       | hecho     | Tope de escala en `TextField`.                                                                      |
+| AUD-39 | Baja     | Común    | El avatar dice «verificado» también en catalán e inglés.                | pendiente | `@lumen/ui` no lleva textos: pide pasarle la etiqueta desde la app.                                 |
+| AUD-40 | Baja     | Inicio   | «La teva història» se cortaba.                                          | hecho     | Dos líneas centradas.                                                                               |
+| AUD-41 | Baja     | Común    | El lector no dice el dato de la derecha en algunas filas.               | pendiente | Hay que dar etiqueta a cada fila con insignia; hecho en el panel de empresa.                        |
+| AUD-42 | Baja     | Trabajo  | «Contratar» se leía «Mis empresas».                                     | hecho     | Misma etiqueta visible y leída.                                                                     |
+| AUD-43 | Baja     | Ajustes  | Un toque justo encima de la barra inferior no respondió (una vez).      | pendiente | Sin confirmar.                                                                                      |
+| AUD-44 | Baja     | Idiomas  | Tres textos en castellano dentro del catalán.                           | hecho     | Traducidos.                                                                                         |
+
+Mejora aplicada: MEJ-28 (botón «Para ti» en una categoría vacía de Explorar). Propuestas sin aplicar:
+MEJ-29 a MEJ-33 (permisos y consentimientos con interruptores, textos de Seguridad, iconos de
+Privacidad, plegar ofertas cerradas, chat en tiempo real).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

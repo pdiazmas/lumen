@@ -21,6 +21,7 @@ export function CreateModes({ active }: { active: CreateMode }) {
         { key: 'reel', label: t('social.modeReel') },
       ]}
       active={active}
+      centered
       onChange={(mode) => {
         if (mode !== active) router.replace(ROUTES[mode as CreateMode]);
       }}

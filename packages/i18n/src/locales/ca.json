@@ -460,7 +460,7 @@
       "citas": "Matches i missatges",
       "comida": "Estat de comandes i reserves"
     },
-    "quietHours": "No molestar de 23:00 a 8:00",
+    "quietHours": "No molestis de 23:00 a 8:00",
     "quietHoursSub": "Els avisos de seguretat arriben sempre",
     "lockScreen": "Mostrar el contingut a la pantalla bloquejada",
     "recoverTitle": "Recuperar el compte",
@@ -1921,7 +1921,7 @@
     "perMonth": "{{price}} al mes",
     "free": "0 € al mes",
     "freeText": "Tot l'essencial de LUMEN, sense pagar res.",
-    "trialBadge": "Primer mes gratis",
+    "trialBadge": "Primer mes gratuït",
     "current": "El teu pla",
     "includes": "Inclou",
     "perk": {
@@ -2667,7 +2667,7 @@
       "sales": "Vendes",
       "commission": "Comissió de LUMEN ({{percent}} %)",
       "net": "Ingressat",
-      "shareInvoice": "Compartir la factura del {{date}}",
+      "shareInvoice": "Comparteix la factura del {{date}}",
       "invoiceNote": "Document de prova sense validesa fiscal.",
       "entry": "Cobraments i factures"
     },
@@ -3117,8 +3117,8 @@
     "shiftsOn": "Torns del dia: {{day}}",
     "notifyMe": "Avisa'm quan hi hagi ofertes",
     "jobClosed": "Oferta tancada",
-    "openJobs": "Ofertes obertes ({{count}})",
-    "closedJobs": "Ofertes tancades ({{count}})",
+    "openOffers": "Ofertes obertes ({{count}})",
+    "closedOffers": "Ofertes tancades ({{count}})",
     "openJob": "Oberta"
   }
 }

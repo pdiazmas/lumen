@@ -1,5 +1,5 @@
 import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Chip, ListItem, Text, TextField, space, useTheme } from '@lumen/ui';
+import { Button, Chip, EmptyState, ListItem, Text, TextField, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -139,12 +139,16 @@ export default function Explore() {
           grid
           load={load}
           empty={
-            interest
-              ? {
-                  title: t('social.emptyInterest', { name: t(`social.interests.${interest}`) }),
-                  text: t('social.emptyInterestText'),
-                }
-              : { title: t('social.emptyExplore'), text: t('social.emptyExploreText') }
+            interest ? (
+              <EmptyState
+                icon="galeria"
+                title={t('social.emptyInterest', { name: t(`social.interests.${interest}`) })}
+                text={t('social.emptyInterestText')}
+                action={<Button label={t('social.forYou')} onPress={() => setInterest(null)} />}
+              />
+            ) : (
+              { title: t('social.emptyExplore'), text: t('social.emptyExploreText') }
+            )
           }
         />
       )}

@@ -88,7 +88,6 @@ export default function TrabajoPillar() {
                 {/* Con texto: el maletín ya es el icono del pilar y de la pestaña Ofertas. */}
                 <Button
                   label={t('trabajo.hiring')}
-                  accessibilityLabel={t('trabajo.myCompanies')}
                   variant="ghost"
                   small
                   onPress={() => router.push('/trabajo/empresas')}

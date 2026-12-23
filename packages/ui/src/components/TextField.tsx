@@ -60,6 +60,8 @@ export function TextField({
           accessibilityHint={message}
           aria-invalid={!!error}
           placeholderTextColor={colors.inkSubtle}
+          // El texto crece con el del sistema, pero con tope: sin él llenaba el campo entero.
+          maxFontSizeMultiplier={1.4}
           {...rest}
           onFocus={(event) => {
             focusProps.onFocus();
