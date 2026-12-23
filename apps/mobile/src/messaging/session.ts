@@ -14,6 +14,8 @@ import { connectStream } from './stream';
 
 /** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
 const PURGE_MS = 60_000;
+/** Cuánto se espera al canal de tiempo real antes de descargar sin él. */
+const FIRST_SYNC_WAIT_MS = 2_000;
 
 /**
  * Mensajería cifrada en marcha: base local, alta del dispositivo, llamadas, copia, purga de
@@ -29,22 +31,26 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     profiles: directoryApi.profile,
     rules: pillarChatRules(),
   });
-  // El canal se abre antes de arrancar: lo que llegue entre la primera descarga y la conexión no se
-  // pierde, y su aviso de «conectado» no repite la descarga que ya hace el arranque.
+  // La primera descarga la pide el canal al conectar: así no se pierde nada de lo que llegue entre
+  // medias ni se descarga dos veces. Si el canal tarda, se descarga igual pasado un momento.
   let started = false;
-  const stream = connectStream(
-    () => useSession.getState().tokens?.accessToken ?? null,
-    () => {
-      if (started) void runtime.sync().catch(() => undefined);
-    },
-  );
+  let synced = false;
+  const sync = () => {
+    if (!started) return;
+    synced = true;
+    void runtime.sync().catch(() => undefined);
+  };
+  const stream = connectStream(() => useSession.getState().tokens?.accessToken ?? null, sync);
   try {
-    await runtime.start();
+    await runtime.start({ sync: false });
   } catch (error) {
     stream.close();
     throw error;
   }
   started = true;
+  const fallback = setTimeout(() => {
+    if (!synced) sync();
+  }, FIRST_SYNC_WAIT_MS);
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
   void backupIfDue(runtime).catch(() => undefined);
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
@@ -54,6 +60,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
   });
   const stop = () => {
     clearInterval(purge);
+    clearTimeout(fallback);
     foreground.remove();
     stream.close();
   };

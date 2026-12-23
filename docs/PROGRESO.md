@@ -636,6 +636,22 @@ Propuestas sin aplicar: MEJ-44 (aviso común «sin conexión» conservando datos
 estilos de cabecera secundaria), MEJ-47 (Plus solo habla de Citas), MEJ-49, MEJ-50, MEJ-51 (ya es el
 botón principal), MEJ-52 (rol de pestaña), MEJ-53.
 
+Ciclo 3 (bab978e): 3.092 peticiones, 0 errores 5xx, 74/74 accesos ajenos bloqueados, ninguna ruta
+con p95 por encima de 300 ms.
+
+| Id        | Gravedad | Qué pasa                                                    | Estado    | Arreglo                                                                             |
+| --------- | -------- | ----------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| AUD-59    | Alta     | Abierta sin conexión, la mensajería no arrancaba nunca.     | hecho     | El arranque se reintenta con esperas crecientes y la cuenta se vuelve a pedir sola. |
+| AUD-60    | Media    | Una reserva próxima podía no salir entre muchas canceladas. | hecho     | Las próximas van primero; el historial rellena el resto.                            |
+| AUD-61    | Baja     | Una publicación editada no se marca como editada.           | pendiente | Propuesta.                                                                          |
+| AUD-62    | Baja     | Sin conexión «Tu historia» mostraba «TH».                   | hecho     | La cuenta se reintenta sola.                                                        |
+| AUD-50    | Baja     | Seguía una segunda descarga al conectar el canal.           | hecho     | La primera descarga la pide el canal al conectar.                                   |
+| AUD-57/58 | Baja     | Solo Social se recuperaba solo.                             | hecho     | El ciclo de reintentos ya no depende de que la pantalla se pinte y la espera crece. |
+| MEJ-55    | Mejora   | La hoja de confirmación no tenía «Cancelar».                | hecho     | Botón «Cancelar».                                                                   |
+
+Propuestas sin aplicar: MEJ-56 (fondo de hojas), MEJ-57, MEJ-58, MEJ-60 (reintentos del cliente),
+MEJ-61.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

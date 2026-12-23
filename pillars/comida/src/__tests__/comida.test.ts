@@ -549,6 +549,11 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     const other = await book(MARTA, { time: '13:00' });
     expect((await comida().reservations.cancel(MARTA, other.id)).status).toBe('cancelada');
     expect((await comida().reviews.list(mine.restaurantId, MARTA)).canReview).toBe(false);
+    // Las que están por venir van primero: una cancelada no las desplaza (AUD-60).
+    expect((await comida().reservations.list(MARTA)).map((r) => r.status)).toEqual([
+      'confirmada',
+      'cancelada',
+    ]);
     later(36 * HOUR);
     expect((await comida().reservations.list(MARTA)).map((r) => r.status)).toEqual([
       'cancelada',
