@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdempotencyKeySchema } from './banco';
 import { IdSchema, IsoDateTimeSchema, LocaleSchema, RatingSummarySchema } from './common';
+import { UsernameSchema } from './identity';
 
 /**
  * Trabajo (TRA): perfil profesional, ofertas con salario visible, candidaturas y empresas.
@@ -344,6 +345,26 @@ export const ApplicationStatusUpdateSchema = z
   .strict();
 export type ApplicationStatusUpdate = z.infer<typeof ApplicationStatusUpdateSchema>;
 
+/** Personas que pueden actuar por una empresa, además de quien la creó (EMP-01). */
+export const COMPANY_MEMBERS_MAX = 20;
+/** Roles que el propietario puede dar; el de propietario no se da ni se quita. */
+export const INVITABLE_ROLES = ['gestor', 'empleado'] as const;
+export const CompanyMemberSchema = z
+  .object({
+    accountId: IdSchema,
+    /** El nombre de su perfil profesional: de la persona no se enseña nada más. */
+    name: z.string(),
+    role: CompanyRoleSchema,
+  })
+  .strict();
+export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
+export const CompanyMemberListSchema = z.object({ members: z.array(CompanyMemberSchema) }).strict();
+export type CompanyMemberList = z.infer<typeof CompanyMemberListSchema>;
+export const CompanyMemberAddSchema = z
+  .object({ username: UsernameSchema, role: z.enum(INVITABLE_ROLES) })
+  .strict();
+export type CompanyMemberAdd = z.infer<typeof CompanyMemberAddSchema>;
+
 /** Registro de quién hizo qué en la empresa (EMP-08). No guarda datos de candidatos. */
 export const COMPANY_ACTIONS = [
   'empresa-creada',
@@ -353,6 +374,8 @@ export const COMPANY_ACTIONS = [
   'contrato-enviado',
   'contrato-firmado',
   'turno-pagado',
+  'miembro-anadido',
+  'miembro-quitado',
 ] as const;
 export const CompanyActivitySchema = z
   .object({

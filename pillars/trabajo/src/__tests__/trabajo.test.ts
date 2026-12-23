@@ -350,6 +350,37 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       code: 'FORBIDDEN',
     });
   });
+
+  it('el propietario suma y quita gente del equipo, y un gestor publica (EMP-01)', async () => {
+    const company = await laiaCompany();
+    identity.usernames.set('martasoler', MARTA);
+    const add = () =>
+      trabajo().companies.addMember(LAIA, company.id, { username: 'martasoler', role: 'gestor' });
+    // Sin perfil profesional no hay a quién sumar; tampoco con un usuario que no existe.
+    await expect(add()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await add();
+    await expect(add()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await trabajo().companies.team(MARTA, company.id)).toEqual([
+      { accountId: LAIA, name: 'Laia Soler', role: 'propietario' },
+      { accountId: MARTA, name: 'Marta Soler', role: 'gestor' },
+    ]);
+    // Quien gestiona publica, pero no toca el equipo ni puede echar a la propietaria.
+    await trabajo().jobs.publish(MARTA, company.id, offer());
+    await expect(trabajo().companies.removeMember(MARTA, company.id, LAIA)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(trabajo().companies.removeMember(LAIA, company.id, LAIA)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await trabajo().companies.removeMember(LAIA, company.id, MARTA);
+    const outsider = await trabajo()
+      .companies.team(MARTA, company.id)
+      .catch((error: { code: string }) => error.code);
+    expect(outsider).toBe('FORBIDDEN');
+    const actions = (await trabajo().companies.activity(LAIA, company.id)).map((e) => e.action);
+    expect(actions.slice(0, 3)).toEqual(['miembro-quitado', 'oferta-publicada', 'miembro-anadido']);
+  });
 });
 
 describe('Alertas de empleo (TRA-13)', () => {
@@ -532,6 +563,14 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       'contrato-firmado',
       'contrato-enviado',
     ]);
+    // Si Marta entra en el equipo, su propio contrato no le sale por el lado de la empresa.
+    identity.usernames.set('martasoler', MARTA);
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    expect(await trabajo().contracts.ofCompany(MARTA, company.id)).toEqual([]);
+    expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
     const [application] = await trabajo().applications.list(MARTA);
     expect(application).toMatchObject({ hired: true });

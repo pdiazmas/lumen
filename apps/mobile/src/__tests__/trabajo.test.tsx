@@ -347,10 +347,18 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       screen.getByLabelText('Convenio aplicable'),
       'Hostelería de Cataluña',
     );
+    await fireEvent.changeText(
+      screen.getByLabelText('Preguntas para quien se inscribe'),
+      '¿Tienes carné de manipulador?\n\n¿Puedes empezar en enero?',
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       title: 'Ayudante de cocina',
+      questions: [
+        { text: '¿Tienes carné de manipulador?', options: null },
+        { text: '¿Puedes empezar en enero?', options: null },
+      ],
       contract: 'indefinido',
       salary: {
         minCents: 1_800_000,
@@ -359,6 +367,32 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         agreement: 'Hostelería de Cataluña',
       },
     });
+  });
+
+  test('el propietario añade a alguien al equipo por su usuario y lo quita (EMP-01)', async () => {
+    const TEAM = `${PANEL}/members`;
+    const owner = { accountId: COMPANY.id, name: 'Laia Soler', role: 'propietario' };
+    const pol = { accountId: JOB.id, name: 'Pol Vidal', role: 'gestor' };
+    const mine = {
+      companies: [{ ...COMPANY, description: '', restaurantId: null, role: 'propietario' }],
+    };
+    const calls = mockServer({
+      [TEAM]: [{ members: [owner] }, null, { members: [owner, pol] }, { members: [owner] }],
+      // La pantalla vuelve a pedir el rol propio cada vez que recarga el equipo.
+      '/v1/trabajo/employer/companies': [mine, mine, mine],
+      [`${TEAM}/${pol.accountId}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
+    await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), '@PolVidal');
+    await fireEvent.press(screen.getByRole('button', { name: 'Añadir al equipo' }));
+    expect(await screen.findByText('Pol Vidal')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'gestor' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
+    // Quitar pide confirmación.
+    const confirm = await screen.findAllByRole('button', { name: 'Quitar a Pol Vidal del equipo' });
+    await fireEvent.press(confirm.at(-1)!);
+    await waitFor(() => expect(screen.queryByText('Pol Vidal')).toBeNull());
+    expect(calls.some((c) => c.path === `${TEAM}/${pol.accountId}`)).toBe(true);
   });
 
   test('el panel enseña ofertas con inscritos y el registro de actividad', async () => {

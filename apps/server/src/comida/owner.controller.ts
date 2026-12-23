@@ -3,12 +3,14 @@ import {
   BookingDiscountSchema,
   DishAvailabilitySchema,
   OpeningHoursSchema,
+  VenueDetailsSchema,
   DishInputSchema,
   LumenError,
   OwnedRestaurantInputSchema,
   ReviewReplySchema,
   type BookingDiscount,
   type OpeningHours,
+  type VenueDetails,
   type DishAvailability,
   type DishInput,
   type OwnedDish,
@@ -161,5 +163,17 @@ export class ComidaOwnerController {
     @ZodBody(OpeningHoursSchema) body: OpeningHours,
   ): Promise<void> {
     return this.comida.owners.setHours(me.accountId, id, body);
+  }
+
+  /** Descripción y plazas de comedor de la ficha (AUD-05). */
+  @Put('restaurants/:id/details')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setDetails(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(VenueDetailsSchema) body: VenueDetails,
+  ): Promise<void> {
+    return this.comida.owners.setDetails(me.accountId, id, body);
   }
 }

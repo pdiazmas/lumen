@@ -193,6 +193,10 @@ describe('Etiquetas y actividad (SOC-30)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
+    // El filtro por tipo deja solo lo de ese tipo.
+    await fireEvent.press(screen.getByRole('button', { name: 'Menciones' }));
+    expect(screen.queryByText('A Laia Giró y 12 más les gusta tu foto')).toBeNull();
+    expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
   });
 });
 

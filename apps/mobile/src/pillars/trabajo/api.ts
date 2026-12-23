@@ -1,4 +1,6 @@
 import {
+  CompanyMemberListSchema,
+  type CompanyMemberAdd,
   ApplicantListSchema,
   ApplicationListSchema,
   ApplicationSchema,
@@ -96,6 +98,16 @@ export const trabajoApi = {
     authedRequest(`${EMPLOYER}/companies/${id(companyId)}/restaurant`, {
       method: 'PUT',
       body: { restaurantId },
+    }),
+  members: (companyId: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/members`, {
+      schema: CompanyMemberListSchema,
+    }),
+  addMember: (companyId: string, body: CompanyMemberAdd) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/members`, { method: 'POST', body }),
+  removeMember: (companyId: string, accountId: string) =>
+    authedRequest(`${EMPLOYER}/companies/${id(companyId)}/members/${id(accountId)}`, {
+      method: 'DELETE',
     }),
   myCompanies: () => authedRequest(`${EMPLOYER}/companies`, { schema: MyCompanyListSchema }),
   createCompany: (body: CompanyCreate) =>

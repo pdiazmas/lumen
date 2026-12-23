@@ -324,8 +324,8 @@ de amenazas está en `security/threat-models/comida.md`.
 | CIT-26 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Atajo a Comida desde el chat para reservar mesa o pedir. Falta: hacerlo sin salir de la conversación.                                                                                       |
 | CIT-27 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Dividir la cuenta desde el chat con la otra persona ya elegida.                                                                                                                             |
 | TRV-06 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Atajos del chat a Banco y Comida y recorridos de extremo a extremo de Banco, Comida, Trabajo y cena de grupo (`e2e/journeys`). Falta: del match a la reserva.                               |
-| COM-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Restaurantes con carta por secciones, horario, precio y dirección. Falta: fotos y restaurantes reales.                                                                                      |
-| COM-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Búsqueda por nombre o plato y filtros por cocina, dieta y forma de pedir. Falta: precio, distancia, valoración y mapa.                                                                      |
+| COM-02 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Restaurantes con carta por secciones, horario, precio y dirección. Fotos de ambiente por cocina (D-145). Falta: fotos propias y restaurantes reales.                                        |
+| COM-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Búsqueda por nombre o plato y filtros por cocina, dieta y forma de pedir. Orden por valoración, precio o rapidez. Falta: distancia y mapa.                                                  |
 | COM-10 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Carrito de un restaurante con cantidades y nota para la cocina por plato. Falta: opciones de plato.                                                                                         |
 | COM-11 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-21 | Pedir para recoger, sin envío ni dirección.                                                                                                                                                 |
 | COM-12 | en curso | claude/project-thread-39avgz | #19 | 2026-12-21 | Estado, hora estimada y pasos del pedido, que se refrescan solos. Falta: reparto real y mapa (COM-30).                                                                                      |
@@ -350,7 +350,7 @@ de amenazas está en `security/threat-models/comida.md`.
 | TRA-12 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Estados enviada, vista, en proceso, finalista y descartada; la empresa los mueve y la persona los ve.                                                                                       |
 | TRA-13 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Búsquedas guardadas con contador de ofertas nuevas. Falta: aviso push.                                                                                                                      |
 | TRA-15 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Preguntas de opciones o abiertas, obligatorias al inscribirse.                                                                                                                              |
-| TRA-16 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Publicar ofertas fijas, temporales o turnos desde la app. Falta: preguntas en el formulario y panel web.                                                                                    |
+| TRA-16 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Publicar ofertas fijas, temporales o turnos desde la app. Con preguntas de respuesta libre para quien se inscribe. Falta: panel web.                                                        |
 | TRA-20 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Insignia de empresa verificada y tiempo de respuesta. Falta: verificar desde el panel interno.                                                                                              |
 | TRA-22 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Página de empresa con sus ofertas y su valoración. Falta: fotos.                                                                                                                            |
 | TRA-24 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Turnos por horas: oferta de tipo turno, contrato con horas y total. Falta: búsqueda por fecha y franja.                                                                                     |
@@ -359,7 +359,7 @@ de amenazas está en `security/threat-models/comida.md`.
 | TRA-28 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Valoración mutua tras un contrato firmado; media en la ficha de empresa y en el candidato.                                                                                                  |
 | TRA-33 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Salario bruto y convenio obligatorios en el contrato y en la base de datos.                                                                                                                 |
 | TRA-36 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Filtro al publicar y denuncias que retiran la oferta. Falta: cola de revisión en el panel interno.                                                                                          |
-| EMP-01 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Empresas con roles propietario, gestor y empleado, comprobados en el servidor. Falta: invitar miembros.                                                                                     |
+| EMP-01 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Empresas con roles propietario, gestor y empleado, comprobados en el servidor. El propietario suma y quita gestores y empleados por su usuario (pantalla Equipo).                           |
 | EMP-08 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Registro de quién hizo qué en la empresa, solo de altas.                                                                                                                                    |
 | EMP-09 | hecho    | claude/project-thread-39avgz | #19 | 2026-12-22 | Crear o gestionar una empresa exige passkey (`PASSKEY_REQUIRED`); obligatorio en producción, `EMPLOYER_PASSKEY_REQUIRED` lo fuerza en otros entornos.                                       |
 
@@ -447,7 +447,9 @@ Sin hallazgos nuevos: el ciclo de auditorías queda cerrado. 2.574 peticiones at
 30 de 30 accesos indebidos bloqueados, 46 de 46 entradas inválidas rechazadas y 297 de 297
 comprobaciones de sincronía correctas; con 50 peticiones a la vez, 0 fallos y 191 ms la más lenta.
 Nada de las rondas 1 a 3 reaparece. La nota automática «no me recomienda ninguna oferta» no es un
-fallo: la cuenta ya estaba inscrita en todas y la app lo dice. Queda abierto solo AUD-05 (t048).
+fallo: la cuenta ya estaba inscrita en todas y la app lo dice. AUD-05 (t048) se cierra después: el
+panel del dueño avisa de lo que falta en la ficha (descripción, carta, plazas de comedor) con el campo
+`missing` del panel.
 
 ### Social con el diseño de Órbita (D-141)
 
@@ -466,7 +468,7 @@ letra (Inter y Space Grotesk), iconos y forma de los controles sin tocar el rest
 | Historias             | hecho    | Cabecera con nombre y hora, respuesta en pastilla sobre la foto.                                                                                                  |
 | Comentarios           | hecho    | Fila con nombre, hora y corazón pequeño; caja en pastilla con «Publicar».                                                                                         |
 | Guardados             | hecho    | Colecciones en dos columnas con portada; al tocar una, su rejilla.                                                                                                |
-| Actividad             | en curso | Lleva la piel; faltan los filtros por tipo.                                                                                                                       |
+| Actividad             | hecho    | Lleva la piel y filtros por tipo (me gusta, comentarios, menciones, seguidores).                                                                                  |
 | Crear                 | en curso | Sobre oscuro, «Siguiente» en la cabecera y modos al pie. La galería propia de cuatro columnas necesita un permiso nuevo (galería); sigue el selector del sistema. |
 | Hoja de compartir     | hecho    | Personas en rejilla de cuatro con marca, copiar enlace y guardar como botones pequeños.                                                                           |
 

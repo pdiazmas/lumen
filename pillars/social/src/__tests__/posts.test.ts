@@ -257,7 +257,11 @@ describe('Hashtags y menciones (SOC-30)', () => {
     await social().follows.follow(LAIA, JORDI);
     const marta = await social().activity.get(MARTA);
     expect(marta.items.map((i) => i.kind).sort()).toEqual(['mention', 'mention']);
+    // Mencionar a quien publicó dentro de un comentario no le repite el aviso.
+    await social().interactions.comment(AINA, post.id, 'Gran foto, @jordimas');
     const jordi = await social().activity.get(JORDI);
+    expect(jordi.items.filter((i) => i.kind === 'mention')).toEqual([]);
+    expect(jordi.items.filter((i) => i.kind === 'comment')).toHaveLength(2);
     expect(jordi.items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: 'like', others: 1 }),

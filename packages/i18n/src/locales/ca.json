@@ -1190,7 +1190,14 @@
     "viewComments_other": "Veure els {{count}} comentaris",
     "commentLikes_one": "{{count}} m'agrada",
     "commentLikes_other": "{{count}} m'agrada",
-    "reportShort": "Denunciar"
+    "reportShort": "Denunciar",
+    "activityFilter": {
+      "like": "M'agrada",
+      "comment": "Comentaris",
+      "mention": "Mencions",
+      "follow": "Seguidors",
+      "collab": "Coautories"
+    }
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -2610,7 +2617,16 @@
       "bookingDiscount": "Descompte per reservar",
       "noDiscount": "Sense descompte",
       "hours": "Horari",
-      "saveHours": "Desar l'horari"
+      "saveHours": "Desar l'horari",
+      "missingTitle": "Completa la fitxa del teu local",
+      "missing": {
+        "descripcion": "Falta la descripció.",
+        "carta": "Afegeix almenys un plat a la carta.",
+        "aforo": "Sense places de menjador no es pot reservar taula."
+      },
+      "details": "Fitxa del local",
+      "description": "Descripció",
+      "saveDetails": "Desa la fitxa"
     },
     "settle": {
       "title": "Cobraments",
@@ -2702,7 +2718,14 @@
     },
     "addressNeeded": "Escriu l’adreça de lliurament per poder demanar.",
     "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
-    "slotFull": "No queda lloc a aquesta hora. Tria’n una altra."
+    "slotFull": "No queda lloc a aquesta hora. Tria’n una altra.",
+    "sortBy": "Ordena: {{by}}",
+    "sort": {
+      "recomendado": "recomanats",
+      "valoracion": "més ben valorats",
+      "precio": "més barats",
+      "rapidez": "més ràpids"
+    }
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -2887,7 +2910,9 @@
       "candidatura-actualizada": "Candidatura actualitzada: {{subject}}",
       "contrato-enviado": "Contracte enviat: {{subject}}",
       "turno-pagado": "Torn pagat: {{subject}}",
-      "contrato-firmado": "Contracte signat: {{subject}}"
+      "contrato-firmado": "Contracte signat: {{subject}}",
+      "miembro-anadido": "Afegit a l'equip: {{subject}}",
+      "miembro-quitado": "Tret de l'equip: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
@@ -3001,6 +3026,29 @@
       "create": "Crea una passkey",
       "error": "Per gestionar una empresa cal una passkey."
     },
-    "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves."
+    "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves.",
+    "questions": "Preguntes per a qui s'inscriu",
+    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure's.",
+    "team": {
+      "title": "Equip",
+      "entryText": "Qui pot publicar i veure candidatures",
+      "members": "Persones",
+      "role": {
+        "propietario": "Propietari",
+        "gestor": "Gestor: publica i veu candidatures",
+        "empleado": "Empleat: sense accés a la gestió"
+      },
+      "roleLabel": "Rol",
+      "remove": "Treu",
+      "removeName": "Treu {{name}} de l'equip",
+      "username": "Usuari de LUMEN",
+      "usernameHelp": "El seu nom d'usuari, sense l'arrova. Ha de tenir perfil professional.",
+      "add": "Afegeix a l'equip",
+      "notFound": "No s'ha pogut afegir",
+      "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
+      "already": "Ja és a l'equip",
+      "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
+      "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
+    }
   }
 }

@@ -1190,7 +1190,14 @@
     "viewComments_other": "View all {{count}} comments",
     "commentLikes_one": "{{count}} like",
     "commentLikes_other": "{{count}} likes",
-    "reportShort": "Report"
+    "reportShort": "Report",
+    "activityFilter": {
+      "like": "Likes",
+      "comment": "Comments",
+      "mention": "Mentions",
+      "follow": "Followers",
+      "collab": "Collabs"
+    }
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -2610,7 +2617,16 @@
       "bookingDiscount": "Booking discount",
       "noDiscount": "No discount",
       "hours": "Opening hours",
-      "saveHours": "Save hours"
+      "saveHours": "Save hours",
+      "missingTitle": "Complete your venue's page",
+      "missing": {
+        "descripcion": "The description is missing.",
+        "carta": "Add at least one dish to the menu.",
+        "aforo": "Without dining seats, tables can't be booked."
+      },
+      "details": "Venue page",
+      "description": "Description",
+      "saveDetails": "Save page"
     },
     "settle": {
       "title": "Payouts",
@@ -2702,7 +2718,14 @@
     },
     "addressNeeded": "Enter the delivery address to order.",
     "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
-    "slotFull": "No room left at that time. Pick another."
+    "slotFull": "No room left at that time. Pick another.",
+    "sortBy": "Sort: {{by}}",
+    "sort": {
+      "recomendado": "recommended",
+      "valoracion": "top rated",
+      "precio": "cheapest",
+      "rapidez": "fastest"
+    }
   },
   "trabajo": {
     "search": "Search jobs",
@@ -2887,7 +2910,9 @@
       "candidatura-actualizada": "Application updated: {{subject}}",
       "contrato-enviado": "Contract sent: {{subject}}",
       "turno-pagado": "Shift paid: {{subject}}",
-      "contrato-firmado": "Contract signed: {{subject}}"
+      "contrato-firmado": "Contract signed: {{subject}}",
+      "miembro-anadido": "Added to the team: {{subject}}",
+      "miembro-quitado": "Removed from the team: {{subject}}"
     },
     "rejected": "It cannot be posted",
     "rejectedText": "The job seems to ask for money or bank details, or you are not allowed to post for this company.",
@@ -3001,6 +3026,29 @@
       "create": "Create a passkey",
       "error": "Managing a company needs a passkey."
     },
-    "allApplied": "You have applied to every job. We'll let you know about new ones."
+    "allApplied": "You have applied to every job. We'll let you know about new ones.",
+    "questions": "Questions for applicants",
+    "questionsHelp": "Optional. One per line, up to {{max}}. Answered when applying.",
+    "team": {
+      "title": "Team",
+      "entryText": "Who can post jobs and see applications",
+      "members": "People",
+      "role": {
+        "propietario": "Owner",
+        "gestor": "Manager: posts jobs and sees applications",
+        "empleado": "Employee: no management access"
+      },
+      "roleLabel": "Role",
+      "remove": "Remove",
+      "removeName": "Remove {{name}} from the team",
+      "username": "LUMEN username",
+      "usernameHelp": "Their username, without the @. They need a professional profile.",
+      "add": "Add to team",
+      "notFound": "Couldn't add them",
+      "notFoundText": "That user doesn't exist or hasn't created a professional profile yet.",
+      "already": "Already on the team",
+      "alreadyText": "That person is already on the team, or the team is full.",
+      "removeText": "They will no longer see the company's panel, jobs or applications."
+    }
   }
 }

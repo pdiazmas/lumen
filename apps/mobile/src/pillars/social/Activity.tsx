@@ -1,7 +1,8 @@
 import type { ActivityItem } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, ListItem, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { PersonAvatar } from './PersonAvatar';
 import { PersonRow } from './PersonRow';
 import { useTranslation } from 'react-i18next';
@@ -13,10 +14,14 @@ import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
 
 const DAY = 86_400_000;
 type Period = 'today' | 'thisWeek' | 'earlier';
+type Kind = ActivityItem['kind'];
+/** Orden de los filtros; solo salen los tipos de los que hay algo. */
+const KINDS: Kind[] = ['like', 'comment', 'mention', 'follow', 'collab'];
 
 const periodOf = (iso: string, now: number): Period => {
   const age = now - new Date(iso).getTime();
@@ -102,6 +107,10 @@ function ActivityRow({
 export default function Activity() {
   const { t } = useTranslation();
   const { data, reload } = useFocusedResource(postsApi.activity);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const all = data?.items ?? [];
+  const kinds = KINDS.filter((k) => all.some((item) => item.kind === k));
+  const shown = kind ? all.filter((item) => item.kind === kind) : all;
   const now = Date.now();
   const periods: Period[] = ['today', 'thisWeek', 'earlier'];
   const answer = async (accountId: string, accept: boolean) => {
@@ -110,7 +119,20 @@ export default function Activity() {
   };
   return (
     <Screen header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}>
-      {data?.requests.length ? (
+      {kinds.length > 1 ? (
+        <HorizontalRow>
+          <Chip label={t('social.all')} selected={!kind} onPress={() => setKind(null)} />
+          {kinds.map((k) => (
+            <Chip
+              key={k}
+              label={t(`social.activityFilter.${k}`)}
+              selected={kind === k}
+              onPress={() => setKind(k)}
+            />
+          ))}
+        </HorizontalRow>
+      ) : null}
+      {data?.requests.length && !kind ? (
         <View>
           <SectionTitle>{t('social.activityRequests')}</SectionTitle>
           {data.requests.map((p, i) => (
@@ -132,7 +154,7 @@ export default function Activity() {
         <EmptyState icon="notificacion" title={t('social.noActivity')} />
       ) : null}
       {periods.map((period) => {
-        const items = (data?.items ?? []).filter((item) => periodOf(item.at, now) === period);
+        const items = shown.filter((item) => periodOf(item.at, now) === period);
         if (!items.length) return null;
         return (
           <View key={period}>

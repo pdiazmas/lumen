@@ -1190,7 +1190,14 @@
     "viewComments_other": "Ver los {{count}} comentarios",
     "commentLikes_one": "{{count}} me gusta",
     "commentLikes_other": "{{count}} me gusta",
-    "reportShort": "Denunciar"
+    "reportShort": "Denunciar",
+    "activityFilter": {
+      "like": "Me gusta",
+      "comment": "Comentarios",
+      "mention": "Menciones",
+      "follow": "Seguidores",
+      "collab": "Coautorías"
+    }
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2610,7 +2617,16 @@
       "bookingDiscount": "Descuento por reservar",
       "noDiscount": "Sin descuento",
       "hours": "Horario",
-      "saveHours": "Guardar horario"
+      "saveHours": "Guardar horario",
+      "missingTitle": "Completa la ficha de tu local",
+      "missing": {
+        "descripcion": "Falta la descripción.",
+        "carta": "Añade al menos un plato a la carta.",
+        "aforo": "Sin plazas de comedor no se puede reservar mesa."
+      },
+      "details": "Ficha del local",
+      "description": "Descripción",
+      "saveDetails": "Guardar ficha"
     },
     "settle": {
       "title": "Cobros",
@@ -2702,7 +2718,14 @@
     },
     "addressNeeded": "Escribe la dirección de entrega para poder pedir.",
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
-    "slotFull": "No queda sitio a esa hora. Elige otra."
+    "slotFull": "No queda sitio a esa hora. Elige otra.",
+    "sortBy": "Ordenar: {{by}}",
+    "sort": {
+      "recomendado": "recomendados",
+      "valoracion": "mejor valorados",
+      "precio": "más baratos",
+      "rapidez": "más rápidos"
+    }
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -2887,7 +2910,9 @@
       "candidatura-actualizada": "Candidatura actualizada: {{subject}}",
       "contrato-enviado": "Contrato enviado: {{subject}}",
       "turno-pagado": "Turno pagado: {{subject}}",
-      "contrato-firmado": "Contrato firmado: {{subject}}"
+      "contrato-firmado": "Contrato firmado: {{subject}}",
+      "miembro-anadido": "Añadido al equipo: {{subject}}",
+      "miembro-quitado": "Quitado del equipo: {{subject}}"
     },
     "rejected": "No se puede publicar",
     "rejectedText": "La oferta parece pedir dinero o datos bancarios, o no tienes permiso para publicar en esta empresa.",
@@ -3001,6 +3026,29 @@
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
     },
-    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas."
+    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.",
+    "questions": "Preguntas para quien se inscribe",
+    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
+    "team": {
+      "title": "Equipo",
+      "entryText": "Quién puede publicar y ver candidaturas",
+      "members": "Personas",
+      "role": {
+        "propietario": "Propietario",
+        "gestor": "Gestor: publica y ve candidaturas",
+        "empleado": "Empleado: sin acceso a la gestión"
+      },
+      "roleLabel": "Rol",
+      "remove": "Quitar",
+      "removeName": "Quitar a {{name}} del equipo",
+      "username": "Usuario de LUMEN",
+      "usernameHelp": "Su nombre de usuario, sin la arroba. Tiene que tener perfil profesional.",
+      "add": "Añadir al equipo",
+      "notFound": "No se ha podido añadir",
+      "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
+      "already": "Ya está en el equipo",
+      "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
+      "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa."
+    }
   }
 }

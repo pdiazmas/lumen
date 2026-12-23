@@ -687,6 +687,8 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   const DISH = { ...FRICANDO, section: 'Platos', available: true };
   const PANEL = {
     restaurant: OWNED,
+    details: { description: 'Cocina de casa', seats: 0 },
+    missing: ['aforo'],
     ordersToday: 1,
     salesTodayCents: 2400,
     orders: [
@@ -780,6 +782,27 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
       ).toBe(false),
     );
     expect(calls.find((c) => c.path.endsWith('/availability'))?.body).toEqual({ available: false });
+  });
+
+  test('la ficha se completa desde el panel: descripción y plazas (AUD-05)', async () => {
+    const DETAILS = `${OWNER}/restaurants/${CARD.id}/details`;
+    const done = { ...PANEL, details: { description: 'Cocina de casa', seats: 24 }, missing: [] };
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [PANEL, done],
+      [DETAILS]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    const seats = await screen.findByLabelText('Plazas para reservar');
+    expect(screen.queryByRole('button', { name: 'Guardar ficha' })).toBeNull();
+    await fireEvent.changeText(seats, '24');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar ficha' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === DETAILS)?.body).toEqual({
+        description: 'Cocina de casa',
+        seats: 24,
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar ficha' })).toBeNull());
   });
 
   test('un plato nuevo declara sus alérgenos y su precio va en céntimos', async () => {

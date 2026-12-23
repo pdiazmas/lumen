@@ -100,6 +100,14 @@ export default function CompanyPanel() {
         </ListSection>
       ) : null}
       <ContractList contracts={contracts.data?.contracts ?? []} onChanged={() => void reload()} />
+      <ListItem
+        icon="social"
+        title={t('trabajo.team.title')}
+        subtitle={t('trabajo.team.entryText')}
+        chevron
+        last
+        onPress={() => router.push({ pathname: '/trabajo/empresas/[id]/equipo', params: { id } })}
+      />
       {log.length ? (
         <ListSection title={t('trabajo.activity')}>
           <View>

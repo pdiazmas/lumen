@@ -26,6 +26,8 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
   },
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
+  accountByUsername: async (username) =>
+    (await identity.directory.byUsername(username))?.accountId ?? null,
 });
 
 /**
