@@ -1542,7 +1542,7 @@
     "settings": "Notification settings",
     "unread_one": "Notifications, 1 unseen",
     "unread_other": "Notifications, {{count}} unseen",
-    "searchLabel": "Search people by name or @username",
+    "searchLabel": "Search people, jobs and places",
     "people": "People",
     "loadFailed": "Couldn't load notifications.",
     "newNotices_one": "You have {{count}} new notification",
@@ -1553,7 +1553,8 @@
       "trabajo": "New jobs are waiting. Check your applications.",
       "citas": "Someone might be waiting for you in Dating.",
       "social": "See what was posted today on Social."
-    }
+    },
+    "noResults": "No results"
   },
   "moderation": {
     "reportTitle": "Report",
@@ -3117,8 +3118,8 @@
     "shiftsOn": "Shifts on: {{day}}",
     "notifyMe": "Notify me about new offers",
     "jobClosed": "Offer closed",
-    "openJobs": "Open offers ({{count}})",
-    "closedJobs": "Closed offers ({{count}})",
+    "openOffers": "Open offers ({{count}})",
+    "closedOffers": "Closed offers ({{count}})",
     "openJob": "Open"
   }
 }

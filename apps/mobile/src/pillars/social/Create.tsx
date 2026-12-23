@@ -50,6 +50,8 @@ function CreateScreen() {
     <Button
       label={t('social.next')}
       block={!skin}
+      // En la cabecera va centrado en vertical con el título, no pegado arriba.
+      centered={Boolean(skin)}
       small={Boolean(skin)}
       variant={skin ? 'ghost' : 'primary'}
       disabled={!photos.length}

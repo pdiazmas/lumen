@@ -42,8 +42,8 @@ export default function CompanyPanel() {
   const list = jobs.data?.jobs ?? [];
   // Abiertas y cerradas por separado: mezcladas no cuadraban con el contador de arriba.
   const groups = [
-    { key: 'openJobs' as const, jobs: list.filter((job) => job.open) },
-    { key: 'closedJobs' as const, jobs: list.filter((job) => !job.open) },
+    { key: 'openOffers' as const, jobs: list.filter((job) => job.open) },
+    { key: 'closedOffers' as const, jobs: list.filter((job) => !job.open) },
   ].filter((group) => group.jobs.length);
   const log = activity.data?.activity.slice(0, ACTIVITY_SHOWN) ?? [];
   return (

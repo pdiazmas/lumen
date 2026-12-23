@@ -68,11 +68,14 @@ export function ModeSwitcher({
   active,
   onChange,
   note,
+  centered,
 }: {
   modes: Mode[];
   active: string;
   onChange: (key: string) => void;
   note?: string;
+  /** Centrado en vez de pegado al inicio, para un selector que encabeza la pantalla. */
+  centered?: boolean;
 }) {
   const { colors, skin } = useTheme();
   // Con cuatro o más opciones ocupa todo el ancho y las reparte: si no, se sale de la pantalla.
@@ -87,7 +90,7 @@ export function ModeSwitcher({
           gap: 2,
           borderRadius: skin ? 10 : radius.full,
           backgroundColor: colors.surface1,
-          alignSelf: fill ? 'stretch' : 'flex-start',
+          alignSelf: fill ? 'stretch' : centered ? 'center' : 'flex-start',
         }}
       >
         {modes.map((m) => (

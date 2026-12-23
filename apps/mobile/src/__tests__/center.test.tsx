@@ -258,15 +258,32 @@ describe('Centro de avisos (TRV-04)', () => {
 });
 
 describe('Búsqueda global (TRV-05)', () => {
-  test('busca personas y abre su perfil de Social', async () => {
-    const calls = mockServer({ '/v1/directory': [{ profiles: [LAIA] }] });
+  test('si nada coincide en personas, ofertas ni locales, lo dice una sola vez', async () => {
+    mockServer({
+      '/v1/directory': [{ profiles: [] }],
+      '/v1/trabajo/jobs': [{ jobs: [] }],
+      '/v1/comida/restaurants': [{ restaurants: [] }],
+    });
     await renderRouter(routes(), { initialUrl: '/buscar' });
-    await fireEvent.changeText(
-      screen.getByLabelText('Busca personas por nombre o @usuario'),
-      'laia',
-    );
+    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
+    expect(screen.queryByText('Nadie con ese nombre de usuario')).toBeNull();
+  });
+
+  test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {
+    const calls = mockServer({
+      '/v1/directory': [{ profiles: [LAIA] }],
+      '/v1/trabajo/jobs': [{ jobs: [] }],
+      '/v1/comida/restaurants': [{ restaurants: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'laia');
     await fireEvent.press(await screen.findByText('Laia Giró'));
-    expect(calls[0]).toMatchObject({ path: '/v1/directory', query: '?q=laia' });
+    expect(calls.find((c) => c.path === '/v1/directory')).toMatchObject({ query: '?q=laia' });
+    // El mismo texto se busca también en Trabajo y en Comida.
+    expect(calls.map((c) => c.path)).toEqual(
+      expect.arrayContaining(['/v1/trabajo/jobs', '/v1/comida/restaurants']),
+    );
     expect(screen).toHavePathname('/social/perfil/laiagiro');
   });
 });

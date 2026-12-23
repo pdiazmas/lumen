@@ -1,6 +1,6 @@
 import type { PublicProfile } from '@lumen/contracts';
 import { Avatar, EmptyState, ListItem, TextField } from '@lumen/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
@@ -14,6 +14,11 @@ interface PeopleSearchProps {
   /** Texto del campo y título de la lista; por defecto, los de un chat nuevo. */
   label?: string;
   sectionTitle?: string;
+  /**
+   * Más resultados para el mismo texto (búsqueda global): con ellos no se dice «nadie»; el vacío
+   * común lo pinta quien los junta, que recibe cuántas personas hay (`null` si no se ha buscado).
+   */
+  more?: (query: string, people: number | null) => ReactNode;
 }
 
 /** Buscar personas de LUMEN por nombre o @usuario y elegir una. */
@@ -23,6 +28,7 @@ export function PeopleSearch({
   autoFocus,
   label,
   sectionTitle,
+  more,
 }: PeopleSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -39,7 +45,9 @@ export function PeopleSearch({
         autoCorrect={false}
         autoFocus={autoFocus}
       />
-      {found?.length === 0 ? <EmptyState icon="buscar" title={t('messages.noResults')} /> : null}
+      {found?.length === 0 && !more ? (
+        <EmptyState icon="buscar" title={t('messages.noResults')} />
+      ) : null}
       {results?.length ? (
         <ListSection title={sectionTitle ?? t('messages.contacts')}>
           <View>
@@ -60,6 +68,7 @@ export function PeopleSearch({
           </View>
         </ListSection>
       ) : null}
+      {more?.(query, found?.length ?? null)}
     </>
   );
 }

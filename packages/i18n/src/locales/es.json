@@ -1542,7 +1542,7 @@
     "settings": "Ajustes de notificaciones",
     "unread_one": "Notificaciones, 1 sin ver",
     "unread_other": "Notificaciones, {{count}} sin ver",
-    "searchLabel": "Busca personas por nombre o @usuario",
+    "searchLabel": "Busca personas, ofertas y locales",
     "people": "Personas",
     "loadFailed": "No se han podido cargar los avisos.",
     "newNotices_one": "Tienes {{count}} aviso nuevo",
@@ -1553,7 +1553,8 @@
       "trabajo": "Hay ofertas nuevas esperándote. Revisa tus candidaturas.",
       "citas": "Alguien podría estar esperándote en Citas.",
       "social": "Mira lo que se ha publicado hoy en Social."
-    }
+    },
+    "noResults": "Sin resultados"
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -3117,8 +3118,8 @@
     "shiftsOn": "Turnos del día: {{day}}",
     "notifyMe": "Avisarme cuando haya ofertas",
     "jobClosed": "Oferta cerrada",
-    "openJobs": "Ofertas abiertas ({{count}})",
-    "closedJobs": "Ofertas cerradas ({{count}})",
+    "openOffers": "Ofertas abiertas ({{count}})",
+    "closedOffers": "Ofertas cerradas ({{count}})",
     "openJob": "Abierta"
   }
 }
