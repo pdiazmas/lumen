@@ -1190,7 +1190,14 @@
     "viewComments_other": "Ver los {{count}} comentarios",
     "commentLikes_one": "{{count}} me gusta",
     "commentLikes_other": "{{count}} me gusta",
-    "reportShort": "Denunciar"
+    "reportShort": "Denunciar",
+    "activityFilter": {
+      "like": "Me gusta",
+      "comment": "Comentarios",
+      "mention": "Menciones",
+      "follow": "Seguidores",
+      "collab": "Coautorías"
+    }
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2708,7 +2715,14 @@
     },
     "addressNeeded": "Escribe la dirección de entrega para poder pedir.",
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
-    "slotFull": "No queda sitio a esa hora. Elige otra."
+    "slotFull": "No queda sitio a esa hora. Elige otra.",
+    "sortBy": "Ordenar: {{by}}",
+    "sort": {
+      "recomendado": "recomendados",
+      "valoracion": "mejor valorados",
+      "precio": "más baratos",
+      "rapidez": "más rápidos"
+    }
   },
   "trabajo": {
     "search": "Buscar empleo",

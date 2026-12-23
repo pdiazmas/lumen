@@ -1190,7 +1190,14 @@
     "viewComments_other": "View all {{count}} comments",
     "commentLikes_one": "{{count}} like",
     "commentLikes_other": "{{count}} likes",
-    "reportShort": "Report"
+    "reportShort": "Report",
+    "activityFilter": {
+      "like": "Likes",
+      "comment": "Comments",
+      "mention": "Mentions",
+      "follow": "Followers",
+      "collab": "Collabs"
+    }
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -2708,7 +2715,14 @@
     },
     "addressNeeded": "Enter the delivery address to order.",
     "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
-    "slotFull": "No room left at that time. Pick another."
+    "slotFull": "No room left at that time. Pick another.",
+    "sortBy": "Sort: {{by}}",
+    "sort": {
+      "recomendado": "recommended",
+      "valoracion": "top rated",
+      "precio": "cheapest",
+      "rapidez": "fastest"
+    }
   },
   "trabajo": {
     "search": "Search jobs",

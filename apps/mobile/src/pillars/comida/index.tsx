@@ -1,6 +1,7 @@
 import { CUISINES, type Cuisine, type OrderMode, type RestaurantCard } from '@lumen/contracts';
 import {
   Badge,
+  Button,
   Card,
   Chip,
   EmptyState,
@@ -22,8 +23,10 @@ import { comidaApi } from './api';
 import { HomeModules } from './HomeModules';
 import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
+import { nextSort, sortRestaurants, type Sort } from './sorting';
 import { isActive, useOrderStatus, useRatingLabel, useRestaurantSummary } from './texts';
 import { HorizontalRow } from '@/shell/HorizontalRow';
+import { ListSection } from '@/shell/ListSection';
 import { Photo } from '@/shell/Photo';
 import { cuisinePhoto } from '@/shell/photos';
 
@@ -99,6 +102,7 @@ export default function ComidaPillar() {
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState<Cuisine | null>(null);
   const [saved, setSaved] = useState(false);
+  const [sort, setSort] = useState<Sort>('recomendado');
   const term = query.trim();
   const q = term.length >= QUERY_MIN ? term : '';
   const { data, failed, reload } = useResource(
@@ -167,22 +171,27 @@ export default function ComidaPillar() {
             />
           ))}
         </HorizontalRow>
-        <View style={{ gap: space[3] }}>
-          {data?.restaurants.length ? (
-            <Text variant="titleSm" accessibilityRole="header">
-              {t(
-                saved
-                  ? 'comida.saved'
-                  : mode === 'domicilio'
-                    ? 'comida.nearYou'
-                    : 'comida.toPickUp',
-              )}
-            </Text>
-          ) : null}
-          {data?.restaurants.map((restaurant) => (
-            <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
-          ))}
-        </View>
+        {data?.restaurants.length ? (
+          <ListSection
+            title={t(
+              saved ? 'comida.saved' : mode === 'domicilio' ? 'comida.nearYou' : 'comida.toPickUp',
+            )}
+            action={
+              <Button
+                label={t('comida.sortBy', { by: t(`comida.sort.${sort}`) })}
+                variant="ghost"
+                small
+                onPress={() => setSort(nextSort(sort))}
+              />
+            }
+          >
+            <View style={{ gap: space[3] }}>
+              {sortRestaurants(data.restaurants, sort).map((restaurant) => (
+                <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
+              ))}
+            </View>
+          </ListSection>
+        ) : null}
         {data && !data.restaurants.length ? (
           <EmptyState
             icon={saved ? 'guardar' : 'buscar'}
