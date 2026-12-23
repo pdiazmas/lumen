@@ -82,3 +82,35 @@ describe('versión de prueba alojada', () => {
       expect(loadConfig({ NODE_ENV, DEV_OUTBOX_KEY: 'k'.repeat(32) }).devOutbox).toBeUndefined();
   });
 });
+
+describe('valores pegados desde la web de un proveedor', () => {
+  const s3 = {
+    NODE_ENV: 'test',
+    S3_ENDPOINT: '"https://archivos.example"',
+    S3_BUCKET: 'lumen',
+    S3_ACCESS_KEY: ' “clave”\n',
+    S3_SECRET_KEY: "'secreto'",
+  };
+
+  test('se quitan comillas, espacios y saltos de línea de los extremos', () => {
+    expect(loadConfig(s3).s3).toMatchObject({
+      endpoint: 'https://archivos.example',
+      accessKeyId: 'clave',
+      secretAccessKey: 'secreto',
+    });
+    const server = '"postgres://lumen@db.example/x"\n';
+    expect(
+      loadConfig({
+        NODE_ENV: 'test',
+        DATABASE_SERVER_URL: server,
+        CITAS_MASTER_KEY: key(32),
+        STAFF_MASTER_KEY: key(32),
+      }).social?.databaseUrl,
+    ).toBe('postgres://lumen@db.example/lumen_social');
+  });
+
+  test('una clave tapada con puntitos se rechaza diciendo cuál es, sin enseñarla', () => {
+    expect(() => loadConfig({ ...s3, S3_SECRET_KEY: '••••' })).toThrow('S3_SECRET_KEY');
+    expect(() => loadConfig({ ...s3, S3_SECRET_KEY: '••••' })).not.toThrow('••••');
+  });
+});

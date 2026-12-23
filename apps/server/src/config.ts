@@ -1,6 +1,18 @@
 import { parsePillarList, type Pillar } from '@lumen/contracts';
 import { z } from 'zod';
 
+/** Lo que se copia de la web de un proveedor suele traer comillas, espacios o un salto de línea. */
+const unwrap = (value: string) =>
+  value
+    .trim()
+    .replace(/^["'“”]+|["'“”]+$/g, '')
+    .trim();
+const pasted = z.string().transform(unwrap);
+/** Una credencial viaja en una cabecera HTTP: solo caracteres visibles y sin espacios. */
+const credential = pasted.pipe(
+  z.string().regex(/^[\x21-\x7e]*$/, 'Lleva caracteres que no valen: cópiala de nuevo'),
+);
+
 const EnvSchema = z.object({
   /**
    * `preview` es la versión de prueba alojada en internet: proveedores simulados y datos sintéticos,
@@ -57,14 +69,14 @@ const EnvSchema = z.object({
   ADMIN_WEBAUTHN_RP_ID: z.string().default('localhost'),
   ADMIN_ORIGINS: z.string().default('http://localhost:3001'),
   /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
-  S3_ENDPOINT: z.url().optional(),
+  S3_ENDPOINT: pasted.pipe(z.url()).optional(),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z
     .string()
     .regex(/^[a-z0-9.-]{3,63}$/)
     .optional(),
-  S3_ACCESS_KEY: z.string().optional(),
-  S3_SECRET_KEY: z.string().optional(),
+  S3_ACCESS_KEY: credential.optional(),
+  S3_SECRET_KEY: credential.optional(),
   /** Solo en desarrollo sin S3: carpeta donde se guardan los archivos subidos. */
   DEV_BLOB_DIR: z.string().min(1).default('.data/blobs'),
   /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
@@ -221,8 +233,9 @@ const DATABASE_MODULES = [
 /** Con todas las bases en el mismo PostgreSQL basta DATABASE_SERVER_URL; la de un módulo manda. */
 function withModuleDatabases(env: Env): Env {
   if (!env.DATABASE_SERVER_URL) return env;
+  const server = unwrap(env.DATABASE_SERVER_URL);
   const derived = DATABASE_MODULES.map((module) => {
-    const url = new URL(env.DATABASE_SERVER_URL!);
+    const url = new URL(server);
     url.pathname = `/lumen_${module}`;
     return [`${module.toUpperCase()}_DATABASE_URL`, url.toString()];
   });
