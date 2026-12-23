@@ -8,11 +8,7 @@ import {
   ListItem,
   Text,
   TextField,
-  initials,
-  radius,
-  size,
   space,
-  useTheme,
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -28,6 +24,8 @@ import { setMode, useCart } from './cartStore';
 import { ModeChips } from './ModeChips';
 import { isActive, useOrderStatus, useRatingLabel, useRestaurantSummary } from './texts';
 import { HorizontalRow } from '@/shell/HorizontalRow';
+import { Photo } from '@/shell/Photo';
+import { cuisinePhoto } from '@/shell/photos';
 
 const QUERY_MIN = 2;
 
@@ -36,31 +34,15 @@ function RestaurantRow({ restaurant, mode }: { restaurant: RestaurantCard; mode:
   const euros = useEuros();
   const summary = useRestaurantSummary();
   const ratingLabel = useRatingLabel();
-  const { colors } = useTheme();
   return (
     <Card
       onPress={() =>
         router.push({ pathname: '/comida/restaurante/[id]', params: { id: restaurant.id } })
       }
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <View
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{
-            width: size.avatarLg,
-            height: size.avatarLg,
-            borderRadius: radius.md,
-            backgroundColor: colors.surface2,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="titleLg" tone={restaurant.open ? 'ink' : 'inkSubtle'}>
-            {initials(restaurant.name)}
-          </Text>
-        </View>
-        <View style={{ flex: 1, gap: space[1] }}>
+      <View style={{ gap: space[3] }}>
+        <Photo source={cuisinePhoto(restaurant.cuisine)} dimmed={!restaurant.open} />
+        <View style={{ gap: space[1] }}>
           <Text variant="titleMd">{restaurant.name}</Text>
           <Text variant="bodySm" tone="inkMuted">
             {summary(restaurant, mode)}

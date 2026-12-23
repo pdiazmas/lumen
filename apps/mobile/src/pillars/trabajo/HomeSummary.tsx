@@ -3,6 +3,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { trabajoApi } from './api';
 import { useSalary } from './texts';
+import { pillarPhotos } from '@/shell/photos';
 
 /**
  * Trabajo en Inicio (TRV-02): la candidatura que más ha avanzado; si no hay ninguna, la oferta
@@ -26,6 +27,7 @@ export default function TrabajoHomeSummary() {
   return (
     <SummaryCard
       icon="trabajo"
+      photo={pillarPhotos.trabajo}
       label={t('nav.trabajo')}
       href={
         moving

@@ -27,21 +27,36 @@ function chime() {
   }
 }
 
-/** Mira de vez en cuando cuántos avisos hay sin ver y avisa de cuántos han llegado desde la última vez. */
+interface Snapshot {
+  unread: number;
+  /** Fecha del aviso más reciente: sube aunque el aviso nuevo se agrupe con uno ya sin leer. */
+  latest: string;
+}
+
+/** Cuántos avisos nuevos hay entre dos lecturas; al menos uno si solo ha cambiado la fecha. */
+export function freshNotices(before: Snapshot, now: Snapshot): number {
+  if (now.unread > before.unread) return now.unread - before.unread;
+  return now.unread > 0 && now.latest > before.latest ? 1 : 0;
+}
+
+/** Mira al abrir y de vez en cuando qué avisos hay sin ver, y avisa de los que han llegado desde la última vez. */
 function useNewNotices(onNew: (count: number) => void) {
-  const seen = useRef<number | null>(null);
+  const seen = useRef<Snapshot | null>(null);
   const notify = useRef(onNew);
   notify.current = onNew;
   useEffect(() => {
     const check = async () => {
       if (AppState.currentState !== 'active') return;
-      const { unread } = await centerApi.notices();
+      const { unread, notices } = await centerApi.notices();
+      const now = { unread, latest: notices.reduce((max, n) => (n.at > max ? n.at : max), '') };
       const before = seen.current;
-      seen.current = unread;
+      seen.current = now;
       // La primera lectura solo fija el punto de partida.
-      if (before !== null && unread > before) notify.current(unread - before);
+      const fresh = before ? freshNotices(before, now) : 0;
+      if (fresh) notify.current(fresh);
     };
     const run = () => void check().catch(() => undefined);
+    run();
     const timer = setInterval(run, POLL_MS);
     const sub = AppState.addEventListener('change', (state) => state === 'active' && run());
     return () => {

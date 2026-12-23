@@ -6,6 +6,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { SummaryCard } from '@/center/SummaryCard';
 import { useEuros } from '@/purchases/useEuros';
 import { bancoApi } from './api';
+import { pillarPhotos } from '@/shell/photos';
 
 /**
  * Banco en Inicio (TRV-02): el saldo y las dos cosas que más se hacen con él. Sin cuenta, invita a
@@ -21,6 +22,7 @@ export default function BancoHomeSummary() {
   return (
     <SummaryCard
       icon="banco"
+      photo={pillarPhotos.banco}
       label={t('nav.banco')}
       href="/banco"
       accessibilityLabel={account ? `${t('banco.balance')}: ${balance}` : t('banco.homeOpenTitle')}

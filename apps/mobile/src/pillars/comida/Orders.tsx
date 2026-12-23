@@ -1,18 +1,47 @@
-import type { Order } from '@lumen/contracts';
+import type { Cuisine, Order } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { Photo } from '@/shell/Photo';
+import { cuisinePhoto } from '@/shell/photos';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
 import { repeatOrder } from './cartStore';
 import { isActive, useOrderStatus } from './texts';
 
-function OrderRows({ title, orders }: { title: string; orders: Order[] }) {
+type Cuisines = ReadonlyMap<string, Cuisine>;
+
+/**
+ * La cocina de cada local, para ponerle foto a sus pedidos: el pedido solo guarda el nombre. Si la
+ * lista no llega, los pedidos salen con la foto genérica.
+ */
+function useCuisines(): Cuisines {
+  const { data } = useResource(loadCuisines);
+  return data ?? NO_CUISINES;
+}
+
+const NO_CUISINES: Cuisines = new Map();
+
+async function loadCuisines(): Promise<Cuisines> {
+  const { restaurants } = await comidaApi.restaurants({});
+  return new Map(restaurants.map((restaurant) => [restaurant.id, restaurant.cuisine]));
+}
+
+function OrderRows({
+  title,
+  orders,
+  cuisines,
+}: {
+  title: string;
+  orders: Order[];
+  cuisines: Cuisines;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
   const status = useOrderStatus();
@@ -28,7 +57,7 @@ function OrderRows({ title, orders }: { title: string; orders: Order[] }) {
         return (
           <ListItem
             key={order.id}
-            icon="comida"
+            leading={<Photo source={cuisinePhoto(cuisines.get(order.restaurantId))} thumb="sm" />}
             title={order.restaurantName}
             subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
             amount={euros(order.totalCents)}
@@ -60,6 +89,7 @@ function OrderRows({ title, orders }: { title: string; orders: Order[] }) {
 export default function Orders() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(comidaApi.orders);
+  const cuisines = useCuisines();
   const orders = data?.orders ?? [];
   return (
     <Screen
@@ -67,8 +97,12 @@ export default function Orders() {
       failed={failed && !data}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
-      <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} />
-      <OrderRows title={t('comida.past')} orders={orders.filter((order) => !isActive(order))} />
+      <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} cuisines={cuisines} />
+      <OrderRows
+        title={t('comida.past')}
+        orders={orders.filter((order) => !isActive(order))}
+        cuisines={cuisines}
+      />
       {data && !orders.length ? (
         <EmptyState icon="comida" title={t('comida.noOrders')} text={t('comida.noOrdersText')} />
       ) : null}

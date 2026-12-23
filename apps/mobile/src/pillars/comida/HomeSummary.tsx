@@ -7,6 +7,7 @@ import { SummaryCard, SummaryLines } from '@/center/SummaryCard';
 import { comidaApi } from './api';
 import { repeatOrder } from './cartStore';
 import { isActive, useOrderStatus } from './texts';
+import { pillarPhotos } from '@/shell/photos';
 
 /**
  * Comida en Inicio (TRV-02): el pedido en marcha con su hora; si no hay, repetir el último o ir a
@@ -30,6 +31,7 @@ export default function ComidaHomeSummary() {
   return (
     <SummaryCard
       icon="comida"
+      photo={pillarPhotos.comida}
       label={t('nav.comida')}
       href={active ? { pathname: '/comida/pedido/[id]', params: { id: active.id } } : '/comida'}
       accessibilityLabel={`${title}. ${text}`}

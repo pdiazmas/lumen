@@ -11,10 +11,15 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
+import { Photo } from '@/shell/Photo';
+import { cuisinePhoto } from '@/shell/photos';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
 import { useRatingLabel, useRestaurantSummary } from './texts';
+
+/** Alto de la foto que abre la ficha. */
+const HERO_HEIGHT = 180;
 
 /**
  * Ficha de un restaurante con su carta (m-com-restaurante; COM-04): secciones, platos con precio
@@ -91,6 +96,12 @@ export default function Restaurant() {
       }
     >
       <View style={{ gap: space[2] }}>
+        <Photo
+          source={cuisinePhoto(restaurant.cuisine)}
+          height={HERO_HEIGHT}
+          rounded="lg"
+          dimmed={!restaurant.open}
+        />
         <Text variant="titleLg" accessibilityRole="header">
           {restaurant.name}
         </Text>

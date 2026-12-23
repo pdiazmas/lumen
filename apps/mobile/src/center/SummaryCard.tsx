@@ -2,6 +2,10 @@ import { Icon, Text, radius, size, space, useTheme, type IconName } from '@lumen
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { Photo } from '@/shell/Photo';
+
+/** Franja de foto de una tarjeta de Inicio: da ambiente sin quitarle el sitio al contenido. */
+const COVER_HEIGHT = 96;
 
 /**
  * Marco de una tarjeta de Inicio (m-trv-inicio, TRV-02): de qué pilar es, lo más importante de él
@@ -11,6 +15,7 @@ export function SummaryCard({
   icon,
   label,
   href,
+  photo,
   accessibilityLabel,
   children,
 }: {
@@ -18,13 +23,16 @@ export function SummaryCard({
   /** Nombre del pilar, en la cabecera de la tarjeta. */
   label: string;
   href: Href;
+  /** Foto de ambiente del pilar, como franja de portada (`shell/photos`). */
+  photo?: number;
   accessibilityLabel: string;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   const open = () => router.push(href);
   return (
-    <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface1 }}>
+    <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface1, overflow: 'hidden' }}>
+      {photo ? <Photo source={photo} height={COVER_HEIGHT} rounded="none" /> : null}
       {/* La cabecera es el enlace que oye el lector de pantalla; el cuerpo también se puede tocar,
           pero sus botones (enviar, repetir…) siguen siendo botones aparte. */}
       <Pressable
