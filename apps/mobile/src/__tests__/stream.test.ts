@@ -58,4 +58,29 @@ describe('Canal de tiempo real del chat (MSG-01)', () => {
     expect(FakeSocket.created).toHaveLength(2);
     stream.close();
   });
+
+  test('una conexión que no saluda se rehace, y mientras tanto se descarga por HTTP (AUD-99)', () => {
+    jest.useFakeTimers();
+    const onEnvelopes = jest.fn();
+    const stream = connectStream(() => 'token-1', onEnvelopes);
+    // El servidor arrancando acepta la conexión pero no contesta.
+    FakeSocket.created[0]!.onopen?.();
+    jest.advanceTimersByTime(5_000);
+    expect(onEnvelopes).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1_000);
+    expect(onEnvelopes).toHaveBeenCalledTimes(1);
+    expect(FakeSocket.created).toHaveLength(2);
+    // La segunda saluda: descarga y ya no hay más reintentos.
+    FakeSocket.created[1]!.onmessage?.({ data: JSON.stringify({ type: 'envelopes' }) });
+    expect(onEnvelopes).toHaveBeenCalledTimes(2);
+    jest.advanceTimersByTime(60_000);
+    expect(FakeSocket.created).toHaveLength(2);
+    // Si se corta después de saludar, se reconecta sin descarga de más.
+    FakeSocket.created[1]!.close();
+    jest.advanceTimersByTime(1_000);
+    expect(FakeSocket.created).toHaveLength(3);
+    expect(onEnvelopes).toHaveBeenCalledTimes(2);
+    stream.close();
+    jest.useRealTimers();
+  });
 });

@@ -778,7 +778,9 @@
       "plan": "Plan a date"
     },
     "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages.",
-    "unnamedGroup": "Unnamed group"
+    "unnamedGroup": "Unnamed group",
+    "unreadChats_one": "Messages, {{count}} unread conversation",
+    "unreadChats_other": "Messages, {{count}} unread conversations"
   },
   "calls": {
     "calls": "Calls",

@@ -751,6 +751,18 @@ mensajes: bien. Los únicos 5xx fueron los cinco de AUD-95.
 
 Propuestas sin aplicar: MEJ-101 a MEJ-106.
 
+Ciclo 6 (d3e5f4c; usabilidad y flujos de principio a fin): 4.493 peticiones, 0 errores 5xx, 239
+acciones sin fallos. Confirmados los arreglos del ciclo 5.
+
+| Id      | Gravedad | Qué pasa                                                                          | Estado | Arreglo                                                                                                         |
+| ------- | -------- | --------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------- |
+| AUD-98  | Media    | Sin cuenta de Banco, Tarjetas, Enviar y Huchas decían «comprueba la conexión».    | hecho  | `AccountGate`: enseñan «abrir la cuenta», como la portada.                                                      |
+| AUD-99  | Alta     | Tras reiniciarse el servidor, una app abierta dejaba de recibir mensajes en vivo. | hecho  | El canal exige el saludo en 5 s y, mientras no lo haya, cada reintento descarga por HTTP (y renueva la sesión). |
+| AUD-100 | Baja     | La hora elegida al reservar se ensanchaba y descolocaba la rejilla.               | hecho  | Columnas más anchas.                                                                                            |
+| AUD-101 | Baja     | Inicio no avisaba de chats sin leer.                                              | hecho  | Punto en el acceso a Mensajes (`useUnreadChats`, sin los de Citas).                                             |
+
+Propuestas sin aplicar: MEJ-107 a MEJ-119.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

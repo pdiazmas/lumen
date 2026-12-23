@@ -778,7 +778,9 @@
       "plan": "Planear cita"
     },
     "unreachable": "{{name}} todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.",
-    "unnamedGroup": "Grupo sin nombre"
+    "unnamedGroup": "Grupo sin nombre",
+    "unreadChats_one": "Mensajes, {{count}} conversación sin leer",
+    "unreadChats_other": "Mensajes, {{count}} conversaciones sin leer"
   },
   "calls": {
     "calls": "Llamadas",

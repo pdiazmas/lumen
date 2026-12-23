@@ -778,7 +778,9 @@
       "plan": "Planeja la cita"
     },
     "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
-    "unnamedGroup": "Grup sense nom"
+    "unnamedGroup": "Grup sense nom",
+    "unreadChats_one": "Missatges, {{count}} conversa sense llegir",
+    "unreadChats_other": "Missatges, {{count}} converses sense llegir"
   },
   "calls": {
     "calls": "Trucades",
