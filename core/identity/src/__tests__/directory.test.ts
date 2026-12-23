@@ -7,9 +7,9 @@ beforeEach(async () => {
 });
 afterEach(() => env.close());
 
-async function user(username: string, phone: string) {
+async function user(username: string, phone: string, displayName = username) {
   const { account, tokens } = await signUp(env, DEVICE, phone);
-  await env.identity.usernames.set(account.id, { username, displayName: username });
+  await env.identity.usernames.set(account.id, { username, displayName });
   return { id: account.id, tokens };
 }
 
@@ -34,6 +34,18 @@ describe('directorio de personas (NUC-02)', () => {
     expect(await names('laia')).toEqual([]);
     expect(await env.identity.directory.isActive(laia.id)).toBe(false);
     expect(await env.identity.directory.isActive(marta.id)).toBe(true);
+  });
+
+  test('busca también por el nombre visible, sin distinguir mayúsculas; con @ solo por usuario', async () => {
+    const marta = await user('marta', '+34600000001');
+    await user('agente_pol', '+34600000002', 'Pol Vidal');
+    const names = async (q: string) =>
+      (await env.identity.directory.search(marta.id, q)).map((p) => p.username);
+
+    expect(await names('pol')).toEqual(['agente_pol']);
+    expect(await names('VIDAL')).toEqual(['agente_pol']);
+    expect(await names('Agente')).toEqual(['agente_pol']);
+    expect(await names('@pol')).toEqual([]);
   });
 
   test('encuentra cuentas activas por teléfono, para ocultarse de contactos (CIT-36)', async () => {
