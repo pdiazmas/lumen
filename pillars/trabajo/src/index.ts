@@ -1,6 +1,7 @@
 import { LumenError, type CvDocument, type Locale } from '@lumen/contracts';
 import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
+import { trabajoCenterSource } from './center';
 import { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
@@ -34,6 +35,8 @@ export function createTrabajo(ctx: TrabajoContext) {
     companies,
     jobs,
     applications,
+    /** Avisos para el centro del Núcleo: cambios de estado de las candidaturas propias. */
+    center: trabajoCenterSource(ctx, applications),
     alerts,
     letters,
     contracts,

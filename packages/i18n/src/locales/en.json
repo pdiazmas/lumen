@@ -1478,7 +1478,9 @@
       "seguridad": "Security",
       "social": "Social",
       "citas": "Dating",
-      "banco": "Bank"
+      "banco": "Bank",
+      "trabajo": "Work",
+      "comida": "Food"
     },
     "notice": {
       "payment": "{{name}} sent you {{amount}}",
@@ -1507,7 +1509,10 @@
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
       "holdSub": "Open Bank and tell us if it was you",
-      "event": "{{name}} invited you to an event"
+      "event": "{{name}} invited you to an event",
+      "jobStatus": "Your application has changed: {{status}}",
+      "tableFree": "A table is free at {{time}}",
+      "tableFreeSub": "You were on the waitlist. Book before it is taken."
     },
     "home": {
       "moneyRequests_one": "1 money request",

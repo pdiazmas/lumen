@@ -1478,7 +1478,9 @@
       "seguridad": "Seguridad",
       "social": "Social",
       "citas": "Citas",
-      "banco": "Banco"
+      "banco": "Banco",
+      "trabajo": "Trabajo",
+      "comida": "Comida"
     },
     "notice": {
       "payment": "{{name}} te ha enviado {{amount}}",
@@ -1507,7 +1509,10 @@
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
       "holdSub": "Entra en Banco y dinos si has sido tú",
-      "event": "{{name}} te invita a un evento"
+      "event": "{{name}} te invita a un evento",
+      "jobStatus": "Tu candidatura ha cambiado: {{status}}",
+      "tableFree": "Hay sitio a las {{time}}",
+      "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe."
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",

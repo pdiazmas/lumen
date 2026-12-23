@@ -1478,7 +1478,9 @@
       "seguridad": "Seguretat",
       "social": "Social",
       "citas": "Cites",
-      "banco": "Banc"
+      "banco": "Banc",
+      "trabajo": "Feina",
+      "comida": "Menjar"
     },
     "notice": {
       "payment": "{{name}} t'ha enviat {{amount}}",
@@ -1507,7 +1509,10 @@
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
-      "event": "{{name}} et convida a un esdeveniment"
+      "event": "{{name}} et convida a un esdeveniment",
+      "jobStatus": "La teva candidatura ha canviat: {{status}}",
+      "tableFree": "Hi ha lloc a les {{time}}",
+      "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi."
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",

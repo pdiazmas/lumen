@@ -313,6 +313,11 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
     expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('finalista');
+    // El cambio de estado sale como aviso en el centro, solo a quien se inscribió.
+    expect(await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([
+      { kind: 'trabajo.status', ref: published.id, detail: 'finalista' },
+    ]);
+    expect(await trabajo().center.notices!({ accountId: LAIA, sessionId: 's' })).toEqual([]);
     expect((await trabajo().applications.applicants(LAIA, published.id))[0]!.chatWith).toBe(MARTA);
     await trabajo().applications.setStatus(LAIA, sent.id, 'descartada');
     await expect(
