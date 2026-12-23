@@ -1,5 +1,5 @@
 import { REPOST_NOTE_MAX, type Post } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, ListItem, Sheet, Text, TextField, space, useTheme } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useState } from 'react';
@@ -72,6 +72,7 @@ export function ShareSheet({
   onReposted: (reposted: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const [reposting, setReposting] = useState(false);
   const runtime = useMessaging((s) => s.runtime);
   const [selected, setSelected] = useState<string[]>([]);
@@ -85,30 +86,42 @@ export function ShareSheet({
       setSelected([]);
     }, [runtime, selected, link, t]),
   );
+  const copy = () => {
+    void Clipboard.setStringAsync(link);
+    setNotice(t('social.linkCopied'));
+  };
   if (reposting) return <RepostSheet post={post} onClose={onClose} onReposted={onReposted} />;
   return (
     <Sheet visible title={t('social.share')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <PeoplePicker selected={selected} onChange={setSelected} />
-        <View>
-          {post.own ? null : (
-            <ListItem
-              icon="girar"
-              title={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
-              subtitle={t('social.repostHelp')}
-              onPress={() => setReposting(true)}
-            />
-          )}
-          <ListItem
-            icon="enlace"
-            title={t('social.copyLink')}
-            onPress={() => {
-              void Clipboard.setStringAsync(link);
-              setNotice(t('social.linkCopied'));
-            }}
-          />
-          <ListItem icon="guardar" title={t('social.saveTo')} last onPress={onSaveTo} />
-        </View>
+        {skin ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            <Button label={t('social.copyLink')} variant="secondary" small onPress={copy} />
+            <Button label={t('social.saveTo')} variant="secondary" small onPress={onSaveTo} />
+            {post.own ? null : (
+              <Button
+                label={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
+                variant="secondary"
+                small
+                onPress={() => setReposting(true)}
+              />
+            )}
+          </View>
+        ) : (
+          <View>
+            {post.own ? null : (
+              <ListItem
+                icon="girar"
+                title={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
+                subtitle={t('social.repostHelp')}
+                onPress={() => setReposting(true)}
+              />
+            )}
+            <ListItem icon="enlace" title={t('social.copyLink')} onPress={copy} />
+            <ListItem icon="guardar" title={t('social.saveTo')} last onPress={onSaveTo} />
+          </View>
+        )}
         {notice ? (
           <Text tone="inkMuted" accessibilityLiveRegion="polite">
             {notice}

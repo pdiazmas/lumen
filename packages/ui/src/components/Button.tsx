@@ -50,7 +50,8 @@ export function Button({
     ghost: { bg: 'transparent', fg: skin?.link ?? colors.ink, border: 'transparent' },
     danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
   }[variant];
-  const bg = off ? colors.surface2 : palette.bg;
+  // Un enlace apagado con la piel no lleva caja: solo baja de tono.
+  const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;
   const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
   const control = skin?.control;
   const height = small ? (control?.smallHeight ?? 36) : (control?.height ?? size.control);
