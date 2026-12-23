@@ -28,7 +28,7 @@ import { comidaApi } from './api';
 export default function AddDish() {
   const { t } = useTranslation();
   const { id, plato } = useLocalSearchParams<{ id: string; plato?: string }>();
-  const { data, failed, reload } = useResource(
+  const { data, failed, missing, reload } = useResource(
     // El panel solo responde a quien lleva el local: con un enlace a uno ajeno no hay formulario.
     useCallback(() => comidaApi.panel(id), [id]),
   );
@@ -43,6 +43,7 @@ export default function AddDish() {
           />
         }
         failed={failed}
+        missing={missing}
         onRefresh={reload}
       >
         {null}

@@ -86,11 +86,11 @@ export default function Invite() {
           ))}
         </ListSection>
       ) : null}
-      {isCompiled('banco') ? (
+      {isCompiled('banco') ? null : (
         <Text variant="bodySm" tone="inkMuted">
           {t('invite.walletNote')}
         </Text>
-      ) : null}
+      )}
     </Screen>
   );
 }

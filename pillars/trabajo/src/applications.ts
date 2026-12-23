@@ -81,6 +81,9 @@ export class ApplicationService {
   async apply(candidateId: string, jobId: string, input: ApplicationCreate): Promise<Application> {
     const job = await this.jobs.row(jobId);
     if (job.closedAt || job.hiddenAt) throw new LumenError('CONFLICT');
+    // Quien gestiona la empresa no se inscribe en sus propias ofertas.
+    if (await this.companies.isMember(candidateId, job.companyId))
+      throw new LumenError('FORBIDDEN');
     if (!(await this.profiles.get(candidateId))) throw new LumenError('CONFLICT');
     assertAnswered(job.questions, input.answers);
     const now = this.ctx.clock.now();

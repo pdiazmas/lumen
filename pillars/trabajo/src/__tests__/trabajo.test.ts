@@ -176,6 +176,14 @@ describe('Ofertas recomendadas (TRA-07)', () => {
     expect(await titles(MARTA)).toContain('Oferta de casa');
     expect(await titles(LAIA)).not.toContain('Oferta de casa');
   });
+
+  it('quien gestiona la empresa no se inscribe en su propia oferta (AUD-90)', async () => {
+    const company = await laiaCompany();
+    const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ title: 'De casa' }));
+    await expect(
+      trabajo().applications.apply(LAIA, id, { coverLetter: '', answers: [] }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
 });
 
 describe('Candidaturas (TRA-10, TRA-12, TRA-15)', () => {

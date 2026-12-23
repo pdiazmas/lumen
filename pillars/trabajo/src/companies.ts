@@ -94,6 +94,15 @@ export class CompanyService {
     };
   }
 
+  /** Si la cuenta forma parte del equipo de la empresa, con cualquier rol. */
+  async isMember(accountId: string, companyId: string): Promise<boolean> {
+    const [member] = await this.ctx.db
+      .select({ accountId: members.accountId })
+      .from(members)
+      .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+    return Boolean(member);
+  }
+
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
   async role(accountId: string, companyId: string): Promise<CompanyRole> {
     const [member] = await this.ctx.db

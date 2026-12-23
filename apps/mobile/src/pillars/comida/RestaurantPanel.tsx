@@ -30,7 +30,9 @@ export default function RestaurantPanel() {
   const euros = useEuros();
   const dayLabel = useDayLabel();
   const ratingLabel = useRatingLabel();
-  const { data, failed, reload } = useFocusedResource(useCallback(() => comidaApi.panel(id), [id]));
+  const { data, failed, missing, reload } = useFocusedResource(
+    useCallback(() => comidaApi.panel(id), [id]),
+  );
   const setAvailable = async (dishId: string, available: boolean) => {
     await comidaApi.setDishAvailable(dishId, available);
     await reload();
@@ -48,6 +50,7 @@ export default function RestaurantPanel() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      missing={missing}
       header={<ScreenHeader title={name || t('comida.owner.panel')} leading={<BackButton />} />}
       footer={
         <Button

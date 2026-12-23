@@ -222,8 +222,10 @@ export function KeyValue({
         borderBottomColor: colors.border,
       }}
     >
-      <Text tone={strong ? 'ink' : 'inkMuted'}>{label}</Text>
-      <Text variant={strong ? 'amount' : 'body'} align="right" style={{ flexShrink: 1 }}>
+      <Text variant={strong ? 'titleMd' : 'body'} tone={strong ? 'ink' : 'inkMuted'}>
+        {label}
+      </Text>
+      <Text variant={strong ? 'titleMd' : 'body'} align="right" style={{ flexShrink: 1 }}>
         {value}
       </Text>
     </View>

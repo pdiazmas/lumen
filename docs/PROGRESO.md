@@ -724,6 +724,20 @@ fallos, ráfaga con p95 de 222 ms. Confirmados los arreglos del ciclo 2.
 
 Propuestas sin aplicar: MEJ-84 a MEJ-91.
 
+Ciclo 4 (10f01ba; Trabajo y Ajustes, Privacidad y Seguridad): 3.478 peticiones, 0 errores 5xx, 241
+acciones sin fallos. Confirmados los arreglos del ciclo 3.
+
+| Id     | Gravedad | Qué pasa                                                               | Estado    | Arreglo                                                                                                                   |
+| ------ | -------- | ---------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| AUD-88 | Baja     | El Total seguía pesando como una línea.                                | hecho     | `KeyValue strong` con letra de título.                                                                                    |
+| AUD-90 | Media    | Quien gestiona una empresa podía inscribirse en su oferta.             | hecho     | `apply` responde FORBIDDEN a miembros; la oferta propia enseña «Panel de empresa» y no el aviso de empresa sin verificar. |
+| AUD-91 | Media    | Los 403 y 404 se enseñaban como fallo de conexión, con el pie visible. | hecho     | `Screen missing`: «No hemos encontrado esta página», sin pie (paneles, equipo, candidatos, plato).                        |
+| AUD-92 | Baja     | Verificación ofrecía «Empezar» a una cuenta ya verificada.             | hecho     | Estado «Identidad verificada».                                                                                            |
+| AUD-93 | Baja     | Invitar decía que Banco no estaba disponible a quien ya lo usa.        | hecho     | La nota solo sale sin Banco.                                                                                              |
+| AUD-94 | Baja     | Passkeys sin acción en esta versión.                                   | propuesta | Es informativa; se deja para cuando haya dominio asociado.                                                                |
+
+Propuestas sin aplicar: MEJ-92 a MEJ-99.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
