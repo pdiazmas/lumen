@@ -110,14 +110,6 @@ export function useMessagingLifecycle() {
   }, [signedOut]);
 }
 
-/** Vuelve a pintar cuando cambia algo de la mensajería que no pasa por una lista (avisos de identidad). */
-export function useMessagingVersion(runtime: MessagingRuntime): number {
-  return useSyncExternalStore(
-    useCallback((onChange) => runtime.subscribe(onChange), [runtime]),
-    useCallback(() => runtime.version, [runtime]),
-  );
-}
-
 /** Datos de la mensajería que se vuelven a leer cada vez que llega o sale un mensaje. */
 export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise<T>) {
   const runtime = useMessaging((s) => s.runtime);
@@ -137,4 +129,16 @@ export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise
     };
   }, [runtime, read, version]);
   return data;
+}
+
+/**
+ * Si la identidad de un contacto ha cambiado y falta aceptarla. Es un dato leído con cada cambio de
+ * la mensajería, no una consulta directa al runtime: así la pantalla se entera con el chat abierto.
+ */
+export function useIdentityChanged(peerId: string): boolean {
+  const read = useCallback(
+    async (runtime: MessagingRuntime) => runtime.identityChanges.has(peerId),
+    [peerId],
+  );
+  return useMessagingData(read) ?? false;
 }
