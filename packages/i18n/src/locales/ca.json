@@ -125,7 +125,9 @@
       "send": "Envia la valoració"
     },
     "optional": "Opcional",
-    "shareToSocial": "Comparteix a Social"
+    "shareToSocial": "Comparteix a Social",
+    "today": "Avui",
+    "tomorrow": "Demà"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -3063,6 +3065,8 @@
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
-    "searchAgain": "Torna a cercar «{{term}}»"
+    "searchAgain": "Torna a cercar «{{term}}»",
+    "shiftDay": "Dia del torn",
+    "shiftsOn": "Torns del dia: {{day}}"
   }
 }

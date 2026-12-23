@@ -105499,6 +105499,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -105566,6 +105573,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -108056,6 +108064,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -108123,6 +108138,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -108493,6 +108509,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -108560,6 +108583,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -108925,6 +108949,13 @@
                         "turno"
                       ]
                     },
+                    "shiftDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "salary": {
                       "type": "object",
                       "properties": {
@@ -109037,6 +109068,7 @@
                     "province",
                     "schedule",
                     "contract",
+                    "shiftDate",
                     "salary",
                     "publishedAt",
                     "applicants",
@@ -109448,6 +109480,13 @@
                             "turno"
                           ]
                         },
+                        "shiftDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
                         "salary": {
                           "type": "object",
                           "properties": {
@@ -109515,6 +109554,7 @@
                         "province",
                         "schedule",
                         "contract",
+                        "shiftDate",
                         "salary",
                         "publishedAt",
                         "applicants",
@@ -110190,6 +110230,13 @@
                                   "turno"
                                 ]
                               },
+                              "shiftDate": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              },
                               "salary": {
                                 "type": "object",
                                 "properties": {
@@ -110257,6 +110304,7 @@
                               "province",
                               "schedule",
                               "contract",
+                              "shiftDate",
                               "salary",
                               "publishedAt",
                               "applicants",
@@ -110866,6 +110914,10 @@
                                   "turno"
                                 ]
                               },
+                              "shiftDate": {
+                                "type": "string",
+                                "format": "date"
+                              },
                               "minSalaryCents": {
                                 "type": [
                                   "integer",
@@ -111196,6 +111248,10 @@
                       "turno"
                     ]
                   },
+                  "shiftDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
                   "minSalaryCents": {
                     "type": [
                       "integer",
@@ -111273,6 +111329,10 @@
                             "temporal",
                             "turno"
                           ]
+                        },
+                        "shiftDate": {
+                          "type": "string",
+                          "format": "date"
                         },
                         "minSalaryCents": {
                           "type": [
@@ -111655,6 +111715,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -111722,6 +111789,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -113508,6 +113576,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -113575,6 +113650,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -115759,6 +115835,13 @@
                               "turno"
                             ]
                           },
+                          "shiftDate": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
                           "salary": {
                             "type": "object",
                             "properties": {
@@ -115826,6 +115909,7 @@
                           "province",
                           "schedule",
                           "contract",
+                          "shiftDate",
                           "salary",
                           "publishedAt",
                           "applicants",
@@ -116144,6 +116228,13 @@
                       "turno"
                     ]
                   },
+                  "shiftDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date"
+                  },
                   "salary": {
                     "type": "object",
                     "properties": {
@@ -116338,6 +116429,13 @@
                         "turno"
                       ]
                     },
+                    "shiftDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date"
+                    },
                     "salary": {
                       "type": "object",
                       "properties": {
@@ -116450,6 +116548,7 @@
                     "province",
                     "schedule",
                     "contract",
+                    "shiftDate",
                     "salary",
                     "publishedAt",
                     "applicants",

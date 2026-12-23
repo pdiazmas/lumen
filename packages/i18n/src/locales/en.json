@@ -125,7 +125,9 @@
       "send": "Send rating"
     },
     "optional": "Optional",
-    "shareToSocial": "Share on Social"
+    "shareToSocial": "Share on Social",
+    "today": "Today",
+    "tomorrow": "Tomorrow"
   },
   "auth": {
     "createTitle": "Create account",
@@ -3063,6 +3065,8 @@
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
-    "searchAgain": "Search “{{term}}” again"
+    "searchAgain": "Search “{{term}}” again",
+    "shiftDay": "Shift day",
+    "shiftsOn": "Shifts on: {{day}}"
   }
 }

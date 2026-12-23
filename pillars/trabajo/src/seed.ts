@@ -203,6 +203,11 @@ export async function seedDemo(ctx: TrabajoContext): Promise<void> {
           salaryPeriod: hourly ? ('hora' as const) : ('anual' as const),
           agreement,
           questions: questions.map((question) => ({ id: uuidv7(), ...question })),
+          // Los turnos sueltos de prueba caen pasado mañana.
+          shiftDay:
+            job.contract === 'turno'
+              ? new Date(now.getTime() + 48 * HOUR_MS).toISOString().slice(0, 10)
+              : null,
           publishedAt: new Date(now.getTime() - age * 5 * HOUR_MS),
         };
       }),

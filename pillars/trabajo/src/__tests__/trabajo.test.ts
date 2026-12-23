@@ -452,6 +452,38 @@ describe('Copia y baja de la cuenta (NUC-13, NUC-14)', () => {
   });
 });
 
+describe('Turnos por día (TRA-24)', () => {
+  it('un turno suelto lleva su día y se busca por él; en otra oferta el día se ignora', async () => {
+    const company = await laiaCompany();
+    const hourly = {
+      minCents: 1100,
+      maxCents: 1100,
+      period: 'hora' as const,
+      agreement: 'Hostelería',
+    };
+    const shift = await trabajo().jobs.publish(
+      LAIA,
+      company.id,
+      offer({
+        title: 'Barra del sábado',
+        contract: 'turno',
+        shiftDate: '2027-01-09',
+        salary: hourly,
+      }),
+    );
+    expect(shift.shiftDate).toBe('2027-01-09');
+    const steady = await trabajo().jobs.publish(
+      LAIA,
+      company.id,
+      offer({ title: 'Sala fija', shiftDate: '2027-01-09' }),
+    );
+    expect(steady.shiftDate).toBeNull();
+    const found = await trabajo().jobs.search(MARTA, { shiftDate: '2027-01-09' });
+    expect(found.map((card) => card.title)).toEqual(['Barra del sábado']);
+    expect(await trabajo().jobs.search(MARTA, { shiftDate: '2027-01-10' })).toEqual([]);
+  });
+});
+
 describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
   const KEY = '01900000-0000-7000-8000-0000000000aa';
   /** Laia publica un turno de 11 €/h, Marta se inscribe y queda finalista. */

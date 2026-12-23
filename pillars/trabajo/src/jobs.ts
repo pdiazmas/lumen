@@ -40,6 +40,7 @@ export function matching(query: JobQuery): SQL | undefined {
     query.province ? eq(jobs.province, query.province) : undefined,
     query.schedule ? eq(jobs.schedule, query.schedule) : undefined,
     query.contract ? eq(jobs.contract, query.contract) : undefined,
+    query.shiftDate ? eq(jobs.shiftDay, query.shiftDate) : undefined,
     query.company ? eq(jobs.companyId, query.company) : undefined,
     query.minSalaryCents
       ? and(eq(jobs.salaryPeriod, 'anual'), gte(jobs.salaryMaxCents, query.minSalaryCents))
@@ -83,6 +84,7 @@ export class JobService {
       province: row.province,
       schedule: row.schedule,
       contract: row.contract,
+      shiftDate: row.shiftDay,
       salary: {
         minCents: row.salaryMinCents,
         maxCents: row.salaryMaxCents,
@@ -191,11 +193,12 @@ export class JobService {
     assertLegitimate(input.title, input.description, ...input.questions.map((q) => q.text));
     const open = await this.found(matching({ company: companyId }));
     if (open.length >= OPEN_JOBS_PER_COMPANY) throw new LumenError('CONFLICT');
-    const { salary, questions, skills, ...rest } = input;
+    const { salary, questions, skills, shiftDate, ...rest } = input;
     const row: JobRow = {
       id: uuidv7(),
       companyId,
       ...rest,
+      shiftDay: rest.contract === 'turno' ? (shiftDate ?? null) : null,
       salaryMinCents: salary.minCents,
       salaryMaxCents: salary.maxCents,
       salaryPeriod: salary.period,

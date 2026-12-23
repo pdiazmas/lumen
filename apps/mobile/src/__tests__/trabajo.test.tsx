@@ -8,6 +8,7 @@ import type {
 } from '@lumen/contracts';
 import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { dayFromToday } from '@/shell/calendarDay';
 import { withSearch } from '@/pillars/trabajo/recentSearches';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
@@ -28,6 +29,7 @@ const CARD: JobCard = {
   province: 'lleida',
   schedule: 'completa',
   contract: 'indefinido',
+  shiftDate: null,
   salary: {
     minCents: 1_950_000,
     maxCents: 2_150_000,
@@ -45,6 +47,7 @@ const SHIFT: JobCard = {
   title: 'Refuerzo de sala',
   schedule: 'horas',
   contract: 'turno',
+  shiftDate: null,
   salary: { ...CARD.salary, minCents: 1100, maxCents: 1100, period: 'hora' },
   applicants: 0,
 };
@@ -127,6 +130,30 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
       undefined,
       '?schedule=horas',
     ]);
+  });
+
+  test('los turnos por horas se buscan por día y la tarjeta dice cuándo son (TRA-24)', async () => {
+    const tomorrow = dayFromToday(1);
+    const calls = mockServer({
+      '/v1/trabajo/jobs': [
+        { jobs: [CARD, SHIFT] },
+        { jobs: [SHIFT] },
+        { jobs: [{ ...SHIFT, shiftDate: tomorrow }] },
+      ],
+      '/v1/trabajo/jobs/recommended': [{ jobs: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo' });
+    await screen.findByText('2 ofertas recientes');
+    expect(screen.queryByRole('button', { name: 'Turnos del día: Mañana' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Por horas' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Turnos del día: Mañana' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/trabajo/jobs').at(-1)?.query).toBe(
+        `?schedule=horas&shiftDate=${tomorrow}`,
+      ),
+    );
+    // «Mañana» sale en el filtro y, además, en la tarjeta del turno.
+    await waitFor(() => expect(screen.getAllByText('Mañana')).toHaveLength(2));
   });
 
   test('una búsqueda hecha queda a mano para repetirla y se puede borrar (TRA-07)', async () => {
@@ -389,6 +416,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         { text: '¿Puedes empezar en enero?', options: null },
       ],
       contract: 'indefinido',
+      shiftDate: null,
       salary: {
         minCents: 1_800_000,
         maxCents: 1_950_050,

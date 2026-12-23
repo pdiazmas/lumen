@@ -125,7 +125,9 @@
       "send": "Enviar valoración"
     },
     "optional": "Opcional",
-    "shareToSocial": "Compartir en Social"
+    "shareToSocial": "Compartir en Social",
+    "today": "Hoy",
+    "tomorrow": "Mañana"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -3063,6 +3065,8 @@
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
-    "searchAgain": "Buscar otra vez «{{term}}»"
+    "searchAgain": "Buscar otra vez «{{term}}»",
+    "shiftDay": "Día del turno",
+    "shiftsOn": "Turnos del día: {{day}}"
   }
 }

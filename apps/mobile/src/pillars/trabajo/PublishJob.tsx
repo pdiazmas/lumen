@@ -22,6 +22,7 @@ import { useAction } from '@/api/useAction';
 import { EditScreen } from '@/shell/EditScreen';
 import { Choice } from '@/shell/Choice';
 import { euroCents } from '@/shell/euroCents';
+import { isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
 
@@ -43,6 +44,7 @@ export default function PublishJob() {
   const [agreement, setAgreement] = useState('');
   const [skills, setSkills] = useState('');
   const [questions, setQuestions] = useState('');
+  const [shiftDay, setShiftDay] = useState('');
   const minCents = euroCents(min);
   const body = JobCreateSchema.safeParse({
     title,
@@ -51,6 +53,7 @@ export default function PublishJob() {
     province,
     schedule,
     contract,
+    shiftDate: contract === 'turno' && isoDay(shiftDay) ? isoDay(shiftDay) : null,
     salary: {
       minCents,
       maxCents: max.trim() ? euroCents(max) : minCents,
@@ -107,6 +110,16 @@ export default function PublishJob() {
         label={(item) => t(`trabajo.contract.${item}`)}
         onChange={setContract}
       />
+      {hourly ? (
+        <TextField
+          label={t('trabajo.shiftDay')}
+          help={t('trabajo.deal.startsHelp')}
+          value={shiftDay}
+          onChangeText={(text) => setShiftDay(maskDay(text))}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <TextField

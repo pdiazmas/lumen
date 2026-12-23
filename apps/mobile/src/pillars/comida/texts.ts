@@ -56,20 +56,4 @@ export function useRatingLabel() {
     t('comida.rating', { average: average.format(rating.average), count: rating.count });
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-/** El día del calendario del móvil, `AAAA-MM-DD`, tantos días después de hoy. */
-export function dayFromToday(days: number, now = new Date()): string {
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** «Hoy», «Mañana» o «mié, 24 dic» para un día `AAAA-MM-DD`. */
-export function useDayLabel() {
-  const { t } = useTranslation();
-  const date = useFormatDate({ weekday: 'short', day: 'numeric', month: 'short' });
-  return (day: string) => {
-    if (day === dayFromToday(0)) return t('comida.today');
-    if (day === dayFromToday(1)) return t('comida.tomorrow');
-    return date(`${day}T12:00:00`);
-  };
-}
+export { dayFromToday, useDayLabel } from '@/shell/calendarDay';
