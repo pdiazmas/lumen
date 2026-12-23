@@ -2781,7 +2781,8 @@
     },
     "reserveAgain": "Book again",
     "reserveAgainAt": "Book again at {{name}}",
-    "pastReservations": "Past and cancelled"
+    "pastReservations": "Past and cancelled",
+    "pickTime": "Pick a time"
   },
   "trabajo": {
     "search": "Search jobs",
@@ -2880,7 +2881,7 @@
     "withdrawText": "The company will stop seeing your profile. You can apply again while the job is open.",
     "alerts": "Alerts",
     "noAlerts": "No alerts",
-    "noAlertsText": "Search for a job and tap Create alert: we will tell you how many new jobs there are.",
+    "noAlertsText": "Search for a job and tap “Create alert” next to the results, or “Notify me about new offers” when there are none.",
     "freshJobs_zero": "No new jobs",
     "freshJobs_one": "{{count}} new job",
     "freshJobs_other": "{{count}} new jobs",
@@ -3082,7 +3083,7 @@
       "create": "Create a passkey",
       "error": "Managing a company needs a passkey."
     },
-    "allApplied": "You have applied to every job. We'll let you know about new ones.",
+    "allApplied": "You have applied to every open offer. We will tell you about new ones.",
     "questions": "Questions for applicants",
     "questionsHelp": "Optional. One per line, up to {{max}}. Answered when applying.",
     "team": {
@@ -3112,7 +3113,7 @@
     "searchAgain": "Search “{{term}}” again",
     "shiftDay": "Shift day",
     "shiftsOn": "Shifts on: {{day}}",
-    "noRecommended": "No offers match your profile yet. Add experience and skills to fine-tune.",
-    "notifyMe": "Notify me about new offers"
+    "notifyMe": "Notify me about new offers",
+    "jobClosed": "Offer closed"
   }
 }

@@ -69,10 +69,9 @@ export default function TrabajoPillar() {
       set(value);
     };
   const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
-  // Sin recomendadas se dice por qué, en vez de dejar el bloque vacío: o ya está inscrito en todo
-  // o lo que queda no encaja todavía con su perfil.
-  const noPicks = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
-  const allApplied = noPicks && data!.jobs.every((job) => job.applied);
+  // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
+  // dice, en vez de dejar el bloque vacío.
+  const allApplied = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
   return (
     <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
       <Screen
@@ -86,9 +85,12 @@ export default function TrabajoPillar() {
             big
             actions={
               <>
-                <IconButton
-                  icon="trabajo"
-                  label={t('trabajo.myCompanies')}
+                {/* Con texto: el maletín ya es el icono del pilar y de la pestaña Ofertas. */}
+                <Button
+                  label={t('trabajo.hiring')}
+                  accessibilityLabel={t('trabajo.myCompanies')}
+                  variant="ghost"
+                  small
                   onPress={() => router.push('/trabajo/empresas')}
                 />
                 <IconButton
@@ -181,11 +183,9 @@ export default function TrabajoPillar() {
             <JobRows jobs={picks} />
           </ListSection>
         ) : null}
-        {!filtering && noPicks ? (
+        {!filtering && allApplied ? (
           <ListSection title={t('trabajo.recommended')}>
-            <Text tone="inkMuted">
-              {t(allApplied ? 'trabajo.allApplied' : 'trabajo.noRecommended')}
-            </Text>
+            <Text tone="inkMuted">{t('trabajo.allApplied')}</Text>
           </ListSection>
         ) : null}
         {data?.jobs.length ? (

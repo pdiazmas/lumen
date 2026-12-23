@@ -2781,7 +2781,8 @@
     },
     "reserveAgain": "Reservar otra vez",
     "reserveAgainAt": "Reservar otra vez en {{name}}",
-    "pastReservations": "Anteriores y canceladas"
+    "pastReservations": "Anteriores y canceladas",
+    "pickTime": "Elige una hora"
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -2880,7 +2881,7 @@
     "withdrawText": "La empresa dejará de ver tu perfil. Podrás volver a inscribirte mientras la oferta siga abierta.",
     "alerts": "Alertas",
     "noAlerts": "Sin alertas",
-    "noAlertsText": "Busca un empleo y toca Crear alerta: te diremos cuántas ofertas nuevas hay.",
+    "noAlertsText": "Busca un empleo y toca «Crear alerta» junto a los resultados, o «Avisarme cuando haya ofertas» si no hay ninguno.",
     "freshJobs_zero": "Sin ofertas nuevas",
     "freshJobs_one": "{{count}} oferta nueva",
     "freshJobs_other": "{{count}} ofertas nuevas",
@@ -3082,7 +3083,7 @@
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
     },
-    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.",
+    "allApplied": "Ya te has inscrito en todas las ofertas abiertas. Te avisaremos de las nuevas.",
     "questions": "Preguntas para quien se inscribe",
     "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
     "team": {
@@ -3112,7 +3113,7 @@
     "searchAgain": "Buscar otra vez «{{term}}»",
     "shiftDay": "Día del turno",
     "shiftsOn": "Turnos del día: {{day}}",
-    "noRecommended": "Todavía no hay ofertas que encajen con tu perfil. Añade experiencia y habilidades para afinar.",
-    "notifyMe": "Avisarme cuando haya ofertas"
+    "notifyMe": "Avisarme cuando haya ofertas",
+    "jobClosed": "Oferta cerrada"
   }
 }

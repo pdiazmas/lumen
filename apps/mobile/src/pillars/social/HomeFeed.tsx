@@ -5,7 +5,6 @@ import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 import { useResource } from '@/api/useResource';
-import { useOnScreenEnd } from '@/shell/Screen';
 import { postsApi } from './api';
 import { MediaImage } from './MediaImage';
 import { StoryTray } from './StoryTray';
@@ -65,8 +64,9 @@ function Peek({ post }: { post: Post }) {
 
 /**
  * Lo que Social aporta a Inicio (TRV-02): arriba las historias y, al final, el asomo de «Para ti».
- * Inicio no enseña publicaciones: al seguir bajando se abre el feed a pantalla completa. Entre las
- * dos cosas va lo de los demás pilares (`children`).
+ * Inicio no enseña publicaciones y el feed solo se abre con el botón de la tarjeta: abrirlo solo al
+ * llegar al final no dejaba ver la tarjeta entera. Entre las dos cosas va lo de los demás pilares
+ * (`children`).
  */
 export default function SocialHomeFeed({
   children,
@@ -78,12 +78,13 @@ export default function SocialHomeFeed({
 }) {
   const { data } = useResource(loadFirst);
   const first = data?.posts[0];
-  useOnScreenEnd(first ? openForYou : null);
   return (
     <>
       <StoryTray hideWhenAlone />
       {children}
       {first ? <Peek post={first} /> : data ? empty : null}
+      {/* Aire al final: el botón de la tarjeta no queda bajo la barra de pestañas. */}
+      {first ? <View style={{ height: space[8] }} /> : null}
     </>
   );
 }

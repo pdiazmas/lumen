@@ -89,7 +89,9 @@ function ReserveForm({
       }
       footer={
         <Button
-          label={t(current ? 'comida.saveReservation' : 'comida.reserve')}
+          label={t(
+            chosen ? (current ? 'comida.saveReservation' : 'comida.reserve') : 'comida.pickTime',
+          )}
           variant="primary"
           block
           loading={save.busy}

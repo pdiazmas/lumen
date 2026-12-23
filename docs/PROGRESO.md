@@ -477,6 +477,27 @@ Mejoras de este ciclo aplicadas: MEJ-01 (entrada a empresas), MEJ-03 (tarjeta «
 lista de espera, anteriores y canceladas, con «Reservar otra vez») y MEJ-09 (en la bandeja, «Ayer»
 o el día en vez de una hora suelta). También MEJ-02 (portada de Banco: movimientos bajo el saldo y el resto en «Más servicios», sin repetir Tarjetas y Huchas), MEJ-11 (Ajustes explica «Modos y privacidad» y «Centro de privacidad»), MEJ-12 (Inicio no enseña la fila de historias si no hay ninguna) y MEJ-13 (icono de hucha y de recarga en los movimientos). Y MEJ-06: Trabajo y Comida ya aportan avisos al centro (`pillars/trabajo/src/center.ts`: cambio de estado de una candidatura; `pillars/comida/src/center.ts`: hay sitio en una hora que se esperaba, que cierra el aviso pendiente de COM-31), con su filtro en Notificaciones. Quedan: MEJ-08, 10, 14 y 15.
 
+### Segunda serie, ciclo 2 (23-12, 14:19–14:35, rama en 820bb90)
+
+2.965 peticiones, 0 errores 5xx, 151 de 151 accesos indebidos bloqueados (las rutas de empresa ajena
+ya dan 404), 115 de 115 entradas inválidas rechazadas, 639 de 639 comprobaciones de coherencia,
+sincronía 49 de 49 y p95 de 170 ms con 50 peticiones a la vez. Diez de los once arreglos del ciclo 1
+quedan confirmados; el de Inicio (AUD-14) quedaba a medias y pasa a ser AUD-24.
+
+| Id     | Gravedad | Zona    | Qué pasa                                                             | Estado | Arreglo                                                                                      |
+| ------ | -------- | ------- | -------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------- |
+| AUD-24 | Media    | Inicio  | Llegar al final abría «Para ti» sola y la tarjeta no se veía entera. | hecho  | El feed solo se abre con el botón de la tarjeta; aire al final para que no lo tape la barra. |
+| AUD-25 | Baja     | Trabajo | Con lector de pantalla no se podía borrar una alerta.                | hecho  | La papelera va fuera de la fila, como botón propio.                                          |
+| AUD-26 | Baja     | Trabajo | El texto de Alertas vacía hablaba de un botón con otro nombre.       | hecho  | Texto con los dos nombres reales.                                                            |
+| AUD-27 | Baja     | Comida  | Buscar «vegan» no encontraba los locales con platos veganos.         | hecho  | El buscador también compara con el principio de cada dieta.                                  |
+| AUD-28 | Baja     | Trabajo | Una candidatura a una oferta cerrada no lo decía.                    | hecho  | Etiqueta «Oferta cerrada».                                                                   |
+| AUD-29 | Baja     | Trabajo | Los roles del equipo no decían su estado al lector de pantalla.      | hecho  | `ListItem` marca también `selected`.                                                         |
+
+Mejoras aplicadas: MEJ-16 (texto de recomendadas), MEJ-17 (sin apertura automática en Inicio), MEJ-18
+(«Elige una hora» en el botón de reservar), MEJ-19 («Contratar» con texto en la cabecera de Trabajo) y
+MEJ-21 («Guardar» del perfil profesional solo con cambios). Queda MEJ-20 (borrar la búsqueda y
+filtro de provincia) y, de antes, MEJ-08, 10 y 14.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -76,6 +76,9 @@ export default function Applications() {
                     tone={STATUS_TONE[application.status]}
                   />
                 )}
+                {application.job.open || application.hired ? null : (
+                  <Badge label={t('trabajo.jobClosed')} />
+                )}
                 <Text variant="bodySm" tone="inkMuted">
                   {date(application.updatedAt)}
                 </Text>

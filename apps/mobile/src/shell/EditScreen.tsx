@@ -5,16 +5,21 @@ import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
-/** Pantalla de edición: volver arriba y «Guardar» fijo al pie. */
+/**
+ * Pantalla de edición: volver arriba y «Guardar» fijo al pie. Con `changed`, el pie solo sale cuando
+ * hay algo que guardar, para que no tape el final de un formulario largo.
+ */
 export function EditScreen({
   title,
   save,
   canSave = true,
+  changed = true,
   children,
 }: {
   title: string;
   save: { run: () => Promise<void>; busy: boolean; error: string | null };
   canSave?: boolean;
+  changed?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -22,15 +27,17 @@ export function EditScreen({
     <Screen
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
-        <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
-          <Button
-            label={t('common.save')}
-            block
-            loading={save.busy}
-            onPress={canSave && !save.busy ? () => void save.run() : undefined}
-          />
-        </View>
+        changed || save.busy || save.error ? (
+          <View style={{ gap: space[2] }}>
+            {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+            <Button
+              label={t('common.save')}
+              block
+              loading={save.busy}
+              onPress={canSave && !save.busy ? () => void save.run() : undefined}
+            />
+          </View>
+        ) : undefined
       }
     >
       {children}

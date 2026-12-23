@@ -96,7 +96,7 @@ export function ListItem({
   return (
     <Pressable
       accessibilityRole={selected === undefined ? 'button' : 'radio'}
-      accessibilityState={selected === undefined ? undefined : { checked: selected }}
+      accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
       accessibilityLabel={
         accessibilityLabel ?? [title, subtitle, amount].filter(Boolean).join('. ')
       }

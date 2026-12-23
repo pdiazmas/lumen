@@ -60,7 +60,7 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(screen).toHavePathname('/citas/matches');
   });
 
-  test('al bajar hasta el final se abre «Para ti» a pantalla completa, y deja apuntado lo mirado', async () => {
+  test('«Para ti» se abre solo con su botón, a pantalla completa, y deja apuntado lo mirado', async () => {
     const calls = mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -79,9 +79,10 @@ describe('Inicio unificado (TRV-02)', () => {
           contentSize: { height: 1400 },
         },
       });
-    await scroll(200);
-    expect(screen).toHavePathname('/inicio');
+    // Llegar al final de Inicio no abre nada: hace falta tocar el botón.
     await scroll(600);
+    expect(screen).toHavePathname('/inicio');
+    await fireEvent.press(peek);
     expect(screen).toHavePathname('/social/para-ti');
     // Dos toques en la foto dan «me gusta».
     const photo = await screen.findByLabelText('Dos toques para dar me gusta');
