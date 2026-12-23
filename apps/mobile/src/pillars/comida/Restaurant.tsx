@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
 import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
@@ -196,10 +197,7 @@ export default function Restaurant() {
         </View>
       </View>
       {restaurant.sections.map((section) => (
-        <View key={section.name}>
-          <Text variant="titleSm" accessibilityRole="header">
-            {section.name}
-          </Text>
+        <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (
             <ListItem
               key={item.id}
@@ -210,7 +208,7 @@ export default function Restaurant() {
               onPress={() => setDish(item)}
             />
           ))}
-        </View>
+        </ListSection>
       ))}
       {dish ? (
         <DishSheet

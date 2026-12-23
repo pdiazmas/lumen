@@ -8,6 +8,10 @@ import {
   type ErrorResponse,
 } from '@lumen/contracts';
 import type { NextFunction, Request, Response } from 'express';
+import { randomUUID } from 'node:crypto';
+
+/** Espera que se pide a quien supera un límite, si el contador no dice otra. */
+const RETRY_AFTER_SECONDS = 60;
 
 const STATUS_TO_CODE: Record<number, ErrorCode> = {
   400: 'BAD_REQUEST',
@@ -64,6 +68,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const res = ctx.getResponse<Response>();
     const { status, body } = toErrorResponse(exception, req.id ? String(req.id) : undefined);
     if (status >= 500) this.logger.error({ err: exception, requestId: req.id }, 'Error interno');
+    // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
+    if (status === 429 && !res.getHeader('Retry-After')) {
+      res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
+    }
     res.status(status).json(body);
   }
 }
@@ -76,6 +84,9 @@ export function expressErrorHandler(
   next: NextFunction,
 ) {
   if (res.headersSent) return next(err);
-  const { status, body } = toErrorResponse(err, req.id ? String(req.id) : undefined);
+  // Un cuerpo roto falla antes de que la petición tenga identificador: se le da uno aquí.
+  const requestId = req.id ? String(req.id) : randomUUID();
+  if (!res.getHeader('X-Request-Id')) res.setHeader('X-Request-Id', requestId);
+  const { status, body } = toErrorResponse(err, requestId);
   res.status(status).json(body);
 }

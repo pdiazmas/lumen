@@ -1,12 +1,12 @@
 import type { Cuisine, Order } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
 import { Photo } from '@/shell/Photo';
 import { cuisinePhoto } from '@/shell/photos';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -48,10 +48,7 @@ function OrderRows({
   const date = useFormatDate({ dateStyle: 'medium' });
   if (!orders.length) return null;
   return (
-    <View>
-      <Text variant="titleSm" accessibilityRole="header">
-        {title}
-      </Text>
+    <ListSection title={title}>
       {orders.map((order, i) => {
         const active = isActive(order);
         return (
@@ -81,7 +78,7 @@ function OrderRows({
           />
         );
       })}
-    </View>
+    </ListSection>
   );
 }
 

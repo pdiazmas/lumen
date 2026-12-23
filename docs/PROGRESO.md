@@ -596,6 +596,25 @@ cada 25 s que el otro lado sigue ahí (y así un proxy no lo corta por inactivid
 a primer plano, descarga lo pendiente y rehace la conexión si el sistema la cerró. Sin coste: es la
 misma conexión en el mismo servidor.
 
+### Tercera serie de auditorías (23-12, tarde): seguridad, velocidad y diseño
+
+Ciclo 1 (559aa8f, servidor local): 3.062 peticiones, 0 errores 5xx, 107/107 accesos ajenos bloqueados,
+182/182 entradas inválidas rechazadas, ninguna ruta con p95 por encima de 300 ms (la más lenta,
+`/v1/home`, 220 ms con carga y 8 a 23 ms en reposo), 50 peticiones a la vez en 243 ms. Arranque de la
+app hasta ver Inicio: 1,3 s; memoria estable en unos 200 MB; consola sin errores.
+
+| Id     | Gravedad | Qué pasa                                                      | Estado    | Arreglo                                                                       |
+| ------ | -------- | ------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------- |
+| AUD-49 | Baja     | Franja sobre la cápsula de la barra inferior que no responde. | explicado | Es el margen de la barra (AUD-43).                                            |
+| AUD-50 | Baja     | Al arrancar se descargaban dos veces los mensajes pendientes. | hecho     | El canal se abre antes del arranque y su aviso inicial no repite la descarga. |
+| AUD-51 | Baja     | El 429 no llevaba la cabecera estándar `Retry-After`.         | hecho     | El filtro de errores la añade.                                                |
+| MEJ-38 | Mejora   | Títulos de sección distintos en Comida.                       | hecho     | Pedidos y la carta usan `ListSection`.                                        |
+| MEJ-39 | Mejora   | Candidaturas sin encabezado bajo Contratos.                   | hecho     | Título «Candidaturas».                                                        |
+| MEJ-40 | Mejora   | Campo de varias líneas con una sola línea de alto.            | hecho     | `TextField multiline` nace con dos alturas.                                   |
+| MEJ-41 | Mejora   | El 400 de JSON roto no llevaba `requestId`.                   | hecho     | Se le da uno.                                                                 |
+| MEJ-42 | Mejora   | `/v1/home` es la ruta más lenta con carga.                    | sin tocar | Ya consulta en paralelo; dentro del objetivo.                                 |
+| MEJ-43 | Mejora   | Un 401 y una renovación cada 15 minutos.                      | sin tocar | Coste mínimo; propuesta.                                                      |
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

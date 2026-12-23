@@ -29,14 +29,25 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     profiles: directoryApi.profile,
     rules: pillarChatRules(),
   });
-  await runtime.start();
+  // El canal se abre antes de arrancar: lo que llegue entre la primera descarga y la conexión no se
+  // pierde, y su aviso de «conectado» no repite la descarga que ya hace el arranque.
+  let started = false;
+  const stream = connectStream(
+    () => useSession.getState().tokens?.accessToken ?? null,
+    () => {
+      if (started) void runtime.sync().catch(() => undefined);
+    },
+  );
+  try {
+    await runtime.start();
+  } catch (error) {
+    stream.close();
+    throw error;
+  }
+  started = true;
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
   void backupIfDue(runtime).catch(() => undefined);
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
-  const stream = connectStream(
-    () => useSession.getState().tokens?.accessToken ?? null,
-    () => void runtime.sync().catch(() => undefined),
-  );
   // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
   const foreground = AppState.addEventListener('change', (state) => {
     if (state === 'active') stream.wake();

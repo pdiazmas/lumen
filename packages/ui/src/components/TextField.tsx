@@ -82,6 +82,10 @@ export function TextField({
               color: colors.ink,
             },
             mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
+            // Un campo de varias líneas enseña desde vacío que cabe un párrafo.
+            rest.multiline && !pill
+              ? { minHeight: size.control * 2, paddingVertical: space[3], textAlignVertical: 'top' }
+              : null,
             pill
               ? {
                   minHeight: skin ? 40 : 44,
