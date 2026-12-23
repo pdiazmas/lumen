@@ -110,6 +110,14 @@ export function useMessagingLifecycle() {
   }, [signedOut]);
 }
 
+/** Vuelve a pintar cuando cambia algo de la mensajería que no pasa por una lista (avisos de identidad). */
+export function useMessagingVersion(runtime: MessagingRuntime): number {
+  return useSyncExternalStore(
+    useCallback((onChange) => runtime.subscribe(onChange), [runtime]),
+    useCallback(() => runtime.version, [runtime]),
+  );
+}
+
 /** Datos de la mensajería que se vuelven a leer cada vez que llega o sale un mensaje. */
 export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise<T>) {
   const runtime = useMessaging((s) => s.runtime);

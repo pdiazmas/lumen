@@ -191,6 +191,30 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toEqual([]);
   });
 
+  test('lo que llega con una identidad nueva se retiene y se abre al aceptarla (AUD-64)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(jordi, marta, 'hola');
+    expect(await receive(marta)).toEqual(['hola']);
+    // Jordi cierra sesión y vuelve a entrar: mismo número de dispositivo, identidad nueva.
+    env.identity.closeSession(jordi.accountId, jordi.caller.sessionId);
+    await env.messaging.devices.bundles(marta.caller, jordi.accountId);
+    const again = await phone(env, jordi.accountId);
+    expect(again.deviceId).toBe(jordi.deviceId);
+    await send(again, marta, 'he vuelto');
+
+    const held = await marta.client.fetch();
+    expect(held.messages).toEqual([]);
+    expect(held.identityChanges).toEqual([jordi.accountId]);
+    // Sigue en el servidor y otra descarga no lo pierde ni se queda dando vueltas.
+    expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toHaveLength(1);
+    expect((await marta.client.fetch()).messages).toEqual([]);
+
+    await marta.client.acceptIdentity(jordi.accountId);
+    expect(await receive(marta)).toEqual(['he vuelto']);
+    expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
+  });
+
   test('volver a dar de alta el dispositivo conserva el número y vacía lo pendiente', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);

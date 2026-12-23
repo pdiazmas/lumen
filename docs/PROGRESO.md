@@ -658,6 +658,22 @@ fallo nuevo, leve: AUD-63 (con letra muy grande las etiquetas de las tarjetas de
 hecho: `Badge` con altura mínima en vez de fija). Siguen como propuesta AUD-61, MEJ-56 a 58 y MEJ-60
 a 63.
 
+Ciclo 5 (ad83447): 3.183 peticiones, 0 errores 5xx, 133/133 accesos ajenos bloqueados, 16/16 chats
+entregados, ninguna ruta con p95 por encima de 300 ms, sin regresiones.
+
+| Id     | Gravedad | Qué pasa                                                                                                           | Estado      | Arreglo                                                                                             |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------- |
+| AUD-64 | Alta     | El primer mensaje de un contacto tras cambiar de identidad se perdía: se confirmaba al servidor sin poder abrirlo. | hecho       | El cliente no confirma lo que no puede abrir por identidad nueva; al aceptar se descarga y se abre. |
+| AUD-65 | Media    | Un dispositivo nuevo con otro número se acepta sin aviso; solo avisa si reutiliza el número.                       | por decidir | Cambia cuándo se enseña el aviso de seguridad: propuesta para Pau.                                  |
+| AUD-66 | Baja     | El aviso de identidad no aparecía ni se iba con el chat abierto.                                                   | hecho       | El campo de escribir se suscribe a los cambios (`useMessagingVersion`).                             |
+
+Propuestas: MEJ-64 (estado «Entregado»), MEJ-65 (borrar el dispositivo de mensajería al cerrar
+sesión).
+
+Resumen de la tercera serie: 17.375 peticiones en cinco ciclos, 0 errores 5xx, 606 accesos a datos
+ajenos intentados y bloqueados, ninguna ruta por encima de 300 ms de p95. 18 fallos (2 altos, 5
+medios, 11 leves): 15 corregidos, AUD-49 explicado, AUD-55 y AUD-61 pendientes y AUD-65 por decidir.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

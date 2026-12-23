@@ -489,6 +489,8 @@ export class MessagingRuntime {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
     this.notify();
+    // Lo que esa persona envió con su identidad nueva estaba retenido: ahora sí se puede abrir.
+    await this.sync();
   }
 
   private envelope(body: ChatBody, mode: ModeKey, groupId?: string): ChatContent {

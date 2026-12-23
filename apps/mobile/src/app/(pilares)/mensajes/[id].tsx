@@ -25,7 +25,7 @@ import { FileTooLargeError } from '@/messaging/media';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { sendErrorKey } from '@/messaging/sendError';
-import { useMessaging, useMessagingData } from '@/messaging/state';
+import { useMessaging, useMessagingData, useMessagingVersion } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -115,6 +115,8 @@ function Composer({
     setSent((n) => n + 1);
     onDraftDone();
   });
+  // El aviso de identidad llega y se va con el chat abierto: el campo se entera sin salir.
+  useMessagingVersion(runtime);
   const blocked = runtime.identityChanges.has(peerId);
 
   if (recording) {
