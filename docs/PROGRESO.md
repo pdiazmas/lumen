@@ -441,6 +441,14 @@ Nada de las rondas 1 y 2 reaparece. Dos hallazgos leves:
 | AUD-11 | Baja     | Comida  | Volver a recomendar un restaurante no lo subía en «Lo recomiendan tus amigos» ni a su autor. | hecho  | Recomendar de nuevo pone la marca al día; lo más reciente gana los empates y sale primero. |
 | AUD-12 | Baja     | Trabajo | Inscrito en todas las ofertas, el bloque de recomendadas desaparecía sin explicación.        | hecho  | Texto «Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.»              |
 
+### Ronda 4 (23-12, 08:46–08:57, versión 65bd0b9)
+
+Sin hallazgos nuevos: el ciclo de auditorías queda cerrado. 2.574 peticiones atendidas, 0 errores 5xx,
+30 de 30 accesos indebidos bloqueados, 46 de 46 entradas inválidas rechazadas y 297 de 297
+comprobaciones de sincronía correctas; con 50 peticiones a la vez, 0 fallos y 191 ms la más lenta.
+Nada de las rondas 1 a 3 reaparece. La nota automática «no me recomienda ninguna oferta» no es un
+fallo: la cuenta ya estaba inscrita en todas y la app lo dice. Queda abierto solo AUD-05 (t048).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
