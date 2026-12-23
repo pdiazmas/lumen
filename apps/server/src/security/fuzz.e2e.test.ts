@@ -74,5 +74,6 @@ describe('fuzzing de las APIs (SEC-03)', () => {
       }
     }
     expect(failures).toEqual([]);
-  });
+    // Crece con cada ruta nueva del contrato: ya son varios miles de peticiones.
+  }, 240_000);
 });
