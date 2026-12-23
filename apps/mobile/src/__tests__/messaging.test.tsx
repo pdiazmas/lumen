@@ -359,7 +359,11 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Evento: Cena de Navidad' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Voy' }));
     expect(await screen.findByText('Va')).toBeTruthy();
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    // Solo los del evento: los recordatorios para volver a la app también se programan aquí.
+    const eventReminders = jest
+      .mocked(Notifications.scheduleNotificationAsync)
+      .mock.calls.filter(([request]) => request.identifier?.startsWith('evento-'));
+    expect(eventReminders).toHaveLength(2);
 
     await laia.sync();
     const [poll, event] = (await laia.thread('social', id)).filter((m) => m.body.kind !== 'system');

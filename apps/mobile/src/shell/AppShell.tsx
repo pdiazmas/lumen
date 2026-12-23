@@ -1,12 +1,16 @@
 import { TabBar, colors as palette, useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { collapsing, showChrome } from './chrome';
 import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
+import { NoticeBanner } from './NoticeBanner';
+import { useComeBackReminders } from './useComeBackReminders';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
 
@@ -45,6 +49,10 @@ export function AppShell() {
   const pathname = usePathname();
   const active = pathname.split('/')[1] || 'inicio';
   const tappedBar = usePillarTracking(active);
+  const [barHeight, setBarHeight] = useState(0);
+  useComeBackReminders();
+  // Al cambiar de pantalla los menús vuelven a estar a la vista.
+  useEffect(showChrome, [pathname]);
 
   const pillars: NavItem[] = [
     { key: 'inicio', label: t('nav.inicio'), icon: 'inicio' },
@@ -101,15 +109,26 @@ export function AppShell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
       <View style={{ flex: 1 }}>{screens}</View>
-      {IMMERSIVE.some((r) => r.test(pathname)) ? null : ON_MEDIA.test(pathname) ? (
-        // Bajo un vídeo a pantalla completa la barra va en oscuro, sea cual sea el tema.
-        <DarkTheme>
-          <View style={{ backgroundColor: palette.dark.surface0 }}>
-            <TabBar {...bar} bottomInset={insets.bottom} />
+      <NoticeBanner />
+      {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
+        // La barra se pliega al bajar por una pantalla y vuelve al subir.
+        <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>
+          <View
+            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+            style={barHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
+          >
+            {ON_MEDIA.test(pathname) ? (
+              // Bajo un vídeo a pantalla completa la barra va en oscuro, sea cual sea el tema.
+              <DarkTheme>
+                <View style={{ backgroundColor: palette.dark.surface0 }}>
+                  <TabBar {...bar} bottomInset={insets.bottom} />
+                </View>
+              </DarkTheme>
+            ) : (
+              <TabBar {...bar} bottomInset={insets.bottom} />
+            )}
           </View>
-        </DarkTheme>
-      ) : (
-        <TabBar {...bar} bottomInset={insets.bottom} />
+        </Animated.View>
       )}
     </View>
   );

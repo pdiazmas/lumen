@@ -469,7 +469,12 @@
     "recoverNone": "No hi ha cap recuperació en curs en aquest dispositiu.",
     "recoveryPending": "Algú està recuperant el teu compte",
     "recoveryPendingText": "Hi podrà entrar el {{date}}. Si no has estat tu, cancel·la-ho ara.",
-    "recoveryCancel": "Cancel·lar la recuperació"
+    "recoveryCancel": "Cancel·lar la recuperació",
+    "inApp": "Dins de l'app",
+    "comeBack": "Recordatoris per tornar",
+    "comeBackSub": "Un avís a la tarda si fa un dia que no entres, com a màxim quatre dies seguits.",
+    "sounds": "So dels avisos",
+    "soundsSub": "Un so curt quan arriba alguna cosa nova amb l'app oberta."
   },
   "messages": {
     "title": "Missatges",
@@ -1512,7 +1517,16 @@
     "unread_other": "Notificacions, {{count}} sense veure",
     "searchLabel": "Cerca persones pel nom o @usuari",
     "people": "Persones",
-    "loadFailed": "No s'han pogut carregar els avisos."
+    "loadFailed": "No s'han pogut carregar els avisos.",
+    "newNotices_one": "Tens {{count}} avís nou",
+    "newNotices_other": "Tens {{count}} avisos nous",
+    "newNoticesOpen": "Toca per veure'ls",
+    "comeBack": {
+      "banco": "Fes un cop d'ull al teu compte: mira els últims moviments.",
+      "trabajo": "Hi ha ofertes noves esperant-te. Revisa les teves candidatures.",
+      "citas": "Algú et podria estar esperant a Cites.",
+      "social": "Mira què s'ha publicat avui a Social."
+    }
   },
   "moderation": {
     "reportTitle": "Denunciar",

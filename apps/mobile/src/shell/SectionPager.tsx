@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
+import { collapsing, showChrome } from './chrome';
 import { haptic } from './haptics';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
 import { SectionContext } from './SectionContext';
@@ -79,6 +80,7 @@ export function SectionPager({
   const show = (to: number) => {
     setMounted((seen) => (seen.has(to) ? seen : new Set(seen).add(to)));
     setIndex(to);
+    showChrome();
     scroll.current?.scrollTo({ x: to * width, animated: true });
   };
   const open = (link: BarLink) => {
@@ -88,8 +90,10 @@ export function SectionPager({
     if (to < 0) router.push(link.href as never);
     else show(to);
   };
-  const settled = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+  const settled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    showChrome();
     setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
+  };
 
   const tab = width / links.length;
   // La raya va de pestaña en pestaña al ritmo del arrastre, saltándose las que se abren aparte.
@@ -103,14 +107,15 @@ export function SectionPager({
       : 0;
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: insets.top }}>
-      <View
+      <Animated.View
         accessibilityRole="tablist"
         accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
         style={{
           flexDirection: 'row',
-          height: TABS_HEIGHT,
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: colors.border,
+          // Las pestañas se pliegan al bajar por la página y vuelven al subir.
+          ...collapsing(TABS_HEIGHT),
         }}
       >
         {links.map((link) => {
@@ -154,7 +159,7 @@ export function SectionPager({
             transform: [{ translateX: indicator }],
           }}
         />
-      </View>
+      </Animated.View>
       <Animated.ScrollView
         ref={scroll}
         horizontal

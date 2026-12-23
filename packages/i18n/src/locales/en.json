@@ -469,7 +469,12 @@
     "recoverNone": "There’s no recovery in progress on this device.",
     "recoveryPending": "Someone is recovering your account",
     "recoveryPendingText": "They can sign in on {{date}}. If it wasn’t you, cancel it now.",
-    "recoveryCancel": "Cancel recovery"
+    "recoveryCancel": "Cancel recovery",
+    "inApp": "In the app",
+    "comeBack": "Reminders to come back",
+    "comeBackSub": "One reminder in the evening if you have not opened the app for a day, four days in a row at most.",
+    "sounds": "Notification sound",
+    "soundsSub": "A short sound when something new arrives while the app is open."
   },
   "messages": {
     "title": "Messages",
@@ -1512,7 +1517,16 @@
     "unread_other": "Notifications, {{count}} unseen",
     "searchLabel": "Search people by name or @username",
     "people": "People",
-    "loadFailed": "Couldn't load notifications."
+    "loadFailed": "Couldn't load notifications.",
+    "newNotices_one": "You have {{count}} new notification",
+    "newNotices_other": "You have {{count}} new notifications",
+    "newNoticesOpen": "Tap to see them",
+    "comeBack": {
+      "banco": "Take a look at your account: check your latest activity.",
+      "trabajo": "New jobs are waiting. Check your applications.",
+      "citas": "Someone might be waiting for you in Dating.",
+      "social": "See what was posted today on Social."
+    }
   },
   "moderation": {
     "reportTitle": "Report",

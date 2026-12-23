@@ -26,6 +26,12 @@ interface Preferences {
   /** Ahorro de datos (NFR-18): los vídeos no empiezan solos ni se descargan hasta pulsarlos. */
   dataSaver: boolean;
   setDataSaver: (v: boolean) => void;
+  /** Recordatorios para volver a la app si llevas un día sin abrirla. */
+  comeBack: boolean;
+  setComeBack: (v: boolean) => void;
+  /** Sonido de los avisos dentro de la app. */
+  sounds: boolean;
+  setSounds: (v: boolean) => void;
   accessibility: Accessibility;
   setAccessibility: (key: keyof Accessibility, value: boolean) => void;
 }
@@ -42,6 +48,10 @@ export const usePreferences = create<Preferences>((set) => ({
   setSystemTextSize: (systemTextSize) => set({ systemTextSize }),
   dataSaver: false,
   setDataSaver: (dataSaver) => set({ dataSaver }),
+  comeBack: true,
+  setComeBack: (comeBack) => set({ comeBack }),
+  sounds: true,
+  setSounds: (sounds) => set({ sounds }),
   accessibility: {
     highContrast: false,
     reduceMotion: false,
@@ -55,23 +65,19 @@ export const usePreferences = create<Preferences>((set) => ({
 
 type Saved = Pick<
   Preferences,
-  'theme' | 'language' | 'systemTextSize' | 'dataSaver' | 'accessibility'
+  'theme' | 'language' | 'systemTextSize' | 'dataSaver' | 'comeBack' | 'sounds' | 'accessibility'
 >;
 
 const stored = secureValue<Saved>('lumen.preferences');
 
-const pick = ({
-  theme,
-  language,
-  systemTextSize,
-  dataSaver,
-  accessibility,
-}: Preferences): Saved => ({
-  theme,
-  language,
-  systemTextSize,
-  dataSaver,
-  accessibility,
+const pick = (state: Preferences): Saved => ({
+  theme: state.theme,
+  language: state.language,
+  systemTextSize: state.systemTextSize,
+  dataSaver: state.dataSaver,
+  comeBack: state.comeBack,
+  sounds: state.sounds,
+  accessibility: state.accessibility,
 });
 
 /**

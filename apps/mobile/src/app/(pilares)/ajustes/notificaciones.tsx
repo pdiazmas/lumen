@@ -1,5 +1,6 @@
 import { NOTIFICATION_TOPICS, type NotificationPrefs } from '@lumen/contracts';
 import { Switch } from '@lumen/ui';
+import * as Notifications from 'expo-notifications';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { safetyApi } from '@/api/safety';
@@ -8,6 +9,7 @@ import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { usePreferences } from '@/state/preferences';
 
 /** Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al momento. */
 export default function Notificaciones() {
@@ -19,6 +21,14 @@ export default function Notificaciones() {
   );
   const load = useCallback(() => safetyApi.notificationPrefs(), []);
   const { data, reload } = useResource<NotificationPrefs>(load);
+  const comeBack = usePreferences((state) => state.comeBack);
+  const sounds = usePreferences((state) => state.sounds);
+  const setSounds = usePreferences((state) => state.setSounds);
+  // Encender los recordatorios pide el permiso de notificaciones si aún no se ha dado.
+  const setComeBack = async (on: boolean) => {
+    if (on) await Notifications.requestPermissionsAsync().catch(() => undefined);
+    usePreferences.getState().setComeBack(on);
+  };
   const save = async (next: NotificationPrefs) => {
     await safetyApi.setNotificationPrefs(next);
     await reload();
@@ -51,6 +61,21 @@ export default function Notificaciones() {
               label={t('safety.lockScreen')}
               value={data.lockScreenContent}
               onChange={(lockScreenContent) => void save({ ...data, lockScreenContent })}
+              last
+            />
+          </ListSection>
+          <ListSection title={t('safety.inApp')}>
+            <Switch
+              label={t('safety.comeBack')}
+              description={t('safety.comeBackSub')}
+              value={comeBack}
+              onChange={(on) => void setComeBack(on)}
+            />
+            <Switch
+              label={t('safety.sounds')}
+              description={t('safety.soundsSub')}
+              value={sounds}
+              onChange={setSounds}
               last
             />
           </ListSection>

@@ -13,6 +13,7 @@ import {
   type RefObject,
 } from 'react';
 import {
+  Animated,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -26,6 +27,7 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
+import { chromeScrollTracker, collapsing } from './chrome';
 import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
@@ -236,6 +238,8 @@ export function Screen({
   // Con el cuerpo desplazado, una línea separa la cabecera: las filas no parecen cortadas.
   const [scrolled, setScrolled] = useState(false);
   const reveal = useRevealFocusedInput(scroll);
+  const [track] = useState(chromeScrollTracker);
+  const [headerHeight, setHeaderHeight] = useState(0);
   const atEnd = useRef(true);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
@@ -273,7 +277,19 @@ export function Screen({
           borderBottomColor: scrolled && header ? colors.border : 'transparent',
         }}
       >
-        {header}
+        {paged && header ? (
+          // En una sección, el título se pliega con los menús al bajar.
+          <Animated.View style={headerHeight ? collapsing(headerHeight) : undefined}>
+            <View
+              onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
+              style={headerHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
+            >
+              {header}
+            </View>
+          </Animated.View>
+        ) : (
+          header
+        )}
       </View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
@@ -316,6 +332,7 @@ export function Screen({
             onScroll={(e) => {
               const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
               reveal.onScrollY(contentOffset.y);
+              if (!followEnd) track(contentOffset.y, layoutMeasurement.height, contentSize.height);
               atEnd.current =
                 contentOffset.y + layoutMeasurement.height >= contentSize.height - END_SLACK;
               if (!atEnd.current) endFired.current = false;

@@ -469,7 +469,12 @@
     "recoverNone": "No hay ninguna recuperación en curso en este dispositivo.",
     "recoveryPending": "Alguien está recuperando tu cuenta",
     "recoveryPendingText": "Podrá entrar el {{date}}. Si no has sido tú, cancélalo ahora.",
-    "recoveryCancel": "Cancelar la recuperación"
+    "recoveryCancel": "Cancelar la recuperación",
+    "inApp": "Dentro de la app",
+    "comeBack": "Recordatorios para volver",
+    "comeBackSub": "Un aviso por la tarde si llevas un día sin entrar, como mucho cuatro días seguidos.",
+    "sounds": "Sonido de los avisos",
+    "soundsSub": "Un sonido corto cuando llega algo nuevo con la app abierta."
   },
   "messages": {
     "title": "Mensajes",
@@ -1512,7 +1517,16 @@
     "unread_other": "Notificaciones, {{count}} sin ver",
     "searchLabel": "Busca personas por nombre o @usuario",
     "people": "Personas",
-    "loadFailed": "No se han podido cargar los avisos."
+    "loadFailed": "No se han podido cargar los avisos.",
+    "newNotices_one": "Tienes {{count}} aviso nuevo",
+    "newNotices_other": "Tienes {{count}} avisos nuevos",
+    "newNoticesOpen": "Toca para verlos",
+    "comeBack": {
+      "banco": "Echa un vistazo a tu cuenta: mira tus últimos movimientos.",
+      "trabajo": "Hay ofertas nuevas esperándote. Revisa tus candidaturas.",
+      "citas": "Alguien podría estar esperándote en Citas.",
+      "social": "Mira lo que se ha publicado hoy en Social."
+    }
   },
   "moderation": {
     "reportTitle": "Denunciar",
