@@ -2,12 +2,14 @@ import {
   LumenError,
   MENU_DISHES_MAX,
   OWNED_RESTAURANTS_MAX,
+  PANEL_GAPS,
   type DishInput,
   type KitchenOrder,
   type OpeningHours,
   type OwnedDish,
   type OwnedRestaurant,
   type OwnedRestaurantInput,
+  type PanelGap,
   type RestaurantPanel,
   type TableBooking,
 } from '@lumen/contracts';
@@ -238,8 +240,14 @@ export class OwnerService {
       this.bookings(restaurantId, localNow(now).day),
       this.menu(restaurantId),
     ]);
+    const gaps: Record<PanelGap, boolean> = {
+      descripcion: !row.description.trim(),
+      carta: !menu.length,
+      aforo: !row.seats,
+    };
     return {
       restaurant: restaurant!,
+      missing: PANEL_GAPS.filter((gap) => gaps[gap]),
       ordersToday: kitchen.length,
       salesTodayCents: kitchen.reduce((sum, order) => sum + order.subtotalCents, 0),
       orders: kitchen,

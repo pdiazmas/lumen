@@ -490,10 +490,16 @@ export const OwnedRestaurantListSchema = z
   .strict();
 export type OwnedRestaurantList = z.infer<typeof OwnedRestaurantListSchema>;
 
+/** Lo que le falta a la ficha de un local para verse completa ante los clientes (AUD-05). */
+export const PANEL_GAPS = ['descripcion', 'carta', 'aforo'] as const;
+export type PanelGap = (typeof PANEL_GAPS)[number];
+
 /** Panel del restaurante (COM-28, EMP-03): lo de hoy, la carta y lo que viene. */
 export const RestaurantPanelSchema = z
   .object({
     restaurant: OwnedRestaurantSchema,
+    /** Lo que aún falta por rellenar; vacío si la ficha está completa. */
+    missing: z.array(z.enum(PANEL_GAPS)),
     /** Pedidos de hoy que no se han cancelado y lo vendido con ellos, sin el envío. */
     ordersToday: z.number().int(),
     salesTodayCents: z.number().int(),

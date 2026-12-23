@@ -447,7 +447,9 @@ Sin hallazgos nuevos: el ciclo de auditorías queda cerrado. 2.574 peticiones at
 30 de 30 accesos indebidos bloqueados, 46 de 46 entradas inválidas rechazadas y 297 de 297
 comprobaciones de sincronía correctas; con 50 peticiones a la vez, 0 fallos y 191 ms la más lenta.
 Nada de las rondas 1 a 3 reaparece. La nota automática «no me recomienda ninguna oferta» no es un
-fallo: la cuenta ya estaba inscrita en todas y la app lo dice. Queda abierto solo AUD-05 (t048).
+fallo: la cuenta ya estaba inscrita en todas y la app lo dice. AUD-05 (t048) se cierra después: el
+panel del dueño avisa de lo que falta en la ficha (descripción, carta, plazas de comedor) con el campo
+`missing` del panel.
 
 ### Social con el diseño de Órbita (D-141)
 

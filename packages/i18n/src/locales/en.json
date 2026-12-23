@@ -2610,7 +2610,13 @@
       "bookingDiscount": "Booking discount",
       "noDiscount": "No discount",
       "hours": "Opening hours",
-      "saveHours": "Save hours"
+      "saveHours": "Save hours",
+      "missingTitle": "Complete your venue's page",
+      "missing": {
+        "descripcion": "The description is missing.",
+        "carta": "Add at least one dish to the menu.",
+        "aforo": "Without dining seats, tables can't be booked."
+      }
     },
     "settle": {
       "title": "Payouts",

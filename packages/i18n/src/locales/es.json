@@ -2610,7 +2610,13 @@
       "bookingDiscount": "Descuento por reservar",
       "noDiscount": "Sin descuento",
       "hours": "Horario",
-      "saveHours": "Guardar horario"
+      "saveHours": "Guardar horario",
+      "missingTitle": "Completa la ficha de tu local",
+      "missing": {
+        "descripcion": "Falta la descripción.",
+        "carta": "Añade al menos un plato a la carta.",
+        "aforo": "Sin plazas de comedor no se puede reservar mesa."
+      }
     },
     "settle": {
       "title": "Cobros",

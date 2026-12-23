@@ -687,6 +687,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   const DISH = { ...FRICANDO, section: 'Platos', available: true };
   const PANEL = {
     restaurant: OWNED,
+    missing: ['aforo'],
     ordersToday: 1,
     salesTodayCents: 2400,
     orders: [

@@ -587,6 +587,7 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     });
     const panel = await comida().owners.panel(LAIA, house.id);
     expect(panel).toMatchObject({
+      missing: expect.not.arrayContaining(['carta']),
       ordersToday: 1,
       salesTodayCents: 2400,
       orders: [{ id: order.id, mode: 'recoger', items: [{ name: 'Fricandó', quantity: 2 }] }],

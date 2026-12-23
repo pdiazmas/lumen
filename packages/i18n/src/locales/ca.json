@@ -2610,7 +2610,13 @@
       "bookingDiscount": "Descompte per reservar",
       "noDiscount": "Sense descompte",
       "hours": "Horari",
-      "saveHours": "Desar l'horari"
+      "saveHours": "Desar l'horari",
+      "missingTitle": "Completa la fitxa del teu local",
+      "missing": {
+        "descripcion": "Falta la descripció.",
+        "carta": "Afegeix almenys un plat a la carta.",
+        "aforo": "Sense places de menjador no es pot reservar taula."
+      }
     },
     "settle": {
       "title": "Cobraments",

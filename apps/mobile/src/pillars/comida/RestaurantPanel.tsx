@@ -1,5 +1,5 @@
 import { BOOKING_DISCOUNTS, type TableBooking } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Switch } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, Switch } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +58,13 @@ export default function RestaurantPanel() {
         />
       }
     >
+      {data?.missing.length ? (
+        <SecurityAlert
+          tone="info"
+          title={t('comida.owner.missingTitle')}
+          text={data.missing.map((gap) => t(`comida.owner.missing.${gap}`)).join(' ')}
+        />
+      ) : null}
       {data ? (
         <StatGrid
           stats={[
