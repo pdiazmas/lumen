@@ -18,7 +18,7 @@ const openStories = (accountId: string) =>
   router.push({ pathname: '/social/historias', params: { autor: accountId } });
 
 /** Fila de historias del feed (m-soc-feed, SOC-08): «Tu historia» y después quien sigues. */
-export function StoryTray({ hideWhenAlone = false }: { hideWhenAlone?: boolean }) {
+export function StoryTray() {
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const margin = useScreenMargin();
@@ -55,8 +55,6 @@ export function StoryTray({ hideWhenAlone = false }: { hideWhenAlone?: boolean }
       ))}
     </HorizontalRow>
   );
-  // En Inicio, una fila con solo «Tu historia» no aporta: se guarda para cuando haya algo que ver.
-  if (hideWhenAlone && !rings.length) return null;
   if (!skin) return row;
   // Órbita: la fila va entre dos líneas finas, con 12 px de aire arriba y abajo.
   return (

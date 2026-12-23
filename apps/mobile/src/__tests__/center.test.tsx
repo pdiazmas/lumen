@@ -60,7 +60,7 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(screen).toHavePathname('/citas/matches');
   });
 
-  test('«Para ti» se abre solo con su botón, a pantalla completa, y deja apuntado lo mirado', async () => {
+  test('«Para ti» se abre al tirar más allá del final, no al llegar, y deja apuntado lo mirado', async () => {
     const calls = mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
@@ -79,10 +79,16 @@ describe('Inicio unificado (TRV-02)', () => {
           contentSize: { height: 1400 },
         },
       });
-    // Llegar al final de Inicio no abre nada: hace falta tocar el botón.
+    // Llegar al final de Inicio no abre nada: hace falta tirar un poco más, o tocar el botón.
     await scroll(600);
     expect(screen).toHavePathname('/inicio');
-    await fireEvent.press(peek);
+    await fireEvent(peek, 'scrollEndDrag', {
+      nativeEvent: {
+        contentOffset: { y: 660 },
+        layoutMeasurement: { height: 800 },
+        contentSize: { height: 1400 },
+      },
+    });
     expect(screen).toHavePathname('/social/para-ti');
     // Dos toques en la foto dan «me gusta».
     const photo = await screen.findByLabelText('Dos toques para dar me gusta');
