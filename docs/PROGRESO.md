@@ -674,6 +674,25 @@ Resumen de la tercera serie: 17.375 peticiones en cinco ciclos, 0 errores 5xx, 6
 ajenos intentados y bloqueados, ninguna ruta por encima de 300 ms de p95. 18 fallos (2 altos, 5
 medios, 11 leves): 15 corregidos, AUD-49 explicado, AUD-55 y AUD-61 pendientes y AUD-65 por decidir.
 
+### Cuarta serie de auditorías (23-12, noche): diez ciclos de interfaz, seguridad y usabilidad
+
+Ciclo 1 (30c3812; teclado en pantalla, soporte y usabilidad): 3.309 peticiones, 0 errores 5xx, 136/136
+accesos ajenos bloqueados, ninguna ruta con p95 por encima de 300 ms.
+
+| Id     | Gravedad | Qué pasa                                                              | Estado    | Arreglo                                                                                            |
+| ------ | -------- | --------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| AUD-55 | Baja     | «Ordenar» de Comida se salía con la letra al máximo.                  | hecho     | El botón pequeño crece menos y el título de sección cede sitio.                                    |
+| AUD-67 | Media    | El campo de escribir del chat crecía sin límite y recortaba el texto. | hecho     | Tope de altura y esquinas rectas con varias líneas.                                                |
+| AUD-68 | Media    | La respuesta de soporte no aparecía con el caso abierto.              | hecho     | El caso se vuelve a leer cada 8 s.                                                                 |
+| AUD-69 | Baja     | El caso no bajaba al último mensaje.                                  | hecho     | `followEnd`.                                                                                       |
+| AUD-70 | Baja     | En «Hablar con soporte» el teclado deja el texto tras el pie.         | pendiente |                                                                                                    |
+| AUD-71 | Baja     | En Reservar la ayuda del último campo queda cortada por el pie.       | pendiente |                                                                                                    |
+| AUD-72 | Baja     | En la hoja de inscripción el botón queda recortado con teclado.       | pendiente |                                                                                                    |
+| AUD-73 | Baja     | VoiceOver leía «persona.. 14,50 €».                                   | hecho     | La etiqueta no dobla el punto.                                                                     |
+| AUD-74 | Baja     | «Añade un comentario» se leía como texto escrito.                     | hecho     | Texto de ejemplo pintado encima, oculto al lector.                                                 |
+| AUD-75 | Baja     | Primera petición de `/v1/comida/home` lenta (arranque en frío).       | sin tocar |                                                                                                    |
+| AUD-61 | Baja     | Publicación editada sin marca.                                        | aplazado  | Cambia el contrato de la publicación: la app instalada dejaría de leer el feed hasta actualizarla. |
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

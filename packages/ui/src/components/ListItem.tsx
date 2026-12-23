@@ -101,7 +101,13 @@ export function ListItem({
       // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
       accessibilityLabel={
         accessibilityLabel ??
-        (trailing ? undefined : [title, subtitle, amount].filter(Boolean).join('. '))
+        (trailing
+          ? undefined
+          : [title, subtitle, amount]
+              .filter(Boolean)
+              // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».
+              .map((part) => String(part).replace(/[.\s]+$/, ''))
+              .join('. '))
       }
       onPress={onPress}
       {...focusProps}

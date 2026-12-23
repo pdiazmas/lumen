@@ -1,7 +1,7 @@
 import { SupportWriteSchema } from '@lumen/contracts';
 import { Badge, ChatBubble, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -15,6 +15,9 @@ import { supportApi } from './api';
  * Chat de un caso (m-trv-soporte-chat). No va cifrado de extremo a extremo: lo lee el equipo de
  * soporte, y por eso avisamos de que nunca pedirá códigos ni contraseñas (D-105).
  */
+/** Cada cuánto se comprueba si el equipo ha contestado mientras el caso está abierto. */
+const REFRESH_MS = 8_000;
+
 export default function CaseChat() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,9 +32,15 @@ export default function CaseChat() {
   });
   const valid = SupportWriteSchema.safeParse({ text }).success;
   const kase = data?.case;
+  // El equipo puede contestar con el caso abierto: se vuelve a mirar cada pocos segundos.
+  useEffect(() => {
+    const timer = setInterval(() => void reload(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
 
   return (
     <Screen
+      followEnd
       header={
         <ScreenHeader
           title={kase ? t('support.caseTitle', { ref: kase.ref }) : ''}

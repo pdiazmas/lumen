@@ -53,10 +53,27 @@ export function PillComposer({
             gap: space[2],
           }}
         >
+          {value ? null : (
+            // Texto de ejemplo pintado encima y oculto al lector: como `placeholder` se leía como
+            // si fuera texto escrito.
+            <Text
+              numberOfLines={1}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: 'absolute',
+                left: space[4],
+                right: space[4],
+                color: palette.placeholder,
+                fontFamily: font,
+                fontSize: 14,
+              }}
+            >
+              {label}
+            </Text>
+          )}
           <TextInput
             accessibilityLabel={label}
-            placeholder={label}
-            placeholderTextColor={palette.placeholder}
             value={value}
             onChangeText={onChangeText}
             maxLength={maxLength}
