@@ -430,6 +430,17 @@ Además, por petición de Pau («para la red social, básate en el proyecto Órb
 Órbita el visor de historias, la portada con solo actividad y mensajes en la cabecera y la rejilla de
 fotos de borde a borde con la marca de vídeo o carrusel.
 
+### Ronda 3 (23-12-2026, 03:13 a 03:24, commit 743e53b)
+
+Cinco cuentas y Pau a la vez. 2.388 peticiones, 0 errores 5xx, 26 de 26 accesos indebidos bloqueados,
+60 de 60 entradas inválidas rechazadas, 50 peticiones a la vez con mediana de 136 ms (p95 189 ms).
+Nada de las rondas 1 y 2 reaparece. Dos hallazgos leves:
+
+| Id     | Gravedad | Zona    | Qué pasa                                                                                     | Estado | Arreglo                                                                                    |
+| ------ | -------- | ------- | -------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| AUD-11 | Baja     | Comida  | Volver a recomendar un restaurante no lo subía en «Lo recomiendan tus amigos» ni a su autor. | hecho  | Recomendar de nuevo pone la marca al día; lo más reciente gana los empates y sale primero. |
+| AUD-12 | Baja     | Trabajo | Inscrito en todas las ofertas, el bloque de recomendadas desaparecía sin explicación.        | hecho  | Texto «Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.»              |
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

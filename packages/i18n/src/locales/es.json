@@ -2986,6 +2986,7 @@
       "text": "Para crear o gestionar una empresa tienes que entrar con passkey. Así nadie publica ofertas en tu nombre con solo un código.",
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
-    }
+    },
+    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas."
   }
 }

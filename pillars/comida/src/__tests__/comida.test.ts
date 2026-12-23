@@ -738,8 +738,12 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
     const picks = await comida().home.recommendedBy(MARTA, [LAIA, NURIA, MARTA]);
     expect(picks).toHaveLength(1);
     expect(picks[0]!.restaurant).toMatchObject({ name: 'Can Segre', recommended: false });
-    expect(picks[0]!.by.sort()).toEqual([LAIA, NURIA]);
+    expect([...picks[0]!.by].sort()).toEqual([LAIA, NURIA].sort());
     expect((await comida().restaurants.get(place.id, LAIA)).recommended).toBe(true);
+    // Volver a recomendar lo pone al día: quien lo acaba de recomendar sale primero (AUD-11).
+    later(60_000);
+    await comida().restaurants.setRecommended(LAIA, place.id, true);
+    expect((await comida().home.recommendedBy(MARTA, [LAIA, NURIA]))[0]!.by).toEqual([LAIA, NURIA]);
 
     await comida().restaurants.setRecommended(LAIA, place.id, false);
     await comida().purgeAccount(NURIA);

@@ -135,10 +135,12 @@ export class RestaurantService {
   ): Promise<void> {
     await this.row(id);
     if (on) {
+      const createdAt = this.ctx.clock.now();
       await this.ctx.db
         .insert(table)
-        .values({ ownerId: viewerId, restaurantId: id, createdAt: this.ctx.clock.now() })
-        .onConflictDoNothing();
+        .values({ ownerId: viewerId, restaurantId: id, createdAt })
+        // Volver a marcar lo pone al día: lo recién recomendado sube en «Lo recomiendan tus amigos».
+        .onConflictDoUpdate({ target: [table.ownerId, table.restaurantId], set: { createdAt } });
     } else {
       await this.ctx.db
         .delete(table)

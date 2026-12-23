@@ -57,6 +57,12 @@ export default function TrabajoPillar() {
       set(value);
     };
   const picks = recommended.data?.jobs.slice(0, RECOMMENDED_SHOWN) ?? [];
+  // Inscrito en todo lo que hay: se dice, en vez de dejar el bloque de recomendadas vacío.
+  const allApplied =
+    Boolean(recommended.data) &&
+    !picks.length &&
+    Boolean(data?.jobs.length) &&
+    data!.jobs.every((job) => job.applied);
   return (
     <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
       <Screen
@@ -114,6 +120,11 @@ export default function TrabajoPillar() {
         {!filtering && picks.length ? (
           <ListSection title={t('trabajo.recommended')}>
             <JobRows jobs={picks} />
+          </ListSection>
+        ) : null}
+        {!filtering && allApplied ? (
+          <ListSection title={t('trabajo.recommended')}>
+            <Text tone="inkMuted">{t('trabajo.allApplied')}</Text>
           </ListSection>
         ) : null}
         {data?.jobs.length ? (
