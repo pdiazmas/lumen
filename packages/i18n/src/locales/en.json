@@ -147,7 +147,7 @@
     "neverShareTitle": "LUMEN will never ask for this code",
     "neverShareText": "Not by phone, not by chat. If someone asks, it's a scam.",
     "usernameTitle": "Choose your username",
-    "usernameIntro": "People can find you without your phone number.",
+    "usernameIntro": "People will find you without you sharing your phone or email.",
     "usernameLabel": "Username",
     "usernameAvailable": "Available. 3 to 35 characters.",
     "usernameTaken": "Not available. Try another one.",
@@ -185,7 +185,13 @@
     "noAccount": "There's no account for this number or email yet. Create one to get started.",
     "expired": "It has expired. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
-    "readTerms": "Read the terms and privacy policy"
+    "readTerms": "Read the terms and privacy policy",
+    "notDelivered": "We couldn't send you the code. Try again in a moment.",
+    "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
+    "emailInvalid": "Check the email: it looks incomplete.",
+    "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can't see it, check your spam folder.",
+    "changeContact": "Change phone or email",
+    "codeResent": "We've sent you a new code. You don't need the previous one."
   },
   "security": {
     "title": "Security",

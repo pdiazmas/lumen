@@ -9,6 +9,7 @@ export interface OtpFieldProps {
   onChange: (value: string) => void;
   length?: number;
   label: string;
+  autoFocus?: boolean;
 }
 
 const BOX = { width: 46, height: 58 };
@@ -18,7 +19,7 @@ const BOX = { width: 46, height: 58 };
  * recibe lo que se escribe, se pega o rellena el iPhone desde el SMS; las casillas solo lo
  * muestran. Así borrar, pegar y autorrellenar nunca descolocan las cifras.
  */
-export function OtpField({ value, onChange, length = 6, label }: OtpFieldProps) {
+export function OtpField({ value, onChange, length = 6, label, autoFocus }: OtpFieldProps) {
   const { colors } = useTheme();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [focused, setFocused] = useState(false);
@@ -53,6 +54,7 @@ export function OtpField({ value, onChange, length = 6, label }: OtpFieldProps) 
       <TextInput
         ref={input}
         accessibilityLabel={label}
+        autoFocus={autoFocus}
         value={value}
         onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, length))}
         onFocus={() => setFocused(true)}
@@ -60,7 +62,6 @@ export function OtpField({ value, onChange, length = 6, label }: OtpFieldProps) 
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
-        maxLength={length}
         caretHidden
         style={{ position: 'absolute', inset: 0, opacity: 0.011, color: 'transparent' }}
       />

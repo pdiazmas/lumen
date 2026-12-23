@@ -9,7 +9,7 @@ hace falta para usar la app. Hay dos formas, con la misma imagen y el mismo ento
 Pau, 23-12-2026: «escoge por ahora variantes gratuitas y ya migraremos servicios a unos de pago más
 adelante».
 
-**Sigue siendo una versión de prueba:** SMS, verificación de identidad, banco y compras son simulados, y
+**Sigue siendo una versión de prueba:** verificación de identidad, banco y compras son simulados, y
 solo debe haber datos de prueba (SEC-38). Para abrirla al público, `docs/LANZAMIENTO.md`.
 
 ## Gratis: Render y Neon
@@ -75,9 +75,26 @@ EXPO_PUBLIC_API_URL=https://DOMINIO npx expo run:ios --device --configuration Re
 En Release la app lleva el código dentro y no busca el Mac. Con un Apple ID gratuito caduca a los 7 días
 y hay que repetirlo; con la cuenta de desarrollador (99 € al año) se instala por TestFlight.
 
+## Códigos por email y por SMS
+
+Sin proveedor, los códigos van al buzón simulado. Al poner las variables de uno, ese canal envía de
+verdad y la app ofrece solo los canales que envían (D-149). Se ponen en el panel de Render,
+«Environment»; con los datos a medias, el servidor no arranca y dice cuál falta.
+
+| Canal | Proveedor | Variables                                                | Coste (diciembre de 2026)                            |
+| ----- | --------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| Email | Brevo     | `BREVO_API_KEY`, `EMAIL_FROM` (remitente verificado)     | Gratis, 300 al día                                   |
+| SMS   | Twilio    | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | Desde 1,15 $ al mes el número y 0,0875 $ por mensaje |
+
+- Email va por HTTPS porque Render bloquea los puertos de correo en el plan gratuito. Sin dominio
+  propio, Brevo cambia la dirección del remitente por una suya y es más fácil acabar en «no deseado».
+- SMS: `TWILIO_FROM` es un número con prefijo. Para que ponga «LUMEN», España exige inscribir el
+  nombre en el registro de la CNMC. Solo se envía a `SMS_PREFIXES` (por defecto `+34`), para que nadie
+  gaste saldo con números de tarificación cara de otros países.
+
 ## Entrar
 
-El código de acceso está en `https://DOMINIO/v1/dev/outbox`. El navegador pide usuario (cualquiera) y
+Mientras un canal no tenga proveedor, el código de acceso está en `https://DOMINIO/v1/dev/outbox`. El navegador pide usuario (cualquiera) y
 contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en cualquier cuenta.
 
 ## Día a día de la máquina propia

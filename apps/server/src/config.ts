@@ -83,6 +83,15 @@ const EnvSchema = z.object({
   LIVEKIT_URL: z.url().optional(),
   LIVEKIT_API_KEY: z.string().min(3).optional(),
   LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  /** Envío de emails con Brevo: clave de su API y remitente verificado allí. */
+  BREVO_API_KEY: credential.optional(),
+  EMAIL_FROM: pasted.pipe(z.union([z.literal(''), z.email()])).optional(),
+  /** Envío de SMS con Twilio: cuenta, clave y número (o servicio de mensajes, MG…) desde el que salen. */
+  TWILIO_ACCOUNT_SID: credential.optional(),
+  TWILIO_AUTH_TOKEN: credential.optional(),
+  TWILIO_FROM: credential.optional(),
+  /** Países a los que se envían SMS, por prefijo: evita el fraude con números de tarificación cara. */
+  SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
   KYC_FAKE_OUTCOME: z
@@ -122,6 +131,8 @@ export interface AppConfig {
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
   };
+  email?: EmailConfig;
+  sms?: SmsConfig;
   s3?: S3Config;
   devBlobDir: string;
   livekit?: LiveKitConfig;
@@ -131,6 +142,18 @@ export interface LiveKitConfig {
   url: string;
   apiKey: string;
   apiSecret: string;
+}
+
+export interface EmailConfig {
+  apiKey: string;
+  from: string;
+}
+
+export interface SmsConfig {
+  accountSid: string;
+  authToken: string;
+  from: string;
+  prefixes: string[];
 }
 
 export interface S3Config {
@@ -149,6 +172,28 @@ function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
     bucket: e.S3_BUCKET,
     accessKeyId: e.S3_ACCESS_KEY,
     secretAccessKey: e.S3_SECRET_KEY,
+  };
+}
+
+function emailConfig(e: z.infer<typeof EnvSchema>): EmailConfig | undefined {
+  if (!e.BREVO_API_KEY && !e.EMAIL_FROM) return undefined;
+  if (!e.BREVO_API_KEY || !e.EMAIL_FROM)
+    throw new Error('Para enviar emails hacen falta BREVO_API_KEY y EMAIL_FROM.');
+  return { apiKey: e.BREVO_API_KEY, from: e.EMAIL_FROM };
+}
+
+function smsConfig(e: z.infer<typeof EnvSchema>): SmsConfig | undefined {
+  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM } = e;
+  if (!TWILIO_ACCOUNT_SID && !TWILIO_AUTH_TOKEN && !TWILIO_FROM) return undefined;
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM)
+    throw new Error(
+      'Para enviar SMS hacen falta TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN y TWILIO_FROM.',
+    );
+  return {
+    accountSid: TWILIO_ACCOUNT_SID,
+    authToken: TWILIO_AUTH_TOKEN,
+    from: TWILIO_FROM,
+    prefixes: list(e.SMS_PREFIXES),
   };
 }
 
@@ -273,6 +318,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
             : e.NODE_ENV === 'production',
         }
       : undefined,
+    email: emailConfig(e),
+    sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,
     livekit: liveKitConfig(e),

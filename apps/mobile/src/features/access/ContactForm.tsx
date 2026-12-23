@@ -1,37 +1,68 @@
-import { CURRENT_TERMS_VERSION, DestinationSchema, type Destination } from '@lumen/contracts';
+import { CURRENT_TERMS_VERSION, type Destination, type OtpStartRequest } from '@lumen/contracts';
+import type { Language } from '@lumen/i18n';
 import { Button, Checkbox, ModeSwitcher, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
+import { parseContact } from './contact';
 
 type Channel = Destination['channel'];
 
+const FIELDS = {
+  phone: {
+    label: 'auth.phoneLabel',
+    invalid: 'auth.phoneInvalid',
+    placeholder: '612 345 678',
+    keyboardType: 'phone-pad',
+    autoComplete: 'tel',
+  },
+  email: {
+    label: 'auth.emailLabel',
+    invalid: 'auth.emailInvalid',
+    placeholder: 'marta@ejemplo.com',
+    keyboardType: 'email-address',
+    autoComplete: 'email',
+  },
+} as const;
+
 /** Formulario de contacto: crear cuenta (m-nuc-registro, d-nuc-registro) o entrar con código. */
 export function ContactForm({ signUp }: { signUp: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Si se viene de intentar entrar sin cuenta, el contacto ya escrito se conserva.
   const previous = useAccessFlow((s) => s.contact);
-  const [channel, setChannel] = useState<Channel>(previous?.channel ?? 'phone');
-  const [destination, setDestination] = useState(previous?.destination ?? '');
+  // Mientras no responde el servidor (o si no contesta) se ofrecen los dos canales.
+  const { data: methods } = useResource(authApi.methods);
+  const channels: Channel[] = methods?.channels.length ? methods.channels : ['phone', 'email'];
+  const [chosen, setChosen] = useState<Channel>(previous?.channel ?? 'phone');
+  const channel = channels.includes(chosen) ? chosen : channels[0]!;
+  const [typed, setTyped] = useState<Record<Channel, string>>({
+    phone: '',
+    email: '',
+    ...(previous ? { [previous.channel]: previous.destination } : {}),
+  });
+  /** El aviso de formato espera a que se salga del campo: no se corrige a nadie a media palabra. */
+  const [checked, setChecked] = useState(false);
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
-  const contact = DestinationSchema.safeParse({
-    channel,
-    destination: destination.replace(/\s/g, ''),
-  });
-  const ready = contact.success && (!signUp || (terms && adult));
+  const field = FIELDS[channel];
+  const contact = parseContact(channel, typed[channel]);
+  const ready = contact !== null && (!signUp || (terms && adult));
+  const invalid = checked && typed[channel].trim() !== '' && !contact;
 
   const { run, busy, error } = useAction(async () => {
-    if (!contact.success) return;
-    const res = await authApi.startCode({
-      contact: contact.data,
+    if (!contact) return;
+    const request: OtpStartRequest = {
+      contact,
+      language: i18n.language as Language,
       ...(signUp ? { termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true } : {}),
-    });
-    useAccessFlow.getState().setChallenge(contact.data, res.challengeId, res.resendAfterSeconds);
+    };
+    const res = await authApi.startCode(request);
+    useAccessFlow.getState().setChallenge(request, res.challengeId, res.resendAfterSeconds);
     router.push('/codigo');
   });
 
@@ -48,24 +79,29 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         />
       }
     >
-      <ModeSwitcher
-        active={channel}
-        onChange={(key) => setChannel(key as Channel)}
-        modes={[
-          { key: 'phone', label: t('auth.phone') },
-          { key: 'email', label: t('auth.email') },
-        ]}
-      />
+      {channels.length > 1 ? (
+        <ModeSwitcher
+          active={channel}
+          onChange={(key) => {
+            setChosen(key as Channel);
+            setChecked(false);
+          }}
+          modes={channels.map((key) => ({ key, label: t(`auth.${key}`) }))}
+        />
+      ) : null}
       <TextField
-        label={t(channel === 'phone' ? 'auth.phoneLabel' : 'auth.emailLabel')}
+        key={channel}
+        label={t(field.label)}
         help={t('auth.codeHelp')}
-        error={error ?? undefined}
-        value={destination}
-        onChangeText={setDestination}
-        keyboardType={channel === 'phone' ? 'phone-pad' : 'email-address'}
-        autoComplete={channel === 'phone' ? 'tel' : 'email'}
+        error={invalid ? t(field.invalid) : (error ?? undefined)}
+        value={typed[channel]}
+        onChangeText={(text) => setTyped((all) => ({ ...all, [channel]: text }))}
+        onBlur={() => setChecked(true)}
+        keyboardType={field.keyboardType}
+        autoComplete={field.autoComplete}
         autoCapitalize="none"
-        placeholder={channel === 'phone' ? '+34 612 345 678' : 'marta@ejemplo.com'}
+        autoCorrect={false}
+        placeholder={field.placeholder}
       />
       {signUp ? (
         <>

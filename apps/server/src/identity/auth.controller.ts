@@ -4,12 +4,13 @@ import {
   PasskeyLoginRequestSchema,
   RefreshRequestSchema,
   SecondFactorLoginRequestSchema,
+  type AccessMethods,
   type AuthResult,
   type OtpStartResponse,
   type SessionTokens,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import { Controller, HttpCode, Inject, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { z } from 'zod';
 import { Public } from '../security/decorators';
@@ -25,6 +26,11 @@ export const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 @Controller('v1/auth')
 export class AuthController {
   constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+
+  @Get('methods')
+  methods(): AccessMethods {
+    return this.identity.otp.methods();
+  }
 
   @Post('otp/start')
   @HttpCode(200)

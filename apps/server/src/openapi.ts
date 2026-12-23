@@ -92,6 +92,7 @@ import {
   RecoveryStartRequestSchema,
   RecoveryStartResponseSchema,
   RecoveryStatusSchema,
+  AccessMethodsSchema,
   OtpStartRequestSchema,
   OtpStartResponseSchema,
   OtpVerifyRequestSchema,
@@ -189,6 +190,12 @@ interface Route {
 
 /** Rutas del módulo de identidad (NUC-01 a NUC-04, NUC-11, NUC-13). */
 const IDENTITY_ROUTES: Route[] = [
+  {
+    method: 'get',
+    path: '/v1/auth/methods',
+    summary: 'Canales por los que se pueden recibir códigos',
+    response: AccessMethodsSchema,
+  },
   {
     method: 'post',
     path: '/v1/auth/otp/start',
