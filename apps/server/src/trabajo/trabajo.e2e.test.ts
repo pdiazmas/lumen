@@ -338,7 +338,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .expect(400);
     const saved = await http().post('/v1/trabajo/letters').set(me.auth).send(letter).expect(201);
     const other = await verified('laiagiro');
-    await http().delete(`/v1/trabajo/letters/${saved.body.id}`).set(other.auth).expect(204);
+    await http().delete(`/v1/trabajo/letters/${saved.body.id}`).set(other.auth).expect(404);
     const mine = await http().get('/v1/trabajo/letters').set(me.auth).expect(200);
     expect(mine.body.letters).toEqual([{ id: saved.body.id, ...letter }]);
     expect((await http().get('/v1/trabajo/letters').set(other.auth).expect(200)).body).toEqual({

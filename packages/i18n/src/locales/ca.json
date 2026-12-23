@@ -2671,7 +2671,8 @@
       "empty": "Encara no hi ha llocs per proposar",
       "emptyText": "Quan demanis o segueixis gent que recomana restaurants, sortiran aquí.",
       "browse": "Veure restaurants"
-    }
+    },
+    "addressNeeded": "Escriu l’adreça de lliurament per poder demanar."
   },
   "trabajo": {
     "search": "Cerca feina",

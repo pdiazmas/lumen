@@ -2671,7 +2671,8 @@
       "empty": "Aún no hay sitios que proponer",
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
       "browse": "Ver restaurantes"
-    }
+    },
+    "addressNeeded": "Escribe la dirección de entrega para poder pedir."
   },
   "trabajo": {
     "search": "Buscar empleo",

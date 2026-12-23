@@ -17,6 +17,8 @@ import { useEventTexts } from './eventTexts';
 import { PersonAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
 
+const REFRESH_MS = 10_000;
+
 /**
  * Un evento (SOC-22): cuándo y dónde, quién va, responder a la invitación y el bote común. Solo lo
  * ven quien organiza y a quien se invita.
@@ -30,6 +32,11 @@ export default function EventDetail() {
   const { data, failed, reload } = useResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);
   useEffect(() => setEvent(data), [data]);
+  // Las respuestas y el bote cambian mientras se mira: se vuelve a pedir cada pocos segundos.
+  useEffect(() => {
+    const timer = setInterval(() => void reload(), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
   const [cancelling, setCancelling] = useState(false);
   const reply = useAction(async (answer: (typeof EVENT_ANSWERS)[number]) => {
     setEvent(await eventsApi.reply(eventId, answer));

@@ -2671,7 +2671,8 @@
       "empty": "No places to suggest yet",
       "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
       "browse": "See restaurants"
-    }
+    },
+    "addressNeeded": "Enter the delivery address to order."
   },
   "trabajo": {
     "search": "Search jobs",

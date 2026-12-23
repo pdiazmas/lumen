@@ -684,7 +684,9 @@ describe('CV en PDF y cartas de presentación (TRA-02)', () => {
       trabajo().letters.add(MARTA, { title: 'Otra', text: 'Texto.' }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await trabajo().letters.list(LAIA)).toEqual([]);
-    await trabajo().letters.remove(LAIA, first.id);
+    await expect(trabajo().letters.remove(LAIA, first.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await trabajo().letters.list(MARTA)).toHaveLength(5);
     await trabajo().letters.remove(MARTA, first.id);
     expect((await trabajo().letters.list(MARTA)).map((l) => l.title)).not.toContain('Sala');

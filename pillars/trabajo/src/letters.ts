@@ -33,10 +33,13 @@ export class CoverLetterService {
     return { id, ...input };
   }
 
+  /** Borra una carta propia; la de otra persona, para quien pide, no existe. */
   async remove(ownerId: string, id: string): Promise<void> {
-    await this.ctx.db
+    const removed = await this.ctx.db
       .delete(coverLetters)
-      .where(and(eq(coverLetters.id, id), eq(coverLetters.ownerId, ownerId)));
+      .where(and(eq(coverLetters.id, id), eq(coverLetters.ownerId, ownerId)))
+      .returning({ id: coverLetters.id });
+    if (!removed.length) throw new LumenError('NOT_FOUND');
   }
 
   async purge(ownerId: string): Promise<void> {

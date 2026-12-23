@@ -30,7 +30,7 @@ valoraciones mutuas (TRA-28). El dinero solo se mueve por la API pública de la 
 | Suplantación           | Cuenta de empresa robada con solo un código de acceso         | Crear y gestionar empresas exige passkey (EMP-09); sin ella el servidor responde `PASSKEY_REQUIRED` y la app lleva a crearla.                                 |
 | Revelación             | El CV lleva datos de otros modos o de otra persona            | El PDF se monta solo con el perfil de Trabajo de quien lo pide; no hay ruta para el CV de otra cuenta y no se guarda en el servidor.                          |
 | Manipulación           | Texto del perfil que rompe el PDF o inyecta objetos           | Todo el texto va como cadena literal con paréntesis y barras en octal; lo que no cabe en WinAnsi se cambia por «?».                                           |
-| Revelación             | Leer o borrar cartas de otra persona                          | Las cartas se listan y borran por dueño; borrar una ajena no hace nada. La empresa solo ve el texto enviado con la candidatura.                               |
+| Revelación             | Leer o borrar cartas de otra persona                          | Las cartas se listan y borran por dueño; borrar una ajena responde 404. La empresa solo ve el texto enviado con la candidatura.                               |
 
 Pendiente: verificación de empresas desde el
 panel interno, invitación de miembros y revisión humana de las ofertas retiradas.

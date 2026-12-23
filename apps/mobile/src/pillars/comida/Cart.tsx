@@ -240,6 +240,7 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last />
       </View>
+      {restaurant.open && !ready ? <Text tone="inkMuted">{t('comida.addressNeeded')}</Text> : null}
       {group ? null : (
         <Button
           label={t('comida.group.start')}

@@ -16,13 +16,16 @@ export interface AvatarProps {
 }
 
 export function initials(name: string): string {
-  return name
-    .replace(/^@/, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join('');
+  return (
+    name
+      .split(/\s+/)
+      // «(agente)» o «@marta»: la inicial es la primera letra o cifra, no el signo.
+      .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, ''))
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]!.toUpperCase())
+      .join('')
+  );
 }
 
 export function Avatar({ name, photo, large, story, verified }: AvatarProps) {

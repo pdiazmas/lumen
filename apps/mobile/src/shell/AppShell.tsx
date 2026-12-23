@@ -24,6 +24,8 @@ const IMMERSIVE = [
   /^\/llamada\//,
   /^\/social\/(camara|crear|publicar|editor-video|historias|nueva-historia)/,
   /^\/citas\/cita-en-curso/,
+  // Se abre desde un chat de Citas: sin la barra de Comida.
+  /^\/comida\/plan/,
 ];
 
 /** La vuelta a Inicio desde la barra de un pilar. */

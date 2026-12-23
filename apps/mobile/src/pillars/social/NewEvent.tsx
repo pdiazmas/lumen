@@ -48,6 +48,7 @@ export default function NewEvent() {
     const event = await eventsApi.create(body.data);
     router.replace({ pathname: '/social/eventos/[id]', params: { id: event.id } });
   });
+  // Día y hora van arriba: con el teclado numérico abierto, el pie no llega a taparlos.
   return (
     <EditScreen title={t('social.events.create')} save={save} canSave={body.success}>
       <TextField
@@ -55,12 +56,6 @@ export default function NewEvent() {
         value={title}
         onChangeText={setTitle}
         maxLength={EVENT_TITLE_MAX}
-      />
-      <TextField
-        label={t('social.events.place')}
-        value={place}
-        onChangeText={setPlace}
-        maxLength={EVENT_PLACE_MAX}
       />
       <TextField
         label={t('social.events.day')}
@@ -77,6 +72,12 @@ export default function NewEvent() {
         onChangeText={(value) => setTime(maskTime(value))}
         keyboardType="number-pad"
         maxLength={5}
+      />
+      <TextField
+        label={t('social.events.place')}
+        value={place}
+        onChangeText={setPlace}
+        maxLength={EVENT_PLACE_MAX}
       />
       <TextField
         label={t('social.events.details')}
