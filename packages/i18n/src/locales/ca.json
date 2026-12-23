@@ -3021,6 +3021,8 @@
       "create": "Crea una passkey",
       "error": "Per gestionar una empresa cal una passkey."
     },
-    "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves."
+    "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves.",
+    "questions": "Preguntes per a qui s'inscriu",
+    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure's."
   }
 }

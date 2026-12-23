@@ -3021,6 +3021,8 @@
       "create": "Crear passkey",
       "error": "Para gestionar una empresa hace falta una passkey."
     },
-    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas."
+    "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.",
+    "questions": "Preguntas para quien se inscribe",
+    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse."
   }
 }

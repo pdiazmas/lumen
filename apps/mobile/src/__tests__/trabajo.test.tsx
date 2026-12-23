@@ -347,10 +347,18 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       screen.getByLabelText('Convenio aplicable'),
       'Hostelería de Cataluña',
     );
+    await fireEvent.changeText(
+      screen.getByLabelText('Preguntas para quien se inscribe'),
+      '¿Tienes carné de manipulador?\n\n¿Puedes empezar en enero?',
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));
     expect(calls.find((c) => c.body)?.body).toMatchObject({
       title: 'Ayudante de cocina',
+      questions: [
+        { text: '¿Tienes carné de manipulador?', options: null },
+        { text: '¿Puedes empezar en enero?', options: null },
+      ],
       contract: 'indefinido',
       salary: {
         minCents: 1_800_000,

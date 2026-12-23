@@ -3021,6 +3021,8 @@
       "create": "Create a passkey",
       "error": "Managing a company needs a passkey."
     },
-    "allApplied": "You have applied to every job. We'll let you know about new ones."
+    "allApplied": "You have applied to every job. We'll let you know about new ones.",
+    "questions": "Questions for applicants",
+    "questionsHelp": "Optional. One per line, up to {{max}}. Answered when applying."
   }
 }

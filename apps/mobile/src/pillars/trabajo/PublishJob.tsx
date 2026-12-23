@@ -3,6 +3,7 @@ import {
   JOB_CONTRACTS,
   JOB_DESCRIPTION_MAX,
   JOB_PROVINCES,
+  JOB_QUESTIONS_MAX,
   JOB_SCHEDULES,
   JOB_SKILLS_MAX,
   JOB_TITLE_MAX,
@@ -41,6 +42,7 @@ export default function PublishJob() {
   const [max, setMax] = useState('');
   const [agreement, setAgreement] = useState('');
   const [skills, setSkills] = useState('');
+  const [questions, setQuestions] = useState('');
   const minCents = euroCents(min);
   const body = JobCreateSchema.safeParse({
     title,
@@ -60,7 +62,13 @@ export default function PublishJob() {
       .map((skill) => skill.trim())
       .filter((skill) => skill.length >= 2)
       .slice(0, JOB_SKILLS_MAX),
-    questions: [],
+    // Preguntas de respuesta libre, una por línea (TRA-15).
+    questions: questions
+      .split('\n')
+      .map((text) => text.trim())
+      .filter((text) => text.length >= 2)
+      .slice(0, JOB_QUESTIONS_MAX)
+      .map((text) => ({ text, options: null })),
   });
   const save = useAction(async () => {
     if (!body.success) return;
@@ -155,6 +163,14 @@ export default function PublishJob() {
         onChangeText={setSkills}
         autoCapitalize="none"
         maxLength={300}
+      />
+      <TextField
+        label={t('trabajo.questions')}
+        help={t('trabajo.questionsHelp', { max: JOB_QUESTIONS_MAX })}
+        value={questions}
+        onChangeText={setQuestions}
+        maxLength={800}
+        multiline
       />
     </EditScreen>
   );
