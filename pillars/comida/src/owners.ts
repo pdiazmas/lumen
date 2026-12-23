@@ -12,6 +12,7 @@ import {
   type PanelGap,
   type RestaurantPanel,
   type TableBooking,
+  type VenueDetails,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gte, inArray, isNull, max } from 'drizzle-orm';
@@ -134,6 +135,12 @@ export class OwnerService {
       .where(eq(restaurants.id, restaurantId));
   }
 
+  /** Descripción y plazas de comedor de la ficha (AUD-05). */
+  async setDetails(ownerId: string, restaurantId: string, details: VenueDetails): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.ctx.db.update(restaurants).set(details).where(eq(restaurants.id, restaurantId));
+  }
+
   private async ownDish(ownerId: string, dishId: string): Promise<void> {
     const [dish] = await this.ctx.db
       .select({ restaurantId: dishes.restaurantId })
@@ -247,6 +254,7 @@ export class OwnerService {
     };
     return {
       restaurant: restaurant!,
+      details: { description: row.description, seats: row.seats },
       missing: PANEL_GAPS.filter((gap) => gaps[gap]),
       ordersToday: kitchen.length,
       salesTodayCents: kitchen.reduce((sum, order) => sum + order.subtotalCents, 0),

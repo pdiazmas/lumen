@@ -18,6 +18,7 @@ import { EditDishEntry } from './EditDishEntry';
 import { HoursEditor } from './HoursEditor';
 import { KitchenOrders } from './KitchenOrders';
 import { useDayLabel, useRatingLabel } from './texts';
+import { VenueDetailsEditor } from './VenueDetailsEditor';
 
 /**
  * Panel del restaurante (COM-28, EMP-03): lo vendido hoy, los pedidos para cocina, las reservas
@@ -111,6 +112,16 @@ export default function RestaurantPanel() {
         </View>
       ) : null}
       {data ? <KitchenOrders orders={data.orders} onChanged={reload} /> : null}
+      {data ? (
+        <VenueDetailsEditor
+          key={`${data.details.description}-${data.details.seats}`}
+          details={data.details}
+          onSave={async (details) => {
+            await comidaApi.setDetails(id, details);
+            await reload();
+          }}
+        />
+      ) : null}
       {data?.reservations.length ? (
         <HoursEditor
           hours={data.restaurant}

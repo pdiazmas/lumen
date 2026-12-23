@@ -3,6 +3,7 @@ import {
   GroupOrderSchema,
   type GroupOrderCreate,
   type OpeningHours,
+  type VenueDetails,
   AddressListSchema,
   AddressSchema,
   AvailabilitySchema,
@@ -71,6 +72,11 @@ export const comidaApi = {
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/hours`, {
       method: 'PUT',
       body: hours,
+    }),
+  setDetails: (restaurantId: string, details: VenueDetails) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/details`, {
+      method: 'PUT',
+      body: details,
     }),
   setBookingDiscount: (restaurantId: string, percent: number) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/discount`, {

@@ -16,6 +16,7 @@ import {
   GroupOrderCreateSchema,
   GroupOrderSchema,
   OpeningHoursSchema,
+  VenueDetailsSchema,
   DebitReturnSchema,
   DirectDebitListSchema,
   MandateUpdateSchema,
@@ -436,6 +437,12 @@ export const COMIDA_ROUTES = routes([
   ],
   ['get', '/v1/comida/groups/{id}', 'Un pedido de grupo y sus partes', undefined, GroupOrderSchema],
   ['post', '/v1/comida/groups/{id}/close', 'Cerrar un pedido de grupo (quien lo abrió)'],
+  [
+    'put',
+    '/v1/comida/owner/restaurants/{id}/details',
+    'Cambiar la descripción y las plazas de comedor del local propio',
+    VenueDetailsSchema,
+  ],
   [
     'put',
     '/v1/comida/owner/restaurants/{id}/hours',

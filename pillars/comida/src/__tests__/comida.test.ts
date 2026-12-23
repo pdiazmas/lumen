@@ -796,6 +796,13 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
       closesAt: '23:00',
     });
     expect((await comida().owners.list(LAIA))[0]).toMatchObject({ opensAt: '20:00' });
+    // La ficha (descripción y plazas) también: solo quien lleva el local (AUD-05).
+    const details = { description: 'Cocina de mercado', seats: 12 };
+    await expect(comida().owners.setDetails(MARTA, house.id, details)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.setDetails(LAIA, house.id, details);
+    expect((await comida().owners.panel(LAIA, house.id)).details).toEqual(details);
     // Quitar el descuento no cambia las reservas ya hechas.
     await comida().owners.setBookingDiscount(LAIA, house.id, 0);
     const mine = await comida().reservations.list(MARTA);

@@ -2623,7 +2623,10 @@
         "descripcion": "Falta la descripció.",
         "carta": "Afegeix almenys un plat a la carta.",
         "aforo": "Sense places de menjador no es pot reservar taula."
-      }
+      },
+      "details": "Fitxa del local",
+      "description": "Descripció",
+      "saveDetails": "Desa la fitxa"
     },
     "settle": {
       "title": "Cobraments",

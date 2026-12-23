@@ -2623,7 +2623,10 @@
         "descripcion": "Falta la descripción.",
         "carta": "Añade al menos un plato a la carta.",
         "aforo": "Sin plazas de comedor no se puede reservar mesa."
-      }
+      },
+      "details": "Ficha del local",
+      "description": "Descripción",
+      "saveDetails": "Guardar ficha"
     },
     "settle": {
       "title": "Cobros",

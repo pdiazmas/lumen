@@ -2623,7 +2623,10 @@
         "descripcion": "The description is missing.",
         "carta": "Add at least one dish to the menu.",
         "aforo": "Without dining seats, tables can't be booked."
-      }
+      },
+      "details": "Venue page",
+      "description": "Description",
+      "saveDetails": "Save page"
     },
     "settle": {
       "title": "Payouts",
