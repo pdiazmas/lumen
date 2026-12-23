@@ -54,6 +54,8 @@ const ORDER_THROTTLE = perHour(30);
 const ADDRESS_THROTTLE = perHour(60);
 const RESERVATION_THROTTLE = perHour(30);
 const LIST_THROTTLE = perHour(120);
+/** Buscar y explorar locales: de sobra para una persona, corto para quien rastrea el catálogo. */
+const SEARCH_THROTTLE = perHour(900);
 const REVIEW_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
@@ -68,6 +70,7 @@ export class ComidaController {
   constructor(@Inject(COMIDA) private readonly comida: Comida) {}
 
   @Get('restaurants')
+  @Throttle(SEARCH_THROTTLE)
   async restaurants(
     @CurrentPrincipal() me: Principal,
     @ZodQuery(RestaurantQuerySchema) query: RestaurantQuery,

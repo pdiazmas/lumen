@@ -8,6 +8,7 @@ import {
   type ErrorResponse,
 } from '@lumen/contracts';
 import type { NextFunction, Request, Response } from 'express';
+import { safeError } from './logging';
 import { randomUUID } from 'node:crypto';
 
 /** Espera que se pide a quien supera un límite, si el contador no dice otra. */
@@ -74,7 +75,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = ctx.getRequest<Request & { id?: string }>();
     const res = ctx.getResponse<Response>();
     const { status, body } = toErrorResponse(exception, requestIdOf(req, res));
-    if (status >= 500) this.logger.error({ err: exception, requestId: req.id }, 'Error interno');
+    if (status >= 500)
+      this.logger.error({ error: safeError(exception), requestId: req.id }, 'Error interno');
     // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
     if (status === 429 && !res.getHeader('Retry-After')) {
       res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);

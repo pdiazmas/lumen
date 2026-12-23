@@ -224,7 +224,9 @@ describe('Candidaturas (TRA-10, TRA-12, TRA-15)', () => {
     await trabajo().profiles.save(MARTA, profile());
     const { id } = await job('Mozo o moza de almacén');
     const sent = await trabajo().applications.apply(MARTA, id, { coverLetter: '', answers: [] });
-    await trabajo().applications.withdraw(LAIA, sent.id);
+    await expect(trabajo().applications.withdraw(LAIA, sent.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     expect(await trabajo().applications.list(MARTA)).toHaveLength(1);
     await trabajo().applications.withdraw(MARTA, sent.id);
     expect(await trabajo().applications.list(MARTA)).toEqual([]);

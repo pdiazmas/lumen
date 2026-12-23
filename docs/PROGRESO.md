@@ -738,6 +738,19 @@ acciones sin fallos. Confirmados los arreglos del ciclo 3.
 
 Propuestas sin aplicar: MEJ-92 a MEJ-99.
 
+Ciclo 5 (1b93c84; seguridad a fondo): 4.204 peticiones, 80 pruebas de seguridad. Control de acceso
+objeto a objeto, sesiones, límites de códigos, validación estricta, subidas, cabeceras y cifrado de
+mensajes: bien. Los únicos 5xx fueron los cinco de AUD-95.
+
+| Id      | Gravedad | Qué pasa                                                                       | Estado | Arreglo                                                                      |
+| ------- | -------- | ------------------------------------------------------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| AUD-95  | Media    | Un carácter nulo en una búsqueda o un nombre daba 500.                         | hecho  | `ZodPipe` lo rechaza con 400 en cualquier cuerpo o consulta.                 |
+| AUD-96  | Media    | Un error de base de datos escribía en el registro la consulta con sus valores. | hecho  | `safeError`: solo tipo, código y pila, también en pino-http.                 |
+| AUD-97  | Baja     | Buscar locales y ofertas solo tenía el límite general.                         | hecho  | 900 por hora en `comida/restaurants` y `trabajo/jobs` (Social ya tenía 600). |
+| MEJ-100 | Baja     | Retirar una candidatura ajena respondía 204 sin borrar nada.                   | hecho  | Responde NOT_FOUND.                                                          |
+
+Propuestas sin aplicar: MEJ-101 a MEJ-106.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -111,9 +111,12 @@ export class ApplicationService {
   async withdraw(candidateId: string, id: string): Promise<void> {
     // Con el contrato firmado ya no es una candidatura: no se retira.
     if ((await this.ratings.hired([id])).has(id)) throw new LumenError('CONFLICT');
-    await this.ctx.db
+    const gone = await this.ctx.db
       .delete(applications)
-      .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)));
+      .where(and(eq(applications.id, id), eq(applications.candidateId, candidateId)))
+      .returning({ id: applications.id });
+    // La de otra persona no existe para quien pregunta.
+    if (!gone.length) throw new LumenError('NOT_FOUND');
   }
 
   /** Candidatos de una oferta, para quien gestiona la empresa. Abrirla marca las nuevas como vistas. */
