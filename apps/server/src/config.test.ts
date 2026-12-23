@@ -53,3 +53,16 @@ describe('acceso seguro de empresa (EMP-09)', () => {
     ).toBe(true);
   });
 });
+
+describe('versión de prueba alojada', () => {
+  test('no arranca con el buzón de códigos abierto a internet', () => {
+    expect(() => loadConfig({ NODE_ENV: 'preview' })).toThrow('Falta DEV_OUTBOX_KEY');
+    const config = loadConfig({ NODE_ENV: 'preview', DEV_OUTBOX_KEY: 'k'.repeat(32) });
+    expect(config.devOutbox).toEqual({ key: 'k'.repeat(32) });
+  });
+
+  test('en producción y en pruebas no hay buzón, aunque se dé una clave', () => {
+    for (const NODE_ENV of ['production', 'test'])
+      expect(loadConfig({ NODE_ENV, DEV_OUTBOX_KEY: 'k'.repeat(32) }).devOutbox).toBeUndefined();
+  });
+});

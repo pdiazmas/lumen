@@ -16,7 +16,8 @@ import { DevOutbox } from './dev-outbox';
 
 /**
  * Prepara el módulo de identidad: conexión, migraciones y proveedores. Sin proveedores reales de
- * SMS, email y verificación solo arranca en desarrollo, con adaptadores falsos (falla cerrado).
+ * SMS, email y verificación solo arranca en desarrollo y en la versión de prueba alojada, con
+ * adaptadores falsos (falla cerrado).
  */
 export interface IdentityRuntime {
   identity?: Identity;
@@ -26,9 +27,9 @@ export interface IdentityRuntime {
 
 export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRuntime> {
   if (!config.identity) return {};
-  if (config.env !== 'development') {
+  if (!config.devOutbox) {
     throw new Error(
-      'No hay proveedor de SMS y email configurado: la identidad solo arranca en desarrollo.',
+      'No hay proveedor de SMS y email configurado: la identidad solo arranca en desarrollo o preview.',
     );
   }
   await initCrypto();

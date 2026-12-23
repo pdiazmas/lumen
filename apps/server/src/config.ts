@@ -2,7 +2,11 @@ import { parsePillarList, type Pillar } from '@lumen/contracts';
 import { z } from 'zod';
 
 const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  /**
+   * `preview` es la versión de prueba alojada en internet: proveedores simulados y datos sintéticos,
+   * como en desarrollo, pero detrás de HTTPS y con el buzón de códigos cerrado con clave.
+   */
+  NODE_ENV: z.enum(['development', 'test', 'preview', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   HOST: z.string().default('127.0.0.1'),
   /** Puerto interno de las métricas Prometheus (NFR-12). Vacío = sin métricas. */
@@ -67,13 +71,17 @@ const EnvSchema = z.object({
   LIVEKIT_URL: z.url().optional(),
   LIVEKIT_API_KEY: z.string().min(3).optional(),
   LIVEKIT_API_SECRET: z.string().min(32).optional(),
+  /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
+  DEV_OUTBOX_KEY: z.string().min(24).optional(),
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
     .default('approved'),
 });
 
 export interface AppConfig {
-  env: 'development' | 'test' | 'production';
+  env: 'development' | 'test' | 'preview' | 'production';
+  /** Buzón simulado de códigos: abierto en desarrollo, con clave en `preview`, inexistente en el resto. */
+  devOutbox?: { key?: string };
   port: number;
   host: string;
   metrics?: { port: number; host: string };
@@ -186,10 +194,18 @@ function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
   };
 }
 
+function devOutboxConfig(e: z.infer<typeof EnvSchema>): AppConfig['devOutbox'] {
+  if (e.NODE_ENV === 'development') return { key: e.DEV_OUTBOX_KEY };
+  if (e.NODE_ENV !== 'preview') return undefined;
+  if (!e.DEV_OUTBOX_KEY) throw new Error('Falta DEV_OUTBOX_KEY: el buzón estaría abierto a todos.');
+  return { key: e.DEV_OUTBOX_KEY };
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
   const e = EnvSchema.parse(env);
   return {
     env: e.NODE_ENV,
+    devOutbox: devOutboxConfig(e),
     port: e.PORT,
     host: e.HOST,
     metrics: e.METRICS_PORT ? { port: e.METRICS_PORT, host: e.METRICS_HOST } : undefined,

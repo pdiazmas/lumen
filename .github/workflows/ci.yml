@@ -119,6 +119,8 @@ jobs:
         with: { persist-credentials: false }
       - name: Construir la imagen del servidor
         run: docker build -f infra/docker/server.Dockerfile -t lumen-server:ci .
+      - name: Construir la imagen de las copias de seguridad
+        run: docker build -f infra/docker/server.Dockerfile --target backup -t lumen-backup:ci .
       - name: SBOM (syft)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:

@@ -9,7 +9,7 @@ RUN pnpm install --frozen-lockfile --filter "@lumen/server..." \
  && pnpm --filter "@lumen/server..." build \
  && pnpm --filter @lumen/server --prod deploy --legacy /out
 
-FROM node:24-alpine
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 # Parches del sistema, ffmpeg para recodificar los vídeos de Social sin metadatos (SEC-31), y fuera
 # npm, corepack y yarn: el servidor no los necesita en ejecución.
@@ -23,3 +23,15 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD ["node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 CMD ["node", "dist/main.js"]
+
+# Copias de seguridad (NFR-16): la misma imagen con las herramientas de PostgreSQL, que el servidor no necesita.
+FROM runtime AS backup
+USER root
+RUN apk add --no-cache postgresql18-client
+USER node
+HEALTHCHECK NONE
+ENTRYPOINT ["node", "dist/ops/backup.js"]
+CMD ["copia"]
+
+# La etapa por defecto es el servidor.
+FROM runtime AS server
