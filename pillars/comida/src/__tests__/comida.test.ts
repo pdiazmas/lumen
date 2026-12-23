@@ -829,10 +829,14 @@ describe('Pedido de grupo (COM-14)', () => {
     expect(env.wallet.balance(MARTA)).toBe(10_000 - 2900);
     const seen = await comida().groups.get(group.id);
     expect(seen.feePending).toBe(false);
-    expect(seen.parts).toEqual([
-      { ownerId: LAIA, itemCount: 2, totalCents: 3090 },
-      { ownerId: MARTA, itemCount: 2, totalCents: 2900 },
-    ]);
+    // Dos partes del mismo milisegundo no tienen un orden fijo: se comparan sin él.
+    expect(seen.parts).toHaveLength(2);
+    expect(seen.parts).toEqual(
+      expect.arrayContaining([
+        { ownerId: LAIA, itemCount: 2, totalCents: 3090 },
+        { ownerId: MARTA, itemCount: 2, totalCents: 2900 },
+      ]),
+    );
   });
 
   test('solo quien lo abrió lo cierra; cerrado, caducado o de otro restaurante no admite partes', async () => {
