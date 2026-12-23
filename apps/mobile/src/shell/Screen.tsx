@@ -26,7 +26,7 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
-import { SectionTabs } from './SectionTabs';
+import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
 
@@ -228,7 +228,8 @@ export function Screen({
   const { t } = useTranslation();
   const { colors, skin } = useTheme();
   const desktop = useIsDesktop();
-  const root = useIsSectionRoot();
+  // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
+  const paged = useSectionPage() !== null;
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -256,7 +257,11 @@ export function Screen({
   return (
     <View
       testID={testID}
-      style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: desktop ? 0 : insets.top }}
+      style={{
+        flex: 1,
+        backgroundColor: colors.surface0,
+        paddingTop: desktop || paged ? 0 : insets.top,
+      }}
     >
       {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
       <View
@@ -269,7 +274,6 @@ export function Screen({
         }}
       >
         {header}
-        {root && !desktop ? <SectionTabs /> : null}
       </View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}

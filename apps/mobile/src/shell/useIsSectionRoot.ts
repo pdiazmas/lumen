@@ -1,24 +1,12 @@
-import { useLocalSearchParams, usePathname } from 'expo-router';
-import { useState } from 'react';
-import { PILLAR_BARS } from './pillarBars';
-
-/** Crear se abre desde la barra pero es una pantalla completa sin barra: lleva su botón de cerrar. */
-const FULL_SCREEN = '/social/crear';
-
-const SECTION_ROOTS = new Set(
-  Object.values(PILLAR_BARS)
-    .flatMap((links) => links.map((link) => link.href))
-    .filter((href) => href !== FULL_SCREEN),
-);
+import { useLocalSearchParams } from 'expo-router';
+import { useSectionPage } from './SectionContext';
 
 /**
- * Si esta pantalla es una sección de la barra de su pilar. La ruta se mira una vez, al abrirse la
- * pantalla: las de debajo de la pila siguen montadas y no deben cambiar con la de encima.
+ * Si esta pantalla es una sección de su pilar: una página de su paginador de secciones. Lleva el
+ * título de marca y no lleva flecha, porque se cambia de sección con las pestañas de arriba.
  */
 export function useIsSectionRoot(): boolean {
-  const pathname = usePathname();
-  const [root] = useState(() => SECTION_ROOTS.has(pathname));
-  return root;
+  return useSectionPage() !== null;
 }
 
 /**

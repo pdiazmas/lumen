@@ -1,4 +1,5 @@
-import Feed from '@/pillars/social/Feed';
+import { sections } from '@/pillars/social/sections';
+import { sectionRoute } from '@/shell/SectionPager';
 import { socialScreen } from '@/shell/SocialTheme';
 
-export default socialScreen(Feed);
+export default socialScreen(sectionRoute(sections, '/social'));
