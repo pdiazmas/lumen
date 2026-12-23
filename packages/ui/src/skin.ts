@@ -17,6 +17,10 @@ export interface Skin {
   /** Trazo (atributo `d`) que sustituye al icono de LUMEN del mismo nombre. */
   icons: Partial<Record<string, string>>;
   iconStroke: number;
+  /** Fondos pastel de los avatares sin foto: cada persona lleva siempre el mismo. */
+  avatarTints: string[];
+  /** Tinta de las iniciales sobre esos fondos, igual en claro y en oscuro. */
+  avatarInk: string;
   /** Controles rectos de esquinas suaves en vez de pastillas. */
   control: { height: number; smallHeight: number; radius: number; smallRadius: number };
 }
@@ -37,6 +41,8 @@ interface OrbitaPalette extends SkinExtras {
   muted: string;
   line: string;
   surface: string;
+  /** Un paso por encima de `surface`: controles apagados y fondos sobre una superficie. */
+  raised: string;
   border: string;
   danger: string;
   success: string;
@@ -49,6 +55,7 @@ const light: OrbitaPalette = {
   muted: '#5E5E6A',
   line: '#EDEDF0',
   surface: '#F1F1F4',
+  raised: '#E6E6EB',
   border: '#DADAE0',
   link: '#2A44D9',
   danger: '#C4122E',
@@ -65,6 +72,7 @@ const dark: OrbitaPalette = {
   muted: '#A3A3AE',
   line: '#24242B',
   surface: '#1C1C22',
+  raised: '#2A2A32',
   border: '#34343D',
   link: '#8FA3FF',
   danger: '#FF6B7D',
@@ -82,7 +90,7 @@ function toColors(p: OrbitaPalette): Colors {
   return {
     surface0: p.bg,
     surface1: p.surface,
-    surface2: p.surface,
+    surface2: p.raised,
     border: p.line,
     borderStrong: p.border,
     ink: p.ink,
@@ -127,6 +135,8 @@ export const orbitaSkin: Skin = {
   display: 'SpaceGrotesk_700Bold',
   icons: skinIconPaths,
   iconStroke: 1.8,
+  avatarInk: light.ink,
+  avatarTints: ['#FFD6DD', '#D6E4FF', '#D9F5E5', '#FFE8C7', '#E8DBFF', '#CFF1F5'],
   control: { height: 48, smallHeight: 34, radius: 12, smallRadius: 9 },
 };
 

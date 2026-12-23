@@ -141,7 +141,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             accessibilityRole="none"
             style={{
               transform: [{ translateY: drag }],
-              backgroundColor: colors.surface1,
+              backgroundColor: skin ? colors.surface0 : colors.surface1,
               borderTopLeftRadius: skin ? 18 : radius.xl,
               borderTopRightRadius: skin ? 18 : radius.xl,
               paddingTop: space[3],

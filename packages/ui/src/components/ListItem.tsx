@@ -39,7 +39,7 @@ export function ListItem({
   accessibilityLabel,
   onPress,
 }: ListItemProps) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const content = (
     <>
@@ -88,7 +88,8 @@ export function ListItem({
     gap: space[3],
     minHeight: 64,
     paddingVertical: space[3],
-    borderBottomWidth: last ? 0 : 1,
+    // Con piel las filas no llevan línea entre ellas.
+    borderBottomWidth: last || skin ? 0 : 1,
     borderBottomColor: colors.border,
   };
   if (!onPress) return <View style={style}>{content}</View>;

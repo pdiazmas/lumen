@@ -27,7 +27,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { accountApi } from '@/api/identity';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
-import { usePreferences } from '@/state/preferences';
+import { restorePreferences, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
 
 void SplashScreen.preventAutoHideAsync();
@@ -74,6 +74,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     void useSession.getState().restore();
+    void restorePreferences();
   }, []);
   useEffect(() => {
     if (sessionStatus === 'signedIn' && !hasAccount)

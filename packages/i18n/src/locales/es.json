@@ -910,7 +910,7 @@
     "hashtagPosts_other": "{{count}} publicaciones",
     "featured": "Destacadas",
     "recent": "Recientes",
-    "saved": "Guardado",
+    "saved": "Guardados",
     "all": "Todo",
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "Nueva colección",
@@ -1180,7 +1180,12 @@
     "verified": "Cuenta verificada",
     "backToLumen": "Volver a LUMEN",
     "stories": "Historias",
-    "toTop": "Social. Ir arriba y actualizar"
+    "toTop": "Social. Ir arriba y actualizar",
+    "viewComments_one": "Ver {{count}} comentario",
+    "viewComments_other": "Ver los {{count}} comentarios",
+    "commentLikes_one": "{{count}} me gusta",
+    "commentLikes_other": "{{count}} me gusta",
+    "reportShort": "Denunciar"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

@@ -37,11 +37,20 @@ export function initials(name: string): string {
   );
 }
 
+function tintOf(name: string, tints: string[]): string | undefined {
+  let sum = 0;
+  for (const char of name) sum += char.codePointAt(0) ?? 0;
+  return tints[sum % tints.length];
+}
+
 export function Avatar({ name, photo, large, size: custom, story, ring, verified }: AvatarProps) {
   const { colors, skin } = useTheme();
   const d = custom ?? (large ? size.avatarLg : size.avatarSm);
   const label = verified ? `${name}, verificado` : name;
   const state = ring ?? (story && skin ? 'unseen' : null);
+  // Con piel, quien no tiene foto lleva un fondo pastel propio (siempre el mismo para su nombre).
+  const tint = skin && !photo ? tintOf(name, skin.avatarTints) : undefined;
+  const fill = tint ?? colors.surface2;
   if (state) {
     const ringColor = {
       unseen: skin?.accent ?? colors.ink,
@@ -71,7 +80,7 @@ export function Avatar({ name, photo, large, size: custom, story, ring, verified
             borderRadius: radius.full,
             borderWidth: RING_GAP,
             borderColor: colors.surface0,
-            backgroundColor: colors.surface2,
+            backgroundColor: fill,
             overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',
@@ -81,7 +90,10 @@ export function Avatar({ name, photo, large, size: custom, story, ring, verified
             <Text
               variant="label"
               maxFontSizeMultiplier={1}
-              style={{ fontSize: Math.max(10, d * 0.32) }}
+              style={[
+                { fontSize: Math.max(10, d * 0.32) },
+                tint ? { color: skin?.avatarInk } : null,
+              ]}
             >
               {initials(name)}
             </Text>
@@ -100,7 +112,7 @@ export function Avatar({ name, photo, large, size: custom, story, ring, verified
           width: d,
           height: d,
           borderRadius: radius.full,
-          backgroundColor: colors.surface2,
+          backgroundColor: fill,
           alignItems: 'center',
           justifyContent: 'center',
         },
@@ -118,7 +130,10 @@ export function Avatar({ name, photo, large, size: custom, story, ring, verified
         <Text
           variant="label"
           maxFontSizeMultiplier={1}
-          style={{ fontSize: custom ? Math.max(10, custom * 0.32) : large ? 26 : 13 }}
+          style={[
+            { fontSize: custom ? Math.max(10, custom * 0.32) : large ? 26 : 13 },
+            tint ? { color: skin?.avatarInk } : null,
+          ]}
         >
           {initials(name)}
         </Text>

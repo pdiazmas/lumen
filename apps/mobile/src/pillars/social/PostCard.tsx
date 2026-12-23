@@ -462,7 +462,7 @@ function PostCardView({
           onPress={card.open}
         >
           <Text variant="bodySm" tone="inkMuted">
-            {t('social.comments', { count: post.comments })}
+            {t(skin ? 'social.viewComments' : 'social.comments', { count: post.comments })}
           </Text>
         </Pressable>
       ) : null}

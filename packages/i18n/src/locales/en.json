@@ -1180,7 +1180,12 @@
     "verified": "Verified account",
     "backToLumen": "Back to LUMEN",
     "stories": "Stories",
-    "toTop": "Social. Go to top and refresh"
+    "toTop": "Social. Go to top and refresh",
+    "viewComments_one": "View {{count}} comment",
+    "viewComments_other": "View all {{count}} comments",
+    "commentLikes_one": "{{count}} like",
+    "commentLikes_other": "{{count}} likes",
+    "reportShort": "Report"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

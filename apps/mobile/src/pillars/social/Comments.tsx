@@ -85,15 +85,30 @@ function CommentRow({
         <PersonAvatar person={comment.author} />
         <View style={{ flex: 1, gap: space[1] }}>
           <Text variant="label">
-            {title}
+            {comment.hidden
+              ? `${comment.author.username} · ${t('social.hiddenComment')}`
+              : comment.author.username}
             <Text variant="caption" tone="inkMuted">
               {`  ${timeAgo(comment.createdAt)}`}
             </Text>
           </Text>
           <Text variant="bodySm">{comment.body}</Text>
           <View style={{ flexDirection: 'row', gap: space[4] }}>
+            {comment.likes ? (
+              <Text
+                variant="caption"
+                tone="inkMuted"
+                style={{ fontFamily: fontFamily('sans', '600') }}
+              >
+                {t('social.commentLikes', { count: comment.likes })}
+              </Text>
+            ) : null}
             {mine ? null : (
-              <RowAction label={t('social.report.comentario')} onPress={() => setReport(true)} />
+              <RowAction
+                label={t('social.report.comentario')}
+                text={t('social.reportShort')}
+                onPress={() => setReport(true)}
+              />
             )}
             {comment.canDelete ? (
               <RowAction label={t('social.deleteComment')} onPress={() => setDeleting(true)} />
@@ -136,11 +151,20 @@ function CommentRow({
 }
 
 /** Acción pequeña bajo un comentario (denunciar, eliminar). */
-function RowAction({ label, onPress }: { label: string; onPress: () => void }) {
+function RowAction({
+  label,
+  text,
+  onPress,
+}: {
+  label: string;
+  /** Texto visible si es más corto que el nombre que oye el lector de pantalla. */
+  text?: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
       <Text variant="caption" tone="inkMuted" style={{ fontFamily: fontFamily('sans', '600') }}>
-        {label}
+        {text ?? label}
       </Text>
     </Pressable>
   );

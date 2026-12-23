@@ -1,5 +1,5 @@
 import type { Collection } from '@lumen/contracts';
-import { Button, Chip, Text, TextField, space, useTheme } from '@lumen/ui';
+import { Button, Chip, IconButton, Sheet, Text, TextField, space, useTheme } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -26,11 +26,13 @@ export default function Saved() {
   const create = useAction(async () => {
     await postsApi.createCollection(name.trim());
     setName('');
+    setAdding(false);
     await reload();
   });
   const q = query.trim().toLowerCase();
   const { skin } = useTheme();
   const [opened, setOpened] = useState(false);
+  const [adding, setAdding] = useState(false);
   const collections = (data?.collections ?? []).filter((c) => c.name.toLowerCase().includes(q));
   const form = (
     <>
@@ -67,9 +69,25 @@ export default function Saved() {
       </Screen>
     ) : (
       <Screen
-        header={<ScreenHeader title={t('social.saved')} leading={<BackButton />} />}
-        footer={form}
+        header={
+          <ScreenHeader
+            title={t('social.saved')}
+            leading={<BackButton />}
+            actions={
+              <IconButton
+                icon="anadir"
+                label={t('social.newCollection')}
+                onPress={() => setAdding(true)}
+              />
+            }
+          />
+        }
       >
+        {adding ? (
+          <Sheet visible title={t('social.newCollection')} onClose={() => setAdding(false)}>
+            <View style={{ gap: space[3] }}>{form}</View>
+          </Sheet>
+        ) : null}
         <View
           style={{
             flexDirection: 'row',

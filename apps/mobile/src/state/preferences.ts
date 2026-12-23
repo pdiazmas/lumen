@@ -2,6 +2,7 @@ import type { Language } from '@lumen/i18n';
 import type { ThemePreference } from '@lumen/ui';
 import { create } from 'zustand';
 import { i18n } from '@/shell/i18n';
+import { secureValue } from './secureValue';
 
 /** Opciones de accesibilidad (m-trv-accesibilidad, TRV-10). */
 export interface Accessibility {
@@ -51,3 +52,40 @@ export const usePreferences = create<Preferences>((set) => ({
   setAccessibility: (key, value) =>
     set((s) => ({ accessibility: { ...s.accessibility, [key]: value } })),
 }));
+
+type Saved = Pick<
+  Preferences,
+  'theme' | 'language' | 'systemTextSize' | 'dataSaver' | 'accessibility'
+>;
+
+const stored = secureValue<Saved>('lumen.preferences');
+
+const pick = ({
+  theme,
+  language,
+  systemTextSize,
+  dataSaver,
+  accessibility,
+}: Preferences): Saved => ({
+  theme,
+  language,
+  systemTextSize,
+  dataSaver,
+  accessibility,
+});
+
+/**
+ * Recupera las preferencias guardadas en el móvil al abrir la app y, desde entonces, guarda cada
+ * cambio: el tema, el idioma y la accesibilidad elegidos siguen ahí la próxima vez.
+ */
+export async function restorePreferences(): Promise<void> {
+  const saved = await stored.load().catch(() => null);
+  if (saved) {
+    usePreferences.setState({
+      ...saved,
+      accessibility: { ...usePreferences.getState().accessibility, ...saved.accessibility },
+    });
+    if (saved.language) void i18n.changeLanguage(saved.language);
+  }
+  usePreferences.subscribe((state) => void stored.save(pick(state)).catch(() => undefined));
+}

@@ -910,7 +910,7 @@
     "hashtagPosts_other": "{{count}} publicacions",
     "featured": "Destacades",
     "recent": "Recents",
-    "saved": "Desat",
+    "saved": "Desats",
     "all": "Tot",
     "collectionCount": "{{name}} · {{count}}",
     "newCollection": "Nova col·lecció",
@@ -1180,7 +1180,12 @@
     "verified": "Compte verificat",
     "backToLumen": "Torna a LUMEN",
     "stories": "Històries",
-    "toTop": "Social. Ves a dalt i actualitza"
+    "toTop": "Social. Ves a dalt i actualitza",
+    "viewComments_one": "Veure {{count}} comentari",
+    "viewComments_other": "Veure els {{count}} comentaris",
+    "commentLikes_one": "{{count}} m'agrada",
+    "commentLikes_other": "{{count}} m'agrada",
+    "reportShort": "Denunciar"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

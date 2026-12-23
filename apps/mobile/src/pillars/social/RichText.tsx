@@ -1,5 +1,5 @@
 import { splitRichText } from '@lumen/contracts';
-import { Text } from '@lumen/ui';
+import { Text, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
@@ -16,6 +16,7 @@ export function RichText({
   numberOfLines?: number;
   style?: StyleProp<TextStyle>;
 }) {
+  const { skin } = useTheme();
   return (
     <Text numberOfLines={numberOfLines} style={style}>
       {prefix}
@@ -25,7 +26,8 @@ export function RichText({
         return (
           <Text
             key={i}
-            variant="label"
+            variant={skin ? undefined : 'label'}
+            style={skin ? { color: skin.link } : undefined}
             accessibilityRole="link"
             onPress={() =>
               isTag
