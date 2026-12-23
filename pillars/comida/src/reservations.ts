@@ -173,6 +173,10 @@ export class ReservationService {
               eq(reservations.restaurantId, input.restaurantId),
               eq(reservations.day, input.date),
               eq(reservations.minutes, clockMinutes(input.time)),
+              // Solo es la misma si pide lo mismo: otra mesa a esa hora para más gente es otra reserva.
+              eq(reservations.partySize, input.partySize),
+              eq(reservations.occasion, input.occasion),
+              eq(reservations.notes, input.notes),
               isNull(reservations.cancelledAt),
             ),
           );

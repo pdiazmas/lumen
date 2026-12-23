@@ -791,6 +791,16 @@ fugas de memoria. Confirmados los arreglos del ciclo 7.
 Propuestas sin aplicar: MEJ-126 a MEJ-132 (bandeja de historias más ligera, última respuesta guardada
 sin conexión, cola de mensajes pendientes, pantalla de arranque según el tema).
 
+Ciclo 9 (d3dfa31; regresión completa): unas 3.600 peticiones, 0 errores 5xx, 45 pantallas en claro
+y oscuro. Todos los arreglos comprobados siguen bien; confirmados AUD-106 y AUD-107.
+
+| Id      | Gravedad | Qué pasa                                                                                  | Estado | Arreglo                                                                                             |
+| ------- | -------- | ----------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------- |
+| AUD-103 | Media    | VoiceOver seguía diciendo «radio button» en inglés (React Native no trae esa traducción). | hecho  | Las opciones de lista son botones con estado «seleccionado», que iOS lee en el idioma del teléfono. |
+| AUD-109 | Media    | Una segunda reserva a la misma hora para otro grupo devolvía la antigua.                  | hecho  | Solo se considera repetida si pide exactamente lo mismo.                                            |
+
+Propuestas sin aplicar: MEJ-133 y MEJ-134.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

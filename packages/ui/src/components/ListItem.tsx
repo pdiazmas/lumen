@@ -107,8 +107,10 @@ export function ListItem({
   if (!onPress) return <View style={style}>{content}</View>;
   return (
     <Pressable
-      accessibilityRole={selected === undefined ? 'button' : 'radio'}
-      accessibilityState={selected === undefined ? undefined : { checked: selected, selected }}
+      // Una opción de una lista es un botón «seleccionado»: iOS lo dice en el idioma del teléfono;
+      // el rasgo de botón de opción lo lee siempre en inglés.
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
       // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto
       // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
       accessibilityLabel={

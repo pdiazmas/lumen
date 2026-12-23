@@ -456,6 +456,9 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     const again = await book(MARTA);
     expect(again.id).toBe(first.id);
     expect(await comida().reservations.list(MARTA)).toHaveLength(1);
+    // A la misma hora pero para otro grupo es otra reserva (AUD-109).
+    const other = await book(MARTA, { partySize: 2 });
+    expect(other.id).not.toBe(first.id);
   });
 
   test('hoy solo se ofrecen las horas que quedan, hasta una hora antes de cerrar', async () => {
