@@ -2310,7 +2310,9 @@
       "sampleTitle": "Banco de pruebas",
       "sampleText": "Pasa un recibo de ejemplo para ver cómo funciona. No es dinero real.",
       "sample": "Recibo de prueba"
-    }
+    },
+    "payeeNoBank": "Todavía no usa Banco",
+    "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN."
   },
   "comida": {
     "all": "Todo",
@@ -2672,7 +2674,9 @@
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
       "browse": "Ver restaurantes"
     },
-    "addressNeeded": "Escribe la dirección de entrega para poder pedir."
+    "addressNeeded": "Escribe la dirección de entrega para poder pedir.",
+    "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
+    "slotFull": "No queda sitio a esa hora. Elige otra."
   },
   "trabajo": {
     "search": "Buscar empleo",

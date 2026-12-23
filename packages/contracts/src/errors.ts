@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   'CARD_DECLINED',
   'PAYMENTS_HELD',
   'PASSKEY_REQUIRED',
+  'RESERVATIONS_LIMIT',
+  'SLOT_FULL',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -60,6 +62,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CARD_DECLINED: 402,
   PAYMENTS_HELD: 423,
   PASSKEY_REQUIRED: 403,
+  RESERVATIONS_LIMIT: 409,
+  SLOT_FULL: 409,
   INTERNAL: 500,
 };
 
@@ -84,6 +88,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CARD_DECLINED: 'La tarjeta ha rechazado el pago.',
   PAYMENTS_HELD: 'Hemos parado tus envíos por seguridad.',
   PASSKEY_REQUIRED: 'Para gestionar una empresa hace falta una passkey.',
+  RESERVATIONS_LIMIT: 'Ya tienes el máximo de reservas activas.',
+  SLOT_FULL: 'No queda sitio a esa hora.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

@@ -116,7 +116,7 @@ export class ReservationService {
       throw new LumenError('VALIDATION_FAILED');
     const taken = await this.taken(tx, restaurantId, when.date, except);
     // Sin sitio a esa hora: quien reserva elige otra.
-    if (taken(slot) + when.partySize > restaurant.seats) throw new LumenError('CONFLICT');
+    if (taken(slot) + when.partySize > restaurant.seats) throw new LumenError('SLOT_FULL');
     return { minutes: slot, discountPercent: restaurant.bookingDiscount };
   }
 
@@ -161,7 +161,7 @@ export class ReservationService {
             gte(reservations.day, day),
           ),
         );
-      if (active.length >= RESERVATIONS_ACTIVE_MAX) throw new LumenError('CONFLICT');
+      if (active.length >= RESERVATIONS_ACTIVE_MAX) throw new LumenError('RESERVATIONS_LIMIT');
       await tx.insert(reservations).values({
         id,
         ownerId,

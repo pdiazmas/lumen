@@ -2310,7 +2310,9 @@
       "sampleTitle": "Banc de proves",
       "sampleText": "Passa un rebut d'exemple per veure com funciona. No són diners reals.",
       "sample": "Rebut de prova"
-    }
+    },
+    "payeeNoBank": "Encara no fa servir Banc",
+    "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN."
   },
   "comida": {
     "all": "Tot",
@@ -2672,7 +2674,9 @@
       "emptyText": "Quan demanis o segueixis gent que recomana restaurants, sortiran aquí.",
       "browse": "Veure restaurants"
     },
-    "addressNeeded": "Escriu l’adreça de lliurament per poder demanar."
+    "addressNeeded": "Escriu l’adreça de lliurament per poder demanar.",
+    "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
+    "slotFull": "No queda lloc a aquesta hora. Tria’n una altra."
   },
   "trabajo": {
     "search": "Cerca feina",

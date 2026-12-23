@@ -444,7 +444,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     await book(LAIA, { partySize: 12, time: '20:00' });
     // 24 plazas ocupadas entre las 20:00 y las 22:30: no cabe nadie más a las 20:30.
     await expect(book(LAIA, { partySize: 1, time: '20:30' })).rejects.toMatchObject({
-      code: 'CONFLICT',
+      code: 'SLOT_FULL',
     });
     const slots = await comida().reservations.availability(mine.restaurantId, TOMORROW, 2);
     const free = (time: string) => slots.slots.find((slot) => slot.time === time)!.free;
@@ -499,7 +499,9 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
 
   test('hay un tope de reservas por venir, y la baja anula las pendientes y borra las notas', async () => {
     for (const time of ['12:00', '14:00', '16:00', '18:00', '20:00']) await book(MARTA, { time });
-    await expect(book(MARTA, { time: '22:00' })).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(book(MARTA, { time: '22:00' })).rejects.toMatchObject({
+      code: 'RESERVATIONS_LIMIT',
+    });
     expect((await comida().exportAccount(MARTA))?.reservations).toHaveLength(5);
     await comida().purgeAccount(MARTA);
     const after = await comida().reservations.list(MARTA);
@@ -707,10 +709,10 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
   const NURIA = '01900000-0000-7000-8000-000000000003';
   const names = (cards: { name: string }[]) => cards.map((card) => card.name);
 
-  test('sin historial solo salen los descuentos; al pedir aparecen «otra vez» y «para ti»', async () => {
+  test('sin historial salen los destacados y los descuentos; al pedir aparecen «otra vez» y «para ti»', async () => {
     const empty = await comida().home.modules(MARTA);
     expect(empty.again).toEqual([]);
-    expect(empty.forYou).toEqual([]);
+    expect(empty.forYou.length).toBeGreaterThan(0);
     expect(empty.deals).toMatchObject([{ name: 'Can Segre', bookingDiscountPercent: 15 }]);
 
     const cancelled = await comida().orders.create(MARTA, await twoRices());

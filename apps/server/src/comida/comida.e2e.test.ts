@@ -256,7 +256,7 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     }
     // Sin seguir a nadie no se ve la recomendación de nadie.
     const before = await http().get('/v1/comida/home').set(me.auth).expect(200);
-    expect(before.body).toMatchObject({ again: [], forYou: [], friends: [] });
+    expect(before.body).toMatchObject({ again: [], friends: [] });
     expect(before.body.deals).toMatchObject([{ name: 'Can Segre', bookingDiscountPercent: 15 }]);
 
     await http().post(`/v1/social/follows/${laia.accountId}`).set(me.auth).expect(201);

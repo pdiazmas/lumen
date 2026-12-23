@@ -2310,7 +2310,9 @@
       "sampleTitle": "Test bank",
       "sampleText": "Send a sample debit to see how it works. It is not real money.",
       "sample": "Sample debit"
-    }
+    },
+    "payeeNoBank": "Not using Banco yet",
+    "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN."
   },
   "comida": {
     "all": "All",
@@ -2672,7 +2674,9 @@
       "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
       "browse": "See restaurants"
     },
-    "addressNeeded": "Enter the delivery address to order."
+    "addressNeeded": "Enter the delivery address to order.",
+    "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
+    "slotFull": "No room left at that time. Pick another."
   },
   "trabajo": {
     "search": "Search jobs",

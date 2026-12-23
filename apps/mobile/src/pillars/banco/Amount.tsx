@@ -33,7 +33,7 @@ export default function Amount() {
     async () => ({ payee: await bancoApi.payee(para), status: await bancoApi.status() }),
     [para],
   );
-  const { data, failed } = useResource(load);
+  const { data, failed, missing } = useResource(load);
   const [amount, setAmount] = useState('');
   const [concept, setConcept] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -52,7 +52,16 @@ export default function Amount() {
   if (failed || !data) {
     return (
       <Screen header={<ScreenHeader title={t('banco.sendTitle')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} /> : null}
+        {missing ? (
+          // La otra persona no tiene cuenta de Banco (AUD-04): se dice, en vez de «no encontrado».
+          <EmptyState
+            icon="banco"
+            title={t('banco.payeeNoBank')}
+            text={t('banco.payeeNoBankText')}
+          />
+        ) : failed ? (
+          <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} />
+        ) : null}
       </Screen>
     );
   }

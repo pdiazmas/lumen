@@ -867,3 +867,12 @@ describe('Recibos domiciliados (BAN-39)', () => {
     });
   });
 });
+
+describe('Enviar a quien no tiene Banco (AUD-04)', () => {
+  test('lo dice en vez de «no encontrado»', async () => {
+    mockServer({ [`/v1/banco/payees/${LAIA.accountId}`]: [serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
+    expect(await screen.findByText('Todavía no usa Banco')).toBeTruthy();
+    expect(screen.queryByText('No encontrado.')).toBeNull();
+  });
+});

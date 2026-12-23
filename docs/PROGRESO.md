@@ -386,3 +386,30 @@ pnpm --filter @lumen/mobile start   # app en Expo
 | COM-29 | hecho | claude/project-thread-39avgz | #19 | 2026-12-22 | Liquidaciones: el dueño cobra en su cuenta de Banco lo vendido en pedidos ya cerrados (24 h tras la entrega), sin el 10 % de comisión. Cada pedido entra en una sola liquidación y el ingreso es idempotente; la Cartera nunca liquida más de lo que hay en la cuenta de comercios. |
 | EMP-04 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | Factura de la comisión de LUMEN de cada liquidación, para compartir como texto. Falta: PDF con datos fiscales y facturas de suscripciones. |
 | TRA-14 | en curso | claude/project-thread-39avgz | #19 | 2026-12-22 | La empresa abre un chat en modo Trabajo con la persona candidata cuando ya la ha pasado a «en proceso» o «finalista»; antes no recibe con quién hablar. Falta: que la persona vea de qué empresa y oferta le escriben. |
+
+## Auditorías en tiempo real
+
+Rondas de 10 minutos con cinco cuentas de prueba usando el servicio a la vez que Pau en su iPhone,
+contra el servidor local. Sin pagos y sin Citas. Se repiten hasta que una ronda no encuentre nada.
+
+### Ronda 1 (23-12-2026, 00:59 a 01:10, commit 8b5c014)
+
+Cifras: 1.635 peticiones sin ningún 5xx; 46 de 46 accesos indebidos bloqueados; 50 de 50 entradas
+inválidas rechazadas; una publicación llega al feed de quien sigue en 7 ms (p95 8 ms), una invitación
+a un evento en 12 ms (p95 28 ms); 50 peticiones a la vez, p95 176 ms. Ruta más lenta: `GET
+/v1/social/feed`, p95 151 ms.
+
+| Id     | Gravedad | Pilar   | Hallazgo                                                                         | Estado    | Arreglo                                                                                                |
+| ------ | -------- | ------- | -------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| AUD-01 | Baja     | Social  | Fotos de prueba antiguas dan 404 porque su archivo ya no está en el disco local. | cerrado   | Datos de prueba del Mac, no del código; la app ya enseña un hueco con icono en vez de un bloque negro. |
+| AUD-02 | Baja     | Trabajo | Borrar la carta de otra cuenta respondía 204 aunque no borraba.                  | hecho     | Responde 404 si no era suya.                                                                           |
+| AUD-03 | Media    | Comida  | La sexta reserva o una hora llena daban el mismo error genérico de conflicto.    | hecho     | Códigos `RESERVATIONS_LIMIT` y `SLOT_FULL` con su texto.                                               |
+| AUD-04 | Media    | Banco   | Enviar dinero a quien no tiene Banco decía «No encontrado».                      | hecho     | La pantalla dice «Todavía no usa Banco» y qué hace falta.                                              |
+| AUD-05 | Baja     | Comida  | Un restaurante de prueba sin descripción.                                        | pendiente | Que el panel del dueño avise de lo que falta antes de publicar.                                        |
+| AUD-06 | Baja     | Comida  | Reservar en un restaurante sin horas no ofrecía ninguna.                         | cerrado   | La pantalla ya dice que no quedan mesas ese día; el dato venía del restaurante de prueba.              |
+| AUD-07 | Baja     | Comida  | Sin pedidos, la portada personal solo enseñaba un módulo.                        | hecho     | «Para ti» enseña los destacados a quien aún no ha pedido.                                              |
+| V33-1  | Media    | Social  | Al crear un evento, el pie tapaba el campo Hora con el teclado abierto.          | hecho     | Día y hora van arriba.                                                                                 |
+| V33-2  | Media    | Social  | Quien organiza no veía la respuesta de un invitado sin salir y volver.           | hecho     | El detalle se refresca solo cada 10 s.                                                                 |
+| V33-3  | Baja     | Común   | Las iniciales del avatar cogían signos («M(»).                                   | hecho     | Solo letras y cifras.                                                                                  |
+| V33-4  | Baja     | Citas   | «Planear cita» enseñaba la barra de Comida.                                      | hecho     | Sin barra, como el chat del que viene.                                                                 |
+| V33-5  | Baja     | Comida  | El carrito desactivaba «Pagar» sin decir que faltaba la dirección.               | hecho     | Lo dice.                                                                                               |

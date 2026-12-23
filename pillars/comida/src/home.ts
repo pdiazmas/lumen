@@ -45,6 +45,7 @@ export class HomeService {
     const ordered = await this.habits(viewerId);
     const favourite = ordered[0]?.cuisine;
     const [forYou, deals] = await Promise.all([
+      // Quien aún no ha pedido ve los sitios destacados, para que la portada no salga vacía.
       favourite
         ? this.active(
             eq(restaurants.cuisine, favourite),
@@ -53,7 +54,7 @@ export class HomeService {
               ordered.map((row) => row.id),
             ),
           )
-        : [],
+        : this.active(),
       this.active(gt(restaurants.bookingDiscount, 0), gt(restaurants.seats, 0)),
     ]);
     const cards = (rows: RestaurantRow[]) => this.restaurantService.cards(rows, viewerId);
