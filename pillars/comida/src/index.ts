@@ -12,6 +12,7 @@ import { demoVenueId, seedDemo } from './seed';
 
 export * from './context';
 export * as comidaSchema from './schema';
+import { WaitlistService } from './waitlist';
 
 /** Carpeta con las migraciones SQL del esquema `comida`. */
 export const COMIDA_MIGRATIONS = `${__dirname}/../drizzle`;
@@ -22,6 +23,7 @@ export function createComida(ctx: ComidaContext) {
   const restaurants = new RestaurantService(ctx, reviews);
   const home = new HomeService(ctx, restaurants);
   const reservations = new ReservationService(ctx, restaurants);
+  const waiting = new WaitlistService(ctx, reservations);
   const groups = new GroupOrderService(ctx, restaurants);
   const orders = new OrderService(ctx, restaurants, groups);
   const addresses = new AddressService(ctx);
@@ -36,6 +38,7 @@ export function createComida(ctx: ComidaContext) {
     addresses,
     reviews,
     reservations,
+    waitlist: waiting,
     owners,
     settlements,
     /** Restaurantes inventados para desarrollo y pruebas; no se llama en producción. */
@@ -71,6 +74,7 @@ export function createComida(ctx: ComidaContext) {
       await restaurants.purge(accountId);
       await reviews.purge(accountId);
       await reservations.purge(accountId);
+      await waiting.purge(accountId);
       await owners.purge(accountId);
       await groups.purge(accountId);
     },

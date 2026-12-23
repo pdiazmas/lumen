@@ -11,6 +11,7 @@ import {
   OrderSchema,
   ReservationListSchema,
   ReservationSchema,
+  WaitlistSchema,
   RestaurantListSchema,
   RestaurantSchema,
   ReviewListSchema,
@@ -27,6 +28,7 @@ import {
   type OrderIssueInput,
   type ReservationCreate,
   type ReservationUpdate,
+  type WaitlistJoin,
   type RestaurantQuery,
   type ReviewInput,
 } from '@lumen/contracts';
@@ -116,6 +118,11 @@ export const comidaApi = {
       body,
       schema: ReservationSchema,
     }),
+  waitlist: () => authedRequest(`${BASE}/waitlist`, { schema: WaitlistSchema }),
+  joinWaitlist: (body: WaitlistJoin) =>
+    authedRequest(`${BASE}/waitlist`, { method: 'POST', body, schema: WaitlistSchema }),
+  leaveWaitlist: (entryId: string) =>
+    authedRequest(`${BASE}/waitlist/${id(entryId)}`, { method: 'DELETE' }),
   cancelReservation: (reservationId: string) =>
     authedRequest(`${BASE}/reservations/${id(reservationId)}/cancellation`, {
       method: 'POST',

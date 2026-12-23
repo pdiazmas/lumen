@@ -143,6 +143,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .send({ ...booking, time: '21:30' })
       .expect(200);
     expect(moved.body.time).toBe('21:30');
+    // Con sitio no hay lista de espera; sin sesión, tampoco.
+    const wait = { restaurantId: id, date, time: '20:00', partySize: 2 };
+    await http().post('/v1/comida/waitlist').set(me.auth).send(wait).expect(409);
+    await http().post('/v1/comida/waitlist').send(wait).expect(401);
+    const waiting = await http().get('/v1/comida/waitlist').set(me.auth).expect(200);
+    expect(waiting.body).toEqual({ entries: [] });
     const cancelled = await http()
       .post(`/v1/comida/reservations/${booked.body.id}/cancellation`)
       .set(me.auth)

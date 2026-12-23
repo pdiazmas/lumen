@@ -14,7 +14,7 @@ import { and, asc, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx as Tx } from './context';
 import { DAY_MINUTES, addDays, clockMinutes, clockText, localNow } from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
-import { reservations, restaurants } from './schema';
+import { reservations, restaurants, waitlist } from './schema';
 
 type Row = typeof reservations.$inferSelect;
 type When = Pick<ReservationUpdate, 'date' | 'time' | 'partySize'>;
@@ -174,6 +174,16 @@ export class ReservationService {
         discountPercent,
         createdAt,
       });
+      // Con mesa ese día en ese local, ya no espera ninguna otra hora allí.
+      await tx
+        .delete(waitlist)
+        .where(
+          and(
+            eq(waitlist.ownerId, ownerId),
+            eq(waitlist.restaurantId, input.restaurantId),
+            eq(waitlist.day, input.date),
+          ),
+        );
     });
     return this.one(ownerId, id);
   }

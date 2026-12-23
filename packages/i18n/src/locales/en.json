@@ -2725,6 +2725,17 @@
       "valoracion": "top rated",
       "precio": "cheapest",
       "rapidez": "fastest"
+    },
+    "waitlist": {
+      "title": "Waitlist",
+      "offer": "Full times. Tap one to wait for a spot:",
+      "joinAt": "Wait for a spot at {{time}}",
+      "joined": "You're on the list. If a spot opens you'll see it in your bookings; joining doesn't hold the table.",
+      "free": "Spot open",
+      "waiting": "Waiting",
+      "leave": "Stop waiting",
+      "leaveAt": "Stop waiting at {{name}}",
+      "reserveAt": "Book at {{name}}"
     }
   },
   "trabajo": {

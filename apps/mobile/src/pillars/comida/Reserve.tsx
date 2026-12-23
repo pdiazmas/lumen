@@ -51,6 +51,16 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
     haptic.success();
     router.dismissTo('/comida/reservas');
   });
+  // Las horas llenas se pueden esperar (COM-31); al cambiar de día o de comensales se empieza de cero.
+  const full = data?.slots.filter((slot) => !free(slot)) ?? [];
+  const [joined, setJoined] = useState<string[]>([]);
+  const waitKey = (slot: string) => `${date}|${party}|${slot}`;
+  const waiting = full.map((slot) => slot.time).filter((slot) => joined.includes(waitKey(slot)));
+  const wait = useAction(async (slot: string) => {
+    await comidaApi.joinWaitlist({ restaurantId, date, time: slot, partySize: party });
+    setJoined((keys) => [...keys, waitKey(slot)]);
+    haptic.success();
+  });
   // El día de una reserva ya hecha puede caer fuera de los que se ofrecen: se enseña igual.
   const days = DAYS.map((offset) => dayFromToday(offset));
   const shown = current && !days.includes(current.date) ? [current.date, ...days] : days;
@@ -123,6 +133,26 @@ function ReserveForm({ restaurantId, current }: { restaurantId: string; current?
         </View>
         {data && !data.slots.some(free) ? (
           <Text tone="inkMuted">{t('comida.noTables')}</Text>
+        ) : null}
+        {full.length ? (
+          <View style={{ gap: space[2] }}>
+            <Text variant="bodySm" tone="inkMuted">
+              {t('comida.waitlist.offer')}
+            </Text>
+            <HorizontalRow>
+              {full.map((slot) => (
+                <Chip
+                  key={slot.time}
+                  label={slot.time}
+                  accessibilityLabel={t('comida.waitlist.joinAt', { time: slot.time })}
+                  selected={waiting.includes(slot.time)}
+                  onPress={() => void wait.run(slot.time)}
+                />
+              ))}
+            </HorizontalRow>
+            {waiting.length ? <Text variant="bodySm">{t('comida.waitlist.joined')}</Text> : null}
+            {wait.error ? <Text tone="danger">{wait.error}</Text> : null}
+          </View>
         ) : null}
         {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
       </View>

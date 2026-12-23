@@ -2725,6 +2725,17 @@
       "valoracion": "més ben valorats",
       "precio": "més barats",
       "rapidez": "més ràpids"
+    },
+    "waitlist": {
+      "title": "Llista d'espera",
+      "offer": "Hores plenes. Toca'n una per esperar lloc:",
+      "joinAt": "Esperar lloc a les {{time}}",
+      "joined": "T'hi has apuntat. Si queda lloc ho veuràs a les teves reserves; apuntar-s'hi no guarda la taula.",
+      "free": "Hi ha lloc",
+      "waiting": "Esperant",
+      "leave": "Deixa d'esperar",
+      "leaveAt": "Deixa d'esperar a {{name}}",
+      "reserveAt": "Reserva a {{name}}"
     }
   },
   "trabajo": {

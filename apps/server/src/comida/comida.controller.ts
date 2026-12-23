@@ -6,6 +6,7 @@ import {
   OrderIssueInputSchema,
   ReservationCreateSchema,
   ReservationUpdateSchema,
+  WaitlistJoinSchema,
   RestaurantQuerySchema,
   ReviewInputSchema,
   type Availability,
@@ -15,6 +16,8 @@ import {
   type ReservationCreate,
   type ReservationList,
   type ReservationUpdate,
+  type Waitlist,
+  type WaitlistJoin,
   type ReviewInput,
   type ReviewList,
   type Address,
@@ -148,6 +151,28 @@ export class ComidaController {
     @IdParam('id') id: string,
   ): Promise<Reservation> {
     return this.comida.reservations.cancel(me.accountId, id);
+  }
+
+  /** Lista de espera de horas llenas (COM-31). */
+  @Get('waitlist')
+  async waitlist(@CurrentPrincipal() me: Principal): Promise<Waitlist> {
+    return { entries: await this.comida.waitlist.list(me.accountId) };
+  }
+
+  @Post('waitlist')
+  @HttpCode(200)
+  @Throttle(RESERVATION_THROTTLE)
+  async joinWaitlist(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(WaitlistJoinSchema) body: WaitlistJoin,
+  ): Promise<Waitlist> {
+    return { entries: await this.comida.waitlist.join(me.accountId, body) };
+  }
+
+  @Delete('waitlist/:id')
+  @HttpCode(204)
+  leaveWaitlist(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.waitlist.leave(me.accountId, id);
   }
 
   @Get('addresses')

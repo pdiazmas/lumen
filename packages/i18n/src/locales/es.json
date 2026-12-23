@@ -2725,6 +2725,17 @@
       "valoracion": "mejor valorados",
       "precio": "más baratos",
       "rapidez": "más rápidos"
+    },
+    "waitlist": {
+      "title": "Lista de espera",
+      "offer": "Horas llenas. Toca una para esperar sitio:",
+      "joinAt": "Esperar sitio a las {{time}}",
+      "joined": "Te has apuntado. Si queda sitio lo verás en tus reservas; apuntarse no guarda la mesa.",
+      "free": "Hay sitio",
+      "waiting": "Esperando",
+      "leave": "Dejar de esperar",
+      "leaveAt": "Dejar de esperar en {{name}}",
+      "reserveAt": "Reservar en {{name}}"
     }
   },
   "trabajo": {

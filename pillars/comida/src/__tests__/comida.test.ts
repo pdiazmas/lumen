@@ -13,6 +13,7 @@ import { earnedCents } from '../settlements';
 
 const MARTA = '01900000-0000-7000-8000-000000000001';
 const LAIA = '01900000-0000-7000-8000-000000000002';
+const AINA = '01900000-0000-7000-8000-000000000004';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
@@ -429,6 +430,31 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect(tomorrow.slots[0]!.time).toBe('12:00');
     expect((await comida().reservations.availability(place.id, '2026-12-20', 2)).slots).toEqual([]);
     expect((await comida().reservations.availability(place.id, '2027-03-01', 2)).slots).toEqual([]);
+  });
+
+  test('en una hora llena se espera sitio; al quedar libre avisa y reservar saca de la lista', async () => {
+    const full = await book(MARTA, { partySize: 12 });
+    await book(LAIA, { partySize: 12, time: '20:00' });
+    const wait = { restaurantId: full.restaurantId, date: TOMORROW, time: '20:30', partySize: 2 };
+    // Con sitio no se espera: se reserva. Y una hora que no existe, tampoco.
+    await expect(comida().waitlist.join(AINA, { ...wait, time: '18:30' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(comida().waitlist.join(AINA, { ...wait, time: '03:00' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const [entry] = await comida().waitlist.join(AINA, wait);
+    expect(entry).toMatchObject({ restaurantName: 'Can Segre', time: '20:30', free: false });
+    // Apuntarse otra vez a la misma hora no duplica la espera.
+    expect(await comida().waitlist.join(AINA, { ...wait, partySize: 3 })).toHaveLength(1);
+    // Nadie más ve ni borra la espera de Aina.
+    expect(await comida().waitlist.list(MARTA)).toEqual([]);
+    await comida().waitlist.leave(MARTA, entry!.id);
+    expect(await comida().waitlist.list(AINA)).toHaveLength(1);
+    await comida().reservations.cancel(MARTA, full.id);
+    expect((await comida().waitlist.list(AINA))[0]).toMatchObject({ free: true, partySize: 3 });
+    await book(AINA, { partySize: 3, time: '20:30' });
+    expect(await comida().waitlist.list(AINA)).toEqual([]);
   });
 
   test('la reserva queda confirmada con sus notas y ocupa plazas en las horas que se solapan', async () => {

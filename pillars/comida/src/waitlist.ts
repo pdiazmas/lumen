@@ -1,0 +1,89 @@
+import { LumenError, WAITLIST_MAX, type WaitlistEntry, type WaitlistJoin } from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, asc, eq, gte } from 'drizzle-orm';
+import type { ComidaContext } from './context';
+import { clockMinutes, clockText, localNow } from './localtime';
+import type { ReservationService } from './reservations';
+import { restaurants, waitlist } from './schema';
+
+/**
+ * Lista de espera de una hora llena (COM-31). Apuntarse no guarda mesa: cuando alguien cancela,
+ * la entrada pasa a «hay sitio» y quien llega antes a reservar se la queda.
+ */
+export class WaitlistService {
+  constructor(
+    private readonly ctx: ComidaContext,
+    private readonly reservations: ReservationService,
+  ) {}
+
+  private async freeAt(entry: Omit<WaitlistJoin, 'restaurantId'>, restaurantId: string) {
+    const { slots } = await this.reservations.availability(
+      restaurantId,
+      entry.date,
+      entry.partySize,
+    );
+    return slots.find((slot) => slot.time === entry.time)?.free;
+  }
+
+  /** Las esperas de hoy en adelante, de la más cercana a la más lejana. */
+  async list(ownerId: string): Promise<WaitlistEntry[]> {
+    const { day } = localNow(this.ctx.clock.now());
+    const rows = await this.ctx.db
+      .select({ entry: waitlist, restaurantName: restaurants.name })
+      .from(waitlist)
+      .innerJoin(restaurants, eq(restaurants.id, waitlist.restaurantId))
+      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day)))
+      .orderBy(asc(waitlist.day), asc(waitlist.minutes));
+    const entries = await Promise.all(
+      rows.map(async ({ entry, restaurantName }) => {
+        const when = {
+          date: entry.day,
+          time: clockText(entry.minutes),
+          partySize: entry.partySize,
+        };
+        const free = await this.freeAt(when, entry.restaurantId);
+        // Una hora que ya no se puede pedir (ha pasado) no se enseña.
+        return free === undefined
+          ? []
+          : [{ id: entry.id, restaurantId: entry.restaurantId, restaurantName, ...when, free }];
+      }),
+    );
+    return entries.flat();
+  }
+
+  /** Solo se espera una hora que existe y está llena; si hay sitio, se reserva directamente. */
+  async join(ownerId: string, input: WaitlistJoin): Promise<WaitlistEntry[]> {
+    const free = await this.freeAt(input, input.restaurantId);
+    if (free === undefined) throw new LumenError('VALIDATION_FAILED');
+    if (free) throw new LumenError('CONFLICT');
+    if ((await this.list(ownerId)).length >= WAITLIST_MAX) throw new LumenError('CONFLICT');
+    const createdAt = this.ctx.clock.now();
+    await this.ctx.db
+      .insert(waitlist)
+      .values({
+        id: uuidv7(createdAt.getTime()),
+        ownerId,
+        restaurantId: input.restaurantId,
+        day: input.date,
+        minutes: clockMinutes(input.time),
+        partySize: input.partySize,
+        createdAt,
+      })
+      .onConflictDoUpdate({
+        target: [waitlist.ownerId, waitlist.restaurantId, waitlist.day, waitlist.minutes],
+        set: { partySize: input.partySize },
+      });
+    return this.list(ownerId);
+  }
+
+  async leave(ownerId: string, id: string): Promise<void> {
+    await this.ctx.db
+      .delete(waitlist)
+      .where(and(eq(waitlist.id, id), eq(waitlist.ownerId, ownerId)));
+  }
+
+  /** Baja de la cuenta: fuera todas sus esperas. */
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(waitlist).where(eq(waitlist.ownerId, ownerId));
+  }
+}

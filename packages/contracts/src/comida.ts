@@ -388,6 +388,37 @@ export const ReservationListSchema = z
   .strict();
 export type ReservationList = z.infer<typeof ReservationListSchema>;
 
+/* ---------- Lista de espera de una hora llena (COM-31) ---------- */
+
+export const WAITLIST_MAX = 5;
+
+export const WaitlistJoinSchema = z
+  .object({
+    restaurantId: IdSchema,
+    date: IsoDateSchema,
+    time: SlotTimeSchema,
+    partySize: PartySchema,
+  })
+  .strict();
+export type WaitlistJoin = z.infer<typeof WaitlistJoinSchema>;
+
+export const WaitlistEntrySchema = z
+  .object({
+    id: IdSchema,
+    restaurantId: IdSchema,
+    restaurantName: z.string(),
+    date: IsoDateSchema,
+    time: SlotTimeSchema,
+    partySize: PartySchema,
+    /** Si ahora mismo cabe el grupo a esa hora: toca reservar antes de que se la lleve otra persona. */
+    free: z.boolean(),
+  })
+  .strict();
+export type WaitlistEntry = z.infer<typeof WaitlistEntrySchema>;
+
+export const WaitlistSchema = z.object({ entries: z.array(WaitlistEntrySchema) }).strict();
+export type Waitlist = z.infer<typeof WaitlistSchema>;
+
 /* ---------- Restaurantes con dueño y su panel (COM-28, EMP-03, EMP-05) ---------- */
 
 export const OWNED_RESTAURANTS_MAX = 3;
