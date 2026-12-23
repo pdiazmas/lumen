@@ -16,6 +16,7 @@ import { cuisinePhoto } from '@/shell/photos';
 import { comidaApi } from './api';
 import { priceCart, useCart } from './cartStore';
 import { DishSheet } from './DishSheet';
+import { ListsSheet } from './ListsSheet';
 import { useRatingLabel, useRestaurantSummary } from './texts';
 
 /** Alto de la foto que abre la ficha. */
@@ -47,6 +48,7 @@ export default function Restaurant() {
   });
   const cart = useCart();
   const [dish, setDish] = useState<Dish | null>(null);
+  const [listing, setListing] = useState(false);
   if (!restaurant) {
     return (
       <Screen header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}>
@@ -74,6 +76,11 @@ export default function Restaurant() {
                   }
                 />
               ) : null}
+              <IconButton
+                icon="anadir"
+                label={t('comida.lists.saveTo')}
+                onPress={() => setListing(true)}
+              />
               <IconButton
                 icon="guardar"
                 label={t(restaurant.favorite ? 'comida.removeFavorite' : 'comida.addFavorite')}
@@ -213,6 +220,7 @@ export default function Restaurant() {
           onClose={() => setDish(null)}
         />
       ) : null}
+      {listing ? <ListsSheet restaurantId={id} onClose={() => setListing(false)} /> : null}
     </Screen>
   );
 }

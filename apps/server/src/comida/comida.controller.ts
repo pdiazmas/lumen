@@ -4,6 +4,8 @@ import {
   AvailabilityQuerySchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
+  FoodListInputSchema,
+  FoodListSharingSchema,
   ReservationCreateSchema,
   ReservationUpdateSchema,
   WaitlistJoinSchema,
@@ -12,6 +14,10 @@ import {
   type Availability,
   type AvailabilityQuery,
   type OrderIssueInput,
+  type FoodListDetail,
+  type FoodListInput,
+  type FoodLists,
+  type FoodListSharing,
   type Reservation,
   type ReservationCreate,
   type ReservationList,
@@ -47,6 +53,7 @@ import { COMIDA } from './tokens';
 const ORDER_THROTTLE = perHour(30);
 const ADDRESS_THROTTLE = perHour(60);
 const RESERVATION_THROTTLE = perHour(30);
+const LIST_THROTTLE = perHour(120);
 const REVIEW_THROTTLE = perHour(20);
 /** Reclamar devuelve dinero: pocas por hora. */
 const ISSUE_THROTTLE = perHour(10);
@@ -151,6 +158,66 @@ export class ComidaController {
     @IdParam('id') id: string,
   ): Promise<Reservation> {
     return this.comida.reservations.cancel(me.accountId, id);
+  }
+
+  /** Listas propias de restaurantes (COM-07). */
+  @Get('lists')
+  async lists(@CurrentPrincipal() me: Principal): Promise<FoodLists> {
+    return { lists: await this.comida.lists.list(me.accountId) };
+  }
+
+  @Post('lists')
+  @HttpCode(200)
+  @Throttle(LIST_THROTTLE)
+  async createList(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(FoodListInputSchema) body: FoodListInput,
+  ): Promise<FoodLists> {
+    return { lists: await this.comida.lists.create(me.accountId, body.name) };
+  }
+
+  /** La lista con sus locales: propia o, si está compartida, de quien pasó el enlace. */
+  @Get('lists/:id')
+  list(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<FoodListDetail> {
+    return this.comida.lists.get(me.accountId, id);
+  }
+
+  @Delete('lists/:id')
+  @HttpCode(204)
+  removeList(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.lists.remove(me.accountId, id);
+  }
+
+  @Put('lists/:id/sharing')
+  @HttpCode(204)
+  @Throttle(LIST_THROTTLE)
+  shareList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(FoodListSharingSchema) body: FoodListSharing,
+  ): Promise<void> {
+    return this.comida.lists.setShared(me.accountId, id, body.shared);
+  }
+
+  @Put('lists/:id/restaurants/:restaurantId')
+  @HttpCode(204)
+  @Throttle(LIST_THROTTLE)
+  addToList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('restaurantId') restaurantId: string,
+  ): Promise<void> {
+    return this.comida.lists.setItem(me.accountId, id, restaurantId, true);
+  }
+
+  @Delete('lists/:id/restaurants/:restaurantId')
+  @HttpCode(204)
+  removeFromList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('restaurantId') restaurantId: string,
+  ): Promise<void> {
+    return this.comida.lists.setItem(me.accountId, id, restaurantId, false);
   }
 
   /** Lista de espera de horas llenas (COM-31). */

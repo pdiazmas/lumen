@@ -406,6 +406,34 @@ describe('Favoritos y reseñas verificadas (COM-06, COM-07)', () => {
   });
 });
 
+describe('Listas de restaurantes (COM-07)', () => {
+  test('una lista propia guarda locales, se comparte por enlace y nadie más la toca', async () => {
+    const place = await restaurant('Can Segre');
+    const [list] = await comida().lists.create(MARTA, 'Para cenar');
+    await comida().lists.setItem(MARTA, list!.id, place.id, true);
+    await comida().lists.setItem(MARTA, list!.id, place.id, true);
+    expect(await comida().lists.list(MARTA)).toEqual([
+      { id: list!.id, name: 'Para cenar', shared: false, restaurantIds: [place.id] },
+    ]);
+    // Sin compartir, para el resto no existe; y ni compartida se deja cambiar.
+    await expect(comida().lists.get(LAIA, list!.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await comida().lists.setShared(MARTA, list!.id, true);
+    const seen = await comida().lists.get(LAIA, list!.id);
+    expect(seen).toMatchObject({ name: 'Para cenar', mine: false, shared: true });
+    expect(seen.restaurants.map((r) => r.name)).toEqual(['Can Segre']);
+    for (const change of [
+      () => comida().lists.setItem(LAIA, list!.id, place.id, false),
+      () => comida().lists.setShared(LAIA, list!.id, false),
+      () => comida().lists.remove(LAIA, list!.id),
+    ])
+      await expect(change()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await comida().lists.list(LAIA)).toEqual([]);
+    // Al darse de baja, la lista y su enlace desaparecen.
+    await comida().purgeAccount(MARTA);
+    await expect(comida().lists.get(LAIA, list!.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
 describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
   const TOMORROW = '2026-12-22';
   const book = async (who: string, change: Record<string, unknown> = {}) => {

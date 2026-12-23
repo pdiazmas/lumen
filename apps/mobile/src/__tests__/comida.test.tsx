@@ -728,6 +728,80 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
   });
 });
 
+describe('Listas de restaurantes (COM-07)', () => {
+  const LIST = {
+    id: id('004d1'),
+    name: 'Para cenar',
+    shared: false,
+    restaurantIds: [] as string[],
+  };
+  const DETAIL = { id: LIST.id, name: LIST.name, shared: false, mine: true, restaurants: [CARD] };
+  const LIST_PATH = `/v1/comida/lists/${LIST.id}`;
+
+  test('se crea una lista y aparece con sus locales', async () => {
+    const calls = mockServer({
+      '/v1/comida/lists': [{ lists: [] }, { lists: [LIST] }, { lists: [LIST] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida/listas' });
+    expect(await screen.findByText('Aún no tienes listas')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Nombre de la lista'), ' Para cenar ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear lista' }));
+    expect(await screen.findByText('Para cenar')).toBeTruthy();
+    expect(screen.getByText('0 locales')).toBeTruthy();
+    expect(calls.find((c) => c.body)?.body).toEqual({ name: 'Para cenar' });
+  });
+
+  test('la lista propia se comparte con enlace; la de otra persona solo se mira', async () => {
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const calls = mockServer({
+      [LIST_PATH]: [DETAIL, { ...DETAIL, shared: true }],
+      [`${LIST_PATH}/sharing`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/lista/${LIST.id}` });
+    expect(await screen.findByText(CARD.name)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Enviar enlace' })).toBeNull();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Compartir con enlace' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar enlace' }));
+    expect(calls.find((c) => c.path.endsWith('/sharing'))?.body).toEqual({ shared: true });
+    expect(share).toHaveBeenCalledWith({
+      message: `Mira mi lista «Para cenar» en LUMEN: https://lumen.app/comida/lista/${LIST.id}`,
+    });
+    share.mockRestore();
+  });
+
+  test.each([
+    ['ajena', { ...DETAIL, mine: false, shared: true }, 'Can Segre'],
+    ['que ya no existe', serverFailure(404, 'NOT_FOUND'), 'Esta lista no está disponible'],
+  ])('una lista %s no ofrece compartir ni borrar', async (_case, response, text) => {
+    mockServer({ [LIST_PATH]: [response] });
+    await renderRouter(routes(), { initialUrl: `/comida/lista/${LIST.id}` });
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole('switch', { name: 'Compartir con enlace' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Borrar lista' })).toBeNull();
+  });
+
+  test('desde la ficha de un restaurante se guarda en una lista', async () => {
+    const calls = mockServer({
+      [RESTAURANT_PATH]: [RESTAURANT],
+      '/v1/comida/lists': [{ lists: [LIST] }, { lists: [{ ...LIST, restaurantIds: [CARD.id] }] }],
+      [`${LIST_PATH}/restaurants/${CARD.id}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Guardar en una lista' }));
+    const box = await screen.findByRole('checkbox', { name: 'Para cenar' });
+    expect(box.props.accessibilityState.checked).toBe(false);
+    await fireEvent.press(box);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('checkbox', { name: 'Para cenar' }).props.accessibilityState.checked,
+      ).toBe(true),
+    );
+    expect(calls.some((c) => c.path === `${LIST_PATH}/restaurants/${CARD.id}`)).toBe(true);
+  });
+});
+
 describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
   const OWNED = {
     id: CARD.id,

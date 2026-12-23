@@ -10,6 +10,8 @@ import {
   OrderListSchema,
   OrderSchema,
   ReservationListSchema,
+  FoodListDetailSchema,
+  FoodListsSchema,
   ReservationSchema,
   WaitlistSchema,
   RestaurantListSchema,
@@ -117,6 +119,19 @@ export const comidaApi = {
       method: 'PUT',
       body,
       schema: ReservationSchema,
+    }),
+  lists: () => authedRequest(`${BASE}/lists`, { schema: FoodListsSchema }),
+  createList: (name: string) =>
+    authedRequest(`${BASE}/lists`, { method: 'POST', body: { name }, schema: FoodListsSchema }),
+  list: (listId: string) =>
+    authedRequest(`${BASE}/lists/${id(listId)}`, { schema: FoodListDetailSchema }),
+  removeList: (listId: string) =>
+    authedRequest(`${BASE}/lists/${id(listId)}`, { method: 'DELETE' }),
+  shareList: (listId: string, shared: boolean) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/sharing`, { method: 'PUT', body: { shared } }),
+  setInList: (listId: string, restaurantId: string, on: boolean) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/restaurants/${id(restaurantId)}`, {
+      method: on ? 'PUT' : 'DELETE',
     }),
   waitlist: () => authedRequest(`${BASE}/waitlist`, { schema: WaitlistSchema }),
   joinWaitlist: (body: WaitlistJoin) =>

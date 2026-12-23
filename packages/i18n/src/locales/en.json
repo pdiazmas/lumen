@@ -2738,6 +2738,29 @@
       "leave": "Stop waiting",
       "leaveAt": "Stop waiting at {{name}}",
       "reserveAt": "Book at {{name}}"
+    },
+    "lists": {
+      "title": "My lists",
+      "name": "List name",
+      "create": "Create list",
+      "places_one": "{{count}} place",
+      "places_other": "{{count}} places",
+      "sharedBadge": "Shared",
+      "empty": "You have no lists yet",
+      "emptyText": "Create a list, such as “For dinner”, and save the places you like in it.",
+      "saveTo": "Save to a list",
+      "share": "Share with a link",
+      "shareText": "Anyone with the link and a LUMEN account can see it. It doesn't say whose it is.",
+      "send": "Send link",
+      "message": "Check out my list “{{name}}” on LUMEN: {{link}}",
+      "noPlaces": "This list is empty",
+      "noPlacesText": "Open a restaurant and tap “Save to a list”.",
+      "remove": "Delete list",
+      "removeText": "“{{name}}” is deleted and its link stops working.",
+      "gone": "This list isn't available",
+      "goneText": "It may have been deleted or is no longer shared.",
+      "yours": "Your lists",
+      "new": "New list"
     }
   },
   "trabajo": {
