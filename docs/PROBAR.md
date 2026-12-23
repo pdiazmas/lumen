@@ -4,6 +4,9 @@ Guía para probar la versión de prueba (Social y Citas) en tu iPhone sin pagar 
 desarrollador de Apple, ni tiendas, ni servidores en la nube. El servidor corre en tu Mac y el iPhone
 se conecta a él por la wifi de casa. Todos los datos son de prueba.
 
+Para usar la app sin el Mac encendido, el servidor va en una máquina propia en internet:
+`docs/ALOJAMIENTO.md`.
+
 Hay dos formas, y puedes usar las dos:
 
 | Forma                        | Qué ves                                                                                    | Qué necesitas                      |

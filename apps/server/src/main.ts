@@ -11,12 +11,14 @@ import { bootstrapWallet } from './banco/bootstrap';
 import { bootstrapComida } from './comida/bootstrap';
 import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
+import { S3BlobStore } from './messaging/s3-blobs';
 import { startMetricsServer } from './observability/metrics';
 
 const PURGE_EVERY_MS = 3_600_000;
 
 async function main() {
   const config = loadConfig();
+  if (config.s3) await new S3BlobStore(config.s3).prepare();
   const { identity, devOutbox } = await bootstrapIdentity(config);
   const { messaging, hub } = await bootstrapMessaging(config, identity);
   const { social } = await bootstrapSocial(config, identity);
