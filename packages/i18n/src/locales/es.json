@@ -2907,7 +2907,9 @@
       "candidatura-actualizada": "Candidatura actualizada: {{subject}}",
       "contrato-enviado": "Contrato enviado: {{subject}}",
       "turno-pagado": "Turno pagado: {{subject}}",
-      "contrato-firmado": "Contrato firmado: {{subject}}"
+      "contrato-firmado": "Contrato firmado: {{subject}}",
+      "miembro-anadido": "Añadido al equipo: {{subject}}",
+      "miembro-quitado": "Quitado del equipo: {{subject}}"
     },
     "rejected": "No se puede publicar",
     "rejectedText": "La oferta parece pedir dinero o datos bancarios, o no tienes permiso para publicar en esta empresa.",
@@ -3023,6 +3025,26 @@
     },
     "allApplied": "Ya te has inscrito en todas las ofertas. Te avisaremos de las nuevas.",
     "questions": "Preguntas para quien se inscribe",
-    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse."
+    "questionsHelp": "Opcional. Una por línea, hasta {{max}}. Se responden al inscribirse.",
+    "team": {
+      "title": "Equipo",
+      "entryText": "Quién puede publicar y ver candidaturas",
+      "members": "Personas",
+      "role": {
+        "propietario": "Propietario",
+        "gestor": "Gestor: publica y ve candidaturas",
+        "empleado": "Empleado: sin acceso a la gestión"
+      },
+      "roleLabel": "Rol",
+      "remove": "Quitar",
+      "removeName": "Quitar a {{name}} del equipo",
+      "username": "Usuario de LUMEN",
+      "usernameHelp": "Su nombre de usuario, sin la arroba. Tiene que tener perfil profesional.",
+      "add": "Añadir al equipo",
+      "notFound": "No se ha podido añadir",
+      "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
+      "already": "Ya está en el equipo",
+      "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo."
+    }
   }
 }

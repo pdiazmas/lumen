@@ -1,0 +1,126 @@
+import {
+  INVITABLE_ROLES,
+  UsernameSchema,
+  type CompanyMember,
+  type CompanyMemberAdd,
+} from '@lumen/contracts';
+import { Avatar, Button, ListItem, SecurityAlert, TextField, space } from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useAction } from '@/api/useAction';
+import { BackButton } from '@/shell/BackButton';
+import { Choice } from '@/shell/Choice';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { trabajoApi } from './api';
+
+type Role = CompanyMemberAdd['role'];
+
+/**
+ * Equipo de una empresa (EMP-01): quién puede actuar por ella y con qué rol. Quien gestiona lo ve;
+ * solo el propietario suma o quita gente, por su nombre de usuario de LUMEN.
+ */
+export default function Team() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, failed, reload } = useFocusedResource(
+    useCallback(async () => {
+      const [{ members }, { companies }] = await Promise.all([
+        trabajoApi.members(id),
+        trabajoApi.myCompanies(),
+      ]);
+      return { members, owner: companies.some((c) => c.id === id && c.role === 'propietario') };
+    }, [id]),
+  );
+  const [username, setUsername] = useState('');
+  const [role, setRole] = useState<Role>('gestor');
+  const handle = UsernameSchema.safeParse(username.trim().replace(/^@/, '').toLowerCase());
+  const add = useAction(async () => {
+    if (!handle.success) return;
+    await trabajoApi.addMember(id, { username: handle.data, role });
+    setUsername('');
+    await reload();
+  });
+  const remove = useAction(async (member: CompanyMember) => {
+    await trabajoApi.removeMember(id, member.accountId);
+    await reload();
+  });
+  const members = data?.members ?? [];
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('trabajo.team.title')} leading={<BackButton />} />}
+    >
+      <ListSection title={t('trabajo.team.members')}>
+        <View>
+          {members.map((member, i) => (
+            <ListItem
+              key={member.accountId}
+              leading={<Avatar name={member.name} />}
+              title={member.name}
+              subtitle={t(`trabajo.team.role.${member.role}`)}
+              trailing={
+                data?.owner && member.role !== 'propietario' ? (
+                  <Button
+                    label={t('trabajo.team.remove')}
+                    accessibilityLabel={t('trabajo.team.removeName', { name: member.name })}
+                    variant="ghost"
+                    small
+                    onPress={() => void remove.run(member)}
+                  />
+                ) : undefined
+              }
+              last={i === members.length - 1}
+            />
+          ))}
+        </View>
+      </ListSection>
+      {data?.owner ? (
+        <View style={{ gap: space[4] }}>
+          {add.errorCode === 'NOT_FOUND' ? (
+            <SecurityAlert
+              tone="info"
+              title={t('trabajo.team.notFound')}
+              text={t('trabajo.team.notFoundText')}
+            />
+          ) : null}
+          {add.errorCode === 'CONFLICT' ? (
+            <SecurityAlert
+              tone="info"
+              title={t('trabajo.team.already')}
+              text={t('trabajo.team.alreadyText')}
+            />
+          ) : null}
+          <TextField
+            label={t('trabajo.team.username')}
+            help={t('trabajo.team.usernameHelp')}
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+            maxLength={31}
+          />
+          <Choice
+            title={t('trabajo.team.roleLabel')}
+            options={INVITABLE_ROLES}
+            value={role}
+            label={(item) => t(`trabajo.team.role.${item}`)}
+            onChange={setRole}
+          />
+          <Button
+            label={t('trabajo.team.add')}
+            variant="primary"
+            block
+            disabled={!handle.success}
+            loading={add.busy}
+            onPress={() => void add.run()}
+          />
+        </View>
+      ) : null}
+    </Screen>
+  );
+}

@@ -131,6 +131,7 @@ const ROUTES = [
   '(pilares)/trabajo/empresas/index',
   '(pilares)/trabajo/empresas/[id]/index',
   '(pilares)/trabajo/empresas/[id]/publicar',
+  '(pilares)/trabajo/empresas/[id]/equipo',
   '(pilares)/trabajo/candidatos/[id]',
   '(pilares)/citas/ajustes',
   '(pilares)/citas/cita/[id]',

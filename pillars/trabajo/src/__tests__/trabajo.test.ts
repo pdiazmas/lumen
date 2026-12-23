@@ -350,6 +350,37 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       code: 'FORBIDDEN',
     });
   });
+
+  it('el propietario suma y quita gente del equipo, y un gestor publica (EMP-01)', async () => {
+    const company = await laiaCompany();
+    identity.usernames.set('martasoler', MARTA);
+    const add = () =>
+      trabajo().companies.addMember(LAIA, company.id, { username: 'martasoler', role: 'gestor' });
+    // Sin perfil profesional no hay a quién sumar; tampoco con un usuario que no existe.
+    await expect(add()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await add();
+    await expect(add()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await trabajo().companies.team(MARTA, company.id)).toEqual([
+      { accountId: LAIA, name: 'Laia Soler', role: 'propietario' },
+      { accountId: MARTA, name: 'Marta Soler', role: 'gestor' },
+    ]);
+    // Quien gestiona publica, pero no toca el equipo ni puede echar a la propietaria.
+    await trabajo().jobs.publish(MARTA, company.id, offer());
+    await expect(trabajo().companies.removeMember(MARTA, company.id, LAIA)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(trabajo().companies.removeMember(LAIA, company.id, LAIA)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await trabajo().companies.removeMember(LAIA, company.id, MARTA);
+    const outsider = await trabajo()
+      .companies.team(MARTA, company.id)
+      .catch((error: { code: string }) => error.code);
+    expect(outsider).toBe('FORBIDDEN');
+    const actions = (await trabajo().companies.activity(LAIA, company.id)).map((e) => e.action);
+    expect(actions.slice(0, 3)).toEqual(['miembro-quitado', 'oferta-publicada', 'miembro-anadido']);
+  });
 });
 
 describe('Alertas de empleo (TRA-13)', () => {

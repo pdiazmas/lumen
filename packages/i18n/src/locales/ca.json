@@ -2907,7 +2907,9 @@
       "candidatura-actualizada": "Candidatura actualitzada: {{subject}}",
       "contrato-enviado": "Contracte enviat: {{subject}}",
       "turno-pagado": "Torn pagat: {{subject}}",
-      "contrato-firmado": "Contracte signat: {{subject}}"
+      "contrato-firmado": "Contracte signat: {{subject}}",
+      "miembro-anadido": "Afegit a l'equip: {{subject}}",
+      "miembro-quitado": "Tret de l'equip: {{subject}}"
     },
     "rejected": "No es pot publicar",
     "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
@@ -3023,6 +3025,26 @@
     },
     "allApplied": "Ja t'has inscrit a totes les ofertes. T'avisarem de les noves.",
     "questions": "Preguntes per a qui s'inscriu",
-    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure's."
+    "questionsHelp": "Opcional. Una per línia, fins a {{max}}. Es responen en inscriure's.",
+    "team": {
+      "title": "Equip",
+      "entryText": "Qui pot publicar i veure candidatures",
+      "members": "Persones",
+      "role": {
+        "propietario": "Propietari",
+        "gestor": "Gestor: publica i veu candidatures",
+        "empleado": "Empleat: sense accés a la gestió"
+      },
+      "roleLabel": "Rol",
+      "remove": "Treu",
+      "removeName": "Treu {{name}} de l'equip",
+      "username": "Usuari de LUMEN",
+      "usernameHelp": "El seu nom d'usuari, sense l'arrova. Ha de tenir perfil professional.",
+      "add": "Afegeix a l'equip",
+      "notFound": "No s'ha pogut afegir",
+      "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
+      "already": "Ja és a l'equip",
+      "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet."
+    }
   }
 }

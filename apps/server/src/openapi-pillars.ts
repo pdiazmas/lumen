@@ -40,6 +40,8 @@ import {
   CvDocumentSchema,
   CompanySchema,
   CompanyStatsSchema,
+  CompanyMemberAddSchema,
+  CompanyMemberListSchema,
   CompanyVenueSchema,
   ContractOfferSchema,
   DishAvailabilitySchema,
@@ -602,6 +604,24 @@ export const TRABAJO_ROUTES = routes([
     '/v1/trabajo/employer/companies/{id}/restaurant',
     'Enlazar la empresa con un restaurante propio de Comida, o desenlazarla',
     CompanyVenueSchema,
+  ],
+  [
+    'get',
+    '/v1/trabajo/employer/companies/{id}/members',
+    'Equipo de la empresa, para quien la gestiona',
+    undefined,
+    CompanyMemberListSchema,
+  ],
+  [
+    'post',
+    '/v1/trabajo/employer/companies/{id}/members',
+    'Sumar al equipo a una persona con perfil profesional (solo el propietario)',
+    CompanyMemberAddSchema,
+  ],
+  [
+    'delete',
+    '/v1/trabajo/employer/companies/{id}/members/{accountId}',
+    'Quitar a alguien del equipo (solo el propietario)',
   ],
   [
     'get',

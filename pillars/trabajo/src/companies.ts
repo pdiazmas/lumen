@@ -1,8 +1,12 @@
 import {
+  COMPANY_MEMBERS_MAX,
+  COMPANY_ROLES,
   LumenError,
   type CompanyActivity,
   type CompanyCard,
   type CompanyCreate,
+  type CompanyMember,
+  type CompanyMemberAdd,
   type CompanyRole,
   type MyCompany,
 } from '@lumen/contracts';
@@ -121,6 +125,59 @@ export class CompanyService {
       .from(companies)
       .where(eq(companies.restaurantId, restaurantId));
     return rows.map((row) => row.id);
+  }
+
+  /** El equipo de la empresa, con el propietario primero. Lo ve quien la gestiona. */
+  async team(accountId: string, companyId: string): Promise<CompanyMember[]> {
+    await this.assertManager(accountId, companyId);
+    const rows = await this.ctx.db.select().from(members).where(eq(members.companyId, companyId));
+    const names = await this.profiles.byAccount(rows.map((row) => row.accountId));
+    return rows
+      .map((row) => ({
+        accountId: row.accountId,
+        name: names.get(row.accountId)?.name ?? '',
+        role: row.role,
+      }))
+      .sort((a, b) => COMPANY_ROLES.indexOf(a.role) - COMPANY_ROLES.indexOf(b.role));
+  }
+
+  /**
+   * Suma a alguien al equipo (EMP-01). Solo el propietario, y solo a quien ya tiene perfil
+   * profesional: es su identidad verificada en Trabajo y de donde sale el nombre que se enseña.
+   */
+  async addMember(ownerId: string, companyId: string, input: CompanyMemberAdd): Promise<void> {
+    await this.assertOwner(ownerId, companyId);
+    const accountId = await this.ctx.identity.accountByUsername(input.username);
+    const profile = accountId ? await this.profiles.get(accountId) : null;
+    if (!accountId || !profile) throw new LumenError('NOT_FOUND');
+    const rows = await this.ctx.db.select().from(members).where(eq(members.companyId, companyId));
+    if (rows.some((row) => row.accountId === accountId)) throw new LumenError('CONFLICT');
+    if (rows.length >= COMPANY_MEMBERS_MAX) throw new LumenError('CONFLICT');
+    await this.ctx.db.insert(members).values({ companyId, accountId, role: input.role });
+    await this.log(companyId, ownerId, 'miembro-anadido', profile.name);
+  }
+
+  /** Quita a alguien del equipo. Al propietario no se le puede quitar. */
+  async removeMember(ownerId: string, companyId: string, accountId: string): Promise<void> {
+    await this.assertOwner(ownerId, companyId);
+    if (accountId === ownerId) throw new LumenError('CONFLICT');
+    const removed = await this.ctx.db
+      .delete(members)
+      .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)))
+      .returning();
+    if (!removed.length) throw new LumenError('NOT_FOUND');
+    await this.log(
+      companyId,
+      ownerId,
+      'miembro-quitado',
+      (await this.profiles.get(accountId))?.name ?? '',
+    );
+  }
+
+  private async assertOwner(accountId: string, companyId: string): Promise<void> {
+    if ((await this.role(accountId, companyId)) !== 'propietario')
+      throw new LumenError('FORBIDDEN');
+    await this.assertPasskey(accountId);
   }
 
   /** Gestionar exige ser propietario o gestor y, además, entrar con passkey (EMP-09). */

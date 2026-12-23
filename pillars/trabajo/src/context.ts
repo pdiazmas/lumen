@@ -14,6 +14,8 @@ export interface Clock {
 export interface IdentityPort {
   isVerified(accountId: string): Promise<boolean>;
   hasPasskey(accountId: string): Promise<boolean>;
+  /** La cuenta con ese nombre de usuario, para sumarla al equipo de una empresa (EMP-01). */
+  accountByUsername(username: string): Promise<string | null>;
 }
 
 /**

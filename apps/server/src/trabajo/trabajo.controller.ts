@@ -2,6 +2,7 @@ import {
   ApplicationCreateSchema,
   ApplicationStatusUpdateSchema,
   CompanyCreateSchema,
+  CompanyMemberAddSchema,
   CompanyVenueSchema,
   ContractOfferSchema,
   JobCreateSchema,
@@ -21,6 +22,8 @@ import {
   type CompanyActivityList,
   type CompanyCreate,
   type CompanyStats,
+  type CompanyMemberAdd,
+  type CompanyMemberList,
   type CompanyVenue,
   type ContractOffer,
   type Job,
@@ -229,6 +232,37 @@ export class TrabajoCompanyController {
       restaurantId === null || (await this.comida?.owners.owns(me.accountId, restaurantId));
     if (!mine) throw new LumenError('NOT_FOUND');
     await this.trabajo.companies.setRestaurant(me.accountId, id, restaurantId);
+  }
+
+  /** El equipo de la empresa (EMP-01): lo ve quien gestiona y solo lo cambia el propietario. */
+  @Get('companies/:id/members')
+  async members(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<CompanyMemberList> {
+    return { members: await this.trabajo.companies.team(me.accountId, id) };
+  }
+
+  @Post('companies/:id/members')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  addMember(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyMemberAddSchema) body: CompanyMemberAdd,
+  ): Promise<void> {
+    return this.trabajo.companies.addMember(me.accountId, id, body);
+  }
+
+  @Delete('companies/:id/members/:accountId')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  removeMember(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    return this.trabajo.companies.removeMember(me.accountId, id, accountId);
   }
 
   @Get('companies')
