@@ -110,7 +110,7 @@ export interface AppModuleOptions {
   comida?: Comida;
   /** Pilar Trabajo (necesita la identidad para la verificación de edad). */
   trabajo?: Trabajo;
-  /** Buzón falso de SMS y emails (solo desarrollo). */
+  /** Buzón falso de SMS y emails (desarrollo y versión de prueba). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
   extraControllers?: Type[];
@@ -233,7 +233,7 @@ export class AppModule {
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]
       : [];
-    const outboxEnabled = devOutbox !== undefined && config.env === 'development';
+    const outboxEnabled = devOutbox !== undefined && config.devOutbox !== undefined;
     return {
       module: AppModule,
       imports: [

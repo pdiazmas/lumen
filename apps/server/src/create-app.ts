@@ -20,7 +20,8 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
   app.use(metricsMiddleware);
-  app.set('trust proxy', config.env === 'production' ? 1 : false);
+  // En internet hay un proxy delante (HTTPS): la IP de cada cliente es la que él anota.
+  app.set('trust proxy', config.env === 'production' || config.env === 'preview' ? 1 : false);
   app.use(
     helmet({
       contentSecurityPolicy: {

@@ -27,10 +27,10 @@ export const identityPort = (identity: Identity): IdentityPort => ({
   openSessionIds: (id) => identity.sessions.openIds(id),
 });
 
-/** Sin LiveKit configurado solo arranca en desarrollo, sin llamadas. */
+/** Sin LiveKit solo arrancan, y sin llamadas, el desarrollo y la versión de prueba alojada. */
 function callMedia(config: AppConfig): CallMedia {
   if (config.livekit) return new LiveKitMedia(config.livekit);
-  if (config.env !== 'development') throw new Error('Falta el servidor de llamadas LiveKit.');
+  if (!config.devOutbox) throw new Error('Falta el servidor de llamadas LiveKit.');
   return noCallMedia;
 }
 
