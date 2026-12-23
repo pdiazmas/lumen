@@ -1,0 +1,135 @@
+import {
+  ALLERGENS,
+  DIETS,
+  DishInputSchema,
+  ORDER_NOTE_MAX,
+  type Allergen,
+  type Diet,
+  type OwnedDish,
+} from '@lumen/contracts';
+import { SecurityAlert, TextField } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
+import { MultiChoice } from '@/shell/Choice';
+import { EditScreen } from '@/shell/EditScreen';
+import { euroCents, euroText } from '@/shell/euroCents';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { comidaApi } from './api';
+
+/**
+ * Un plato nuevo en la carta o, con `plato`, la corrección de uno que ya está (COM-28). Los
+ * alérgenos se declaran aquí y salen en la ficha del plato (COM-23): lo que no se marca se publica
+ * como «no contiene».
+ */
+export default function AddDish() {
+  const { t } = useTranslation();
+  const { id, plato } = useLocalSearchParams<{ id: string; plato?: string }>();
+  const { data, failed, reload } = useResource(
+    useCallback(async () => (plato ? comidaApi.panel(id) : null), [id, plato]),
+  );
+  const dish = data?.dishes.find((item) => item.id === plato);
+  if (plato && !dish) {
+    return (
+      <Screen
+        header={<ScreenHeader title={t('comida.owner.editDish')} leading={<BackButton />} />}
+        failed={failed}
+        onRefresh={reload}
+      >
+        {null}
+      </Screen>
+    );
+  }
+  return <DishForm restaurantId={id} dish={dish} />;
+}
+
+function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDish }) {
+  const { t } = useTranslation();
+  const [section, setSection] = useState(dish?.section ?? '');
+  const [name, setName] = useState(dish?.name ?? '');
+  const [description, setDescription] = useState(dish?.description ?? '');
+  const [price, setPrice] = useState(dish ? euroText(dish.priceCents) : '');
+  const [allergens, setAllergens] = useState<Allergen[]>(dish?.allergens ?? []);
+  const [traces, setTraces] = useState<Allergen[]>(dish?.traces ?? []);
+  const [diets, setDiets] = useState<Diet[]>(dish?.diets ?? []);
+  const body = DishInputSchema.safeParse({
+    section,
+    name,
+    description,
+    priceCents: euroCents(price),
+    allergens,
+    traces: traces.filter((item) => !allergens.includes(item)),
+    diets,
+  });
+  const save = useAction(async () => {
+    if (!body.success) return;
+    await (dish
+      ? comidaApi.updateDish(dish.id, body.data)
+      : comidaApi.addDish(restaurantId, body.data));
+    router.back();
+  });
+  const allergenLabel = (item: Allergen) => t(`comida.allergen.${item}`);
+  return (
+    <EditScreen
+      title={t(dish ? 'comida.owner.editDish' : 'comida.owner.addDish')}
+      save={save}
+      canSave={body.success}
+    >
+      <TextField
+        label={t('comida.owner.dishName')}
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+      />
+      <TextField
+        label={t('comida.owner.section')}
+        help={t('comida.owner.sectionHelp')}
+        value={section}
+        onChangeText={setSection}
+        maxLength={30}
+      />
+      <TextField
+        label={t('comida.owner.price')}
+        value={price}
+        onChangeText={setPrice}
+        keyboardType="decimal-pad"
+        maxLength={6}
+      />
+      <TextField
+        label={t('comida.owner.dishAbout')}
+        value={description}
+        onChangeText={setDescription}
+        maxLength={ORDER_NOTE_MAX}
+        multiline
+      />
+      <SecurityAlert
+        title={t('comida.owner.allergensTitle')}
+        text={t('comida.owner.allergensHelp')}
+      />
+      <MultiChoice
+        title={t('comida.allergens')}
+        options={ALLERGENS}
+        values={allergens}
+        label={allergenLabel}
+        onChange={setAllergens}
+      />
+      <MultiChoice
+        title={t('comida.owner.traces')}
+        options={ALLERGENS}
+        values={traces}
+        label={allergenLabel}
+        onChange={setTraces}
+      />
+      <MultiChoice
+        title={t('comida.owner.diets')}
+        options={DIETS}
+        values={diets}
+        label={(item) => t(`comida.diet.${item}`)}
+        onChange={setDiets}
+      />
+    </EditScreen>
+  );
+}

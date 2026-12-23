@@ -1,5 +1,5 @@
-import type { PostCreate } from '@lumen/contracts';
-import { PEOPLE, publishPost } from '../testing';
+import type { LumenTagRef, PostCreate } from '@lumen/contracts';
+import { PEOPLE, publishPost, uploadPhoto } from '../testing';
 import { HOUR, socialHarness } from './harness';
 
 const { marta: MARTA, laia: LAIA, jordi: JORDI, aina: AINA } = PEOPLE;
@@ -154,5 +154,22 @@ describe('Archivo (SOC-33)', () => {
     await expect(social().posts.setArchived(LAIA, post.id, true)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+
+  test('las publicaciones que etiquetan un restaurante salen en su página, sin las de cuentas bloqueadas (SOC-21, SOC-23)', async () => {
+    const tag: LumenTagRef = { kind: 'restaurante', id: '01900000-0000-7000-8000-0000000004c1' };
+    const base = { caption: '', location: null, hideLikes: false, aiGenerated: false, music: null };
+    const publishTagged = async (author: string, lumenTag: LumenTagRef | null) =>
+      social().posts.create(
+        author,
+        { ...base, mediaIds: [(await uploadPhoto(social(), author)).id] },
+        lumenTag && { ...lumenTag, label: 'Can Segre' },
+      );
+    const tagged = await publishTagged(LAIA, tag);
+    await publishTagged(LAIA, null);
+    await publishTagged(JORDI, { ...tag, kind: 'oferta' });
+    expect(tagged.lumenTag).toEqual({ ...tag, label: 'Can Segre' });
+    const page = await social().feed.lumenTagged(MARTA, tag);
+    expect(page.posts.map((p) => p.id)).toEqual([tagged.id]);
   });
 });

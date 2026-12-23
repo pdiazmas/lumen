@@ -1,18 +1,15 @@
 import type { Filter } from '@lumen/contracts';
-import { Chip, space } from '@lumen/ui';
+import { Chip } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { FILTER_PREVIEW, FILTERS } from './filters';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 /** Normal, Cálido, Mono, Grano y Noche (m-soc-camara, m-soc-editor-video). */
 export function FilterChips({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
   const { t } = useTranslation();
   return (
-    <ScrollView
-      horizontal
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ gap: space[2] }}
-    >
+    <HorizontalRow>
       {FILTERS.map((f) => (
         <Chip
           key={f.key}
@@ -21,7 +18,7 @@ export function FilterChips({ value, onChange }: { value: Filter; onChange: (f: 
           onPress={() => onChange(f.key)}
         />
       ))}
-    </ScrollView>
+    </HorizontalRow>
   );
 }
 

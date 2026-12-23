@@ -52,6 +52,16 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     env().identity.block(MARTA, LAIA);
     await expect(social().media.open(LAIA, media.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  test('la foto de perfil acompaña a su autora en publicaciones y listas', async () => {
+    const face = await upload(MARTA);
+    await social().profiles.setPhoto(MARTA, face.id);
+    const post = await publish(MARTA);
+    expect(post.author.photo).toBe(face.id);
+    const [marta, laia] = await social().follows.people(LAIA, [MARTA, LAIA]);
+    expect(marta?.photo).toBe(face.id);
+    expect(laia?.photo).toBeNull();
+  });
 });
 
 describe('Publicaciones y carruseles (SOC-04)', () => {

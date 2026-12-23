@@ -3,6 +3,7 @@ import {
   OpenApiGeneratorV31,
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
+import { BANCO_ROUTES, COMIDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
   HomeSchema,
   NoticesSchema,
@@ -34,7 +35,12 @@ import {
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
   CollaboratorsRequestSchema,
+  EventContributionSchema,
+  EventCreateSchema,
+  EventListSchema,
+  EventReplySchema,
   ExploreSearchSchema,
+  SocialEventSchema,
   LimitRequestSchema,
   RepostCreateSchema,
   RepostPageSchema,
@@ -984,7 +990,7 @@ const SOCIAL_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/social/reels',
-      summary: 'Reels recomendados (paginado)',
+      summary: 'Reels recomendados o, con scope=siguiendo, de las cuentas que se siguen (paginado)',
       response: PostPageSchema,
     },
     {
@@ -1230,6 +1236,46 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'get',
       path: '/v1/social/places',
       summary: 'Publicaciones de un lugar (paginado)',
+      response: PostPageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/events',
+      summary: 'Mis eventos por venir: los que organizo y a los que me invitan',
+      response: EventListSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/events',
+      summary: 'Crear un evento e invitar a personas que me siguen, con o sin bote común',
+      body: EventCreateSchema,
+      response: SocialEventSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/events/{id}',
+      summary: 'Un evento, solo para quien organiza o está invitado',
+      response: SocialEventSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/events/{id}/reply',
+      summary: 'Responder a la invitación',
+      body: EventReplySchema,
+      response: SocialEventSchema,
+    },
+    { method: 'delete', path: '/v1/social/events/{id}', summary: 'Cancelar un evento propio' },
+    {
+      method: 'post',
+      path: '/v1/social/events/{id}/contributions',
+      summary: 'Aportar al bote: un pago de la Cartera a quien organiza, idempotente',
+      body: EventContributionSchema,
+      response: SocialEventSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/lumen-tagged',
+      summary: 'Publicaciones que etiquetan un restaurante o una oferta (paginado)',
       response: PostPageSchema,
     },
     {
@@ -1522,6 +1568,9 @@ export function buildOpenApi() {
     ...ANALYTICS_ROUTES,
     ...SUPPORT_ROUTES,
     ...ADMIN_ROUTES,
+    ...BANCO_ROUTES,
+    ...COMIDA_ROUTES,
+    ...TRABAJO_ROUTES,
   ].forEach((route) => register(registry, route));
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',

@@ -3,6 +3,7 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size, space, textStyle } from '../tokens';
 import { useFocusRing } from './focus';
+import { Icon } from './Icon';
 import { Text } from './Text';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -15,12 +16,25 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
    * dentro como texto de ejemplo y sigue siendo el nombre accesible.
    */
   pill?: boolean;
+  /** Buscador: la pastilla con la lupa delante. Es el único aspecto de un campo de búsqueda. */
+  search?: boolean;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
+/** Lado de la lupa del buscador. */
+const ICON = 20;
+
 /** Campo de texto con etiqueta visible, ayuda y error anunciados al lector de pantalla. */
-export function TextField({ label, help, error, mono, pill, ...rest }: TextFieldProps) {
-  const { colors } = useTheme();
+export function TextField({
+  label,
+  help,
+  error,
+  mono,
+  search,
+  pill = search,
+  ...rest
+}: TextFieldProps) {
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const id = useId();
   const message = error ?? help;
@@ -36,38 +50,46 @@ export function TextField({ label, help, error, mono, pill, ...rest }: TextField
           {label}
         </Text>
       )}
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityLabelledBy={pill ? undefined : `${id}-label`}
-        placeholder={pill ? label : undefined}
-        accessibilityHint={message}
-        aria-invalid={!!error}
-        placeholderTextColor={colors.inkSubtle}
-        {...focusProps}
-        {...rest}
-        style={[
-          textStyle(mono ? 'mono' : 'bodyLg'),
-          {
-            minHeight: size.control,
-            paddingHorizontal: space[4],
-            borderRadius: radius.md,
-            borderWidth: error ? 2 : 1,
-            borderColor: error ? colors.danger : colors.borderStrong,
-            backgroundColor: colors.surface1,
-            color: colors.ink,
-          },
-          mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
-          pill
-            ? {
-                minHeight: 44,
-                borderRadius: radius.full,
-                borderWidth: error ? 2 : 0,
-                paddingVertical: space[2],
-              }
-            : null,
-          focusStyle,
-        ]}
-      />
+      <View style={{ justifyContent: 'center' }}>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityLabelledBy={pill ? undefined : `${id}-label`}
+          placeholder={pill ? label : undefined}
+          accessibilityHint={message}
+          aria-invalid={!!error}
+          placeholderTextColor={colors.inkSubtle}
+          {...focusProps}
+          {...rest}
+          style={[
+            textStyle(mono ? 'mono' : 'bodyLg', false, skin?.sans),
+            {
+              minHeight: size.control,
+              paddingHorizontal: space[4],
+              borderRadius: skin ? radius.lg : radius.md,
+              borderWidth: error ? 2 : 1,
+              borderColor: error ? colors.danger : skin ? colors.surface1 : colors.borderStrong,
+              backgroundColor: colors.surface1,
+              color: colors.ink,
+            },
+            mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
+            pill
+              ? {
+                  minHeight: skin ? 40 : 44,
+                  borderRadius: skin ? radius.lg : radius.full,
+                  borderWidth: error ? 2 : 0,
+                  paddingVertical: space[2],
+                }
+              : null,
+            search ? { paddingLeft: space[4] + ICON + space[2] } : null,
+            focusStyle,
+          ]}
+        />
+        {search ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: space[4] }}>
+            <Icon name="buscar" size={ICON} tone="inkSubtle" />
+          </View>
+        ) : null}
+      </View>
       {message ? (
         <Text
           variant="bodySm"

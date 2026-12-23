@@ -7,6 +7,9 @@ export const GUIDES = {
   nucleo: { icon: 'candado', questions: ['code', 'lost', 'blocked', 'delete'] },
   social: { icon: 'social', questions: ['private', 'report', 'encryption'] },
   citas: { icon: 'citas', questions: ['verify', 'date', 'hide'] },
+  banco: { icon: 'banco', questions: ['topup', 'request', 'card'] },
+  comida: { icon: 'comida', questions: ['cancel', 'pickup', 'allergens'] },
+  trabajo: { icon: 'trabajo', questions: ['apply', 'salary', 'status'] },
 } as const satisfies Partial<Record<SupportTopic, { icon: IconName; questions: string[] }>>;
 
 export type GuideTopic = keyof typeof GUIDES;

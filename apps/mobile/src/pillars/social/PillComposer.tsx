@@ -1,0 +1,109 @@
+import { Text, fontFamily, onMedia, space, useTheme } from '@lumen/ui';
+import type { ReactNode } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+
+const HEIGHT = 44;
+
+/**
+ * Caja de una línea en forma de pastilla, con su acción a la derecha (comentar, responder a una
+ * historia). Sobre una foto (`onMedia`) el borde y el texto son claros.
+ */
+export function PillComposer({
+  label,
+  value,
+  onChangeText,
+  action,
+  onSubmit,
+  maxLength,
+  leading,
+  note,
+  failed,
+  media,
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  /** Texto del botón de enviar. */
+  action: string;
+  /** Sin función, el botón queda apagado. */
+  onSubmit?: () => void;
+  maxLength?: number;
+  leading?: ReactNode;
+  /** Aviso bajo la caja (enviado, fallo). */
+  note?: string;
+  failed?: boolean;
+  /** Va sobre una foto o un vídeo. */
+  media?: boolean;
+}) {
+  const { colors, palette, font } = usePalette(media);
+  return (
+    <View style={{ gap: space[1] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        {leading}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            height: HEIGHT,
+            borderRadius: HEIGHT / 2,
+            borderWidth: 1,
+            borderColor: palette.border,
+            paddingHorizontal: space[4],
+            gap: space[2],
+          }}
+        >
+          <TextInput
+            accessibilityLabel={label}
+            placeholder={label}
+            placeholderTextColor={palette.placeholder}
+            value={value}
+            onChangeText={onChangeText}
+            maxLength={maxLength}
+            returnKeyType="send"
+            onSubmitEditing={onSubmit}
+            style={{
+              flex: 1,
+              color: palette.text,
+              fontFamily: font,
+              fontSize: 14,
+              paddingVertical: 0,
+            }}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action}
+            accessibilityState={{ disabled: !onSubmit }}
+            disabled={!onSubmit}
+            onPress={onSubmit}
+            hitSlop={space[2]}
+          >
+            <Text variant="label" style={{ color: palette.action, opacity: onSubmit ? 1 : 0.4 }}>
+              {action}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+      {note ? (
+        <Text variant="caption" style={{ color: failed ? colors.danger : palette.placeholder }}>
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function usePalette(media?: boolean) {
+  const { colors, skin } = useTheme();
+  const font = skin?.sans['400'] ?? fontFamily('sans', '400');
+  const light = onMedia.color;
+  const palette = media
+    ? { border: light, placeholder: light, text: light, action: light }
+    : {
+        border: colors.border,
+        placeholder: colors.inkMuted,
+        text: colors.ink,
+        action: skin?.link ?? colors.ink,
+      };
+  return { colors, palette, font };
+}

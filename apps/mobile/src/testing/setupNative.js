@@ -13,11 +13,19 @@ jest.mock('expo-contacts', () => ({
     ]),
   },
 }));
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
+  ImpactFeedbackStyle: { Light: 'light' },
+  NotificationFeedbackType: { Success: 'success' },
+}));
 jest.mock('expo-secure-store', () => require('./secureStore'));
 jest.mock('expo-audio', () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
   requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })),
   setAudioModeAsync: jest.fn(async () => undefined),
+  createAudioPlayer: () => ({ play: jest.fn(), remove: jest.fn() }),
   useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn(), replace: jest.fn() }),
   useAudioPlayerStatus: () => ({ playing: false, currentTime: 0, duration: 0 }),
   useAudioRecorder: () => ({
@@ -49,6 +57,7 @@ jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }
 jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
 }));
@@ -67,4 +76,9 @@ jest.mock('expo-video', () => ({
 // LiveKit (llamadas) necesita WebRTC nativo: las pruebas usan el servidor falso de testing/calls.
 jest.mock('@/calls/livekit', () => ({
   liveKitEngine: { connect: jest.fn(), ParticipantVideo: () => null },
+}));
+// Sin módulo nativo, las claves de operación de los pagos salen del generador de Node.
+jest.mock('expo-crypto', () => ({
+  ...jest.requireActual('expo-crypto'),
+  randomUUID: () => jest.requireActual('node:crypto').randomUUID(),
 }));

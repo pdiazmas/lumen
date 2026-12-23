@@ -1,5 +1,6 @@
 import {
   LumenError,
+  type LumenTag,
   type Post,
   type PostCreate,
   type PostPage,
@@ -7,6 +8,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
 import { countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
@@ -29,7 +31,12 @@ export class PostService {
     private readonly safety: SafetyService,
   ) {}
 
-  async create(authorId: string, input: PostCreate): Promise<Post> {
+  /** `lumenTag` llega ya resuelto por quien compone los pilares: Social no conoce los demás. */
+  async create(
+    authorId: string,
+    input: PostCreate,
+    lumenTag: LumenTag | null = null,
+  ): Promise<Post> {
     const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),
@@ -40,6 +47,7 @@ export class PostService {
       aiGenerated: input.aiGenerated,
       reel: items.length === 1 && items[0]!.kind === 'video',
       music: input.music,
+      lumenTag,
       createdAt: this.ctx.clock.now(),
     };
     const tags = await this.tagging.captionTags(authorId, input.caption);
@@ -144,7 +152,7 @@ export class PostService {
     const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
-        this.ctx.identity.profiles([...new Set(people)]),
+        socialCards(this.ctx, [...new Set(people)]),
         this.ctx.db
           .select()
           .from(media)
@@ -177,6 +185,7 @@ export class PostService {
           hideLikes: row.hideLikes,
           reel: row.reel,
           music: row.music,
+          lumenTag: row.lumenTag,
           createdAt: row.createdAt.toISOString(),
           likes: likesHidden ? null : (likeCounts.get(row.id) ?? 0),
           comments: commentCounts.get(row.id) ?? 0,

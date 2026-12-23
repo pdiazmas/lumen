@@ -1,0 +1,72 @@
+/** Utilidades de prueba: Comida sobre PGlite en memoria con una cartera simulada. */
+import { PGlite } from '@electric-sql/pglite';
+import {
+  LumenError,
+  type MerchantCharge,
+  type MerchantPayout,
+  type MerchantRefund,
+} from '@lumen/contracts';
+import { initCrypto, uuidv7 } from '@lumen/crypto';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import { COMIDA_MIGRATIONS, createComida, type ComidaDb, type WalletPort } from './index';
+import * as schema from './schema';
+
+/** Cartera en memoria: saldos, cobros idempotentes y devoluciones. */
+export class FakeWallet implements WalletPort {
+  readonly balances = new Map<string, number>();
+  private readonly done = new Map<string, { id: string }>();
+  /** Si se pone, la siguiente devolución falla una vez (cartera caída). */
+  failNextRefund = false;
+
+  balance(accountId: string) {
+    return this.balances.get(accountId) ?? 0;
+  }
+  private once(accountId: string, key: string, deltaCents: number) {
+    const repeated = this.done.get(`${accountId}:${key}`);
+    if (repeated) return repeated;
+    const balance = this.balance(accountId) + deltaCents;
+    if (balance < 0) throw new LumenError('INSUFFICIENT_FUNDS');
+    this.balances.set(accountId, balance);
+    const movement = { id: uuidv7() };
+    this.done.set(`${accountId}:${key}`, movement);
+    return movement;
+  }
+  async charge(accountId: string, charge: MerchantCharge) {
+    return this.once(accountId, charge.idempotencyKey, -charge.amountCents);
+  }
+  /** Sin cuenta de Banco no se puede ingresar: se da de alta poniéndole saldo. */
+  async payout(accountId: string, payout: MerchantPayout) {
+    if (!this.balances.has(accountId)) throw new LumenError('NOT_FOUND');
+    return this.once(accountId, payout.idempotencyKey, payout.amountCents);
+  }
+  async refund(accountId: string, refund: MerchantRefund) {
+    if (this.failNextRefund) {
+      this.failNextRefund = false;
+      throw new LumenError('INTERNAL');
+    }
+    return this.once(accountId, refund.idempotencyKey, refund.amountCents);
+  }
+}
+
+/** Comida sobre PGlite con la cartera que se le pase (la real en las pruebas del servidor). */
+export async function createTestComida(wallet: WalletPort) {
+  await initCrypto();
+  const client = new PGlite();
+  const db = drizzle({ client, schema });
+  await migrate(db, { migrationsFolder: COMIDA_MIGRATIONS });
+  // Mediodía en la hora local de los restaurantes: todos los de prueba están abiertos.
+  const clock = {
+    base: new Date('2026-12-21T13:00:00+01:00').getTime(),
+    offsetMs: 0,
+    now: () => new Date(clock.base + clock.offsetMs),
+  };
+  const comida = createComida({ db: db as unknown as ComidaDb, wallet, clock });
+  await comida.seedDemo();
+  return { comida, clock, client, close: () => client.close() };
+}
+
+export async function setupComida() {
+  const wallet = new FakeWallet();
+  return { ...(await createTestComida(wallet)), wallet };
+}

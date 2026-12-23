@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SwipeCard } from '@/shell/SwipeCard';
 import { citasApi } from './api';
 import { activeDate } from './datePlan';
 import { DatingReportSheet } from './DatingReportSheet';
@@ -68,6 +69,7 @@ export function Discover({
 
   return (
     <Screen
+      resetKey={target?.accountId}
       header={
         <ScreenHeader
           big
@@ -122,11 +124,17 @@ export function Discover({
       {quick.error ? <Toast message={quick.error} /> : null}
       {target ? (
         <>
-          <ProfileView
-            profile={target}
-            distanceKm={discover.card?.distanceKm}
-            onLikeAnswer={(prompt) => setLiking({ kind: 'respuesta', prompt })}
-          />
+          <SwipeCard
+            resetKey={target.accountId}
+            onLeft={() => void quick.run('pass')}
+            onRight={() => void quick.run('like')}
+          >
+            <ProfileView
+              profile={target}
+              distanceKm={discover.card?.distanceKm}
+              onLikeAnswer={(prompt) => setLiking({ kind: 'respuesta', prompt })}
+            />
+          </SwipeCard>
           <Button
             label={t('citas.report', { name: nameOf(target) })}
             variant="ghost"

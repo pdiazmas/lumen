@@ -1,1 +1,4 @@
-export { default } from '@/pillars/citas';
+import { sections } from '@/pillars/citas/sections';
+import { sectionRoute } from '@/shell/SectionPager';
+
+export default sectionRoute(sections, '/citas', { swipe: false });

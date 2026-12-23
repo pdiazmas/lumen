@@ -38,6 +38,7 @@ import { MESSAGING } from './messaging/tokens';
 import { SocialDiscoveryController } from './social/discovery.controller';
 import { SocialMediaController } from './social/media.controller';
 import { SocialPostsController } from './social/posts.controller';
+import { SocialEventsController } from './social/events.controller';
 import { SocialSafetyController } from './social/safety.controller';
 import { SocialController } from './social/social.controller';
 import { SocialStoriesController } from './social/stories.controller';
@@ -57,12 +58,30 @@ import { AdminPlatformController } from './admin/platform.controller';
 import { AdminSessionController } from './admin/session.controller';
 import { StaffGuard } from './admin/staff.guard';
 import { ReportForwarder } from './moderation/forwarder';
+import { LumenTagResolver } from './social/lumen-tags';
 import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
 import type { Analytics } from '@lumen/analytics';
+import type { Comida } from '@lumen/comida';
+import type { Trabajo } from '@lumen/trabajo';
+import type { Wallet } from '@lumen/wallet';
 import type { Support } from '@lumen/support';
 import { AnalyticsController } from './analytics/analytics.controller';
 import { ANALYTICS } from './analytics/tokens';
+import { BancoController } from './banco/banco.controller';
+import { BancoExtrasController } from './banco/extras.controller';
+import { BancoRecurringController } from './banco/recurring.controller';
+import { BancoSafetyController } from './banco/safety.controller';
+import { CardsController } from './banco/cards.controller';
+import { PotsController } from './banco/pots.controller';
+import { WALLET } from './banco/tokens';
+import { ComidaController } from './comida/comida.controller';
+import { ComidaHomeController } from './comida/home.controller';
+import { ComidaOwnerController } from './comida/owner.controller';
+import { COMIDA } from './comida/tokens';
+import { TRABAJO } from './trabajo/tokens';
+import { TrabajoDocumentsController } from './trabajo/documents.controller';
+import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
 import { AdminSupportController } from './admin/support.controller';
 import { SupportController } from './support/support.controller';
 
@@ -85,6 +104,12 @@ export interface AppModuleOptions {
   support?: Support;
   /** Analítica de producto (necesita la identidad para el consentimiento). */
   analytics?: Analytics;
+  /** Cartera del Núcleo con el banco simulado (necesita la identidad). */
+  wallet?: Wallet;
+  /** Pilar Comida (necesita la Cartera para cobrar). */
+  comida?: Comida;
+  /** Pilar Trabajo (necesita la identidad para la verificación de edad). */
+  trabajo?: Trabajo;
   /** Buzón falso de SMS y emails (solo desarrollo). */
   devOutbox?: DevOutbox;
   /** Controladores extra (pruebas). Los módulos de pilar se añaden en sus fases. */
@@ -105,6 +130,9 @@ export class AppModule {
     staff,
     support,
     analytics,
+    wallet,
+    comida,
+    trabajo,
     devOutbox,
     extraControllers = [],
     extraProviders = [],
@@ -127,6 +155,9 @@ export class AppModule {
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
+      ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
+      ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
     ];
     const exporters: AccountExporters = {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
@@ -136,14 +167,18 @@ export class AppModule {
       }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
+      ...(wallet ? { movements: (id: string) => wallet.exportAccount(id) } : {}),
+      ...(comida ? { orders: (id: string) => comida.exportAccount(id) } : {}),
+      ...(trabajo ? { applications: (id: string) => trabajo.exportAccount(id) } : {}),
     };
-    const blockListeners: BlockListener[] = [social, citas].flatMap((pillar) =>
+    const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
     );
     const centerSources: PillarSource[] = [
       ...(identity ? [{ pillar: null, source: identity.center }] : []),
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
+      ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
       ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
       ...(support ? [{ pillar: null, source: support.center }] : []),
     ];
@@ -162,6 +197,7 @@ export class AppModule {
         : [];
     const moderationProviders: Provider[] = [
       ReportForwarder,
+      LumenTagResolver,
       ...(moderationReady ? [{ provide: MODERATION, useValue: moderation }] : []),
       ...(supportReady ? [{ provide: SUPPORT, useValue: support }] : []),
       ...(analyticsReady ? [{ provide: ANALYTICS, useValue: analytics }] : []),
@@ -187,10 +223,13 @@ export class AppModule {
           SocialStoriesController,
           SocialDiscoveryController,
           SocialSafetyController,
+          SocialEventsController,
         ]
       : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
     const citasProviders: Provider[] = citas ? [{ provide: CITAS, useValue: citas }] : [];
+    const walletReady = wallet && identity;
+    const bancoProviders: Provider[] = walletReady ? [{ provide: WALLET, useValue: wallet }] : [];
     const messagingProviders: Provider[] = messaging
       ? [{ provide: MESSAGING, useValue: messaging }]
       : [];
@@ -211,6 +250,22 @@ export class AppModule {
         ...(moderationReady ? [ModerationController] : []),
         ...(supportReady ? [SupportController] : []),
         ...(analyticsReady ? [AnalyticsController] : []),
+        ...(walletReady
+          ? [
+              BancoController,
+              BancoExtrasController,
+              BancoRecurringController,
+              BancoSafetyController,
+              PotsController,
+              CardsController,
+            ]
+          : []),
+        ...(comida && identity
+          ? [ComidaController, ComidaHomeController, ComidaOwnerController]
+          : []),
+        ...(trabajo && identity
+          ? [TrabajoController, TrabajoCompanyController, TrabajoDocumentsController]
+          : []),
         ...adminControllers,
         ...(outboxEnabled ? [DevOutboxController] : []),
         ...extraControllers,
@@ -226,6 +281,9 @@ export class AppModule {
         ...messagingProviders,
         ...socialProviders,
         ...citasProviders,
+        ...bancoProviders,
+        ...(comida ? [{ provide: COMIDA, useValue: comida }] : []),
+        ...(trabajo ? [{ provide: TRABAJO, useValue: trabajo }] : []),
         ...moderationProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),
         { provide: APP_FILTER, useClass: AllExceptionsFilter },

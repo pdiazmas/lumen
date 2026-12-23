@@ -1,5 +1,5 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, eq, inArray, like, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
 import { accounts, blocks, contacts } from './schema';
@@ -9,18 +9,21 @@ const SEARCH_LIMIT = 20;
 /** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
 const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
 
-/** Búsqueda de personas por @usuario para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
+/** Búsqueda de personas por @usuario o por nombre para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async search(viewerId: string, query: string): Promise<PublicProfile[]> {
-    const prefix = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    const byHandle = query.startsWith('@');
+    const term = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    const handle = like(accounts.username, `${term.toLowerCase()}%`);
     const rows = await this.ctx.db
       .select()
       .from(accounts)
       .where(
         and(
-          like(accounts.username, `${prefix}%`),
+          isNotNull(accounts.username),
+          byHandle ? handle : or(handle, ilike(accounts.displayName, `%${term}%`)),
           visible,
           sql`${accounts.id} <> ${viewerId}`,
           notExists(

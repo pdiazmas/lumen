@@ -10,8 +10,14 @@ import { createTestAnalytics } from '@lumen/analytics/testing';
 import { createTestMessaging } from '@lumen/messaging/testing';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
+import { createTestComida } from '@lumen/comida/testing';
+import { createTestTrabajo } from '@lumen/trabajo/testing';
+import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { walletIdentityPort } from '../banco/bootstrap';
+import { comidaWalletPort } from '../comida/bootstrap';
+import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
@@ -31,6 +37,9 @@ interface CitasApp {
   analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
   socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
   messagingEnv?: Awaited<ReturnType<typeof createTestMessaging>>;
+  walletEnv?: Awaited<ReturnType<typeof createTestWallet>>;
+  comidaEnv?: Awaited<ReturnType<typeof createTestComida>>;
+  trabajoEnv?: Awaited<ReturnType<typeof createTestTrabajo>>;
 }
 
 /**
@@ -54,6 +63,9 @@ export function citasAppHarness() {
     await env.analyticsEnv?.close();
     await env.socialEnv?.close();
     await env.messagingEnv?.close();
+    await env.walletEnv?.close();
+    await env.comidaEnv?.close();
+    await env.trabajoEnv?.close();
     env = undefined;
   });
   return {
@@ -69,6 +81,9 @@ export function citasAppHarness() {
         analytics = false,
         social = false,
         messaging = false,
+        banco = false,
+        comida = false,
+        trabajo = false,
       } = {},
     ) {
       const identityEnv = await setupIdentity();
@@ -90,6 +105,21 @@ export function citasAppHarness() {
       const staffEnv = moderation ? await createTestStaff() : undefined;
       const supportEnv = support ? await createTestSupport() : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
+      const walletEnv =
+        banco || comida || trabajo
+          ? await createTestWallet(walletIdentityPort(identity))
+          : undefined;
+      const comidaEnv = walletEnv
+        ? comida
+          ? await createTestComida(comidaWalletPort(walletEnv.wallet))
+          : undefined
+        : undefined;
+      const trabajoEnv = trabajo
+        ? await createTestTrabajo(
+            trabajoIdentityPort(identity),
+            walletEnv && trabajoWalletPort(walletEnv.wallet),
+          )
+        : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -106,6 +136,9 @@ export function citasAppHarness() {
         staff: staffEnv?.staff,
         support: supportEnv?.support,
         analytics: analyticsEnv?.analytics,
+        wallet: walletEnv?.wallet,
+        comida: comidaEnv?.comida,
+        trabajo: trabajoEnv?.trabajo,
       });
       env = {
         app,
@@ -117,6 +150,9 @@ export function citasAppHarness() {
         analyticsEnv,
         socialEnv,
         messagingEnv,
+        walletEnv,
+        comidaEnv,
+        trabajoEnv,
       };
     },
     citas: (): Citas => current().citasEnv.citas,

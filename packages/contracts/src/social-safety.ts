@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema } from './identity';
+import { SocialCardSchema } from './social';
 import { ReportReasonSchema } from './messaging';
 import { BlockRequestSchema } from './safety';
 
@@ -76,7 +76,7 @@ export type LimitRequest = z.infer<typeof LimitRequestSchema>;
 export const RestrictRequestSchema = BlockRequestSchema;
 export type RestrictRequest = z.infer<typeof RestrictRequestSchema>;
 
-export const RestrictedListSchema = z.object({ accounts: z.array(PublicProfileSchema) }).strict();
+export const RestrictedListSchema = z.object({ accounts: z.array(SocialCardSchema) }).strict();
 export type RestrictedList = z.infer<typeof RestrictedListSchema>;
 
 /** Denunciar una publicación, un comentario, una historia o una cuenta (SOC-24). */

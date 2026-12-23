@@ -6,12 +6,14 @@ export const JORDI = {
   username: 'jordimas',
   displayName: 'Jordi Mas',
   verified: true,
+  photo: null,
 };
 export const LAIA = {
   accountId: '01900000-0000-7000-8000-000000000002',
   username: 'laiagiro',
   displayName: 'Laia Giró',
   verified: false,
+  photo: null,
 };
 export const POST_ID = '01900000-0000-7000-8000-0000000000b1';
 export const photo = (id: string, width = 1080, height = 1080): Media => ({
@@ -32,6 +34,7 @@ export const post = (change: Partial<Post> = {}): Post => ({
   caption: 'Atardecer desde la #SeuVella con @laiagiro',
   location: 'Seu Vella, Lleida',
   aiGenerated: false,
+  lumenTag: null,
   hideLikes: false,
   reel: false,
   music: null,

@@ -1,7 +1,8 @@
 import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { noticeTarget } from '@/center/text';
 import { mockServer, routes, signedIn } from '@/testing/router';
+import { page, post } from '@/testing/socialFixtures';
 
 const person = (username: string, displayName: string): PublicProfile => ({
   accountId: `01900000-0000-7000-8000-00000000000${username.length}`,
@@ -30,7 +31,7 @@ const notice = (change: Partial<Notice> & Pick<Notice, 'kind'>): Notice => ({
 beforeEach(signedIn);
 
 describe('Inicio unificado (TRV-02)', () => {
-  test('enseña lo destacado de cada pilar y un punto si hay avisos sin ver', async () => {
+  test('enseña las novedades de los pilares, las publicaciones y un punto si hay avisos sin ver', async () => {
     const home: Home = {
       items: [
         {
@@ -44,29 +45,155 @@ describe('Inicio unificado (TRV-02)', () => {
       ],
       unread: 4,
     };
-    mockServer({ '/v1/home': [home, home] });
+    mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([post()])] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
+    // La tarjeta de Citas y, debajo, el asomo de «Para ti»: en Inicio no hay publicaciones sueltas.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
-    expect(screen.getByText('Laia y Carla quieren hablar')).toBeTruthy();
-    expect(screen.getByText('Jordi ha publicado')).toBeTruthy();
-    expect(screen.getByText('Y 2 personas más')).toBeTruthy();
+    expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeNull();
+    // Con «Para ti» a un gesto, el resumen de Social sobra.
+    expect(screen.queryByText('Jordi ha publicado')).toBeNull();
     expect(screen.getByRole('button', { name: 'Notificaciones, 4 sin ver' })).toBeTruthy();
     expect(screen.getByTestId('icon-button-dot')).toBeTruthy();
     await fireEvent.press(screen.getByText('2 matches nuevos'));
     expect(screen).toHavePathname('/citas/matches');
   });
 
-  test('sin nada destacado, accesos a los pilares para empezar', async () => {
+  test('al bajar hasta el final se abre «Para ti» a pantalla completa, y deja apuntado lo mirado', async () => {
+    const calls = mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/social/feed': [page([post()]), page([post()])],
+      [`/v1/social/posts/${post().id}/like`]: [{ liked: true, likes: 129 }],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    const peek = await screen.findByRole('button', { name: 'Abrir Para ti' });
+    const scroll = (y: number) =>
+      fireEvent.scroll(peek, {
+        nativeEvent: {
+          contentOffset: { y },
+          layoutMeasurement: { height: 800 },
+          contentSize: { height: 1400 },
+        },
+      });
+    await scroll(200);
+    expect(screen).toHavePathname('/inicio');
+    await scroll(600);
+    expect(screen).toHavePathname('/social/para-ti');
+    // Dos toques en la foto dan «me gusta».
+    const photo = await screen.findByLabelText('Dos toques para dar me gusta');
+    await fireEvent.press(photo);
+    await fireEvent.press(photo);
+    expect(await screen.findByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
+    // Al salir se manda cuánto se ha mirado, para las recomendaciones.
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === '/v1/social/views')?.body).toMatchObject({
+        views: [{ postId: post().id, completed: false }],
+      }),
+    );
+  });
+
+  test('sin publicaciones, las tarjetas de los pilares siguen ahí', async () => {
+    const home: Home = {
+      items: [{ topic: 'citas', kind: 'citas.likes', actors: [], count: 2, at: minutesAgo(3) }],
+      unread: 0,
+    };
+    mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([])] });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    expect(await screen.findByText('2 personas te han dado like')).toBeTruthy();
+    expect(screen.queryByText('Para empezar')).toBeNull();
+  });
+
+  test('primero va lo más importante de Banco y de Comida, y debajo Social', async () => {
+    const order = {
+      id: '01900000-0000-7000-8000-0000000004c1',
+      restaurantId: '01900000-0000-7000-8000-0000000004a1',
+      restaurantName: 'Can Segre',
+      mode: 'recoger',
+      status: 'entregado',
+      items: [],
+      address: '',
+      instructions: '',
+      contactless: false,
+      subtotalCents: 2900,
+      deliveryFeeCents: 0,
+      totalCents: 2900,
+      refundedCents: 0,
+      acceptedAt: minutesAgo(90),
+      readyAt: minutesAgo(70),
+      etaAt: minutesAgo(70),
+      cancellation: { allowed: false, refundCents: 0 },
+      issue: null,
+      canReport: false,
+      rejected: false,
+      courier: null,
+      groupId: null,
+      createdAt: minutesAgo(92),
+    };
+    const status = {
+      verified: true,
+      sandbox: true,
+      account: {
+        iban: 'ES1299990001001234564417',
+        balanceCents: 24_860,
+        weekDeltaCents: 0,
+        openedAt: minutesAgo(900),
+      },
+    };
     mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
         { items: [], unread: 0 },
       ],
+      '/v1/banco/account': [status, status],
+      '/v1/comida/orders': [{ orders: [order] }, { orders: [order] }],
+      '/v1/social/feed': [page([post()])],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    expect(await screen.findByText('248,60 €')).toBeTruthy();
+    expect(await screen.findByText('Tu último pedido fue en Can Segre.')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
+    expect(screen.queryByText('Para empezar')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Repetir pedido' }));
+    expect(screen).toHavePathname('/comida/carrito');
+  });
+
+  test('sin cuenta de Banco invita a abrirla; si un pilar no responde, su tarjeta no sale', async () => {
+    mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/banco/account': [
+        { verified: true, sandbox: true, account: null },
+        { verified: true, sandbox: true, account: null },
+      ],
+      '/v1/social/feed': [page([])],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await fireEvent.press(await screen.findByText('Abre tu cuenta de Banco'));
+    expect(screen).toHavePathname('/banco');
+    expect(screen.queryByText('¿Qué te apetece hoy?')).toBeNull();
+  });
+
+  test('con solo Social y nada destacado, accesos a los pilares para empezar', async () => {
+    process.env.EXPO_PUBLIC_LUMEN_PILLARS = 'social';
+    mockServer({
+      '/v1/home': [
+        { items: [], unread: 0 },
+        { items: [], unread: 0 },
+      ],
+      '/v1/social/feed': [page([])],
     });
     await renderRouter(routes(), { initialUrl: '/inicio' });
     expect(await screen.findByText('Para empezar')).toBeTruthy();
     expect(screen.getByText('Publica, comparte historias y chatea')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeTruthy();
+    delete process.env.EXPO_PUBLIC_LUMEN_PILLARS;
   });
 });
 

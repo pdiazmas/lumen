@@ -1,6 +1,26 @@
-import { PillarPlaceholder } from '../PillarPlaceholder';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { bancoApi } from './api';
+import { Home } from './Home';
+import { OpenAccount } from './OpenAccount';
 
-/** Pilar banco. Sus pantallas llegan en su fase del plan; este módulo solo se compila si está en LUMEN_PILLARS. */
+/** Portada de Banco: abrir la cuenta si aún no la hay (BAN-01) y, si la hay, saldo y movimientos. */
 export default function BancoPillar() {
-  return <PillarPlaceholder pillar="banco" testID="lumen-pillar-module:banco" />;
+  const { t } = useTranslation();
+  const { data: status, failed, reload } = useFocusedResource(bancoApi.status);
+  return (
+    <View testID="lumen-pillar-module:banco" style={{ flex: 1 }}>
+      {status?.account ? <Home account={status.account} /> : null}
+      {status && !status.account ? (
+        <OpenAccount verified={status.verified} onOpened={() => void reload()} />
+      ) : null}
+      {!status && failed ? (
+        <Screen header={<ScreenHeader title={t('banco.title')} big />} onRefresh={reload} failed>
+          {null}
+        </Screen>
+      ) : null}
+    </View>
+  );
 }

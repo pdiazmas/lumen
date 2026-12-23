@@ -1,0 +1,201 @@
+import {
+  LumenError,
+  type Dish,
+  type Restaurant,
+  type RestaurantCard,
+  type RestaurantQuery,
+} from '@lumen/contracts';
+import { and, arrayContains, asc, desc, eq, exists, ilike, inArray, or } from 'drizzle-orm';
+import type { ComidaContext } from './context';
+import { clockText, localNow } from './localtime';
+import type { ReviewService } from './reviews';
+import { dishes, favorites, recommendations, restaurants } from './schema';
+
+export type RestaurantRow = typeof restaurants.$inferSelect;
+export type DishRow = typeof dishes.$inferSelect;
+
+/** `true` si está dentro del horario; abrir y cerrar a la misma hora es no cerrar nunca. */
+export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Date): boolean {
+  if (row.opensAt === row.closesAt) return true;
+  const { minutes } = localNow(now);
+  return row.opensAt < row.closesAt
+    ? minutes >= row.opensAt && minutes < row.closesAt
+    : minutes >= row.opensAt || minutes < row.closesAt;
+}
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+const dishView = (row: DishRow): Dish => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  priceCents: row.priceCents,
+  allergens: row.allergens,
+  traces: row.traces,
+  diets: row.diets,
+});
+
+/** Restaurantes y su carta (COM-02, COM-04, COM-23). */
+export class RestaurantService {
+  constructor(
+    private readonly ctx: ComidaContext,
+    private readonly reviews: ReviewService,
+  ) {}
+
+  /** Tarjetas con lo que depende de quien mira: su valoración media y si lo tiene guardado. */
+  async cards(rows: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((row) => row.id);
+    const marked = async (table: typeof favorites | typeof recommendations) => {
+      const found = await this.ctx.db
+        .select({ id: table.restaurantId })
+        .from(table)
+        .where(and(eq(table.ownerId, viewerId), inArray(table.restaurantId, ids)));
+      return new Set(found.map((row) => row.id));
+    };
+    const [ratings, mine, praised] = await Promise.all([
+      this.reviews.summaries(ids),
+      marked(favorites),
+      marked(recommendations),
+    ]);
+    const now = this.ctx.clock.now();
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      cuisine: row.cuisine,
+      priceLevel: row.priceLevel,
+      prepMinutes: row.prepMinutes,
+      deliveryFeeCents: row.deliveryFeeCents,
+      delivery: row.delivery,
+      pickup: row.pickup,
+      open: isOpen(row, now),
+      closesAt: clockText(row.closesAt),
+      rating: ratings.get(row.id) ?? null,
+      favorite: mine.has(row.id),
+      reservable: row.seats > 0,
+      bookingDiscountPercent: row.seats > 0 ? row.bookingDiscount : 0,
+      recommended: praised.has(row.id),
+    }));
+  }
+
+  /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
+  async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
+    const dishOf = (condition: ReturnType<typeof eq>) =>
+      exists(
+        this.ctx.db
+          .select({ id: dishes.id })
+          .from(dishes)
+          .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
+      );
+    const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
+    const rows = await this.ctx.db
+      .select()
+      .from(restaurants)
+      .where(
+        and(
+          restaurants.active,
+          query.cuisine ? eq(restaurants.cuisine, query.cuisine) : undefined,
+          query.mode === 'domicilio' ? restaurants.delivery : undefined,
+          query.mode === 'recoger' ? restaurants.pickup : undefined,
+          query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
+          pattern
+            ? or(
+                ilike(restaurants.name, pattern),
+                ilike(restaurants.description, pattern),
+                dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(asc(restaurants.position));
+    const cards = await this.cards(rows, viewerId);
+    return [...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+  }
+
+  /** Mis restaurantes guardados, el último primero (COM-07). */
+  async favorites(viewerId: string): Promise<RestaurantCard[]> {
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants })
+      .from(favorites)
+      .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
+      .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
+      .orderBy(desc(favorites.createdAt));
+    return this.cards(
+      rows.map((row) => row.restaurant),
+      viewerId,
+    );
+  }
+
+  /** Pone o quita la marca de una persona sobre un restaurante: guardado o recomendado. */
+  private async mark(
+    table: typeof favorites | typeof recommendations,
+    viewerId: string,
+    id: string,
+    on: boolean,
+  ): Promise<void> {
+    await this.row(id);
+    if (on) {
+      const createdAt = this.ctx.clock.now();
+      await this.ctx.db
+        .insert(table)
+        .values({ ownerId: viewerId, restaurantId: id, createdAt })
+        // Volver a marcar lo pone al día: lo recién recomendado sube en «Lo recomiendan tus amigos».
+        .onConflictDoUpdate({ target: [table.ownerId, table.restaurantId], set: { createdAt } });
+    } else {
+      await this.ctx.db
+        .delete(table)
+        .where(and(eq(table.ownerId, viewerId), eq(table.restaurantId, id)));
+    }
+  }
+
+  setFavorite(viewerId: string, id: string, favorite: boolean): Promise<void> {
+    return this.mark(favorites, viewerId, id, favorite);
+  }
+
+  /** Recomendarlo lo enseña, con el nombre de quien recomienda, a quienes le siguen (COM-08). */
+  setRecommended(viewerId: string, id: string, recommended: boolean): Promise<void> {
+    return this.mark(recommendations, viewerId, id, recommended);
+  }
+
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(favorites).where(eq(favorites.ownerId, ownerId));
+    await this.ctx.db.delete(recommendations).where(eq(recommendations.ownerId, ownerId));
+  }
+
+  async row(id: string): Promise<RestaurantRow> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(restaurants)
+      .where(and(eq(restaurants.id, id), restaurants.active));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  /** Platos disponibles de un restaurante, por su identificador. */
+  async dishRows(restaurantId: string, ids: string[]): Promise<DishRow[]> {
+    return this.ctx.db
+      .select()
+      .from(dishes)
+      .where(and(eq(dishes.restaurantId, restaurantId), dishes.available, inArray(dishes.id, ids)));
+  }
+
+  /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */
+  async get(id: string, viewerId: string): Promise<Restaurant> {
+    const row = await this.row(id);
+    const menu = await this.ctx.db
+      .select()
+      .from(dishes)
+      .where(and(eq(dishes.restaurantId, id), dishes.available))
+      .orderBy(asc(dishes.position));
+    const sections = new Map<string, Dish[]>();
+    for (const dish of menu) {
+      sections.set(dish.section, [...(sections.get(dish.section) ?? []), dishView(dish)]);
+    }
+    return {
+      ...(await this.cards([row], viewerId))[0]!,
+      description: row.description,
+      address: row.address,
+      sections: [...sections].map(([name, list]) => ({ name, dishes: list })),
+    };
+  }
+}

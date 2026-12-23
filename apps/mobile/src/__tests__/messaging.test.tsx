@@ -1,4 +1,4 @@
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import * as Notifications from 'expo-notifications';
 import { backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
@@ -73,6 +73,20 @@ describe('Chat cifrado (MSG-01)', () => {
       '¿Cenamos el viernes?',
       'Sí. ¿Reservo en Can Segre?',
     ]);
+  });
+
+  test('si la otra persona no ha abierto LUMEN en ningún móvil, se dice y el texto no se pierde (AUD-09)', async () => {
+    await marta.accept(JORDI);
+    await renderRouter(routes(), { initialUrl: `/mensajes/${JORDI}?modo=social` });
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Hola, Jordi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(
+      await screen.findByText(
+        'Jordi Puig todavía no ha abierto LUMEN en ningún móvil y no puede recibir mensajes cifrados.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText('No se ha enviado. Inténtalo de nuevo.')).toBeNull();
+    expect(screen.getByLabelText('Mensaje').props.value).toBe('Hola, Jordi');
   });
 
   test('el número de seguridad es el mismo en los dos móviles (SEC-17)', async () => {
@@ -231,6 +245,30 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     });
   });
 
+  test('desde el chat se paga a quien hablas, con su hoja de pago en Banco (MSG-29)', async () => {
+    const calls = mockServer({
+      [`/v1/banco/payees/${LAIA}`]: [
+        {
+          person: {
+            accountId: LAIA,
+            username: 'laiagiro',
+            displayName: 'Laia Giró',
+            verified: true,
+          },
+          firstTime: false,
+        },
+      ],
+      '/v1/banco/account': [{ verified: true, sandbox: true, account: null }],
+    });
+    await openChat();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adjuntar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Enviar dinero' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === `/v1/banco/payees/${LAIA}`)).toBe(true),
+    );
+    expect(await screen.findByLabelText('Importe')).toBeTruthy();
+  });
+
   test('graba y envía una nota de voz', async () => {
     server.localFiles.set('file:///cache/voz.m4a', new Uint8Array([1, 2, 3]));
     await openChat();
@@ -321,7 +359,11 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Evento: Cena de Navidad' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Voy' }));
     expect(await screen.findByText('Va')).toBeTruthy();
-    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    // Solo los del evento: los recordatorios para volver a la app también se programan aquí.
+    const eventReminders = jest
+      .mocked(Notifications.scheduleNotificationAsync)
+      .mock.calls.filter(([request]) => request.identifier?.startsWith('evento-'));
+    expect(eventReminders).toHaveLength(2);
 
     await laia.sync();
     const [poll, event] = (await laia.thread('social', id)).filter((m) => m.body.kind !== 'system');

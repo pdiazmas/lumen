@@ -24,6 +24,7 @@ import {
   StorySchema,
   StoryTraySchema,
   type FeedMode,
+  type ReelsScope,
   type Interest,
   type SafetySettings,
   type SocialReport,
@@ -33,9 +34,11 @@ import {
   type HighlightSave,
   type StoryCreate,
   type HashtagQuery,
+  type LumenTagRef,
   type PostCreate,
   type PostUpdate,
   type SocialProfileUpdate,
+  type PostView,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
 import { counted } from '@/analytics/track';
@@ -115,8 +118,11 @@ export const postsApi = {
       body,
       schema: MediaSchema,
     }),
-  reels: (cursor?: string | null) =>
-    authedRequest(`${BASE}/reels${query({ cursor })}`, { schema: PostPageSchema }),
+  /** Lo mirado en el feed, para las recomendaciones de quien lo manda (SOC-11). */
+  views: (views: PostView[]) => authedRequest(`${BASE}/views`, { method: 'POST', body: { views } }),
+  resetViews: () => authedRequest(`${BASE}/views`, { method: 'DELETE' }),
+  reels: (scope: ReelsScope, cursor?: string | null) =>
+    authedRequest(`${BASE}/reels${query({ scope, cursor })}`, { schema: PostPageSchema }),
   reelsOf: (accountId: string, cursor?: string | null) =>
     authedRequest(`${BASE}/profiles/${id(accountId)}/reels${query({ cursor })}`, {
       schema: PostPageSchema,
@@ -233,6 +239,8 @@ export const discoveryApi = {
     authedRequest(`${BASE}/explore/search${query({ q })}`, { schema: ExploreSearchSchema }),
   place: (name: string, cursor?: string | null) =>
     authedRequest(`${BASE}/places${query({ name, cursor })}`, { schema: PostPageSchema }),
+  lumenTagged: (tag: LumenTagRef, cursor?: string | null) =>
+    authedRequest(`${BASE}/lumen-tagged${query({ ...tag, cursor })}`, { schema: PostPageSchema }),
   repost: (postId: string, note: string | null) =>
     authedRequest(`${BASE}/posts/${id(postId)}/repost`, { method: 'PUT', body: { note } }),
   unrepost: (postId: string) =>

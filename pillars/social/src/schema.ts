@@ -13,6 +13,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   AudienceSetting,
+  EventAnswer,
+  LumenTag,
   Music,
   ReportReason,
   SensitiveLevel,
@@ -108,6 +110,8 @@ export const posts = social.table(
     aiGenerated: boolean('ai_generated').notNull(),
     reel: boolean('reel').notNull().default(false),
     music: jsonb('music').$type<Music>(),
+    /** Restaurante u oferta etiquetados (SOC-21), con el nombre que tenían al publicar. */
+    lumenTag: jsonb('lumen_tag').$type<LumenTag>(),
     /** Archivada (SOC-33): solo la ve su autor. */
     archived: boolean('archived').notNull().default(false),
     /** Retirada por moderación (TRV-07): archivada y sin que su autor la pueda volver a mostrar. */
@@ -118,6 +122,7 @@ export const posts = social.table(
     index('posts_reels').on(t.reel, t.createdAt),
     index('posts_author').on(t.authorId, t.createdAt),
     index('posts_recent').on(t.createdAt),
+    index('posts_lumen_tag').using('gin', t.lumenTag),
   ],
 );
 
@@ -204,6 +209,26 @@ export const collections = social.table(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('collections_owner').on(t.ownerId)],
+);
+
+/**
+ * Lo que cada persona ha mirado en el feed y cuánto (SOC-11). Solo sirve para ordenar su
+ * «Para ti»; se borra a los 90 días, al reiniciar las recomendaciones y con la cuenta.
+ */
+export const postViews = social.table(
+  'post_views',
+  {
+    viewerId: uuid('viewer_id').notNull(),
+    postId: postRef(),
+    dwellMs: integer('dwell_ms').notNull(),
+    views: integer('views').notNull(),
+    completed: boolean('completed').notNull(),
+    lastAt: ts('last_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.viewerId, t.postId] }),
+    index('post_views_viewer').on(t.viewerId, t.lastAt),
+  ],
 );
 
 /** Guardar: siempre en «Todo» y, si se elige, en una colección. */
@@ -401,4 +426,53 @@ export const reports = social.table(
     index('reports_target').on(t.kind, t.targetId),
     index('reports_account').on(t.accountId, t.createdAt),
   ],
+);
+
+/** Eventos con invitados (SOC-22). El dinero del bote vive en la Cartera; aquí solo consta. */
+export const events = social.table(
+  'events',
+  {
+    id: uuid('id').primaryKey(),
+    hostId: uuid('host_id').notNull(),
+    title: text('title').notNull(),
+    place: text('place').notNull(),
+    description: text('description').notNull(),
+    startsAt: ts('starts_at').notNull(),
+    pot: boolean('pot').notNull(),
+    cancelledAt: ts('cancelled_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('events_host').on(t.hostId, t.startsAt)],
+);
+
+const eventRef = () =>
+  uuid('event_id')
+    .notNull()
+    .references(() => events.id, { onDelete: 'cascade' });
+
+export const eventGuests = social.table(
+  'event_guests',
+  {
+    eventId: eventRef(),
+    accountId: uuid('account_id').notNull(),
+    answer: text('answer').$type<EventAnswer>(),
+    answeredAt: ts('answered_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.accountId] }),
+    index('event_guests_account').on(t.accountId),
+  ],
+);
+
+/** Aportaciones al bote: una por pago de la Cartera, así repetir el pago no la duplica. */
+export const eventContributions = social.table(
+  'event_contributions',
+  {
+    paymentId: uuid('payment_id').primaryKey(),
+    eventId: eventRef(),
+    accountId: uuid('account_id').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('event_contributions_event').on(t.eventId, t.accountId)],
 );

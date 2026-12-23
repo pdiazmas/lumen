@@ -1,12 +1,17 @@
 import type { Post, PostPage } from '@lumen/contracts';
-import { Button, EmptyState, Text, space } from '@lumen/ui';
+import { Button, EmptyState, Text, space, useTheme } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef } from 'react';
+import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { useOnScreenEnd } from '@/shell/Screen';
 import { PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
+import { PostSkeleton } from './PostSkeleton';
+
+/** Cada cuántas publicaciones se intercala una tarjeta de `between`. */
+const BETWEEN_EVERY = 2;
 
 /** Lista paginada de publicaciones, en tarjetas o en cuadrícula. */
 export function PostList({
@@ -14,14 +19,19 @@ export function PostList({
   grid,
   empty,
   refreshOnFocus,
+  between = [],
 }: {
   load: (cursor: string | null) => Promise<PostPage>;
   grid?: boolean;
   /** Portadas: al volver a la pantalla se pide lo nuevo, salvo que ya se hayan cargado más páginas. */
   refreshOnFocus?: boolean;
-  empty: { title: string; text?: string };
+  /** Qué enseñar sin publicaciones: un título con su texto o un contenido propio. */
+  empty: { title: string; text?: string } | ReactElement;
+  /** Inicio: tarjetas de otros pilares, una cada dos publicaciones; las que sobran van al final. */
+  between?: ReactElement[];
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       const page = await load(cursor);
@@ -39,27 +49,43 @@ export function PostList({
       focusedBefore.current = true;
     }, [refreshOnFocus, reload]),
   );
-  const loadMore = () => {
+  const loadMore = useCallback(() => {
     extended.current = true;
     more();
-  };
+  }, [more]);
+  // Al llegar al final se pide la página siguiente sin tocar nada; el botón queda como alternativa.
+  useOnScreenEnd(next ? loadMore : null);
   const removed = (id: string) => setItems((current) => current.filter((p) => p.id !== id));
   return (
     <>
       {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {!loaded && !failed && !grid ? <PostSkeleton /> : null}
       {loaded && !items.length ? (
-        <EmptyState icon="galeria" title={empty.title} text={empty.text} />
+        isValidElement(empty) ? (
+          empty
+        ) : (
+          <EmptyState icon="galeria" title={empty.title} text={empty.text} />
+        )
       ) : null}
       {grid ? (
         <PhotoGrid posts={items} />
       ) : (
-        <View style={{ gap: space[8] }}>
-          {items.map((post) => (
-            <PostCard key={post.id} post={post} onRemoved={() => removed(post.id)} />
+        <View style={{ gap: skin ? 0 : space[6] }}>
+          {items.map((post, i) => (
+            <Fragment key={post.id}>
+              <PostCard post={post} onRemoved={() => removed(post.id)} />
+              {i % BETWEEN_EVERY === 0 ? between[i / BETWEEN_EVERY] : null}
+            </Fragment>
           ))}
+          {items.length ? between.slice(Math.ceil(items.length / BETWEEN_EVERY)) : null}
         </View>
       )}
       {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={loadMore} /> : null}
+      {!grid && !next && items.length ? (
+        <Text variant="bodySm" tone="inkSubtle" style={{ textAlign: 'center' }}>
+          {t('social.caughtUp')}
+        </Text>
+      ) : null}
     </>
   );
 }

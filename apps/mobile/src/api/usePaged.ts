@@ -31,5 +31,14 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const more = useCallback(() => {
     if (next && !load.busy) void run(next);
   }, [next, load.busy, run]);
-  return { items, setItems, next, loaded, failed: !!load.error && !loaded, reload, more };
+  return {
+    items,
+    setItems,
+    next,
+    loaded,
+    failed: !!load.error && !loaded,
+    busy: load.busy,
+    reload,
+    more,
+  };
 }

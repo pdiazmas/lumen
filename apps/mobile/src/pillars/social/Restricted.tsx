@@ -1,8 +1,9 @@
-import { Avatar, Button, EmptyState, ListItem, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { PersonAvatar } from './PersonAvatar';
 import { controlsApi } from './api';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -27,7 +28,7 @@ export default function Restricted() {
         {accounts.map((a, i) => (
           <ListItem
             key={a.accountId}
-            leading={<Avatar name={nameOf(a)} verified={a.verified} />}
+            leading={<PersonAvatar person={a} />}
             title={nameOf(a)}
             subtitle={`@${a.username}`}
             last={i === accounts.length - 1}

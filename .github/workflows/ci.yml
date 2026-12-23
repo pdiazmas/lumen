@@ -27,7 +27,7 @@ jobs:
   calidad:
     name: Lint, tipos, pruebas y pilares
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -65,7 +65,8 @@ jobs:
       - run: pnpm duplicates
       - run: pnpm build
       - run: pnpm typecheck
-      - run: pnpm test
+      # De dos en dos: con todos los paquetes a la vez las bases de prueba se quedan sin CPU.
+      - run: pnpm test --concurrency=2
       # Arranque real (main.js) con PostgreSQL, como en docs/PROBAR.md: las pruebas montan el
       # servidor por piezas y no ven fallos del arranque. Claves de un solo uso, generadas aquí.
       - name: El servidor arranca con PostgreSQL
@@ -74,7 +75,7 @@ jobs:
           sudo -u postgres psql -qc "alter user postgres password 'postgres'"
           url=postgres://postgres:postgres@localhost:5432
           export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
-          for module in identity messaging social citas moderation support analytics staff; do
+          for module in identity messaging social citas moderation support analytics staff ledger comida trabajo; do
             sudo -u postgres createdb "lumen_$module"
             export "${module^^}_DATABASE_URL=$url/lumen_$module"
           done
@@ -88,7 +89,7 @@ jobs:
       - name: Pruebas con solo Social y Citas, como en test y main (TRV-18)
         if: contains(fromJSON('["test", "main"]'), github.base_ref || github.ref_name)
         env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
-        run: pnpm test
+        run: pnpm test --concurrency=2
       - name: Pilares excluidos del binario público (TRV-18)
         run: pnpm pillars:verify
 

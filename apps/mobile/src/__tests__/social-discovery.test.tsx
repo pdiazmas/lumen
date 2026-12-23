@@ -1,5 +1,5 @@
 import { SAFETY_DEFAULTS, type Post } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { JORDI, LAIA, page, post, POST_ID } from '@/testing/socialFixtures';
 
@@ -16,7 +16,7 @@ const overview = (
 const openPost = async (value: Post, extra: Record<string, unknown[]> = {}) => {
   const calls = mockServer({ [POST_PATH]: [value, value], ...extra });
   await renderRouter(routes(), { initialUrl: `/social/publicacion/${POST_ID}` });
-  await screen.findByText('Jordi Mas');
+  await screen.findAllByText('jordimas');
   return calls;
 };
 

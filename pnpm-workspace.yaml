@@ -15,3 +15,5 @@ onlyBuiltDependencies:
 # Parches de seguridad en dependencias transitivas (ver docs/DECISIONES.md, D-15).
 overrides:
   '@esbuild-kit/core-utils>esbuild': '0.25.12'
+  parse5: '8.1.1'
+  plist: '5.2.2'

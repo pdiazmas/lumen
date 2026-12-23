@@ -1,6 +1,6 @@
 import { Text as RNText, StyleSheet, type TextProps } from 'react-native';
 import { useTheme } from '../theme';
-import { textStyle, type ColorToken, type TypeVariant } from '../tokens';
+import { fontFiles, textStyle, type ColorToken, type TypeVariant } from '../tokens';
 
 export interface LmTextProps extends TextProps {
   variant?: TypeVariant;
@@ -10,8 +10,8 @@ export interface LmTextProps extends TextProps {
 
 /** Texto con las variantes tipográficas del sistema (Geist, cifras tabulares en importes). */
 export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: LmTextProps) {
-  const { colors, allowFontScaling, boldText } = useTheme();
-  const base = textStyle(variant, boldText);
+  const { colors, allowFontScaling, boldText, skin } = useTheme();
+  const base = textStyle(variant, boldText, skin?.sans);
   return (
     <RNText
       allowFontScaling={allowFontScaling}
@@ -21,6 +21,7 @@ export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: 
         { color: colors[tone] },
         align ? { textAlign: align } : null,
         style,
+        skinFont(style, skin?.sans),
         roomForGlyphs(base.lineHeight, style),
       ]}
       {...rest}
@@ -39,4 +40,15 @@ function roomForGlyphs(variantLineHeight: number, style: TextProps['style']) {
   const tight =
     lineHeight === undefined ? fontSize > variantLineHeight * 0.8 : lineHeight < fontSize * 1.15;
   return tight ? { lineHeight: Math.ceil(fontSize * 1.25) } : null;
+}
+
+type Sans = Record<keyof typeof fontFiles.sans, string>;
+const WEIGHT_OF = Object.fromEntries(
+  Object.entries(fontFiles.sans).map(([weight, file]) => [file, weight]),
+) as Record<string, keyof Sans>;
+
+/** Con piel, una letra de LUMEN puesta a mano en el estilo pasa a la de la piel, con su mismo peso. */
+export function skinFont(style: TextProps['style'], sans?: Sans) {
+  const weight = sans && WEIGHT_OF[StyleSheet.flatten(style)?.fontFamily ?? ''];
+  return weight ? { fontFamily: sans[weight] } : null;
 }

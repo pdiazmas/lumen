@@ -1,10 +1,22 @@
 import type { SocialProfile } from '@lumen/contracts';
-import { Avatar, Badge, EmptyState, ModeSwitcher, Text, space } from '@lumen/ui';
+import {
+  Avatar,
+  Badge,
+  EmptyState,
+  Icon,
+  Text,
+  VerifiedBadge,
+  space,
+  useTheme,
+  fontFamily,
+} from '@lumen/ui';
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { discoveryApi, postsApi, type PeopleList } from './api';
+import { IconTabs } from './IconTabs';
 import { MediaImage } from './MediaImage';
 import { PostList } from './PostList';
 import { nameOf } from './profileName';
@@ -22,10 +34,18 @@ function Count({
   accountId: string;
 }) {
   const content = (
-    <View style={{ alignItems: 'center' }}>
-      <Text variant="titleSm">{String(value)}</Text>
-      <Text variant="bodySm" tone="inkMuted" numberOfLines={1} adjustsFontSizeToFit>
-        {label}
+    <View style={{ alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>
+      <Text variant="titleSm" style={{ fontFamily: fontFamily('sans', '700'), fontSize: 18 }}>
+        {String(value)}
+      </Text>
+      <Text
+        variant="bodySm"
+        tone="inkMuted"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
+        {label.toLowerCase()}
       </Text>
     </View>
   );
@@ -44,26 +64,6 @@ function Count({
   );
 }
 
-/** Foto de perfil grande, o iniciales si no hay (SOC-01). */
-export function ProfileAvatar({
-  name,
-  photo,
-  verified,
-}: {
-  name: string;
-  photo: string | null;
-  verified?: boolean;
-}) {
-  return (
-    <Avatar
-      name={name}
-      large
-      verified={verified}
-      photo={photo ? <MediaImage id={photo} style={{ flex: 1 }} /> : null}
-    />
-  );
-}
-
 /** Foto, recuentos, nombre, biografía y enlace (m-soc-perfil, m-soc-perfil-ajeno, SOC-01). */
 export function ProfileHeader({
   profile,
@@ -73,44 +73,74 @@ export function ProfileHeader({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const name = nameOf(profile);
   const lists = !profile.locked;
+  const { link } = profile;
   return (
-    <View style={{ gap: space[3] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-        <ProfileAvatar name={name} photo={profile.photo} verified={profile.verified} />
-        <Count
-          value={profile.counts.posts}
-          label={t('social.posts')}
-          accountId={profile.accountId}
+    <View style={{ gap: space[3], paddingTop: space[1] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[5] }}>
+        <Avatar
+          name={name}
+          size={AVATAR}
+          photo={profile.photo ? <MediaImage id={profile.photo} poster style={FILL} /> : null}
         />
-        <Count
-          value={profile.counts.followers}
-          label={t('social.followers')}
-          list={lists ? 'seguidores' : undefined}
-          accountId={profile.accountId}
-        />
-        <Count
-          value={profile.counts.following}
-          label={t('social.following')}
-          list={lists ? 'seguidos' : undefined}
-          accountId={profile.accountId}
-        />
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <Count
+            value={profile.counts.posts}
+            label={t('social.posts')}
+            accountId={profile.accountId}
+          />
+          <Count
+            value={profile.counts.followers}
+            label={t('social.followers')}
+            list={lists ? 'seguidores' : undefined}
+            accountId={profile.accountId}
+          />
+          <Count
+            value={profile.counts.following}
+            label={t('social.following')}
+            list={lists ? 'seguidos' : undefined}
+            accountId={profile.accountId}
+          />
+        </View>
       </View>
-      <View style={{ gap: space[1] }}>
-        <Text variant="titleSm">{name}</Text>
-        {profile.aiAccount ? <Badge label={t('social.aiAccountBadge')} /> : null}
-        {profile.bio ? <Text tone="inkMuted">{profile.bio}</Text> : null}
-        {profile.link ? (
-          <Text variant="bodySm" tone="inkMuted" selectable>
-            {profile.link.replace(/^https:\/\//, '')}
+      <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+          <Text variant="label" style={{ fontSize: 14 }}>
+            {name}
           </Text>
+          {profile.verified ? <VerifiedBadge size={14} label={t('social.verified')} /> : null}
+        </View>
+        {profile.aiAccount ? <Badge label={t('social.aiAccountBadge')} /> : null}
+        {profile.bio ? <Text style={{ fontSize: 14, lineHeight: 20 }}>{profile.bio}</Text> : null}
+        {link ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={link.replace(/^https:\/\//, '')}
+            onPress={() => void Linking.openURL(link).catch(() => undefined)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space[1],
+              alignSelf: 'flex-start',
+              minHeight: 24,
+            }}
+          >
+            <Icon name="enlace" size={14} color={skin?.link} />
+            <Text variant="label" style={{ fontSize: 14, color: skin?.link }}>
+              {link.replace(/^https:\/\//, '')}
+            </Text>
+          </Pressable>
         ) : null}
       </View>
       {children}
     </View>
   );
 }
+
+const AVATAR = 88;
+const FILL = { width: '100%', height: '100%' } as const;
 
 const GRIDS = { posts: postsApi.byAuthor, reels: postsApi.reelsOf, tags: discoveryApi.tagged };
 type Tab = keyof typeof GRIDS | 'reposts';
@@ -142,15 +172,15 @@ export function ProfileTabs({ profile }: { profile: SocialProfile }) {
   }
   return (
     <>
-      <ModeSwitcher
-        modes={[
-          { key: 'posts', label: t('social.postsTab') },
-          { key: 'reels', label: t('social.reelsTab') },
-          { key: 'tags', label: t('social.tagsTab') },
-          { key: 'reposts', label: t('social.repostsTab') },
+      <IconTabs<Tab>
+        tabs={[
+          { key: 'posts', icon: 'grid', label: t('social.postsTab') },
+          { key: 'reels', icon: 'video', label: t('social.reelsTab') },
+          { key: 'tags', icon: 'tag', label: t('social.tagsTab') },
+          { key: 'reposts', icon: 'refresh', label: t('social.repostsTab') },
         ]}
         active={tab}
-        onChange={(key) => setTab(key as Tab)}
+        onChange={setTab}
       />
       {tab === 'reposts' ? (
         <RepostList accountId={accountId} />

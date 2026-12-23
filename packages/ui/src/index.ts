@@ -1,10 +1,18 @@
 export * from './tokens';
 export * from './contrast';
 export * from './theme';
+export { orbitaSkin, skinExtraIcons, type ActiveSkin, type Skin, type SkinIconName } from './skin';
 export { Text, type LmTextProps } from './components/Text';
-export { Icon, iconNames, type IconName, type IconProps } from './components/Icon';
+export {
+  Icon,
+  iconNames,
+  type AnyIconName,
+  type IconName,
+  type IconProps,
+} from './components/Icon';
 export { Logo } from './components/Logo';
-export { Avatar, initials, type AvatarProps } from './components/Avatar';
+export { Avatar, initials, type AvatarProps, type AvatarRing } from './components/Avatar';
+export { VerifiedBadge } from './components/VerifiedBadge';
 export { Badge, type BadgeTone } from './components/Badge';
 export { BalanceCard, type BalanceCardProps } from './components/BalanceCard';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button';
@@ -18,7 +26,7 @@ export { ModeSwitcher, type Mode } from './components/ModeSwitcher';
 export { OtpField, type OtpFieldProps } from './components/OtpField';
 export { PaymentSheet, type PaymentSheetProps } from './components/PaymentSheet';
 export { SecurityAlert, type AlertTone, type SecurityAlertProps } from './components/SecurityAlert';
-export { Sheet, KeyValue, type SheetProps } from './components/Sheet';
+export { Sheet, KeyValue, SheetInsetContext, type SheetProps } from './components/Sheet';
 export { Switch, type SwitchProps } from './components/Switch';
 export { Checkbox, type CheckboxProps } from './components/Checkbox';
 export { TabBar, type TabItem } from './components/TabBar';

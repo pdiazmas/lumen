@@ -92,6 +92,7 @@ function PeopleTab({
     <>
       <TextField
         label={t('social.search')}
+        search
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"

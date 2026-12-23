@@ -3,13 +3,13 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { size, space } from '../tokens';
 import { useFocusRing } from './focus';
-import { Icon, type IconName } from './Icon';
+import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
 
 export interface ListItemProps {
   title: string;
   subtitle?: string;
-  icon?: IconName;
+  icon?: AnyIconName;
   leading?: ReactNode;
   /** Importe a la derecha; positivo en verde con signo +. */
   amount?: string;
@@ -19,6 +19,8 @@ export interface ListItemProps {
   last?: boolean;
   /** Fila de selección única: se anuncia como opción marcada y muestra la marca. */
   selected?: boolean;
+  /** Lo que lee el lector de pantalla si la fila dice algo más que título y subtítulo (una insignia). */
+  accessibilityLabel?: string;
   onPress?: () => void;
 }
 
@@ -34,9 +36,10 @@ export function ListItem({
   chevron,
   last,
   selected,
+  accessibilityLabel,
   onPress,
 }: ListItemProps) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const content = (
     <>
@@ -85,7 +88,8 @@ export function ListItem({
     gap: space[3],
     minHeight: 64,
     paddingVertical: space[3],
-    borderBottomWidth: last ? 0 : 1,
+    // Con piel las filas no llevan línea entre ellas.
+    borderBottomWidth: last || skin ? 0 : 1,
     borderBottomColor: colors.border,
   };
   if (!onPress) return <View style={style}>{content}</View>;
@@ -93,7 +97,7 @@ export function ListItem({
     <Pressable
       accessibilityRole={selected === undefined ? 'button' : 'radio'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
-      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}. ${subtitle}` : title)}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [style, { opacity: pressed ? 0.7 : 1 }, focusStyle]}

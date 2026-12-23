@@ -11,15 +11,20 @@ import { usePeerName } from './usePeerName';
 export function ConversationRow({
   conversation,
   last,
+  query = '',
 }: {
   conversation: Conversation;
   last: boolean;
+  /** Buscador de la bandeja: la fila solo sale si el nombre o el último mensaje lo contienen. */
+  query?: string;
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const name = usePeerName(conversation.peerId);
   const { last: message, unread } = conversation;
   const preview = useBodyText()(message.body);
+  const wanted = query.trim().toLowerCase();
+  if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
     <ListItem
       leading={<Avatar name={name} story={unread > 0} />}

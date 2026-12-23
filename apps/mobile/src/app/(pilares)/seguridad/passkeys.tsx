@@ -31,7 +31,7 @@ export default function Passkeys() {
         passkeysSupported() ? (
           <Button
             label={t('security.addPasskey')}
-            variant="solid"
+            variant="primary"
             icon="anadir"
             block
             loading={add.busy}

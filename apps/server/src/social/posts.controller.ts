@@ -4,8 +4,10 @@ import {
   FeedQuerySchema,
   HashtagQuerySchema,
   PageQuerySchema,
+  ReelsQuerySchema,
   PostCreateSchema,
   PostUpdateSchema,
+  PostViewsSchema,
   SaveRequestSchema,
   SavedQuerySchema,
   type Activity,
@@ -19,12 +21,14 @@ import {
   type HashtagQuery,
   type LikeResponse,
   type PageQuery,
+  type ReelsQuery,
   type Post as PostView,
   type PostCreate,
   type PostPage,
   type PostUpdate,
   type SavedOverview,
   type SavedQuery,
+  type PostViews,
   type SaveRequest,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
@@ -35,12 +39,14 @@ import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { TagParam } from './routes';
+import { LumenTagResolver } from './lumen-tags';
 import { SOCIAL } from './tokens';
 import { ReportForwarder } from '../moderation/forwarder';
 
 const POST_THROTTLE = perHour(50);
 const COMMENT_THROTTLE = perHour(300);
 const LIKE_THROTTLE = perHour(1000);
+const VIEWS_THROTTLE = perHour(600);
 
 /** Publicaciones, feed, interacción, guardados, etiquetas y actividad (SOC-04, 11, 17, 30). */
 @Controller('v1/social')
@@ -49,6 +55,7 @@ export class SocialPostsController {
   constructor(
     @Inject(SOCIAL) private readonly social: Social,
     private readonly reports: ReportForwarder,
+    private readonly lumenTags: LumenTagResolver,
   ) {}
 
   @Post('posts')
@@ -57,7 +64,8 @@ export class SocialPostsController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PostCreateSchema) body: PostCreate,
   ): Promise<PostView> {
-    const post = await this.social.posts.create(me.accountId, body);
+    const tag = body.lumenTag ? await this.lumenTags.resolve(me.accountId, body.lumenTag) : null;
+    const post = await this.social.posts.create(me.accountId, body, tag);
     await this.reports.screen(
       { origin: 'social', target: 'publicacion', targetId: post.id, accountId: me.accountId },
       body.caption,
@@ -98,9 +106,9 @@ export class SocialPostsController {
   @Get('reels')
   reels(
     @CurrentPrincipal() me: Principal,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(ReelsQuerySchema) query: ReelsQuery,
   ): Promise<PostPage> {
-    return this.social.feed.reels(me.accountId, query.cursor);
+    return this.social.feed.reels(me.accountId, query.cursor, query.scope);
   }
 
   @Get('profiles/:accountId/reels')
@@ -118,6 +126,25 @@ export class SocialPostsController {
     @ZodQuery(FeedQuerySchema) query: FeedQuery,
   ): Promise<PostPage> {
     return this.social.feed.feed(me.accountId, query.mode, query.cursor);
+  }
+
+  /** Lo mirado en el feed, por lotes: solo ordena el «Para ti» de quien lo manda (SOC-11). */
+  @Post('views')
+  @HttpCode(204)
+  @Throttle(VIEWS_THROTTLE)
+  async views(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(PostViewsSchema) body: PostViews,
+  ): Promise<void> {
+    await this.social.recommendations.record(me.accountId, body.views);
+  }
+
+  /** Reiniciar las recomendaciones: se olvida lo mirado y «Para ti» vuelve a empezar. */
+  @Delete('views')
+  @HttpCode(204)
+  @Throttle(POST_THROTTLE)
+  async resetViews(@CurrentPrincipal() me: Principal): Promise<void> {
+    await this.social.recommendations.purge(me.accountId);
   }
 
   @Post('posts/:id/like')

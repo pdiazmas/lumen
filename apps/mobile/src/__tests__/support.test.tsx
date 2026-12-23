@@ -1,5 +1,5 @@
 import type { SupportCase, SupportThread } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePreferences } from '@/state/preferences';
 import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
 
@@ -61,7 +61,8 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     expect(screen.getByText(/^Resuelto el /)).toBeTruthy();
     expect(screen.getByText('Cuenta y seguridad')).toBeTruthy();
     expect(screen.getByText('Citas y seguridad')).toBeTruthy();
-    expect(screen.queryByText('Banco y pagos')).toBeNull();
+    // Banco y Comida ya tienen guía propia.
+    expect(screen.getByText('Banco y pagos')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText('¿En qué te ayudamos?'), 'codigo');
     await fireEvent.press(await screen.findByText('No me llega el código'));
@@ -71,7 +72,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
 
   test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {
     const calls = mockServer({
-      '/v1/support/cases': [[], [], open],
+      '/v1/support/cases': [[], open],
       [`/v1/support/cases/${CASE}`]: [thread, thread],
     });
     await renderRouter(routes(), { initialUrl: '/ayuda/nuevo' });

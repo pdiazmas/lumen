@@ -169,7 +169,7 @@ export class MessagingClient {
       const { devices } = await this.api.bundles(recipientId);
       if (!devices.length) {
         if (optional) return { serverTimestamp: content.sentAt };
-        throw new E2eError('INVALID_MESSAGE', 'El destinatario no tiene dispositivos.');
+        throw new E2eError('NO_DEVICES', 'El destinatario no tiene dispositivos.');
       }
       const envelopes = [];
       for (const bundle of devices) {

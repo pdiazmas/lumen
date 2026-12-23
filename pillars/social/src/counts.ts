@@ -1,14 +1,14 @@
 import { count, inArray } from 'drizzle-orm';
 import type { SocialDb } from './context';
-import { comments, likes } from './schema';
+import { comments, likes, saves } from './schema';
 
-/** Me gusta o comentarios de cada publicación. */
+/** Me gusta, comentarios o guardados de cada publicación. */
 export async function countPerPost(
   db: SocialDb,
-  kind: 'likes' | 'comments',
+  kind: 'likes' | 'comments' | 'saves',
   postIds: string[],
 ): Promise<Map<string, number>> {
-  const table = kind === 'likes' ? likes : comments;
+  const table = { likes, comments, saves }[kind];
   const rows = await db
     .select({ id: table.postId, n: count() })
     .from(table)

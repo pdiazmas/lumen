@@ -3,7 +3,7 @@ import { Button, EmptyState, SecurityAlert, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { ConversationRow } from '@/features/messaging/ConversationRow';
 import type { Conversation } from '@/messaging/store';
@@ -15,16 +15,13 @@ import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
 import { rememberMatches } from './chatRules';
 import { nameOf } from './ProfileView';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 /** Fila de matches: cada uno abre su pantalla de match, con su pregunta y sus opciones. */
 function MatchStrip({ matches }: { matches: Match[] }) {
   const { t } = useTranslation();
   return (
-    <ScrollView
-      horizontal
-      keyboardShouldPersistTaps="handled"
-      showsHorizontalScrollIndicator={false}
-    >
+    <HorizontalRow>
       <View style={{ flexDirection: 'row', gap: space[4] }}>
         {matches.map(({ profile }) => {
           const name = nameOf(profile);
@@ -42,7 +39,7 @@ function MatchStrip({ matches }: { matches: Match[] }) {
           );
         })}
       </View>
-    </ScrollView>
+    </HorizontalRow>
   );
 }
 

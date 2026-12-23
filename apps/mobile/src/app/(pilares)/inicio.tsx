@@ -3,6 +3,7 @@ import {
   Icon,
   IconButton,
   ListItem,
+  Logo,
   Text,
   radius,
   SecurityAlert,
@@ -16,13 +17,20 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { centerApi } from '@/center/api';
-import { homeItemText, TOPIC_ICONS } from '@/center/text';
+import { HomeCard } from '@/center/HomeCard';
+import BancoHomeSummary from '@/pillars/banco/HomeSummary';
+import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
+import TrabajoHomeSummary from '@/pillars/trabajo/HomeSummary';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
-import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
+import SocialHomeFeed from '@/pillars/social/HomeFeed';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
 import { useSession } from '@/state/session';
+
+const LOGO_HEIGHT = 24;
 
 function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -107,16 +115,38 @@ function GettingStarted() {
 }
 
 /**
- * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): lo destacado de cada
- * pilar encendido y un punto en la campana si hay avisos sin ver.
+ * Inicio unificado (TRV-01, TRV-02; diseños m-trv-inicio y d-trv-inicio): las historias de Social,
+ * lo más importante de cada pilar encendido (saldo de Banco, pedido de Comida y las novedades de
+ * los demás) y, al seguir bajando, «Para ti» a pantalla completa. Sin publicaciones sueltas. Un
+ * punto en la campana si hay avisos sin ver.
  */
 export default function Inicio() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
   const name = useSession((s) => s.account?.displayName);
-  const { data } = useFocusedResource(centerApi.home);
+  const today = useFormatDate({ weekday: 'long', day: 'numeric', month: 'long' })(
+    new Date().toISOString(),
+  );
+  const { data, reload } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
-  const items = data?.items ?? [];
+  // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
+  const social = isCompiled('social');
+  const cards = (data?.items ?? [])
+    .filter((item) => !social || item.kind !== 'social.posts')
+    // Una tarjeta por pilar, la más reciente: dos seguidas del mismo parecen un error.
+    .filter((item, i, all) => all.findIndex((other) => other.topic === item.topic) === i)
+    .map((item) => <HomeCard key={item.kind} item={item} />);
+  const banco = isCompiled('banco');
+  const comida = isCompiled('comida');
+  const summaries = banco || comida || cards.length > 0;
+  const pillarCards = summaries ? (
+    <View style={{ gap: space[3] }}>
+      {banco ? <BancoHomeSummary /> : null}
+      {comida ? <ComidaHomeSummary /> : null}
+      {isCompiled('trabajo') ? <TrabajoHomeSummary /> : null}
+      {cards}
+    </View>
+  ) : null;
   const actions = (
     <>
       {desktop ? (
@@ -142,12 +172,10 @@ export default function Inicio() {
   );
   return (
     <Screen
+      onRefresh={reload}
       header={
-        <ScreenHeader
-          big
-          title={name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
-          actions={actions}
-        />
+        // La marca arriba y el saludo, grande, abriendo el feed.
+        <ScreenHeader title="" brand={<Logo height={LOGO_HEIGHT} />} actions={actions} />
       }
       aside={
         <>
@@ -158,27 +186,24 @@ export default function Inicio() {
         </>
       }
     >
-      {items.length ? (
-        <ListSection title={t('home.forYou')}>
-          <View>
-            {items.map((item, i) => {
-              const { title, subtitle, href } = homeItemText(item, t);
-              return (
-                <ListItem
-                  key={item.kind}
-                  icon={TOPIC_ICONS[item.topic]}
-                  title={title}
-                  subtitle={subtitle}
-                  chevron
-                  last={i === items.length - 1}
-                  onPress={() => router.push(href)}
-                />
-              );
-            })}
-          </View>
-        </ListSection>
+      {/* Saludo corto: lo que importa es lo que viene debajo. */}
+      <View>
+        <Text variant="bodySm" tone="inkMuted">
+          {today.charAt(0).toUpperCase() + today.slice(1)}
+        </Text>
+        <Text variant="titleLg" accessibilityRole="header">
+          {name ? t('home.greeting', { name: name.split(' ')[0] }) : t('home.greetingAnon')}
+        </Text>
+      </View>
+      {social ? (
+        <SocialHomeFeed empty={summaries ? <></> : <GettingStarted />}>
+          {pillarCards}
+        </SocialHomeFeed>
       ) : (
-        <GettingStarted />
+        <>
+          {pillarCards}
+          {summaries ? null : <GettingStarted />}
+        </>
       )}
     </Screen>
   );

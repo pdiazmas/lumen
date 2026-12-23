@@ -29,6 +29,9 @@ export function fontFamily(family: 'sans' | 'mono', weight: string): string {
   return fontFiles.sans[w];
 }
 
+/** Letra de titulares: la marca de cada apartado («social.», «banco.») y los títulos de página. */
+export const displayFont = 'SpaceGrotesk_700Bold';
+
 /** Texto sobre fotos y vídeos: claro y con sombra en cualquier tema, para que se lea sobre la imagen. */
 export const onMedia = {
   color: colors.dark.ink,
@@ -40,7 +43,11 @@ export const onMedia = {
 const BOLDER: Record<string, string> = { '400': '600', '500': '600', '600': '700', '700': '700' };
 
 /** Estilo de texto de React Native para una variante tipográfica del sistema. */
-export function textStyle(variant: TypeVariant, bold = false) {
+export function textStyle(
+  variant: TypeVariant,
+  bold = false,
+  sans?: Record<keyof typeof fontFiles.sans, string>,
+) {
   const t = typography[variant] as {
     family: 'sans' | 'mono';
     fontSize: number;
@@ -49,8 +56,12 @@ export function textStyle(variant: TypeVariant, bold = false) {
     letterSpacingEm?: number;
     tabular?: boolean;
   };
+  const weight = bold ? (BOLDER[t.fontWeight] ?? '700') : t.fontWeight;
   return {
-    fontFamily: fontFamily(t.family, bold ? (BOLDER[t.fontWeight] ?? '700') : t.fontWeight),
+    fontFamily:
+      sans && t.family === 'sans'
+        ? sans[weight as keyof typeof fontFiles.sans]
+        : fontFamily(t.family, weight),
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     ...(t.letterSpacingEm ? { letterSpacing: t.letterSpacingEm * t.fontSize } : {}),

@@ -1,12 +1,24 @@
 import { splitRichText } from '@lumen/contracts';
-import { Text } from '@lumen/ui';
+import { Text, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
+import type { StyleProp, TextStyle } from 'react-native';
 
 /** Texto con #etiquetas y @menciones que llevan a su página (SOC-30). */
-export function RichText({ text, prefix }: { text: string; prefix?: ReactNode }) {
+export function RichText({
+  text,
+  prefix,
+  numberOfLines,
+  style,
+}: {
+  text: string;
+  prefix?: ReactNode;
+  numberOfLines?: number;
+  style?: StyleProp<TextStyle>;
+}) {
+  const { skin } = useTheme();
   return (
-    <Text>
+    <Text numberOfLines={numberOfLines} style={style}>
       {prefix}
       {splitRichText(text).map((segment, i) => {
         if (segment.kind === 'text') return segment.value;
@@ -14,7 +26,8 @@ export function RichText({ text, prefix }: { text: string; prefix?: ReactNode })
         return (
           <Text
             key={i}
-            variant="label"
+            variant={skin ? undefined : 'label'}
+            style={skin ? { color: skin.link } : undefined}
             accessibilityRole="link"
             onPress={() =>
               isTag

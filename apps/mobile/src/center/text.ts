@@ -13,12 +13,13 @@ export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
   seguridad: 'candado',
   social: 'social',
   citas: 'citas',
+  banco: 'banco',
 };
 
-type SocialKind = 'comment' | 'mention' | 'follow' | 'collab';
+type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
 
 /** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
-export function noticeText(notice: Notice, t: TFunction) {
+export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) => string) {
   const [first] = notice.actors;
   const name = first ? nameOf(first) : '';
   const more = notice.actors.length - 1 + notice.others;
@@ -39,6 +40,21 @@ export function noticeText(notice: Notice, t: TFunction) {
       return first
         ? { title: t('center.notice.datingLikeBy', { name, count: more }), subtitle: topic }
         : { title: t('center.notice.datingLike', { count: notice.others }), subtitle: topic };
+    case 'banco.payment':
+    case 'banco.request': {
+      // El importe llega en céntimos en `detail`; el concepto no sale de Banco.
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.payment' ? 'payment' : 'moneyRequest';
+      return { title: t(`center.notice.${key}`, { name, amount }), subtitle: topic };
+    }
+    case 'banco.charge':
+    case 'banco.income': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.charge' ? 'charge' : 'income';
+      return { title: t(`center.notice.${key}`, { amount }), subtitle: topic };
+    }
+    case 'banco.hold':
+      return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
     case 'social.like':
       return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
     default:
@@ -65,10 +81,24 @@ export function noticeTarget(notice: Notice): Href {
         : '/citas/matches';
     case 'citas.like':
       return '/citas/likes';
+    case 'banco.payment':
+    case 'banco.charge':
+    case 'banco.income':
+      return notice.ref
+        ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
+        : '/banco/movimientos';
+    case 'banco.request':
+      return '/banco/peticiones';
+    case 'banco.hold':
+      return '/banco';
     case 'social.follow':
       return first
         ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
         : '/social/actividad';
+    case 'social.event':
+      return notice.ref
+        ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
+        : '/social/eventos';
     case 'social.comment':
       return notice.ref
         ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }
@@ -95,6 +125,12 @@ export function homeItemText(item: HomeItem, t: TFunction) {
         title: t('center.home.likes', { count: item.count }),
         subtitle: t('center.home.likesSub'),
         href: '/citas/likes' as Href,
+      };
+    case 'banco.requests':
+      return {
+        title: t('center.home.moneyRequests', { count: item.count }),
+        subtitle: t('center.home.moneyRequestsSub', { names, count: item.actors.length }),
+        href: '/banco/peticiones' as Href,
       };
     case 'social.posts': {
       const extra = item.count - item.actors.length;

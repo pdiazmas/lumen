@@ -10,6 +10,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
@@ -153,7 +154,7 @@ export class StoryService {
     ]);
     const people = new Map(
       (
-        await this.ctx.identity.profiles([
+        await socialCards(this.ctx, [
           ...new Set([...views.map((v) => v.id), ...answers.map((a) => a.authorId)]),
         ])
       ).map((p) => [p.accountId, p]),
@@ -190,7 +191,7 @@ export class StoryService {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [authors, photos, seen, myVotes, votes] = await Promise.all([
-      this.ctx.identity.profiles([...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
       this.ctx.db.select().from(media).where(inArray(media.storyId, ids)),
       this.ctx.db
         .select({ id: storyViews.storyId })

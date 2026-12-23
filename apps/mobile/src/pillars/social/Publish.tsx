@@ -1,14 +1,15 @@
 import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { discoveryApi, postsApi } from './api';
-import { setDraftPhotos, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import { setDraftPhotos, setDraftTag, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import { TAG_TARGETS } from './LumenTagLink';
 import { uploadPhoto, uploadVideo, type LocalVideo } from './photos';
 import { PeoplePicker } from './PeoplePicker';
 import { emptyFields, PostForm, toBody } from './PostForm';
@@ -39,30 +40,41 @@ const validMusic = (music: Music | null) =>
  */
 export default function Publish() {
   const { t } = useTranslation();
-  const { photos, video, edit } = usePostDraft();
+  const { photos, video, edit, tag } = usePostDraft();
   const [fields, setFields] = useState(emptyFields);
   const [progress, setProgress] = useState<string | null>(null);
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const reel = video && edit;
+  // Lo ya hecho se recuerda: si falla un paso, reintentar no vuelve a subir ni publica dos veces.
+  const done = useRef<{ mediaIds: string[]; postId: string | null }>({
+    mediaIds: [],
+    postId: null,
+  });
   const publish = useAction(async () => {
-    const mediaIds = [];
-    if (reel) {
+    const { mediaIds } = done.current;
+    if (reel && !mediaIds.length) {
       setProgress(t('social.processingVideo'));
       mediaIds.push(await uploadReel(video, edit));
     }
     for (const [i, photo] of (reel ? [] : photos).entries()) {
+      if (i < mediaIds.length) continue;
       setProgress(t('social.uploading', { index: i + 1, total: photos.length }));
       mediaIds.push((await uploadPhoto(photo)).id);
     }
-    const post = await postsApi.create({
-      mediaIds,
-      ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
-      aiGenerated: fields.aiGenerated,
-    });
+    done.current.postId ??= (
+      await postsApi.create({
+        mediaIds,
+        ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
+        aiGenerated: fields.aiGenerated,
+        lumenTag: tag && { kind: tag.kind, id: tag.id },
+      })
+    ).id;
+    const post = { id: done.current.postId };
     if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
     setDraftPhotos([]);
     setDraftVideo(null);
+    setDraftTag(null);
     router.dismissTo('/social');
     router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
   });
@@ -101,6 +113,21 @@ export default function Publish() {
         ))}
       </ScrollView>
       <PostForm fields={fields} onChange={setFields} />
+      {tag ? (
+        <ListItem
+          icon={TAG_TARGETS[tag.kind].icon}
+          title={tag.label}
+          subtitle={t(`social.lumenTag.${tag.kind}`)}
+          trailing={
+            <Button
+              label={t('social.lumenTag.remove')}
+              variant="ghost"
+              small
+              onPress={() => setDraftTag(null)}
+            />
+          }
+        />
+      ) : null}
       <ListItem
         icon="social"
         title={t('social.collaborators')}

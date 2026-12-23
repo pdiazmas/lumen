@@ -1,0 +1,218 @@
+import type { Dish } from '@lumen/contracts';
+import { Badge, Button, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { canShareToSocial, openSocialTagged, shareToSocial } from '@/shell/shareToSocial';
+import { hasVenueJobs, openVenueJobs } from '@/shell/venueJobs';
+import { Photo } from '@/shell/Photo';
+import { cuisinePhoto } from '@/shell/photos';
+import { comidaApi } from './api';
+import { priceCart, useCart } from './cartStore';
+import { DishSheet } from './DishSheet';
+import { useRatingLabel, useRestaurantSummary } from './texts';
+
+/** Alto de la foto que abre la ficha. */
+const HERO_HEIGHT = 180;
+
+/**
+ * Ficha de un restaurante con su carta (m-com-restaurante; COM-04): secciones, platos con precio
+ * y el carrito siempre a mano. Arriba, guardarlo en favoritos; debajo del nombre, sus reseñas y la
+ * reserva de mesa (COM-06, 07, 18).
+ */
+export default function Restaurant() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const summary = useRestaurantSummary();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const ratingLabel = useRatingLabel();
+  const {
+    data: restaurant,
+    failed,
+    reload,
+  } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
+  const favorite = useAction(async (value: boolean) => {
+    await comidaApi.setFavorite(id, value);
+    await reload();
+  });
+  const recommend = useAction(async (value: boolean) => {
+    await comidaApi.setRecommended(id, value);
+    await reload();
+  });
+  const cart = useCart();
+  const [dish, setDish] = useState<Dish | null>(null);
+  if (!restaurant) {
+    return (
+      <Screen header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}>
+        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      </Screen>
+    );
+  }
+  const priced = priceCart(cart, restaurant);
+  const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
+  return (
+    <Screen
+      // El nombre va grande en el cuerpo: repetirlo en la cabecera lo enseñaba dos veces.
+      header={
+        <ScreenHeader
+          title=""
+          leading={<BackButton />}
+          actions={
+            <>
+              {canShareToSocial() ? (
+                <IconButton
+                  icon="compartir"
+                  label={t('common.shareToSocial')}
+                  onPress={() =>
+                    shareToSocial({ kind: 'restaurante', id: restaurant.id }, restaurant.name)
+                  }
+                />
+              ) : null}
+              <IconButton
+                icon="guardar"
+                label={t(restaurant.favorite ? 'comida.removeFavorite' : 'comida.addFavorite')}
+                active={restaurant.favorite}
+                onPress={() => void favorite.run(!restaurant.favorite)}
+              />
+            </>
+          }
+        />
+      }
+      footer={
+        priced.count ? (
+          <Button
+            label={t('comida.viewCart', { amount: euros(priced.subtotalCents) })}
+            icon="carrito"
+            block
+            onPress={() => router.push('/comida/carrito')}
+          />
+        ) : undefined
+      }
+    >
+      <View style={{ gap: space[2] }}>
+        <Photo
+          source={cuisinePhoto(restaurant.cuisine)}
+          height={HERO_HEIGHT}
+          rounded="lg"
+          dimmed={!restaurant.open}
+        />
+        <Text variant="titleLg" accessibilityRole="header">
+          {restaurant.name}
+        </Text>
+        <Text tone="inkMuted">{summary(restaurant, priced.mode)}</Text>
+        <Text variant="bodySm" tone="inkMuted">
+          {restaurant.description}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <Badge
+            label={t(restaurant.open ? 'comida.openUntil' : 'comida.closed', {
+              time: restaurant.closesAt,
+            })}
+            tone={restaurant.open ? 'success' : 'neutral'}
+          />
+          {restaurant.delivery ? (
+            <Badge
+              label={
+                restaurant.deliveryFeeCents
+                  ? t('comida.deliveryFee', { amount: euros(restaurant.deliveryFeeCents) })
+                  : t('comida.freeDelivery')
+              }
+            />
+          ) : null}
+          {restaurant.pickup ? <Badge label={t('comida.pickupOffered')} /> : null}
+          {restaurant.bookingDiscountPercent ? (
+            <Badge
+              label={t('comida.bookingDiscount', { percent: restaurant.bookingDiscountPercent })}
+              tone="success"
+            />
+          ) : null}
+        </View>
+        <Text variant="bodySm" tone="inkMuted">
+          {restaurant.address}
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {restaurant.reservable ? (
+            <Button
+              label={t('comida.reserveTable')}
+              icon="calendario"
+              variant="solid"
+              small
+              onPress={() =>
+                router.push({ pathname: '/comida/reservar/[id]', params: { id: restaurant.id } })
+              }
+            />
+          ) : null}
+          <Button
+            label={restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.reviews')}
+            icon="estrella"
+            variant="secondary"
+            small
+            onPress={() =>
+              router.push({ pathname: '/comida/resenas/[id]', params: { id: restaurant.id } })
+            }
+          />
+          <Button
+            label={t(restaurant.recommended ? 'comida.recommended' : 'comida.recommend')}
+            icon="confirmar"
+            variant={restaurant.recommended ? 'solid' : 'secondary'}
+            small
+            accessibilityState={{ selected: restaurant.recommended }}
+            accessibilityHint={t('comida.recommendHint')}
+            onPress={() => void recommend.run(!restaurant.recommended)}
+          />
+          {hasVenueJobs() ? (
+            <Button
+              label={t('comida.workHere')}
+              icon="trabajo"
+              variant="secondary"
+              small
+              onPress={() => openVenueJobs(restaurant.id, restaurant.name)}
+            />
+          ) : null}
+          {canShareToSocial() ? (
+            <Button
+              label={t('comida.socialPhotos')}
+              icon="galeria"
+              variant="secondary"
+              small
+              onPress={() =>
+                openSocialTagged({ kind: 'restaurante', id: restaurant.id }, restaurant.name)
+              }
+            />
+          ) : null}
+        </View>
+      </View>
+      {restaurant.sections.map((section) => (
+        <View key={section.name}>
+          <Text variant="titleSm" accessibilityRole="header">
+            {section.name}
+          </Text>
+          {section.dishes.map((item, i) => (
+            <ListItem
+              key={item.id}
+              title={inCart.has(item.id) ? `${inCart.get(item.id)} × ${item.name}` : item.name}
+              subtitle={item.description}
+              amount={euros(item.priceCents)}
+              last={i === section.dishes.length - 1}
+              onPress={() => setDish(item)}
+            />
+          ))}
+        </View>
+      ))}
+      {dish ? (
+        <DishSheet
+          dish={dish}
+          restaurantId={restaurant.id}
+          orderable={restaurant.open}
+          onClose={() => setDish(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

@@ -1,6 +1,7 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Avatar, ListItem } from '@lumen/ui';
+import { ListItem } from '@lumen/ui';
 import type { ReactNode } from 'react';
+import { PersonAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
 
 /** Fila de una persona en las listas de Social: foto, nombre y @usuario. */
@@ -10,14 +11,14 @@ export function PersonRow({
   onPress,
   trailing,
 }: {
-  person: PublicProfile;
+  person: PublicProfile & { photo?: string | null };
   last: boolean;
   onPress?: () => void;
   trailing?: ReactNode;
 }) {
   return (
     <ListItem
-      leading={<Avatar name={nameOf(person)} verified={person.verified} />}
+      leading={<PersonAvatar person={person} />}
       title={nameOf(person)}
       subtitle={`@${person.username}`}
       last={last}

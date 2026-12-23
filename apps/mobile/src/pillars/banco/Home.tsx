@@ -1,0 +1,227 @@
+import type { BankAccount } from '@lumen/contracts';
+import {
+  BalanceCard,
+  Button,
+  EmptyState,
+  IconButton,
+  ListItem,
+  SecurityAlert,
+  Text,
+  space,
+  type IconName,
+} from '@lumen/ui';
+import { router, type Href } from 'expo-router';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { bancoApi } from './api';
+import { maskIban } from './money';
+import { MovementRow } from './MovementRow';
+import { SecurityNotice } from './SecurityNotice';
+import { personName } from './useMovementText';
+
+const LATEST = 5;
+
+const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
+  { icon: 'enviar', label: 'banco.send', href: '/banco/enviar' },
+  {
+    icon: 'descargar',
+    label: 'banco.request',
+    href: { pathname: '/banco/enviar', params: { modo: 'pedir' } },
+  },
+  { icon: 'anadir', label: 'banco.topup', href: '/banco/recargar' },
+];
+
+/** Portada de Banco (m-ban-inicio, BAN-02): saldo, acciones, peticiones pendientes y movimientos. */
+export function Home({ account }: { account: BankAccount }) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const load = useCallback(async () => {
+    const [page, { requests }] = await Promise.all([
+      bancoApi.movements('todo', null),
+      bancoApi.requests(),
+    ]);
+    return {
+      movements: page.movements.slice(0, LATEST),
+      pending: requests.filter((r) => !r.mine && r.status === 'pendiente'),
+    };
+  }, []);
+  const { data, failed, reload } = useFocusedResource(load);
+  const pending = data?.pending ?? [];
+  const delta = account.weekDeltaCents;
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={
+        <ScreenHeader
+          title={t('banco.title')}
+          big
+          actions={
+            <IconButton
+              icon="descargar"
+              label={t('banco.requests')}
+              dot={!!pending.length}
+              onPress={() => router.push('/banco/peticiones')}
+            />
+          }
+        />
+      }
+    >
+      <SecurityNotice />
+      <BalanceCard
+        label={t('banco.balance')}
+        amount={euros(account.balanceCents)}
+        delta={
+          delta
+            ? t('banco.thisWeek', { amount: `${delta > 0 ? '+' : '−'}${euros(Math.abs(delta))}` })
+            : undefined
+        }
+        iban={maskIban(account.iban)}
+        hideLabel={t('banco.hide')}
+        showLabel={t('banco.show')}
+      />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+        {ACTIONS.map((action) => (
+          <View key={action.label} style={{ alignItems: 'center', gap: space[1] }}>
+            <IconButton
+              icon={action.icon}
+              label={t(action.label)}
+              filled
+              onPress={() => router.push(action.href)}
+            />
+            <Text variant="caption" tone="inkMuted" accessibilityElementsHidden>
+              {t(action.label)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View>
+        <ListItem
+          icon="tarjeta"
+          title={t('banco.cards')}
+          chevron
+          onPress={() => router.push('/banco/tarjetas')}
+        />
+        <ListItem
+          icon="guardar"
+          title={t('banco.pots')}
+          chevron
+          onPress={() => router.push('/banco/huchas')}
+        />
+        <ListItem
+          icon="encuesta"
+          title={t('banco.insights')}
+          chevron
+          onPress={() => router.push('/banco/resumen')}
+        />
+        <ListItem
+          icon="compartir"
+          title={t('banco.splits')}
+          chevron
+          onPress={() => router.push('/banco/divididos')}
+        />
+        <ListItem
+          icon="calendario"
+          title={t('banco.scheduled.title')}
+          chevron
+          onPress={() => router.push('/banco/programados')}
+        />
+        <ListItem
+          icon="tarjeta"
+          title={t('banco.subs.title')}
+          chevron
+          onPress={() => router.push('/banco/suscripciones')}
+        />
+        <ListItem
+          icon="estrella"
+          title={t('banco.cashback.title')}
+          chevron
+          onPress={() => router.push('/banco/cashback')}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('banco.dispute.title')}
+          chevron
+          onPress={() => router.push('/banco/reclamaciones')}
+        />
+        <ListItem
+          icon="calendario"
+          title={t('banco.debits.title')}
+          chevron
+          onPress={() => router.push('/banco/recibos')}
+        />
+        <ListItem
+          icon="telefono"
+          title={t('banco.security.callCheck')}
+          chevron
+          onPress={() => router.push('/banco/llamada')}
+        />
+        <ListItem
+          icon="verificado"
+          title={t('banco.fees.title')}
+          chevron
+          last
+          onPress={() => router.push('/banco/comisiones')}
+        />
+      </View>
+      {pending[0] ? (
+        <SecurityAlert
+          tone="info"
+          icon="descargar"
+          title={
+            pending.length === 1
+              ? t('banco.asksYou', {
+                  name: personName(pending[0].person),
+                  amount: euros(pending[0].amountCents),
+                })
+              : t('banco.pendingRequests', { count: pending.length })
+          }
+          text={pending[0].concept || t('banco.requestsToPay')}
+          actions={
+            <Button
+              label={t('banco.requests')}
+              small
+              variant="secondary"
+              onPress={() => router.push('/banco/peticiones')}
+            />
+          }
+        />
+      ) : null}
+      {data && !data.movements.length ? (
+        <EmptyState
+          icon="tarjeta"
+          title={t('banco.noMovements')}
+          text={t('banco.noMovementsText')}
+          action={
+            <Button label={t('banco.topup')} small onPress={() => router.push('/banco/recargar')} />
+          }
+        />
+      ) : null}
+      {data?.movements.length ? (
+        <ListSection
+          title={t('banco.movements')}
+          action={
+            <Button
+              label={t('banco.seeAll')}
+              variant="ghost"
+              small
+              onPress={() => router.push('/banco/movimientos')}
+            />
+          }
+        >
+          <View>
+            {data.movements.map((m, i) => (
+              <MovementRow key={m.id} movement={m} last={i === data.movements.length - 1} />
+            ))}
+          </View>
+        </ListSection>
+      ) : null}
+      <SecurityAlert tone="info" title={t('banco.sandboxTitle')} text={t('banco.sandboxText')} />
+    </Screen>
+  );
+}

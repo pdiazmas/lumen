@@ -1,5 +1,5 @@
 import type { Invitations, PlusStatus } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePendingInvite } from '@/features/plus/pendingInvite';
 import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
 
@@ -45,7 +45,7 @@ describe('LUMEN Plus (NUC-21)', () => {
   test('cancelar mantiene las ventajas hasta el final del periodo', async () => {
     const cancelled = { ...subscribed, renewsAt: null, endsAt: inAMonth };
     const calls = mockServer({
-      '/v1/plus': [subscribed, subscribed, cancelled],
+      '/v1/plus': [subscribed, cancelled],
       '/v1/plus/cancel': [cancelled],
     });
     await renderRouter(routes(), { initialUrl: '/ajustes/plus' });

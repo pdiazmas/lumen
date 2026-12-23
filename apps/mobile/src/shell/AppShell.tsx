@@ -1,10 +1,16 @@
-import { TabBar, useTheme } from '@lumen/ui';
-import { router, Slot, usePathname } from 'expo-router';
+import { TabBar, colors as palette, useTheme } from '@lumen/ui';
+import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { collapsing, showChrome } from './chrome';
+import { DarkTheme } from './DarkTheme';
+import { haptic } from './haptics';
+import { NoticeBanner } from './NoticeBanner';
+import { useComeBackReminders } from './useComeBackReminders';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
 
@@ -22,30 +28,68 @@ const IMMERSIVE = [
   /^\/llamada\//,
   /^\/social\/(camara|crear|publicar|editor-video|historias|nueva-historia)/,
   /^\/citas\/cita-en-curso/,
+  // Se abre desde un chat de Citas: sin la barra de Comida.
+  /^\/comida\/plan/,
 ];
 
+/** Vídeo a pantalla completa con la barra debajo: la barra va en oscuro. */
+const ON_MEDIA = /^\/social\/(reels|para-ti)/;
+
 /**
- * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador,
- * con Inicio y solo los pilares compilados y activos (TRV-18).
+ * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador. La barra
+ * lleva siempre los pilares compilados y activos (TRV-18), para saltar de uno a otro desde
+ * cualquier pantalla; las secciones de cada pilar van en pestañas bajo su cabecera. Las pantallas van en una pila: se entra y se sale con transición y con el
+ * gesto de volver, y la pantalla anterior conserva dónde estaba.
  */
 export function AppShell() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, reduceMotion, name } = useTheme();
   const desktop = useIsDesktop();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const active = pathname.split('/')[1] || 'inicio';
   const tappedBar = usePillarTracking(active);
+  const [barHeight, setBarHeight] = useState(0);
+  useComeBackReminders();
+  // Al cambiar de pantalla los menús vuelven a estar a la vista.
+  useEffect(showChrome, [pathname]);
 
   const pillars: NavItem[] = [
     { key: 'inicio', label: t('nav.inicio'), icon: 'inicio' },
     ...compiledPillars().map((p) => ({ key: p, label: t(`nav.${p}`), icon: PILLAR_ICONS[p] })),
   ];
-  const go = (key: string) => {
+  // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual.
+  const open = (href: string) => {
     tappedBar();
-    const account = ACCOUNT.find((a) => a.key === key);
-    router.navigate((account ? account.href : `/${key}`) as never);
+    haptic.select();
+    router.dismissTo(href as never);
   };
+  const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
+  // Una sola barra en toda la app: los pilares. Las secciones de cada pilar van arriba, en sus
+  // portadas (`SectionTabs`).
+  const bar = { items: pillars, active, onSelect: go, label: t('nav.pillars') };
+  const screens = (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.surface0 },
+        animation: reduceMotion ? 'none' : 'default',
+        // La hora y la batería, en claro sobre oscuro y al revés.
+        statusBarStyle: name === 'dark' ? 'light' : 'dark',
+      }}
+    >
+      {/* «Para ti» sube desde abajo: se siente como seguir bajando en Inicio, no como otra pantalla. */}
+      {/* Vídeo a pantalla completa sobre negro: la hora y la batería van en claro. */}
+      <Stack.Screen name="social/reels" options={{ statusBarStyle: 'light' }} />
+      <Stack.Screen
+        name="social/para-ti"
+        options={{
+          animation: reduceMotion ? 'none' : 'slide_from_bottom',
+          statusBarStyle: 'light',
+        }}
+      />
+    </Stack>
+  );
 
   if (desktop) {
     return (
@@ -58,25 +102,33 @@ export function AppShell() {
           active={active}
           onSelect={go}
         />
-        <View style={{ flex: 1 }}>
-          <Slot />
-        </View>
+        <View style={{ flex: 1 }}>{screens}</View>
       </View>
     );
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
-      <View style={{ flex: 1 }}>
-        <Slot />
-      </View>
+      <View style={{ flex: 1 }}>{screens}</View>
+      <NoticeBanner />
       {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
-        <TabBar
-          items={pillars}
-          active={active}
-          onSelect={go}
-          label={t('nav.pillars')}
-          bottomInset={insets.bottom}
-        />
+        // La barra se pliega al bajar por una pantalla y vuelve al subir.
+        <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>
+          <View
+            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+            style={barHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
+          >
+            {ON_MEDIA.test(pathname) ? (
+              // Bajo un vídeo a pantalla completa la barra va en oscuro, sea cual sea el tema.
+              <DarkTheme>
+                <View style={{ backgroundColor: palette.dark.surface0 }}>
+                  <TabBar {...bar} bottomInset={insets.bottom} />
+                </View>
+              </DarkTheme>
+            ) : (
+              <TabBar {...bar} bottomInset={insets.bottom} />
+            )}
+          </View>
+        </Animated.View>
       )}
     </View>
   );

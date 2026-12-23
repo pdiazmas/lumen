@@ -20,7 +20,7 @@ function ModeButton({
   fill: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
@@ -33,14 +33,14 @@ function ModeButton({
       {...focusProps}
       style={[
         {
-          minHeight: 36,
+          minHeight: skin ? 34 : 36,
           paddingHorizontal: fill ? space[3] : space[4],
           // Cada botón mide lo que su texto y reparte el sobrante: todos con la misma letra.
           flexGrow: fill ? 1 : undefined,
           alignItems: 'center',
-          borderRadius: radius.full,
+          borderRadius: skin ? 8 : radius.full,
           justifyContent: 'center',
-          backgroundColor: active ? colors.ink : 'transparent',
+          backgroundColor: active ? (skin ? colors.surface0 : colors.ink) : 'transparent',
         },
         focusStyle,
       ]}
@@ -50,10 +50,10 @@ function ModeButton({
         numberOfLines={1}
         maxFontSizeMultiplier={1.3}
         style={{
-          fontFamily: 'Geist_500Medium',
+          fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
           fontSize: fill ? 13 : 14,
           lineHeight: 18,
-          color: active ? colors.inkInverse : colors.inkMuted,
+          color: active ? (skin ? colors.ink : colors.inkInverse) : colors.inkMuted,
         }}
       >
         {mode.label}
@@ -74,7 +74,7 @@ export function ModeSwitcher({
   onChange: (key: string) => void;
   note?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   // Con cuatro o más opciones ocupa todo el ancho y las reparte: si no, se sale de la pantalla.
   const fill = modes.length >= 4;
   return (
@@ -83,9 +83,9 @@ export function ModeSwitcher({
         accessibilityRole="radiogroup"
         style={{
           flexDirection: 'row',
-          padding: 4,
+          padding: skin ? 3 : 4,
           gap: 2,
-          borderRadius: radius.full,
+          borderRadius: skin ? 10 : radius.full,
           backgroundColor: colors.surface1,
           alignSelf: fill ? 'stretch' : 'flex-start',
         }}

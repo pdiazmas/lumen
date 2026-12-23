@@ -65,8 +65,12 @@ export type SocialProfile = z.infer<typeof SocialProfileSchema>;
 export const FollowResponseSchema = z.object({ following: FollowStateSchema }).strict();
 export type FollowResponse = z.infer<typeof FollowResponseSchema>;
 
+/** Una persona tal como se ve en Social: su perfil público con su foto de perfil (SOC-01). */
+export const SocialCardSchema = PublicProfileSchema.extend({ photo: IdSchema.nullable() }).strict();
+export type SocialCard = z.infer<typeof SocialCardSchema>;
+
 /** Alguien en una lista de seguidores, seguidos o solicitudes, con tu relación con él. */
-export const SocialPersonSchema = PublicProfileSchema.extend({
+export const SocialPersonSchema = SocialCardSchema.extend({
   following: FollowStateSchema,
 }).strict();
 export type SocialPerson = z.infer<typeof SocialPersonSchema>;
@@ -80,12 +84,19 @@ export type PeoplePage = z.infer<typeof PeoplePageSchema>;
 export const PageQuerySchema = z.object({ cursor: z.string().max(120).optional() }).strict();
 export type PageQuery = z.infer<typeof PageQuerySchema>;
 
+/** Reels recomendados (`para-ti`) o solo de las cuentas que se siguen, del más reciente al más antiguo. */
+export const ReelsQuerySchema = PageQuerySchema.extend({
+  scope: z.enum(['para-ti', 'siguiendo']).default('para-ti'),
+}).strict();
+export type ReelsQuery = z.infer<typeof ReelsQuerySchema>;
+export type ReelsScope = ReelsQuery['scope'];
+
 export const BestFriendsRequestSchema = z
   .object({ accountIds: z.array(IdSchema).max(BEST_FRIENDS_MAX) })
   .strict();
 export type BestFriendsRequest = z.infer<typeof BestFriendsRequestSchema>;
 
 export const BestFriendsSchema = z
-  .object({ friends: z.array(PublicProfileSchema), suggestions: z.array(PublicProfileSchema) })
+  .object({ friends: z.array(SocialCardSchema), suggestions: z.array(SocialCardSchema) })
   .strict();
 export type BestFriends = z.infer<typeof BestFriendsSchema>;

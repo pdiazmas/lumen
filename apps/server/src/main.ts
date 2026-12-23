@@ -7,6 +7,9 @@ import { bootstrapCitas } from './citas/bootstrap';
 import { bootstrapSocial } from './social/bootstrap';
 import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
+import { bootstrapWallet } from './banco/bootstrap';
+import { bootstrapComida } from './comida/bootstrap';
+import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { startMetricsServer } from './observability/metrics';
 
@@ -26,6 +29,9 @@ async function main() {
   });
   const { support } = await bootstrapSupport(config);
   const { analytics } = await bootstrapAnalytics(config);
+  const { wallet } = await bootstrapWallet(config, identity);
+  const { comida } = await bootstrapComida(config, wallet);
+  const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
   const app = await createApp({
     config,
     identity,
@@ -36,6 +42,9 @@ async function main() {
     staff,
     support,
     analytics,
+    wallet,
+    comida,
+    trabajo,
     devOutbox,
   });
   await app.listen(config.port, config.host);
@@ -55,9 +64,14 @@ async function main() {
   // plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
   setInterval(() => {
     void social?.media.purgeOrphans().catch(() => undefined);
+    void social?.recommendations.purgeExpired().catch(() => undefined);
     void citas?.purgeOrphans().catch(() => undefined);
     void identity?.retention.purgeExpired().catch(() => undefined);
     void analytics?.purgeExpired().catch(() => undefined);
+    // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
+    void comida?.settleRefunds().catch(() => undefined);
+    // Pagos programados que vencen hoy (BAN-40).
+    void wallet?.scheduled.runDue().catch(() => undefined);
   }, PURGE_EVERY_MS).unref();
 }
 

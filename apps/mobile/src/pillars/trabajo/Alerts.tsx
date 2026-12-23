@@ -1,0 +1,74 @@
+import type { JobAlert } from '@lumen/contracts';
+import { Badge, Button, EmptyState, IconButton, ListItem } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { trabajoApi } from './api';
+import { useQuerySummary } from './texts';
+
+/** Alertas de empleo (m-tra-alertas; TRA-13): búsquedas guardadas con sus ofertas nuevas. */
+export default function Alerts() {
+  const { t } = useTranslation();
+  const summary = useQuerySummary();
+  const { data, failed, reload } = useFocusedResource(trabajoApi.alerts);
+  const [removing, setRemoving] = useState<JobAlert | null>(null);
+  const remove = async (alert: JobAlert) => {
+    await trabajoApi.deleteAlert(alert.id);
+    setRemoving(null);
+    await reload();
+  };
+  const alerts = data?.alerts ?? [];
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('trabajo.alerts')} leading={<BackButton />} />}
+    >
+      {data && !alerts.length ? (
+        <EmptyState
+          icon="notificacion"
+          title={t('trabajo.noAlerts')}
+          text={t('trabajo.noAlertsText')}
+          action={<Button label={t('trabajo.seeJobs')} onPress={() => router.push('/trabajo')} />}
+        />
+      ) : null}
+      <View>
+        {alerts.map((alert, i) => (
+          <ListItem
+            key={alert.id}
+            icon="buscar"
+            title={summary(alert.query)}
+            subtitle={t('trabajo.freshJobs', { count: alert.fresh })}
+            trailing={
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                {alert.fresh ? <Badge label={String(alert.fresh)} tone="success" /> : null}
+                <IconButton
+                  icon="papelera"
+                  label={t('trabajo.deleteAlert', { name: summary(alert.query) })}
+                  onPress={() => setRemoving(alert)}
+                />
+              </View>
+            }
+            last={i === alerts.length - 1}
+            onPress={() =>
+              router.push({ pathname: '/trabajo/alerta/[id]', params: { id: alert.id } })
+            }
+          />
+        ))}
+      </View>
+      {removing ? (
+        <ConfirmSheet
+          title={t('trabajo.deleteAlert', { name: summary(removing.query) })}
+          text={t('trabajo.deleteAlertText')}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

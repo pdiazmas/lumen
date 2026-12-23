@@ -7,7 +7,7 @@ import { PublicProfileSchema } from './identity';
  * en Inicio (TRV-02). El Núcleo no guarda nada de los pilares: cada uno aporta sus avisos al
  * pedirlos, y el Núcleo solo los junta y recuerda cuándo se vieron por última vez (D-93).
  */
-export const NOTICE_TOPICS = ['seguridad', 'social', 'citas'] as const;
+export const NOTICE_TOPICS = ['seguridad', 'social', 'citas', 'banco'] as const;
 export const NoticeTopicSchema = z.enum(NOTICE_TOPICS);
 export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
 
@@ -20,8 +20,14 @@ export const NOTICE_KINDS = [
   'social.mention',
   'social.follow',
   'social.collab',
+  'social.event',
   'citas.match',
   'citas.like',
+  'banco.payment',
+  'banco.request',
+  'banco.charge',
+  'banco.income',
+  'banco.hold',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;
@@ -55,7 +61,12 @@ export const NoticesSchema = z
   .strict();
 export type Notices = z.infer<typeof NoticesSchema>;
 
-export const HOME_ITEM_KINDS = ['citas.matches', 'citas.likes', 'social.posts'] as const;
+export const HOME_ITEM_KINDS = [
+  'citas.matches',
+  'citas.likes',
+  'social.posts',
+  'banco.requests',
+] as const;
 export const HomeItemKindSchema = z.enum(HOME_ITEM_KINDS);
 export type HomeItemKind = z.infer<typeof HomeItemKindSchema>;
 

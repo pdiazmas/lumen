@@ -1,0 +1,131 @@
+import { REVIEW_TEXT_MAX, type Review } from '@lumen/contracts';
+import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
+import { RatingSheet } from '@/shell/RatingSheet';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { comidaApi } from './api';
+import { ReplySheet } from './ReplySheet';
+import { useRatingLabel } from './texts';
+
+function ReviewCard({ review, onReply }: { review: Review; onReply?: () => void }) {
+  const { t } = useTranslation();
+  const date = useFormatDate();
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <Badge label={t('comida.stars', { count: review.stars })} icon="estrella" />
+          <Text variant="bodySm" tone="inkMuted">
+            {review.mine ? t('comida.yourReview') : t('comida.verifiedCustomer')} ·{' '}
+            {date(review.updatedAt)}
+          </Text>
+        </View>
+        {review.text ? <Text>{review.text}</Text> : null}
+        {review.reply ? (
+          <View style={{ gap: space[1], paddingLeft: space[3] }}>
+            <Text variant="label" tone="inkMuted">
+              {t('comida.owner.replyFrom')}
+            </Text>
+            <Text variant="bodySm">{review.reply}</Text>
+          </View>
+        ) : null}
+        {onReply ? (
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              label={t(review.reply ? 'comida.owner.changeReply' : 'comida.owner.reply')}
+              icon="responder"
+              variant="secondary"
+              small
+              onPress={onReply}
+            />
+          </View>
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * Reseñas de un restaurante (COM-06): solo de quien ha recibido un pedido o ha ido con reserva, y
+ * sin nombre. Quien puede escribir tiene el botón abajo; los demás ven por qué no.
+ */
+export default function Reviews() {
+  const { t } = useTranslation();
+  const ratingLabel = useRatingLabel();
+  const { id, responder } = useLocalSearchParams<{ id: string; responder?: string }>();
+  const { data, failed, reload } = useResource(useCallback(() => comidaApi.reviews(id), [id]));
+  const [writing, setWriting] = useState(false);
+  const [replying, setReplying] = useState<Review | null>(null);
+  const mine = data?.reviews.find((review) => review.mine);
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('comida.reviews')} leading={<BackButton />} />}
+      footer={
+        data?.canReview && !responder ? (
+          <Button
+            label={t(mine ? 'comida.changeReview' : 'comida.writeReview')}
+            variant="primary"
+            block
+            onPress={() => setWriting(true)}
+          />
+        ) : undefined
+      }
+    >
+      {data?.rating ? (
+        <Text variant="titleLg" accessibilityRole="header">
+          {ratingLabel(data.rating)}
+        </Text>
+      ) : null}
+      {data && !data.canReview && !responder ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('comida.reviewsOnlyCustomers')}
+        </Text>
+      ) : null}
+      {data?.reviews.map((review) => (
+        <ReviewCard
+          key={review.id}
+          review={review}
+          onReply={responder ? () => setReplying(review) : undefined}
+        />
+      ))}
+      {data && !data.reviews.length ? (
+        <EmptyState
+          icon="estrella"
+          title={t('comida.noReviews')}
+          text={t('comida.noReviewsText')}
+        />
+      ) : null}
+      {writing ? (
+        <RatingSheet
+          title={t(mine ? 'comida.changeReview' : 'comida.writeReview')}
+          commentMax={REVIEW_TEXT_MAX}
+          initial={mine}
+          onSend={async (stars, text) => {
+            await comidaApi.saveReview(id, { stars, text });
+            setWriting(false);
+            await reload();
+          }}
+          onClose={() => setWriting(false)}
+        />
+      ) : null}
+      {replying ? (
+        <ReplySheet
+          review={replying}
+          onClose={() => setReplying(null)}
+          onSaved={async () => {
+            setReplying(null);
+            await reload();
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}

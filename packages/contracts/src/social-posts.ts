@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { MusicSchema, SubtitleCueSchema } from './social-video';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema, USERNAME_PATTERN } from './identity';
-import { SocialPersonSchema } from './social';
+import { USERNAME_PATTERN } from './identity';
+import { SocialCardSchema, SocialPersonSchema } from './social';
 
 /** Pie de foto y comentarios, con los mismos límites que la app de referencia (SOC-04, SOC-17). */
 export const CAPTION_MAX = 2200;
@@ -81,6 +81,14 @@ export const MediaSchema = z
   .strict();
 export type Media = z.infer<typeof MediaSchema>;
 
+/** Lo que una publicación puede etiquetar de otros pilares (SOC-21). */
+export const LUMEN_TAG_KINDS = ['restaurante', 'oferta'] as const;
+export const LumenTagRefSchema = z.object({ kind: z.enum(LUMEN_TAG_KINDS), id: IdSchema }).strict();
+export type LumenTagRef = z.infer<typeof LumenTagRefSchema>;
+/** La etiqueta ya publicada: el nombre lo pone el servidor al crearla, no quien publica. */
+export const LumenTagSchema = LumenTagRefSchema.extend({ label: z.string() }).strict();
+export type LumenTag = z.infer<typeof LumenTagSchema>;
+
 export const PostCreateSchema = z
   .object({
     mediaIds: MediaIdsSchema,
@@ -90,20 +98,25 @@ export const PostCreateSchema = z
     /** Etiqueta visible de contenido creado con IA. */
     aiGenerated: z.boolean(),
     music: MusicSchema.nullable(),
+    /** Restaurante de Comida u oferta de Trabajo que se etiqueta; no se cambia al editar. */
+    lumenTag: LumenTagRefSchema.nullable().optional(),
   })
   .strict();
 export type PostCreate = z.infer<typeof PostCreateSchema>;
 
 /** Editar tras publicar: texto, ubicación, recuento y orden de las fotos (las mismas). */
-export const PostUpdateSchema = PostCreateSchema.omit({ aiGenerated: true }).strict();
+export const PostUpdateSchema = PostCreateSchema.omit({
+  aiGenerated: true,
+  lumenTag: true,
+}).strict();
 export type PostUpdate = z.infer<typeof PostUpdateSchema>;
 
 export const PostSchema = z
   .object({
     id: IdSchema,
-    author: PublicProfileSchema,
+    author: SocialCardSchema,
     /** Coautores que han aceptado la invitación (SOC-16). */
-    collaborators: z.array(PublicProfileSchema),
+    collaborators: z.array(SocialCardSchema),
     media: z.array(MediaSchema),
     caption: z.string(),
     location: z.string().nullable(),
@@ -112,6 +125,7 @@ export const PostSchema = z
     /** Un solo vídeo: se ve también en Reels (SOC-05). */
     reel: z.boolean(),
     music: MusicSchema.nullable(),
+    lumenTag: LumenTagSchema.nullable(),
     createdAt: IsoDateTimeSchema,
     /** Nulo si el autor oculta el recuento y no eres tú. */
     likes: z.number().int().nullable(),
@@ -140,6 +154,29 @@ export const FeedQuerySchema = z
   .strict();
 export type FeedQuery = z.infer<typeof FeedQuerySchema>;
 
+/** Tope de lo que cuenta un visionado: más tiempo no dice más. */
+export const VIEW_DWELL_MAX_MS = 600_000;
+export const VIEWS_BATCH_MAX = 50;
+
+/**
+ * Cuánto se ha mirado una publicación en el feed (SOC-11): alimenta las recomendaciones de
+ * «Para ti» de esa persona y nada más. No se enseña a nadie.
+ */
+export const PostViewSchema = z
+  .object({
+    postId: IdSchema,
+    dwellMs: z.number().int().min(0).max(VIEW_DWELL_MAX_MS),
+    /** El vídeo se vio hasta el final. */
+    completed: z.boolean(),
+  })
+  .strict();
+export type PostView = z.infer<typeof PostViewSchema>;
+
+export const PostViewsSchema = z
+  .object({ views: z.array(PostViewSchema).min(1).max(VIEWS_BATCH_MAX) })
+  .strict();
+export type PostViews = z.infer<typeof PostViewsSchema>;
+
 export const CommentCreateSchema = z
   .object({ body: z.string().trim().min(1).max(COMMENT_MAX) })
   .strict();
@@ -148,7 +185,7 @@ export type CommentCreate = z.infer<typeof CommentCreateSchema>;
 export const CommentSchema = z
   .object({
     id: IdSchema,
-    author: PublicProfileSchema,
+    author: SocialCardSchema,
     body: z.string(),
     createdAt: IsoDateTimeSchema,
     likes: z.number().int(),
@@ -228,7 +265,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('like'),
       postId: IdSchema,
       cover: IdSchema.nullable(),
-      actors: z.array(PublicProfileSchema),
+      actors: z.array(SocialCardSchema),
       others: z.number().int(),
       ...ActivityBase,
     })
@@ -237,7 +274,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('comment'),
       postId: IdSchema,
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
     })
@@ -248,7 +285,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('mention'),
       postId: IdSchema.nullable(),
       storyId: IdSchema.nullable(),
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       text: z.string(),
       ...ActivityBase,
     })
@@ -260,7 +297,7 @@ export const ActivityItemSchema = z.discriminatedUnion('kind', [
       kind: z.literal('collab'),
       postId: IdSchema,
       cover: IdSchema.nullable(),
-      actor: PublicProfileSchema,
+      actor: SocialCardSchema,
       ...ActivityBase,
     })
     .strict(),

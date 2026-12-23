@@ -72,11 +72,13 @@ function LikeRow({
 /** Te han dado like (m-cit-likes, CIT-09): quién, solo con Plus o Premium (CIT-30). */
 export default function ReceivedLikes() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(citasApi.receivedLikes);
+  const { data, failed, reload } = useFocusedResource(citasApi.receivedLikes);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const likes = (data?.likes ?? []).filter((l) => !l.profile || !answered.has(l.profile.accountId));
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed && !data}
       header={<ScreenHeader title={t('citas.likesTitle')} leading={<BackButton />} />}
       footer={
         data && !data.visible && likes.length ? (

@@ -8,7 +8,13 @@ import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
 import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
 import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
 import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
-import { ThemeProvider, useTheme } from '@lumen/ui';
+// La letra de Social (diseño de Órbita).
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { SheetInsetContext, ThemeProvider, useTheme } from '@lumen/ui';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
@@ -17,11 +23,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Platform } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
-import { usePreferences } from '@/state/preferences';
+import { restorePreferences, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
 
 void SplashScreen.preventAutoHideAsync();
@@ -30,17 +36,20 @@ if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => u
 
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <>
+    // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
+    <SheetInsetContext.Provider value={insets.bottom}>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
+          statusBarStyle: name === 'dark' ? 'light' : 'dark',
           contentStyle: { backgroundColor: colors.surface0 },
           animation: reduceMotion ? 'none' : 'default',
         }}
       />
-    </>
+    </SheetInsetContext.Provider>
   );
 }
 
@@ -51,6 +60,11 @@ export default function RootLayout() {
     Geist_600SemiBold,
     Geist_700Bold,
     GeistMono_500Medium,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    SpaceGrotesk_700Bold,
   });
   const theme = usePreferences((s) => s.theme);
   const systemTextSize = usePreferences((s) => s.systemTextSize);
@@ -61,6 +75,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     void useSession.getState().restore();
+    void restorePreferences();
   }, []);
   useEffect(() => {
     if (sessionStatus === 'signedIn' && !hasAccount)

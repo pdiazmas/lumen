@@ -13,9 +13,11 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { controlsApi } from './api';
+import { controlsApi, postsApi } from './api';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { SectionTitle } from '@/shell/ListSection';
 
 type Choice = 'comments' | 'tags' | 'reposts' | 'sensitive';
 
@@ -138,7 +140,7 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
   );
   return (
     <>
-      <Text variant="titleSm">{t('social.interactions')}</Text>
+      <SectionTitle>{t('social.interactions')}</SectionTitle>
       <View>
         <ListItem
           icon="ocultar"
@@ -167,13 +169,13 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
           last
         />
       </View>
-      <Text variant="titleSm">{t('social.whoCan')}</Text>
+      <SectionTitle>{t('social.whoCan')}</SectionTitle>
       <View>
         {row('comments')}
         {row('tags')}
         {row('reposts', true)}
       </View>
-      <Text variant="titleSm">{t('social.content')}</Text>
+      <SectionTitle>{t('social.content')}</SectionTitle>
       <View>
         {row('sensitive')}
         <Switch
@@ -209,6 +211,36 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
   );
 }
 
+/** «Para ti» aprende de lo que se mira; aquí se le puede pedir que lo olvide y empiece de nuevo. */
+function Recommendations() {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <SectionTitle>{t('social.recommendations')}</SectionTitle>
+      <ListItem
+        icon="papelera"
+        title={t('social.resetRecommendations')}
+        subtitle={t('social.recommendationsText')}
+        chevron
+        last
+        onPress={() => setConfirming(true)}
+      />
+      {confirming ? (
+        <ConfirmSheet
+          title={t('social.resetRecommendations')}
+          text={t('social.resetRecommendationsText')}
+          onConfirm={async () => {
+            await postsApi.resetViews();
+            setConfirming(false);
+          }}
+          onClose={() => setConfirming(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
 export default function SafetyControls() {
   const { t } = useTranslation();
@@ -216,6 +248,7 @@ export default function SafetyControls() {
   return (
     <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
       {data ? <Controls overview={data} onChange={() => void reload()} /> : null}
+      <Recommendations />
     </Screen>
   );
 }

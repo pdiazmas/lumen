@@ -1,5 +1,5 @@
 import { colors } from '@lumen/ui';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
 
@@ -44,7 +44,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
     );
     await fireEvent.press(screen.getByRole('tab', { name: 'Comida' }));
     expect(screen).toHavePathname('/comida');
-    expect(screen.getByText('Comida se está construyendo')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'A domicilio' })).toBeTruthy();
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {

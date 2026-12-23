@@ -1,14 +1,15 @@
 import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Avatar, Chip, ListItem, Text, TextField, space } from '@lumen/ui';
+import { Chip, ListItem, Text, TextField, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
-import { BackButton } from '@/shell/BackButton';
+import { StyleSheet, View } from 'react-native';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
 import { nameOf } from './profileName';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const SEARCH_DELAY_MS = 300;
 const INTEREST_KEYS = Object.keys(INTERESTS) as Interest[];
@@ -19,7 +20,7 @@ function SearchResults({ results }: { results: ExploreSearch }) {
   const rows = [
     ...results.accounts.map((a) => ({
       key: `a-${a.accountId}`,
-      leading: <Avatar name={nameOf(a)} verified={a.verified} />,
+      leading: <PersonAvatar person={a} />,
       title: nameOf(a),
       subtitle: `@${a.username}`,
       open: () =>
@@ -67,6 +68,7 @@ export default function Explore() {
   const [query, setQuery] = useState('');
   const [interest, setInterest] = useState<Interest | null>(null);
   const [results, setResults] = useState<ExploreSearch | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const q = query.trim();
   useEffect(() => {
     if (!q) return setResults(null);
@@ -74,8 +76,13 @@ export default function Explore() {
     const timer = setTimeout(() => {
       discoveryApi
         .search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults({ accounts: [], tags: [], places: [] }));
+        .then((found) => {
+          if (!current) return;
+          setResults(found);
+          setSearchFailed(false);
+        })
+        // Un fallo no es «sin resultados»: se dice, y se conserva lo que ya hubiera.
+        .catch(() => current && setSearchFailed(true));
     }, SEARCH_DELAY_MS);
     return () => {
       current = false;
@@ -86,46 +93,53 @@ export default function Explore() {
     (cursor: string | null) => discoveryApi.explore(interest, cursor),
     [interest],
   );
+  const { colors } = useTheme();
+  const chips = (
+    <HorizontalRow>
+      <Chip label={t('social.forYou')} selected={!interest} onPress={() => setInterest(null)} />
+      {INTEREST_KEYS.map((key) => (
+        <Chip
+          key={key}
+          label={t(`social.interests.${key}`)}
+          selected={interest === key}
+          onPress={() => setInterest(key)}
+        />
+      ))}
+    </HorizontalRow>
+  );
   return (
-    <Screen header={<ScreenHeader title={t('social.explore')} leading={<BackButton />} />}>
-      <TextField
-        label={t('social.exploreSearch')}
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-      />
+    <Screen tight header={<ScreenHeader title={t('social.explore')} plain />}>
+      {/* El buscador y las categorías van bajo el título y las pestañas de Social. */}
+      <View
+        style={{
+          paddingTop: 10,
+          paddingBottom: space[2],
+          gap: 10,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: q ? colors.border : colors.surface0,
+        }}
+      >
+        <TextField
+          label={t('social.exploreSearch')}
+          search
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+        />
+        {q ? null : chips}
+      </View>
+      {q && searchFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {q ? (
         results ? (
           <SearchResults results={results} />
         ) : null
       ) : (
-        <>
-          <ScrollView
-            horizontal
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: space[2] }}
-          >
-            <Chip
-              label={t('social.forYou')}
-              selected={!interest}
-              onPress={() => setInterest(null)}
-            />
-            {INTEREST_KEYS.map((key) => (
-              <Chip
-                key={key}
-                label={t(`social.interests.${key}`)}
-                selected={interest === key}
-                onPress={() => setInterest(key)}
-              />
-            ))}
-          </ScrollView>
-          <PostList
-            key={interest ?? 'para-ti'}
-            grid
-            load={load}
-            empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
-          />
-        </>
+        <PostList
+          key={interest ?? 'para-ti'}
+          grid
+          load={load}
+          empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
+        />
       )}
     </Screen>
   );

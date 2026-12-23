@@ -61,7 +61,7 @@ export default function Help() {
         <Button label={t('support.contact')} block onPress={() => router.push('/ayuda/nuevo')} />
       }
     >
-      <TextField label={t('support.search')} value={query} onChangeText={setQuery} pill />
+      <TextField label={t('support.search')} search value={query} onChangeText={setQuery} />
       {results ? (
         <ListSection title={t('support.results')}>
           {results.length === 0 ? (

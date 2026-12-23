@@ -1,6 +1,6 @@
 import type { AnalyticsArea, ModeKey } from '@lumen/contracts';
 import { Button, E2eNotice, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -16,12 +16,15 @@ import { ReportSheet } from '@/features/messaging/ReportSheet';
 import { RequestCard } from '@/features/messaging/RequestCard';
 import { useNames } from '@/features/messaging/RichContent';
 import { useChatParams } from '@/features/messaging/useChatParams';
+import { takeChatDraft } from '@/shell/chatDraft';
+import { useChatShortcuts } from '@/features/messaging/useChatShortcuts';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
 import { canSend } from '@/messaging/groups';
 import { FileTooLargeError } from '@/messaging/media';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
+import { sendErrorKey } from '@/messaging/sendError';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
@@ -76,23 +79,38 @@ function Composer({
       draft.kind === 'edit' && draft.target.body.kind === 'text' ? draft.target.body.text : '',
     );
   }, [draft]);
+  // Otra pantalla puede dejar un texto preparado (el plan de una cita): se pone, sin enviarlo.
+  useFocusEffect(
+    useCallback(() => {
+      const offered = takeChatDraft(peerId);
+      if (offered) setText(offered);
+    }, [peerId]),
+  );
 
   const [warned, setWarned] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const send = useAction(async (anyway: boolean = false) => {
+    setSendError(null);
     const value = text.trim();
     if (!anyway && runtime.rules(mode).screenOffensive && isOffensive(value)) {
       setWarned(true);
       return;
     }
     setWarned(false);
-    if (draft.kind === 'edit') await runtime.edit(draft.target, value);
-    else
-      await runtime.sendText(
-        peerId,
-        mode,
-        value,
-        draft.kind === 'reply' ? draft.target.id : undefined,
-      );
+    try {
+      if (draft.kind === 'edit') await runtime.edit(draft.target, value);
+      else
+        await runtime.sendText(
+          peerId,
+          mode,
+          value,
+          draft.kind === 'reply' ? draft.target.id : undefined,
+        );
+    } catch (error) {
+      // El texto se queda en el campo y se dice por qué no ha salido.
+      setSendError(t(sendErrorKey(error), { name }));
+      return;
+    }
     setText('');
     setSent((n) => n + 1);
     onDraftDone();
@@ -187,7 +205,7 @@ function Composer({
           }
         />
       ) : null}
-      {send.error ? <Text tone="danger">{t('messages.sendFailed')}</Text> : null}
+      {sendError ? <Text tone="danger">{sendError}</Text> : null}
       {error ? <Text tone="danger">{error}</Text> : null}
     </View>
   );
@@ -258,6 +276,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const [actionsFor, setActionsFor] = useState<StoredMessage | null>(null);
   const [attaching, setAttaching] = useState(false);
   const [composing, setComposing] = useState<'poll' | 'event' | null>(null);
+  const peerName = usePeerName(peerId);
   const [fileError, setFileError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<StoredMessage | null>(null);
   const [reported, setReported] = useState(false);
@@ -266,9 +285,12 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
   const group = useMessagingData(readGroup);
   const readChat = useCallback((r: MessagingRuntime) => r.chat(peerId), [peerId]);
   const chat = useMessagingData(readChat);
+  const shortcuts = useChatShortcuts(peerId, group === null, mode);
   const sendRich = (body: Parameters<MessagingRuntime['send']>[2]) => {
     setComposing(null);
-    runtime.send(peerId, mode, body).catch(() => setFileError(t('messages.sendFailed')));
+    runtime
+      .send(peerId, mode, body)
+      .catch((error) => setFileError(t(sendErrorKey(error), { name: peerName })));
   };
 
   const sendFile = async (pick: () => Promise<OutgoingFile | null>, viewOnce = false) => {
@@ -280,7 +302,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
       setFileError(
         error instanceof FileTooLargeError
           ? t('messages.tooLarge', { size: formatBytes(error.maxBytes) })
-          : t('messages.sendFailed'),
+          : t(sendErrorKey(error), { name: peerName }),
       );
     }
   };
@@ -290,7 +312,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
       followEnd
       header={
         <ScreenHeader
-          title={usePeerName(peerId)}
+          title={peerName}
           leading={<BackButton />}
           actions={
             <>
@@ -383,6 +405,7 @@ function ChatScreen({ runtime, peerId, mode }: ChatProps) {
         }
         onPoll={() => setComposing('poll')}
         onEvent={() => setComposing('event')}
+        shortcuts={shortcuts}
       />
       {composing === 'poll' ? (
         <PollSheet

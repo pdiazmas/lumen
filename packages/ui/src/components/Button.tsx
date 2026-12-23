@@ -1,8 +1,8 @@
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
 import { useTheme } from '../theme';
-import { radius, size, space } from '../tokens';
+import { radius, size, space, type ColorToken } from '../tokens';
 import { useFocusRing } from './focus';
-import { Icon, type IconName } from './Icon';
+import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'solid' | 'secondary' | 'ghost' | 'danger';
@@ -11,13 +11,18 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   label: string;
   /** primary es ámbar: uno solo por pantalla. */
   variant?: ButtonVariant;
-  icon?: IconName;
+  icon?: AnyIconName;
   small?: boolean;
+  /** Color del texto de un botón sin fondo, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
+  tone?: ColorToken;
   block?: boolean;
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
   centered?: boolean;
   loading?: boolean;
 }
+
+/** Cuánto encoge un control mientras se pulsa. */
+export const PRESSED_SCALE = 0.97;
 
 /** Botón en pastilla. Altura de control 52 px (36 px en pequeño, con zona táctil de 44 px). */
 export function Button({
@@ -25,40 +30,46 @@ export function Button({
   variant = 'primary',
   icon,
   small,
+  tone,
   block,
   centered,
   loading,
   disabled,
   ...rest
 }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   // Sin acción (p. ej. formulario incompleto) también se ve apagado, no solo con `disabled`.
   const off = disabled || loading || !rest.onPress;
   const palette = {
     primary: { bg: colors.brand, fg: colors.brandInk, border: 'transparent' },
     solid: { bg: colors.ink, fg: colors.inkInverse, border: 'transparent' },
-    secondary: { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
-    ghost: { bg: 'transparent', fg: colors.ink, border: 'transparent' },
+    secondary: skin
+      ? { bg: colors.surface1, fg: colors.ink, border: 'transparent' }
+      : { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
+    ghost: { bg: 'transparent', fg: skin?.link ?? colors.ink, border: 'transparent' },
     danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
   }[variant];
-  const bg = off ? colors.surface2 : palette.bg;
-  const fg = off ? colors.inkSubtle : palette.fg;
-  const height = small ? 36 : size.control;
+  // Un enlace apagado con la piel no lleva caja: solo baja de tono.
+  const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;
+  const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
+  const control = skin?.control;
+  const height = small ? (control?.smallHeight ?? 36) : (control?.height ?? size.control);
+  const corner = control ? (small ? control.smallRadius : control.radius) : radius.full;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
-      hitSlop={small ? (size.touch - 36) / 2 : undefined}
+      hitSlop={small ? (size.touch - height) / 2 : undefined}
       {...focusProps}
       {...rest}
       style={({ pressed }) => [
         {
           minHeight: height,
           paddingHorizontal: variant === 'ghost' ? space[2] : small ? space[4] : space[6],
-          borderRadius: radius.full,
+          borderRadius: corner,
           borderWidth: 1,
           borderColor: off ? 'transparent' : palette.border,
           backgroundColor: bg,
@@ -67,6 +78,8 @@ export function Button({
           justifyContent: 'center',
           gap: space[2],
           opacity: pressed ? 0.8 : 1,
+          // Se hunde un poco al tocarlo: responde al dedo antes de que pase nada más.
+          transform: [{ scale: pressed ? PRESSED_SCALE : 1 }],
           alignSelf: block ? 'stretch' : centered ? 'center' : 'flex-start',
         },
         focusStyle,
@@ -83,7 +96,7 @@ export function Button({
           style={[
             { color: fg },
             small ? { fontSize: 13 } : null,
-            variant === 'ghost' ? { textDecorationLine: 'underline' } : null,
+            variant === 'ghost' && !skin ? { textDecorationLine: 'underline' } : null,
           ]}
         >
           {label}

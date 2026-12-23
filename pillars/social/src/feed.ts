@@ -4,14 +4,24 @@ import {
   type HashtagInfo,
   type Interest,
   type PostPage,
+  type ReelsScope,
+  type LumenTagRef,
 } from '@lumen/contracts';
-import { and, count, desc, eq, gt, inArray, notInArray, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { BestFriendsService } from './best-friends';
 import type { SocialContext } from './context';
 import { countPerPost } from './counts';
 import type { FollowService } from './follows';
 import { decodeOffset, newestFirst, offsetPage, PAGE_SIZE, pageOf } from './pagination';
 import type { PostService } from './posts';
+import {
+  jitter,
+  NO_TASTE,
+  scoreOf,
+  spread,
+  type RecommendationService,
+  type Taste,
+} from './recommendations';
 import type { SafetyService } from './safety';
 import { hashtagFollows, postTags, posts } from './schema';
 import type { PostRow, Visibility } from './visibility';
@@ -20,12 +30,11 @@ const DAY_MS = 24 * 3600_000;
 /** «Para ti» y «Destacadas» ordenan lo de los últimos días, no todo el historial. */
 const RANKED_WINDOW_MS = 30 * DAY_MS;
 const RANKED_CANDIDATES = 500;
-const FOLLOWED_BOOST = 20;
-const HASHTAG_BOOST = 10;
 const FOLLOWED_MAX = 5000;
 
 interface Ranked {
   row: PostRow;
+  authorId: string;
   score: number;
 }
 
@@ -41,6 +50,7 @@ export class FeedService {
     private readonly bestFriends: BestFriendsService,
     private readonly posts: PostService,
     private readonly safety: SafetyService,
+    private readonly recommendations: RecommendationService,
   ) {}
 
   async feed(viewerId: string, mode: FeedMode, cursor?: string): Promise<PostPage> {
@@ -52,10 +62,15 @@ export class FeedService {
     return this.chronological(viewerId, inArray(posts.authorId, authors), cursor);
   }
 
-  /** Reels: como «Para ti», pero solo con publicaciones de un vídeo (m-soc-reels, SOC-05). */
-  async reels(viewerId: string, cursor?: string): Promise<PostPage> {
-    const scope = and(eq(posts.reel, true), await this.safety.sensitiveFilter(viewerId));
-    return this.forYou(viewerId, cursor, scope);
+  /**
+   * Reels (m-soc-reels, SOC-05): como «Para ti», pero solo con publicaciones de un vídeo; con
+   * `siguiendo`, los de las cuentas que se siguen, del más reciente al más antiguo.
+   */
+  async reels(viewerId: string, cursor?: string, scope: ReelsScope = 'para-ti'): Promise<PostPage> {
+    const reels = and(eq(posts.reel, true), await this.safety.sensitiveFilter(viewerId));
+    if (scope === 'para-ti') return this.forYou(viewerId, cursor, reels);
+    const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
+    return this.chronological(viewerId, and(reels, inArray(posts.authorId, followed))!, cursor);
   }
 
   /**
@@ -69,13 +84,20 @@ export class FeedService {
       interest ? inArray(posts.id, this.taggedWith([...INTERESTS[interest]])) : undefined,
       await this.safety.sensitiveFilter(viewerId),
     );
-    const ranked = await this.rank(viewerId, scope, new Set(), new Set());
+    const taste = await this.recommendations.taste(viewerId);
+    const ranked = await this.rank(viewerId, scope, new Set(), new Set(), taste);
     return this.rankedPage(viewerId, ranked, cursor);
   }
 
   /** Publicaciones de un lugar, de la más reciente a la más antigua. */
   place(viewerId: string, name: string, cursor?: string): Promise<PostPage> {
     return this.chronological(viewerId, eq(posts.location, name), cursor);
+  }
+
+  /** Publicaciones que etiquetan un restaurante o una oferta, de la más reciente a la más antigua. */
+  lumenTagged(viewerId: string, { kind, id }: LumenTagRef, cursor?: string): Promise<PostPage> {
+    const tag = JSON.stringify({ kind, id });
+    return this.chronological(viewerId, sql`${posts.lumenTag} @> ${tag}::jsonb`, cursor);
   }
 
   async hashtag(viewerId: string, tag: string): Promise<HashtagInfo> {
@@ -132,7 +154,14 @@ export class FeedService {
       .from(hashtagFollows)
       .where(eq(hashtagFollows.accountId, viewerId));
     const tagged = tags.length ? await this.taggedWith(tags.map((t) => t.tag)) : [];
-    const ranked = await this.rank(viewerId, scope, followed, new Set(tagged.map((t) => t.id)));
+    const taste = await this.recommendations.taste(viewerId);
+    const ranked = await this.rank(
+      viewerId,
+      scope,
+      followed,
+      new Set(tagged.map((t) => t.id)),
+      taste,
+    );
     return this.rankedPage(viewerId, ranked, cursor);
   }
 
@@ -156,14 +185,15 @@ export class FeedService {
   }
 
   /**
-   * Puntuación sencilla y explicable: interacción (me gusta y comentarios), un empujón a lo de
-   * quien sigues y a tus etiquetas, y caída con la antigüedad.
+   * Ordena las candidatas recientes con la puntuación de `recommendations.ts`. Sin `taste` (páginas
+   * de etiqueta) pesa solo la calidad y la frescura: ahí todo el mundo ve el mismo orden.
    */
   private async rank(
     viewerId: string,
     scope: SQL | undefined,
     followed: Set<string>,
     taggedIds: Set<string>,
+    taste: Taste = NO_TASTE,
   ): Promise<Ranked[]> {
     const now = this.ctx.clock.now().getTime();
     const since = new Date(now - RANKED_WINDOW_MS);
@@ -175,20 +205,33 @@ export class FeedService {
       .limit(RANKED_CANDIDATES);
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
-    const [likeTotals, commentTotals] = await Promise.all([
+    const [likeTotals, commentTotals, saveTotals, tags] = await Promise.all([
       countPerPost(this.ctx.db, 'likes', ids),
       countPerPost(this.ctx.db, 'comments', ids),
+      countPerPost(this.ctx.db, 'saves', ids),
+      this.recommendations.tagsOf(ids),
     ]);
-    return rows
+    const day = Math.floor(now / DAY_MS);
+    const personal = taste !== NO_TASTE;
+    const ranked = rows
       .map((row) => {
-        const engagement = (likeTotals.get(row.id) ?? 0) + 2 * (commentTotals.get(row.id) ?? 0);
-        const boost =
-          (followed.has(row.authorId) ? FOLLOWED_BOOST : 0) +
-          (taggedIds.has(row.id) ? HASHTAG_BOOST : 0);
-        const ageHours = (now - row.createdAt.getTime()) / 3600_000;
-        return { row, score: (engagement + boost + 1) / Math.pow(ageHours + 2, 1.2) };
+        const candidate = {
+          id: row.id,
+          authorId: row.authorId,
+          ageHours: (now - row.createdAt.getTime()) / 3600_000,
+          likes: likeTotals.get(row.id) ?? 0,
+          comments: commentTotals.get(row.id) ?? 0,
+          saves: saveTotals.get(row.id) ?? 0,
+          tags: tags.get(row.id) ?? [],
+          followed: followed.has(row.authorId),
+          followedTag: taggedIds.has(row.id),
+        };
+        // El azar solo entra en lo personal; 0,5 lo deja neutro.
+        const chance = personal ? jitter(viewerId, row.id, day) : 0.5;
+        return { row, authorId: row.authorId, score: scoreOf(candidate, taste, chance) };
       })
       .sort((a, b) => b.score - a.score || b.row.createdAt.getTime() - a.row.createdAt.getTime());
+    return personal ? spread(ranked) : ranked;
   }
 
   private async rankedPage(viewerId: string, ranked: Ranked[], cursor?: string) {

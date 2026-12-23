@@ -19,13 +19,17 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { dayOf, groupByDay } from '@/shell/days';
 
 const readCalls = (r: MessagingRuntime) => r.calls();
 const linkTo = (callId: string) => Linking.createURL(`llamada/${callId}`);
 
 function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const { t } = useTranslation();
-  const when = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  // El día ya lo dice el título del grupo: en hoy y ayer basta la hora.
+  const time = useFormatDate({ timeStyle: 'short' });
+  const date = useFormatDate({ day: 'numeric', month: 'short' });
+  const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
   const start = useStartCall();
   const minutes = call.endedAt
@@ -135,13 +139,15 @@ function CallsList({ mode }: { mode: ModeKey }) {
       </View>
       {create.error ? <Text tone="danger">{create.error}</Text> : null}
       {history.length ? (
-        <ListSection title={t('calls.recent')}>
-          <View>
-            {history.map((c, i) => (
-              <CallRow key={c.id} call={c} last={i === history.length - 1} />
-            ))}
-          </View>
-        </ListSection>
+        groupByDay(history, (c) => c.startedAt).map(({ day, list }) => (
+          <ListSection key={day} title={t(`center.${day}`)}>
+            <View>
+              {list.map((c, i) => (
+                <CallRow key={c.id} call={c} last={i === list.length - 1} />
+              ))}
+            </View>
+          </ListSection>
+        ))
       ) : (
         <EmptyState icon="telefono" title={t('calls.noCalls')} text={t('calls.noCallsText')} />
       )}

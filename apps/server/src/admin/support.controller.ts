@@ -1,4 +1,5 @@
 import {
+  LumenError,
   SupportWriteSchema,
   type StaffSupportCase,
   type StaffSupportThread,
@@ -6,7 +7,9 @@ import {
 } from '@lumen/contracts';
 import type { StaffPrincipal } from '@lumen/staff';
 import type { Support } from '@lumen/support';
-import { Get, HttpCode, Inject, Post } from '@nestjs/common';
+import type { Wallet } from '@lumen/wallet';
+import { Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
+import { WALLET } from '../banco/tokens';
 import { IdParam } from '../http/routes';
 import { SUPPORT } from '../moderation/tokens';
 import { ZodBody } from '../security/validation';
@@ -22,6 +25,7 @@ export class AdminSupportController {
   constructor(
     @Inject(SUPPORT) private readonly support: Support,
     private readonly access: AdminAccess,
+    @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
   ) {}
 
   @Get('cases')
@@ -49,6 +53,20 @@ export class AdminSupportController {
     @ZodBody(SupportWriteSchema) body: SupportWrite,
   ): Promise<void> {
     await this.support.cases.reply(me.member, id, body.text);
+  }
+
+  /**
+   * Antes de llamar por teléfono a alguien por un caso, se anuncia: su app confirma durante unos
+   * minutos que la llamada es de LUMEN (BAN-31). Sin Banco no hay dónde enseñarlo.
+   */
+  @Post('cases/:id/call')
+  @HttpCode(204)
+  async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    if (!this.wallet) throw new LumenError('NOT_FOUND');
+    const { accountId, ref, status } = (await this.support.cases.detail(id)).case;
+    const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
+    await this.wallet.fraud.announceCall(accountId);
+    await this.access.record(me, 'Llamada anunciada', grant);
   }
 
   @Post('cases/:id/resolve')

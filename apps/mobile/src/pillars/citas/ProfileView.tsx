@@ -75,7 +75,8 @@ export function ProfileView({
       key={id}
       id={id}
       label={t('citas.photo', { n })}
-      style={{ width: '100%', aspectRatio: 4 / 5, borderRadius: radius.lg }}
+      // Cuadrada: cabe entera sobre los botones fijos de abajo y deja ver que el perfil sigue.
+      style={{ width: '100%', aspectRatio: 1, borderRadius: radius.lg }}
     />
   );
   const [first, ...rest] = profile.photos;

@@ -1,5 +1,5 @@
 import type { SocialProfile } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
 
 const LAIA = '01900000-0000-7000-8000-000000000002';
@@ -37,6 +37,7 @@ const person = (accountId: string, username: string, displayName: string, follow
   username,
   displayName,
   verified: false,
+  photo: null,
   following,
 });
 

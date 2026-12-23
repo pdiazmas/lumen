@@ -1,0 +1,43 @@
+/** Utilidades de prueba: Trabajo sobre PGlite en memoria con las empresas de prueba. */
+import { PGlite } from '@electric-sql/pglite';
+import { initCrypto } from '@lumen/crypto';
+import { drizzle } from 'drizzle-orm/pglite';
+import { migrate } from 'drizzle-orm/pglite/migrator';
+import {
+  TRABAJO_MIGRATIONS,
+  createTrabajo,
+  type IdentityPort,
+  type WalletPort,
+  type TrabajoDb,
+} from './index';
+import * as schema from './schema';
+
+/** Identidad de prueba: todo el mundo está verificado salvo quien se apunte en `unverified`. */
+export function fakeIdentity() {
+  const unverified = new Set<string>();
+  const withoutPasskey = new Set<string>();
+  return {
+    unverified,
+    withoutPasskey,
+    isVerified: async (id: string) => !unverified.has(id),
+    hasPasskey: async (id: string) => !withoutPasskey.has(id),
+  };
+}
+
+export async function createTestTrabajo(
+  identity: IdentityPort = fakeIdentity(),
+  wallet?: WalletPort,
+) {
+  await initCrypto();
+  const client = new PGlite();
+  const db = drizzle({ client, schema });
+  await migrate(db, { migrationsFolder: TRABAJO_MIGRATIONS });
+  const clock = {
+    base: new Date('2026-12-21T13:00:00+01:00').getTime(),
+    offsetMs: 0,
+    now: () => new Date(clock.base + clock.offsetMs),
+  };
+  const trabajo = createTrabajo({ db: db as unknown as TrabajoDb, identity, wallet, clock });
+  await trabajo.seedDemo();
+  return { trabajo, clock, client, close: () => client.close() };
+}

@@ -9,6 +9,12 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
   ACCOUNT_FROZEN: 'safety.frozenError',
+  INSUFFICIENT_FUNDS: 'banco.noFunds',
+  CARD_DECLINED: 'banco.cardDeclined',
+  PAYMENTS_HELD: 'banco.security.heldError',
+  PASSKEY_REQUIRED: 'trabajo.passkey.error',
+  RESERVATIONS_LIMIT: 'comida.reservationsLimit',
+  SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',
 };
 

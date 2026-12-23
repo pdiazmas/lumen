@@ -12,6 +12,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, count, desc, eq, gte, lt, notInArray, or, type SQL } from 'drizzle-orm';
+import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { comments, follows, posts, reports, restricted, safety } from './schema';
@@ -118,7 +119,12 @@ export class SafetyService {
       .from(restricted)
       .where(eq(restricted.ownerId, ownerId))
       .orderBy(desc(restricted.createdAt));
-    return { accounts: await this.ctx.identity.profiles(rows.map((r) => r.id)) };
+    return {
+      accounts: await socialCards(
+        this.ctx,
+        rows.map((r) => r.id),
+      ),
+    };
   }
 
   /**

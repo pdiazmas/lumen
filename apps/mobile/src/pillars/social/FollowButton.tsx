@@ -21,6 +21,7 @@ export function FollowButton({
   followsYou = false,
   primary = false,
   block = false,
+  small,
   onChange,
 }: {
   accountId: string;
@@ -28,6 +29,8 @@ export function FollowButton({
   followsYou?: boolean;
   primary?: boolean;
   block?: boolean;
+  /** Botón bajo aunque sea el principal (fila de acciones del perfil). */
+  small?: boolean;
   onChange?: (state: FollowState) => void;
 }) {
   const { t } = useTranslation();
@@ -45,7 +48,7 @@ export function FollowButton({
     <Button
       label={t(label)}
       variant={current === 'none' && primary ? 'primary' : 'secondary'}
-      small={!primary}
+      small={small ?? !primary}
       block={block}
       loading={toggle.busy}
       onPress={toggle.busy ? undefined : () => void toggle.run()}

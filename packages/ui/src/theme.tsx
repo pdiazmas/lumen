@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
+import type { ActiveSkin, Skin } from './skin';
 import { colors, shadowSheet, type Colors, type ThemeName } from './tokens';
 
 export type ThemePreference = ThemeName | 'system';
@@ -14,6 +15,10 @@ export interface Theme {
   boldText: boolean;
   /** Sin animaciones ni vídeos que empiecen solos (TRV-10). */
   reduceMotion: boolean;
+  /** Piel de la parte de la app en la que se está (Social lleva la de Órbita). */
+  skin?: ActiveSkin;
+  /** La piel entera, para que un tema anidado (fotos sobre oscuro) la conserve. */
+  skinSource?: Skin;
 }
 
 /** Opciones de accesibilidad de la persona (m-trv-accesibilidad). */
@@ -38,16 +43,23 @@ function highContrast(base: Colors): Colors {
   };
 }
 
-export function makeTheme(name: ThemeName, options: AccessibilityOptions = {}): Theme {
+export function makeTheme(name: ThemeName, options: AccessibilityOptions = {}, skin?: Skin): Theme {
   const { allowFontScaling = true, boldText = false, reduceMotion = false } = options;
+  const base = (skin?.colors ?? colors)[name];
   return {
     name,
-    colors: options.highContrast ? highContrast(colors[name]) : colors[name],
+    colors: options.highContrast ? highContrast(base) : base,
     shadowSheet: shadowSheet[name],
     allowFontScaling,
     boldText,
     reduceMotion,
+    skin: skin && activeSkin(skin, name),
+    skinSource: skin,
   };
+}
+
+function activeSkin({ colors: _colors, extras, ...rest }: Skin, name: ThemeName): ActiveSkin {
+  return { ...rest, ...extras[name] };
 }
 
 const ThemeContext = createContext<Theme>(makeTheme('dark'));
@@ -59,14 +71,17 @@ export function ThemeProvider({
   highContrast = false,
   boldText = false,
   reduceMotion = false,
+  skin,
   children,
-}: AccessibilityOptions & { preference?: ThemePreference; children: ReactNode }) {
+}: AccessibilityOptions & { preference?: ThemePreference; skin?: Skin; children: ReactNode }) {
   const system = useColorScheme();
+  const inherited = useContext(ThemeContext).skinSource;
+  const used = skin ?? inherited;
   const name: ThemeName =
     preference === 'system' ? (system === 'light' ? 'light' : 'dark') : preference;
   const theme = useMemo(
-    () => makeTheme(name, { allowFontScaling, highContrast, boldText, reduceMotion }),
-    [name, allowFontScaling, highContrast, boldText, reduceMotion],
+    () => makeTheme(name, { allowFontScaling, highContrast, boldText, reduceMotion }, used),
+    [name, allowFontScaling, highContrast, boldText, reduceMotion, used],
   );
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

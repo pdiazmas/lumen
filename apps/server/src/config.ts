@@ -39,6 +39,14 @@ const EnvSchema = z.object({
   /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
   STAFF_DATABASE_URL: z.url().optional(),
   SUPPORT_DATABASE_URL: z.url().optional(),
+  /** Libro contable de la Cartera (BAN), en su propia base de datos (NFR-08). Necesita la identidad. */
+  LEDGER_DATABASE_URL: z.url().optional(),
+  /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
+  COMIDA_DATABASE_URL: z.url().optional(),
+  /** Pilar Trabajo (TRA), en su propia base de datos. */
+  TRABAJO_DATABASE_URL: z.url().optional(),
+  /** Passkey obligatoria para gestionar empresas (EMP-09). Sin valor: solo en producción. */
+  EMPLOYER_PASSKEY_REQUIRED: z.enum(['true', 'false']).optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -86,6 +94,9 @@ export interface AppConfig {
   moderation?: { databaseUrl: string };
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
+  ledger?: { databaseUrl: string };
+  comida?: { databaseUrl: string };
+  trabajo?: { databaseUrl: string; employerPasskeyRequired: boolean };
   staff?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -195,6 +206,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     staff: staffConfig(e),
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
+    ledger: e.LEDGER_DATABASE_URL ? { databaseUrl: e.LEDGER_DATABASE_URL } : undefined,
+    comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,
+    trabajo: e.TRABAJO_DATABASE_URL
+      ? {
+          databaseUrl: e.TRABAJO_DATABASE_URL,
+          employerPasskeyRequired: e.EMPLOYER_PASSKEY_REQUIRED
+            ? e.EMPLOYER_PASSKEY_REQUIRED === 'true'
+            : e.NODE_ENV === 'production',
+        }
+      : undefined,
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,
     livekit: liveKitConfig(e),
