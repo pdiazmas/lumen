@@ -763,6 +763,20 @@ acciones sin fallos. Confirmados los arreglos del ciclo 5.
 
 Propuestas sin aplicar: MEJ-107 a MEJ-119.
 
+Ciclo 7 (e6ca11e; accesibilidad e idiomas): 4.302 peticiones, 0 errores 5xx, 124/124 accesos
+ajenos bloqueados. Catalán e inglés completos (2.698 claves) y con formatos correctos. Confirmados
+los arreglos del ciclo 6.
+
+| Id      | Gravedad | Qué pasa                                                                                                                     | Estado     | Arreglo                                                                             |
+| ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------- |
+| AUD-102 | Media    | El servidor no terminaba con SIGTERM mientras hubiera canales de chat abiertos: las apps seguían colgadas del proceso viejo. | hecho      | Al parar se cortan los canales (`hub.close()`) y el proceso sale como mucho en 5 s. |
+| AUD-103 | Media    | VoiceOver decía «radio button» en inglés en Idioma y apariencia.                                                             | descartado | El rasgo lo lee el sistema en su idioma (el simulador está en inglés), no la app.   |
+| AUD-104 | Baja     | Plurales sin forma singular («1 dispositivos»).                                                                              | hecho      | `_one`/`_other` en los cuatro textos con número variable, en los tres idiomas.      |
+| AUD-105 | Baja     | En Social oscuro, blanco sobre el azul principal da 3,82:1.                                                                  | propuesta  | Es el color de Órbita, que Pau pidió copiar tal cual.                               |
+| MEJ-123 | Baja     | Los menús que se pliegan no miraban «reducir movimiento».                                                                    | hecho      | Sin animación con esa opción.                                                       |
+
+Propuestas sin aplicar: MEJ-120 a 122, 124 y 125.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

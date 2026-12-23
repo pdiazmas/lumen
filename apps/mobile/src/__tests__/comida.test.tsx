@@ -1046,7 +1046,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(await screen.findByText('1 pedido cerrado')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Cobrar 21,60 €' }));
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cobrar 21,60 €' })[0]!);
-    expect(await screen.findByText(/1 pedidos · comisión 2,40 €/)).toBeTruthy();
+    expect(await screen.findByText(/1 pedido · comisión 2,40 €/)).toBeTruthy();
     expect(calls).toHaveLength(3);
     expect(screen.queryByRole('button', { name: /^Cobrar/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /Compartir la factura/ }));
