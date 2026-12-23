@@ -429,3 +429,23 @@ en 8 ms (p95 11 ms); 50 peticiones a la vez, p95 187 ms. No reaparece ningún ha
 Además, por petición de Pau («para la red social, básate en el proyecto Órbita»), Social toma de
 Órbita el visor de historias, la portada con solo actividad y mensajes en la cabecera y la rejilla de
 fotos de borde a borde con la marca de vídeo o carrusel.
+
+### Social con el diseño de Órbita (D-141)
+
+Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
+(`orbitaSkin` en `@lumen/ui`, aplicada con `shell/SocialTheme` a todas sus rutas) que cambia colores,
+letra (Inter y Space Grotesk), iconos y forma de los controles sin tocar el resto de pilares.
+
+| Pantalla                | Estado   | Notas                                                                                           |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------- |
+| Barra inferior          | hecho    | Plana, 5 iconos sin texto (inicio, buscar, crear, reels, perfil). Falta la foto en «perfil».    |
+| Portada                 | hecho    | Marca con punto, corazón y enviar, fila de historias con anillos, publicación de borde a borde. |
+| Publicación             | hecho    | Autor con insignia, contador y puntos del carrusel, acciones 26/25/24, hora al pie.             |
+| Explorar                | hecho    | Buscador y categorías arriba, rejilla con separación de 2 px.                                   |
+| Perfil propio y ajeno   | hecho    | Foto de 88, cifras, botones pequeños, destacadas de 62 y pestañas de iconos.                    |
+| Reels                   | hecho    | Fondo negro, pestañas subrayadas, columna de acciones con contadores.                           |
+| Historias               | hecho    | Cabecera con nombre y hora, respuesta en pastilla sobre la foto.                                |
+| Comentarios             | hecho    | Fila con nombre, hora y corazón pequeño; caja en pastilla con «Publicar».                       |
+| Actividad y guardados   | en curso | Llevan la piel; falta la rejilla de colecciones de dos columnas y los filtros de actividad.     |
+| Crear                   | en curso | Lleva la piel; falta la galería oscura de cuatro columnas con selección numerada.               |
+| Hojas (menú, compartir) | en curso | Llevan la piel; falta la rejilla de personas de la hoja de compartir.                           |

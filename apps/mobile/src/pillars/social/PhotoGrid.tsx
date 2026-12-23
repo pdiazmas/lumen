@@ -1,5 +1,5 @@
 import type { Post } from '@lumen/contracts';
-import { Icon, space } from '@lumen/ui';
+import { Icon, onMedia, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,7 @@ const GAP = 2;
 export function PhotoGrid({ posts }: { posts: Post[] }) {
   const { t } = useTranslation();
   const margin = useScreenMargin();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const side = width ? (width - GAP * (COLUMNS - 1)) / COLUMNS : 0;
   return (
@@ -24,7 +25,6 @@ export function PhotoGrid({ posts }: { posts: Post[] }) {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: GAP,
-        marginTop: space[2],
         marginHorizontal: -margin,
       }}
     >
@@ -38,14 +38,19 @@ export function PhotoGrid({ posts }: { posts: Post[] }) {
             onPress={() =>
               router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } })
             }
-            style={{ width: side, height: side }}
+            style={{ width: side, height: side, backgroundColor: colors.surface1 }}
           >
             {cover ? (
               <MediaImage id={cover.id} poster style={{ width: '100%', height: '100%' }} />
             ) : null}
             {post.media.length > 1 || cover?.kind === 'video' ? (
-              <View style={{ position: 'absolute', top: space[1], right: space[1] }}>
-                <Icon name={cover?.kind === 'video' ? 'reproducir' : 'copiar'} size={18} />
+              <View style={{ position: 'absolute', top: space[2], right: space[2] }}>
+                <Icon
+                  name={cover?.kind === 'video' ? 'reproducir' : 'copiar'}
+                  size={18}
+                  solid={cover?.kind === 'video'}
+                  color={onMedia.color}
+                />
               </View>
             ) : null}
           </Pressable>

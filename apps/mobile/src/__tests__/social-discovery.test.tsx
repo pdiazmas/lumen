@@ -16,7 +16,7 @@ const overview = (
 const openPost = async (value: Post, extra: Record<string, unknown[]> = {}) => {
   const calls = mockServer({ [POST_PATH]: [value, value], ...extra });
   await renderRouter(routes(), { initialUrl: `/social/publicacion/${POST_ID}` });
-  await screen.findByText('Jordi Mas');
+  await screen.findAllByText('jordimas');
   return calls;
 };
 

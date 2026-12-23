@@ -36,10 +36,10 @@ describe('Feed (SOC-11)', () => {
       [`/v1/social/posts/${POST_ID}/like`]: [{ liked: true, likes: 129 }],
     });
     await renderRouter(routes(), { initialUrl: '/social' });
-    expect(await screen.findByText('Jordi Mas')).toBeTruthy();
+    expect((await screen.findAllByText('jordimas')).length).toBeGreaterThan(0);
     // El lugar es un enlace a lo publicado allí; el resto de la línea sigue al lado.
     expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
-    expect(screen.getByText(' · hace 12 min')).toBeTruthy();
+    expect(screen.getByText('hace 12 min')).toBeTruthy();
     expect(screen.getByText('#SeuVella')).toBeTruthy();
     expect(screen.getByText('@laiagiro')).toBeTruthy();
 
@@ -83,7 +83,7 @@ describe('Publicación y comentarios (SOC-17)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/social/publicacion/${POST_ID}` });
     await fireEvent.changeText(await screen.findByLabelText('Añade un comentario'), 'Qué luz');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }));
     expect(await screen.findByText('Qué luz')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ body: 'Qué luz' });
 
@@ -243,7 +243,7 @@ describe('Historias (SOC-08)', () => {
     expect(await screen.findByRole('button', { name: 'Tu historia' })).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: 'Laia' }));
 
-    expect(await screen.findByText('Historia de Laia Giró')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
     expect(screen.getByLabelText('Paso 1 de 2')).toBeTruthy();
     expect(screen.getByText('hace 3 h · Mejores amigos')).toBeTruthy();
     await waitFor(() =>
@@ -268,9 +268,9 @@ describe('Historias (SOC-08)', () => {
       [`/v1/social/profiles/${JORDI.accountId}/stories`]: [{ stories: rings[1]!.stories }],
     });
     await renderRouter(routes(), { initialUrl: `/social/historias?autor=${LAIA.accountId}` });
-    expect(await screen.findByText('Historia de Laia Giró')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Historia de Laia Giró' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
-    expect(await screen.findByText('Historia de Jordi Mas')).toBeTruthy();
+    expect(await screen.findByRole('header', { name: 'Historia de Jordi Mas' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Historia siguiente' }));
     await waitFor(() => expect(screen).toHavePathname('/social'));
   });

@@ -1,5 +1,5 @@
 import type { Post, PostPage } from '@lumen/contracts';
-import { Button, EmptyState, Text, space } from '@lumen/ui';
+import { Button, EmptyState, Text, space, useTheme } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
 import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +31,7 @@ export function PostList({
   between?: ReactElement[];
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const fetchPage = useCallback(
     async (cursor: string | null) => {
       const page = await load(cursor);
@@ -69,7 +70,7 @@ export function PostList({
       {grid ? (
         <PhotoGrid posts={items} />
       ) : (
-        <View style={{ gap: space[6] }}>
+        <View style={{ gap: skin ? 0 : space[6] }}>
           {items.map((post, i) => (
             <Fragment key={post.id}>
               <PostCard post={post} onRemoved={() => removed(post.id)} />

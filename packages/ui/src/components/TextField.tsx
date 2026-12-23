@@ -34,7 +34,7 @@ export function TextField({
   pill = search,
   ...rest
 }: TextFieldProps) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const id = useId();
   const message = error ?? help;
@@ -61,21 +61,21 @@ export function TextField({
           {...focusProps}
           {...rest}
           style={[
-            textStyle(mono ? 'mono' : 'bodyLg'),
+            textStyle(mono ? 'mono' : 'bodyLg', false, skin?.sans),
             {
               minHeight: size.control,
               paddingHorizontal: space[4],
-              borderRadius: radius.md,
+              borderRadius: skin ? radius.lg : radius.md,
               borderWidth: error ? 2 : 1,
-              borderColor: error ? colors.danger : colors.borderStrong,
+              borderColor: error ? colors.danger : skin ? colors.surface1 : colors.borderStrong,
               backgroundColor: colors.surface1,
               color: colors.ink,
             },
             mono ? { fontSize: 15, letterSpacing: 0.3 } : null,
             pill
               ? {
-                  minHeight: 44,
-                  borderRadius: radius.full,
+                  minHeight: skin ? 40 : 44,
+                  borderRadius: skin ? radius.lg : radius.full,
                   borderWidth: error ? 2 : 0,
                   paddingVertical: space[2],
                 }

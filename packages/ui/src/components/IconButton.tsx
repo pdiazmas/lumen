@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, size } from '../tokens';
 import { useFocusRing } from './focus';
-import { Icon, type IconName } from './Icon';
+import { Icon, type AnyIconName } from './Icon';
 
 /** Botón de icono de 44 px de las cabeceras (patrón lx-ib de las pantallas). Siempre con nombre accesible. */
 export function IconButton({
@@ -12,8 +12,10 @@ export function IconButton({
   filled,
   active,
   dot,
+  size: glyph,
+  color,
 }: {
-  icon: IconName;
+  icon: AnyIconName;
   label: string;
   onPress?: () => void;
   filled?: boolean;
@@ -21,8 +23,11 @@ export function IconButton({
   active?: boolean;
   /** Punto de «hay algo nuevo» (avisos sin ver). El número va en `label` para los lectores. */
   dot?: boolean;
+  /** Tamaño del dibujo (24 si no se da). */
+  size?: number;
+  color?: string;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
@@ -44,7 +49,7 @@ export function IconButton({
         focusStyle,
       ]}
     >
-      <Icon name={icon} solid={active} />
+      <Icon name={icon} solid={active} size={glyph} color={color} />
       {dot ? (
         <View
           testID="icon-button-dot"
@@ -55,7 +60,7 @@ export function IconButton({
             width: 8,
             height: 8,
             borderRadius: radius.full,
-            backgroundColor: colors.ink,
+            backgroundColor: skin?.accent ?? colors.ink,
           }}
         />
       ) : null}

@@ -3,13 +3,13 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../theme';
 import { size, space } from '../tokens';
 import { useFocusRing } from './focus';
-import { Icon, type IconName } from './Icon';
+import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
 
 export interface ListItemProps {
   title: string;
   subtitle?: string;
-  icon?: IconName;
+  icon?: AnyIconName;
   leading?: ReactNode;
   /** Importe a la derecha; positivo en verde con signo +. */
   amount?: string;

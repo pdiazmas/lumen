@@ -1,5 +1,16 @@
 import type { Post, PostPage } from '@lumen/contracts';
-import { Button, EmptyState, Icon, Text, onMedia, size, space, useTheme } from '@lumen/ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Text,
+  onMedia,
+  size,
+  space,
+  useTheme,
+  colors as palette,
+  fontFamily,
+} from '@lumen/ui';
 import type { IconName } from '@lumen/ui';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,12 +52,15 @@ function RailButton({
   label,
   count,
   active,
+  activeColor,
   onPress,
 }: {
   icon: IconName;
   label: string;
   count?: number;
   active?: boolean;
+  /** Color del icono encendido (el corazón, en el acento de Órbita). */
+  activeColor?: string;
   onPress: () => void;
 }) {
   return (
@@ -64,9 +78,9 @@ function RailButton({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Icon name={icon} solid={active} size={28} />
+      <Icon name={icon} solid={active} size={29} color={active ? activeColor : undefined} />
       {count ? (
-        <Text variant="bodySm" style={onMedia}>
+        <Text variant="caption" style={[onMedia, { fontFamily: fontFamily('sans', '600') }]}>
           {compact.format(count)}
         </Text>
       ) : null}
@@ -76,6 +90,7 @@ function RailButton({
 
 function Rail({ card }: { card: PostCardState }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const { post } = card;
   return (
     <View style={{ width: RAIL_WIDTH, alignItems: 'center', gap: space[2] }}>
@@ -84,6 +99,7 @@ function Rail({ card }: { card: PostCardState }) {
         label={t('social.like')}
         count={post.likes ?? undefined}
         active={post.liked}
+        activeColor={skin?.accent}
         onPress={() => void card.like().catch(() => undefined)}
       />
       <RailButton
@@ -289,6 +305,7 @@ export function ImmersiveFeed({
 }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { skin } = useTheme();
   const root = useIsSectionRoot();
   const fetchPage = useCallback(
     async (cursor: string | null) => {
@@ -381,7 +398,7 @@ export function ImmersiveFeed({
             minHeight: HEADER_MIN_HEIGHT,
             flexDirection: 'row',
             alignItems: 'center',
-            paddingHorizontal: space[5],
+            paddingHorizontal: space[4],
           }}
         >
           {root ? null : (
@@ -392,7 +409,12 @@ export function ImmersiveFeed({
           <Text
             variant={root ? 'titleLg' : 'titleSm'}
             accessibilityRole="header"
-            style={[onMedia, tabs ? null : { flex: 1 }]}
+            style={[
+              onMedia,
+              tabs ? null : { flex: 1 },
+              // Órbita: el título de la sección va en la letra de titulares, a 22.
+              root && skin ? { fontFamily: skin.display, fontSize: 22, lineHeight: 28 } : null,
+            ]}
           >
             {title}
           </Text>
@@ -413,8 +435,10 @@ export function ImmersiveFeed({
                     style={{
                       minHeight: size.touch,
                       justifyContent: 'center',
-                      paddingHorizontal: space[2],
-                      opacity: selected ? 1 : 0.6,
+                      paddingHorizontal: 10,
+                      opacity: selected ? 1 : 0.75,
+                      borderBottomWidth: 2,
+                      borderBottomColor: selected ? onMedia.color : 'transparent',
                     }}
                   >
                     <Text variant="label" style={onMedia}>
@@ -472,10 +496,10 @@ function Backdrop({
   children: ReactNode;
   onLayout: (frame: { width: number; height: number }) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View
-      style={{ flex: 1, backgroundColor: colors.surface0 }}
+      // Vídeo a pantalla completa: siempre sobre negro, con cualquier tema.
+      style={{ flex: 1, backgroundColor: palette.dark.surface0 }}
       onLayout={(e) => {
         const { width, height } = e.nativeEvent.layout;
         onLayout({ width, height });

@@ -1176,7 +1176,11 @@
       "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself."
     },
     "pauseStory": "Pause",
-    "resumeStory": "Resume"
+    "resumeStory": "Resume",
+    "verified": "Verified account",
+    "backToLumen": "Back to LUMEN",
+    "stories": "Stories",
+    "toTop": "Social. Go to top and refresh"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

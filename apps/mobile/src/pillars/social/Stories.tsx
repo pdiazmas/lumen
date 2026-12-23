@@ -24,6 +24,7 @@ import { PersonAvatar } from './PersonAvatar';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { PillComposer } from './PillComposer';
 import { nameOf } from './profileName';
 import { StickerView } from './Stickers';
 import { StoryInsightsSheet } from './StoryInsightsSheet';
@@ -141,6 +142,7 @@ function ReplyBox({ story, onTyping }: { story: Story; onTyping: (typing: boolea
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState<ReturnType<typeof sendErrorKey> | null>(null);
   const name = nameOf(story.author);
+  const { skin } = useTheme();
   const send = useAction(async () => {
     if (!runtime) return;
     setFailed(null);
@@ -159,26 +161,38 @@ function ReplyBox({ story, onTyping }: { story: Story; onTyping: (typing: boolea
     onTyping(false);
   });
   if (!runtime) return <Text tone="inkMuted">{t('social.chatUnavailable')}</Text>;
+  const change = (value: string) => {
+    setText(value);
+    setSent(false);
+    onTyping(value.length > 0);
+  };
+  const submit = text.trim() && !send.busy ? () => void send.run() : undefined;
+  if (skin) {
+    return (
+      <PillComposer
+        media
+        label={t('social.replyTo', { name })}
+        value={text}
+        onChangeText={change}
+        action={t('social.send')}
+        onSubmit={submit}
+        note={failed ? t(failed, { name }) : sent ? t('social.replySent') : undefined}
+        failed={Boolean(failed)}
+      />
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
       <View style={{ flex: 1 }}>
         <TextField
           label={t('social.replyTo', { name })}
           value={text}
-          onChangeText={(value) => {
-            setText(value);
-            setSent(false);
-            onTyping(value.length > 0);
-          }}
+          onChangeText={change}
           help={sent ? t('social.replySent') : undefined}
           error={failed ? t(failed, { name }) : undefined}
         />
       </View>
-      <IconButton
-        icon="enviar"
-        label={t('social.send')}
-        onPress={text.trim() && !send.busy ? () => void send.run() : undefined}
-      />
+      <IconButton icon="enviar" label={t('social.send')} onPress={submit} />
     </View>
   );
 }
@@ -222,7 +236,7 @@ export default function Stories() {
     else leave();
   };
   // Las fotos pasan solas; se para con el botón, al escribir una respuesta o con una hoja abierta.
-  const { reduceMotion } = useTheme();
+  const { reduceMotion, skin } = useTheme();
   const [paused, setPaused] = useState(false);
   const [typing, setTyping] = useState(false);
   const video = story?.media.kind === 'video';
@@ -264,8 +278,13 @@ export default function Stories() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
             <PersonAvatar person={story.author} />
             <View style={{ flex: 1 }}>
-              <Text variant="label" accessibilityRole="header" style={onMedia}>
-                {t('social.storyOf', { name })}
+              <Text
+                variant="label"
+                accessibilityRole="header"
+                accessibilityLabel={t('social.storyOf', { name })}
+                style={onMedia}
+              >
+                {skin ? name : t('social.storyOf', { name })}
               </Text>
               <Text variant="bodySm" style={onMedia}>
                 {subtitle}

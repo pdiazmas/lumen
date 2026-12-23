@@ -1,8 +1,9 @@
 import type { FeedMode } from '@lumen/contracts';
-import { Chip, IconButton } from '@lumen/ui';
+import { Chip, IconButton, Text, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
@@ -16,6 +17,23 @@ const MODES: { key: FeedMode; label: string }[] = [
   { key: 'amigos', label: 'social.friendsFeed' },
 ];
 
+/** La marca de la portada, como el logo de Órbita: letra de titulares y el punto en el color de acento. */
+function Wordmark() {
+  const { t } = useTranslation();
+  const { skin } = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      accessibilityLabel={t('nav.social')}
+      maxFontSizeMultiplier={1.2}
+      style={{ fontFamily: skin?.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8 }}
+    >
+      {t('nav.social').toLowerCase()}
+      <Text style={{ fontFamily: skin?.display, fontSize: 28, color: skin?.accent }}>.</Text>
+    </Text>
+  );
+}
+
 /** Feed: Para ti, Siguiendo (cronológico) y Amigos (m-soc-feed, SOC-11). Portada del pilar. */
 export default function Feed() {
   const { t } = useTranslation();
@@ -24,11 +42,21 @@ export default function Feed() {
   const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
   return (
     <Screen
+      tight
       testID="lumen-pillar-module:social"
       header={
         <ScreenHeader
           title={t('nav.social')}
           big
+          brand={<Wordmark />}
+          // La barra de Social no lleva la vuelta a LUMEN: está aquí, junto a la marca.
+          rootLeading={
+            <IconButton
+              icon="atras"
+              label={t('social.backToLumen')}
+              onPress={() => router.dismissTo('/inicio')}
+            />
+          }
           actions={
             <>
               {/* Explorar y Crear están en la barra de Social; en ordenador no hay barra. */}
@@ -48,11 +76,13 @@ export default function Feed() {
               ) : null}
               <IconButton
                 icon="me-gusta"
+                size={26}
                 label={t('social.activity')}
                 onPress={() => router.push('/social/actividad')}
               />
               <IconButton
-                icon="chat"
+                icon="enviar"
+                size={26}
                 label={t('social.messages')}
                 onPress={() => router.push('/mensajes')}
               />
@@ -62,17 +92,18 @@ export default function Feed() {
       }
     >
       <StoryTray />
-      <HorizontalRow>
-        {MODES.map((m) => (
-          <Chip
-            key={m.key}
-            label={t(m.label)}
-            selected={mode === m.key}
-            onPress={() => setMode(m.key)}
-          />
-        ))}
-        <Chip label={t('social.reels')} onPress={() => router.push('/social/reels')} />
-      </HorizontalRow>
+      <View style={{ paddingVertical: space[2] }}>
+        <HorizontalRow>
+          {MODES.map((m) => (
+            <Chip
+              key={m.key}
+              label={t(m.label)}
+              selected={mode === m.key}
+              onPress={() => setMode(m.key)}
+            />
+          ))}
+        </HorizontalRow>
+      </View>
       <PostList
         key={mode}
         load={load}

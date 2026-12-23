@@ -1,8 +1,17 @@
 import { COMMENT_MAX, type Comment } from '@lumen/contracts';
-import { Button, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  fontFamily,
+  space,
+  useTheme,
+} from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { usePaged } from '@/api/usePaged';
 import { useSession } from '@/state/session';
@@ -11,6 +20,8 @@ import { postsApi } from './api';
 import { nameOf } from './profileName';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ReportSheet } from './ReportSheet';
+import { PillComposer } from './PillComposer';
+import { useTimeAgo } from '@/shell/useFormatDate';
 
 function CommentRow({
   comment,
@@ -26,6 +37,7 @@ function CommentRow({
   const [liked, setLiked] = useState(comment.liked);
   const [report, setReport] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const timeAgo = useTimeAgo();
   const toggle = async () => {
     await postsApi.likeComment(comment.id, !liked);
     setLiked(!liked);
@@ -34,39 +46,81 @@ function CommentRow({
     await postsApi.deleteComment(comment.id);
     onDeleted();
   };
+  const { skin } = useTheme();
+  const mine = comment.author.accountId === me;
+  const sheets = (
+    <>
+      {report ? (
+        <ReportSheet
+          target={{ kind: 'comentario', targetId: comment.id }}
+          onClose={() => setReport(false)}
+        />
+      ) : null}
+      {deleting ? (
+        <ConfirmSheet
+          title={t('social.deleteComment')}
+          text={t('social.deleteCommentText')}
+          onConfirm={remove}
+          onClose={() => setDeleting(false)}
+        />
+      ) : null}
+    </>
+  );
+  const like = (
+    <IconButton
+      icon="me-gusta"
+      label={t('social.like')}
+      active={liked}
+      size={skin ? 15 : undefined}
+      color={skin && liked ? skin.accent : undefined}
+      onPress={() => void toggle().catch(() => undefined)}
+    />
+  );
+  const title = comment.hidden
+    ? `${nameOf(comment.author)} · ${t('social.hiddenComment')}`
+    : nameOf(comment.author);
+  if (skin) {
+    return (
+      <View style={{ flexDirection: 'row', gap: space[3], paddingVertical: space[2] }}>
+        <PersonAvatar person={comment.author} />
+        <View style={{ flex: 1, gap: space[1] }}>
+          <Text variant="label">
+            {title}
+            <Text variant="caption" tone="inkMuted">
+              {`  ${timeAgo(comment.createdAt)}`}
+            </Text>
+          </Text>
+          <Text variant="bodySm">{comment.body}</Text>
+          <View style={{ flexDirection: 'row', gap: space[4] }}>
+            {mine ? null : (
+              <RowAction label={t('social.report.comentario')} onPress={() => setReport(true)} />
+            )}
+            {comment.canDelete ? (
+              <RowAction label={t('social.deleteComment')} onPress={() => setDeleting(true)} />
+            ) : null}
+          </View>
+        </View>
+        {like}
+        {sheets}
+      </View>
+    );
+  }
   return (
     <ListItem
       leading={<PersonAvatar person={comment.author} />}
-      title={
-        comment.hidden
-          ? `${nameOf(comment.author)} · ${t('social.hiddenComment')}`
-          : nameOf(comment.author)
-      }
+      title={title}
       subtitle={comment.body}
       last={last}
       trailing={
         <View style={{ flexDirection: 'row' }}>
-          {comment.author.accountId === me ? null : (
+          {mine ? null : (
             <IconButton
               icon="escudo-alerta"
               label={t('social.report.comentario')}
               onPress={() => setReport(true)}
             />
           )}
-          {report ? (
-            <ReportSheet
-              target={{ kind: 'comentario', targetId: comment.id }}
-              onClose={() => setReport(false)}
-            />
-          ) : null}
-          {deleting ? (
-            <ConfirmSheet
-              title={t('social.deleteComment')}
-              text={t('social.deleteCommentText')}
-              onConfirm={remove}
-              onClose={() => setDeleting(false)}
-            />
-          ) : null}
+          {sheets}
           {comment.canDelete ? (
             <IconButton
               icon="papelera"
@@ -74,15 +128,21 @@ function CommentRow({
               onPress={() => setDeleting(true)}
             />
           ) : null}
-          <IconButton
-            icon="me-gusta"
-            label={t('social.like')}
-            active={liked}
-            onPress={() => void toggle().catch(() => undefined)}
-          />
+          {like}
         </View>
       }
     />
+  );
+}
+
+/** Acción pequeña bajo un comentario (denunciar, eliminar). */
+function RowAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
+      <Text variant="caption" tone="inkMuted" style={{ fontFamily: fontFamily('sans', '600') }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -141,6 +201,22 @@ export function CommentBox({ postId, onSent }: { postId: string; onSent: () => v
     setBody('');
     onSent();
   });
+  const { skin } = useTheme();
+  const submit = body.trim() && !send.busy ? () => void send.run() : undefined;
+  if (skin) {
+    return (
+      <PillComposer
+        label={t('social.addComment')}
+        value={body}
+        onChangeText={setBody}
+        maxLength={COMMENT_MAX}
+        action={t('social.publish')}
+        onSubmit={submit}
+        note={send.error ? t('social.commentFailed') : undefined}
+        failed
+      />
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
       <View style={{ flex: 1 }}>
@@ -152,11 +228,7 @@ export function CommentBox({ postId, onSent }: { postId: string; onSent: () => v
           error={send.error ? t('social.commentFailed') : undefined}
         />
       </View>
-      <IconButton
-        icon="enviar"
-        label={t('social.send')}
-        onPress={body.trim() && !send.busy ? () => void send.run() : undefined}
-      />
+      <IconButton icon="enviar" label={t('social.send')} onPress={submit} />
     </View>
   );
 }

@@ -1,4 +1,5 @@
-import { Button, Text, size, useTheme, space } from '@lumen/ui';
+import { Button, Text, size, useTheme, space, fontFamily } from '@lumen/ui';
+import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   createContext,
@@ -30,9 +31,16 @@ import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
 /** Alto mínimo de la cabecera de cualquier pantalla. */
 export const HEADER_MIN_HEIGHT = 60;
 
+/** Alto de la cabecera con el diseño de Órbita (Social). */
+const SKIN_HEADER_HEIGHT = 52;
+
 /** Margen lateral del contenido de cualquier pantalla: todo se alinea a esta línea. */
 export function useScreenMargin() {
-  return useIsDesktop() ? space[8] : space[5];
+  const { skin } = useTheme();
+  const desktop = useIsDesktop();
+  if (desktop) return space[8];
+  // Social (diseño de Órbita) alinea todo a 16 px.
+  return skin ? space[4] : space[5];
 }
 
 /** Tamaño del dibujo de un icono dentro de su botón de 44 px. */
@@ -58,20 +66,63 @@ export function ScreenHeader({
   brand,
   big,
   leading,
+  rootLeading,
   actions,
+  plain,
 }: {
   title: string;
   /** Inicio: la marca ocupa el sitio del título. */
   brand?: ReactNode;
   big?: boolean;
   leading?: ReactNode;
+  /** Lo que va antes de la marca en una portada (la vuelta a LUMEN desde Social). */
+  rootLeading?: ReactNode;
   actions?: ReactNode;
+  /** Sin línea debajo (perfil de Social). */
+  plain?: boolean;
 }) {
   const margin = useScreenMargin();
   const root = useIsSectionRoot();
   const visiting = useOpenedFromElsewhere();
   const large = big || root;
-  const lead = root ? visiting ? <BackButton /> : null : leading;
+  const lead = root ? visiting ? <BackButton /> : (rootLeading ?? null) : leading;
+  const { colors, skin } = useTheme();
+  if (skin) {
+    // Cabecera de Órbita: 52 px, línea fina debajo, iconos pegados al borde y título de 18 px.
+    const inset = { flex: 1, paddingLeft: lead ? 2 : space[3] };
+    return (
+      <View
+        style={{
+          height: SKIN_HEADER_HEIGHT,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: space[1],
+          gap: 2,
+          borderBottomWidth: plain ? 0 : StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        }}
+      >
+        {lead}
+        {brand ? (
+          <View style={inset}>{brand}</View>
+        ) : (
+          <Text
+            variant="titleSm"
+            accessibilityRole={title ? 'header' : undefined}
+            accessible={!!title}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.3}
+            style={[inset, { fontFamily: fontFamily('sans', '700'), fontSize: 18, lineHeight: 24 }]}
+          >
+            {title}
+          </Text>
+        )}
+        {actions ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>{actions}</View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View
       style={{
@@ -145,6 +196,7 @@ export function Screen({
   failed,
   resetKey,
   onPullDown,
+  tight,
   testID,
 }: {
   header?: ReactNode;
@@ -162,10 +214,12 @@ export function Screen({
   resetKey?: string;
   /** Arrastrar hacia abajo desde arriba del todo (cerrar unas historias). */
   onPullDown?: () => void;
+  /** Sin aire entre bloques ni arriba: cada bloque trae el suyo (feed de borde a borde). */
+  tight?: boolean;
   testID?: string;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const desktop = useIsDesktop();
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
@@ -201,7 +255,8 @@ export function Screen({
         onStartShouldSetResponder={() => true}
         onResponderRelease={Keyboard.dismiss}
         style={{
-          borderBottomWidth: 1,
+          // La cabecera de Órbita ya trae su línea.
+          borderBottomWidth: skin ? 0 : 1,
           borderBottomColor: scrolled && header ? colors.border : 'transparent',
         }}
       >
@@ -260,8 +315,8 @@ export function Screen({
             }}
             contentContainerStyle={{
               paddingHorizontal: margin,
-              paddingVertical: space[4],
-              gap: space[6],
+              paddingVertical: tight ? 0 : space[4],
+              gap: tight ? 0 : skin ? space[4] : space[6],
               maxWidth: desktop ? 640 + 2 * space[8] : undefined,
               width: '100%',
             }}

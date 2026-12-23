@@ -1,4 +1,4 @@
-import { IconButton, ListItem, Sheet, Text, Button, EmptyState, space } from '@lumen/ui';
+import { IconButton, ListItem, Sheet, Text, Button, EmptyState } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -113,6 +113,7 @@ function Profile({ username }: { username: string }) {
       header={
         <ScreenHeader
           title={username}
+          plain
           leading={<BackButton />}
           actions={
             profile ? (
@@ -131,13 +132,14 @@ function Profile({ username }: { username: string }) {
                 {mutualsText}
               </Text>
             ) : null}
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
               <View style={{ flex: 1 }}>
                 <FollowButton
                   accountId={profile.accountId}
                   state={profile.relation.following}
                   followsYou={profile.relation.followsYou}
                   primary
+                  small
                   block
                   onChange={() => void reload()}
                 />
@@ -146,6 +148,7 @@ function Profile({ username }: { username: string }) {
                 <Button
                   label={t('social.message')}
                   variant="secondary"
+                  small
                   block
                   onPress={() =>
                     router.push({

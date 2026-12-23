@@ -1,11 +1,10 @@
 import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Chip, ListItem, Text, TextField } from '@lumen/ui';
+import { Chip, ListItem, Text, TextField, space, useTheme } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
-import { BackButton } from '@/shell/BackButton';
-import { Screen, ScreenHeader } from '@/shell/Screen';
+import { StyleSheet, View } from 'react-native';
+import { Screen, useScreenMargin } from '@/shell/Screen';
 import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
@@ -94,44 +93,59 @@ export default function Explore() {
     (cursor: string | null) => discoveryApi.explore(interest, cursor),
     [interest],
   );
+  const { colors } = useTheme();
+  const margin = useScreenMargin();
+  const chips = (
+    <HorizontalRow>
+      <Chip label={t('social.forYou')} selected={!interest} onPress={() => setInterest(null)} />
+      {INTEREST_KEYS.map((key) => (
+        <Chip
+          key={key}
+          label={t(`social.interests.${key}`)}
+          selected={interest === key}
+          onPress={() => setInterest(key)}
+        />
+      ))}
+    </HorizontalRow>
+  );
   return (
-    <Screen header={<ScreenHeader title={t('social.explore')} leading={<BackButton />} />}>
-      <TextField
-        label={t('social.exploreSearch')}
-        search
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-      />
+    <Screen
+      tight
+      // Como en Órbita: sin título; el buscador y las categorías hacen de cabecera.
+      header={
+        <View
+          style={{
+            paddingHorizontal: margin,
+            paddingTop: 10,
+            paddingBottom: space[2],
+            gap: 10,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: q ? colors.border : colors.surface0,
+          }}
+        >
+          <TextField
+            label={t('social.exploreSearch')}
+            search
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+          />
+          {q ? null : chips}
+        </View>
+      }
+    >
       {q && searchFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
       {q ? (
         results ? (
           <SearchResults results={results} />
         ) : null
       ) : (
-        <>
-          <HorizontalRow>
-            <Chip
-              label={t('social.forYou')}
-              selected={!interest}
-              onPress={() => setInterest(null)}
-            />
-            {INTEREST_KEYS.map((key) => (
-              <Chip
-                key={key}
-                label={t(`social.interests.${key}`)}
-                selected={interest === key}
-                onPress={() => setInterest(key)}
-              />
-            ))}
-          </HorizontalRow>
-          <PostList
-            key={interest ?? 'para-ti'}
-            grid
-            load={load}
-            empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
-          />
-        </>
+        <PostList
+          key={interest ?? 'para-ti'}
+          grid
+          load={load}
+          empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
+        />
       )}
     </Screen>
   );

@@ -1,5 +1,16 @@
 import type { Post } from '@lumen/contracts';
-import { Badge, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
+import {
+  Avatar,
+  Badge,
+  IconButton,
+  Text,
+  VerifiedBadge,
+  onMedia,
+  radius,
+  space,
+  useTheme,
+  fontFamily,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +27,8 @@ import { PostMenu } from './PostMenu';
 import { nameOf } from './profileName';
 import { RichText } from './RichText';
 import { ShareSheet } from './ShareSheet';
-import { ICON_HANG } from '@/shell/Screen';
+import { ICON_HANG, useScreenMargin } from '@/shell/Screen';
+import { MediaImage } from './MediaImage';
 
 type Sheet = 'share' | 'collection' | 'menu' | null;
 
@@ -26,12 +38,20 @@ const DOT = 6;
 const PORTRAIT_RATIO = 5 / 4;
 
 /** Fotos del carrusel, deslizables (SOC-04). */
-function Carousel({ post }: { post: Post }) {
+function Carousel({
+  post,
+  index,
+  onIndex,
+}: {
+  post: Post;
+  index: number;
+  onIndex: (index: number) => void;
+}) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const desktop = useIsDesktop();
+  const margin = useScreenMargin();
   const [width, setWidth] = useState(0);
-  const [index, setIndex] = useState(0);
   const total = post.media.length;
   // Las fotos verticales se enseñan en 4:5 para no cortarlas en cuadrado; el resto, cuadradas.
   const first = post.media[0];
@@ -41,7 +61,7 @@ function Carousel({ post }: { post: Post }) {
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={
-        desktop ? { borderRadius: radius.lg, overflow: 'hidden' } : { marginHorizontal: -space[5] }
+        desktop ? { borderRadius: radius.lg, overflow: 'hidden' } : { marginHorizontal: -margin }
       }
     >
       <ScrollView
@@ -49,7 +69,7 @@ function Carousel({ post }: { post: Post }) {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={(e) =>
-          width && setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+          width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))
         }
       >
         {post.media.map((media, i) => (
@@ -62,7 +82,27 @@ function Carousel({ post }: { post: Post }) {
           />
         ))}
       </ScrollView>
-      {total > 1 ? (
+      {total > 1 && skin ? (
+        // Órbita: contador «1/3» sobre la foto; los puntos van en la fila de acciones.
+        <View
+          accessible
+          accessibilityLabel={t('social.photoOf', { index: index + 1, total })}
+          style={{
+            position: 'absolute',
+            top: space[3],
+            right: space[3],
+            paddingVertical: 3,
+            paddingHorizontal: 9,
+            borderRadius: radius.lg,
+            backgroundColor: colors.scrim,
+          }}
+        >
+          <Text variant="caption" style={[onMedia, { fontFamily: fontFamily('sans', '600') }]}>
+            {`${index + 1}/${total}`}
+          </Text>
+        </View>
+      ) : null}
+      {total > 1 && !skin ? (
         <View
           accessible
           accessibilityLabel={t('social.photoOf', { index: index + 1, total })}
@@ -73,21 +113,29 @@ function Carousel({ post }: { post: Post }) {
             paddingTop: space[2],
           }}
         >
-          {post.media.map((media, i) => (
-            <View
-              key={media.id}
-              style={{
-                width: DOT,
-                height: DOT,
-                borderRadius: DOT / 2,
-                backgroundColor: i === index ? colors.ink : colors.border,
-              }}
-            />
-          ))}
+          <Dots count={total} index={index} />
         </View>
       ) : null}
     </View>
   );
+}
+
+/** Puntos del carrusel: el de la foto que se ve, resaltado. */
+function Dots({ count, index }: { count: number; index: number }) {
+  const { colors, skin } = useTheme();
+  const on = skin?.primary ?? colors.ink;
+  const off = skin ? colors.borderStrong : colors.border;
+  return Array.from({ length: count }, (_, i) => (
+    <View
+      key={i}
+      style={{
+        width: DOT,
+        height: DOT,
+        borderRadius: DOT / 2,
+        backgroundColor: i === index ? on : off,
+      }}
+    />
+  ));
 }
 
 /** Estado de una publicación en pantalla: me gusta, guardado y las hojas de compartir y más. */
@@ -151,6 +199,10 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
 
 export type PostCardState = ReturnType<typeof usePostCard>;
 
+const AUTHOR_AVATAR = 34;
+const FILL = { width: '100%', height: '100%' } as const;
+const REGULAR = { fontFamily: fontFamily('sans', '400') } as const;
+
 /** Autora con su insignia, una línea de detalle y «Más». */
 export function PostAuthor({
   card,
@@ -163,6 +215,7 @@ export function PostAuthor({
   location?: string | null;
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const { post } = card;
   const name = nameOf(post.author);
   const toProfile = () =>
@@ -170,6 +223,85 @@ export function PostAuthor({
       pathname: '/social/perfil/[usuario]',
       params: { usuario: post.author.username },
     });
+  if (skin) {
+    const { photo } = post.author;
+    return (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: space[2],
+          // El botón de «más» llega casi al borde, como en Órbita (4 px).
+          marginRight: space[1] - space[4],
+        }}
+      >
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={name}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onPress={toProfile}
+        >
+          <Avatar
+            name={name}
+            size={AUTHOR_AVATAR}
+            photo={photo ? <MediaImage id={photo} poster style={FILL} /> : null}
+          />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={name}
+            onPress={toProfile}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space[1],
+              alignSelf: 'flex-start',
+            }}
+          >
+            <Text variant="label" numberOfLines={1} style={{ fontSize: 14, flexShrink: 1 }}>
+              {post.author.username}
+            </Text>
+            {post.author.verified ? <VerifiedBadge size={13} label={t('social.verified')} /> : null}
+          </Pressable>
+          <View style={{ flexDirection: 'row' }}>
+            {location ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t('social.postsAt', { place: location })}
+                onPress={() =>
+                  router.push({ pathname: '/social/lugar', params: { nombre: location } })
+                }
+                style={{ flexShrink: 1 }}
+              >
+                <Text variant="caption" tone="inkMuted" numberOfLines={1} style={REGULAR}>
+                  {location}
+                </Text>
+              </Pressable>
+            ) : null}
+            {meta ? (
+              <Text
+                variant="caption"
+                tone="inkMuted"
+                numberOfLines={1}
+                style={[REGULAR, { flexShrink: 1 }]}
+              >
+                {location ? ` · ${meta}` : meta}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        <IconButton
+          icon="mas"
+          size={20}
+          label={t('social.more')}
+          onPress={() => card.setSheet('menu')}
+        />
+      </View>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       {/* La foto también lleva al perfil; para el lector de pantalla basta el enlace del nombre. */}
@@ -215,23 +347,54 @@ export function PostAuthor({
 }
 
 /** Me gusta, comentar, compartir y guardar (SOC-17). */
-export function PostActions({ card }: { card: PostCardState }) {
+export function PostActions({ card, photo = 0 }: { card: PostCardState; photo?: number }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const { post } = card;
+  const photos = post.media.length;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+    <View
+      style={[
+        { flexDirection: 'row', alignItems: 'center' },
+        // Órbita: los iconos quedan a 4 px del borde.
+        skin ? { marginHorizontal: space[1] - space[4], paddingTop: space[1] } : null,
+      ]}
+    >
       <IconButton
         icon="me-gusta"
+        size={skin ? 26 : undefined}
+        color={skin && post.liked ? skin.accent : undefined}
         label={t('social.like')}
         active={post.liked}
         onPress={() => void card.like().catch(() => undefined)}
       />
-      <IconButton icon="chat" label={t('social.comment')} onPress={card.open} />
+      <IconButton
+        icon="chat"
+        size={skin ? 25 : undefined}
+        label={t('social.comment')}
+        onPress={card.open}
+      />
       <IconButton
         icon="compartir"
         label={t('social.share')}
         onPress={() => card.setSheet('share')}
       />
+      {skin && photos > 1 ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 22,
+            flexDirection: 'row',
+            justifyContent: 'center',
+            gap: space[1],
+          }}
+        >
+          <Dots count={photos} index={photo} />
+        </View>
+      ) : null}
       <View style={{ flex: 1 }} />
       <IconButton
         icon="guardar"
@@ -263,21 +426,25 @@ function PostCardView({
   inDetail?: boolean;
 }) {
   const { t } = useTranslation();
+  const { skin } = useTheme();
   const timeAgo = useTimeAgo();
   const card = usePostCard(initial, onRemoved);
+  const [photo, setPhoto] = useState(0);
   const { post } = card;
   const collaborators = post.collaborators.map((c) => `@${c.username}`).join(', ');
+  const posted = timeAgo(post.createdAt);
+  // En Órbita la hora va al pie, bajo el texto; en el resto de LUMEN, junto al nombre.
   const meta = [
     collaborators && t('social.withCollaborators', { names: collaborators }),
-    timeAgo(post.createdAt),
+    skin ? null : posted,
   ]
     .filter(Boolean)
     .join(' · ');
   return (
-    <View style={{ gap: space[2] }}>
+    <View style={skin ? { gap: space[1], paddingBottom: space[4] } : { gap: space[2] }}>
       <PostAuthor card={card} meta={meta} location={post.location} />
-      <Carousel post={post} />
-      <PostActions card={card} />
+      <Carousel post={post} index={photo} onIndex={setPhoto} />
+      <PostActions card={card} photo={photo} />
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
       {post.lumenTag ? <LumenTagLink tag={post.lumenTag} /> : null}
       {/* Sin «me gusta» todavía no se cuenta nada: un cero en negrita solo resalta el vacío. */}
@@ -298,6 +465,11 @@ function PostCardView({
             {t('social.comments', { count: post.comments })}
           </Text>
         </Pressable>
+      ) : null}
+      {skin ? (
+        <Text variant="caption" tone="inkMuted" style={REGULAR}>
+          {posted}
+        </Text>
       ) : null}
       {card.sheets}
     </View>

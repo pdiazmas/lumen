@@ -8,6 +8,7 @@ import { compiledPillars, PILLAR_ICONS, type AppPillar } from '@/pillars/registr
 import { haptic } from './haptics';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { Sidebar, type NavItem } from './Sidebar';
+import { SocialTheme } from './SocialTheme';
 import { useIsDesktop } from './useLayout';
 
 /** Rutas de la cuenta que solo aparecen en la barra lateral de ordenador. */
@@ -27,6 +28,9 @@ const IMMERSIVE = [
   // Se abre desde un chat de Citas: sin la barra de Comida.
   /^\/comida\/plan/,
 ];
+
+/** Vídeo a pantalla completa con la barra debajo: la barra de Social va en negro. */
+const ON_MEDIA = /^\/social\/(reels|para-ti)/;
 
 /** La vuelta a Inicio desde la barra de un pilar. */
 const HOME_KEY = 'inicio';
@@ -58,10 +62,13 @@ export function AppShell() {
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
   const links = PILLAR_BARS[active as AppPillar];
+  // Social lleva el diseño de Órbita: su barra son cinco iconos, sin la vuelta a LUMEN (está en la
+  // cabecera de su portada).
+  const social = active === 'social';
   const bar = links
     ? {
         items: [
-          { key: HOME_KEY, label: t('nav.lumen'), icon: 'inicio' as const },
+          ...(social ? [] : [{ key: HOME_KEY, label: t('nav.lumen'), icon: 'inicio' as const }]),
           ...links.map((link) => ({
             key: link.href,
             label: t(`nav.bar.${active}.${link.key}`),
@@ -107,7 +114,11 @@ export function AppShell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
       <View style={{ flex: 1 }}>{screens}</View>
-      {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
+      {IMMERSIVE.some((r) => r.test(pathname)) ? null : social ? (
+        <SocialTheme>
+          <TabBar {...bar} bottomInset={insets.bottom} onMedia={ON_MEDIA.test(pathname)} />
+        </SocialTheme>
+      ) : (
         <TabBar {...bar} bottomInset={insets.bottom} />
       )}
     </View>

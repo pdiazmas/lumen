@@ -1176,7 +1176,11 @@
       "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
     },
     "pauseStory": "Pausar",
-    "resumeStory": "Seguir"
+    "resumeStory": "Seguir",
+    "verified": "Cuenta verificada",
+    "backToLumen": "Volver a LUMEN",
+    "stories": "Historias",
+    "toTop": "Social. Ir arriba y actualizar"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

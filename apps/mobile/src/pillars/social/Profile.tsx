@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton, ListItem, Sheet, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, ListItem, Sheet } from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -83,13 +83,29 @@ export default function OwnProfile() {
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}
+          plain
           leading={<BackButton />}
           actions={
-            <IconButton
-              icon="ajustes"
-              label={t('social.settings')}
-              onPress={() => setSettings(true)}
-            />
+            <>
+              <IconButton
+                icon="guardar"
+                size={23}
+                label={t('social.saved')}
+                onPress={() => router.push('/social/guardados')}
+              />
+              <IconButton
+                icon="plusSquare"
+                size={25}
+                label={t('social.newPost')}
+                onPress={() => router.push('/social/crear')}
+              />
+              <IconButton
+                icon="menu"
+                size={25}
+                label={t('social.settings')}
+                onPress={() => setSettings(true)}
+              />
+            </>
           }
         />
       }
@@ -100,7 +116,7 @@ export default function OwnProfile() {
       {profile ? (
         <>
           <ProfileHeader profile={profile}>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
               <View style={{ flex: 1 }}>
                 <Button
                   label={t('social.editProfile')}
@@ -112,11 +128,20 @@ export default function OwnProfile() {
               </View>
               <View style={{ flex: 1 }}>
                 <Button
-                  label={t('social.shareProfile')}
+                  label={t('social.share')}
                   variant="secondary"
                   small
                   block
                   onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.messages')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() => router.push('/mensajes')}
                 />
               </View>
             </View>

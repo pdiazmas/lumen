@@ -77,7 +77,7 @@ function useKeyboardHeight(): number {
  * tocando fuera o arrastrando la cabecera hacia abajo.
  */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
-  const { colors, shadowSheet, reduceMotion } = useTheme();
+  const { colors, shadowSheet, reduceMotion, skin } = useTheme();
   const safeBottom = useContext(SheetInsetContext);
   const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
@@ -142,8 +142,8 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             style={{
               transform: [{ translateY: drag }],
               backgroundColor: colors.surface1,
-              borderTopLeftRadius: radius.xl,
-              borderTopRightRadius: radius.xl,
+              borderTopLeftRadius: skin ? 18 : radius.xl,
+              borderTopRightRadius: skin ? 18 : radius.xl,
               paddingTop: space[3],
               paddingHorizontal: space[5],
               paddingBottom: space[6] + bottomInset,
@@ -159,7 +159,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               <View
                 style={{
                   alignSelf: 'center',
-                  width: 36,
+                  width: skin ? 40 : 36,
                   height: 4,
                   borderRadius: radius.full,
                   backgroundColor: colors.borderStrong,

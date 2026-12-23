@@ -10,10 +10,19 @@ export interface AvatarProps {
   /** Foto (la app la carga con su sesión); sin ella, iniciales. */
   photo?: ReactNode;
   large?: boolean;
+  /** Diámetro a medida (36 o 80 con `large` si no se da). */
+  size?: number;
   /** Anillo de historia disponible (SOC-08). */
   story?: boolean;
+  /** Anillo de historia con su estado: sin ver, vista o de mejores amigos. */
+  ring?: AvatarRing | null;
   verified?: boolean;
 }
+
+export type AvatarRing = 'unseen' | 'seen' | 'close';
+
+const RING_WIDTH = 2.5;
+const RING_GAP = 2;
 
 export function initials(name: string): string {
   return (
@@ -28,10 +37,59 @@ export function initials(name: string): string {
   );
 }
 
-export function Avatar({ name, photo, large, story, verified }: AvatarProps) {
-  const { colors } = useTheme();
-  const d = large ? size.avatarLg : size.avatarSm;
+export function Avatar({ name, photo, large, size: custom, story, ring, verified }: AvatarProps) {
+  const { colors, skin } = useTheme();
+  const d = custom ?? (large ? size.avatarLg : size.avatarSm);
   const label = verified ? `${name}, verificado` : name;
+  const state = ring ?? (story && skin ? 'unseen' : null);
+  if (state) {
+    const ringColor = {
+      unseen: skin?.accent ?? colors.ink,
+      seen: colors.borderStrong,
+      close: skin?.close ?? colors.success,
+    }[state];
+    const inner = d - 8;
+    return (
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        style={{
+          width: d,
+          height: d,
+          borderRadius: radius.full,
+          borderWidth: RING_WIDTH,
+          borderColor: ringColor,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: inner,
+            height: inner,
+            borderRadius: radius.full,
+            borderWidth: RING_GAP,
+            borderColor: colors.surface0,
+            backgroundColor: colors.surface2,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {photo ?? (
+            <Text
+              variant="label"
+              maxFontSizeMultiplier={1}
+              style={{ fontSize: Math.max(10, d * 0.32) }}
+            >
+              {initials(name)}
+            </Text>
+          )}
+        </View>
+      </View>
+    );
+  }
   return (
     <View
       accessible
@@ -57,11 +115,15 @@ export function Avatar({ name, photo, large, story, verified }: AvatarProps) {
         </View>
       ) : (
         // El círculo no crece con el texto del sistema: las iniciales tampoco.
-        <Text variant="label" maxFontSizeMultiplier={1} style={{ fontSize: large ? 26 : 13 }}>
+        <Text
+          variant="label"
+          maxFontSizeMultiplier={1}
+          style={{ fontSize: custom ? Math.max(10, custom * 0.32) : large ? 26 : 13 }}
+        >
           {initials(name)}
         </Text>
       )}
-      {verified ? (
+      {verified && !skin ? (
         <View
           style={{
             position: 'absolute',

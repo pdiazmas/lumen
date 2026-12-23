@@ -1,10 +1,10 @@
-import type { IconName } from '@lumen/ui';
+import type { AnyIconName } from '@lumen/ui';
 import type { AppPillar } from '@/pillars/registry';
 
 export interface BarLink {
   /** Clave del texto en `nav.bar.<pilar>.<key>`. */
   key: string;
-  icon: IconName;
+  icon: AnyIconName;
   href: string;
 }
 
@@ -16,7 +16,7 @@ export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
   social: [
     { key: 'feed', icon: 'social', href: '/social' },
     { key: 'explore', icon: 'buscar', href: '/social/explorar' },
-    { key: 'create', icon: 'anadir', href: '/social/crear' },
+    { key: 'create', icon: 'plusSquare', href: '/social/crear' },
     { key: 'reels', icon: 'video', href: '/social/reels' },
     { key: 'profile', icon: 'perfil', href: '/social/perfil' },
   ],

@@ -22,7 +22,7 @@ export function Chip({
   icon?: IconName;
   onPress?: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const fg = selected ? colors.inkInverse : colors.ink;
   return (
@@ -39,23 +39,30 @@ export function Chip({
           flexDirection: 'row',
           alignItems: 'center',
           gap: space[1],
-          minHeight: 36,
+          minHeight: skin ? 34 : 36,
           paddingHorizontal: space[4],
           borderRadius: radius.full,
           borderWidth: 1,
-          borderColor: selected ? colors.ink : colors.borderStrong,
-          backgroundColor: selected ? colors.ink : 'transparent',
+          borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
+          backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
         },
         focusStyle,
       ]}
     >
       {/* Elegido: además del relleno, una marca, para distinguirlo aunque estén todos elegidos. */}
-      {icon || selected ? <Icon name={icon ?? 'confirmar'} size={16} color={fg} /> : null}
+      {icon || (selected && !skin) ? (
+        <Icon name={icon ?? 'confirmar'} size={16} color={fg} />
+      ) : null}
       <Text
         variant="body"
         maxFontSizeMultiplier={MAX_SCALE}
-        style={{ fontFamily: 'Geist_500Medium', fontSize: 14, lineHeight: 18, color: fg }}
+        style={{
+          fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
+          fontSize: 14,
+          lineHeight: 18,
+          color: fg,
+        }}
       >
         {label}
       </Text>

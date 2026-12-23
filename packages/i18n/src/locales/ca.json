@@ -1176,7 +1176,11 @@
       "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
     },
     "pauseStory": "Pausa",
-    "resumeStory": "Continua"
+    "resumeStory": "Continua",
+    "verified": "Compte verificat",
+    "backToLumen": "Torna a LUMEN",
+    "stories": "Històries",
+    "toTop": "Social. Ves a dalt i actualitza"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
