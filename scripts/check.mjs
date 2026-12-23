@@ -14,6 +14,7 @@ const steps = [
   ['Compilación', 'pnpm build'],
   ['Tipos', 'pnpm typecheck'],
   ['Pruebas', 'pnpm test'],
+  ['Tiempo de respuesta de la API', 'pnpm test:latency'],
   ['Pilares excluidos del binario', 'pnpm pillars:verify'],
 ];
 const security = [

@@ -1,23 +1,32 @@
-import type { Destination } from '@lumen/contracts';
+import type { Destination, OtpStartRequest } from '@lumen/contracts';
 import { create } from 'zustand';
 
 /** Datos de paso entre las pantallas de acceso. Nunca guarda el código ni contraseñas. */
 interface AccessFlow {
+  /** Lo último que se escribió, para no repetirlo al volver o al pasar de entrar a crear cuenta. */
   contact: Destination | null;
+  /** Petición que pidió el código: reenviarlo tras un alta debe llevar también los Términos. */
+  request: OtpStartRequest | null;
   challengeId: string | null;
   resendAfterSeconds: number;
   pending: { id: string; hint: string | null } | null;
-  setChallenge: (contact: Destination, challengeId: string, resendAfterSeconds: number) => void;
+  setChallenge: (request: OtpStartRequest, challengeId: string, resendAfterSeconds: number) => void;
   setPending: (pending: AccessFlow['pending']) => void;
   reset: () => void;
 }
 
-const initial = { contact: null, challengeId: null, resendAfterSeconds: 0, pending: null };
+const initial = {
+  contact: null,
+  request: null,
+  challengeId: null,
+  resendAfterSeconds: 0,
+  pending: null,
+};
 
 export const useAccessFlow = create<AccessFlow>((set) => ({
   ...initial,
-  setChallenge: (contact, challengeId, resendAfterSeconds) =>
-    set({ contact, challengeId, resendAfterSeconds }),
+  setChallenge: (request, challengeId, resendAfterSeconds) =>
+    set({ contact: request.contact, request, challengeId, resendAfterSeconds }),
   setPending: (pending) => set({ pending }),
   reset: () => set(initial),
 }));

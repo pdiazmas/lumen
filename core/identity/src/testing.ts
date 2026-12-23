@@ -20,6 +20,7 @@ import * as schema from './schema';
 
 /** Buzón falso: guarda los mensajes en memoria para leer los códigos en las pruebas. */
 export class MemorySender implements MessageSender {
+  readonly channels = ['sms', 'email'] as const;
   readonly sent: { address: string; template: string; vars: Record<string, string> }[] = [];
   async send(to: { address: string }, template: string, vars: Record<string, string>) {
     this.sent.push({ address: to.address, template, vars });

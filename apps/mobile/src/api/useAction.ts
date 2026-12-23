@@ -6,6 +6,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   INVALID_CREDENTIALS: 'auth.invalidCode',
   ACCOUNT_NOT_FOUND: 'auth.noAccount',
   CHALLENGE_EXPIRED: 'auth.expired',
+  DELIVERY_FAILED: 'auth.notDelivered',
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
   ACCOUNT_FROZEN: 'safety.frozenError',

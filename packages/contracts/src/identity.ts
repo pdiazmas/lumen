@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
 
 /** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
 export const CURRENT_TERMS_VERSION = '2026-12';
@@ -33,6 +33,12 @@ export const DestinationSchema = z.discriminatedUnion('channel', [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+/** Por dónde puede enviar códigos este servidor: la app solo ofrece lo que de verdad llega. */
+export const AccessMethodsSchema = z
+  .object({ channels: z.array(z.enum(['phone', 'email'])) })
+  .strict();
+export type AccessMethods = z.infer<typeof AccessMethodsSchema>;
+
 export const DeviceInfoSchema = z
   .object({
     name: z.string().trim().min(1).max(60),
@@ -47,6 +53,8 @@ export const OtpStartRequestSchema = z
     contact: DestinationSchema,
     termsVersion: z.string().max(20).optional(),
     adultConfirmed: z.boolean().optional(),
+    /** Idioma del mensaje con el código. */
+    language: LocaleSchema.optional(),
   })
   .strict();
 export type OtpStartRequest = z.infer<typeof OtpStartRequestSchema>;

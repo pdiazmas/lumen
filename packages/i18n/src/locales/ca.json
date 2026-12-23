@@ -147,7 +147,7 @@
     "neverShareTitle": "LUMEN mai et demanarà aquest codi",
     "neverShareText": "Ni per telèfon ni per xat. Si algú te'l demana, és un intent de frau.",
     "usernameTitle": "Tria el teu nom d'usuari",
-    "usernameIntro": "Així et trobaran sense compartir el telèfon.",
+    "usernameIntro": "Així et trobaran sense compartir el teu telèfon ni el teu correu.",
     "usernameLabel": "Nom d'usuari",
     "usernameAvailable": "Disponible. De 3 a 35 caràcters.",
     "usernameTaken": "No disponible. Prova'n un altre.",
@@ -185,7 +185,13 @@
     "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Ha caducat. Demana'n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
-    "readTerms": "Llegir els termes i la privadesa"
+    "readTerms": "Llegir els termes i la privadesa",
+    "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
+    "phoneInvalid": "Revisa el número. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
+    "emailInvalid": "Revisa el correu: sembla incomplet.",
+    "codeSentEmail": "L'hem enviat a {{destination}}. Caduca en 10 minuts. Si no el veus, mira al correu brossa.",
+    "changeContact": "Canvia el telèfon o el correu",
+    "codeResent": "T'hem enviat un codi nou. L'anterior ja no cal."
   },
   "security": {
     "title": "Seguretat",

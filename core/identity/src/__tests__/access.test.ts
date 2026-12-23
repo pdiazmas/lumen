@@ -37,6 +37,37 @@ describe('registro con código (NUC-01)', () => {
     expect(env.sender.lastCode()).toMatch(/^\d{6}$/);
   });
 
+  test('probar muchos códigos a la vez no da más intentos', async () => {
+    const { challengeId } = await env.identity.otp.start(signUpRequest);
+    const code = env.sender.lastCode();
+    const wrong = code === '000000' ? '111111' : '000000';
+    const tries = Array.from({ length: OTP_MAX_ATTEMPTS + 3 }, () =>
+      env.identity.otp.verify(challengeId, wrong),
+    );
+    await Promise.allSettled(tries);
+    await rejectsWith(env.identity.otp.verify(challengeId, code), 'INVALID_CREDENTIALS');
+  });
+
+  test('un mismo código abre una sola sesión aunque llegue dos veces a la vez', async () => {
+    const { challengeId } = await env.identity.otp.start(signUpRequest);
+    const code = env.sender.lastCode();
+    const results = await Promise.allSettled([
+      env.identity.otp.verify(challengeId, code),
+      env.identity.otp.verify(challengeId, code),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
+  test('si el mensaje no sale se dice, y no gasta un código de esa hora', async () => {
+    const send = jest
+      .spyOn(env.sender, 'send')
+      .mockRejectedValue(new LumenError('DELIVERY_FAILED'));
+    for (let i = 0; i < OTP_MAX_PER_HOUR; i++)
+      await rejectsWith(env.identity.otp.start(signUpRequest), 'DELIVERY_FAILED');
+    send.mockRestore();
+    await expect(env.identity.otp.start(signUpRequest)).resolves.toBeDefined();
+  });
+
   test('entrar con un contacto sin cuenta avisa de que no la tiene y no la crea', async () => {
     const { challengeId } = await env.identity.otp.start({ contact: PHONE });
     await rejectsWith(

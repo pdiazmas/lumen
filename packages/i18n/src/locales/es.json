@@ -147,7 +147,7 @@
     "neverShareTitle": "LUMEN nunca te pedirá este código",
     "neverShareText": "Ni por teléfono ni por chat. Si alguien te lo pide, es un intento de fraude.",
     "usernameTitle": "Elige tu nombre de usuario",
-    "usernameIntro": "Así te encontrarán sin compartir tu teléfono.",
+    "usernameIntro": "Así te encontrarán sin compartir tu teléfono ni tu email.",
     "usernameLabel": "Nombre de usuario",
     "usernameAvailable": "Disponible. De 3 a 35 caracteres.",
     "usernameTaken": "No disponible. Prueba con otro.",
@@ -185,7 +185,13 @@
     "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
     "expired": "Ha caducado. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
-    "readTerms": "Leer los términos y la privacidad"
+    "readTerms": "Leer los términos y la privacidad",
+    "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
+    "phoneInvalid": "Revisa el número. Si no es de España, escríbelo con su prefijo, como +33.",
+    "emailInvalid": "Revisa el email: parece incompleto.",
+    "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
+    "changeContact": "Cambiar el teléfono o el email",
+    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta."
   },
   "security": {
     "title": "Seguridad",

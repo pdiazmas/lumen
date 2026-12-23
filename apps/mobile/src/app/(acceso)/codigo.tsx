@@ -8,35 +8,54 @@ import { useAction } from '@/api/useAction';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
 
-function useCountdown(seconds: number) {
+const CODE_LENGTH = 6;
+
+/** Segundos que faltan. Vuelve a empezar con cada código pedido, aunque la espera sea la misma. */
+function useCountdown(seconds: number, challengeId: string | null) {
   const [left, setLeft] = useState(seconds);
   useEffect(() => {
     setLeft(seconds);
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(timer);
-  }, [seconds]);
+  }, [seconds, challengeId]);
   return left;
 }
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-/** Introduce el código (m-nuc-codigo). */
+/** Introduce el código (m-nuc-codigo). Al completar las seis cifras se comprueba solo. */
 export default function Codigo() {
   const { t } = useTranslation();
-  const { contact, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
+  const { request, challengeId, resendAfterSeconds, setChallenge } = useAccessFlow();
   const [code, setCode] = useState('');
-  const left = useCountdown(resendAfterSeconds);
+  /** Solo se enseña el resultado de lo último que se ha hecho. */
+  const [last, setLast] = useState<'verify' | 'resend'>('verify');
+  const left = useCountdown(resendAfterSeconds, challengeId);
 
-  const verify = useAction(async () =>
-    completeSignIn(await authApi.verifyCode(challengeId!, code)),
-  );
+  const verify = useAction(async (typed: string) => {
+    setLast('verify');
+    try {
+      await completeSignIn(await authApi.verifyCode(challengeId!, typed));
+    } catch (error) {
+      setCode('');
+      throw error;
+    }
+  });
   const resend = useAction(async () => {
-    const res = await authApi.startCode({ contact: contact! });
-    setChallenge(contact!, res.challengeId, res.resendAfterSeconds);
+    setLast('resend');
+    const res = await authApi.startCode(request!);
+    setChallenge(request!, res.challengeId, res.resendAfterSeconds);
     setCode('');
   });
+  const type = (typed: string) => {
+    setCode(typed);
+    if (typed.length === CODE_LENGTH && typed !== code) void verify.run(typed);
+  };
 
-  if (!contact || !challengeId) return <Redirect href="/" />;
+  if (!request || !challengeId) return <Redirect href="/" />;
+  const { channel, destination } = request.contact;
+  const { error, busy } = last === 'resend' ? resend : verify;
+  const notice = last === 'resend' && !busy ? t('auth.codeResent') : null;
   return (
     <AuthScreen
       title={t('auth.codeTitle')}
@@ -44,20 +63,32 @@ export default function Codigo() {
         <Button
           label={t('auth.verify')}
           block
-          disabled={code.length !== 6}
+          disabled={code.length !== CODE_LENGTH}
           loading={verify.busy}
-          onPress={() => void verify.run()}
+          onPress={() => void verify.run(code)}
         />
       }
     >
-      <Text tone="inkMuted">{t('auth.codeSent', { destination: contact.destination })}</Text>
-      <OtpField label={t('auth.codeLabel')} value={code} onChange={setCode} />
-      {verify.error || resend.error ? (
-        <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
-          {verify.error ?? resend.error}
+      <Text tone="inkMuted">
+        {t(channel === 'email' ? 'auth.codeSentEmail' : 'auth.codeSent', { destination })}
+      </Text>
+      <OtpField
+        label={t('auth.codeLabel')}
+        length={CODE_LENGTH}
+        value={code}
+        onChange={type}
+        autoFocus
+      />
+      {error || notice ? (
+        <Text
+          variant="bodySm"
+          tone={error ? 'danger' : 'inkMuted'}
+          accessibilityLiveRegion="polite"
+        >
+          {error ?? notice}
         </Text>
       ) : null}
-      {verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
+      {last === 'verify' && verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
         <Button
           label={t('welcome.createAccount')}
           variant="secondary"
@@ -77,6 +108,7 @@ export default function Codigo() {
           onPress={() => void resend.run()}
         />
       )}
+      <Button label={t('auth.changeContact')} variant="ghost" small onPress={() => router.back()} />
       <SecurityAlert
         tone="info"
         icon="candado"

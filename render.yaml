@@ -23,3 +23,9 @@ services:
       - { key: CITAS_MASTER_KEY, generateValue: true }
       - { key: STAFF_MASTER_KEY, generateValue: true }
       - { key: DEV_OUTBOX_KEY, generateValue: true }
+      # Códigos por email (Brevo) y por SMS (Twilio). Sin ellos van al buzón simulado.
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: TWILIO_ACCOUNT_SID, sync: false }
+      - { key: TWILIO_AUTH_TOKEN, sync: false }
+      - { key: TWILIO_FROM, sync: false }

@@ -114,3 +114,15 @@ describe('valores pegados desde la web de un proveedor', () => {
     expect(() => loadConfig({ ...s3, S3_SECRET_KEY: '••••' })).not.toThrow('••••');
   });
 });
+
+describe('envío de códigos por email y SMS (NUC-01)', () => {
+  test('sin proveedor no hay envío, y a medio configurar no arranca', () => {
+    const base = { NODE_ENV: 'test' };
+    expect(loadConfig({ ...base, EMAIL_FROM: '' })).toMatchObject({
+      email: undefined,
+      sms: undefined,
+    });
+    expect(() => loadConfig({ ...base, BREVO_API_KEY: 'clave' })).toThrow('EMAIL_FROM');
+    expect(() => loadConfig({ ...base, TWILIO_FROM: '+34600000000' })).toThrow('TWILIO_AUTH_TOKEN');
+  });
+});

@@ -30,6 +30,7 @@ interface OutboxMessage {
  * /v1/dev/outbox (coste cero, datos sintéticos). Existe en desarrollo y, con clave, en `preview`.
  */
 export class DevOutbox implements MessageSender {
+  readonly channels = ['sms', 'email'] as const;
   readonly messages: OutboxMessage[] = [];
 
   async send(to: { address: string }, template: string, vars: Record<string, string>) {
