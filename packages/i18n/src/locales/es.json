@@ -3060,6 +3060,9 @@
       "already": "Ya está en el equipo",
       "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
       "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa."
-    }
+    },
+    "recentSearches": "Búsquedas recientes",
+    "clearSearches": "Borrar",
+    "searchAgain": "Buscar otra vez «{{term}}»"
   }
 }

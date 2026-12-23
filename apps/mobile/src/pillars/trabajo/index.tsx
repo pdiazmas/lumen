@@ -6,7 +6,7 @@ import {
 } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -16,6 +16,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
 import { JobRows } from './JobRow';
+import { restoreRecentSearches, useRecentSearches } from './recentSearches';
 
 const QUERY_MIN = 2;
 const RECOMMENDED_SHOWN = 3;
@@ -46,6 +47,8 @@ export default function TrabajoPillar() {
     useCallback(() => trabajoApi.jobs(query()), [query]),
   );
   const recommended = useFocusedResource(trabajoApi.recommended);
+  const recent = useRecentSearches();
+  useEffect(() => void restoreRecentSearches(), []);
   const save = useAction(async () => {
     await trabajoApi.saveAlert(query());
     setSaved(true);
@@ -91,7 +94,33 @@ export default function TrabajoPillar() {
           onChangeText={change(setText)}
           autoCorrect={false}
           maxLength={40}
+          returnKeyType="search"
+          onSubmitEditing={() => recent.remember(q)}
         />
+        {!term && recent.terms.length ? (
+          <ListSection
+            title={t('trabajo.recentSearches')}
+            action={
+              <Button
+                label={t('trabajo.clearSearches')}
+                variant="ghost"
+                small
+                onPress={recent.clear}
+              />
+            }
+          >
+            <HorizontalRow>
+              {recent.terms.map((item) => (
+                <Chip
+                  key={item}
+                  label={item}
+                  accessibilityLabel={t('trabajo.searchAgain', { term: item })}
+                  onPress={() => change(setText)(item)}
+                />
+              ))}
+            </HorizontalRow>
+          </ListSection>
+        ) : null}
         <HorizontalRow>
           <Chip
             label={t('trabajo.allCategories')}

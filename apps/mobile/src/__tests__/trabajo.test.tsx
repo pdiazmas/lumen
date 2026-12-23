@@ -8,6 +8,7 @@ import type {
 } from '@lumen/contracts';
 import * as Sharing from 'expo-sharing';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { withSearch } from '@/pillars/trabajo/recentSearches';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
@@ -126,6 +127,34 @@ describe('Portada de Trabajo (TRA-05, TRA-07, TRA-13, TRA-33)', () => {
       undefined,
       '?schedule=horas',
     ]);
+  });
+
+  test('una búsqueda hecha queda a mano para repetirla y se puede borrar (TRA-07)', async () => {
+    const calls = mockServer({
+      '/v1/trabajo/jobs': [
+        { jobs: [CARD] },
+        { jobs: [SHIFT] },
+        { jobs: [CARD] },
+        { jobs: [SHIFT] },
+      ],
+      '/v1/trabajo/jobs/recommended': [{ jobs: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo' });
+    const field = await screen.findByLabelText('Buscar empleo');
+    expect(screen.queryByText('Búsquedas recientes')).toBeNull();
+    await fireEvent.changeText(field, 'camarero');
+    await fireEvent(field, 'submitEditing');
+    await fireEvent.changeText(field, '');
+    expect(await screen.findByText('Búsquedas recientes')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Buscar otra vez «camarero»' }));
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/trabajo/jobs').at(-1)?.query).toBe('?q=camarero'),
+    );
+    await fireEvent.changeText(field, '');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar' }));
+    expect(screen.queryByText('Búsquedas recientes')).toBeNull();
+    expect(withSearch(['a', 'b', 'c', 'd', 'e'], ' B ')).toEqual(['B', 'a', 'c', 'd', 'e']);
+    expect(withSearch(['a', 'b', 'c', 'd', 'e'], 'f')).toEqual(['f', 'a', 'b', 'c', 'd']);
   });
 
   test('sin ofertas lo dice', async () => {

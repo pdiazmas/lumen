@@ -3060,6 +3060,9 @@
       "already": "Ja és a l'equip",
       "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
       "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa."
-    }
+    },
+    "recentSearches": "Cerques recents",
+    "clearSearches": "Esborra",
+    "searchAgain": "Torna a cercar «{{term}}»"
   }
 }
