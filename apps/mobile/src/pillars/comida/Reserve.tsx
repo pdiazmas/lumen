@@ -23,6 +23,8 @@ import { dayFromToday, useDayLabel } from './texts';
 
 /** Días que se ofrecen de un vistazo; el servidor admite más. */
 const DAYS_SHOWN = 14;
+/** Los que caben en la fila sin deslizar. */
+const DAYS_IN_VIEW = 3;
 const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
@@ -73,9 +75,10 @@ function ReserveForm({
     setJoined((keys) => [...keys, waitKey(slot)]);
     haptic.success();
   });
-  // El día de una reserva ya hecha puede caer fuera de los que se ofrecen: se enseña igual.
+  // El día que ya viene elegido va delante si no se vería sin deslizar (o cae fuera de los ofrecidos).
   const days = DAYS.map((offset) => dayFromToday(offset));
-  const shown = preset && !days.includes(preset.date) ? [preset.date, ...days] : days;
+  const hidden = preset && !days.slice(0, DAYS_IN_VIEW).includes(preset.date);
+  const shown = hidden ? [preset.date, ...days.filter((day) => day !== preset.date)] : days;
   return (
     <Screen
       header={
