@@ -147,6 +147,12 @@ describe('Códigos por teléfono y email', () => {
     expect(screen.getByText(/Revisa el número/)).toBeTruthy();
   });
 
+  test('también lo explica tras una pausa, sin salir del campo', async () => {
+    await renderRouter(routes(), { initialUrl: '/entrar-con-codigo' });
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '12345');
+    expect(await screen.findByText(/Revisa el número/, {}, { timeout: 4000 })).toBeTruthy();
+  });
+
   test('solo ofrece los canales por los que el servidor puede enviar', async () => {
     mockServer({ '/v1/auth/methods': [{ channels: ['email'] }] });
     await renderRouter(routes(), { initialUrl: '/registro' });

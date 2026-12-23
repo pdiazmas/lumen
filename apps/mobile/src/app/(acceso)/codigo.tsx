@@ -108,7 +108,12 @@ export default function Codigo() {
           onPress={() => void resend.run()}
         />
       )}
-      <Button label={t('auth.changeContact')} variant="ghost" small onPress={() => router.back()} />
+      <Button
+        label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
+        variant="ghost"
+        small
+        onPress={() => router.back()}
+      />
       <SecurityAlert
         tone="info"
         icon="candado"

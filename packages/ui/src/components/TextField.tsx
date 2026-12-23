@@ -32,6 +32,8 @@ export function TextField({
   mono,
   search,
   pill = search,
+  onFocus,
+  onBlur,
   ...rest
 }: TextFieldProps) {
   const { colors, skin } = useTheme();
@@ -58,8 +60,15 @@ export function TextField({
           accessibilityHint={message}
           aria-invalid={!!error}
           placeholderTextColor={colors.inkSubtle}
-          {...focusProps}
           {...rest}
+          onFocus={(event) => {
+            focusProps.onFocus();
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            focusProps.onBlur();
+            onBlur?.(event);
+          }}
           style={[
             textStyle(mono ? 'mono' : 'bodyLg', false, skin?.sans),
             {
