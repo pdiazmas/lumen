@@ -190,7 +190,8 @@
     "phoneInvalid": "Revisa el número. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
     "emailInvalid": "Revisa el correu: sembla incomplet.",
     "codeSentEmail": "L'hem enviat a {{destination}}. Caduca en 10 minuts. Si no el veus, mira al correu brossa.",
-    "changeContact": "Canvia el telèfon o el correu",
+    "changePhone": "Canvia el telèfon",
+    "changeEmail": "Canvia el correu",
     "codeResent": "T'hem enviat un codi nou. L'anterior ja no cal."
   },
   "security": {
