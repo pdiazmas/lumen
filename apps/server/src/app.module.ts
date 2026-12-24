@@ -157,11 +157,12 @@ export class AppModule {
         ]
       : [];
     const purgers: AccountPurger[] = [
+      // Banco va primero: si queda dinero se niega la baja antes de borrar nada (EST-45).
+      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
-      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
     ];

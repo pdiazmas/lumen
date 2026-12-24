@@ -341,16 +341,53 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     });
   });
 
-  test('si no llegó se devuelve todo; pasado un día ya no se reclama', async () => {
+  const NOT_ARRIVED: OrderIssueInput = { reason: 'no-llego', items: [], text: '' };
+
+  test('si no llegó lo revisa el restaurante: al aceptarlo se devuelve todo (SEG-28)', async () => {
     const lost = await comida().orders.create(MARTA, await twoRices());
     later(2 * HOUR);
-    const reported = await comida().orders.report(MARTA, lost.id, {
-      reason: 'no-llego',
-      items: [],
-      text: '',
-    });
-    expect(reported.issue?.refundCents).toBe(3090);
+    const reported = await comida().orders.report(MARTA, lost.id, NOT_ARRIVED);
+    expect(reported.issue).toMatchObject({ refundCents: 0, status: 'revision' });
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
+    const [claim] = await comida().orders.claims('revision', lost.restaurantId);
+    expect(claim).toMatchObject({ orderId: lost.id, totalCents: 3090 });
+    await expect(
+      comida().orders.answerClaim('revision', lost.id, true, crypto.randomUUID()),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    await comida().orders.answerClaim('revision', lost.id, true, lost.restaurantId);
+    const settled = await comida().orders.get(MARTA, lost.id);
+    expect(settled.issue?.refundCents).toBe(3090);
+    expect(settled.issue?.status).toBeUndefined();
     expect(env.wallet.balance(MARTA)).toBe(10_000);
+    await expect(
+      comida().orders.answerClaim('revision', lost.id, true, lost.restaurantId),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  test('si el restaurante no lo acepta o no contesta, decide soporte; pasado un día ya no se reclama', async () => {
+    const refused = await comida().orders.create(MARTA, await twoRices());
+    const ignored = await comida().orders.create(MARTA, await twoRices());
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, refused.id, NOT_ARRIVED);
+    await comida().orders.report(MARTA, ignored.id, NOT_ARRIVED);
+    await comida().orders.answerClaim('revision', refused.id, false, refused.restaurantId);
+    expect(await comida().escalateClaims()).toBe(0);
+    later(25 * HOUR);
+    expect(await comida().escalateClaims()).toBe(1);
+    expect((await comida().orders.claims('soporte')).map((claim) => claim.orderId)).toEqual([
+      refused.id,
+      ignored.id,
+    ]);
+
+    await comida().orders.answerClaim('soporte', refused.id, false);
+    await comida().orders.answerClaim('soporte', ignored.id, true);
+    expect((await comida().orders.get(MARTA, refused.id)).issue).toMatchObject({
+      refundCents: 0,
+      status: 'denegada',
+    });
+    expect((await comida().orders.get(MARTA, ignored.id)).issue?.refundCents).toBe(3090);
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
 
     const old = await comida().orders.create(MARTA, await twoRices());
     later(27 * HOUR);
@@ -386,8 +423,9 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     const order = await comida().orders.create(MARTA, await twoRices());
     later(2 * HOUR);
     env.wallet.failNextRefund = true;
+    await comida().orders.report(MARTA, order.id, NOT_ARRIVED);
     await expect(
-      comida().orders.report(MARTA, order.id, { reason: 'no-llego', items: [], text: '' }),
+      comida().orders.answerClaim('revision', order.id, true, order.restaurantId),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
     await expectRefundRetried();
   });

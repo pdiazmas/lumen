@@ -2,13 +2,14 @@
 import {
   SupportWriteSchema,
   SUPPORT_TEXT_MAX,
+  type StaffOrderClaim,
   type StaffSupportCase,
   type StaffSupportThread,
 } from '@lumen/contracts';
 import { useState } from 'react';
 import { Alert, Badge, Button, Loading, Page, Table, TemporaryAccess } from '@/components/ui';
 import { api, firstIssue } from '@/lib/api';
-import { ORIGIN, formatDateTime, formatMinutes } from '@/lib/text';
+import { ORIGIN, formatDateTime, formatEuros, formatMinutes } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
 function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) {
@@ -87,6 +88,58 @@ function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) 
   );
 }
 
+/**
+ * Pedidos de Comida que el cliente dice que no llegaron y el restaurante no ha aceptado o no ha
+ * contestado (SEG-28). Soporte devuelve el pedido entero o deniega; queda en el registro.
+ */
+function OrderClaims() {
+  const { data, error, reload } = useResource(
+    () => api<StaffOrderClaim[]>('GET', 'support/order-claims'),
+    [],
+  );
+  const [issue, setIssue] = useState<string | null>(null);
+  const decide = async (orderId: string, refund: boolean) => {
+    setIssue(null);
+    try {
+      await api('POST', `support/order-claims/${orderId}`, { refund });
+      reload();
+    } catch {
+      setIssue('No se ha podido guardar.');
+    }
+  };
+  if (!data) return <Loading error={error} />;
+  if (!data.length) return null;
+  return (
+    <section aria-label="Pedidos que no llegaron">
+      <h2 className="t-title-sm">Pedidos que no llegaron</h2>
+      <Table head={['Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}>
+        {data.map((claim) => (
+          <tr key={claim.orderId}>
+            <td>{claim.restaurantName}</td>
+            <td>
+              {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+              {claim.text ? <p className="quote">{claim.text}</p> : null}
+            </td>
+            <td>{formatEuros(claim.totalCents)}</td>
+            <td>{formatDateTime(claim.createdAt)}</td>
+            <td>
+              <div className="row">
+                <Button variant="solid" small onClick={() => decide(claim.orderId, true)}>
+                  Devolver
+                </Button>
+                <Button variant="secondary" small onClick={() => decide(claim.orderId, false)}>
+                  Denegar
+                </Button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      {issue ? <p className="error">{issue}</p> : null}
+    </section>
+  );
+}
+
 /** Cola de soporte (d-adm-soporte): primero lo que más lleva esperando. */
 export default function Support() {
   const { data, error, reload } = useResource(
@@ -131,6 +184,7 @@ export default function Support() {
           {selected ? <Conversation id={selected} onChanged={reload} /> : null}
         </div>
       )}
+      <OrderClaims />
     </Page>
   );
 }

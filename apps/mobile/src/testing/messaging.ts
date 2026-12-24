@@ -94,6 +94,7 @@ export class FakeMessagingServer {
         };
       },
       send: async ({ recipientId, envelopes }) => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         const serverTimestamp = new Date().toISOString();
         const incoming = envelopes.map(({ type, body }) => ({
           id: uuidv7(),
@@ -111,6 +112,7 @@ export class FakeMessagingServer {
         return { serverTimestamp };
       },
       inbox: async (after) => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         const left = after ? queue().filter((e) => e.id > after) : queue();
         return { envelopes: left.slice(0, 100), more: left.length > 100 };
       },

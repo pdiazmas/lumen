@@ -10,6 +10,7 @@ import {
   AvailabilitySchema,
   BankAccountOpenSchema,
   BankAccountSchema,
+  ClaimAnswerSchema,
   BankSecuritySchema,
   BookingDiscountSchema,
   ComidaHomeSchema,
@@ -534,6 +535,12 @@ export const COMIDA_ROUTES = routes([
     'post',
     '/v1/comida/owner/orders/{id}/rejection',
     'Rechazar un pedido que aún no ha salido; se devuelve entero',
+  ],
+  [
+    'post',
+    '/v1/comida/owner/orders/{id}/claim',
+    'Contestar a un «no llegó»: devolver el pedido o dejarlo en manos de soporte',
+    ClaimAnswerSchema,
   ],
   ['put', '/v1/comida/owner/dishes/{id}', 'Corregir un plato de la carta', DishInputSchema],
   [

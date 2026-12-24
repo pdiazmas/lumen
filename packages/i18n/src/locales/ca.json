@@ -56,7 +56,8 @@
         "applications": "Candidatures",
         "profile": "Perfil"
       }
-    }
+    },
+    "more": "Més de LUMEN"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -68,9 +69,7 @@
     "today": "Avui",
     "todayEmpty": "Encara no hi ha res per a avui.",
     "social": "A Social",
-    "openForYou": "Obre Per a tu",
-    "keepScrolling": "Continua estirant cap amunt per obrir-lo",
-    "fromSocial": "De Social · @{{name}}"
+    "moreInSocial": "Veure'n més a Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -390,6 +389,7 @@
     },
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
+    "balanceRemaining": "Deixa a zero el teu compte de Banc i les teves guardioles abans d’esborrar el compte.",
     "beforeDelete": "Abans d’esborrar",
     "legalKeep": "Dades que la llei obliga a conservar",
     "legalKeepSub": "Moviments bancaris, 10 anys",
@@ -796,7 +796,13 @@
     "understood": "Entesos",
     "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar.",
     "newDevice": "{{name}} ha afegit un dispositiu nou",
-    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat."
+    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat.",
+    "pending": "Pendent",
+    "pendingFailed": "No enviat · mantén premut",
+    "pendingFailedTitle": "Aquest missatge no s'ha enviat",
+    "pendingFailedText": "Pots tornar-ho a provar o descartar-lo.",
+    "pendingRetry": "Torna-ho a provar",
+    "pendingDiscard": "Descarta"
   },
   "calls": {
     "calls": "Trucades",
@@ -1233,6 +1239,7 @@
     },
     "emptyInterest": "Encara no hi ha res de {{name}}",
     "emptyInterestText": "Prova una altra categoria o torna a Per a tu.",
+    "feedModes": "Què veure al feed",
     "ads": {
       "label": "Publicitat",
       "buy": "Comprar",
@@ -2423,7 +2430,8 @@
     "more": "Més serveis",
     "ibanEnding": "IBAN acabat en {{last}}",
     "cardEnding": "Targeta acabada en {{last}}",
-    "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant."
+    "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant.",
+    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots."
   },
   "comida": {
     "all": "Tot",
@@ -2627,7 +2635,11 @@
       "text": "Explica’ns-ho",
       "refund": "Et tornem {{amount}} al teu compte.",
       "send": "Envia la incidència",
-      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}."
+      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}.",
+      "review": "Ho revisa el restaurant. Si no va arribar, et tornem {{amount}} al teu compte.",
+      "pending": "Incidència: {{reason}}. L'està revisant el restaurant.",
+      "support": "Incidència: {{reason}}. L'està revisant l'equip de LUMEN.",
+      "denied": "Incidència: {{reason}}. Després de revisar-la, no s'ha tornat la comanda."
     },
     "socialPhotos": "Fotos a Social",
     "ticket": "Tiquet",
@@ -2846,6 +2858,17 @@
     "pastReservations": "Anteriors i cancel·lades",
     "pickTime": "Tria una hora",
     "noReviewsGuest": "Apareixeran aquí quan algú escrigui la primera.",
+    "claims": {
+      "title": "No han arribat",
+      "refund": "Tornar",
+      "refundLabel": "Tornar la comanda: {{items}}",
+      "delivered": "Sí que es va lliurar",
+      "deliveredLabel": "Dir que sí que es va lliurar: {{items}}",
+      "refundTitle": "Vols tornar la comanda?",
+      "refundText": "El client recupera {{amount}}.",
+      "deliveredTitle": "Segur que es va lliurar?",
+      "deliveredText": "L'equip de LUMEN revisarà el cas i decidirà."
+    },
     "soldOut": "Aquest plat ja no està a la venda.",
     "loadingDish": "Carregant el plat…"
   },

@@ -1,15 +1,14 @@
 import type { FeedMode } from '@lumen/contracts';
-import { Chip, IconButton, space } from '@lumen/ui';
+import { IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { HeaderTabs } from '@/shell/HeaderTabs';
 import { useIsDesktop } from '@/shell/useLayout';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { PostList } from './PostList';
 import { StoryTray } from './StoryTray';
-import { HorizontalRow } from '@/shell/HorizontalRow';
 
 const MODES: { key: FeedMode; label: string }[] = [
   { key: 'para-ti', label: 'social.forYou' },
@@ -31,6 +30,15 @@ export default function Feed() {
         <ScreenHeader
           title={t('nav.social')}
           big
+          // Los modos del feed van en la cabecera, donde estaba el título: una fila menos.
+          brand={
+            <HeaderTabs
+              label={t('social.feedModes')}
+              items={MODES.map((m) => ({ key: m.key, label: t(m.label) }))}
+              active={mode}
+              onChange={setMode}
+            />
+          }
           actions={
             <>
               {/* Explorar y Crear están en la barra de Social; en ordenador no hay barra. */}
@@ -66,18 +74,6 @@ export default function Feed() {
       }
     >
       <StoryTray />
-      <View style={{ paddingVertical: space[2] }}>
-        <HorizontalRow>
-          {MODES.map((m) => (
-            <Chip
-              key={m.key}
-              label={t(m.label)}
-              selected={mode === m.key}
-              onPress={() => setMode(m.key)}
-            />
-          ))}
-        </HorizontalRow>
-      </View>
       <PostList
         key={mode}
         load={load}

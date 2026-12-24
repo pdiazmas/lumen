@@ -1,7 +1,7 @@
 import { Button, SecurityAlert } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 
@@ -14,7 +14,7 @@ export function SecurityNotice() {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const { data, reload } = useFocusedResource(bancoApi.security);
-  const release = useAction(async () => {
+  const release = useConfirmedAction(async () => {
     await bancoApi.releaseHold();
     reload();
   });
@@ -45,6 +45,7 @@ export function SecurityNotice() {
           text={t('banco.security.callText')}
         />
       ) : null}
+      {release.sheet}
     </>
   );
 }

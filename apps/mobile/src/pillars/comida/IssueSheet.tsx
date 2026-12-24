@@ -65,7 +65,9 @@ export function IssueSheet({
         maxLength={ISSUE_TEXT_MAX}
         multiline
       />
-      <Text tone="inkMuted">{t('comida.issue.refund', { amount: euros(refundCents) })}</Text>
+      <Text tone="inkMuted">
+        {t(whole ? 'comida.issue.review' : 'comida.issue.refund', { amount: euros(refundCents) })}
+      </Text>
       {send.error ? <Text tone="danger">{send.error}</Text> : null}
       <Button
         label={t('comida.issue.send')}

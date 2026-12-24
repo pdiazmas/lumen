@@ -47,7 +47,7 @@ describe('Feed (SOC-11)', () => {
     expect(await screen.findByText(/129 me gusta/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Siguiendo' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Siguiendo' }));
     expect(await screen.findByText('Aún no hay nada por aquí')).toBeTruthy();
     expect(calls.filter((c) => c.path === '/v1/social/feed')).toHaveLength(2);
   });

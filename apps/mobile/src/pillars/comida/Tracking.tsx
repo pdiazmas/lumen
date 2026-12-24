@@ -1,4 +1,4 @@
-import type { Order } from '@lumen/contracts';
+import type { IssueStatus, Order } from '@lumen/contracts';
 import {
   Button,
   EmptyState,
@@ -30,6 +30,14 @@ import { repeatOrder } from './cartStore';
 import { CourierTrack } from './CourierTrack';
 import { isActive, statusKey } from './texts';
 import { orderTicket } from './ticket';
+
+/** Qué se le dice a quien reclamó, según en qué punto está la incidencia (SEG-28). */
+const ISSUE_TEXT = {
+  revision: 'comida.issue.pending',
+  soporte: 'comida.issue.support',
+  devuelta: 'comida.issue.done',
+  denegada: 'comida.issue.denied',
+} as const satisfies Record<IssueStatus, string>;
 
 /** Cada cuánto se vuelve a mirar un pedido en marcha. */
 const REFRESH_MS = 20_000;
@@ -211,7 +219,7 @@ export default function Tracking() {
         ) : null}
         {order.issue ? (
           <Text tone="inkMuted">
-            {t('comida.issue.done', {
+            {t(ISSUE_TEXT[order.issue.status ?? 'devuelta'], {
               reason: t(`comida.issue.reason.${order.issue.reason}`),
               amount: euros(order.issue.refundCents),
             })}

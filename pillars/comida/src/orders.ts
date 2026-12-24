@@ -1,4 +1,5 @@
 import {
+  CLAIM_REVIEW_HOURS,
   ISSUE_WINDOW_HOURS,
   LumenError,
   MONEY_MAX_CENTS,
@@ -12,7 +13,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
-import { dishes, issues, orderIntents, orderItems, orders } from './schema';
+import { dishes, issues, orderIntents, orderItems, orders, restaurants } from './schema';
 import { cancellationOf, courierProgress, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -21,6 +22,8 @@ type ItemRow = typeof orderItems.$inferSelect;
 /** Pedidos que se enseñan en la lista: los últimos. */
 const ORDERS_SHOWN = 50;
 const HOUR_MS = 3_600_000;
+/** Incidencias «no llegó» que caben en una cola. */
+const CLAIMS_MAX = 50;
 /** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
 const INTENT_GRACE_MS = 10 * 60_000;
 
@@ -105,6 +108,7 @@ export class OrderService {
               reason: issue.reason,
               refundCents: row.refundCents,
               createdAt: issue.createdAt.toISOString(),
+              ...(issue.status === 'devuelta' ? {} : { status: issue.status }),
             }
           : null,
         canReport: !issue && reportable(row, now),
@@ -347,8 +351,9 @@ export class OrderService {
   }
 
   /**
-   * Incidencia de un pedido entregado (COM-26): si no llegó se devuelve todo; si falta algo o llegó
-   * mal, lo que costaban esos platos. Queda escrito antes de devolver, como al cancelar.
+   * Incidencia de un pedido entregado (COM-26). Si falta algo o llegó mal se devuelve lo que
+   * costaban esos platos, y queda escrito antes de devolver, como al cancelar. Si no llegó no se
+   * devuelve al momento: lo revisa el restaurante y, si hace falta, soporte (SEG-28).
    */
   async report(ownerId: string, id: string, input: OrderIssueInput): Promise<Order> {
     const reported = await this.ctx.db.transaction(async (tx) => {
@@ -360,13 +365,20 @@ export class OrderService {
       const lines = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
       const affected = lines.filter((line) => positions.includes(line.position));
       if (affected.length !== positions.length) throw new LumenError('VALIDATION_FAILED');
-      const refundCents =
-        input.reason === 'no-llego'
-          ? row.totalCents
-          : affected.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
-      await tx
-        .insert(issues)
-        .values({ orderId: id, reason: input.reason, text: input.text, positions, createdAt: now });
+      const claim = input.reason === 'no-llego';
+      await tx.insert(issues).values({
+        orderId: id,
+        reason: input.reason,
+        text: input.text,
+        positions,
+        createdAt: now,
+        status: claim ? 'revision' : 'devuelta',
+      });
+      if (claim) return null;
+      const refundCents = affected.reduce(
+        (sum, line) => sum + line.unitPriceCents * line.quantity,
+        0,
+      );
       const [updated] = await tx
         .update(orders)
         .set({ refundCents })
@@ -374,8 +386,82 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    await this.refund(reported);
+    if (reported) await this.refund(reported);
     return this.get(ownerId, id);
+  }
+
+  /** Los «no llegó» en un estado: los del restaurante que los revisa o la cola de soporte. */
+  async claims(status: 'revision' | 'soporte', restaurantId?: string) {
+    const rows = await this.ctx.db
+      .select({ issue: issues, order: orders, restaurantName: restaurants.name })
+      .from(issues)
+      .innerJoin(orders, eq(orders.id, issues.orderId))
+      .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
+      .where(
+        and(
+          eq(issues.status, status),
+          restaurantId ? eq(orders.restaurantId, restaurantId) : undefined,
+        ),
+      )
+      .orderBy(asc(issues.createdAt))
+      .limit(CLAIMS_MAX);
+    const ids = rows.map(({ order }) => order.id);
+    const lines = ids.length
+      ? await this.ctx.db.select().from(orderItems).where(inArray(orderItems.orderId, ids))
+      : [];
+    return rows.map(({ issue, order, restaurantName }) => ({
+      orderId: order.id,
+      /** Quien reclama: solo para el registro de accesos del personal, nunca sale del servidor. */
+      customerId: order.ownerId,
+      restaurantName,
+      items: lines
+        .filter((line) => line.orderId === order.id)
+        .map(({ name, quantity }) => ({ name, quantity })),
+      totalCents: order.totalCents,
+      text: issue.text,
+      createdAt: issue.createdAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Respuesta a un «no llegó». El restaurante (`revision`) lo devuelve o lo pasa a soporte;
+   * soporte (`soporte`) lo devuelve o lo deniega. Devolver es siempre el pedido entero.
+   */
+  async answerClaim(
+    from: 'revision' | 'soporte',
+    orderId: string,
+    refund: boolean,
+    restaurantId?: string,
+  ): Promise<void> {
+    const refunded = await this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+      if (!row || (restaurantId && row.restaurantId !== restaurantId)) {
+        throw new LumenError('NOT_FOUND');
+      }
+      const [issue] = await tx.select().from(issues).where(eq(issues.orderId, orderId));
+      if (issue?.status !== from) throw new LumenError('CONFLICT');
+      const next = refund ? 'devuelta' : from === 'revision' ? 'soporte' : 'denegada';
+      await tx.update(issues).set({ status: next }).where(eq(issues.orderId, orderId));
+      if (!refund) return null;
+      const [updated] = await tx
+        .update(orders)
+        .set({ refundCents: row.totalCents })
+        .where(eq(orders.id, orderId))
+        .returning();
+      return updated!;
+    });
+    if (refunded) await this.refund(refunded);
+  }
+
+  /** Lo que el restaurante no contesta a tiempo pasa a soporte. Se llama cada hora. */
+  async escalateClaims(): Promise<number> {
+    const before = new Date(this.ctx.clock.now().getTime() - CLAIM_REVIEW_HOURS * HOUR_MS);
+    const moved = await this.ctx.db
+      .update(issues)
+      .set({ status: 'soporte' })
+      .where(and(eq(issues.status, 'revision'), lt(issues.createdAt, before)))
+      .returning();
+    return moved.length;
   }
 
   /** Reintenta las devoluciones que quedaron a medias. Se llama cada hora desde el servidor. */

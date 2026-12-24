@@ -19,6 +19,12 @@ export interface SpendingLimits {
   dailyCents: number;
   monthlyCents: number;
 }
+/**
+ * Días desde que se abre la cuenta hasta que puede transferir a otros bancos (SEG-72): quien
+ * roba una cuenta recién abierta no puede vaciarla fuera el mismo día. El servidor puede cambiarlo
+ * sin tocar código (`BANK_EXTERIOR_WAIT_DAYS`; 0 lo quita).
+ */
+export const EXTERIOR_WAIT_DAYS = 7;
 export const CentsSchema = z.number().int().min(1).max(MONEY_MAX_CENTS);
 /** Clave única que el móvil genera una vez por operación y repite en los reintentos. */
 export const IdempotencyKeySchema = z.uuid();

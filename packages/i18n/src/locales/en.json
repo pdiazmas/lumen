@@ -56,7 +56,8 @@
         "applications": "Applications",
         "profile": "Profile"
       }
-    }
+    },
+    "more": "More from LUMEN"
   },
   "home": {
     "greeting": "Hi, {{name}}",
@@ -68,9 +69,7 @@
     "today": "Today",
     "todayEmpty": "Nothing for today yet.",
     "social": "On Social",
-    "openForYou": "Open For you",
-    "keepScrolling": "Keep pulling up to open it",
-    "fromSocial": "From Social · @{{name}}"
+    "moreInSocial": "See more in Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} is being built",
@@ -390,6 +389,7 @@
     },
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
+    "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
     "beforeDelete": "Before deleting",
     "legalKeep": "Data the law requires us to keep",
     "legalKeepSub": "Bank transactions, 10 years",
@@ -796,7 +796,13 @@
     "understood": "Got it",
     "identityBlocksSend": "Not sent: this person’s security code has changed. Accept it to continue.",
     "newDevice": "{{name}} added a new device",
-    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together."
+    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together.",
+    "pending": "Pending",
+    "pendingFailed": "Not sent · press and hold",
+    "pendingFailedTitle": "This message was not sent",
+    "pendingFailedText": "You can try again or discard it.",
+    "pendingRetry": "Try again",
+    "pendingDiscard": "Discard"
   },
   "calls": {
     "calls": "Calls",
@@ -1233,6 +1239,7 @@
     },
     "emptyInterest": "Nothing in {{name}} yet",
     "emptyInterestText": "Try another category or go back to For you.",
+    "feedModes": "What to see in the feed",
     "ads": {
       "label": "Ad",
       "buy": "Buy",
@@ -2423,7 +2430,8 @@
     "more": "More services",
     "ibanEnding": "IBAN ending in {{last}}",
     "cardEnding": "Card ending in {{last}}",
-    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later."
+    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later.",
+    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work."
   },
   "comida": {
     "all": "All",
@@ -2627,7 +2635,11 @@
       "text": "Tell us more",
       "refund": "We will refund {{amount}} to your account.",
       "send": "Send report",
-      "done": "Report: {{reason}}. We refunded {{amount}}."
+      "done": "Report: {{reason}}. We refunded {{amount}}.",
+      "review": "The restaurant reviews it. If it did not arrive, we refund {{amount}} to your account.",
+      "pending": "Issue: {{reason}}. The restaurant is reviewing it.",
+      "support": "Issue: {{reason}}. The LUMEN team is reviewing it.",
+      "denied": "Issue: {{reason}}. After review, the order was not refunded."
     },
     "socialPhotos": "Photos on Social",
     "ticket": "Receipt",
@@ -2846,6 +2858,17 @@
     "pastReservations": "Past and cancelled",
     "pickTime": "Pick a time",
     "noReviewsGuest": "They will show up here once someone writes the first one.",
+    "claims": {
+      "title": "Not arrived",
+      "refund": "Refund",
+      "refundLabel": "Refund the order: {{items}}",
+      "delivered": "It was delivered",
+      "deliveredLabel": "Say it was delivered: {{items}}",
+      "refundTitle": "Refund the order?",
+      "refundText": "The customer gets {{amount}} back.",
+      "deliveredTitle": "Sure it was delivered?",
+      "deliveredText": "The LUMEN team will review the case and decide."
+    },
     "soldOut": "This dish is no longer on sale.",
     "loadingDish": "Loading the dish…"
   },

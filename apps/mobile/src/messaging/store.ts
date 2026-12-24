@@ -148,6 +148,12 @@ export const defaultChatSettings = (peerId: string): ChatSettings => ({
 
 export const UNSENT_MAX = 50;
 
+/** Un texto que espera a que vuelva la conexión. `failed`: el servidor lo rechazó y no se reintenta solo. */
+export const PendingMessageSchema = z
+  .object({ peerId: IdSchema, content: ChatContentSchema, failed: z.literal(true).optional() })
+  .strict();
+export type PendingMessage = z.infer<typeof PendingMessageSchema>;
+
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
 export const PreferencesSchema = z
   .object({
@@ -163,6 +169,8 @@ export const PreferencesSchema = z
       .array(z.object({ peerId: IdSchema, what: z.string(), content: ChatContentSchema }).strict())
       .max(UNSENT_MAX)
       .optional(),
+    /** Textos escritos sin conexión: se ven como pendientes y salen solos al volver, en orden. */
+    pending: z.array(PendingMessageSchema).max(UNSENT_MAX).optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;

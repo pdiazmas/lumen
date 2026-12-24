@@ -25,6 +25,15 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     const auth = { Authorization: `Bearer ${agent.token}` };
     await http().get('/v1/admin/support/cases').set(bossAuth).expect(403);
     const queue = await http().get('/v1/admin/support/cases').set(auth).expect(200);
+    // La cola de pedidos que no llegaron es también solo de soporte (SEG-28).
+    await http().get('/v1/admin/support/order-claims').set(bossAuth).expect(403);
+    const claims = await http().get('/v1/admin/support/order-claims').set(auth).expect(200);
+    expect(claims.body).toEqual([]);
+    await http()
+      .post(`/v1/admin/support/order-claims/${opened.body.id}`)
+      .set(auth)
+      .send({ refund: true })
+      .expect(404);
     expect(queue.body).toMatchObject([{ id: opened.body.id, accountId: marta.accountId }]);
     await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth).expect(200);
     await http()

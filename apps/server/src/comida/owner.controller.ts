@@ -1,6 +1,7 @@
 import type { Comida } from '@lumen/comida';
 import {
   BookingDiscountSchema,
+  ClaimAnswerSchema,
   DishAvailabilitySchema,
   OpeningHoursSchema,
   VenueDetailsSchema,
@@ -9,6 +10,7 @@ import {
   OwnedRestaurantInputSchema,
   ReviewReplySchema,
   type BookingDiscount,
+  type ClaimAnswer,
   type OpeningHours,
   type VenueDetails,
   type DishAvailability,
@@ -128,6 +130,18 @@ export class ComidaOwnerController {
   @Throttle(MENU_THROTTLE)
   rejectOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
     return this.comida.owners.rejectOrder(me.accountId, id);
+  }
+
+  /** Respuesta a un «no llegó»: devolver el pedido o dejarlo en manos de soporte (SEG-28). */
+  @Post('orders/:id/claim')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  answerClaim(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+  ): Promise<void> {
+    return this.comida.owners.answerClaim(me.accountId, id, body.refund);
   }
 
   @Put('reviews/:id/reply')
