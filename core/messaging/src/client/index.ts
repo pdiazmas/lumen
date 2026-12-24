@@ -316,14 +316,9 @@ export class MessagingClient {
     const from: E2eAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
     try {
       await this.noteNewDevice(from);
-      const { result: plaintext, changes } = await this.engine.decrypt(from, envelope);
+      const { result: plaintext, changes, previous } = await this.engine.decrypt(from, envelope);
       const content = this.read(plaintext, envelope.senderId);
-      if (!content) {
-        await this.store.applyChanges(changes);
-        this.lost(envelope, result);
-        return true;
-      }
-      const message: ReceivedMessage = {
+      const message: ReceivedMessage | null = content && {
         id: envelope.id,
         senderId: envelope.senderId,
         senderDeviceId: envelope.senderDeviceId,
@@ -331,11 +326,23 @@ export class MessagingClient {
         content,
       };
       // El avance de la sesión y el mensaje se guardan a la vez: o están los dos o ninguno.
-      await this.store.applyChanges({
-        ...changes,
-        [`${INBOX}${envelope.id}`]: JSON.stringify(message),
-      });
-      result.messages.push(message);
+      const saved = await this.store
+        .applyChanges({
+          ...changes,
+          ...(message ? { [`${INBOX}${envelope.id}`]: JSON.stringify(message) } : {}),
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (!saved) {
+        // No se ha podido guardar (EST-81b): la sesión vuelve atrás y el sobre se queda en el
+        // servidor para la próxima descarga, en vez de darse por perdido.
+        this.engine.restore(previous);
+        return false;
+      }
+      if (message) result.messages.push(message);
+      else this.lost(envelope, result);
     } catch (error) {
       if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
         if (!result.identityChanges.includes(envelope.senderId))

@@ -1124,6 +1124,8 @@ Tercera tanda:
 | EST-25                     | Las menciones a una cuenta y las que hizo se borran con ella.                                                                                                             |
 | EST-67                     | Una sesión sin actividad en 30 días (ya no puede renovarse) se cierra en la pasada horaria.                                                                               |
 | UX-15 (parte)              | Las pestañas de icono de Social son `tablist`/`tab`.                                                                                                                      |
+| EST-81b                    | Si falla el guardado al recibir, la sesión vuelve atrás y el sobre no se confirma: llega en la siguiente descarga.                                                        |
+| GRP-01                     | Quien es añadido a un grupo ya creado lo ve: un grupo desconocido vale si estamos dentro y lo manda un administrador o, si el grupo deja añadir a cualquiera, un miembro. |
 
 Siguen abiertos: cola de salida persistente del chat,
 saldos materializados de EST-42, SEG-01 (requisito de lanzamiento) y el resto de la lista de medios

@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { backupIfDue, backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
-import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
+import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -393,6 +393,19 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
     expect(screen.getByText('Eliminaste a Jordi Puig')).toBeTruthy();
   });
 
+  test('quien entra en un grupo ya creado lo ve y recibe lo que se escribe después (GRP-01)', async () => {
+    const id = await marta.createGroup('social', 'Piso Lleida', [LAIA]);
+    await marta.updateGroup(id, (g) => ({
+      ...g,
+      members: [...g.members, { accountId: JORDI, role: 'member' }],
+    }));
+    await marta.sendText(id, 'social', 'Bienvenido, Jordi');
+    await syncAll();
+    expect(await jordi.group(id)).toMatchObject({ name: 'Piso Lleida', left: false });
+    const texts = (await jordi.thread('social', id)).filter((m) => m.body.kind === 'text');
+    expect(texts).toHaveLength(1);
+  });
+
   test('vota en una encuesta y confirma asistencia a un evento con recordatorios', async () => {
     const id = await marta.createGroup('social', 'Piso Lleida', [LAIA]);
     await laia.sync();
@@ -452,6 +465,16 @@ describe('Reglas de los grupos', () => {
     const closed = { ...base, settings: { ...base.settings, onlyAdminsAdd: true } };
     expect(allowedChange(closed, { ...added, settings: closed.settings }, JORDI)).toBe(false);
     expect(allowedChange(base, { ...added, revision: 1 }, TEST_ACCOUNT.id)).toBe(false);
+  });
+
+  test('un grupo desconocido solo vale si estamos dentro y lo manda quien puede añadir (GRP-01)', () => {
+    expect(allowedCreation(base, TEST_ACCOUNT.id, JORDI)).toBe(true);
+    expect(allowedCreation(base, LAIA, TEST_ACCOUNT.id)).toBe(false);
+    expect(allowedCreation(base, TEST_ACCOUNT.id, LAIA)).toBe(false);
+    const closed = { ...base, settings: { ...base.settings, onlyAdminsAdd: true } };
+    expect(allowedCreation(closed, JORDI, TEST_ACCOUNT.id)).toBe(false);
+    // Recién creado, solo de un administrador.
+    expect(allowedCreation({ ...base, revision: 0 }, JORDI, TEST_ACCOUNT.id)).toBe(false);
   });
 });
 

@@ -282,6 +282,22 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(await receive(jordi)).toEqual(['cuatro']);
   });
 
+  test('si no se puede guardar al recibir, el mensaje no se pierde: llega en la siguiente descarga (EST-81b)', async () => {
+    const store = new MemoryDeviceStore();
+    const marta = await phone(env);
+    const jordi = await phone(env, uuidv7(), store);
+    await send(marta, jordi, 'uno');
+    const save = store.applyChanges.bind(store);
+    store.applyChanges = async () => {
+      store.applyChanges = save;
+      throw new Error('disco lleno');
+    };
+    const first = await jordi.client.fetch();
+    expect(first.messages).toEqual([]);
+    expect(first.unreadableFrom).toEqual([]);
+    expect(await receive(jordi)).toEqual(['uno']);
+  });
+
   test('dos primeros mensajes a la vez: los dos se leen y la conversación sigue', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);
