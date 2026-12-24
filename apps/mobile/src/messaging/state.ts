@@ -144,6 +144,15 @@ export function useIdentityChanged(peerId: string): boolean {
   return useMessagingData(read) ?? false;
 }
 
+/** Si ha llegado de ese contacto un mensaje que no se ha podido descifrar y falta decirlo. */
+export function useUnreadableFrom(peerId: string): boolean {
+  const read = useCallback(
+    async (runtime: MessagingRuntime) => runtime.unreadableFrom.has(peerId),
+    [peerId],
+  );
+  return useMessagingData(read) ?? false;
+}
+
 /** Los modos cuyos chats cuentan fuera de Mensajes: los de Citas no se asoman a otras pantallas. */
 const COUNTED_MODES = MODES.filter((mode) => mode !== 'dating');
 

@@ -786,7 +786,10 @@
     "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages.",
     "unnamedGroup": "Unnamed group",
     "unreadChats_one": "Messages, {{count}} unread conversation",
-    "unreadChats_other": "Messages, {{count}} unread conversations"
+    "unreadChats_other": "Messages, {{count}} unread conversations",
+    "unreadable": "A message from {{name}} could not be read",
+    "unreadableText": "It arrived encrypted in a way this phone cannot open. Ask them to send it again.",
+    "understood": "Got it"
   },
   "calls": {
     "calls": "Calls",

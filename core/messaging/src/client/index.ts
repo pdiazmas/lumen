@@ -69,6 +69,8 @@ export interface FetchResult {
   identityChanges: string[];
   /** Sobres que no se han podido abrir (dañados o repetidos). Se descartan. */
   undecryptable: number;
+  /** De quién eran: la app avisa de que un mensaje suyo no se ha podido leer, para pedirlo otra vez. */
+  unreadableFrom: string[];
 }
 
 /** vodozemac guarda como mucho 100 claves privadas de un solo uso: se suben de 50 en 50. */
@@ -133,7 +135,12 @@ export class MessagingClient {
 
   /** Descarga, descifra y valida todo lo pendiente; confirma la recepción al servidor. */
   async fetch(): Promise<FetchResult> {
-    const result: FetchResult = { messages: [], identityChanges: [], undecryptable: 0 };
+    const result: FetchResult = {
+      messages: [],
+      identityChanges: [],
+      undecryptable: 0,
+      unreadableFrom: [],
+    };
     // Lo que llega de un contacto cuya identidad ha cambiado no se confirma: se queda en el
     // servidor y se abre cuando la persona acepta la identidad nueva. Confirmarlo lo perdía.
     const seen = new Set<string>();
@@ -216,7 +223,7 @@ export class MessagingClient {
         parsed.success &&
         (parsed.data.conversationWith === undefined || envelope.senderId === this.accountId);
       if (!valid) {
-        result.undecryptable++;
+        this.lost(envelope, result);
         return true;
       }
       result.messages.push({
@@ -231,9 +238,17 @@ export class MessagingClient {
           result.identityChanges.push(envelope.senderId);
         return false;
       }
-      result.undecryptable++;
+      this.lost(envelope, result);
     }
     return true;
+  }
+
+  /** Un sobre que no se abre se descarta (volver a bajarlo no lo arregla), pero queda dicho de quién. */
+  private lost(envelope: IncomingEnvelope, result: FetchResult): void {
+    result.undecryptable++;
+    const foreign = envelope.senderId !== this.accountId;
+    if (foreign && !result.unreadableFrom.includes(envelope.senderId))
+      result.unreadableFrom.push(envelope.senderId);
   }
 
   private async isRegistered(): Promise<boolean> {

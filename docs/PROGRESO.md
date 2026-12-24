@@ -961,6 +961,26 @@ SEG-51 y SEG-55.
 Sin tocar todavía: SEG-68 a SEG-70, UX-27, UX-28, UX-30 a UX-32, ROB-43, ROB-44, ROB-46 a ROB-48, EST-89,
 EST-90 (lote), EST-99 y EST-100.
 
+Vuelta 8 (73a3781; Banco en código, Mensajes completo, reintentos y migraciones): 10 hallazgos de
+seguridad, 4 de UI/UX, 9 de robustez y 6 de estructura. El libro de Banco sale bien (doble entrada,
+saldos calculados, asientos que no se editan). De la vuelta 7 se confirman en vivo ROB-52, UX-26 y
+UX-29.
+
+| Id              | Gravedad | Qué pasa                                                                                                           | Estado    | Arreglo                                                                                                                                                                      |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROB-58          | Alta     | Un mensaje que no se podía descifrar se descartaba sin decir nada.                                                 | hecho     | `FetchResult.unreadableFrom`; el chat avisa de que un mensaje de esa persona no se ha podido leer.                                                                           |
+| SEG-67 (NUC-06) | Media    | Muchas rutas de Banco, Citas y Trabajo no comprobaban la edad verificada, y nada la volvía a mirar si se retiraba. | hecho     | `AdultGuard` tras la autenticación, en cada petición; `@AllowUnverified()` solo en ver el estado, el alta y borrar el perfil propio. Trabajo enseña «Verifica tu identidad». |
+| SEG-63 (resto)  | Alta     | Un perfil retirado seguía recibiendo tarjetas en Descubrir.                                                        | hecho     | `discover` devuelve vacío con `removedAt`.                                                                                                                                   |
+| UX-34           | Media    | «Guardar» aparecía bajo el dedo al cambiar un interruptor y el formulario saltaba.                                 | hecho     | El pie de `EditScreen` está siempre; sin cambios, «Guardar» apagado.                                                                                                         |
+| SEG-72          | Media    | Banco sin topes por día o mes ni reautenticación para ver la tarjeta.                                              | pendiente | Decisión de producto: importes y cuándo pedir passkey.                                                                                                                       |
+| SEG-71, SEG-76  | Media    | Clave de idempotencia por iniciador en el libro y sola en la entidad.                                              | pendiente | Con el resto de idempotencia (ROB-42).                                                                                                                                       |
+| ROB-42, ROB-61  | Media    | Volver a pulsar tras perder la respuesta duplica creaciones.                                                       | pendiente | Cabecera `Idempotency-Key` y tabla en el servidor: cambio transversal.                                                                                                       |
+| ROB-56, ROB-57  | Media    | Arranque en frío sin red: Inicio casi vacío y chat en «Preparando el cifrado».                                     | pendiente | Vuelta 9.                                                                                                                                                                    |
+| EST-99, EST-100 | Media    | Índices que faltan y refrescos de sesión acumulados.                                                               | pendiente | Migraciones propuestas; van en un PR aparte con aviso al alojamiento.                                                                                                        |
+
+Sin tocar todavía: SEG-73 a SEG-75, SEG-77 a SEG-80, UX-27 (medidas ya tomadas), UX-35 a UX-37, ROB-59,
+ROB-60, ROB-62 a ROB-64 y EST-101 a EST-106.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

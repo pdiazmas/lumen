@@ -6,8 +6,9 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 /**
- * Pantalla de edición: volver arriba y «Guardar» fijo al pie. Con `changed`, el pie solo sale cuando
- * hay algo que guardar, para que no tape el final de un formulario largo.
+ * Pantalla de edición: volver arriba y «Guardar» fijo al pie. El pie está siempre, para que el
+ * formulario no salte ni aparezca un botón bajo el dedo; sin cambios (`changed`), «Guardar» sale
+ * apagado.
  */
 export function EditScreen({
   title,
@@ -39,22 +40,20 @@ export function EditScreen({
       missing={missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
-        changed || save.busy || save.error ? (
-          <View style={{ gap: space[2] }}>
-            {save.error ? (
-              // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
-              <Text tone="danger">
-                {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
-              </Text>
-            ) : null}
-            <Button
-              label={saveLabel ?? t('common.save')}
-              block
-              loading={save.busy}
-              onPress={canSave && !save.busy ? () => void save.run() : undefined}
-            />
-          </View>
-        ) : undefined
+        <View style={{ gap: space[2] }}>
+          {save.error ? (
+            // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
+            <Text tone="danger">
+              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
+            </Text>
+          ) : null}
+          <Button
+            label={saveLabel ?? t('common.save')}
+            block
+            loading={save.busy}
+            onPress={canSave && changed && !save.busy ? () => void save.run() : undefined}
+          />
+        </View>
       }
     >
       {children}

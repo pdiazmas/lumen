@@ -76,7 +76,8 @@ export class DiscoveryService {
     ]);
     if (!me) throw new LumenError('NOT_FOUND');
     const superlikesLeft = await this.likes.superlikesLeft(viewerId);
-    if (!account?.verified || me.paused) return { cards: [], superlikesLeft };
+    // En pausa o retirado por moderación no se reparten tarjetas (SEG-63).
+    if (!account?.verified || me.paused || me.removedAt) return { cards: [], superlikesLeft };
     const today = this.ctx.clock.now();
     const myAge = ageOn(me.birthDate, today);
     const [stored, perks, admirers] = await Promise.all([

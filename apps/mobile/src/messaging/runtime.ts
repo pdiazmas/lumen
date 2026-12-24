@@ -118,6 +118,8 @@ export class MessagingRuntime {
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
   readonly identityChanges = new Set<string>();
+  /** Contactos de quienes ha llegado un mensaje que no se ha podido descifrar, hasta que se lee el aviso. */
+  readonly unreadableFrom = new Set<string>();
   /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
   private revealed = false;
 
@@ -490,6 +492,12 @@ export class MessagingRuntime {
   safetyNumber = (peerId: string) => this.client.safetyNumber(peerId);
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
+  /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
+  dismissUnreadable(peerId: string): void {
+    this.unreadableFrom.delete(peerId);
+    this.notify();
+  }
+
   async acceptIdentity(peerId: string): Promise<void> {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
@@ -533,15 +541,16 @@ export class MessagingRuntime {
   }
 
   private async fetchAll() {
-    const { messages, identityChanges } = await this.client.fetch();
+    const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
+    unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
       await this.apply(senderId, peerId, content);
     }
-    if (identityChanges.length) this.notify();
+    if (identityChanges.length || unreadableFrom.length) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
   }

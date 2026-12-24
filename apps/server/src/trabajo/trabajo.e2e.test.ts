@@ -50,6 +50,10 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await start('', { trabajo: true });
     await http().get('/v1/trabajo/jobs').expect(401);
     const me = await user('martasoler');
+    // Con sesión pero sin la edad verificada, Trabajo no enseña nada salvo el estado propio (NUC-06).
+    await http().get('/v1/trabajo/jobs').set(me.auth).expect(403);
+    await http().get('/v1/trabajo/profile').set(me.auth).expect(200);
+    await verify(me.auth);
     await http().get('/v1/trabajo/jobs').set(me.auth).expect(200);
   });
 

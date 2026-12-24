@@ -786,7 +786,10 @@
     "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
     "unnamedGroup": "Grup sense nom",
     "unreadChats_one": "Missatges, {{count}} conversa sense llegir",
-    "unreadChats_other": "Missatges, {{count}} converses sense llegir"
+    "unreadChats_other": "Missatges, {{count}} converses sense llegir",
+    "unreadable": "No s'ha pogut llegir un missatge de {{name}}",
+    "unreadableText": "Ha arribat xifrat d'una manera que aquest mòbil no pot obrir. Demana-li que te'l torni a enviar.",
+    "understood": "Entesos"
   },
   "calls": {
     "calls": "Trucades",

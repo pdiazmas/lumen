@@ -52,7 +52,7 @@ export default function TrabajoPillar() {
     [q, category, schedule, shiftDate],
   );
   // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura.
-  const { data, failed, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => trabajoApi.jobs(query()), [query]),
   );
   const recommended = useFocusedResource(trabajoApi.recommended);
@@ -72,6 +72,28 @@ export default function TrabajoPillar() {
   // Sin recomendadas es que ya está inscrito en todo lo abierto (lo propio no se recomienda): se
   // dice, en vez de dejar el bloque vacío.
   const allApplied = Boolean(recommended.data) && !picks.length && Boolean(data?.jobs.length);
+  // Las ofertas solo se sirven con la edad verificada (NUC-06): sin ella, se dice y se lleva allí.
+  if (missing && !data) {
+    return (
+      <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
+        <Screen header={<ScreenHeader title={t('nav.trabajo')} big />}>
+          <EmptyState
+            icon="verificado"
+            title={t('trabajo.verifyFirst')}
+            text={t('trabajo.verifyFirstText')}
+            action={
+              <Button
+                label={t('trabajo.verify')}
+                onPress={() =>
+                  router.push({ pathname: '/verificacion', params: { volver: '/trabajo' } })
+                }
+              />
+            }
+          />
+        </Screen>
+      </View>
+    );
+  }
   return (
     <View testID="lumen-pillar-module:trabajo" style={{ flex: 1 }}>
       <Screen

@@ -50,6 +50,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
   IdParam,
+  AllowUnverified,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -76,11 +77,13 @@ const PAY_THROTTLE = perHour(30);
 export class TrabajoController {
   constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
 
+  @AllowUnverified()
   @Get('profile')
   async profile(@CurrentPrincipal() me: Principal): Promise<WorkProfileState> {
     return { profile: await this.trabajo.profiles.get(me.accountId) };
   }
 
+  @AllowUnverified()
   @Put('profile')
   @Throttle(WRITE_THROTTLE)
   saveProfile(
