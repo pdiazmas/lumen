@@ -167,7 +167,9 @@ describe('cola de soporte (TRV-08)', () => {
         },
       ],
     };
+    // La cola de pedidos que no llegaron se pide antes que la de casos: va vacía.
     const calls = mockApi(
+      { body: [] },
       { body: [supportCase] },
       { body: thread },
       { status: 204 },
@@ -183,10 +185,34 @@ describe('cola de soporte (TRV-08)', () => {
     });
     fireEvent.click(screen.getByText('Responder'));
     await waitFor(() =>
-      expect(calls[2]).toMatchObject({
+      expect(calls[3]).toMatchObject({
         method: 'POST',
         url: expect.stringContaining(`/v1/admin/support/cases/${supportCase.id}/messages`),
         body: { text: 'Te lo reenvío ahora.' },
+      }),
+    );
+  });
+
+  test('un pedido que no llegó y el restaurante no acepta: soporte lo devuelve o lo deniega (SEG-28)', async () => {
+    const claim = {
+      orderId: '0191e7a0-0000-7000-8000-000000000061',
+      restaurantName: 'Can Segre',
+      items: [{ name: 'Arroz de montaña', quantity: 2 }],
+      totalCents: 3090,
+      text: 'No vino nadie.',
+      createdAt: new Date().toISOString(),
+    };
+    const calls = mockApi({ body: [claim] }, { body: [] }, { status: 204 }, { body: [] });
+    render(<Support />);
+    expect(await screen.findByText('Can Segre')).toBeTruthy();
+    expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
+    expect(screen.getByText(/30,90/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Devolver'));
+    await waitFor(() =>
+      expect(calls[2]).toMatchObject({
+        method: 'POST',
+        url: expect.stringContaining(`/v1/admin/support/order-claims/${claim.orderId}`),
+        body: { refund: true },
       }),
     );
   });
