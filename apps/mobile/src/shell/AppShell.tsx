@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
+import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { collapsing, showChrome } from './chrome';
 import { DarkTheme } from './DarkTheme';
@@ -113,12 +114,16 @@ export function AppShell() {
           active={active}
           onSelect={go}
         />
-        <View style={{ flex: 1 }}>{screens}</View>
+        <View style={{ flex: 1 }}>
+          <CallBar />
+          {screens}
+        </View>
       </View>
     );
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
+      <CallBar />
       <View style={{ flex: 1 }}>{screens}</View>
       <NoticeBanner />
       {IMMERSIVE.some((r) => r.test(pathname)) ? null : (

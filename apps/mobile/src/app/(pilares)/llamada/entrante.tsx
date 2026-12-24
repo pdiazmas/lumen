@@ -1,11 +1,13 @@
-import { Avatar, IconButton, SecurityAlert, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useCallback, useEffect } from 'react';
+import { Avatar, SecurityAlert, Text, space } from '@lumen/ui';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import type { ActiveCall, CallManager } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
+import { CallButton } from '@/features/calls/CallControls';
+import { useLeaveCall } from '@/features/calls/useLeaveCall';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
@@ -24,14 +26,16 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
       header={null}
       footer={
         <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-          <IconButton
+          <CallButton
             icon="colgar"
             label={t('calls.decline')}
+            caption={t('calls.decline')}
             onPress={answer.busy ? undefined : () => void answer.run(false)}
           />
-          <IconButton
+          <CallButton
             icon={call.video ? 'video' : 'telefono'}
             label={t('calls.answer')}
+            caption={t('calls.answer')}
             filled
             onPress={answer.busy ? undefined : () => void answer.run(true)}
           />
@@ -49,20 +53,22 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
       {known ? null : (
         <SecurityAlert tone="warning" title={t('calls.notContact')} text={t('calls.neverCodes')} />
       )}
-      {answer.error ? <Text tone="danger">{t('calls.callFailed')}</Text> : null}
     </Screen>
   );
 }
 
 /** Llamada entrante (m-msg-llamada-entrante, MSG-17). Al aceptar pasa a la llamada; si deja de sonar, se cierra. */
 export default function LlamadaEntrante() {
-  const { calls, call } = useCall();
-  const phase = call?.phase;
-  const ringing = phase === 'ringing';
-  useEffect(() => {
-    if (!phase && router.canGoBack()) router.back();
-    else if (phase && phase !== 'ringing') router.replace('/llamada/actual');
-  }, [phase]);
+  const { calls, call, ending } = useCall();
+  const ringing = call?.phase === 'ringing';
+  // Al contestar se queda la pantalla de la llamada, que también cuenta si no se ha podido conectar.
+  const answered = (!!call && !ringing) || !!ending;
+  useLeaveCall(!call && !ending);
+  useFocusEffect(
+    useCallback(() => {
+      if (answered) router.replace('/llamada/actual');
+    }, [answered]),
+  );
   if (!calls || !call || !ringing) return null;
   return <Incoming calls={calls} call={call} />;
 }

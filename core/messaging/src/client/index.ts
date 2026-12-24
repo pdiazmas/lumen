@@ -81,6 +81,18 @@ export interface FetchResult {
   unreadableFrom: string[];
 }
 
+/** Qué ha pasado con cada miembro en un envío de grupo. */
+export interface GroupDelivery {
+  /** Ya no se les puede escribir: cuenta cerrada, bloqueo o ningún dispositivo. No es un fallo. */
+  unreachable: string[];
+  /** Su identidad ha cambiado: hay que aceptarla antes de volver a escribirles. */
+  untrusted: string[];
+  /** No ha salido por un fallo pasajero: a estos hay que repetírselo, con el mismo id. */
+  failed: { accountId: string; error: unknown }[];
+  /** Hora del servidor del último envío que sí ha salido. */
+  serverTimestamp: string | null;
+}
+
 /** vodozemac guarda como mucho 100 claves privadas de un solo uso: se suben de 50 en 50. */
 const ONE_TIME_KEY_BATCH = 50;
 const PLACEHOLDER_DEVICE = 1;
@@ -92,6 +104,9 @@ const PLACEHOLDER_DEVICE = 1;
 const INBOX = 'inbox:';
 /** Claves de un solo uso ya creadas que aún no se han podido publicar. */
 const UNPUBLISHED_KEYS = 'upload:one-time-keys';
+/** Identidades de los otros dispositivos de la cuenta la última vez que se miró. */
+const OWN_DEVICES = 'own-devices';
+const CLIENT_RECORDS = new Set([UNPUBLISHED_KEYS, OWN_DEVICES]);
 
 /** Un fallo de red no dice si el dispositivo sigue dado de alta: null. Cualquier otro error sigue. */
 const unknownIfOffline = (error: unknown): null => {
@@ -105,6 +120,9 @@ export class MessagingClient {
   private readonly newDevices = new Set<string>();
   /** Arrancó sin red: falta comprobar con el servidor que este dispositivo sigue dado de alta. */
   private unconfirmed = false;
+  /** De quién eran los sobres sin abrir, hasta que una descarga entera llega a decirlo. */
+  private readonly unreadable = new Set<string>();
+  private ownDevices: string | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -133,7 +151,16 @@ export class MessagingClient {
     await this.openEngine(this.state);
     // Sin claves nuevas el chat funciona igual con la de reserva: un fallo aquí no impide arrancar
     // (ROB-28) y se reintenta en el próximo arranque.
-    if (!this.unconfirmed) await this.refillOneTimeKeys().catch(() => undefined);
+    if (!this.unconfirmed) await this.checkUp();
+  }
+
+  /** Lo que se mira con el servidor al arrancar. Si falla, el chat funciona igual y se repite otro día. */
+  private async checkUp(): Promise<void> {
+    await this.refillOneTimeKeys().catch(() => undefined);
+    await this.api
+      .devices(this.accountId)
+      .then(({ devices }) => this.noteOwnDevices(devices))
+      .catch(() => undefined);
   }
 
   private async openEngine(state: DeviceState): Promise<void> {
@@ -152,7 +179,7 @@ export class MessagingClient {
       await this.openEngine(this.state);
     }
     this.unconfirmed = false;
-    await this.refillOneTimeKeys().catch(() => undefined);
+    await this.checkUp();
   }
 
   private exclusive<T>(run: () => Promise<T>): Promise<T> {
@@ -165,7 +192,7 @@ export class MessagingClient {
   /** Lo que es del motor de cifrado: todo menos los mensajes pendientes de guardar. */
   private async engineRecords(): Promise<Record<string, string>> {
     const records = await this.store.loadRecords();
-    const own = (key: string) => key.startsWith(INBOX) || key === UNPUBLISHED_KEYS;
+    const own = (key: string) => key.startsWith(INBOX) || CLIENT_RECORDS.has(key);
     return Object.fromEntries(Object.entries(records).filter(([key]) => !own(key)));
   }
 
@@ -184,22 +211,43 @@ export class MessagingClient {
 
   /**
    * Envío de grupo: un sobre cifrado por miembro con sus sesiones de siempre (el servidor no sabe
-   * que es un grupo) y una copia para nuestros otros dispositivos. Un miembro que falla (sin
-   * dispositivos o con identidad nueva sin aceptar) no frena al resto; el error se lanza al final.
+   * que es un grupo) y una copia para nuestros otros dispositivos. Un miembro al que no se llega no
+   * frena al resto: se devuelve qué ha pasado con cada uno en vez de dar el envío por fallido.
    */
-  sendToMany(recipientIds: string[], content: ChatContent): Promise<void> {
+  sendToMany(recipientIds: string[], content: ChatContent): Promise<GroupDelivery> {
     return this.exclusive(() => this.sendToManyNow(recipientIds, content));
   }
 
-  private async sendToManyNow(recipientIds: string[], content: ChatContent): Promise<void> {
-    const failures: unknown[] = [];
-    for (const id of new Set([
-      ...recipientIds.filter((r) => r !== this.accountId),
-      this.accountId,
-    ])) {
-      await this.sendTo(id, content, true).catch((error: unknown) => failures.push(error));
+  private async sendToManyNow(ids: string[], content: ChatContent): Promise<GroupDelivery> {
+    const report: GroupDelivery = {
+      unreachable: [],
+      untrusted: [],
+      failed: [],
+      serverTimestamp: null,
+    };
+    const targets = [...new Set([...ids.filter((id) => id !== this.accountId), this.accountId])];
+    for (const [i, id] of targets.entries()) {
+      try {
+        report.serverTimestamp = (await this.sendTo(id, content, true)).serverTimestamp;
+      } catch (error) {
+        const code = (error as { code?: unknown }).code;
+        if (code === 'UNTRUSTED_IDENTITY') report.untrusted.push(id);
+        // Sobre los demás, NOT_FOUND es una cuenta a la que ya no se llega. Sobre la propia, que
+        // este dispositivo ha dejado de estar dado de alta: entonces no ha salido nada.
+        else if (code === 'NOT_FOUND' && id !== this.accountId) report.unreachable.push(id);
+        else report.failed.push({ accountId: id, error });
+        if (code === 'NOT_FOUND' && id === this.accountId) {
+          report.failed.push(...report.unreachable.map((accountId) => ({ accountId, error })));
+          report.unreachable = [];
+        }
+        // Sin red, o si el servidor pide esperar, seguir solo suma peticiones perdidas.
+        if (code === 'NETWORK' || code === 'RATE_LIMITED') {
+          report.failed.push(...targets.slice(i + 1).map((accountId) => ({ accountId, error })));
+          break;
+        }
+      }
     }
-    if (failures.length) throw failures[0];
+    return report;
   }
 
   /**
@@ -244,7 +292,10 @@ export class MessagingClient {
       }
       if (opened.length) await this.api.ack(opened);
       after = page.envelopes.at(-1)?.id;
-      if (!page.more || !after) return result;
+      if (page.more && after) continue;
+      result.unreadableFrom = [...this.unreadable];
+      this.unreadable.clear();
+      return result;
     }
   }
 
@@ -277,6 +328,7 @@ export class MessagingClient {
     const plaintext = toBase64(pad(utf8Encode(JSON.stringify(content))));
     for (let attempt = 0; ; attempt++) {
       const { devices } = await this.api.devices(recipientId);
+      if (recipientId === this.accountId) await this.noteOwnDevices(devices);
       if (!devices.length) {
         if (optional) return { serverTimestamp: content.sentAt };
         throw new E2eError('NO_DEVICES', 'El destinatario no tiene dispositivos.');
@@ -324,9 +376,14 @@ export class MessagingClient {
     for (const device of devices) {
       const address = { name: recipientId, deviceId: device.deviceId };
       if (await this.engine.trusts(address, device.identityKey)) trusted.push(device);
-      // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
       else if (recipientId !== this.accountId)
         throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
+      else {
+        // Uno nuestro que se ha dado de alta otra vez: ya sale el aviso de dispositivo nuevo, y sin
+        // esto se quedaría sin copia de lo enviado para siempre.
+        await this.persist(this.engine.trustIdentity(address, device.identityKey));
+        trusted.push(device);
+      }
     }
     return trusted;
   }
@@ -377,11 +434,14 @@ export class MessagingClient {
       if (message) result.messages.push(message);
       else this.lost(envelope, result);
     } catch (error) {
-      if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
+      const { code } = error as { code?: unknown };
+      if (code === 'UNTRUSTED_IDENTITY') {
         if (!result.identityChanges.includes(envelope.senderId))
           result.identityChanges.push(envelope.senderId);
         return false;
       }
+      // Ya se abrió y se guardó; solo se perdió la confirmación. No falta ningún mensaje (ROB-21).
+      if (code === 'DUPLICATE_MESSAGE') return true;
       this.lost(envelope, result);
     }
     return true;
@@ -413,6 +473,23 @@ export class MessagingClient {
       this.newDevices.add(remote.name);
   }
 
+  /**
+   * Apunta los dispositivos de la cuenta propia y avisa si hay alguno que no estaba (SEC-05): quien
+   * entrara en ella recibiría copia de todo lo que se envía. La primera lista es la de partida.
+   */
+  private async noteOwnDevices(devices: AccountDevices['devices']): Promise<void> {
+    const now = devices.map((d) => d.identityKey).sort();
+    this.ownDevices ??= (await this.store.loadRecords())[OWN_DEVICES] ?? null;
+    const before = this.ownDevices;
+    const current = JSON.stringify(now);
+    if (before === current) return;
+    await this.store.applyChanges({ [OWN_DEVICES]: current });
+    this.ownDevices = current;
+    if (before === null) return;
+    const known = new Set(JSON.parse(before) as string[]);
+    if (now.some((key) => !known.has(key))) this.newDevices.add(this.accountId);
+  }
+
   /** Contactos con dispositivo nuevo desde la última vez que se preguntó. */
   drainNewDevices(): string[] {
     const peers = [...this.newDevices];
@@ -423,9 +500,7 @@ export class MessagingClient {
   /** Un sobre que no se abre se descarta (volver a bajarlo no lo arregla), pero queda dicho de quién. */
   private lost(envelope: IncomingEnvelope, result: FetchResult): void {
     result.undecryptable++;
-    const foreign = envelope.senderId !== this.accountId;
-    if (foreign && !result.unreadableFrom.includes(envelope.senderId))
-      result.unreadableFrom.push(envelope.senderId);
+    if (envelope.senderId !== this.accountId) this.unreadable.add(envelope.senderId);
   }
 
   private async isRegistered(): Promise<boolean> {
@@ -443,10 +518,11 @@ export class MessagingClient {
     const { result: identity, changes } = await this.engine.createIdentity();
     if (replacing) {
       for (const key of Object.keys(await this.store.loadRecords())) {
-        if (key.startsWith('session:')) changes[key] = null;
+        if (key.startsWith('session:') || key === OWN_DEVICES) changes[key] = null;
       }
     }
     await this.store.applyChanges(changes);
+    this.ownDevices = null;
     await this.engine.open({
       identity,
       address: { name: this.accountId, deviceId: PLACEHOLDER_DEVICE },
