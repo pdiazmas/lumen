@@ -152,7 +152,8 @@
       "remove": "Quitar la foto {{n}}",
       "add": "Añadir foto",
       "failed": "No se ha podido subir. Inténtalo otra vez."
-    }
+    },
+    "loading": "Cargando"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -1241,7 +1242,7 @@
       "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
     },
     "pauseStory": "Pausar",
-    "resumeStory": "Seguir",
+    "resumeStory": "Reanudar",
     "verified": "Cuenta verificada",
     "backToLumen": "Volver a LUMEN",
     "stories": "Historias",
@@ -1294,7 +1295,15 @@
       "privateTitle": "Tu cuenta es privada",
       "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
       "noShopReels": "Primero publica un reel en el que se vea lo que vendes."
-    }
+    },
+    "publishing": "Publicando…",
+    "inviteFailed": "La publicación ya está hecha, pero no se ha podido invitar a los colaboradores.",
+    "cameraFailed": "No se ha podido usar la cámara o la galería. Inténtalo de nuevo.",
+    "openProfile": "Ver el perfil de {{name}}",
+    "mute": "Quitar el sonido",
+    "unmute": "Activar el sonido",
+    "photoBy": "Foto de {{name}}",
+    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

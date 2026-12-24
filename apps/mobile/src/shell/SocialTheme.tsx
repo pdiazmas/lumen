@@ -1,6 +1,8 @@
 import { orbitaSkin, ThemeProvider } from '@lumen/ui';
 import type { ComponentType, ReactNode } from 'react';
 import { usePreferences } from '@/state/preferences';
+import { DarkTheme } from './DarkTheme';
+import { LightStatusBar } from './LightStatusBar';
 
 /**
  * Social lleva el diseño de Órbita: su paleta (clara u oscura según el tema elegido), Inter y Space
@@ -33,4 +35,18 @@ export function socialScreen<P extends object>(Screen: ComponentType<P>) {
   }
   SocialScreen.displayName = `Social(${Screen.displayName ?? Screen.name})`;
   return SocialScreen;
+}
+
+/** Fotos y vídeos a pantalla completa y los pasos de crear: siempre sobre oscuro, con cualquier tema. */
+export function darkScreen<P extends object>(Screen: ComponentType<P>) {
+  function DarkScreen(props: P) {
+    return (
+      <DarkTheme>
+        <LightStatusBar />
+        <Screen {...props} />
+      </DarkTheme>
+    );
+  }
+  DarkScreen.displayName = `Dark(${Screen.displayName ?? Screen.name})`;
+  return socialScreen(DarkScreen);
 }

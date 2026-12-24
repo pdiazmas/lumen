@@ -152,7 +152,8 @@
       "remove": "Treure la foto {{n}}",
       "add": "Afegir foto",
       "failed": "No s'ha pogut pujar. Torna-ho a provar."
-    }
+    },
+    "loading": "Carregant"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -1241,7 +1242,7 @@
       "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
     },
     "pauseStory": "Pausa",
-    "resumeStory": "Continua",
+    "resumeStory": "Reprèn",
     "verified": "Compte verificat",
     "backToLumen": "Torna a LUMEN",
     "stories": "Històries",
@@ -1294,7 +1295,15 @@
       "privateTitle": "El teu compte és privat",
       "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
       "noShopReels": "Primer publica un reel on es vegi el que vens."
-    }
+    },
+    "publishing": "Publicant…",
+    "inviteFailed": "La publicació ja està feta, però no s’ha pogut convidar els col·laboradors.",
+    "cameraFailed": "No s’ha pogut fer servir la càmera o la galeria. Torna-ho a provar.",
+    "openProfile": "Veure el perfil de {{name}}",
+    "mute": "Treu el so",
+    "unmute": "Activa el so",
+    "photoBy": "Foto de {{name}}",
+    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

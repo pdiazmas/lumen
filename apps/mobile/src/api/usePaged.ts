@@ -17,6 +17,8 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorCode, setErrorCode] = useState<string | null>(null);
+  /** Se está pidiendo otra vez desde el principio, no la página siguiente. */
+  const [refreshing, setRefreshing] = useState(false);
   // Cada petición lleva su número: si se pide otra (cambia el filtro a mitad de carga), la respuesta
   // de la anterior se descarta en vez de bloquear la nueva.
   const latest = useRef(0);
@@ -24,6 +26,7 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     async (cursor: string | null) => {
       const request = ++latest.current;
       setBusy(true);
+      setRefreshing(cursor === null);
       setErrorCode(null);
       try {
         const page = await fetchPage(cursor);
@@ -35,7 +38,10 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
         if (request !== latest.current) return;
         setErrorCode(error instanceof ApiError ? error.code : 'INTERNAL');
       } finally {
-        if (request === latest.current) setBusy(false);
+        if (request === latest.current) {
+          setBusy(false);
+          setRefreshing(false);
+        }
       }
     },
     [fetchPage],
@@ -57,6 +63,9 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     next,
     loaded,
     failed: errorCode !== null && !loaded,
+    /** Falló la página siguiente (o recargar): lo que ya había sigue a la vista. */
+    moreFailed: errorCode !== null && loaded,
+    refreshing: refreshing && loaded,
     busy,
     reload,
     more,

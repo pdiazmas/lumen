@@ -12,12 +12,14 @@ import {
   fontFamily,
 } from '@lumen/ui';
 import { router } from 'expo-router';
-import { memo, useEffect, useState } from 'react';
+import type { TFunction } from 'i18next';
+import { memo, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 import { haptic } from '@/shell/haptics';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
+import { useOnScreen } from '@/shell/useOnScreen';
 import { PersonAvatar } from './PersonAvatar';
 import { postsApi } from './api';
 import { CollectionSheet } from './CollectionSheet';
@@ -27,6 +29,7 @@ import { PostMenu } from './PostMenu';
 import { nameOf } from './profileName';
 import { RichText } from './RichText';
 import { ShareSheet } from './ShareSheet';
+import { useVideoSound } from './sound';
 import { ICON_HANG, useScreenMargin } from '@/shell/Screen';
 import { MediaImage } from './MediaImage';
 
@@ -53,12 +56,18 @@ function Carousel({
   const margin = useScreenMargin();
   const [width, setWidth] = useState(0);
   const total = post.media.length;
+  // Solo se reproduce el vídeo que está a la vista, no todos los de la lista.
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const current = post.media[index];
+  const visible = useOnScreen(frame, current?.kind === 'video');
+  const sound = useVideoSound('feed');
   // Las fotos verticales se enseñan en 4:5 para no cortarlas en cuadrado; el resto, cuadradas.
   const first = post.media[0];
   const ratio = first && first.height > first.width ? PORTRAIT_RATIO : 1;
   return (
     // En el móvil la foto va de borde a borde de la pantalla, sin el margen del texto.
     <View
+      ref={frame}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       // El hueco de la foto se reserva antes de medir el ancho: la tarjeta no da un salto al cargar.
       style={[
@@ -81,12 +90,18 @@ function Carousel({
           <MediaView
             key={media.id}
             media={media}
-            active={i === index}
-            label={t('social.photoOf', { index: i + 1, total })}
+            active={visible && i === index}
+            muted={!sound.on}
+            label={mediaLabel(t, post, i)}
             style={{ width, height: width * ratio }}
           />
         ))}
       </ScrollView>
+      {current?.kind === 'video' ? (
+        <View style={{ position: 'absolute', right: space[2], bottom: space[2] }}>
+          <SoundButton sound={sound} />
+        </View>
+      ) : null}
       {total > 1 && skin ? (
         // Órbita: contador «1/3» sobre la foto; los puntos van en la fila de acciones.
         <View
@@ -125,8 +140,31 @@ function Carousel({
   );
 }
 
+/** Qué se ve en cada foto o vídeo de una publicación, para el lector de pantalla. */
+export const mediaLabel = (t: TFunction, post: Post, index: number) => {
+  const name = nameOf(post.author);
+  if (post.media[index]?.kind === 'video') return t('social.reelOf', { name });
+  return post.media.length > 1
+    ? t('social.photoOfBy', { index: index + 1, total: post.media.length, name })
+    : t('social.photoBy', { name });
+};
+
+/** Silenciar o activar el sonido de los vídeos. */
+export function SoundButton({ sound }: { sound: ReturnType<typeof useVideoSound> }) {
+  const { t } = useTranslation();
+  return (
+    <IconButton
+      icon={sound.on ? 'volume' : 'silencio'}
+      size={20}
+      color={onMedia.color}
+      label={t(sound.on ? 'social.mute' : 'social.unmute')}
+      onPress={sound.toggle}
+    />
+  );
+}
+
 /** Puntos del carrusel: el de la foto que se ve, resaltado. */
-function Dots({ count, index }: { count: number; index: number }) {
+export function Dots({ count, index }: { count: number; index: number }) {
   const { colors, skin } = useTheme();
   const on = skin?.primary ?? colors.ink;
   const off = skin ? colors.borderStrong : colors.border;
@@ -149,10 +187,15 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
   useEffect(() => setPost(initial), [initial]);
   const [sheet, setSheet] = useState<Sheet>(null);
   const open = () => router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
+  const [failed, setFailed] = useState(false);
+  // Con toques seguidos hay varias peticiones a la vez: manda la última, no la que llega después.
+  const latest = useRef({ like: 0, save: 0 });
   /** El corazón cambia al instante; si el servidor no lo acepta, vuelve a como estaba. */
   const like = async () => {
     const { liked, likes } = post;
+    const turn = ++latest.current.like;
     if (!liked) haptic.tap();
+    setFailed(false);
     setPost((p) => ({
       ...p,
       liked: !liked,
@@ -160,16 +203,26 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
     }));
     try {
       const result = await postsApi.like(post.id, !liked);
-      setPost((p) => ({ ...p, ...result }));
-    } catch (error) {
+      if (turn === latest.current.like) setPost((p) => ({ ...p, ...result }));
+    } catch {
+      if (turn !== latest.current.like) return;
       setPost((p) => ({ ...p, liked, likes }));
-      throw error;
+      setFailed(true);
     }
   };
+  /** Quitar de guardados es al momento; guardar pregunta dónde. */
   const toggleSave = async () => {
     if (!post.saved) return setSheet('collection');
-    await postsApi.unsave(post.id);
+    const turn = ++latest.current.save;
+    setFailed(false);
     setPost((p) => ({ ...p, saved: false }));
+    try {
+      await postsApi.unsave(post.id);
+    } catch {
+      if (turn !== latest.current.save) return;
+      setPost((p) => ({ ...p, saved: true }));
+      setFailed(true);
+    }
   };
   const close = () => setSheet(null);
   const sheets = (
@@ -186,7 +239,10 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
         <CollectionSheet
           postId={post.id}
           onClose={close}
-          onSaved={() => setPost((p) => ({ ...p, saved: true }))}
+          onSaved={() => {
+            latest.current.save += 1;
+            setPost((p) => ({ ...p, saved: true }));
+          }}
         />
       ) : null}
       {sheet === 'menu' ? (
@@ -199,7 +255,7 @@ export function usePostCard(initial: Post, onRemoved?: () => void) {
       ) : null}
     </>
   );
-  return { post, open, like, toggleSave, setSheet, sheets };
+  return { post, open, like, toggleSave, failed, sheet, setSheet, sheets };
 }
 
 export type PostCardState = ReturnType<typeof usePostCard>;
@@ -213,14 +269,18 @@ export function PostAuthor({
   card,
   meta,
   location,
+  media,
 }: {
   card: PostCardState;
   meta: string;
   /** Lugar de la publicación: lleva a lo publicado allí (SOC-12). */
   location?: string | null;
+  /** Va sobre una foto o un vídeo a pantalla completa. */
+  media?: boolean;
 }) {
   const { t } = useTranslation();
   const { skin } = useTheme();
+  const over = media ? onMedia : null;
   const { post } = card;
   const name = nameOf(post.author);
   const toProfile = () =>
@@ -238,7 +298,7 @@ export function PostAuthor({
           gap: 10,
           paddingVertical: space[2],
           // El botón de «más» llega casi al borde, como en Órbita (4 px).
-          marginRight: space[1] - space[4],
+          marginRight: media ? 0 : space[1] - space[4],
         }}
       >
         <Pressable
@@ -266,7 +326,7 @@ export function PostAuthor({
               alignSelf: 'flex-start',
             }}
           >
-            <Text variant="label" numberOfLines={1} style={{ fontSize: 14, flexShrink: 1 }}>
+            <Text variant="label" numberOfLines={1} style={[{ fontSize: 14, flexShrink: 1 }, over]}>
               {post.author.username}
             </Text>
             {post.author.verified ? <VerifiedBadge size={13} label={t('social.verified')} /> : null}
@@ -281,7 +341,7 @@ export function PostAuthor({
                 }
                 style={{ flexShrink: 1 }}
               >
-                <Text variant="caption" tone="inkMuted" numberOfLines={1} style={REGULAR}>
+                <Text variant="caption" tone="inkMuted" numberOfLines={1} style={[REGULAR, over]}>
                   {location}
                 </Text>
               </Pressable>
@@ -291,7 +351,7 @@ export function PostAuthor({
                 variant="caption"
                 tone="inkMuted"
                 numberOfLines={1}
-                style={[REGULAR, { flexShrink: 1 }]}
+                style={[REGULAR, { flexShrink: 1 }, over]}
               >
                 {location ? ` · ${meta}` : meta}
               </Text>
@@ -371,7 +431,7 @@ export function PostActions({ card, photo = 0 }: { card: PostCardState; photo?: 
         color={skin && post.liked ? skin.accent : undefined}
         label={t('social.like')}
         active={post.liked}
-        onPress={() => void card.like().catch(() => undefined)}
+        onPress={() => void card.like()}
       />
       <IconButton
         icon="chat"
@@ -405,7 +465,7 @@ export function PostActions({ card, photo = 0 }: { card: PostCardState; photo?: 
         icon="guardar"
         label={t('social.savePost')}
         active={post.saved}
-        onPress={() => void card.toggleSave().catch(() => undefined)}
+        onPress={() => void card.toggleSave()}
       />
     </View>
   );
@@ -450,6 +510,11 @@ function PostCardView({
       <PostAuthor card={card} meta={meta} location={post.location} />
       <Carousel post={post} index={photo} onIndex={setPhoto} />
       <PostActions card={card} photo={photo} />
+      {card.failed ? (
+        <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
+          {t('errors.generic')}
+        </Text>
+      ) : null}
       {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
       {post.lumenTag ? <LumenTagLink tag={post.lumenTag} /> : null}
       {/* Sin «me gusta» todavía no se cuenta nada: un cero en negrita solo resalta el vacío. */}

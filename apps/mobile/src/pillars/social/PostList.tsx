@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
 import { useOnScreenEnd } from '@/shell/Screen';
-import { PhotoGrid } from './PhotoGrid';
+import { GridSkeleton, PhotoGrid } from './PhotoGrid';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
 
@@ -40,7 +40,8 @@ export function PostList({
     },
     [load],
   );
-  const { items, setItems, next, loaded, failed, reload, more } = usePaged<Post>(fetchPage);
+  const { items, setItems, next, loaded, failed, moreFailed, reload, more } =
+    usePaged<Post>(fetchPage);
   // Con más páginas cargadas no se recarga: se perdería el sitio por el que se iba leyendo.
   const extended = useRef(false);
   const focusedBefore = useRef(false);
@@ -60,7 +61,7 @@ export function PostList({
   return (
     <>
       {failed ? <LoadError onRetry={reload} /> : null}
-      {!loaded && !failed && !grid ? <PostSkeleton /> : null}
+      {!loaded && !failed ? grid ? <GridSkeleton /> : <PostSkeleton /> : null}
       {loaded && !items.length ? (
         isValidElement(empty) ? (
           empty
@@ -81,7 +82,14 @@ export function PostList({
           {items.length ? between.slice(Math.ceil(items.length / BETWEEN_EVERY)) : null}
         </View>
       )}
-      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={loadMore} /> : null}
+      {moreFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {next ? (
+        <Button
+          label={t(moreFailed ? 'common.retry' : 'social.loadMore')}
+          variant="ghost"
+          onPress={loadMore}
+        />
+      ) : null}
       {!grid && !next && items.length ? (
         <Text variant="bodySm" tone="inkSubtle" style={{ textAlign: 'center' }}>
           {t('social.caughtUp')}

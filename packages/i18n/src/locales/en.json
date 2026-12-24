@@ -152,7 +152,8 @@
       "remove": "Remove photo {{n}}",
       "add": "Add photo",
       "failed": "Couldn't upload. Try again."
-    }
+    },
+    "loading": "Loading"
   },
   "auth": {
     "createTitle": "Create account",
@@ -1294,7 +1295,15 @@
       "privateTitle": "Your account is private",
       "privateText": "Only your followers will see these ads. Make it public to reach more people.",
       "noShopReels": "First publish a reel that shows what you sell."
-    }
+    },
+    "publishing": "Posting…",
+    "inviteFailed": "Your post is up, but the collaborators could not be invited.",
+    "cameraFailed": "The camera or gallery could not be used. Try again.",
+    "openProfile": "View {{name}}’s profile",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "photoBy": "Photo by {{name}}",
+    "photoOfBy": "Photo {{index}} of {{total}}, by {{name}}"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

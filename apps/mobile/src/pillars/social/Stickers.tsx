@@ -1,5 +1,22 @@
-import { POLL_OPTIONS, StickerSchema, type Sticker, type Story } from '@lumen/contracts';
-import { Button, Card, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import {
+  POLL_OPTIONS,
+  STORY_ANSWER_MAX,
+  StickerSchema,
+  type Sticker,
+  type Story,
+} from '@lumen/contracts';
+import {
+  Button,
+  Card,
+  ListItem,
+  Sheet,
+  Text,
+  TextField,
+  radius,
+  space,
+  useTheme,
+  type IconName,
+} from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -66,11 +83,14 @@ function PollSticker({
             variant="secondary"
             small
             block
+            // La votada lleva su marca: el tono de «elegida» solo lo oía el lector de pantalla.
+            icon={story.poll?.voted === i ? 'confirmar' : undefined}
             disabled={story.own || story.poll?.voted != null}
             accessibilityState={{ selected: story.poll?.voted === i }}
             onPress={() => void vote.run(i)}
           />
         ))}
+        {vote.error ? <Text tone="danger">{vote.error}</Text> : null}
       </View>
     </Card>
   );
@@ -79,9 +99,11 @@ function PollSticker({
 function QuestionSticker({
   story,
   sticker,
+  onTyping,
 }: {
   story: Story;
   sticker: Extract<Sticker, { kind: 'pregunta' }>;
+  onTyping: (typing: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
@@ -90,6 +112,7 @@ function QuestionSticker({
     await storiesApi.answer(story.id, text.trim());
     setText('');
     setSent(true);
+    onTyping(false);
   });
   return (
     <Card title={sticker.prompt}>
@@ -98,8 +121,14 @@ function QuestionSticker({
           <TextField
             label={t('social.answerPlaceholder')}
             value={text}
-            onChangeText={setText}
-            maxLength={200}
+            onChangeText={(value) => {
+              setText(value);
+              setSent(false);
+            }}
+            onFocus={() => onTyping(true)}
+            onBlur={() => onTyping(text.length > 0)}
+            error={send.error ?? undefined}
+            maxLength={STORY_ANSWER_MAX}
           />
           <Button
             label={t('social.send')}
@@ -125,35 +154,44 @@ export function StickerView({
   story,
   sticker,
   onChange,
+  onTyping,
 }: {
   story: Story;
   sticker: Sticker;
   onChange: (story: Story) => void;
+  /** Se está escribiendo en él: la historia espera. */
+  onTyping: (typing: boolean) => void;
 }) {
   switch (sticker.kind) {
     case 'encuesta':
       return <PollSticker story={story} sticker={sticker} onChange={onChange} />;
     case 'pregunta':
-      return <QuestionSticker story={story} sticker={sticker} />;
+      return <QuestionSticker story={story} sticker={sticker} onTyping={onTyping} />;
     case 'enlace':
       return (
-        <ListItem
+        <StickerRow
           icon="enlace"
-          title={stickerSummary(sticker)}
-          chevron
-          onPress={() => void Linking.openURL(sticker.url)}
+          sticker={sticker}
+          onPress={() => void Linking.openURL(sticker.url).catch(() => undefined)}
         />
       );
     case 'lugar':
-      return <ListItem icon="ubicacion" title={sticker.name} />;
+      return (
+        <StickerRow
+          icon="ubicacion"
+          sticker={sticker}
+          onPress={() =>
+            router.push({ pathname: '/social/lugar', params: { nombre: sticker.name } })
+          }
+        />
+      );
     case 'musica':
-      return <ListItem icon="reproducir" title={stickerSummary(sticker)} />;
+      return <StickerRow icon="reproducir" sticker={sticker} />;
     case 'mencion':
       return (
-        <ListItem
+        <StickerRow
           icon="perfil"
-          title={stickerSummary(sticker)}
-          chevron
+          sticker={sticker}
           onPress={() =>
             router.push({
               pathname: '/social/perfil/[usuario]',
@@ -163,6 +201,36 @@ export function StickerView({
         />
       );
   }
+}
+
+/** Un sticker de una línea, sobre su propia tarjeta para que se lea encima de cualquier foto. */
+function StickerRow({
+  icon,
+  sticker,
+  onPress,
+}: {
+  icon: IconName;
+  sticker: Sticker;
+  onPress?: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        backgroundColor: colors.surface1,
+        borderRadius: radius.lg,
+        paddingHorizontal: space[4],
+      }}
+    >
+      <ListItem
+        icon={icon}
+        title={stickerSummary(sticker)}
+        chevron={Boolean(onPress)}
+        last
+        onPress={onPress}
+      />
+    </View>
+  );
 }
 
 type Fields = Record<string, string>;

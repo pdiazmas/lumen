@@ -1,14 +1,23 @@
 import { COLLABORATORS_MAX, type Music } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStillOpen } from '@/shell/useStillOpen';
 import { discoveryApi, postsApi } from './api';
-import { setDraftPhotos, setDraftTag, setDraftVideo, usePostDraft, type VideoEdit } from './draft';
+import {
+  clearDraft,
+  forgetUploads,
+  setDraftTag,
+  uploadOnce,
+  usePostDraft,
+  type VideoEdit,
+} from './draft';
 import { TAG_TARGETS } from './LumenTagLink';
 import { uploadPhoto, uploadVideo, type LocalVideo } from './photos';
 import { PeoplePicker } from './PeoplePicker';
@@ -17,15 +26,12 @@ import { shiftCues } from './subtitles';
 
 /** Sube el reel con su recorte, filtro, subtítulos y texto, y devuelve el id del vídeo. */
 async function uploadReel(video: LocalVideo, edit: VideoEdit): Promise<string> {
-  const media = await uploadVideo(video, {
-    filtro: edit.filter,
-    inicio: edit.start,
-    fin: edit.end,
-  });
+  const trim = { filtro: edit.filter, inicio: edit.start, fin: edit.end };
+  const id = await uploadOnce({ uri: video.uri, ...trim }, () => uploadVideo(video, trim));
   const subtitles = shiftCues(edit.subtitles, edit.start * 1000, edit.end * 1000);
   const overlay = edit.overlay.trim() || null;
-  if (subtitles.length || overlay) await postsApi.videoDetails(media.id, { subtitles, overlay });
-  return media.id;
+  await postsApi.videoDetails(id, { subtitles, overlay });
+  return id;
 }
 
 /** Solo se guarda la música con título y artista. */
@@ -46,37 +52,46 @@ export default function Publish() {
   const [collaborators, setCollaborators] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const reel = video && edit;
-  // Lo ya hecho se recuerda: si falla un paso, reintentar no vuelve a subir ni publica dos veces.
-  const done = useRef<{ mediaIds: string[]; postId: string | null }>({
-    mediaIds: [],
-    postId: null,
-  });
+  // Si se vuelve atrás mientras sube, no se publica a espaldas de quien lo ha dejado.
+  const open = useStillOpen();
   const publish = useAction(async () => {
-    const { mediaIds } = done.current;
-    if (reel && !mediaIds.length) {
+    const mediaIds: string[] = [];
+    if (reel) {
       setProgress(t('social.processingVideo'));
       mediaIds.push(await uploadReel(video, edit));
     }
-    for (const [i, photo] of (reel ? [] : photos).entries()) {
-      if (i < mediaIds.length) continue;
+    for (const [i, photo] of photos.entries()) {
+      if (!open.current) return;
       setProgress(t('social.uploading', { index: i + 1, total: photos.length }));
-      mediaIds.push((await uploadPhoto(photo)).id);
+      mediaIds.push(await uploadOnce(photo, () => uploadPhoto(photo)));
     }
-    done.current.postId ??= (
-      await postsApi.create({
+    if (!open.current) return;
+    setProgress(t('social.publishing'));
+    const post = await postsApi
+      .create({
         mediaIds,
         ...toBody({ ...fields, music: reel ? validMusic(edit.music) : null }),
         aiGenerated: fields.aiGenerated,
         lumenTag: tag && { kind: tag.kind, id: tag.id },
       })
-    ).id;
-    const post = { id: done.current.postId };
-    if (collaborators.length) await discoveryApi.setCollaborators(post.id, collaborators);
-    setDraftPhotos([]);
-    setDraftVideo(null);
-    setDraftTag(null);
+      .catch((error: unknown) => {
+        // El servidor ya no tiene lo subido (o ya se usó): el siguiente intento lo sube de nuevo.
+        if (error instanceof ApiError && error.code === 'NOT_FOUND') forgetUploads();
+        throw error;
+      });
+    clearDraft();
+    // Ya está publicada: si falla invitar, se dice en la publicación en vez de ofrecer repetirla.
+    const invited = collaborators.length
+      ? await discoveryApi.setCollaborators(post.id, collaborators).then(
+          () => true,
+          () => false,
+        )
+      : true;
     router.dismissTo('/social');
-    router.push({ pathname: '/social/publicacion/[id]', params: { id: post.id } });
+    router.push({
+      pathname: '/social/publicacion/[id]',
+      params: invited ? { id: post.id } : { id: post.id, sinInvitar: '1' },
+    });
   });
   return (
     <Screen

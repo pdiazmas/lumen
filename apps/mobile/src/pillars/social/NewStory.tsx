@@ -1,12 +1,13 @@
 import { STORY_STICKERS_MAX, type Sticker, type StoryAudience } from '@lumen/contracts';
 import { Button, Chip, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, ScrollView, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { CreateModes } from './CreateModes';
 import { CloseButton } from '@/shell/CloseButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useStillOpen } from '@/shell/useStillOpen';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { pickPhotos, uploadPhoto, type LocalPhoto } from './photos';
@@ -29,10 +30,15 @@ export default function NewStory() {
     const [picked] = await pickPhotos(1);
     if (picked) setPhoto(picked);
   });
+  /** Foto ya subida: si falla publicar, reintentar no la sube otra vez. */
+  const uploaded = useRef<string | null>(null);
+  const open = useStillOpen();
   const publish = useAction(async (audience: StoryAudience) => {
     if (!photo) return;
-    const media = await uploadPhoto(photo);
-    await storiesApi.create({ mediaId: media.id, audience, stickers });
+    uploaded.current ??= (await uploadPhoto(photo)).id;
+    // Cerrar mientras sube es echarse atrás.
+    if (!open.current) return;
+    await storiesApi.create({ mediaId: uploaded.current, audience, stickers });
     leave();
   });
   const disabled = (kind: StickerKind) =>
@@ -59,11 +65,12 @@ export default function NewStory() {
               onPress={() => void publish.run('todos')}
             />
           </View>
-        ) : null
+        ) : (
+          // Sin foto elegida aún se puede cambiar a publicación o reel sin cerrar.
+          <CreateModes active="story" />
+        )
       }
     >
-      {/* Sin foto elegida aún se puede cambiar a publicación o reel sin cerrar. */}
-      {photo ? null : <CreateModes active="story" />}
       {photo ? (
         <>
           <Image

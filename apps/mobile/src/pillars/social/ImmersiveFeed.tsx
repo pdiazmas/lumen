@@ -1,8 +1,10 @@
 import type { Post, PostPage, ReelAds } from '@lumen/contracts';
 import {
+  Badge,
   Button,
   EmptyState,
   Icon,
+  IconButton,
   Text,
   onMedia,
   size,
@@ -15,6 +17,7 @@ import type { IconName } from '@lumen/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
   Animated,
   FlatList,
   Pressable,
@@ -26,17 +29,24 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
-import { DarkTheme } from '@/shell/DarkTheme';
 import { HEADER_MIN_HEIGHT, ICON_HANG } from '@/shell/Screen';
 import { useIsSectionRoot } from '@/shell/useIsSectionRoot';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { AdCard } from './AdCard';
 import { MediaImage } from './MediaImage';
 import { MediaView } from './MediaView';
-import { PostAuthor, usePostCard, type PostCardState } from './PostCard';
+import {
+  Dots,
+  mediaLabel,
+  PostAuthor,
+  SoundButton,
+  usePostCard,
+  type PostCardState,
+} from './PostCard';
 import { nameOf } from './profileName';
 import { NO_ADS, withAds, type FeedEntry } from './reelAds';
 import { RichText } from './RichText';
+import { useVideoSound } from './sound';
 import { useViewTracker } from './useViewTracker';
 
 /** Dos toques seguidos en menos de este tiempo son un «me gusta». */
@@ -45,8 +55,6 @@ const HEART_SIZE = 96;
 const HEART_MS = 520;
 /** Ancho de la columna de acciones, a la derecha. */
 const RAIL_WIDTH = size.touch + space[2];
-
-const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
 /** Acción de la columna derecha: icono y, debajo, cuántos. */
 function RailButton({
@@ -65,6 +73,12 @@ function RailButton({
   activeColor?: string;
   onPress: () => void;
 }) {
+  const { i18n } = useTranslation();
+  const short = (value: number) =>
+    new Intl.NumberFormat(i18n.language, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value);
   return (
     <Pressable
       accessibilityRole="button"
@@ -83,16 +97,17 @@ function RailButton({
       <Icon name={icon} solid={active} size={29} color={active ? activeColor : undefined} />
       {count ? (
         <Text variant="caption" style={[onMedia, { fontFamily: fontFamily('sans', '600') }]}>
-          {compact.format(count)}
+          {short(count)}
         </Text>
       ) : null}
     </Pressable>
   );
 }
 
-function Rail({ card }: { card: PostCardState }) {
+function Rail({ card, video }: { card: PostCardState; video: boolean }) {
   const { t } = useTranslation();
   const { skin } = useTheme();
+  const sound = useVideoSound('reels');
   const { post } = card;
   return (
     <View style={{ width: RAIL_WIDTH, alignItems: 'center', gap: space[2] }}>
@@ -102,7 +117,7 @@ function Rail({ card }: { card: PostCardState }) {
         count={post.likes ?? undefined}
         active={post.liked}
         activeColor={skin?.accent}
-        onPress={() => void card.like().catch(() => undefined)}
+        onPress={() => void card.like()}
       />
       <RailButton
         icon="chat"
@@ -119,8 +134,9 @@ function Rail({ card }: { card: PostCardState }) {
         icon="guardar"
         label={t('social.savePost')}
         active={post.saved}
-        onPress={() => void card.toggleSave().catch(() => undefined)}
+        onPress={() => void card.toggleSave()}
       />
+      {video ? <SoundButton sound={sound} /> : null}
     </View>
   );
 }
@@ -141,16 +157,23 @@ function Media({
   active,
   width,
   height,
+  index,
+  onIndex,
+  inset,
   onCompleted,
 }: {
   post: Post;
+  /** La foto que se ve, si hay varias. */
+  index: number;
+  onIndex: (index: number) => void;
+  inset: { top: number; bottom: number };
   active: boolean;
   width: number;
   height: number;
   onCompleted: () => void;
 }) {
   const { t } = useTranslation();
-  const [index, setIndex] = useState(0);
+  const sound = useVideoSound('reels');
   const total = post.media.length;
   return (
     <ScrollView
@@ -159,7 +182,7 @@ function Media({
       scrollEnabled={total > 1}
       showsHorizontalScrollIndicator={false}
       onMomentumScrollEnd={(e) =>
-        width && setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+        width && onIndex(Math.round(e.nativeEvent.contentOffset.x / width))
       }
     >
       {post.media.map((media, i) => (
@@ -176,14 +199,11 @@ function Media({
           <MediaView
             media={media}
             active={active && i === index}
-            muted={false}
+            muted={!sound.on}
+            inset={inset}
             fit={fills(media) ? 'cover' : 'contain'}
             onCompleted={onCompleted}
-            label={
-              media.kind === 'video'
-                ? t('social.reelOf', { name: nameOf(post.author) })
-                : t('social.photoOf', { index: i + 1, total })
-            }
+            label={mediaLabel(t, post, i)}
             style={{ width, height }}
           />
         </View>
@@ -215,26 +235,46 @@ const FeedItem = memo(function FeedItem({
   const timeAgo = useTimeAgo();
   const card = usePostCard(initial, () => (ad ? onAdHidden(ad.id) : onRemoved(initial.id)));
   const { post } = card;
+  const insets = useSafeAreaInsets();
+  const [photo, setPhoto] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [footHeight, setFootHeight] = useState(0);
   const lastTap = useRef(0);
+  const single = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Al pasar a otra, la pausa y el texto abierto no se quedan para cuando se vuelva.
+  useEffect(() => {
+    if (active) return undefined;
+    setPaused(false);
+    setExpanded(false);
+    return () => clearTimeout(single.current);
+  }, [active]);
+  useEffect(() => () => clearTimeout(single.current), []);
   const heart = useRef(new Animated.Value(0)).current;
   const completed = useCallback(() => onCompleted(initial.id), [onCompleted, initial.id]);
 
+  const video = post.media[photo]?.kind === 'video';
   const onTap = () => {
     const now = Date.now();
     const double = now - lastTap.current < DOUBLE_TAP_MS;
     lastTap.current = double ? 0 : now;
-    if (!double) return;
+    clearTimeout(single.current);
+    if (!double) {
+      // Un toque suelto para o sigue el vídeo; se espera por si llega el segundo.
+      if (video) single.current = setTimeout(() => setPaused((p) => !p), DOUBLE_TAP_MS);
+      return;
+    }
     // Dos toques solo dan «me gusta»; para quitarlo está el botón.
-    if (!post.liked) void card.like().catch(() => undefined);
+    if (!post.liked) void card.like();
     if (reduceMotion) return;
     heart.setValue(0);
     Animated.timing(heart, { toValue: 1, duration: HEART_MS, useNativeDriver: true }).start();
   };
 
+  const playing = active && !paused && !card.sheet;
   const sound = post.music
     ? `${post.music.title} · ${post.music.artist}`
     : t('social.originalSound', { name: nameOf(post.author) });
-  const video = post.media[0]?.kind === 'video';
   return (
     <View style={{ width, height }}>
       <Pressable
@@ -244,7 +284,16 @@ const FeedItem = memo(function FeedItem({
         onPress={onTap}
         style={{ position: 'absolute', width, height }}
       >
-        <Media post={post} active={active} width={width} height={height} onCompleted={completed} />
+        <Media
+          post={post}
+          active={playing}
+          index={photo}
+          onIndex={setPhoto}
+          width={width}
+          height={height}
+          inset={{ top: insets.top + HEADER_MIN_HEIGHT, bottom: footHeight }}
+          onCompleted={completed}
+        />
       </Pressable>
       <Fade edge="bottom" height={height * (ad ? AD_FOOT_FADE : FOOT_FADE)} />
       <Animated.View
@@ -261,8 +310,28 @@ const FeedItem = memo(function FeedItem({
       >
         <Icon name="me-gusta" solid size={HEART_SIZE} />
       </Animated.View>
+      {video && paused ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            width,
+            height,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <IconButton
+            icon="reproducir"
+            filled
+            label={t('social.play')}
+            onPress={() => setPaused(false)}
+          />
+        </View>
+      ) : null}
       <View
         pointerEvents="box-none"
+        onLayout={(e) => setFootHeight(e.nativeEvent.layout.height)}
         style={{
           position: 'absolute',
           left: space[4],
@@ -274,11 +343,29 @@ const FeedItem = memo(function FeedItem({
         }}
       >
         <View pointerEvents="box-none" style={{ flex: 1, gap: space[2] }}>
-          <PostAuthor card={card} meta={video ? sound : timeAgo(post.createdAt)} />
-          {post.caption ? <RichText text={post.caption} numberOfLines={3} style={onMedia} /> : null}
+          {post.media.length > 1 ? (
+            <View pointerEvents="none" style={{ flexDirection: 'row', gap: space[1] }}>
+              <Dots count={post.media.length} index={photo} />
+            </View>
+          ) : null}
+          {post.aiGenerated ? <Badge label={t('social.aiBadge')} /> : null}
+          <PostAuthor card={card} media meta={video ? sound : timeAgo(post.createdAt)} />
+          {post.caption ? (
+            <RichText
+              text={post.caption}
+              media
+              numberOfLines={expanded ? EXPANDED_LINES : 3}
+              onPress={() => setExpanded((open) => !open)}
+            />
+          ) : null}
+          {card.failed ? (
+            <Text variant="bodySm" accessibilityLiveRegion="polite" style={onMedia}>
+              {t('errors.generic')}
+            </Text>
+          ) : null}
           {ad ? <AdCard ad={ad} active={active} onHide={onAdHidden} /> : null}
         </View>
-        <Rail card={card} />
+        <Rail card={card} video={video} />
       </View>
       {card.sheets}
     </View>
@@ -329,7 +416,7 @@ export function ImmersiveFeed({
     },
     [load, loadAds],
   );
-  const { items, setItems, loaded, failed, busy, reload, more } = usePaged<Post>(fetchPage);
+  const { items, setItems, loaded, failed, refreshing, reload, more } = usePaged<Post>(fetchPage);
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
   const window = useWindowDimensions();
   const [frame, setFrame] = useState({ width: window.width, height: window.height });
@@ -345,6 +432,13 @@ export function ImmersiveFeed({
   );
   const entries = useMemo(() => withAds(items, ads, hiddenAds), [items, ads, hiddenAds]);
   const current = entries[active];
+  // La lista solo avisa del final una vez: si aquella página falló, se vuelve a pedir al avanzar.
+  const nearEnd = active >= entries.length - NEAR_END;
+  useEffect(() => {
+    if (nearEnd) more();
+    // Solo al pasar de publicación: `more` cambia con cada página y encadenaría peticiones.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, nearEnd]);
   const activeKey = current?.key;
   const activePost = current && !current.ad ? current.post.id : null;
   useEffect(() => {
@@ -359,146 +453,149 @@ export function ImmersiveFeed({
     [setItems],
   );
   return (
-    <DarkTheme>
-      <Backdrop onLayout={setFrame}>
-        {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
-        {items.length ? null : (
-          <View
-            style={{
-              height: insets.top + HEADER_MIN_HEIGHT,
-            }}
-          />
-        )}
-        {failed ? (
-          <EmptyState
-            icon="video"
-            title={t('social.loadFailed')}
-            action={<Button label={t('common.retry')} variant="ghost" onPress={reload} />}
-          />
-        ) : null}
-        {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
-        {items.length ? (
-          <FlatList
-            data={entries}
-            keyExtractor={(entry) => entry.key}
-            pagingEnabled
-            showsVerticalScrollIndicator={false}
-            // Solo se pintan la publicación a la vista y sus vecinas: el vídeo y la memoria lo notan.
-            initialNumToRender={1}
-            maxToRenderPerBatch={2}
-            windowSize={3}
-            getItemLayout={(_data, index) => ({
-              length: frame.height,
-              offset: frame.height * index,
-              index,
-            })}
-            onEndReached={more}
-            onEndReachedThreshold={2}
-            onViewableItemsChanged={onViewable}
-            viewabilityConfig={VIEWABILITY}
-            refreshControl={
-              <RefreshControl
-                refreshing={busy && loaded}
-                onRefresh={reload}
-                tintColor={onMedia.color}
-              />
-            }
-            renderItem={({ item, index }) => (
-              <FeedItem
-                entry={item}
-                active={index === active}
-                width={frame.width}
-                height={frame.height}
-                onCompleted={tracker.completed}
-                onRemoved={removed}
-                onAdHidden={hideAd}
-              />
-            )}
-          />
-        ) : null}
-        <Fade edge="top" height={insets.top + HEADER_MIN_HEIGHT} />
+    <Backdrop onLayout={setFrame}>
+      {/* Sin publicaciones, el aviso va debajo de la cabecera, no encima. */}
+      {items.length ? null : (
         <View
-          pointerEvents="box-none"
           style={{
-            position: 'absolute',
-            top: insets.top,
-            left: 0,
-            right: 0,
-            minHeight: HEADER_MIN_HEIGHT,
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: space[4],
+            height: insets.top + HEADER_MIN_HEIGHT,
           }}
-        >
-          {root ? null : (
-            <View style={{ marginLeft: -ICON_HANG }}>
-              <BackButton />
-            </View>
-          )}
-          <Text
-            variant={root ? 'titleLg' : 'titleSm'}
-            accessibilityRole="header"
-            // Con pestañas al lado, el título y ellas comparten una fila: crecen hasta donde caben.
-            maxFontSizeMultiplier={tabs ? HEADER_FONT_SCALE_MAX : undefined}
-            numberOfLines={1}
-            style={[
-              onMedia,
-              tabs ? null : { flex: 1 },
-              // Órbita: el título de la sección va en la letra de titulares, a 22.
-              root && skin ? { fontFamily: skin.display, fontSize: 22, lineHeight: 28 } : null,
-            ]}
-          >
-            {title}
-          </Text>
-          {tabs ? (
-            <View
-              accessibilityRole="tablist"
-              style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: space[1] }}
-            >
-              {tabs.items.map((tab) => {
-                const selected = tab.key === tabs.active;
-                return (
-                  <Pressable
-                    key={tab.key}
-                    accessibilityRole="tab"
-                    accessibilityLabel={tab.label}
-                    accessibilityState={{ selected }}
-                    onPress={() => tabs.onChange(tab.key)}
-                    style={{
-                      minHeight: size.touch,
-                      justifyContent: 'center',
-                      paddingHorizontal: 10,
-                      opacity: selected ? 1 : 0.75,
-                      borderBottomWidth: 2,
-                      borderBottomColor: selected ? onMedia.color : 'transparent',
-                    }}
-                  >
-                    <Text
-                      variant="label"
-                      maxFontSizeMultiplier={HEADER_FONT_SCALE_MAX}
-                      numberOfLines={1}
-                      style={onMedia}
-                    >
-                      {tab.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-          {actions ? <View style={{ marginRight: -ICON_HANG }}>{actions}</View> : null}
+        />
+      )}
+      {failed ? (
+        <EmptyState
+          icon="video"
+          title={t('social.loadFailed')}
+          action={<Button label={t('common.retry')} variant="ghost" onPress={reload} />}
+        />
+      ) : null}
+      {!loaded && !failed ? (
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <ActivityIndicator color={onMedia.color} accessibilityLabel={t('common.loading')} />
         </View>
-      </Backdrop>
-    </DarkTheme>
+      ) : null}
+      {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
+      {items.length ? (
+        <FlatList
+          data={entries}
+          keyExtractor={(entry) => entry.key}
+          pagingEnabled
+          showsVerticalScrollIndicator={false}
+          // Solo se pintan la publicación a la vista y sus vecinas: el vídeo y la memoria lo notan.
+          initialNumToRender={1}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          getItemLayout={(_data, index) => ({
+            length: frame.height,
+            offset: frame.height * index,
+            index,
+          })}
+          onEndReached={more}
+          onEndReachedThreshold={2}
+          onViewableItemsChanged={onViewable}
+          viewabilityConfig={VIEWABILITY}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={reload} tintColor={onMedia.color} />
+          }
+          renderItem={({ item, index }) => (
+            <FeedItem
+              entry={item}
+              active={index === active}
+              width={frame.width}
+              height={frame.height}
+              onCompleted={tracker.completed}
+              onRemoved={removed}
+              onAdHidden={hideAd}
+            />
+          )}
+        />
+      ) : null}
+      <Fade edge="top" height={insets.top + HEADER_MIN_HEIGHT} />
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: 'absolute',
+          top: insets.top,
+          left: 0,
+          right: 0,
+          minHeight: HEADER_MIN_HEIGHT,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: space[4],
+        }}
+      >
+        {root ? null : (
+          <View style={{ marginLeft: -ICON_HANG }}>
+            <BackButton />
+          </View>
+        )}
+        <Text
+          variant={root ? 'titleLg' : 'titleSm'}
+          accessibilityRole="header"
+          // Con pestañas al lado, el título y ellas comparten una fila: crecen hasta donde caben.
+          maxFontSizeMultiplier={tabs ? HEADER_FONT_SCALE_MAX : undefined}
+          numberOfLines={1}
+          style={[
+            onMedia,
+            tabs ? null : { flex: 1 },
+            // Órbita: el título de la sección va en la letra de titulares, a 22.
+            root && skin ? { fontFamily: skin.display, fontSize: 22, lineHeight: 28 } : null,
+          ]}
+        >
+          {title}
+        </Text>
+        {tabs ? (
+          <View
+            accessibilityRole="tablist"
+            style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: space[1] }}
+          >
+            {tabs.items.map((tab) => {
+              const selected = tab.key === tabs.active;
+              return (
+                <Pressable
+                  key={tab.key}
+                  accessibilityRole="tab"
+                  accessibilityLabel={tab.label}
+                  accessibilityState={{ selected }}
+                  onPress={() => tabs.onChange(tab.key)}
+                  style={{
+                    minHeight: size.touch,
+                    justifyContent: 'center',
+                    paddingHorizontal: 10,
+                    opacity: selected ? 1 : 0.75,
+                    borderBottomWidth: 2,
+                    borderBottomColor: selected ? onMedia.color : 'transparent',
+                  }}
+                >
+                  <Text
+                    variant="label"
+                    maxFontSizeMultiplier={HEADER_FONT_SCALE_MAX}
+                    numberOfLines={1}
+                    style={onMedia}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        {actions ? <View style={{ marginRight: -ICON_HANG }}>{actions}</View> : null}
+      </View>
+    </Backdrop>
   );
 }
 
+/** Publicaciones que quedan por ver cuando se pide la página siguiente. */
+const NEAR_END = 2;
+/** Texto abierto: hasta donde no tapa el vídeo entero. */
+const EXPANDED_LINES = 12;
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 /** Tope de letra grande en la cabecera con pestañas: por encima, el título pisa las pestañas. */
 const HEADER_FONT_SCALE_MAX = 1.3;
 /** Franjas finas de más a menos oscuras: un degradado suave sin dependencias nuevas. */
 const FADE_STRIPS = 16;
-const FADE_MAX = 0.6;
+const FADE_MAX = 0.8;
 const FADE_STEPS = Array.from(
   { length: FADE_STRIPS },
   (_, i) => FADE_MAX * ((FADE_STRIPS - i) / FADE_STRIPS) ** 2,

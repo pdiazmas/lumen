@@ -1,4 +1,4 @@
-import { VIDEO_MAX_SECONDS, type Filter } from '@lumen/contracts';
+import { POST_MEDIA_MAX, VIDEO_MAX_SECONDS, type Filter } from '@lumen/contracts';
 import { Button, EmptyState, IconButton, ModeSwitcher, Text, space } from '@lumen/ui';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { router } from 'expo-router';
@@ -40,16 +40,18 @@ export default function Camera() {
         ...photos,
         { uri: shot.uri, width: shot.width, height: shot.height, filter },
       ]);
-      router.replace('/social/crear');
+      router.dismissTo('/social/crear');
       return;
     }
-    if (recording) return camera.current?.stopRecording();
-    if (!micPermission?.granted && !(await requestMic()).granted) return;
+    if (!micPermission?.granted && !(await askPermission(requestMic, micPermission))) return;
     setRecording(true);
     const started = Date.now();
-    const clip = await camera.current?.recordAsync({ maxDuration: VIDEO_MAX_SECONDS });
-    setRecording(false);
-    if (clip) toEditor({ uri: clip.uri, durationMs: Date.now() - started });
+    try {
+      const clip = await camera.current?.recordAsync({ maxDuration: VIDEO_MAX_SECONDS });
+      if (clip) toEditor({ uri: clip.uri, durationMs: Date.now() - started });
+    } finally {
+      setRecording(false);
+    }
   });
   const gallery = useAction(async () => {
     if (mode === 'reel') {
@@ -57,10 +59,10 @@ export default function Camera() {
       if (video) toEditor(video);
       return;
     }
-    const picked = await pickPhotos();
+    const picked = await pickPhotos(POST_MEDIA_MAX - photos.length);
     if (picked.length) {
       setDraftPhotos([...photos, ...picked.map((p) => ({ ...p, filter }))]);
-      router.replace('/social/crear');
+      router.dismissTo('/social/crear');
     }
   });
 
@@ -102,7 +104,12 @@ export default function Camera() {
           gap: space[3],
         }}
       >
-        <IconButton icon="galeria" label={t('social.gallery')} onPress={() => void gallery.run()} />
+        <IconButton
+          icon="galeria"
+          label={t('social.gallery')}
+          disabled={recording}
+          onPress={() => void gallery.run()}
+        />
         <IconButton
           icon={recording ? 'pausa' : mode === 'foto' ? 'camara' : 'video'}
           label={t(
@@ -113,14 +120,21 @@ export default function Camera() {
                 : 'social.record',
           )}
           active={recording}
-          onPress={() => void capture.run()}
+          // Parar no pasa por la acción de grabar, que sigue en curso hasta que el vídeo se cierra.
+          onPress={() => (recording ? camera.current?.stopRecording() : void capture.run())}
         />
         <IconButton
           icon="girar"
           label={t('social.flipCamera')}
+          disabled={recording}
           onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
         />
       </View>
+      {capture.error || gallery.error ? (
+        <Text tone="danger" align="center">
+          {t('social.cameraFailed')}
+        </Text>
+      ) : null}
       {recording ? (
         <Text tone="inkMuted" accessibilityLiveRegion="polite" align="center">
           {t('social.recording')}

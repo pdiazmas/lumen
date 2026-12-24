@@ -14,6 +14,8 @@ export function PillComposer({
   onChangeText,
   action,
   onSubmit,
+  onFocus,
+  onBlur,
   maxLength,
   leading,
   note,
@@ -27,6 +29,8 @@ export function PillComposer({
   action: string;
   /** Sin función, el botón queda apagado. */
   onSubmit?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   maxLength?: number;
   leading?: ReactNode;
   /** Aviso bajo la caja (enviado, fallo). */
@@ -45,7 +49,7 @@ export function PillComposer({
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
-            height: HEIGHT,
+            minHeight: HEIGHT,
             borderRadius: HEIGHT / 2,
             borderWidth: 1,
             borderColor: palette.border,
@@ -79,6 +83,9 @@ export function PillComposer({
             maxLength={maxLength}
             returnKeyType="send"
             onSubmitEditing={onSubmit}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            maxFontSizeMultiplier={1.4}
             style={{
               flex: 1,
               color: palette.text,
@@ -102,7 +109,11 @@ export function PillComposer({
         </View>
       </View>
       {note ? (
-        <Text variant="caption" style={{ color: failed ? colors.danger : palette.placeholder }}>
+        <Text
+          variant="caption"
+          accessibilityLiveRegion="polite"
+          style={{ color: failed ? colors.danger : palette.placeholder }}
+        >
           {note}
         </Text>
       ) : null}
