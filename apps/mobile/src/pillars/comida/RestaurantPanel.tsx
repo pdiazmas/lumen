@@ -11,6 +11,7 @@ import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { canShareToSocial, openVenueAds } from '@/shell/shareToSocial';
 import { StatGrid } from '@/shell/StatGrid';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
@@ -104,6 +105,15 @@ export default function RestaurantPanel() {
               })
             }
           />
+          {canShareToSocial() ? (
+            <ListItem
+              icon="video"
+              title={t('comida.owner.ads')}
+              subtitle={t('comida.owner.adsText')}
+              chevron
+              onPress={() => openVenueAds(id, name)}
+            />
+          ) : null}
           {hasVenueJobs() ? (
             <ListItem
               icon="trabajo"

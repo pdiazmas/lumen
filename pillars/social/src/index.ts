@@ -1,4 +1,5 @@
 import { ActivityService } from './activity';
+import { AdService } from './ads';
 import { socialCenterSource } from './center';
 import { BestFriendsService } from './best-friends';
 import { CollaborationService } from './collaborations';
@@ -49,6 +50,7 @@ export function createSocial(ctx: SocialContext) {
     safety,
     recommendations,
   );
+  const ads = new AdService(ctx, visibility, posts, safety, recommendations);
   const collaborations = new CollaborationService(ctx, visibility, follows);
   const events = new EventService(ctx, follows);
   const reposts = new RepostService(ctx, visibility, safety, posts);
@@ -66,6 +68,8 @@ export function createSocial(ctx: SocialContext) {
     saves,
     feed,
     recommendations,
+    /** Anuncios intercalados en Reels (EMP-06). */
+    ads,
     activity,
     stories,
     highlights,
@@ -100,6 +104,7 @@ export function createSocial(ctx: SocialContext) {
       await safety.purge(accountId);
       await saves.purge(accountId);
       await recommendations.purge(accountId);
+      await ads.purge(accountId);
       await feed.purge(accountId);
       await highlights.purge(accountId);
       await stories.purge(accountId);

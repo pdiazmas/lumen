@@ -71,6 +71,13 @@
       "when": 1797978416384,
       "tag": "0009_eventos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798116641371,
+      "tag": "0010_anuncios",
+      "breakpoints": true
     }
   ]
 }

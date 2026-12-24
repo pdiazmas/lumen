@@ -1239,7 +1239,40 @@
     },
     "emptyInterest": "Nothing in {{name}} yet",
     "emptyInterestText": "Try another category or go back to For you.",
-    "feedModes": "What to see in the feed"
+    "feedModes": "What to see in the feed",
+    "ads": {
+      "label": "Ad",
+      "buy": "Buy",
+      "why": "Why am I seeing this ad?",
+      "paidBy": "{{name}} is promoting this reel.",
+      "whyTaste": "We chose it from what you watch, like, comment on and save in Social, because you accepted personalised ads.",
+      "whyGeneral": "We don't use your tastes to choose it. If you accept personalised ads, you'll see ads closer to what interests you.",
+      "hide": "Don't show it again",
+      "settings": "Ad settings",
+      "title": "Ads in reels",
+      "new": "New ad",
+      "newText": "It will appear between other people's reels while your restaurant is open, marked as an ad.",
+      "pickReel": "Choose the reel",
+      "reelNumber": "Reel {{number}}",
+      "pickProduct": "Choose what people buy",
+      "publish": "Publish ad",
+      "repeated": "You already have an ad with this reel and this dish.",
+      "empty": "You don't have any ads yet",
+      "emptyText": "Choose one of your reels and a dish: people can order it without leaving the video.",
+      "noReels": "First publish a reel that tags your restaurant.",
+      "noProducts": "First add dishes to your menu.",
+      "recordReel": "Create a reel",
+      "views_one": "{{count}} view",
+      "views_other": "{{count}} views",
+      "opens_one": "opened {{count}} time",
+      "opens_other": "opened {{count}} times",
+      "soldOut": "Dish no longer on the menu",
+      "remove": "Remove ad",
+      "removeOne": "Remove ad {{name}}",
+      "removeText": "It stops appearing and its figures are lost. The reel stays on your profile.",
+      "privateTitle": "Your account is private",
+      "privateText": "Only your followers will see these ads. Make it public to reach more people."
+    }
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
@@ -2683,7 +2716,9 @@
       },
       "details": "Venue page",
       "description": "Description",
-      "saveDetails": "Save page"
+      "saveDetails": "Save page",
+      "ads": "Ads in reels",
+      "adsText": "Show your dishes between reels so people can order from the video."
     },
     "settle": {
       "title": "Payouts",
@@ -2833,7 +2868,9 @@
       "refundText": "The customer gets {{amount}} back.",
       "deliveredTitle": "Sure it was delivered?",
       "deliveredText": "The LUMEN team will review the case and decide."
-    }
+    },
+    "soldOut": "This dish is no longer on sale.",
+    "loadingDish": "Loading the dish…"
   },
   "trabajo": {
     "search": "Search jobs",

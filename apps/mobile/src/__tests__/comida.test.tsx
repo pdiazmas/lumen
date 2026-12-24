@@ -1,4 +1,4 @@
-import type { Address, Order, Reservation, Restaurant, RestaurantCard } from '@lumen/contracts';
+import type { Address, Order, Reservation, Restaurant } from '@lumen/contracts';
 import { Share } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
@@ -13,26 +13,10 @@ import {
 } from '@/pillars/comida/cartStore';
 import { dayFromToday } from '@/pillars/comida/texts';
 import { takeChatDraft } from '@/shell/chatDraft';
+import { CARD } from '@/testing/comidaFixtures';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
-const CARD: RestaurantCard = {
-  id: id('004a1'),
-  name: 'Can Segre',
-  cuisine: 'catalana',
-  priceLevel: 2,
-  prepMinutes: 20,
-  deliveryFeeCents: 190,
-  delivery: true,
-  pickup: true,
-  open: true,
-  closesAt: '23:30',
-  rating: { average: 4.5, count: 12 },
-  favorite: false,
-  reservable: true,
-  bookingDiscountPercent: 0,
-  recommended: false,
-};
 const FRICANDO = {
   id: id('004b1'),
   name: 'Fricandó amb moixernons',

@@ -69,6 +69,16 @@ export function jitter(viewerId: string, postId: string, day: number): number {
   return (hash >>> 0) / 0xffffffff;
 }
 
+/** Cuánto encaja algo con los gustos de una persona: 1 es neutro. */
+export function affinityOf(post: Pick<Candidate, 'authorId' | 'tags'>, taste: Taste): number {
+  const author = clamp(taste.authors.get(post.authorId) ?? 0);
+  const tags = clamp(post.tags.reduce((sum, tag) => sum + (taste.tags.get(tag) ?? 0), 0));
+  return Math.max(0.2, 1 + AUTHOR_WEIGHT * author + TAG_WEIGHT * tags);
+}
+
+/** Margen de azar alrededor de 1: da sitio a lo nuevo sin tapar lo que ya gusta. */
+export const exploration = (chance: number) => 1 - EXPLORATION / 2 + EXPLORATION * chance;
+
 /**
  * Puntuación de una publicación para una persona (SOC-11). Explicable a propósito (DSA art. 27):
  * calidad (me gusta, comentarios y guardados), afinidad con la autora y con las etiquetas según
@@ -77,14 +87,11 @@ export function jitter(viewerId: string, postId: string, day: number): number {
  */
 export function scoreOf(post: Candidate, taste: Taste, chance: number): number {
   const quality = 1 + post.likes + 2 * post.comments + 3 * post.saves;
-  const author = clamp(taste.authors.get(post.authorId) ?? 0);
-  const tags = clamp(post.tags.reduce((sum, tag) => sum + (taste.tags.get(tag) ?? 0), 0));
-  const affinity = Math.max(0.2, 1 + AUTHOR_WEIGHT * author + TAG_WEIGHT * tags);
+  const affinity = affinityOf(post, taste);
   const boost = (post.followed ? FOLLOWED_BOOST : 1) * (post.followedTag ? FOLLOWED_TAG_BOOST : 1);
   const freshness = 1 / Math.pow(post.ageHours + 2, 1.1);
-  const explore = 1 - EXPLORATION / 2 + EXPLORATION * chance;
   const seen = taste.seen.has(post.id) ? SEEN_PENALTY : 1;
-  return Math.sqrt(quality) * affinity * boost * freshness * explore * seen;
+  return Math.sqrt(quality) * affinity * boost * freshness * exploration(chance) * seen;
 }
 
 /** Que no salgan seguidas dos publicaciones de la misma cuenta si hay otra que poner. */

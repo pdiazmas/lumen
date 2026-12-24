@@ -1239,7 +1239,40 @@
     },
     "emptyInterest": "Encara no hi ha res de {{name}}",
     "emptyInterestText": "Prova una altra categoria o torna a Per a tu.",
-    "feedModes": "Què veure al feed"
+    "feedModes": "Què veure al feed",
+    "ads": {
+      "label": "Publicitat",
+      "buy": "Comprar",
+      "why": "Per què veig aquest anunci?",
+      "paidBy": "{{name}} promociona aquest reel.",
+      "whyTaste": "L'hem triat pel que mires, t'agrada, comentes i deses a Social, perquè vas acceptar la publicitat personalitzada.",
+      "whyGeneral": "No fem servir els teus gustos per triar-lo. Si acceptes la publicitat personalitzada, veuràs anuncis més semblants al que t'interessa.",
+      "hide": "No tornar-lo a veure",
+      "settings": "Ajustar la publicitat",
+      "title": "Anuncis als reels",
+      "new": "Anunci nou",
+      "newText": "Sortirà entre els reels d'altres persones mentre el teu restaurant estigui obert, marcat com a publicitat.",
+      "pickReel": "Tria el reel",
+      "reelNumber": "Reel {{number}}",
+      "pickProduct": "Tria què es compra",
+      "publish": "Publicar l'anunci",
+      "repeated": "Ja tens un anunci amb aquest reel i aquest plat.",
+      "empty": "Encara no tens anuncis",
+      "emptyText": "Tria un reel teu i un plat: es podrà demanar sense sortir del vídeo.",
+      "noReels": "Primer publica un reel que etiqueti el teu restaurant.",
+      "noProducts": "Primer afegeix plats a la teva carta.",
+      "recordReel": "Crear un reel",
+      "views_one": "{{count}} visualització",
+      "views_other": "{{count}} visualitzacions",
+      "opens_one": "{{count}} cop obert",
+      "opens_other": "{{count}} cops obert",
+      "soldOut": "Plat fora de la carta",
+      "remove": "Treure l'anunci",
+      "removeOne": "Treure l'anunci {{name}}",
+      "removeText": "Deixa de sortir i se'n perden les xifres. El reel continua al teu perfil.",
+      "privateTitle": "El teu compte és privat",
+      "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent."
+    }
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",
@@ -2683,7 +2716,9 @@
       },
       "details": "Fitxa del local",
       "description": "Descripció",
-      "saveDetails": "Desa la fitxa"
+      "saveDetails": "Desa la fitxa",
+      "ads": "Anuncis als reels",
+      "adsText": "Ensenya els teus plats entre els reels i que es demanin des del vídeo."
     },
     "settle": {
       "title": "Cobraments",
@@ -2833,7 +2868,9 @@
       "refundText": "El client recupera {{amount}}.",
       "deliveredTitle": "Segur que es va lliurar?",
       "deliveredText": "L'equip de LUMEN revisarà el cas i decidirà."
-    }
+    },
+    "soldOut": "Aquest plat ja no està a la venda.",
+    "loadingDish": "Carregant el plat…"
   },
   "trabajo": {
     "search": "Cerca feina",

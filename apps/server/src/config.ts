@@ -75,6 +75,8 @@ const EnvSchema = z.object({
   EMPLOYER_PASSKEY_REQUIRED: z.enum(['true', 'false']).optional(),
   /** Pedir un código antes de borrar la cuenta o quitar el segundo paso o una passkey (EST-60). */
   CONFIRM_SENSITIVE_ACTIONS: z.enum(['true', 'false']).optional(),
+  /** Anuncios en Reels (EMP-06). Sin valor: encendidos salvo en producción (TRV-18). */
+  REEL_ADS_ENABLED: z.enum(['true', 'false']).optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -131,6 +133,8 @@ export interface AppConfig {
   };
   /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
   confirmSensitive: boolean;
+  /** Se intercalan anuncios en Reels (EMP-06). */
+  reelAds: boolean;
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
@@ -318,6 +322,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     confirmSensitive: e.CONFIRM_SENSITIVE_ACTIONS
       ? e.CONFIRM_SENSITIVE_ACTIONS === 'true'
       : e.NODE_ENV === 'production',
+    reelAds: e.REEL_ADS_ENABLED ? e.REEL_ADS_ENABLED === 'true' : e.NODE_ENV !== 'production',
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),

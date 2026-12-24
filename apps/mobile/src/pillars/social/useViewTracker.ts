@@ -32,13 +32,13 @@ export function useViewTracker() {
     if (queue.current.length >= FLUSH_AT) flush();
   }, [flush]);
 
-  /** La publicación que está a la vista ahora. */
+  /** La publicación que está a la vista ahora; `null` si es un anuncio, que no enseña gustos. */
   const show = useCallback(
-    (postId: string) => {
+    (postId: string | null) => {
       last.current = postId;
-      if (current.current?.postId === postId) return;
+      if (postId && current.current?.postId === postId) return;
       close();
-      current.current = { postId, since: Date.now(), completed: false };
+      if (postId) current.current = { postId, since: Date.now(), completed: false };
     },
     [close],
   );
