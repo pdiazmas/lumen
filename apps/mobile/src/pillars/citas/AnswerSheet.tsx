@@ -5,12 +5,13 @@ import {
   type DatingAnswer,
   type Prompt,
 } from '@lumen/contracts';
-import { Button, Chip, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, ListItem, Sheet, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
+import { ErrorText } from '@/shell/ErrorText';
 import { citasApi } from './api';
 import { uploadPickedPhotos } from '@/shell/PhotoSlots';
 
@@ -18,7 +19,15 @@ type Kind = DatingAnswer['kind'];
 const KINDS: Kind[] = ['texto', 'foto', 'voz'];
 
 /** Escribe la respuesta, elige una foto o graba una nota de voz de 30 s como máximo. */
-function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAnswer) => void }) {
+function AnswerInput({
+  prompt,
+  onDone,
+  onBack,
+}: {
+  prompt: Prompt;
+  onDone: (a: DatingAnswer) => void;
+  onBack: () => void;
+}) {
   const { t } = useTranslation();
   const [kind, setKind] = useState<Kind>('texto');
   const [text, setText] = useState('');
@@ -31,10 +40,8 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
     const media = await citasApi.uploadVoice(await (await fetch(uri)).blob());
     onDone({ prompt, kind: 'voz', text: null, media });
   });
-  const error = photo.error ?? voice.error;
   return (
     <View style={{ gap: space[4] }}>
-      <Text variant="titleSm">{t(`citas.prompts.${prompt}`)}</Text>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('citas.answerAs')}
@@ -96,7 +103,15 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
           }}
         />
       ) : null}
-      {error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
+      {photo.error ? <ErrorText>{t('common.photos.failed')}</ErrorText> : null}
+      {voice.error ? <ErrorText>{voice.error}</ErrorText> : null}
+      <Button
+        label={t('citas.otherPrompt')}
+        variant="ghost"
+        centered
+        disabled={photo.busy || voice.busy}
+        onPress={onBack}
+      />
     </View>
   );
 }
@@ -115,9 +130,13 @@ export function AnswerSheet({
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const available = PROMPTS.filter((p) => !used.includes(p));
   return (
-    <Sheet visible title={t('citas.choosePrompt')} onClose={onClose}>
+    <Sheet
+      visible
+      title={t(prompt ? `citas.prompts.${prompt}` : 'citas.choosePrompt')}
+      onClose={onClose}
+    >
       {prompt ? (
-        <AnswerInput prompt={prompt} onDone={onAdd} />
+        <AnswerInput prompt={prompt} onDone={onAdd} onBack={() => setPrompt(null)} />
       ) : (
         <View>
           {available.map((p, i) => (

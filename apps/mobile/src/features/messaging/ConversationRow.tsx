@@ -1,5 +1,6 @@
 import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { Conversation } from '@/messaging/store';
@@ -13,16 +14,20 @@ export function ConversationRow({
   conversation,
   last,
   query = '',
+  person,
 }: {
   conversation: Conversation;
   last: boolean;
   /** Buscador de la bandeja: la fila solo sale si el nombre o el último mensaje lo contienen. */
   query?: string;
+  /** Cómo se enseña a la persona donde no es con su nombre y avatar de LUMEN (Citas). */
+  person?: { name: string; avatar: ReactNode };
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
   const date = useFormatDate({ day: 'numeric', month: 'short' });
-  const name = usePeerName(conversation.peerId);
+  const peerName = usePeerName(conversation.peerId);
+  const name = person?.name ?? peerName;
   const { last: message, unread } = conversation;
   const preview = useBodyText()(message.body);
   // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
@@ -40,7 +45,7 @@ export function ConversationRow({
       leading={
         // El nombre ya lo dice el título: el avatar no lo repite al lector de pantalla.
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Avatar name={name} story={unread > 0} />
+          {person?.avatar ?? <Avatar name={name} story={unread > 0} />}
         </View>
       }
       title={name}

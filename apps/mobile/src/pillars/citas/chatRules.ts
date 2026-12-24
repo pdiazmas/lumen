@@ -12,15 +12,15 @@ let known: { accountId: string; ids: ReadonlySet<string>; at: number } | null = 
 const currentAccount = () => useSession.getState().account?.id ?? null;
 const age = () => (known ? Date.now() - known.at : Infinity);
 
-/** Guarda los matches de la cuenta abierta (al cargar la lista de matches o al deshacer uno). */
-export function rememberMatches(ids: Iterable<string>) {
+/** Guarda los matches de la cuenta abierta (al pedirlos o al deshacer uno). */
+function rememberMatches(ids: Iterable<string>) {
   const accountId = currentAccount();
   known = accountId ? { accountId, ids: new Set(ids), at: Date.now() } : null;
 }
 
 async function load(): Promise<void> {
   try {
-    rememberMatches((await citasApi.matches()).matches.map((m) => m.profile.accountId));
+    rememberMatches((await citasApi.matchIds()).accountIds);
   } catch (e) {
     // Sin perfil de Citas no hay ningún match.
     if (e instanceof ApiError && e.code === 'NOT_FOUND') rememberMatches([]);
@@ -47,4 +47,9 @@ export const chatRules: ModeRulesByMode = {
 /** Tras deshacer un match o bloquear: el chat con esa persona ya no se permite. */
 export function forgetMatch(peerId: string) {
   if (known) rememberMatches([...known.ids].filter((id) => id !== peerId));
+}
+
+/** Con un match recién hecho o abierto, el chat vale ya, aunque la lista guardada sea de antes. */
+export function noteMatch(peerId: string) {
+  if (known?.accountId === currentAccount()) known.ids = new Set([...known.ids, peerId]);
 }

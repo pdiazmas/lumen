@@ -2,6 +2,7 @@ import {
   DATING_AGE_MAX,
   DATING_AGE_MIN,
   GenderSchema,
+  datingAgeRange,
   type DatingPreferences,
 } from '@lumen/contracts';
 import { eq, inArray } from 'drizzle-orm';
@@ -9,13 +10,10 @@ import type { CitasContext } from './context';
 import { preferences, type SensitivePreferences } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
-const clampAge = (age: number) => Math.min(DATING_AGE_MAX, Math.max(DATING_AGE_MIN, age));
-
 /** Por defecto: todos los géneros, 30 km y unos años arriba y abajo de la propia edad. */
 export const defaultPreferences = (age: number | null): DatingPreferences => ({
   interestedIn: [...GenderSchema.options],
-  ageMin: age === null ? DATING_AGE_MIN : clampAge(age - 5),
-  ageMax: age === null ? DATING_AGE_MAX : clampAge(age + 8),
+  ...(age === null ? { ageMin: DATING_AGE_MIN, ageMax: DATING_AGE_MAX } : datingAgeRange(age)),
   maxDistanceKm: 30,
   expandRange: true,
   intentions: [],

@@ -1,17 +1,30 @@
-import type { ReceivedLike } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, SecurityAlert, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import type { DatingProfile, ReceivedLike } from '@lumen/contracts';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  ListItem,
+  SecurityAlert,
+  Text,
+  Toast,
+  space,
+  useTheme,
+} from '@lumen/ui';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ErrorText } from '@/shell/ErrorText';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { citasApi } from './api';
 import { CitasAvatar } from './CitasMedia';
 import { nameOf } from './ProfileView';
+import { sendLike, type LikeOutcome } from './useDiscover';
+import { useLikedText } from './useLikedText';
+import { useSectionResource } from './useSectionResource';
 
 /** Un like recibido: con Plus, de quién es y su mensaje, y se puede devolver; si no, oculto. */
 function LikeRow({
@@ -21,21 +34,18 @@ function LikeRow({
 }: {
   like: ReceivedLike;
   last: boolean;
-  onLiked: (id: string) => void;
+  onLiked: (person: DatingProfile, outcome: LikeOutcome) => void;
 }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const ago = useTimeAgo();
   const { profile } = like;
+  const likedText = useLikedText();
   const back = useAction(async () => {
     if (!profile) return;
-    const { match } = await citasApi.like({
-      targetId: profile.accountId,
-      item: null,
-      comment: null,
-      superlike: false,
-    });
-    onLiked(profile.accountId);
-    if (match) router.push(`/citas/match/${profile.accountId}`);
+    const { outcome } = await sendLike(profile, { item: null, comment: null, superlike: false });
+    onLiked(profile, outcome);
+    if (outcome === 'match') router.push(`/citas/match/${profile.accountId}`);
   });
   const when = ago(like.likedAt);
   const kind = like.superlike ? t('citas.superlikeTag') : undefined;
@@ -50,30 +60,57 @@ function LikeRow({
     );
   }
   const name = nameOf(profile);
+  const liked = likedText(name, like.item);
   return (
-    <ListItem
-      leading={<CitasAvatar profile={profile} name={name} />}
-      title={t('citas.nameAge', { name, age: profile.age })}
-      subtitle={[kind, like.comment ? `«${like.comment}»` : null, when].filter(Boolean).join(' · ')}
-      last={last}
-      trailing={
-        <Button
-          label={t('citas.likeBack', { name })}
-          variant="solid"
-          small
-          loading={back.busy}
-          onPress={() => void back.run()}
-        />
-      }
-    />
+    <View style={{ borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
+      <ListItem
+        leading={<CitasAvatar profile={profile} name={name} />}
+        title={t('citas.nameAge', { name, age: profile.age })}
+        subtitle={[kind, when].filter(Boolean).join(' · ')}
+        accessibilityLabel={t('citas.seeProfile', { name })}
+        last
+        onPress={() =>
+          router.push({
+            pathname: '/citas/persona/[id]',
+            params: { id: profile.accountId, responder: '1' },
+          })
+        }
+        trailingControl
+        trailing={
+          <Button
+            label={t('citas.likeShort')}
+            accessibilityLabel={t('citas.likeBack', { name })}
+            variant="solid"
+            small
+            centered
+            loading={back.busy}
+            onPress={() => void back.run()}
+          />
+        }
+      />
+      {liked || like.comment || back.error ? (
+        <View style={{ gap: space[1], paddingBottom: space[3] }}>
+          {liked ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {liked}
+            </Text>
+          ) : null}
+          {like.comment ? <Text>{t('citas.quoted', { text: like.comment })}</Text> : null}
+          {back.error ? <ErrorText>{back.error}</ErrorText> : null}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 /** Te han dado like (m-cit-likes, CIT-09): quién, solo con Plus o Premium (CIT-30). */
 export default function ReceivedLikes() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(citasApi.receivedLikes);
+  const { data, failed, missing, reload } = useSectionResource(citasApi.receivedLikes);
+  const [notice, setNotice] = useState<string | null>(null);
   const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
+  // Sin perfil, sin verificar o retirado: la portada dice qué hacer.
+  if (missing) return <Redirect href="/citas" />;
   const likes = (data?.likes ?? []).filter((l) => !l.profile || !answered.has(l.profile.accountId));
   return (
     <Screen
@@ -91,6 +128,7 @@ export default function ReceivedLikes() {
       }
     >
       <View style={{ gap: space[4] }}>
+        {notice ? <Toast message={notice} /> : null}
         {likes.length ? (
           <View>
             {likes.map((like, i) => (
@@ -98,7 +136,10 @@ export default function ReceivedLikes() {
                 key={`${like.likedAt}-${i}`}
                 like={like}
                 last={i === likes.length - 1}
-                onLiked={(id) => setAnswered((ids) => new Set(ids).add(id))}
+                onLiked={(person, outcome) => {
+                  setAnswered((ids) => new Set(ids).add(person.accountId));
+                  setNotice(outcome === 'gone' ? t('citas.gone', { name: nameOf(person) }) : null);
+                }}
               />
             ))}
           </View>

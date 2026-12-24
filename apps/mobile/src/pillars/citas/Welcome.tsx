@@ -7,7 +7,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { IntentionList } from './IntentionList';
 
 /** Alta en Citas (m-cit-alta): sin identidad verificada se pide verificarla primero (CIT-03). */
-export function Welcome({ verified }: { verified: boolean }) {
+export function Welcome({ verified, hasProfile }: { verified: boolean; hasProfile: boolean }) {
   const { t } = useTranslation();
   const [intention, setIntention] = useState<Intention>('pareja');
   return (
@@ -34,7 +34,13 @@ export function Welcome({ verified }: { verified: boolean }) {
       <EmptyState
         icon="verificado"
         title={t('citas.welcomeHeadline')}
-        text={t('citas.welcomeText')}
+        text={t(
+          verified
+            ? 'citas.welcomeVerifiedText'
+            : hasProfile
+              ? 'citas.welcomeAgainText'
+              : 'citas.welcomeText',
+        )}
       />
       {verified ? <IntentionList value={intention} onChange={setIntention} /> : null}
     </Screen>

@@ -82,15 +82,16 @@ export function ListItem({
           </View>
         ) : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
+        {/* Una fila que no se abre enseña todo su texto: no hay otro sitio donde leerlo. */}
         <Text
           variant="body"
           style={{ fontFamily: 'Geist_500Medium', lineHeight: 20 }}
-          numberOfLines={2}
+          numberOfLines={onPress ? 2 : undefined}
         >
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="bodySm" tone="inkMuted" numberOfLines={2}>
+          <Text variant="bodySm" tone="inkMuted" numberOfLines={onPress ? 2 : undefined}>
             {subtitle}
           </Text>
         ) : null}

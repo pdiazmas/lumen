@@ -9,11 +9,15 @@ import { Button, Sheet, Switch, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
-import { useMessaging } from '@/messaging/state';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { useMessaging, useMessagingData } from '@/messaging/state';
+import { ErrorText } from '@/shell/ErrorText';
 import { ReportReasons } from '@/shell/ReportReasons';
 import { citasApi } from './api';
 import { forgetMatch } from './chatRules';
 import { nameOf } from './ProfileView';
+
+const datingChats = (runtime: MessagingRuntime) => runtime.conversations('dating');
 
 /**
  * Denunciar un perfil de Citas (CIT-24). La revisa una persona del equipo y, desde ya, las dos
@@ -33,10 +37,14 @@ export function DatingReportSheet({
   const [reason, setReason] = useState<DatingReportReason | null>(null);
   const [details, setDetails] = useState('');
   const [attach, setAttach] = useState(true);
+  const [sent, setSent] = useState(false);
   const peerId = target.accountId;
+  const name = nameOf(target);
+  // Sin chat con esta persona (lo normal en Descubrir) no hay mensajes que adjuntar.
+  const hasChat = useMessagingData(datingChats)?.some((c) => c.peerId === peerId) ?? false;
   const send = useAction(async (chosen: DatingReportReason) => {
     const messages =
-      attach && runtime
+      attach && runtime && hasChat
         ? await runtime.reportEvidence(peerId, 'dating', peerId, MAX_REPORT_MESSAGES)
         : [];
     await citasApi.report({
@@ -47,10 +55,18 @@ export function DatingReportSheet({
     });
     forgetMatch(peerId);
     await runtime?.forget('dating', peerId);
-    onDone();
+    setSent(true);
   });
+  if (sent) {
+    return (
+      <Sheet visible title={t('citas.reportSentTitle')} onClose={onDone}>
+        <Text>{t('citas.reportSentText', { name })}</Text>
+        <Button label={t('citas.reportSentDone')} block onPress={onDone} />
+      </Sheet>
+    );
+  }
   return (
-    <Sheet visible title={t('citas.reportTitle', { name: nameOf(target) })} onClose={onClose}>
+    <Sheet visible title={t('citas.reportTitle', { name })} onClose={onClose}>
       <ReportReasons
         value={reason}
         onChange={setReason}
@@ -64,7 +80,7 @@ export function DatingReportSheet({
         maxLength={DATING_REPORT_DETAILS_MAX}
         multiline
       />
-      {runtime ? (
+      {hasChat ? (
         <Switch
           label={t('citas.reportAttach', { count: MAX_REPORT_MESSAGES })}
           value={attach}
@@ -75,7 +91,7 @@ export function DatingReportSheet({
       <Text variant="bodySm" tone="inkMuted">
         {t('citas.reportReview')}
       </Text>
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      {send.error ? <ErrorText>{send.error}</ErrorText> : null}
       <Button
         label={t('citas.reportSend')}
         block

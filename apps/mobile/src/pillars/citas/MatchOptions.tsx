@@ -62,6 +62,7 @@ export function MatchOptions({
         <ListItem
           title={t('citas.dateSafety')}
           subtitle={t('citas.dateSafetyHint')}
+          chevron
           onPress={() => go(`/citas/cita/${target.accountId}`)}
         />
         <ListItem

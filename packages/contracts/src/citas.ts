@@ -18,6 +18,12 @@ export const DATING_CITY_MAX = 60;
 /** Preferencias de búsqueda (CIT-34). */
 export const DATING_AGE_MIN = 18;
 export const DATING_AGE_MAX = 99;
+const clampAge = (age: number) => Math.min(DATING_AGE_MAX, Math.max(DATING_AGE_MIN, age));
+/** Edades que se proponen a quien aún no ha elegido: unos años arriba y abajo de la suya. */
+export const datingAgeRange = (age: number) => ({
+  ageMin: clampAge(age - 5),
+  ageMax: clampAge(age + 8),
+});
 export const DATING_DISTANCE_MAX_KM = 160;
 
 /** Qué se busca (CIT-02, m-cit-alta). */

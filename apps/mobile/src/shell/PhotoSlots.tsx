@@ -1,10 +1,11 @@
 import { Icon, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { encodePhoto, pickPhotos } from '@/media/photos';
 import { AuthedImage } from '@/media/AuthedImage';
+import { ErrorText } from './ErrorText';
 
 const COLUMNS = 3;
 const GAP = space[2];
@@ -57,9 +58,14 @@ export function PhotoSlots({
   );
   // Huecos vacíos hasta el mínimo: se ve cuántas fotos faltan. Solo el primero añade.
   const missing = Math.max(min - photos.length - 1, 0);
+  // Subir tarda: lo nuevo se añade a las fotos que haya al terminar, no a las que había al empezar.
+  const latest = useRef(photos);
+  useEffect(() => {
+    latest.current = photos;
+  }, [photos]);
   const add = useAction(async () => {
     const uploaded = await uploadPickedPhotos(max - photos.length, upload);
-    if (uploaded.length) onChange([...photos, ...uploaded.map((m) => m.id)]);
+    if (uploaded.length) onChange([...latest.current, ...uploaded.map((m) => m.id)]);
   });
   return (
     <View style={{ gap: space[2] }}>
@@ -94,10 +100,11 @@ export function PhotoSlots({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('common.photos.add')}
+                  accessibilityState={{ busy: add.busy, disabled: add.busy }}
                   onPress={add.busy ? undefined : () => void add.run()}
                   style={[EMPTY, { borderStyle: 'dashed', borderColor: colors.borderStrong }]}
                 >
-                  <Icon name="anadir" />
+                  {add.busy ? <ActivityIndicator color={colors.ink} /> : <Icon name="anadir" />}
                 </Pressable>,
               )
             : null,
@@ -117,7 +124,7 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      {add.error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
+      {add.error ? <ErrorText>{t('common.photos.failed')}</ErrorText> : null}
     </View>
   );
 }

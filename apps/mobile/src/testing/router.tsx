@@ -145,6 +145,7 @@ const ROUTES = [
   '(pilares)/citas/mi-perfil',
   '(pilares)/citas/ocultos',
   '(pilares)/citas/perfil',
+  '(pilares)/citas/persona/[id]',
   '(pilares)/citas/planes',
   '(pilares)/citas/preferencias',
   '(pilares)/comida/grupo/[id]',

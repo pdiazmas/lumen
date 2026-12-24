@@ -51,10 +51,12 @@ export function BirthDateField({
         onChangeText={(text) => {
           const clean = digits(text);
           update({ [key]: clean });
-          if (clean.length === maxLength) nextField[key]?.current?.focus();
+          if (clean.length === maxLength && parts[key].length < maxLength)
+            nextField[key]?.current?.focus();
         }}
         placeholder={placeholder}
         maxLength={maxLength}
+        accessibilityHint={error}
         keyboardType="number-pad"
       />
     </View>
@@ -72,6 +74,7 @@ export function BirthDateField({
       <Text
         variant="bodySm"
         tone={error ? 'danger' : 'inkMuted'}
+        accessibilityRole={error ? 'alert' : undefined}
         accessibilityLiveRegion={error ? 'polite' : 'none'}
       >
         {error ?? t('citas.birthDateHelp')}

@@ -6,6 +6,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { BackButton } from '@/shell/BackButton';
+import { ErrorText } from '@/shell/ErrorText';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -15,7 +16,7 @@ const nameOf = (p: PublicProfile) => p.displayName ?? p.username;
 /** Ocultarse de personas concretas (CIT-36): no os veréis en Descubrir. */
 export default function HiddenPeople() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(citasApi.hidden);
+  const { data, failed, reload } = useFocusedResource(citasApi.hidden);
   const change = useAction(async (person: PublicProfile, hide: boolean) => {
     if (hide) await citasApi.hidePerson(person.accountId);
     else await citasApi.showPerson(person.accountId);
@@ -23,14 +24,18 @@ export default function HiddenPeople() {
   });
   const people = data?.people ?? [];
   return (
-    <Screen header={<ScreenHeader title={t('citas.hidePeople')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('citas.hidePeople')} leading={<BackButton />} />}
+    >
       <View style={{ gap: space[6] }}>
         <Text tone="inkMuted">{t('citas.hidePeopleText')}</Text>
         <PeopleSearch
           onChoose={(person) => void change.run(person, true)}
           exclude={people.map((p) => p.accountId)}
         />
-        {change.error ? <Text tone="danger">{change.error}</Text> : null}
+        {change.error ? <ErrorText>{change.error}</ErrorText> : null}
         {people.length ? (
           <ListSection title={t('citas.hiddenFrom')}>
             {people.map((person, i) => (
@@ -41,7 +46,10 @@ export default function HiddenPeople() {
                 last={i === people.length - 1}
                 trailing={
                   <Button
-                    label={t('citas.showPerson', { name: nameOf(person) })}
+                    label={t('citas.showShort')}
+                    accessibilityLabel={t('citas.showPerson', { name: nameOf(person) })}
+                    centered
+                    disabled={change.busy}
                     variant="secondary"
                     small
                     onPress={() => void change.run(person, false)}

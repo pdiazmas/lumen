@@ -3,12 +3,12 @@ import { Button, IconButton, Text, space } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { ProfileView } from './ProfileView';
+import { useSectionResource } from './useSectionResource';
 
 /** Así te ven (m-cit-mi-perfil): el perfil propio, lo completo que está y editarlo. */
 function MyProfile({ profile }: { profile: DatingProfile }) {
@@ -57,8 +57,23 @@ function MyProfile({ profile }: { profile: DatingProfile }) {
 
 /** Ruta /citas/mi-perfil: carga el perfil propio y vuelve a cargarlo tras editarlo. */
 export default function MyProfileScreen() {
-  const { data } = useFocusedResource(citasApi.status);
-  if (!data) return null;
-  // Sin perfil no hay nada que enseñar: la portada de Citas invita a crearlo.
-  return data.profile ? <MyProfile profile={data.profile} /> : <Redirect href="/citas" />;
+  const { t } = useTranslation();
+  const { data, failed, reload } = useSectionResource(citasApi.status);
+  if (!data) {
+    return (
+      <Screen
+        failed={failed}
+        onRefresh={reload}
+        header={<ScreenHeader title={t('citas.seeYou')} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
+  }
+  // Sin perfil (o sin verificar) no hay nada que enseñar: la portada de Citas invita a crearlo.
+  return data.profile && data.verified ? (
+    <MyProfile profile={data.profile} />
+  ) : (
+    <Redirect href="/citas" />
+  );
 }

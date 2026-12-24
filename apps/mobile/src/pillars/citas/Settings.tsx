@@ -1,13 +1,14 @@
 import type { DatingHidden, DatingStatus, DatingVisibility } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Switch, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ErrorText } from '@/shell/ErrorText';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
@@ -24,10 +25,12 @@ function ContactsSheet({
   onChange: () => void;
 }) {
   const { t } = useTranslation();
-  const [denied, setDenied] = useState(false);
+  const [problem, setProblem] = useState<'contactsDenied' | 'contactsEmpty' | null>(null);
   const hide = useAction(async () => {
     const phones = await agendaPhones();
-    if (!phones) return setDenied(true);
+    if (!phones) return setProblem('contactsDenied');
+    // Una lista vacía quitaría a quienes ya están ocultos sin que nadie lo haya pedido.
+    if (!phones.length) return setProblem('contactsEmpty');
     await citasApi.hideContacts(phones);
     onChange();
   });
@@ -39,8 +42,10 @@ function ContactsSheet({
     <Sheet visible title={t('citas.hideContacts')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{t('citas.hideContactsText')}</Text>
-        {denied ? <Text tone="danger">{t('citas.contactsDenied')}</Text> : null}
-        {(hide.error ?? show.error) ? <Text tone="danger">{hide.error ?? show.error}</Text> : null}
+        {problem ? <ErrorText>{t(`citas.${problem}`)}</ErrorText> : null}
+        {(hide.error ?? show.error) ? (
+          <ErrorText>{hide.error ?? show.error ?? ''}</ErrorText>
+        ) : null}
         <Button
           label={t(hidden ? 'citas.hideContactsUpdate' : 'citas.hideContacts')}
           variant="solid"
@@ -79,7 +84,13 @@ function Options({
   const save = useAction(async (change: Partial<DatingVisibility>) => {
     const next = { ...visibility, ...change };
     setVisibility(next);
-    await citasApi.setVisibility(next);
+    try {
+      await citasApi.setVisibility(next);
+    } catch (error) {
+      // Sin guardar no hay pausa ni incógnito: el interruptor no puede decir lo contrario.
+      setVisibility(visibility);
+      throw error;
+    }
   });
   const close = () => setSheet(null);
   return (
@@ -89,20 +100,27 @@ function Options({
           label={t('citas.pause')}
           description={t('citas.pauseText')}
           value={visibility.paused}
+          disabled={save.busy}
           onChange={(paused) => void save.run({ paused })}
         />
         <Switch
           label={t('citas.incognito')}
           description={t('citas.incognitoText')}
           value={visibility.incognito}
+          disabled={save.busy}
           onChange={(incognito) => void save.run({ incognito })}
         />
-        <ListItem
-          title={t('citas.hideContacts')}
-          subtitle={t('citas.hiddenCount', { count: hidden.contacts })}
-          chevron
-          onPress={() => setSheet('contacts')}
-        />
+        {/* El navegador no tiene agenda que leer. */}
+        {Platform.OS === 'web' ? null : (
+          <ListItem
+            title={t('citas.hideContacts')}
+            subtitle={
+              hidden.contacts ? t('citas.hiddenCount', { count: hidden.contacts }) : undefined
+            }
+            chevron
+            onPress={() => setSheet('contacts')}
+          />
+        )}
         <ListItem
           title={t('citas.hidePeople')}
           subtitle={
@@ -115,7 +133,7 @@ function Options({
           onPress={() => router.push('/citas/ocultos')}
         />
       </ListSection>
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      {save.error ? <ErrorText>{save.error}</ErrorText> : null}
       <ListSection title={t('citas.planSection')}>
         <ListItem
           title={t('citas.plans')}
@@ -174,7 +192,9 @@ const loadSettings = async () => {
 /** Ajustes de Citas (m-cit-ajustes): pausa e incógnito (CIT-28), ocultarse (CIT-36) y plan (CIT-30). */
 export default function Settings() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(loadSettings);
+  const { data, failed, missing, reload } = useFocusedResource(loadSettings);
+  // Sin perfil, sin verificar o retirado: la portada dice qué hacer.
+  if (missing || (data && !data.status.profile)) return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}

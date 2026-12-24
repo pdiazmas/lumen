@@ -47,6 +47,7 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-location', () => ({
   Accuracy: { Low: 2, High: 4 },
   requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getLastKnownPositionAsync: jest.fn(async () => null),
   getCurrentPositionAsync: jest.fn(async () => ({
     coords: { latitude: 41.61763, longitude: 0.62001 },
   })),
