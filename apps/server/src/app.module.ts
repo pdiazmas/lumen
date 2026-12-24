@@ -2,6 +2,7 @@ import { DynamicModule, Module, type Provider, type Type } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdultGuard } from './security/adult.guard';
+import { ConfirmationGuard } from './security/confirmation.guard';
 import { AccountThrottlerGuard, throttlers } from './security/throttling';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
@@ -296,6 +297,8 @@ export class AppModule {
         { provide: APP_GUARD, useClass: AuthGuard },
         // Banco, Citas y Trabajo: edad verificada en cada petición (NUC-06).
         { provide: APP_GUARD, useClass: AdultGuard },
+        // Acciones delicadas: identidad confirmada hace poco (EST-60).
+        { provide: APP_GUARD, useClass: ConfirmationGuard },
         // Los límites de cada ruta, otra vez por cuenta: no se reinician al renovar la sesión.
         { provide: APP_GUARD, useClass: AccountThrottlerGuard },
         ...extraProviders,

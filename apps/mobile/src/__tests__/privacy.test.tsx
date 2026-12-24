@@ -1,6 +1,6 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
 import { useSession } from '@/state/session';
@@ -138,6 +138,34 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     await fireEvent.press(del());
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(calls).toEqual([{ path: '/v1/account', body: { confirm: true } }]);
+  });
+
+  test('si el servidor pide confirmar la identidad, se escribe el código y el borrado se repite (EST-60)', async () => {
+    const calls = mockServer({
+      '/v1/account': [serverFailure(403, 'CONFIRMATION_REQUIRED')],
+      '/v1/account/confirmation': [
+        {
+          challengeId: 'c'.repeat(32),
+          expiresAt: '2026-12-24T10:10:00.000Z',
+          resendAfterSeconds: 45,
+          channel: 'email',
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
+    await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'BORRAR');
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    expect(await screen.findByText(/código al correo de tu cuenta/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(calls.map((c) => c.path)).toEqual([
+      '/v1/account',
+      '/v1/account/confirmation',
+      '/v1/account/confirmation/verify',
+      '/v1/account',
+    ]);
+    expect(calls[2]?.body).toEqual({ challengeId: 'c'.repeat(32), code: '123456' });
   });
 
   test('la copia de datos se entrega como archivo .json con las partes elegidas', async () => {

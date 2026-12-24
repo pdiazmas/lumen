@@ -17,6 +17,7 @@ import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import {
   ACCOUNT_EXPORTERS,
@@ -91,6 +92,7 @@ export class PrivacyController {
   }
 
   @Delete('account')
+  @RecentlyConfirmed()
   @HttpCode(204)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
   async deleteAccount(

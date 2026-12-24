@@ -41,8 +41,7 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     const again = await env.identity.sessions.refresh(tokens.refreshToken);
     expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
     expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
-    // Solo queda una cadena viva: usar más tarde la anulada cuenta como robo y cierra la sesión.
-    env.clock.advance(REFRESH_RETRY_SECONDS + 1);
+    // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
     await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });

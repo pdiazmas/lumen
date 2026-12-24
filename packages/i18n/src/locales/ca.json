@@ -227,7 +227,11 @@
     "lostDevice": "Si perds un dispositiu, elimina'n aquí la passkey.",
     "addPasskey": "Afegeix una altra passkey",
     "removePasskey": "Elimina la passkey {{name}}",
-    "identity": "Identitat"
+    "identity": "Identitat",
+    "confirmTitle": "Confirma que ets tu",
+    "confirmSentPhone": "T’hem enviat un codi per SMS al telèfon del teu compte. Escriu-lo per continuar.",
+    "confirmSentEmail": "T’hem enviat un codi al correu del teu compte. Escriu-lo per continuar.",
+    "confirmButton": "Confirma"
   },
   "kyc": {
     "title": "Verifica la teva identitat",

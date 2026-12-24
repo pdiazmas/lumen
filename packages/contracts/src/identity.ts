@@ -72,6 +72,19 @@ export const OtpStartResponseSchema = z
   .strict();
 export type OtpStartResponse = z.infer<typeof OtpStartResponseSchema>;
 
+/** Confirmar la identidad dentro de una sesión, antes de una acción delicada (EST-60). */
+export const ConfirmationStartRequestSchema = z
+  .object({ language: LocaleSchema.optional() })
+  .strict();
+export const ConfirmationStartSchema = OtpStartResponseSchema.extend({
+  channel: z.enum(['phone', 'email']),
+}).strict();
+export type ConfirmationStart = z.infer<typeof ConfirmationStartSchema>;
+export const ConfirmationRequestSchema = z
+  .object({ challengeId: z.string().min(16).max(64), code: z.string().regex(/^\d{6}$/) })
+  .strict();
+export type ConfirmationRequest = z.infer<typeof ConfirmationRequestSchema>;
+
 export const OtpVerifyRequestSchema = z
   .object({
     challengeId: z.string().min(16).max(64),

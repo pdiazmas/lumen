@@ -13,6 +13,7 @@ export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
  * una sola cadena de tokens viva; pasado el margen, repetirlo cierra la sesión (SEC-10).
  */
 export const REFRESH_RETRY_SECONDS = 60;
+const VOIDED_AT = new Date(0);
 
 export interface Principal {
   accountId: string;
@@ -96,21 +97,9 @@ export class SessionService {
         .from(sessions)
         .where(and(eq(sessions.id, token.sessionId), isNull(sessions.revokedAt)));
       if (!session || token.expiresAt <= now) return null;
-      // En una repetición, lo que se entregó la primera vez deja de valer.
-      if (retried)
-        await tx
-          .delete(sessionTokens)
-          .where(and(eq(sessionTokens.sessionId, session.id), eq(sessionTokens.kind, 'access')));
-      await tx
-        .update(sessionTokens)
-        .set({ usedAt: now })
-        .where(
-          and(
-            eq(sessionTokens.sessionId, session.id),
-            eq(sessionTokens.kind, 'refresh'),
-            isNull(sessionTokens.usedAt),
-          ),
-        );
+      if (retried) await this.voidIssued(tx, session.id);
+      else
+        await tx.update(sessionTokens).set({ usedAt: now }).where(eq(sessionTokens.digest, digest));
       await tx.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
       return { stolen: null, tokens: await this.issueTokens(session.id, now, tx) };
     });
@@ -186,6 +175,23 @@ export class SessionService {
       .update(sessions)
       .set({ revokedAt: this.ctx.clock.now() })
       .where(eq(sessions.id, sessionId));
+  }
+
+  /**
+   * En una repetición, lo que se entregó la primera vez deja de valer: los tokens de acceso se
+   * borran y el de refresco queda como usado hace mucho, fuera del margen, de modo que presentarlo
+   * no es otra repetición sino una reutilización que cierra la sesión.
+   */
+  private async voidIssued(
+    tx: Pick<IdentityContext['db'], 'delete' | 'update'>,
+    sessionId: string,
+  ) {
+    const ofSession = eq(sessionTokens.sessionId, sessionId);
+    await tx.delete(sessionTokens).where(and(ofSession, eq(sessionTokens.kind, 'access')));
+    await tx
+      .update(sessionTokens)
+      .set({ usedAt: VOIDED_AT })
+      .where(and(ofSession, eq(sessionTokens.kind, 'refresh'), isNull(sessionTokens.usedAt)));
   }
 
   private async issueTokens(

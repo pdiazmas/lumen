@@ -15,6 +15,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   PAYMENTS_HELD: 'banco.security.heldError',
   SPENDING_LIMIT: 'banco.limitReached',
   PASSKEY_REQUIRED: 'trabajo.passkey.error',
+  CONFIRMATION_REQUIRED: 'security.confirmTitle',
   RESERVATIONS_LIMIT: 'comida.reservationsLimit',
   SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',

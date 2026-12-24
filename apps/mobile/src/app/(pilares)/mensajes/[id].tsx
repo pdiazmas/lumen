@@ -178,7 +178,11 @@ function Composer({
             <Button
               label={t('messages.accept')}
               small
-              onPress={() => void runtime.acceptIdentity(peerId)}
+              onPress={() => {
+                // Aceptada la identidad, el «no se ha enviado» de antes ya no viene a cuento.
+                setSendError(null);
+                void runtime.acceptIdentity(peerId);
+              }}
             />
           }
         />

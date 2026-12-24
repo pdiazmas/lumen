@@ -71,6 +71,8 @@ const EnvSchema = z.object({
   TRABAJO_DATABASE_URL: z.url().optional(),
   /** Passkey obligatoria para gestionar empresas (EMP-09). Sin valor: solo en producción. */
   EMPLOYER_PASSKEY_REQUIRED: z.enum(['true', 'false']).optional(),
+  /** Pedir un código antes de borrar la cuenta o quitar el segundo paso o una passkey (EST-60). */
+  CONFIRM_SENSITIVE_ACTIONS: z.enum(['true', 'false']).optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -125,6 +127,8 @@ export interface AppConfig {
     webauthn: { rpId: string; rpName: string; origins: string[] };
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
   };
+  /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
+  confirmSensitive: boolean;
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
@@ -309,6 +313,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
     identity: identityConfig(e),
+    confirmSensitive: e.CONFIRM_SENSITIVE_ACTIONS
+      ? e.CONFIRM_SENSITIVE_ACTIONS === 'true'
+      : e.NODE_ENV === 'production',
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
