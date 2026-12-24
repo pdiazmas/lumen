@@ -42,6 +42,9 @@ export class DeliveryHub implements DeliveryNotifier {
         !origin || allowedOrigins.includes(origin) || sameHost(origin, req.headers.host),
     });
     this.server.on('connection', (socket) => {
+      // Un marco roto o demasiado grande emite `error`: sin nadie que lo escuche, Node cierra el
+      // proceso entero, y para mandarlo no hace falta ni cuenta (SRV-01).
+      socket.on('error', () => socket.terminate());
       socket.on('pong', () => this.silent.delete(socket));
       this.accept(socket, verifier, messaging);
     });
@@ -70,6 +73,7 @@ export class DeliveryHub implements DeliveryNotifier {
 
   private accept(socket: WebSocket, verifier: AuthVerifier, messaging: Messaging) {
     const timer = setTimeout(() => socket.close(4401, 'auth'), AUTH_TIMEOUT_MS);
+    socket.once('close', () => clearTimeout(timer));
     socket.once('message', async (data) => {
       clearTimeout(timer);
       try {
@@ -86,6 +90,8 @@ export class DeliveryHub implements DeliveryNotifier {
   }
 
   private register(key: string, socket: WebSocket) {
+    // Se fue mientras se comprobaba el token: su `close` ya pasó y nadie lo quitaría de la lista.
+    if (socket.readyState !== socket.OPEN) return;
     const set = this.sockets.get(key) ?? new Set<WebSocket>();
     set.add(socket);
     this.sockets.set(key, set);
