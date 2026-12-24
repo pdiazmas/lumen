@@ -16,12 +16,15 @@ export function DishSheet({
   restaurantId,
   orderable,
   onClose,
+  onAdded,
 }: {
   dish: Dish;
   restaurantId: string;
   /** Con el restaurante cerrado la carta se puede leer, pero no pedir. */
   orderable: boolean;
   onClose: () => void;
+  /** Tras ponerlo en el carrito, ya con la hoja cerrada. */
+  onAdded?: () => void;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
@@ -36,6 +39,7 @@ export function DishSheet({
   const add = () => {
     setLine(restaurantId, { dishId: dish.id, quantity, note: note.trim() });
     onClose();
+    onAdded?.();
   };
   const label = current
     ? t(quantity ? 'comida.update' : 'comida.remove')

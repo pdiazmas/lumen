@@ -231,6 +231,47 @@ export const postViews = social.table(
   ],
 );
 
+/**
+ * Anuncios en Reels (EMP-06): un reel propio y el producto que vende. El producto es de otro pilar:
+ * aquí solo se guarda su identificador, y nombre y precio se piden al enseñarlo.
+ */
+export const ads = social.table(
+  'ads',
+  {
+    id: uuid('id').primaryKey(),
+    postId: postRef(),
+    ownerId: uuid('owner_id').notNull(),
+    venueId: uuid('venue_id').notNull(),
+    productId: uuid('product_id').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('ads_post_product').on(t.postId, t.productId),
+    index('ads_owner').on(t.ownerId, t.venueId),
+    index('ads_active').on(t.active, t.createdAt),
+  ],
+);
+
+/**
+ * Qué anuncios ha visto cada persona: para no repetirlos, no volver a enseñar los que oculta y
+ * contarle al negocio cuántas veces se han visto. Se borra a los 90 días y con la cuenta.
+ */
+export const adViews = social.table(
+  'ad_views',
+  {
+    viewerId: uuid('viewer_id').notNull(),
+    adId: uuid('ad_id')
+      .notNull()
+      .references(() => ads.id, { onDelete: 'cascade' }),
+    views: integer('views').notNull().default(0),
+    opens: integer('opens').notNull().default(0),
+    hidden: boolean('hidden').notNull().default(false),
+    lastAt: ts('last_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.viewerId, t.adId] }), index('ad_views_ad').on(t.adId)],
+);
+
 /** Guardar: siempre en «Todo» y, si se elige, en una colección. */
 export const saves = social.table(
   'saves',

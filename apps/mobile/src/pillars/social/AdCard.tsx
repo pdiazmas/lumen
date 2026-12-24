@@ -1,0 +1,118 @@
+import type { ReelAd } from '@lumen/contracts';
+import {
+  Badge,
+  Button,
+  IconButton,
+  ListItem,
+  Sheet,
+  Text,
+  radius,
+  space,
+  useTheme,
+} from '@lumen/ui';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useEuros } from '@/purchases/useEuros';
+import { ProductSheet } from '@/shell/ProductSheet';
+import { adsApi } from './api';
+
+/** Por qué sale este anuncio, y cómo quitarlo o cambiar lo que se usa para elegirlo (NUC-24). */
+function AdInfoSheet({
+  ad,
+  onClose,
+  onHide,
+}: {
+  ad: ReelAd;
+  onClose: () => void;
+  onHide: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Sheet visible title={t('social.ads.why')} onClose={onClose}>
+      <Text tone="inkMuted">{t('social.ads.paidBy', { name: ad.product.venueName })}</Text>
+      <Text tone="inkMuted">
+        {t(ad.personalized ? 'social.ads.whyTaste' : 'social.ads.whyGeneral')}
+      </Text>
+      <View>
+        <ListItem icon="ocultar" title={t('social.ads.hide')} onPress={onHide} />
+        <ListItem
+          icon="ajustes"
+          title={t('social.ads.settings')}
+          chevron
+          last
+          onPress={() => {
+            onClose();
+            router.push('/privacidad/consentimientos');
+          }}
+        />
+      </View>
+    </Sheet>
+  );
+}
+
+/**
+ * Lo que un reel lleva de más cuando es un anuncio (EMP-06): la marca de publicidad y el producto,
+ * con su precio y el botón de comprar sin salir del vídeo.
+ */
+export function AdCard({
+  ad,
+  active,
+  onHide,
+}: {
+  ad: ReelAd;
+  /** Está en pantalla: es cuando cuenta como visto. */
+  active: boolean;
+  onHide: (adId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const { colors } = useTheme();
+  const [sheet, setSheet] = useState<'buy' | 'info' | null>(null);
+  const { id, product } = ad;
+  useEffect(() => {
+    if (active) adsApi.record(id, 'visto');
+  }, [active, id]);
+  const buy = () => {
+    adsApi.record(id, 'abierto');
+    setSheet('buy');
+  };
+  const hide = () => {
+    adsApi.record(id, 'oculto');
+    setSheet(null);
+    onHide(id);
+  };
+  const close = () => setSheet(null);
+  return (
+    <View style={{ gap: space[2] }}>
+      <Badge label={t('social.ads.label')} />
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space[2],
+          padding: space[3],
+          paddingRight: space[1],
+          borderRadius: radius.lg,
+          backgroundColor: colors.surface1,
+        }}
+      >
+        <View style={{ flex: 1, gap: space[2] }}>
+          <View>
+            <Text variant="label" numberOfLines={2}>
+              {product.name}
+            </Text>
+            <Text variant="bodySm" tone="inkMuted" numberOfLines={1}>
+              {`${euros(product.priceCents)} · ${product.venueName}`}
+            </Text>
+          </View>
+          <Button label={t('social.ads.buy')} icon="carrito" small onPress={buy} />
+        </View>
+        <IconButton icon="mas" label={t('social.ads.why')} onPress={() => setSheet('info')} />
+      </View>
+      {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
+      {sheet === 'info' ? <AdInfoSheet ad={ad} onClose={close} onHide={hide} /> : null}
+    </View>
+  );
+}

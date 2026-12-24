@@ -1,0 +1,84 @@
+import { z } from 'zod';
+import { IdSchema } from './common';
+import { PostSchema } from './social-posts';
+
+/**
+ * Anuncios en Reels (EMP-06): un negocio promociona un reel suyo con un producto que se compra sin
+ * salir del vídeo. Van intercalados entre los reels, marcados siempre como publicidad.
+ */
+
+/** Reels normales entre un anuncio y el siguiente, para no cansar. */
+export const REELS_PER_AD = 8;
+/** Anuncios que se mandan de una vez. */
+export const REEL_ADS_MAX = 10;
+/** Anuncios que puede tener una cuenta por restaurante. */
+export const VENUE_ADS_MAX = 20;
+
+/** Lo que se vende en el anuncio. Nombre y precio los pone el servidor con la carta de ahora. */
+export const AdProductSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    priceCents: z.number().int(),
+    venueId: IdSchema,
+    venueName: z.string(),
+  })
+  .strict();
+export type AdProduct = z.infer<typeof AdProductSchema>;
+
+export const ReelAdSchema = z
+  .object({
+    id: IdSchema,
+    post: PostSchema,
+    product: AdProductSchema,
+    /** Elegido por los gustos de quien mira (solo con su permiso, NUC-24) o igual para todos. */
+    personalized: z.boolean(),
+  })
+  .strict();
+export type ReelAd = z.infer<typeof ReelAdSchema>;
+
+export const ReelAdsSchema = z
+  .object({
+    ads: z.array(ReelAdSchema),
+    /** Cada cuántos reels va un anuncio: lo decide el servidor para cambiarlo sin tocar la app. */
+    every: z.number().int().min(1),
+  })
+  .strict();
+export type ReelAds = z.infer<typeof ReelAdsSchema>;
+
+/** Lo que se hace con un anuncio: verlo, abrir el producto o pedir no verlo más. */
+export const AdEventSchema = z.object({ event: z.enum(['visto', 'abierto', 'oculto']) }).strict();
+export type AdEvent = z.infer<typeof AdEventSchema>;
+
+export const AdCreateSchema = z.object({ postId: IdSchema, productId: IdSchema }).strict();
+export type AdCreate = z.infer<typeof AdCreateSchema>;
+
+export const AdUpdateSchema = z.object({ active: z.boolean() }).strict();
+export type AdUpdate = z.infer<typeof AdUpdateSchema>;
+
+/** Un anuncio visto por el negocio: solo recuentos, nunca quién lo ha visto. */
+export const VenueAdSchema = z
+  .object({
+    id: IdSchema,
+    post: PostSchema,
+    /** Nulo si el producto ya no está a la venta: el anuncio no sale hasta que vuelva. */
+    product: AdProductSchema.nullable(),
+    active: z.boolean(),
+    views: z.number().int(),
+    opens: z.number().int(),
+  })
+  .strict();
+export type VenueAd = z.infer<typeof VenueAdSchema>;
+
+/** Pantalla «Anuncios en reels» de un restaurante: los suyos y con qué puede hacer otro. */
+export const VenueAdsSchema = z
+  .object({
+    ads: z.array(VenueAdSchema),
+    /** Reels propios que etiquetan el restaurante. */
+    reels: z.array(PostSchema),
+    products: z.array(AdProductSchema),
+    /** Con la cuenta privada, los anuncios solo los ven sus seguidores. */
+    privateAccount: z.boolean(),
+  })
+  .strict();
+export type VenueAds = z.infer<typeof VenueAdsSchema>;

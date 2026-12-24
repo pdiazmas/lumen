@@ -1232,7 +1232,40 @@
       "collab": "Coautorías"
     },
     "emptyInterest": "Aún no hay nada de {{name}}",
-    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti."
+    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti.",
+    "ads": {
+      "label": "Publicidad",
+      "buy": "Comprar",
+      "why": "¿Por qué veo este anuncio?",
+      "paidBy": "{{name}} promociona este reel.",
+      "whyTaste": "Lo hemos elegido por lo que miras, te gusta, comentas y guardas en Social, porque aceptaste la publicidad personalizada.",
+      "whyGeneral": "No usamos tus gustos para elegirlo. Si aceptas la publicidad personalizada, verás anuncios más parecidos a lo que te interesa.",
+      "hide": "No volver a verlo",
+      "settings": "Ajustar la publicidad",
+      "title": "Anuncios en reels",
+      "new": "Nuevo anuncio",
+      "newText": "Saldrá entre los reels de otras personas mientras tu restaurante esté abierto, marcado como publicidad.",
+      "pickReel": "Elige el reel",
+      "reelNumber": "Reel {{number}}",
+      "pickProduct": "Elige qué se compra",
+      "publish": "Publicar anuncio",
+      "repeated": "Ya tienes un anuncio con este reel y este plato.",
+      "empty": "Aún no tienes anuncios",
+      "emptyText": "Elige un reel tuyo y un plato: se podrá pedir sin salir del vídeo.",
+      "noReels": "Primero publica un reel que etiquete tu restaurante.",
+      "noProducts": "Primero añade platos a tu carta.",
+      "recordReel": "Crear un reel",
+      "views_one": "{{count}} vista",
+      "views_other": "{{count}} vistas",
+      "opens_one": "{{count}} vez abierto",
+      "opens_other": "{{count}} veces abierto",
+      "soldOut": "Plato fuera de la carta",
+      "remove": "Quitar anuncio",
+      "removeOne": "Quitar anuncio {{name}}",
+      "removeText": "Deja de salir y se pierden sus cifras. El reel sigue en tu perfil.",
+      "privateTitle": "Tu cuenta es privada",
+      "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente."
+    }
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",
@@ -2671,7 +2704,9 @@
       },
       "details": "Ficha del local",
       "description": "Descripción",
-      "saveDetails": "Guardar ficha"
+      "saveDetails": "Guardar ficha",
+      "ads": "Anuncios en reels",
+      "adsText": "Enseña tus platos entre los reels y que se pidan desde el vídeo."
     },
     "settle": {
       "title": "Cobros",
@@ -2810,7 +2845,9 @@
     "reserveAgainAt": "Reservar otra vez en {{name}}",
     "pastReservations": "Anteriores y canceladas",
     "pickTime": "Elige una hora",
-    "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera."
+    "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera.",
+    "soldOut": "Este plato ya no está a la venta.",
+    "loadingDish": "Cargando el plato…"
   },
   "trabajo": {
     "search": "Buscar empleo",

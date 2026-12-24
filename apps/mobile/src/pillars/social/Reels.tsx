@@ -3,12 +3,12 @@ import { IconButton } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { postsApi } from './api';
+import { adsApi, postsApi } from './api';
 import { ImmersiveFeed } from './ImmersiveFeed';
 
 /**
  * Reels (m-soc-reels, SOC-05): vídeos verticales, uno tras otro; arriba se elige entre los
- * recomendados y los de las cuentas que se siguen.
+ * recomendados y los de las cuentas que se siguen. Cada pocos reels sale un anuncio (EMP-06).
  */
 export default function Reels() {
   const { t } = useTranslation();
@@ -27,6 +27,7 @@ export default function Reels() {
         onChange: (key) => setScope(key as ReelsScope),
       }}
       load={load}
+      loadAds={adsApi.forReels}
       empty={{ title: t('social.noReels'), text: t('social.noReelsText') }}
       actions={
         <IconButton
