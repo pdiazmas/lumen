@@ -6,8 +6,8 @@ import {
   type JobQuery,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq } from 'drizzle-orm';
-import type { TrabajoContext } from './context';
+import { and, asc, count, eq } from 'drizzle-orm';
+import { exclusively, type TrabajoContext } from './context';
 import type { JobService } from './jobs';
 import { alerts } from './schema';
 
@@ -38,9 +38,15 @@ export class AlertService {
   }
 
   async add(ownerId: string, query: JobQuery): Promise<JobAlert> {
-    if ((await this.rows(ownerId)).length >= JOB_ALERTS_MAX) throw new LumenError('CONFLICT');
     const id = uuidv7();
-    await this.ctx.db.insert(alerts).values({ id, ownerId, query, seenAt: this.ctx.clock.now() });
+    await exclusively(this.ctx, `alerts:${ownerId}`, async (tx) => {
+      const [saved] = await tx
+        .select({ total: count() })
+        .from(alerts)
+        .where(eq(alerts.ownerId, ownerId));
+      if (saved!.total >= JOB_ALERTS_MAX) throw new LumenError('LIMIT_REACHED');
+      await tx.insert(alerts).values({ id, ownerId, query, seenAt: this.ctx.clock.now() });
+    });
     return { id, query, fresh: 0 };
   }
 

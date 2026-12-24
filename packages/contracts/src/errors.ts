@@ -29,6 +29,13 @@ export const ERROR_CODES = [
   'CONFIRMATION_REQUIRED',
   'RESERVATIONS_LIMIT',
   'SLOT_FULL',
+  'PROFILE_REQUIRED',
+  'JOB_CLOSED',
+  'LIMIT_REACHED',
+  'CONTENT_REJECTED',
+  'PAYMENT_PENDING',
+  'PAYEE_UNAVAILABLE',
+  'SHIFTS_UNPAID',
   'INTERNAL',
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
@@ -76,6 +83,13 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CONFIRMATION_REQUIRED: 403,
   RESERVATIONS_LIMIT: 409,
   SLOT_FULL: 409,
+  PROFILE_REQUIRED: 409,
+  JOB_CLOSED: 409,
+  LIMIT_REACHED: 409,
+  CONTENT_REJECTED: 422,
+  PAYMENT_PENDING: 409,
+  PAYEE_UNAVAILABLE: 409,
+  SHIFTS_UNPAID: 409,
   INTERNAL: 500,
 };
 
@@ -109,6 +123,13 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CONFIRMATION_REQUIRED: 'Confirma que eres tú para seguir.',
   RESERVATIONS_LIMIT: 'Ya tienes el máximo de reservas activas.',
   SLOT_FULL: 'No queda sitio a esa hora.',
+  PROFILE_REQUIRED: 'Hace falta el perfil profesional.',
+  JOB_CLOSED: 'Esta oferta ya no admite candidaturas.',
+  LIMIT_REACHED: 'Has llegado al máximo permitido.',
+  CONTENT_REJECTED: 'El texto pide algo que no se puede pedir en LUMEN.',
+  PAYMENT_PENDING: 'Otra persona del equipo ya está haciendo este pago.',
+  PAYEE_UNAVAILABLE: 'La otra persona no puede recibir el pago en su cuenta LUMEN.',
+  SHIFTS_UNPAID: 'Tu empresa tiene turnos firmados sin pagar.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdempotencyKeySchema } from './banco';
 import {
+  INVISIBLE,
   IdSchema,
   IsoDateSchema,
   IsoDateTimeSchema,
@@ -62,16 +63,46 @@ export type SalaryPeriod = z.infer<typeof SalaryPeriodSchema>;
 export const SALARY_MAX_CENTS = 100_000_000;
 const SalaryCentsSchema = z.number().int().min(1).max(SALARY_MAX_CENTS);
 
+const SalaryFields = {
+  minCents: SalaryCentsSchema,
+  maxCents: SalaryCentsSchema,
+  period: SalaryPeriodSchema,
+};
+
 export const SalarySchema = z
   .object({
-    minCents: SalaryCentsSchema,
-    maxCents: SalaryCentsSchema,
-    period: SalaryPeriodSchema,
-    agreement: z.string().trim().min(3).max(120),
+    ...SalaryFields,
+    agreement: z.string(),
   })
   .strict()
   .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] });
 export type Salary = z.infer<typeof SalarySchema>;
+
+/**
+ * Salario mínimo interprofesional por año, en céntimos brutos: jornada completa anual y hora de
+ * turno suelto (la jornada del personal eventual entre ocho horas). Al publicarse el decreto de un
+ * año se añade su fila; hasta entonces vale la última.
+ */
+const MINIMUM_WAGE = [
+  { year: 2027, anual: 1_800_400, hora: 761 },
+  { year: 2026, anual: 1_709_400, hora: 723 },
+] as const;
+
+/**
+ * Lo mínimo que puede ofrecer una oferta el día en que se trabaja. A media jornada o por horas
+ * sueltas en un contrato anual no hay cifra que comparar: depende de las horas.
+ */
+export function salaryFloorCents(
+  offer: { schedule: JobSchedule; period: SalaryPeriod },
+  day: string,
+): number {
+  if (offer.period === 'anual' && offer.schedule !== 'completa') return 1;
+  const year = Number(day.slice(0, 4));
+  const row = MINIMUM_WAGE.find((wage) => wage.year <= year) ?? MINIMUM_WAGE.at(-1)!;
+  return row[offer.period];
+}
+/** Tope de la hora: por encima es casi seguro un sueldo mensual o anual mal puesto. */
+export const HOURLY_MAX_CENTS = 50_000;
 
 export const COMPANY_NAME_MAX = 60;
 export const JOB_TITLE_MAX = 80;
@@ -88,7 +119,7 @@ export const COVER_LETTER_MAX = 1200;
  * por aquí, así que se vuelve a leer igual.
  */
 const short = (max: number) => visibleText(max);
-const SkillSchema = z.string().trim().toLowerCase().min(2).max(30);
+const SkillSchema = visibleText(30, 2).transform((skill) => skill.toLowerCase());
 
 /** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
 export const CompanyCardSchema = z
@@ -124,6 +155,18 @@ export const APPLICATION_STATUSES = [
 export const ApplicationStatusSchema = z.enum(APPLICATION_STATUSES);
 export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
 
+/** A qué estados puede mover la empresa una candidatura desde el suyo (TRA-12); descartada es final. */
+export const APPLICATION_NEXT: Record<
+  ApplicationStatus,
+  readonly Exclude<ApplicationStatus, 'enviada'>[]
+> = {
+  enviada: ['en-proceso', 'finalista', 'descartada'],
+  vista: ['en-proceso', 'finalista', 'descartada'],
+  'en-proceso': ['finalista', 'descartada'],
+  finalista: ['descartada'],
+  descartada: [],
+};
+
 export const JobCardSchema = z
   .object({
     id: IdSchema,
@@ -142,6 +185,8 @@ export const JobCardSchema = z
     /** Estado de mi candidatura, si me he inscrito. */
     applied: ApplicationStatusSchema.nullable(),
     open: z.boolean(),
+    /** Retirada por denuncias mientras LUMEN la revisa; solo lo ve el equipo de la empresa. */
+    underReview: z.literal(true).optional(),
   })
   .strict();
 export type JobCard = z.infer<typeof JobCardSchema>;
@@ -180,13 +225,24 @@ export const JobCreateSchema = z
     province: JobProvinceSchema,
     schedule: JobScheduleSchema,
     contract: JobContractSchema,
-    /** Solo cuenta en un turno suelto; en el resto se ignora. */
+    /** Obligatorio en un turno suelto; en el resto se ignora. */
     shiftDate: IsoDateSchema.nullable().optional(),
-    salary: SalarySchema,
+    salary: z
+      .object({ ...SalaryFields, agreement: visibleText(120, 3) })
+      .strict()
+      .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] }),
     skills: z.array(SkillSchema).max(JOB_SKILLS_MAX),
     questions: z.array(JobQuestionInputSchema).max(JOB_QUESTIONS_MAX),
   })
-  .strict();
+  .strict()
+  // Un turno suelto tiene día y se paga por horas; lo demás, al año.
+  .refine((job) => job.contract !== 'turno' || Boolean(job.shiftDate), { path: ['shiftDate'] })
+  .refine((job) => (job.contract === 'turno') === (job.salary.period === 'hora'), {
+    path: ['salary', 'period'],
+  })
+  .refine((job) => job.salary.period !== 'hora' || job.salary.maxCents <= HOURLY_MAX_CENTS, {
+    path: ['salary', 'maxCents'],
+  });
 export type JobCreate = z.infer<typeof JobCreateSchema>;
 
 /* ---------- Perfil profesional (TRA-01, TRA-03) ---------- */
@@ -351,6 +407,8 @@ export const ApplicantSchema = z
     chatWith: IdSchema.nullable(),
     /** `true` si ya se le ha enviado contrato por esta candidatura. */
     contracted: z.boolean(),
+    /** La persona ya firmó: es una contratación y su candidatura no se mueve. */
+    hired: z.literal(true).optional(),
   })
   .strict();
 export type Applicant = z.infer<typeof ApplicantSchema>;
@@ -370,7 +428,10 @@ export const INVITABLE_ROLES = ['gestor', 'empleado'] as const;
 export const CompanyMemberSchema = z
   .object({
     accountId: IdSchema,
-    /** El nombre de su perfil profesional: de la persona no se enseña nada más. */
+    /**
+     * El nombre de su perfil profesional. En una invitación sin aceptar, el usuario que se escribió:
+     * el nombre no se enseña a quien aún no ha dicho que sí.
+     */
     name: z.string(),
     role: CompanyRoleSchema,
     /** Solo en las invitaciones que la persona aún no ha aceptado. */
@@ -398,6 +459,12 @@ export const COMPANY_ACTIONS = [
   'invitacion-rechazada',
   'miembro-anadido',
   'miembro-quitado',
+  'contrato-rechazado',
+  'contrato-anulado',
+  'oferta-retirada',
+  'propiedad-heredada',
+  'restaurante-enlazado',
+  'restaurante-desenlazado',
 ] as const;
 export const CompanyActivitySchema = z
   .object({
@@ -440,7 +507,10 @@ export const ContractOfferSchema = z
   .object({
     startsOn: DaySchema,
     hours: z.number().int().min(1).max(SHIFT_HOURS_MAX).nullable(),
-    terms: z.string().trim().max(CONTRACT_TERMS_MAX),
+    terms: z
+      .string()
+      .transform((text) => text.replace(INVISIBLE, '').trim())
+      .pipe(z.string().max(CONTRACT_TERMS_MAX)),
   })
   .strict();
 export type ContractOffer = z.infer<typeof ContractOfferSchema>;
@@ -470,6 +540,10 @@ export const WorkContractSchema = z
     companySignedAt: IsoDateTimeSchema,
     workerSignedAt: IsoDateTimeSchema.nullable(),
     paidAt: IsoDateTimeSchema.nullable(),
+    /** Rechazado por la persona o anulado por la empresa antes de firmarse. */
+    cancelled: z.object({ at: IsoDateTimeSchema, by: ContractSideSchema }).strict().optional(),
+    /** Hay un pago empezado que la Cartera aún no ha confirmado. */
+    paying: z.literal(true).optional(),
     /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
     myRating: z.number().int().nullable(),
   })

@@ -167,6 +167,7 @@ export class AppModule {
       // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
       // dinero en Banco (EST-45).
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(trabajo ? [(id: string) => trabajo.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),

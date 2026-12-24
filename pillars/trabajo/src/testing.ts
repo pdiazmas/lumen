@@ -18,12 +18,17 @@ export function fakeIdentity() {
   const withoutPasskey = new Set<string>();
   /** Nombre de usuario → cuenta, para sumar gente al equipo de una empresa. */
   const usernames = new Map<string, string>();
+  /** Parejas de cuentas con bloqueo entre ellas, escritas `a|b`. */
+  const blocked = new Set<string>();
   return {
     unverified,
     withoutPasskey,
     isVerified: async (id: string) => !unverified.has(id),
     hasPasskey: async (id: string) => !withoutPasskey.has(id),
     accountByUsername: async (username: string) => usernames.get(username) ?? null,
+    isBlockedBetween: async (a: string, b: string) =>
+      blocked.has(`${a}|${b}`) || blocked.has(`${b}|${a}`),
+    blocked,
     usernames,
   };
 }

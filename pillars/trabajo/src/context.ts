@@ -1,4 +1,5 @@
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import * as schema from './schema';
 
 export type TrabajoDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -16,6 +17,8 @@ export interface IdentityPort {
   hasPasskey(accountId: string): Promise<boolean>;
   /** La cuenta con ese nombre de usuario, para sumarla al equipo de una empresa (EMP-01). */
   accountByUsername(username: string): Promise<string | null>;
+  /** Si cualquiera de las dos cuentas ha bloqueado a la otra: entonces no hay contacto (SEG-43). */
+  isBlockedBetween(a: string, b: string): Promise<boolean>;
 }
 
 /**
@@ -27,6 +30,8 @@ export interface WalletPort {
     payerId: string,
     payment: { to: string; amountCents: number; concept: string; idempotencyKey: string },
   ): Promise<{ id: string }>;
+  /** El pago ya hecho con una clave, si la Cartera llegó a hacerlo. */
+  findPayment(payerId: string, idempotencyKey: string): Promise<{ id: string } | null>;
 }
 
 export interface TrabajoContext {
@@ -35,4 +40,19 @@ export interface TrabajoContext {
   /** Sin Cartera (Banco apagado) se puede contratar, pero no pagar turnos desde la app. */
   wallet?: WalletPort;
   clock: Clock;
+}
+
+/**
+ * Hace algo que depende de un recuento (un tope, «no hay otro») sin que dos peticiones a la vez se
+ * lo salten: quien llega con la misma clave espera a que acabe la primera.
+ */
+export function exclusively<T>(
+  { db }: TrabajoContext,
+  key: string,
+  work: (tx: TrabajoDb) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`trabajo:${key}`}))`);
+    return work(tx);
+  });
 }

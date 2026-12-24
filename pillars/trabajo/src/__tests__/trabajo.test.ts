@@ -1,89 +1,24 @@
-import { JobCreateSchema, type JobCreate, type WorkProfileInput } from '@lumen/contracts';
+import { JobCreateSchema } from '@lumen/contracts';
 import { looksFraudulent } from '../fraud';
-import type { WalletPort } from '../context';
-import { createTestTrabajo, fakeIdentity } from '../testing';
-
-const MARTA = '01900000-0000-7000-8000-000000000001';
-const LAIA = '01900000-0000-7000-8000-000000000002';
-const POL = '01900000-0000-7000-8000-000000000003';
-const HOUR = 3_600_000;
-
-let env: Awaited<ReturnType<typeof createTestTrabajo>>;
-let identity: ReturnType<typeof fakeIdentity>;
-/** Cartera de prueba: apunta cada pago y repite el mismo movimiento si se repite la clave. */
-let walletDown = false;
-let paid: { payerId: string; to: string; amountCents: number; idempotencyKey: string }[];
-const wallet: WalletPort = {
-  pay: async (payerId, payment) => {
-    if (walletDown) throw new Error('Cartera caída');
-    if (!paid.some((p) => p.idempotencyKey === payment.idempotencyKey)) {
-      paid.push({ payerId, ...payment });
-    }
-    return { id: payment.idempotencyKey };
-  },
-};
-const trabajo = () => env.trabajo;
-const later = (ms: number) => {
-  env.clock.offsetMs += ms;
-};
-
-const profile = (change: Partial<WorkProfileInput> = {}): WorkProfileInput => ({
-  name: 'Marta Vila',
-  headline: 'Camarera con cinco años de sala',
-  about: '',
-  province: 'lleida',
-  experience: [{ role: 'Camarera', company: 'Bar Central', fromYear: 2021, toYear: null }],
-  education: [],
-  skills: ['sala', 'catalán', 'sala'],
-  languages: [{ name: 'Catalán', level: 'nativo' }],
-  availability: 'inmediata',
-  openToWork: true,
-  ...change,
-});
-
-const offer = (change: Partial<JobCreate> = {}): JobCreate => ({
-  title: 'Ayudante de cocina',
-  description: 'Preparación de mise en place y limpieza de partida.',
-  category: 'hosteleria',
-  province: 'lleida',
-  schedule: 'completa',
-  contract: 'temporal',
-  salary: {
-    minCents: 1_800_000,
-    maxCents: 1_950_000,
-    period: 'anual',
-    agreement: 'Convenio de hostelería de Cataluña',
-  },
-  skills: ['cocina'],
-  questions: [{ text: '¿Tienes carné de manipulador?', options: ['Sí', 'No'] }],
-  ...change,
-});
-
-const job = async (title: string, viewer = MARTA) => {
-  const cards = await trabajo().jobs.search(viewer, {});
-  return trabajo().jobs.get(viewer, cards.find((card) => card.title === title)!.id);
-};
-const answersFor = async (title: string, answers: string[]) => {
-  const { id, questions } = await job(title);
-  return { id, answers: questions.map((q, i) => ({ questionId: q.id, answer: answers[i]! })) };
-};
-/** Laia crea su empresa: hace falta su perfil profesional. */
-const laiaCompany = async () => {
-  await trabajo().profiles.save(LAIA, profile({ name: 'Laia Soler' }));
-  return trabajo().companies.create(LAIA, {
-    name: 'Taverna Laia',
-    sector: 'hosteleria',
-    city: 'Lleida',
-    description: 'Tapas y vermut.',
-  });
-};
-
-beforeEach(async () => {
-  identity = fakeIdentity();
-  paid = [];
-  env = await createTestTrabajo(identity, wallet);
-});
-afterEach(() => env.close());
+import {
+  HOUR,
+  LAIA,
+  MARTA,
+  OFFER,
+  POL,
+  UNTIL_SHIFT,
+  answersFor,
+  bank,
+  env,
+  finalist,
+  identity,
+  job,
+  laiaCompany,
+  later,
+  offer,
+  profile,
+  trabajo,
+} from './harness';
 
 describe('Perfil profesional (TRA-01, TRA-03)', () => {
   it('no existe hasta que se guarda, y guarda las habilidades sin repetir', async () => {
@@ -193,7 +128,7 @@ describe('Candidaturas (TRA-10, TRA-12, TRA-15)', () => {
     const { id, answers } = await answersFor('Camarero o camarera de sala', ['Sí', 'El lunes']);
     await expect(
       trabajo().applications.apply(MARTA, id, { coverLetter: '', answers }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    ).rejects.toMatchObject({ code: 'PROFILE_REQUIRED' });
   });
 
   it('exige contestar todas las preguntas, y una de las opciones cuando las hay', async () => {
@@ -244,7 +179,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
         city: 'Lleida',
         description: '',
       }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    ).rejects.toMatchObject({ code: 'PROFILE_REQUIRED' });
     const company = await laiaCompany();
     expect(company).toMatchObject({ role: 'propietario', verified: false, responseHours: null });
     expect(await trabajo().companies.mine(LAIA)).toHaveLength(1);
@@ -285,10 +220,10 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       trabajo().jobs.publish(LAIA, company.id, offer({ description }));
     await expect(
       publish('Antes de empezar pagas 40 € por el curso de formación obligatorio.'),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    ).rejects.toMatchObject({ code: 'CONTENT_REJECTED' });
     await expect(
       publish('Envía tu IBAN y la foto del DNI para reservar la plaza.'),
-    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    ).rejects.toMatchObject({ code: 'CONTENT_REJECTED' });
     expect(looksFraudulent('Gana 300 € al día desde casa')).toBe(true);
     expect(looksFraudulent('Se paga al acabar el turno. Formación a cargo de la empresa.')).toBe(
       false,
@@ -316,14 +251,15 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
       profile: { name: 'Marta Vila' },
       answers: [{ question: '¿Tienes carné de manipulador?', answer: 'Sí' }],
     });
-    // Abrir la lista ya cuenta como respuesta: cinco horas.
-    expect((await trabajo().companies.mine(LAIA))[0]!.responseHours).toBe(5);
+    // Abrir la lista no es contestar: el tiempo de respuesta sigue sin datos.
+    expect((await trabajo().companies.mine(LAIA))[0]!.responseHours).toBeNull();
     expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('vista');
 
     await expect(
       trabajo().applications.setStatus(MARTA, sent.id, 'finalista'),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await trabajo().applications.setStatus(LAIA, sent.id, 'finalista');
+    expect((await trabajo().companies.mine(LAIA))[0]!.responseHours).toBe(5);
     expect((await trabajo().applications.list(MARTA))[0]!.status).toBe('finalista');
     // El cambio de estado sale como aviso en el centro, solo a quien se inscribió.
     expect(await trabajo().center.notices!({ accountId: MARTA, sessionId: 's' })).toMatchObject([
@@ -349,7 +285,7 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await trabajo().profiles.save(MARTA, profile());
     await expect(
       trabajo().applications.apply(MARTA, published.id, { coverLetter: '', answers: [] }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    ).rejects.toMatchObject({ code: 'JOB_CLOSED' });
   });
 
   it('el registro de actividad dice quién hizo qué, solo a quien gestiona', async () => {
@@ -444,7 +380,9 @@ describe('Alertas de empleo (TRA-13)', () => {
 
   it('tiene un máximo de alertas por persona', async () => {
     for (let i = 0; i < 10; i += 1) await trabajo().alerts.add(MARTA, { q: `turno ${i}` });
-    await expect(trabajo().alerts.add(MARTA, {})).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(trabajo().alerts.add(MARTA, {})).rejects.toMatchObject({
+      code: 'LIMIT_REACHED',
+    });
   });
 });
 
@@ -522,29 +460,6 @@ describe('Turnos por día (TRA-24)', () => {
 });
 
 describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
-  /** Laia publica un turno de 11 €/h, Marta se inscribe y queda finalista. */
-  const finalist = async () => {
-    const company = await laiaCompany();
-    const job = await trabajo().jobs.publish(
-      LAIA,
-      company.id,
-      offer({
-        title: 'Refuerzo de barra',
-        contract: 'turno',
-        schedule: 'horas',
-        questions: [],
-        salary: { minCents: 1100, maxCents: 1300, period: 'hora', agreement: 'Hostelería' },
-      }),
-    );
-    await trabajo().profiles.save(MARTA, profile());
-    const sent = await trabajo().applications.apply(MARTA, job.id, {
-      coverLetter: '',
-      answers: [],
-    });
-    return { company, job, applicationId: sent.id };
-  };
-  const OFFER = { startsOn: '2027-01-09', hours: 5, terms: 'De 20:00 a 01:00.' };
-
   it('solo se envía a finalistas, una vez, y un turno necesita sus horas', async () => {
     const { applicationId } = await finalist();
     const send = (who: string, input = OFFER) =>
@@ -611,10 +526,13 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     expect((await trabajo().contracts.sign(MARTA, id)).workerSignedAt).toBe(signed.workerSignedAt);
 
     await expect(pay(MARTA)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Se paga desde el día del turno, no antes.
+    await expect(pay(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
+    later(UNTIL_SHIFT);
     const done = await pay(LAIA);
     await pay(LAIA);
     expect(done.paidAt).toBeTruthy();
-    expect(paid).toEqual([
+    expect(bank.paid).toEqual([
       expect.objectContaining({ payerId: LAIA, to: MARTA, amountCents: 5500, idempotencyKey: id }),
     ]);
     expect((await trabajo().contracts.listMine(MARTA))[0]).toMatchObject({
@@ -671,13 +589,14 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
     const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
     await trabajo().contracts.sign(MARTA, id);
+    later(UNTIL_SHIFT);
     const pay = () => trabajo().contracts.pay(LAIA, id);
     // Si la Cartera falla, el turno queda sin pagar y el reintento repite la misma operación.
-    walletDown = true;
+    bank.down = true;
     await expect(pay()).rejects.toBeTruthy();
-    walletDown = false;
+    bank.down = false;
     const both = await Promise.all([pay(), pay()]);
-    expect(paid).toHaveLength(1);
+    expect(bank.paid).toHaveLength(1);
     expect(both.every((contract) => contract.paidAt)).toBe(true);
   });
 
@@ -691,6 +610,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     expect(await stats()).toMatchObject({ openJobs: 1, applications: 1, contractsSigned: 0 });
     await trabajo().contracts.sign(MARTA, id);
+    later(UNTIL_SHIFT);
     await trabajo().contracts.pay(LAIA, id);
     expect(await stats()).toEqual({
       openJobs: 1,
@@ -709,6 +629,8 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       trabajo().contracts.rate(who, id, { stars, comment: '' });
     await expect(rate(MARTA, 5)).rejects.toMatchObject({ code: 'CONFLICT' });
     await trabajo().contracts.sign(MARTA, id);
+    await expect(rate(MARTA, 5)).rejects.toMatchObject({ code: 'CONFLICT' });
+    later(UNTIL_SHIFT);
     await expect(rate(POL, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await rate(MARTA, 4)).myRating).toBe(4);
     await expect(rate(MARTA, 1)).rejects.toMatchObject({ code: 'CONFLICT' });
@@ -745,13 +667,11 @@ describe('Empleo en restaurantes (TRA-29)', () => {
   });
 
   it('la empresa de prueba se enlaza con su restaurante de prueba, y una empresa real con ese nombre no', async () => {
-    await trabajo().profiles.save(LAIA, profile({ name: 'Laia Soler' }));
-    const real = await trabajo().companies.create(LAIA, {
-      name: 'Can Segre',
-      sector: 'hosteleria',
-      city: 'Lleida',
-      description: 'Otra casa.',
-    });
+    const real = await laiaCompany();
+    // Con ese nombre no se deja crear: aquí se fuerza, como si viniera de antes.
+    await env.client.query(`update trabajo.companies set name = 'Can Segre' where id = $1`, [
+      real.id,
+    ]);
     await trabajo().linkDemoVenue('Can Segre', PLACE);
     expect(await trabajo().jobs.ofRestaurant(MARTA, PLACE)).toHaveLength(2);
     expect((await trabajo().companies.mine(LAIA))[0]).toMatchObject({
@@ -823,7 +743,7 @@ describe('CV en PDF y cartas de presentación (TRA-02)', () => {
     }
     await expect(
       trabajo().letters.add(MARTA, { title: 'Otra', text: 'Texto.' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    ).rejects.toMatchObject({ code: 'LIMIT_REACHED' });
     expect(await trabajo().letters.list(LAIA)).toEqual([]);
     await expect(trabajo().letters.remove(LAIA, first.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',

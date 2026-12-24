@@ -1,0 +1,147 @@
+/** Lo común a las pruebas de Trabajo: personas, una Cartera de mentira y empresas de prueba. */
+import type { JobCreate, LumenError, WorkProfileInput } from '@lumen/contracts';
+import type { WalletPort } from '../context';
+import { createTestTrabajo, fakeIdentity } from '../testing';
+
+export const MARTA = '01900000-0000-7000-8000-000000000001';
+export const LAIA = '01900000-0000-7000-8000-000000000002';
+export const POL = '01900000-0000-7000-8000-000000000003';
+export const HOUR = 3_600_000;
+export const DAY = 24 * HOUR;
+/** El reloj de las pruebas empieza el 21-12-2026; los turnos son el 9 de enero. */
+export const SHIFT_DAY = '2027-01-09';
+export const UNTIL_SHIFT = 19 * DAY;
+
+export let env: Awaited<ReturnType<typeof createTestTrabajo>>;
+export let identity: ReturnType<typeof fakeIdentity>;
+/** Lo que hace la Cartera de prueba, para que cada prueba la estropee a su manera. */
+export const bank = {
+  /** Pagos hechos de verdad. */
+  paid: [] as { payerId: string; to: string; amountCents: number; idempotencyKey: string }[],
+  /** No llega a responder ni a pagar. */
+  down: false,
+  /** Paga, pero la respuesta se pierde por el camino. */
+  answerLost: false,
+  /** Dice que no con este motivo. */
+  refusal: null as LumenError | null,
+};
+const wallet: WalletPort = {
+  pay: async (payerId, payment) => {
+    if (bank.down) throw new Error('Cartera caída');
+    if (bank.refusal) throw bank.refusal;
+    // Como la Cartera de verdad, la clave es de cada pagador: repetirla no paga dos veces.
+    if (!(await wallet.findPayment(payerId, payment.idempotencyKey))) {
+      bank.paid.push({ payerId, ...payment });
+    }
+    if (bank.answerLost) throw new Error('Conexión cortada');
+    return { id: payment.idempotencyKey };
+  },
+  findPayment: async (payerId, key) =>
+    bank.paid.some((p) => p.payerId === payerId && p.idempotencyKey === key) ? { id: key } : null,
+};
+export const trabajo = () => env.trabajo;
+export const later = (ms: number) => {
+  env.clock.offsetMs += ms;
+};
+
+export const profile = (change: Partial<WorkProfileInput> = {}): WorkProfileInput => ({
+  name: 'Marta Vila',
+  headline: 'Camarera con cinco años de sala',
+  about: '',
+  province: 'lleida',
+  experience: [{ role: 'Camarera', company: 'Bar Central', fromYear: 2021, toYear: null }],
+  education: [],
+  skills: ['sala', 'catalán', 'sala'],
+  languages: [{ name: 'Catalán', level: 'nativo' }],
+  availability: 'inmediata',
+  openToWork: true,
+  ...change,
+});
+
+export const offer = (change: Partial<JobCreate> = {}): JobCreate => ({
+  title: 'Ayudante de cocina',
+  description: 'Preparación de mise en place y limpieza de partida.',
+  category: 'hosteleria',
+  province: 'lleida',
+  schedule: 'completa',
+  contract: 'temporal',
+  salary: {
+    minCents: 1_800_000,
+    maxCents: 1_950_000,
+    period: 'anual',
+    agreement: 'Convenio de hostelería de Cataluña',
+  },
+  skills: ['cocina'],
+  questions: [{ text: '¿Tienes carné de manipulador?', options: ['Sí', 'No'] }],
+  ...change,
+});
+
+export const job = async (title: string, viewer = MARTA) => {
+  const cards = await trabajo().jobs.search(viewer, {});
+  return trabajo().jobs.get(viewer, cards.find((card) => card.title === title)!.id);
+};
+export const answersFor = async (title: string, answers: string[]) => {
+  const { id, questions } = await job(title);
+  return { id, answers: questions.map((q, i) => ({ questionId: q.id, answer: answers[i]! })) };
+};
+/** Laia crea su empresa: hace falta su perfil profesional. */
+export const laiaCompany = async () => {
+  await trabajo().profiles.save(LAIA, profile({ name: 'Laia Soler' }));
+  return trabajo().companies.create(LAIA, {
+    name: 'Taverna Laia',
+    sector: 'hosteleria',
+    city: 'Lleida',
+    description: 'Tapas y vermut.',
+  });
+};
+
+/** Laia publica un turno de 11 €/h, Marta se inscribe y queda finalista. */
+export const finalist = async () => {
+  const company = await laiaCompany();
+  const job = await trabajo().jobs.publish(
+    LAIA,
+    company.id,
+    offer({
+      title: 'Refuerzo de barra',
+      contract: 'turno',
+      schedule: 'horas',
+      shiftDate: SHIFT_DAY,
+      questions: [],
+      salary: { minCents: 1100, maxCents: 1300, period: 'hora', agreement: 'Hostelería' },
+    }),
+  );
+  await trabajo().profiles.save(MARTA, profile());
+  const sent = await trabajo().applications.apply(MARTA, job.id, {
+    coverLetter: '',
+    answers: [],
+  });
+  return { company, job, applicationId: sent.id };
+};
+export const OFFER = { startsOn: SHIFT_DAY, hours: 5, terms: 'De 20:00 a 01:00.' };
+/** Un turno ya firmado por Marta, listo para trabajarse. */
+export const signedShift = async () => {
+  const { applicationId, ...rest } = await finalist();
+  await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+  const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+  await trabajo().contracts.sign(MARTA, id);
+  return { id, applicationId, ...rest };
+};
+/** Alguien con perfil entra en el equipo de la empresa de Laia. */
+export const join = async (
+  companyId: string,
+  accountId: string,
+  username: string,
+  role: 'gestor' | 'empleado' = 'gestor',
+) => {
+  identity.usernames.set(username, accountId);
+  await trabajo().profiles.save(accountId, profile({ name: username }));
+  await trabajo().companies.addMember(LAIA, companyId, { username, role });
+  await trabajo().companies.answerInvitation(accountId, companyId, true);
+};
+
+beforeEach(async () => {
+  identity = fakeIdentity();
+  Object.assign(bank, { paid: [], down: false, answerLost: false, refusal: null });
+  env = await createTestTrabajo(identity, wallet);
+});
+afterEach(() => env.close());

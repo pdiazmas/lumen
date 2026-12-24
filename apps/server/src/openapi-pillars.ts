@@ -907,6 +907,13 @@ export const TRABAJO_ROUTES = routes([
   ],
   [
     'post',
+    '/v1/trabajo/contracts/{id}/cancellation',
+    'Rechazar (persona) o anular (empresa) un contrato sin firmar',
+    undefined,
+    WorkContractSchema,
+  ],
+  [
+    'post',
     '/v1/trabajo/contracts/{id}/ratings',
     'Valorar a la otra parte de un contrato firmado, una vez',
     WorkRatingSchema,

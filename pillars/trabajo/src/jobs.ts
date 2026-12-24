@@ -1,6 +1,7 @@
 import {
   JOB_REPORTS_TO_HIDE,
   LumenError,
+  salaryFloorCents,
   type ApplicationStatus,
   type Company,
   type Job,
@@ -11,10 +12,24 @@ import {
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gt, gte, ilike, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { companyCard, type CompanyService } from './companies';
-import type { TrabajoContext } from './context';
-import { assertLegitimate } from './fraud';
+import { exclusively, type TrabajoContext } from './context';
+import { asksForbidden, assertLegitimate } from './fraud';
+import { workDay } from './localtime';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
 import { applications, jobs, reports } from './schema';
@@ -29,13 +44,19 @@ const OPEN_JOBS_PER_COMPANY = 20;
 const SCORE = { skill: 3, category: 2, province: 2, remote: 1 } as const;
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
-const visible = and(isNull(jobs.closedAt), isNull(jobs.hiddenAt));
+/** Ofertas en las que hoy alguien se puede inscribir: un turno que ya pasó no cuenta. */
+export const openOn = (today: string): SQL =>
+  and(
+    isNull(jobs.closedAt),
+    isNull(jobs.hiddenAt),
+    or(isNull(jobs.shiftDay), gte(jobs.shiftDay, today)),
+  )!;
 
 /** Condiciones de una búsqueda, compartidas por el listado y las alertas (TRA-05, TRA-13). */
-export function matching(query: JobQuery): SQL | undefined {
+export function matching(query: JobQuery, today: string): SQL | undefined {
   const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
   return and(
-    visible,
+    openOn(today),
     query.category ? eq(jobs.category, query.category) : undefined,
     query.province ? eq(jobs.province, query.province) : undefined,
     query.schedule ? eq(jobs.schedule, query.schedule) : undefined,
@@ -94,21 +115,27 @@ export class JobService {
       publishedAt: row.publishedAt.toISOString(),
       applicants: applicants.get(row.id) ?? 0,
       applied: applied.get(row.id) ?? null,
-      open: !row.closedAt && !row.hiddenAt,
+      open: this.isOpen(row),
     }));
   }
 
-  private found(where: SQL | undefined): Promise<JobRow[]> {
+  private today = () => workDay(this.ctx.clock.now());
+
+  /** Si hoy admite candidaturas. */
+  isOpen = (row: JobRow): boolean =>
+    !row.closedAt && !row.hiddenAt && (!row.shiftDay || row.shiftDay >= this.today());
+
+  private found(where: SQL | undefined, first?: SQL): Promise<JobRow[]> {
     return this.ctx.db
       .select()
       .from(jobs)
       .where(where)
-      .orderBy(desc(jobs.publishedAt), desc(jobs.id))
+      .orderBy(...(first ? [first] : []), desc(jobs.publishedAt), desc(jobs.id))
       .limit(JOBS_SHOWN);
   }
 
   async search(viewerId: string, query: JobQuery): Promise<JobCard[]> {
-    return this.cards(viewerId, await this.found(matching(query)));
+    return this.cards(viewerId, await this.found(matching(query, this.today())));
   }
 
   /** Cuántas ofertas de la búsqueda se publicaron después de `since`. */
@@ -116,7 +143,7 @@ export class JobService {
     const [row] = await this.ctx.db
       .select({ total: count() })
       .from(jobs)
-      .where(and(matching(query), gt(jobs.publishedAt, since)));
+      .where(and(matching(query, this.today()), gt(jobs.publishedAt, since)));
     return row?.total ?? 0;
   }
 
@@ -127,7 +154,7 @@ export class JobService {
   async recommended(viewerId: string): Promise<JobCard[]> {
     const [profile, rows, past, own] = await Promise.all([
       this.profiles.get(viewerId),
-      this.found(visible),
+      this.found(openOn(this.today())),
       this.ctx.db
         .select({ category: jobs.category })
         .from(applications)
@@ -165,15 +192,25 @@ export class JobService {
   async get(viewerId: string, id: string): Promise<Job> {
     const row = await this.row(id);
     const [card] = await this.cards(viewerId, [row]);
-    if (row.hiddenAt && !card!.applied) throw new LumenError('NOT_FOUND');
-    return { ...card!, description: row.description, skills: row.skills, questions: row.questions };
+    const team = row.hiddenAt ? await this.companies.isMember(viewerId, row.companyId) : false;
+    if (row.hiddenAt && !card!.applied && !team) throw new LumenError('NOT_FOUND');
+    return {
+      ...card!,
+      ...(team ? { underReview: true as const } : {}),
+      description: row.description,
+      skills: row.skills,
+      questions: row.questions,
+    };
   }
 
   /** Ofertas abiertas de las empresas enlazadas con un restaurante de Comida (TRA-29). */
   async ofRestaurant(viewerId: string, restaurantId: string): Promise<JobCard[]> {
     const ids = await this.companies.idsOfRestaurant(restaurantId);
     if (!ids.length) return [];
-    return this.cards(viewerId, await this.found(and(visible, inArray(jobs.companyId, ids))));
+    return this.cards(
+      viewerId,
+      await this.found(and(openOn(this.today()), inArray(jobs.companyId, ids))),
+    );
   }
 
   /** Página de empresa con sus ofertas abiertas (TRA-22). */
@@ -187,12 +224,25 @@ export class JobService {
     };
   }
 
-  /** Publica una oferta de la empresa. El salario y el convenio ya vienen validados (TRA-33). */
+  /**
+   * Publica una oferta de la empresa. El salario y el convenio vienen validados (TRA-33); aquí se
+   * comprueba lo que depende del día: que el turno no haya pasado y que llegue al salario mínimo.
+   */
   async publish(actorId: string, companyId: string, input: JobCreate): Promise<Job> {
     await this.companies.assertManager(actorId, companyId);
-    assertLegitimate(input.title, input.description, ...input.questions.map((q) => q.text));
-    const open = await this.found(matching({ company: companyId }));
-    if (open.length >= OPEN_JOBS_PER_COMPANY) throw new LumenError('CONFLICT');
+    const texts = input.questions.flatMap((q) => [q.text, ...(q.options ?? [])]);
+    assertLegitimate(
+      input.title,
+      input.description,
+      input.salary.agreement,
+      input.skills.join(' '),
+      ...texts,
+    );
+    if (texts.some(asksForbidden)) throw new LumenError('CONTENT_REJECTED');
+    const today = this.today();
+    const day = input.contract === 'turno' ? input.shiftDate! : today;
+    const floor = salaryFloorCents({ ...input, period: input.salary.period }, day);
+    if (day < today || input.salary.minCents < floor) throw new LumenError('VALIDATION_FAILED');
     const { salary, questions, skills, shiftDate, ...rest } = input;
     const row: JobRow = {
       id: uuidv7(),
@@ -209,15 +259,28 @@ export class JobService {
       closedAt: null,
       hiddenAt: null,
     };
-    await this.ctx.db.insert(jobs).values(row);
-    await this.companies.log(companyId, actorId, 'oferta-publicada', row.title);
+    await exclusively(this.ctx, `jobs:${companyId}`, async (tx) => {
+      const [open] = await tx
+        .select({ total: count() })
+        .from(jobs)
+        .where(and(eq(jobs.companyId, companyId), openOn(today)));
+      if (open!.total >= OPEN_JOBS_PER_COMPANY) throw new LumenError('LIMIT_REACHED');
+      await tx.insert(jobs).values(row);
+      await this.companies.log(companyId, actorId, 'oferta-publicada', row.title, { db: tx });
+    });
     return this.get(actorId, row.id);
   }
 
   /** Ofertas de la empresa, abiertas y cerradas, para quien la gestiona. */
   async ofCompany(actorId: string, companyId: string): Promise<JobCard[]> {
     await this.companies.role(actorId, companyId);
-    return this.cards(actorId, await this.found(eq(jobs.companyId, companyId)));
+    // Las cerradas, al final: si no caben todas, las que se cortan son las antiguas.
+    const rows = await this.found(eq(jobs.companyId, companyId), sql`${jobs.closedAt} is not null`);
+    const cards = await this.cards(actorId, rows);
+    return cards.map((card, i) => ({
+      ...card,
+      ...(rows[i]!.hiddenAt ? { underReview: true as const } : {}),
+    }));
   }
 
   async close(actorId: string, id: string): Promise<void> {
@@ -234,6 +297,8 @@ export class JobService {
    */
   async report(reporterId: string, id: string, { reason }: JobReport): Promise<void> {
     const row = await this.row(id);
+    // El equipo no denuncia lo suyo: para retirar una oferta propia, la cierra.
+    if (await this.companies.isMember(reporterId, row.companyId)) throw new LumenError('FORBIDDEN');
     await this.ctx.db
       .insert(reports)
       .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
@@ -242,9 +307,24 @@ export class JobService {
       .select({ total: count() })
       .from(reports)
       .where(eq(reports.jobId, id));
-    if (total >= JOB_REPORTS_TO_HIDE && !row.hiddenAt) {
-      await this.ctx.db.update(jobs).set({ hiddenAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
-    }
+    if (total < JOB_REPORTS_TO_HIDE) return;
+    const hidden = await this.ctx.db
+      .update(jobs)
+      .set({ hiddenAt: this.ctx.clock.now() })
+      .where(and(eq(jobs.id, id), isNull(jobs.hiddenAt)))
+      .returning({ id: jobs.id });
+    // La empresa ve en su registro que se ha retirado; nunca quién la denunció.
+    if (hidden.length) await this.companies.log(row.companyId, null, 'oferta-retirada', row.title);
+  }
+
+  /** Denuncias que ha puesto una persona: para su copia de datos. */
+  async reportsBy(reporterId: string) {
+    const rows = await this.ctx.db
+      .select({ job: jobs.title, reason: reports.reason, at: reports.at })
+      .from(reports)
+      .innerJoin(jobs, eq(jobs.id, reports.jobId))
+      .where(eq(reports.reporterId, reporterId));
+    return rows.map((row) => ({ ...row, at: row.at.toISOString() }));
   }
 
   async purge(accountId: string): Promise<void> {

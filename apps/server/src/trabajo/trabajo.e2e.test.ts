@@ -12,6 +12,8 @@ const PROFILE = {
   availability: 'inmediata',
   openToWork: true,
 };
+/** El hoy del reloj de prueba de Trabajo: el turno se firma, se paga y se valora el mismo día. */
+const TODAY = '2026-12-21';
 const OFFER = {
   title: 'Ayudante de cocina',
   description: 'Preparación de mise en place y limpieza de partida.',
@@ -100,7 +102,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .post(jobsUrl)
       .set(laia.auth)
       .send({ ...OFFER, description: 'Antes de empezar tienes que pagar 40 € por el uniforme.' })
-      .expect(403);
+      .expect(422);
     const job = await http().post(jobsUrl).set(laia.auth).send(OFFER).expect(201);
 
     const found = await http().get('/v1/trabajo/jobs?q=ayudante').set(marta.auth).expect(200);
@@ -203,6 +205,7 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       title: 'Refuerzo de barra',
       schedule: 'horas',
       contract: 'turno',
+      shiftDate: TODAY,
       salary: { minCents: 1100, maxCents: 1100, period: 'hora', agreement: 'Hostelería' },
     };
     const job = await http()
@@ -221,13 +224,19 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       .send({ status: 'finalista' })
       .expect(204);
     const offerUrl = `/v1/trabajo/employer/applications/${sent.body.id}/contract`;
-    const terms = { startsOn: '2027-01-09', hours: 5, terms: '' };
+    const terms = { startsOn: TODAY, hours: 5, terms: '' };
     await http().post(offerUrl).set(marta.auth).send(terms).expect(404);
     await http()
       .post(offerUrl)
       .set(laia.auth)
       .send({ ...terms, hours: 40 })
       .expect(400);
+    // La persona rechaza el primero y la empresa le envía otro.
+    const refused = await http().post(offerUrl).set(laia.auth).send(terms).expect(201);
+    const cancelUrl = `/v1/trabajo/contracts/${refused.body.id}/cancellation`;
+    expect((await http().post(cancelUrl).set(marta.auth).expect(200)).body.cancelled.by).toBe(
+      'trabajador',
+    );
     const contract = await http().post(offerUrl).set(laia.auth).send(terms).expect(201);
     expect(contract.body.totalCents).toBe(5500);
 

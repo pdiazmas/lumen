@@ -197,6 +197,14 @@ export class TrabajoController {
     return this.trabajo.contracts.sign(me.accountId, id);
   }
 
+  /** Rechaza o anula un contrato sin firmar, según el lado de quien lo pide. */
+  @Post('contracts/:id/cancellation')
+  @HttpCode(200)
+  @Throttle(WRITE_THROTTLE)
+  cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<WorkContract> {
+    return this.trabajo.contracts.cancel(me.accountId, id);
+  }
+
   /** Valora a la otra parte: la persona a la empresa o quien gestiona la empresa a la persona. */
   @Post('contracts/:id/ratings')
   @HttpCode(200)
@@ -240,7 +248,7 @@ export class TrabajoCompanyController {
     await this.trabajo.companies.setRestaurant(me.accountId, id, restaurantId);
   }
 
-  /** El equipo de la empresa (EMP-01): lo ve quien gestiona y solo lo cambia el propietario. */
+  /** El equipo de la empresa (EMP-01): lo ve quien gestiona; lo cambia el propietario y cada uno se va cuando quiere. */
   @Get('companies/:id/members')
   async members(
     @CurrentPrincipal() me: Principal,

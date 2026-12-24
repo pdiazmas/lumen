@@ -28,6 +28,7 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
     (await identity.directory.byUsername(username))?.accountId ?? null,
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
 });
 
 /**
@@ -36,6 +37,7 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
  */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
   pay: (payerId, payment) => wallet.payments.payroll(payerId, payment),
+  findPayment: (payerId, key) => wallet.payments.findPayroll(payerId, key),
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */
