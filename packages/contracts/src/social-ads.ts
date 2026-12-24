@@ -14,9 +14,13 @@ export const REEL_ADS_MAX = 10;
 /** Anuncios que puede tener una cuenta por restaurante. */
 export const VENUE_ADS_MAX = 20;
 
+/** Qué se vende: un plato de Comida o un producto de la Tienda. La app elige con él su ficha. */
+export const AD_PRODUCT_KINDS = ['plato', 'producto'] as const;
+
 /** Lo que se vende en el anuncio. Nombre y precio los pone el servidor con la carta de ahora. */
 export const AdProductSchema = z
   .object({
+    kind: z.enum(AD_PRODUCT_KINDS),
     id: IdSchema,
     name: z.string(),
     priceCents: z.number().int(),

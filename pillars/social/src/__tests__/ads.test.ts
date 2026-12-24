@@ -14,6 +14,7 @@ const product = (n: number): AdProduct => ({
   priceCents: 890,
   venueId: VENUE,
   venueName: 'Forno Ponent',
+  kind: 'plato' as const,
 });
 const MENU = [product(10), product(11), product(12)];
 

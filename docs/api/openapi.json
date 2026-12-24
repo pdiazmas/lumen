@@ -26574,6 +26574,13 @@
                           "product": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "plato",
+                                  "producto"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "format": "uuid"
@@ -26593,6 +26600,7 @@
                               }
                             },
                             "required": [
+                              "kind",
                               "id",
                               "name",
                               "priceCents",
@@ -27463,6 +27471,13 @@
                               "null"
                             ],
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "plato",
+                                  "producto"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "format": "uuid"
@@ -27482,6 +27497,7 @@
                               }
                             },
                             "required": [
+                              "kind",
                               "id",
                               "name",
                               "priceCents",
@@ -27796,6 +27812,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "plato",
+                              "producto"
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -27815,6 +27838,7 @@
                           }
                         },
                         "required": [
+                          "kind",
                           "id",
                           "name",
                           "priceCents",

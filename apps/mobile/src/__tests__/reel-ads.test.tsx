@@ -16,6 +16,7 @@ const reel = (tail: string) =>
     media: [{ ...photo(id(tail), 1080, 1920), kind: 'video', durationMs: 9000 }],
   });
 const PRODUCT = {
+  kind: 'plato' as const,
   id: id('00d01'),
   name: 'Fricandó',
   priceCents: 1450,

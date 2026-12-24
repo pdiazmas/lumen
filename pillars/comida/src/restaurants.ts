@@ -222,6 +222,7 @@ export class RestaurantService {
     return rows
       .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
       .map(({ dish, venue }) => ({
+        kind: 'plato' as const,
         id: dish.id,
         name: dish.name,
         priceCents: dish.priceCents,
