@@ -45,6 +45,10 @@ import {
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
+/** Avisos por contacto que se guardan en el móvil hasta que se leen. */
+export const PEER_NOTICES = ['unreadableFrom', 'newDeviceOf'] as const;
+export type PeerNotice = (typeof PEER_NOTICES)[number];
+
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
 
 /** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
@@ -121,6 +125,8 @@ export class MessagingRuntime {
   readonly identityChanges = new Set<string>();
   /** Contactos de quienes ha llegado un mensaje que no se ha podido descifrar, hasta que se lee el aviso. */
   readonly unreadableFrom = new Set<string>();
+  /** Contactos que han añadido un dispositivo y aún no se ha dicho (SEG-44). */
+  readonly newDeviceOf = new Set<string>();
   /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
   private revealed = false;
 
@@ -133,7 +139,8 @@ export class MessagingRuntime {
   async start({ sync = true }: { sync?: boolean } = {}): Promise<void> {
     await initCrypto();
     await this.client.start();
-    for (const id of (await this.preferences()).unreadableFrom ?? []) this.unreadableFrom.add(id);
+    const saved = await this.preferences();
+    for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
     if (sync) await this.sync();
   }
 
@@ -200,6 +207,7 @@ export class MessagingRuntime {
         }
         throw error;
       });
+      if (await this.noteNewDevices()) this.notify();
       if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
     }
     await this.apply(this.accountId, peerId, content);
@@ -502,18 +510,27 @@ export class MessagingRuntime {
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
   /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
-  async dismissUnreadable(peerId: string): Promise<void> {
-    this.unreadableFrom.delete(peerId);
+  async dismissNotice(kind: PeerNotice, peerId: string): Promise<void> {
+    this[kind].delete(peerId);
     this.notify();
-    await this.saveUnreadable();
+    await this.saveNotices();
   }
 
-  /** El aviso se guarda en el móvil: cerrar la app antes de verlo no lo pierde (ROB-65). */
-  private async saveUnreadable(): Promise<void> {
+  /** Los avisos se guardan en el móvil: cerrar la app antes de verlos no los pierde (ROB-65). */
+  private async saveNotices(): Promise<void> {
     await this.deps.store.savePreferences({
       ...(await this.preferences()),
       unreadableFrom: [...this.unreadableFrom],
+      newDeviceOf: [...this.newDeviceOf],
     });
+  }
+
+  /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */
+  private async noteNewDevices(): Promise<boolean> {
+    const peers = this.client.drainNewDevices();
+    peers.forEach((id) => this.newDeviceOf.add(id));
+    if (peers.length) await this.saveNotices();
+    return peers.length > 0;
   }
 
   async acceptIdentity(peerId: string): Promise<void> {
@@ -562,7 +579,8 @@ export class MessagingRuntime {
     const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
     unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
-    if (unreadableFrom.length) await this.saveUnreadable();
+    if (unreadableFrom.length) await this.saveNotices();
+    const added = await this.noteNewDevices();
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??
@@ -571,7 +589,7 @@ export class MessagingRuntime {
     }
     // Ya están guardados en el móvil: dejan de estar pendientes en el cliente.
     await this.client.settle(messages.map((message) => message.id));
-    if (identityChanges.length || unreadableFrom.length) this.notify();
+    if (identityChanges.length || unreadableFrom.length || added) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
   }

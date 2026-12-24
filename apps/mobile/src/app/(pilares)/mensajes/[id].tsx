@@ -29,7 +29,7 @@ import {
   useIdentityChanged,
   useMessaging,
   useMessagingData,
-  useUnreadableFrom,
+  usePeerNotice,
 } from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
@@ -121,7 +121,8 @@ function Composer({
     onDraftDone();
   });
   const blocked = useIdentityChanged(peerId);
-  const unreadable = useUnreadableFrom(peerId);
+  const unreadable = usePeerNotice('unreadableFrom', peerId);
+  const newDevice = usePeerNotice('newDeviceOf', peerId);
 
   if (recording) {
     return (
@@ -153,6 +154,21 @@ function Composer({
           <IconButton icon="cerrar" label={t('messages.cancel')} onPress={onDraftDone} />
         </View>
       ) : null}
+      {newDevice ? (
+        // No bloquea nada: avisa de que hay un dispositivo más leyendo esta conversación (SEG-44).
+        <SecurityAlert
+          tone="warning"
+          title={t('messages.newDevice', { name })}
+          text={t('messages.newDeviceText')}
+          actions={
+            <Button
+              label={t('messages.understood')}
+              small
+              onPress={() => void runtime.dismissNotice('newDeviceOf', peerId)}
+            />
+          }
+        />
+      ) : null}
       {unreadable ? (
         // El mensaje se ha perdido en este móvil: se dice, para que la otra persona lo reenvíe.
         <SecurityAlert
@@ -163,7 +179,7 @@ function Composer({
             <Button
               label={t('messages.understood')}
               small
-              onPress={() => void runtime.dismissUnreadable(peerId)}
+              onPress={() => void runtime.dismissNotice('unreadableFrom', peerId)}
             />
           }
         />

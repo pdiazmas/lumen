@@ -238,6 +238,30 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(await receive(again)).toEqual(['ahora sí']);
   });
 
+  test('un dispositivo nuevo de un contacto conocido se apunta sin bloquear nada (SEG-44)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'hola');
+    expect(await receive(jordi)).toEqual(['hola']);
+    // El primer contacto no es un dispositivo «nuevo»: no había nada con qué comparar.
+    expect(marta.client.drainNewDevices()).toEqual([]);
+    expect(jordi.client.drainNewDevices()).toEqual([]);
+
+    const tablet = await phone(env, jordi.accountId);
+    expect(tablet.deviceId).not.toBe(jordi.deviceId);
+    await send(marta, jordi, 'a los dos');
+    expect(marta.client.drainNewDevices()).toEqual([jordi.accountId]);
+    expect(await receive(tablet)).toEqual(['a los dos']);
+    // Y al revés: escribe desde el dispositivo nuevo a quien solo conocía el primero.
+    const laia = await phone(env);
+    await send(jordi, laia, 'desde el móvil');
+    await receive(laia);
+    laia.client.drainNewDevices();
+    await send(tablet, laia, 'desde la tableta');
+    expect(await receive(laia)).toEqual(['desde la tableta']);
+    expect(laia.client.drainNewDevices()).toEqual([jordi.accountId]);
+  });
+
   test('lo descifrado sale otra vez hasta que la app confirma que lo guardó (ROB-17)', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);

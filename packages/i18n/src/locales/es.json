@@ -794,7 +794,9 @@
     "unreadable": "No se ha podido leer un mensaje de {{name}}",
     "unreadableText": "Ha llegado cifrado de una forma que este móvil no puede abrir. Pídele que te lo envíe otra vez.",
     "understood": "Entendido",
-    "identityBlocksSend": "No se ha enviado: el código de seguridad de esta persona ha cambiado. Acéptalo para seguir."
+    "identityBlocksSend": "No se ha enviado: el código de seguridad de esta persona ha cambiado. Acéptalo para seguir.",
+    "newDevice": "{{name}} ha añadido un dispositivo nuevo",
+    "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad."
   },
   "calls": {
     "calls": "Llamadas",

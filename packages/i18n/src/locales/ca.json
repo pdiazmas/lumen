@@ -794,7 +794,9 @@
     "unreadable": "No s'ha pogut llegir un missatge de {{name}}",
     "unreadableText": "Ha arribat xifrat d'una manera que aquest mòbil no pot obrir. Demana-li que te'l torni a enviar.",
     "understood": "Entesos",
-    "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar."
+    "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar.",
+    "newDevice": "{{name}} ha afegit un dispositiu nou",
+    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat."
   },
   "calls": {
     "calls": "Trucades",

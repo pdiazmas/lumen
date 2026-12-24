@@ -1073,6 +1073,16 @@ Abiertos técnicos grandes, cada uno para un trabajo propio:
 | ROB-20b        | En una repetición del refresco, el token entregado la primera vez queda como usado hace mucho: presentarlo cierra la sesión en vez de contar como otra repetición.                                                                                                                                                                                                                                                                                                                                                                                  |
 | CHAT-01        | Al aceptar la identidad nueva se borra el «no se ha enviado» anterior.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+### Altos abiertos tras la quinta serie (quinta tanda)
+
+| Hallazgo       | Qué se ha hecho                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-44, AUD-65 | Cuando un contacto ya conocido escribe o recibe desde un dispositivo nuevo, el cliente lo apunta (`engine.isNewDeviceOf`, `drainNewDevices`) y el chat lo avisa sin bloquear el envío (`messages.newDevice`). El aviso se guarda en el móvil, como el de mensaje ilegible (`PEER_NOTICES`). Un dispositivo ya conocido que cambia de identidad sigue bloqueando hasta aceptarla. |
+
+Siguen abiertos de los altos: el cruce de dos primeros mensajes simultáneos (el motor guarda una sesión por
+dispositivo), EST-20, EST-21, EST-22, EST-40, EST-42, EST-61, EST-80, EST-81, ROB-38 y SEG-01 (recuperación,
+requisito de lanzamiento).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

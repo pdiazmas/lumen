@@ -160,6 +160,13 @@ export class OlmEngine {
     return pinned === null || pinned === identityKey;
   }
 
+  /** true si de esta persona ya conocíamos algún dispositivo, pero no este (SEG-44). */
+  async isNewDeviceOf(remote: E2eAddress): Promise<boolean> {
+    if (this.get(recordKey.identity(remote)) !== null) return false;
+    const others = recordKey.identity({ name: remote.name, deviceId: 0 }).slice(0, -1);
+    return Object.keys(this.requireState().records).some((key) => key.startsWith(others));
+  }
+
   /** Abre sesión con un dispositivo con las claves que ha publicado. */
   async processBundle(remote: E2eAddress, bundle: DeviceBundle): Promise<Op<null>> {
     return this.track(async () => {

@@ -88,6 +88,7 @@ const INBOX = 'inbox:';
 export class MessagingClient {
   private state: DeviceState | null = null;
   /** Enviar, recibir y aceptar identidades avanzan las mismas sesiones: van de una en una. */
+  private readonly newDevices = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -253,6 +254,7 @@ export class MessagingClient {
           throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
         }
         if (!(await this.engine.hasSession(address))) {
+          await this.noteNewDevice(address);
           await this.persist(this.engine.processBundle(address, bundle));
         }
         const envelope = await this.persist(this.engine.encrypt(address, plaintext));
@@ -276,6 +278,7 @@ export class MessagingClient {
   private async open(envelope: IncomingEnvelope, result: FetchResult): Promise<boolean> {
     const from: E2eAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
     try {
+      await this.noteNewDevice(from);
       const { result: plaintext, changes } = await this.engine.decrypt(from, envelope);
       const content = this.read(plaintext, envelope.senderId);
       if (!content) {
@@ -322,6 +325,22 @@ export class MessagingClient {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Un contacto que ya conocíamos escribe o recibe desde un dispositivo nuevo (SEG-44): no se
+   * bloquea nada, pero queda apuntado para que la app lo diga.
+   */
+  private async noteNewDevice(remote: E2eAddress): Promise<void> {
+    if (remote.name !== this.accountId && (await this.engine.isNewDeviceOf(remote)))
+      this.newDevices.add(remote.name);
+  }
+
+  /** Contactos con dispositivo nuevo desde la última vez que se preguntó. */
+  drainNewDevices(): string[] {
+    const peers = [...this.newDevices];
+    this.newDevices.clear();
+    return peers;
   }
 
   /** Un sobre que no se abre se descarta (volver a bajarlo no lo arregla), pero queda dicho de quién. */

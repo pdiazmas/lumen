@@ -794,7 +794,9 @@
     "unreadable": "A message from {{name}} could not be read",
     "unreadableText": "It arrived encrypted in a way this phone cannot open. Ask them to send it again.",
     "understood": "Got it",
-    "identityBlocksSend": "Not sent: this person’s security code has changed. Accept it to continue."
+    "identityBlocksSend": "Not sent: this person’s security code has changed. Accept it to continue.",
+    "newDevice": "{{name}} added a new device",
+    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together."
   },
   "calls": {
     "calls": "Calls",

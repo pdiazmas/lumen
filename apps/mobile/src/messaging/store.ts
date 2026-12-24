@@ -153,6 +153,8 @@ export const PreferencesSchema = z
     secretCode: z.string().optional(),
     /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
     unreadableFrom: z.array(IdSchema).max(500).optional(),
+    /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
+    newDeviceOf: z.array(IdSchema).max(500).optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;
