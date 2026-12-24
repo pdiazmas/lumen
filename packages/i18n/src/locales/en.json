@@ -390,6 +390,7 @@
     },
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
+    "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
     "beforeDelete": "Before deleting",
     "legalKeep": "Data the law requires us to keep",
     "legalKeepSub": "Bank transactions, 10 years",

@@ -390,6 +390,7 @@
     },
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
+    "balanceRemaining": "Deixa a zero el teu compte de Banc i les teves guardioles abans d’esborrar el compte.",
     "beforeDelete": "Abans d’esborrar",
     "legalKeep": "Dades que la llei obliga a conservar",
     "legalKeepSub": "Moviments bancaris, 10 anys",

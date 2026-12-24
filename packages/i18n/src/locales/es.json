@@ -390,6 +390,7 @@
     },
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
+    "balanceRemaining": "Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.",
     "beforeDelete": "Antes de borrar",
     "legalKeep": "Datos que la ley obliga a conservar",
     "legalKeepSub": "Movimientos bancarios, 10 años",

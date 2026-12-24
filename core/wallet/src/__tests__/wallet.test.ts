@@ -27,6 +27,12 @@ const topup = (ownerId: string, amountCents: number, idempotencyKey = uuidv7()) 
   wallet().payments.topup(ownerId, { amountCents, source: 'tarjeta', idempotencyKey });
 const pay = (from: string, to: string, amountCents: number, idempotencyKey = uuidv7()) =>
   wallet().payments.pay(from, { to, amountCents, concept: 'Cena del viernes', idempotencyKey });
+/** Deja la cuenta a cero enviando lo que quede: sin eso no hay baja (EST-45). */
+const drain = async (ownerId: string, to: string) => {
+  const account = await wallet().accounts.require(ownerId);
+  const { balanceCents } = await wallet().accounts.view(account);
+  if (balanceCents > 0) await pay(ownerId, to, balanceCents);
+};
 /** Suma de todos los apuntes del libro: tiene que ser siempre cero. */
 const ledgerTotal = async () => {
   const { rows } = await env.client.query<{ total: string }>(
@@ -379,6 +385,10 @@ describe('Centro, copia de datos y baja (BAN-34, NUC-13, NUC-14)', () => {
     await topup(MARTA, 5000);
     await pay(MARTA, LAIA, 1250);
     await wallet().requests.create(LAIA, { from: MARTA, amountCents: 300, concept: '' });
+    // Con dinero dentro no hay baja, y no se toca nada: primero se deja a cero (EST-45).
+    await expect(wallet().purgeAccount(MARTA)).rejects.toMatchObject({ code: 'BALANCE_REMAINING' });
+    expect(await wallet().accounts.find(MARTA)).not.toBeNull();
+    await drain(MARTA, LAIA);
     await wallet().purgeAccount(MARTA);
     env.identity.remove(MARTA);
     expect(await wallet().accounts.find(MARTA)).toBeNull();
@@ -388,8 +398,8 @@ describe('Centro, copia de datos y baja (BAN-34, NUC-13, NUC-14)', () => {
        from wallet.accounts a where a.owner_id = '${MARTA}'`,
     );
     expect(rows[0]).toMatchObject({ address: null });
-    expect(Number(rows[0]!.n)).toBe(4);
-    expect(await balance(LAIA)).toBe(1250);
+    expect(Number(rows[0]!.n)).toBe(6);
+    expect(await balance(LAIA)).toBe(5000);
     expect(await ledgerTotal()).toBe(0);
   });
 });
@@ -505,6 +515,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42, BAN-44)', () => {
     await wallet().merchantBlocks.unblock(MARTA, 'librería laie');
     await buy(card.id);
     await wallet().merchantBlocks.block(MARTA, 'Otro');
+    await drain(MARTA, LAIA);
     await wallet().purgeAccount(MARTA);
     expect(await wallet().merchantBlocks.list(MARTA)).toEqual([]);
   });
@@ -616,6 +627,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42, BAN-44)', () => {
       pots: [{ name: 'Viaje' }],
       cards: [{ kind: 'fisica' }],
     });
+    await drain(MARTA, LAIA);
     await wallet().purgeAccount(MARTA);
     const { rows } = await env.client.query(
       `select c.status, c.name_on_card, c.shipping_address, p.name, p.closed_at is not null as closed

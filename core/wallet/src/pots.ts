@@ -125,6 +125,14 @@ export class PotService {
   }
 
   /** Baja de la cuenta de LUMEN: las huchas se cierran y pierden su nombre. */
+  /** Lo que hay guardado entre todas las huchas abiertas. */
+  async savedCents(ownerId: string): Promise<number> {
+    const balances = await Promise.all(
+      (await this.open(ownerId)).map((row) => this.ledger.balance(row.id)),
+    );
+    return balances.reduce((sum, cents) => sum + cents, 0);
+  }
+
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db
       .update(pots)

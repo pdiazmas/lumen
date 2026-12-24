@@ -1,3 +1,4 @@
+import { LumenError } from '@lumen/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
@@ -111,6 +112,16 @@ export function createWallet(ctx: WalletContext) {
      * prevención del blanqueo (docs/RETENCION.md).
      */
     async purgeAccount(accountId: string): Promise<void> {
+      // Con dinero en la cuenta o en una hucha no hay baja: cerrarla lo dejaría sin dueño (EST-45).
+      // Regla elegida el 24-12: saldo cero. Si se cambia por «enviar a un IBAN», es aquí.
+      const account = await accounts.find(accountId);
+      if (account) {
+        const [balanceCents, savedCents] = await Promise.all([
+          ledger.balance(account.id),
+          pots.savedCents(accountId),
+        ]);
+        if (balanceCents !== 0 || savedCents !== 0) throw new LumenError('BALANCE_REMAINING');
+      }
       await requests.cancelAll(accountId);
       await pots.purge(accountId);
       await cards.purge(accountId);
