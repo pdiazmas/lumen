@@ -997,6 +997,46 @@ dan 403 sin verificar), ROB-58 y UX-34.
 
 Sin tocar todavía: SEG-82, SEG-83, SEG-85, UX-39, UX-40 y EST-109 a EST-114.
 
+Vuelta 10 (2fc13c9; ronda final): 3.522 peticiones con 5 cuentas en 10 minutos, 0 errores 5xx, p95
+de 22 ms, ninguna ruta por encima de 300 ms, 131/131 accesos ajenos bloqueados y 155/155 entradas
+inválidas rechazadas. Se confirman SEG-81, EST-108, SEG-84 y UX-38. 8 hallazgos nuevos, ninguno alto:
+SEG-86 a SEG-88 (nombres y textos con caracteres invisibles que quedan, a quién se mira la
+verificación al pedir dinero), UX-41, UX-42 y EST-115 a EST-117 (una sola definición de «cuenta
+verificada»). Quedan abiertos.
+
+#### Quinta serie: resumen de las diez vueltas
+
+| Área       | Hallazgos | Altas | Medias | Bajas |
+| ---------- | --------- | ----- | ------ | ----- |
+| Seguridad  | 88        | 6     | 33     | 49    |
+| UI/UX      | 42        | 0     | 13     | 29    |
+| Robustez   | 65        | 10    | 29     | 26    |
+| Estructura | 117       | 19    | 57     | 41    |
+
+312 hallazgos en total, ninguno crítico. Corregidos y confirmados en el Mac: 52, más 8 a medias. Las
+rondas de carga de las vueltas 9 y 10 salen sin errores del servidor.
+
+Abiertos que necesitan una decisión de Pau:
+
+- SEG-01, SEG-03 y EST-60: qué se exige a quien recupera la cuenta y antes de borrar la cuenta o
+  quitar los dos pasos o las passkeys.
+- SEG-06: si se puede congelar una cuenta que no tiene forma de reactivarse.
+- SEG-44 (y AUD-65): avisar a los contactos cuando una cuenta añade un dispositivo.
+- SEG-72: topes diarios y mensuales en Banco y passkey para ver los datos de la tarjeta.
+- SEG-26 y SEG-28: reglas de negocio de Comida.
+- SEG-73: producción no debe arrancar con banco, tienda y verificación simulados (requisito de
+  lanzamiento).
+
+Abiertos técnicos grandes, cada uno para un trabajo propio:
+
+- Cliente de mensajería: guardar antes de confirmar, cola de envío, exclusión al cifrar, versión del
+  esquema de la base local (ROB-17, ROB-18, ROB-20, ROB-38, ROB-65, EST-79 a EST-81).
+- Idempotencia de todas las creaciones (ROB-42, ROB-61, SEG-71).
+- Rendimiento de Citas (EST-89, EST-90) y resto de comprobaciones de perfil retirado (SEG-63).
+- Índices y limpieza de sesiones, con migraciones (EST-99, EST-100).
+- Letra grande en botones y chips (UX-27) y estados sin conexión iguales en todas las pantallas
+  (UX-28, UX-33, ROB-49 a ROB-57).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
