@@ -82,6 +82,7 @@ export async function openStaff(
     clock,
     keys: deriveStaffKeys(config.masterKey),
     webauthn: config.webauthn,
+    dualControl: config.dualControl,
   });
   return { staff, close };
 }

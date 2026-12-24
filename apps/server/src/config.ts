@@ -80,6 +80,8 @@ const EnvSchema = z.object({
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
+  /** Doble control del personal (SEG-52): se enciende cuando hay una segunda persona de seguridad. */
+  STAFF_DUAL_CONTROL: z.enum(['true', 'false']).optional(),
   ADMIN_WEBAUTHN_RP_ID: z.string().default('localhost'),
   ADMIN_ORIGINS: z.string().default('http://localhost:3001'),
   /** Almacenamiento S3 portable para copias y archivos ya cifrados en el dispositivo. */
@@ -148,6 +150,7 @@ export interface AppConfig {
     databaseUrl: string;
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
+    dualControl: boolean;
   };
   email?: EmailConfig;
   sms?: SmsConfig;
@@ -266,6 +269,7 @@ function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
       rpName: 'LUMEN interno',
       origins: list(e.ADMIN_ORIGINS),
     },
+    dualControl: e.STAFF_DUAL_CONTROL === 'true',
   };
 }
 

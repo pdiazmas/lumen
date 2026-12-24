@@ -58,6 +58,31 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     return { bossAuth, modAuth: { Authorization: `Bearer ${session.body.token}` } };
   }
 
+  test('seguridad ve el personal y da de baja a un miembro, que pierde la sesión (SEG-52)', async () => {
+    await start('', { moderation: true });
+    const { modAuth, bossAuth } = await team();
+    await http().get('/v1/admin/staff').set(modAuth).expect(403);
+    const before = await http().get('/v1/admin/staff').set(bossAuth).expect(200);
+    expect(before.body.members).toMatchObject([
+      { name: 'Rosa F.', role: 'seguridad', active: true },
+      { name: 'Núria V.', role: 'moderacion', active: true },
+    ]);
+    expect(before.body.invites).toEqual([]);
+    const [rosa, nuria] = before.body.members;
+    await http().post(`/v1/admin/staff/${nuria.id}/disable`).set(modAuth).expect(403);
+    await http().post(`/v1/admin/staff/${rosa.id}/disable`).set(bossAuth).expect(403);
+    await http().post(`/v1/admin/staff/${nuria.id}/disable`).set(bossAuth).expect(204);
+    await http().get('/v1/admin/session').set(modAuth).expect(401);
+    // Una invitación propia no se aprueba a sí misma.
+    const created = await http()
+      .post('/v1/admin/invites')
+      .set(bossAuth)
+      .send({ name: 'Marc T.', role: 'seguridad' })
+      .expect(201);
+    expect(created.body).toMatchObject({ needsApproval: false });
+    await http().post(`/v1/admin/invites/${created.body.id}/approve`).set(bossAuth).expect(403);
+  });
+
   test('la denuncia llega a la cola; decidir retira el perfil y la persona puede reclamar', async () => {
     const { laia, marta } = await reportedCase();
     const { modAuth, bossAuth } = await team();

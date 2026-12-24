@@ -26,6 +26,8 @@ export const members = staff.table('members', {
   role: text('role').$type<StaffRole>().notNull(),
   active: boolean('active').notNull().default(true),
   createdAt: ts('created_at').notNull(),
+  /** Quién le invitó: ninguno de los dos aprueba los accesos del otro (SEG-52). */
+  invitedBy: uuid('invited_by'),
 });
 
 /** Invitaciones de un solo uso para dar de alta una llave. Solo se guarda su huella. */
@@ -36,6 +38,10 @@ export const invites = staff.table('invites', {
   createdBy: uuid('created_by'),
   expiresAt: ts('expires_at').notNull(),
   usedAt: ts('used_at'),
+  /** Para nombrarla al aprobarla; la huella no sale del servidor. */
+  id: uuid('id'),
+  /** Segunda persona de seguridad que la ha aprobado (SEG-52). */
+  approvedBy: uuid('approved_by'),
 });
 
 /** Llaves físicas: ligadas a un aparato, sin copia en la nube (se comprueba al darlas de alta). */
