@@ -41,6 +41,7 @@ import {
   type MessagingStore,
   type Preferences,
   type StoredMessage,
+  UNSENT_MAX,
 } from './store';
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
@@ -119,6 +120,8 @@ export class MessagingRuntime {
   private readonly callListeners = new Set<(signal: CallSignal) => void>();
   private readonly profileCache = new Map<string, Promise<PublicProfile>>();
   private syncing: Promise<void> | null = null;
+  /** Han pedido otra descarga con una en marcha: se repite al terminar. */
+  private syncAgain = false;
   /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
   private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
@@ -143,6 +146,7 @@ export class MessagingRuntime {
     await this.client.start();
     const saved = await this.preferences();
     for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
+    for (const { peerId, ...failed } of saved.unsent ?? []) this.unsent.set(peerId, failed);
     if (sync) await this.sync();
   }
 
@@ -176,12 +180,26 @@ export class MessagingRuntime {
 
   calls = (): Promise<CallRecord[]> => this.deps.store.listCalls();
 
-  /** Descarga lo pendiente. Si ya hay una descarga en marcha, espera a esa. */
+  /**
+   * Descarga lo pendiente. Si ya hay una descarga en marcha se espera a esa, y al acabar se hace
+   * otra: lo que llegó al servidor mientras tanto no se queda hasta el siguiente aviso (SYNC-01).
+   */
   sync(): Promise<void> {
-    this.syncing ??= this.fetchAll().finally(() => {
+    if (this.syncing) {
+      this.syncAgain = true;
+      return this.syncing;
+    }
+    this.syncing = this.fetchUntilQuiet().finally(() => {
       this.syncing = null;
     });
     return this.syncing;
+  }
+
+  private async fetchUntilQuiet(): Promise<void> {
+    do {
+      this.syncAgain = false;
+      await this.fetchAll();
+    } while (this.syncAgain);
   }
 
   /**
@@ -207,6 +225,7 @@ export class MessagingRuntime {
         ? failed.content
         : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
     this.unsent.set(peerId, { what, content });
+    if (failed?.what !== what) await this.saveUnsent();
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
       await this.client.send(peerId, content).catch((error: unknown) => {
@@ -222,6 +241,7 @@ export class MessagingRuntime {
     }
     this.unsent.delete(peerId);
     await this.apply(this.accountId, peerId, content);
+    await this.saveUnsent();
   }
 
   chat = async (peerId: string): Promise<ChatSettings> =>
@@ -534,6 +554,17 @@ export class MessagingRuntime {
       unreadableFrom: [...this.unreadableFrom],
       newDeviceOf: [...this.newDeviceOf],
     });
+  }
+
+  /**
+   * El envío en curso de cada chat se apunta antes de salir: si la app se cierra a medias o falla,
+   * repetirlo después usa el mismo id y quien ya lo recibió no lo ve dos veces (EST-80).
+   */
+  private async saveUnsent(): Promise<void> {
+    const unsent = [...this.unsent]
+      .slice(-UNSENT_MAX)
+      .map(([peerId, failed]) => ({ peerId, ...failed }));
+    await this.deps.store.savePreferences({ ...(await this.preferences()), unsent });
   }
 
   /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */

@@ -1,5 +1,6 @@
 import {
   AttachmentPointerSchema,
+  ChatContentSchema,
   EventSchema,
   FREQUENTLY_FORWARDED,
   GroupStateSchema,
@@ -145,6 +146,8 @@ export const defaultChatSettings = (peerId: string): ChatSettings => ({
   accepted: true,
 });
 
+export const UNSENT_MAX = 50;
+
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
 export const PreferencesSchema = z
   .object({
@@ -155,6 +158,11 @@ export const PreferencesSchema = z
     unreadableFrom: z.array(IdSchema).max(500).optional(),
     /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
     newDeviceOf: z.array(IdSchema).max(500).optional(),
+    /** El último envío fallido de cada chat: al repetirlo, también tras cerrar la app, va con el mismo id (EST-80). */
+    unsent: z
+      .array(z.object({ peerId: IdSchema, what: z.string(), content: ChatContentSchema }).strict())
+      .max(UNSENT_MAX)
+      .optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;

@@ -1,7 +1,7 @@
 import type { Home, Notice, Notices, PublicProfile } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { noticeTarget } from '@/center/text';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { page, post } from '@/testing/socialFixtures';
 
 const person = (username: string, displayName: string): PublicProfile => ({
@@ -102,6 +102,14 @@ describe('Inicio unificado (TRV-02)', () => {
         views: [{ postId: post().id, completed: false }],
       }),
     );
+  });
+
+  test('si Inicio no carga, lo dice y deja reintentar (ROB-56)', async () => {
+    const failure = serverFailure(500, 'INTERNAL');
+    mockServer({ '/v1/home': [failure, failure, failure] });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    expect(await screen.findByText('No se ha podido cargar')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
   });
 
   test('sin publicaciones, las tarjetas de los pilares siguen ahí', async () => {

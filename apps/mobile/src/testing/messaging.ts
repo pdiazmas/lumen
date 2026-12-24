@@ -121,15 +121,15 @@ export class FakeMessagingServer {
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
-    options: Pick<RuntimeDeps, 'now' | 'rules'> = {},
+    options: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
-      engine: createNodeOlmEngine(),
       api: this.api(accountId),
-      store: new MemoryMessagingStore(),
       files: this.files(),
       ...options,
+      engine: options.engine ?? createNodeOlmEngine(),
+      store: options.store ?? new MemoryMessagingStore(),
       profiles: async (id) => {
         const found = profiles.find((p) => p.accountId === id);
         if (!found) throw new Error('perfil desconocido');

@@ -128,7 +128,7 @@ export default function Inicio() {
   const today = useFormatDate({ weekday: 'long', day: 'numeric', month: 'long' })(
     new Date().toISOString(),
   );
-  const { data, reload } = useFocusedResource(centerApi.home);
+  const { data, failed, reload } = useFocusedResource(centerApi.home);
   const unread = data?.unread ?? 0;
   const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
@@ -181,6 +181,7 @@ export default function Inicio() {
   return (
     <Screen
       onRefresh={reload}
+      failed={failed && !data}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.
         <ScreenHeader title="" brand={<Logo height={LOGO_HEIGHT} />} actions={actions} />

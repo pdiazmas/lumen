@@ -7,7 +7,8 @@ import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messag
 import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { forwardLimit } from '@/messaging/store';
+import { createNodeOlmEngine } from '@lumen/crypto/olm';
+import { forwardLimit, MemoryMessagingStore } from '@/messaging/store';
 import type { StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import { FakeCallServer } from '@/testing/calls';
@@ -61,6 +62,31 @@ describe('Chat cifrado (MSG-01)', () => {
       (m) => m.body.kind === 'text',
     );
     expect(texts).toHaveLength(1);
+  });
+
+  test('el envío fallido se repite con el mismo id también tras cerrar la app (EST-80)', async () => {
+    const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
+    const before = await server.runtime(JORDI, PROFILES, device);
+    server.loseNextSendReply = true;
+    await expect(before.sendText(LAIA, 'social', 'Ya salgo')).rejects.toThrow();
+    const after = await server.runtime(JORDI, PROFILES, device);
+    await after.sendText(LAIA, 'social', 'Ya salgo');
+    await laia.sync();
+    expect(await laia.thread('social', JORDI)).toHaveLength(1);
+    expect((await device.store.loadPreferences()).unsent).toEqual([]);
+  });
+
+  test('un aviso que llega durante una descarga provoca otra al terminar (SYNC-01)', async () => {
+    await marta.sendText(LAIA, 'social', 'uno');
+    const running = laia.sync();
+    await marta.sendText(LAIA, 'social', 'dos');
+    // El aviso del segundo mensaje llega con la primera descarga aún en marcha.
+    const noticed = laia.sync();
+    await Promise.all([running, noticed]);
+    const texts = (await laia.thread('social', TEST_ACCOUNT.id)).filter(
+      (m) => m.body.kind === 'text',
+    );
+    expect(texts).toHaveLength(2);
   });
 
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
@@ -159,7 +185,7 @@ describe('Copia cifrada (MSG-28)', () => {
     const uploads: Uint8Array[] = [];
     let offline = false;
     let stored: Uint8Array = new Uint8Array();
-    const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+    let old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
     global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
       const path = new URL(url).pathname;
       if (path === '/v1/messaging/backup' && init?.method === 'PUT') {
@@ -192,6 +218,16 @@ describe('Copia cifrada (MSG-28)', () => {
     await backupNow(marta);
     await backupIfDue(marta);
     expect(uploads).toHaveLength(2);
+
+    // Otro móvil de la cuenta, con otra clave, sube la suya: este deja de darla por propia (ROB-36).
+    const mine = await SecureStore.getItemAsync('lumen.messaging.backup');
+    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+    await backupNow(marta);
+    await SecureStore.setItemAsync('lumen.messaging.backup', mine!);
+    old = new Date(Date.now() - 2 * 24 * 3600_000).toISOString();
+    uploads.length = 0;
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(0);
   });
 });
 
@@ -874,6 +910,19 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     await waitFor(() => expect(martaCalls.call).toBeNull());
     expect(laiaCalls.call).toBeNull();
     expect(await marta.calls()).toMatchObject([{ outcome: 'missed' }]);
+  });
+
+  test('en otra llamada, «ocupado» solo se le dice a un contacto (SEG-46)', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    await laiaCalls.start(TEST_ACCOUNT.id, 'social', false);
+    await marta.sync();
+    // Jordi no es contacto de Marta: su llamada queda como perdida y él sigue esperando.
+    await jordiCalls.start(TEST_ACCOUNT.id, 'social', false);
+    await marta.sync();
+    await jordi.sync();
+    expect(jordiCalls.call?.phase).toBe('calling');
+    expect(martaCalls.call?.peerId).toBe(LAIA);
+    expect(await marta.calls()).toHaveLength(2);
   });
 
   test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {

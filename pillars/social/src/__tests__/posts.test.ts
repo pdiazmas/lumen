@@ -93,10 +93,14 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
       social().posts.create(MARTA, { ...base, mediaIds: [theirs.id] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     const post = await publish(MARTA);
-    await expect(
-      social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id] }),
-    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    // Repetir la misma publicación (se perdió la respuesta) devuelve la que ya existe (ROB-61).
+    const again = await social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id] });
+    expect(again.id).toBe(post.id);
+    expect((await social().profiles.own(MARTA)).counts.posts).toBe(1);
     const extra = await upload(MARTA);
+    await expect(
+      social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id, extra.id] }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     await expect(
       social().posts.update(MARTA, post.id, { ...base, mediaIds: [extra.id] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
