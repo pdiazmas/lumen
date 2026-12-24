@@ -7,7 +7,7 @@ import {
   type WorkRating,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import type { JobService } from './jobs';
@@ -188,17 +188,28 @@ export class ContractService {
     const amountCents = shiftTotal(row);
     if (!amountCents || !row.workerSignedAt) throw new LumenError('CONFLICT');
     if (!this.ctx.wallet) throw new LumenError('PILLAR_DISABLED');
-    const payment = await this.ctx.wallet.pay(actorId, {
-      to: row.workerId,
-      amountCents,
-      concept: row.jobTitle.slice(0, 140),
-      idempotencyKey,
-    });
+    // El turno se reserva antes de mover dinero: si dos gestores pagan a la vez, solo uno llega a
+    // la Cartera (cada uno tendría su propia clave de operación y no se frenarían entre sí).
     const paidAt = this.ctx.clock.now();
-    await this.ctx.db
+    const unpaid = and(eq(contracts.id, id), isNull(contracts.paidAt));
+    const claimed = await this.ctx.db
       .update(contracts)
-      .set({ paidAt, paymentId: payment.id })
-      .where(eq(contracts.id, id));
+      .set({ paidAt })
+      .where(unpaid)
+      .returning({ id: contracts.id });
+    if (!claimed.length) return this.view('empresa', await this.row(id));
+    const payment = await this.ctx.wallet
+      .pay(actorId, {
+        to: row.workerId,
+        amountCents,
+        concept: row.jobTitle.slice(0, 140),
+        idempotencyKey,
+      })
+      .catch(async (error: unknown) => {
+        await this.ctx.db.update(contracts).set({ paidAt: null }).where(eq(contracts.id, id));
+        throw error;
+      });
+    await this.ctx.db.update(contracts).set({ paymentId: payment.id }).where(eq(contracts.id, id));
     await this.companies.log(row.companyId, actorId, 'turno-pagado', row.jobTitle);
     return this.view('empresa', { ...row, paidAt, paymentId: payment.id });
   }

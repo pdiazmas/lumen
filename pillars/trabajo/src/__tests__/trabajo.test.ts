@@ -626,6 +626,34 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
   });
 
+  it('la empresa de una cuenta borrada pasa al equipo o cierra sus ofertas (EST-59)', async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    identity.usernames.set('martasoler', MARTA);
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    await trabajo().purgeAccount(LAIA);
+    expect(await trabajo().companies.role(MARTA, company.id)).toBe('propietario');
+    expect((await trabajo().jobs.get(MARTA, job.id)).open).toBe(true);
+    // Sin nadie más en el equipo, la oferta deja de estar abierta.
+    await trabajo().purgeAccount(MARTA);
+    expect((await trabajo().jobs.get(POL, job.id)).open).toBe(false);
+  });
+
+  it('dos pagos a la vez con claves distintas mueven el dinero una sola vez (EST-58)', async () => {
+    const { applicationId } = await finalist();
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    await trabajo().contracts.sign(MARTA, id);
+    const pay = (key: string) => trabajo().contracts.pay(LAIA, id, { idempotencyKey: key });
+    const both = await Promise.all([pay(KEY), pay(`${KEY.slice(0, -1)}x`)]);
+    expect(paid).toHaveLength(1);
+    expect(both.every((contract) => contract.paidAt)).toBe(true);
+  });
+
   it('la analítica de la empresa suma ofertas, candidaturas, contratos y lo pagado, solo para quien la gestiona', async () => {
     const { applicationId, company } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
