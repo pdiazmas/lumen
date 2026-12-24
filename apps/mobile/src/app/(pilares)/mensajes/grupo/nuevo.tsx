@@ -1,12 +1,11 @@
-import type { PublicProfile } from '@lumen/contracts';
-import { Button, Switch, Text, TextField, space } from '@lumen/ui';
+import { Button, ErrorText, Switch, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
-import { PeoplePicker } from '@/features/messaging/PeoplePicker';
+import { PeoplePicker, type Picked } from '@/features/messaging/PeoplePicker';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
@@ -21,14 +20,16 @@ function NewGroup({ runtime }: { runtime: MessagingRuntime }) {
   const { t } = useTranslation();
   const { mode } = useChatParams();
   const [name, setName] = useState('');
-  const [people, setPeople] = useState<PublicProfile[]>([]);
+  const [people, setPeople] = useState<Picked[]>([]);
   const [disappearing, setDisappearing] = useState(false);
+  // Si falla después de crearlo, repetir sigue con el mismo grupo: no se crea otro igual.
+  const created = useRef<string | null>(null);
   const create = useAction(async () => {
-    const id = await runtime.createGroup(
+    const id = (created.current ??= await runtime.createGroup(
       mode,
       name.trim(),
-      people.map((p) => p.accountId),
-    );
+      people.map((p) => p.id),
+    ));
     if (disappearing) await runtime.setTimer(id, mode, WEEK);
     router.replace({ pathname: '/mensajes/[id]', params: { id, modo: mode } });
   });
@@ -39,7 +40,7 @@ function NewGroup({ runtime }: { runtime: MessagingRuntime }) {
       header={<ScreenHeader title={t('messages.newGroup')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {create.error ? <Text tone="danger">{create.error}</Text> : null}
+          {create.error ? <ErrorText>{create.error}</ErrorText> : null}
           <Button
             label={t('messages.createGroup')}
             block

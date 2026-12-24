@@ -10,14 +10,6 @@ const ATTACHMENT_KEYS = {
   file: 'messages.document',
 } as const;
 
-/** Tamaño legible: 2 GB, 3.4 MB, 120 KB. */
-export const formatBytes = (bytes: number) => {
-  const [unit, size] =
-    bytes >= 1024 ** 3 ? ['GB', 1024 ** 3] : bytes >= 1024 ** 2 ? ['MB', 1024 ** 2] : ['KB', 1024];
-  const value = bytes / size;
-  return `${unit === 'KB' ? Math.max(1, Math.round(value)) : Number(value.toFixed(1))} ${unit}`;
-};
-
 export const REACTION_KEYS: Record<ReactionEmoji, string> = {
   '👍': 'messages.reactionLike',
   '❤️': 'messages.reactionLove',
@@ -43,9 +35,11 @@ export function useBodyText() {
             ? t('messages.viewOnceLabel', { type: t(ATTACHMENT_KEYS[body.attachment.type]) })
             : (body.caption ?? body.attachment.name ?? t(ATTACHMENT_KEYS[body.attachment.type]));
         case 'opened':
-          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened')}`;
+          return `${t(ATTACHMENT_KEYS[body.type])} · ${t('messages.opened', { context: body.type })}`;
         case 'contact':
-          return body.contact.displayName ?? `@${body.contact.username}`;
+          return t('messages.contactPreview', {
+            name: body.contact.displayName ?? `@${body.contact.username}`,
+          });
         case 'poll':
           return `📊 ${body.poll.question}`;
         case 'event':

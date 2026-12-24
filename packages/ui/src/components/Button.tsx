@@ -13,7 +13,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   variant?: ButtonVariant;
   icon?: AnyIconName;
   small?: boolean;
-  /** Color del texto de un botón sin fondo, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
+  /** Color del texto de un botón sin relleno, cuando va sobre una superficie que no es la de la pantalla (una burbuja). */
   tone?: ColorToken;
   block?: boolean;
   /** Centrado bajo un contenido centrado (avatar, estado vacío); por defecto, a la izquierda. */
@@ -52,7 +52,8 @@ export function Button({
   }[variant];
   // Un enlace apagado con la piel no lleva caja: solo baja de tono.
   const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;
-  const fg = off ? colors.inkSubtle : variant === 'ghost' && tone ? colors[tone] : palette.fg;
+  const hollow = variant === 'ghost' || variant === 'secondary';
+  const fg = off ? colors.inkSubtle : hollow && tone ? colors[tone] : palette.fg;
   const control = skin?.control;
   const height = small ? (control?.smallHeight ?? 36) : (control?.height ?? size.control);
   const corner = control ? (small ? control.smallRadius : control.radius) : radius.full;
@@ -90,9 +91,11 @@ export function Button({
       ) : icon ? (
         <Icon name={icon} size={16} color={fg} />
       ) : null}
-      <View>
+      {/* Un nombre largo ocupa dos líneas dentro de la píldora: no se sale por los lados. */}
+      <View style={{ flexShrink: 1 }}>
         <Text
           variant="label"
+          align="center"
           // Con la letra del sistema al máximo un botón no dobla su tamaño: taparía lo que tiene
           // encima. El pequeño vive en sitios estrechos (cabeceras de sección) y crece aún menos.
           maxFontSizeMultiplier={small ? 1.3 : 1.4}

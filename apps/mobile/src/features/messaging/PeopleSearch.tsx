@@ -1,5 +1,5 @@
 import type { PublicProfile } from '@lumen/contracts';
-import { Avatar, EmptyState, ListItem, TextField } from '@lumen/ui';
+import { Avatar, EmptyState, ErrorText, ListItem, TextField } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -32,7 +32,9 @@ export function PeopleSearch({
 }: PeopleSearchProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const found = useDirectorySearch(query);
+  const search = useDirectorySearch(query);
+  const failed = search === 'failed';
+  const found = failed ? null : search;
   const results = found?.filter((p) => !exclude.includes(p.accountId));
   return (
     <>
@@ -45,6 +47,7 @@ export function PeopleSearch({
         autoCorrect={false}
         autoFocus={autoFocus}
       />
+      {failed ? <ErrorText>{t('messages.searchFailed')}</ErrorText> : null}
       {found?.length === 0 && !more ? (
         <EmptyState icon="buscar" title={t('messages.noResults')} />
       ) : null}

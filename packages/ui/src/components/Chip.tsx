@@ -46,6 +46,7 @@ export function Chip({
           borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
           backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
+          maxWidth: '100%',
         },
         focusStyle,
       ]}
@@ -56,12 +57,14 @@ export function Chip({
       ) : null}
       <Text
         variant="body"
+        numberOfLines={1}
         maxFontSizeMultiplier={MAX_SCALE}
         style={{
           fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
           fontSize: 14,
           lineHeight: 18,
           color: fg,
+          flexShrink: 1,
         }}
       >
         {label}

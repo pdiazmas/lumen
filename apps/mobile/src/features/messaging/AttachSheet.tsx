@@ -1,5 +1,5 @@
 import { IconButton, Sheet, Switch, Text, space } from '@lumen/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { pickDocument, pickFromGallery, takePhoto } from '@/messaging/media';
@@ -37,6 +37,12 @@ export function AttachSheet({
   const { t } = useTranslation();
   const [hd, setHd] = useState(false);
   const [viewOnce, setViewOnce] = useState(false);
+  // «Ver una vez» no se queda puesto de un archivo al siguiente.
+  useEffect(() => {
+    if (visible) return;
+    setHd(false);
+    setViewOnce(false);
+  }, [visible]);
   const options: ChatShortcut[] = [
     {
       icon: 'galeria',

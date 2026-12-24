@@ -214,6 +214,8 @@ export const PreferencesSchema = z
     readReceipts: z.boolean(),
     /** Hash Argon2id del código secreto, nunca el código. */
     secretCode: z.string().optional(),
+    /** Lo que se estaba escribiendo en cada chat al salir de él. */
+    drafts: z.record(IdSchema, TextSchema).optional(),
     /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
     unreadableFrom: z.array(IdSchema).max(500).optional(),
     /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
@@ -243,6 +245,17 @@ export interface Conversation {
   mode: ModeKey;
   last: StoredMessage;
   unread: number;
+  /** El último mensaje aún no ha salido de este móvil. */
+  pending?: true;
+}
+
+/** Un mensaje propio que aún no ha salido, como se ve en su chat. */
+export interface PendingMessage {
+  message: StoredMessage;
+  /** El archivo sigue en este móvil: se enseña desde aquí. */
+  localUri?: string;
+  /** El servidor lo rechazó: hay que decidir si se repite. */
+  failed: boolean;
 }
 
 /** Historial local de chats. Cada modo tiene su bandeja (NUC-10). */
@@ -253,8 +266,15 @@ export interface ChatStore {
   updateMessage(message: StoredMessage): Promise<void>;
   getMessage(id: string): Promise<StoredMessage | null>;
   listMessages(mode: ModeKey, peerId?: string): Promise<StoredMessage[]>;
+  /** Los últimos `limit` mensajes de un chat, en orden: el historial no se lee entero para abrirlo. */
+  recentMessages(mode: ModeKey, peerId: string, limit: number): Promise<StoredMessage[]>;
+  /** Una fila por conversación, la más reciente primero, sin leer el historial. */
+  listConversations(mode: ModeKey): Promise<Conversation[]>;
+  /** Mensajes temporales cuyo plazo ha pasado. */
+  expiredMessages(now: string): Promise<StoredMessage[]>;
   allMessages(): Promise<StoredMessage[]>;
-  markRead(mode: ModeKey, peerId: string): Promise<void>;
+  /** Marca el chat como leído y devuelve los mensajes que estaban sin leer. */
+  markRead(mode: ModeKey, peerId: string): Promise<StoredMessage[]>;
   /** Borra mensajes del móvil (temporales caducados, solicitudes rechazadas). */
   deleteMessages(ids: string[]): Promise<void>;
   saveGroup(group: GroupRecord): Promise<void>;
@@ -402,8 +422,21 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore
   }
 
   async markRead(mode: ModeKey, peerId: string) {
-    for (const m of this.messages.values())
-      if (m.mode === mode && m.peerId === peerId) m.read = true;
+    const unread = (await this.listMessages(mode, peerId)).filter((m) => !m.read);
+    for (const { id } of unread) this.messages.get(id)!.read = true;
+    return unread.map((m) => ({ ...m, read: true }));
+  }
+
+  async recentMessages(mode: ModeKey, peerId: string, limit: number) {
+    return (await this.listMessages(mode, peerId)).slice(-limit);
+  }
+
+  async listConversations(mode: ModeKey) {
+    return summarize(await this.listMessages(mode));
+  }
+
+  async expiredMessages(now: string) {
+    return (await this.allMessages()).filter((m) => m.expiresAt && m.expiresAt <= now);
   }
 }
 

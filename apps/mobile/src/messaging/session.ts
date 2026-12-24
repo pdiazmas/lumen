@@ -61,6 +61,8 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
   // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
   const foreground = AppState.addEventListener('change', (state) => {
     if (state === 'active') stream.wake();
+    // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
+    if (state === 'background') runtime.hideAgain();
   });
   const stop = () => {
     clearInterval(purge);

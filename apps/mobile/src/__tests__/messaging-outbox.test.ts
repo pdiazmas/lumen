@@ -157,9 +157,9 @@ test('descartar un pendiente mientras se vacía la cola: no se envía', async ()
   s.offline = false;
   const { open, flushing } = await stuckFlush();
   const no = (await m.pendingIn(L)).find(
-    (p) => p.content.kind === 'text' && p.content.text === 'NO ENVIAR',
+    (p) => p.message.body.kind === 'text' && p.message.body.text === 'NO ENVIAR',
   )!;
-  await m.discardPending(no.content.id);
+  await m.discardPending(no.message.id);
   open();
   await flushing;
   await l.sync();
@@ -327,7 +327,10 @@ test('un sobre ilegible confirmado antes de un fallo de red sigue avisando', asy
   await l.sync().catch(() => undefined);
   s.before = () => undefined;
   await l.sync();
-  expect({ n: (await texts(l, M)).length, u: [...l.unreadableFrom] }).toEqual({ n: 101, u: [M] });
+  expect({ n: (await l.thread('social', M, 200)).length, u: [...l.unreadableFrom] }).toEqual({
+    n: 101,
+    u: [M],
+  });
 });
 
 test('identidad nueva de un miembro: hay aviso para aceptarla', async () => {

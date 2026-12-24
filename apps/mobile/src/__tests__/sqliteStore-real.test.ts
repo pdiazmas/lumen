@@ -2,7 +2,12 @@ import { existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openMessagingStore, wipeMessagingStore } from '@/messaging/sqliteStore';
-import type { StoredMessage } from '@/messaging/store';
+import {
+  MemoryMessagingStore,
+  type Conversation,
+  type MessagingStore,
+  type StoredMessage,
+} from '@/messaging/store';
 
 /**
  * La base local sobre SQLite de verdad: lo que solo se ve con transacciones reales (ROB-01, 02, 09).
@@ -112,4 +117,39 @@ test('una base que se quedó de otra cuenta se borra al abrirla; la propia se co
   await (await openMessagingStore(ME)).saveMessages([message(1)]);
   expect(await (await openMessagingStore(ME)).allMessages()).toHaveLength(1);
   expect(await (await openMessagingStore(PEER)).allMessages()).toEqual([]);
+});
+
+test('la bandeja, la página de un chat y los caducados salen igual que recorriendo el historial', async () => {
+  const store = await openMessagingStore(ME);
+  const memory = new MemoryMessagingStore();
+  const messages = Array.from({ length: 300 }, (_, i): StoredMessage => ({
+    ...message(i),
+    // Siete chats en dos modos, con horas repetidas, leídos, propios y temporales mezclados.
+    peerId: id(800 + (i % 7)),
+    mode: i % 5 ? 'social' : 'work',
+    sentAt: new Date(1.7e12 + ((i * 37) % 90) * 1000).toISOString(),
+    mine: i % 4 === 0,
+    read: i % 3 === 0,
+    ...(i % 11 ? {} : { expiresAt: new Date(1.7e12 + i * 1000).toISOString() }),
+  }));
+  for (const target of [store, memory]) await target.saveMessages(messages);
+  const now = new Date(1.7e12 + 150_000).toISOString();
+  const everything = async (s: MessagingStore) => ({
+    social: await s.listConversations('social'),
+    work: await s.listConversations('work'),
+    dating: await s.listConversations('dating'),
+    page: await s.recentMessages('social', id(803), 10),
+    expired: (await s.expiredMessages(now)).map((m) => m.id).sort(),
+    read: await s.markRead('social', id(803)),
+    again: await s.markRead('social', id(803)),
+  });
+  const byPeer = (list: Conversation[]) =>
+    [...list].sort((a, b) => a.peerId.localeCompare(b.peerId));
+  const [real, expected] = [await everything(store), await everything(memory)];
+  for (const mode of ['social', 'work'] as const) real[mode] = byPeer(real[mode]);
+  for (const mode of ['social', 'work'] as const) expected[mode] = byPeer(expected[mode]);
+  expect(real).toEqual(expected);
+  expect(real.page).toHaveLength(10);
+  expect(real.read.length).toBeGreaterThan(0);
+  expect(real.again).toEqual([]);
 });

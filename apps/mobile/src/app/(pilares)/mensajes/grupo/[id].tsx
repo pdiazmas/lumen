@@ -5,6 +5,8 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
+import { HiddenGate } from '@/features/messaging/HiddenGate';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import { useNames } from '@/features/messaging/RichContent';
@@ -14,6 +16,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { GroupRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
@@ -33,6 +36,7 @@ function MemberSheet({
 }: Props & { memberId: string; name: string; onClose: () => void }) {
   const { t } = useTranslation();
   const admin = isAdmin(group, memberId);
+  const [removing, setRemoving] = useState(false);
   const update = useAction((change: Parameters<MessagingRuntime['updateGroup']>[1]) =>
     runtime.updateGroup(group.id, change).then(onClose),
   );
@@ -41,6 +45,21 @@ function MemberSheet({
       ...g,
       members: g.members.map((m) => (m.accountId === memberId ? { ...m, role } : m)),
     }));
+  if (removing)
+    return (
+      <ConfirmSheet
+        title={t('messages.removeConfirm', { name })}
+        text={t('messages.removeConfirmText')}
+        onClose={onClose}
+        onConfirm={async () => {
+          await runtime.updateGroup(group.id, (g) => ({
+            ...g,
+            members: g.members.filter((m) => m.accountId !== memberId),
+          }));
+          onClose();
+        }}
+      />
+    );
   return (
     <Sheet visible title={name} onClose={onClose}>
       <View>
@@ -48,16 +67,7 @@ function MemberSheet({
           title={admin ? t('messages.removeAdmin') : t('messages.makeAdmin')}
           onPress={() => void setRole(admin ? 'member' : 'admin')}
         />
-        <ListItem
-          title={t('messages.removeMember')}
-          last
-          onPress={() =>
-            void update.run((g) => ({
-              ...g,
-              members: g.members.filter((m) => m.accountId !== memberId),
-            }))
-          }
-        />
+        <ListItem title={t('messages.removeMember')} last onPress={() => setRemoving(true)} />
       </View>
       {update.error ? <Text tone="danger">{t('messages.groupFailed')}</Text> : null}
     </Sheet>
@@ -91,7 +101,11 @@ function Members({ runtime, group }: Props) {
               }
               title={names[i] ?? ''}
               subtitle={group.labels[id]}
-              trailing={isAdmin(group, id) ? <Badge label={t('messages.admin')} /> : undefined}
+              trailing={
+                isAdmin(group, id) ? (
+                  <Badge label={t('messages.admin')} align="center" />
+                ) : undefined
+              }
               last={i === ids.length - 1 && !canAdd(group, runtime.accountId)}
               onPress={iAmAdmin && id !== runtime.accountId ? () => setSelected(id) : undefined}
             />
@@ -155,6 +169,7 @@ function Settings({ runtime, group }: Props) {
                 label={t('messages.save')}
                 small
                 variant="secondary"
+                disabled={!name.trim() || name.trim() === group.name || save.busy}
                 onPress={() =>
                   void save.run(() =>
                     runtime.updateGroup(group.id, (g) => ({ ...g, name: name.trim() })),
@@ -176,6 +191,7 @@ function Settings({ runtime, group }: Props) {
               label={t('messages.save')}
               small
               variant="secondary"
+              disabled={label.trim() === (group.labels[runtime.accountId] ?? '') || save.busy}
               onPress={() =>
                 void save.run(() => runtime.setGroupLabel(group.id, label.trim() || null))
               }
@@ -205,17 +221,10 @@ function Settings({ runtime, group }: Props) {
 
 function GroupInfo({ runtime, group }: Props) {
   const { t } = useTranslation();
-  const readTimer = useCallback(
-    async (r: MessagingRuntime) => (await r.chat(group.id)).timer,
-    [group.id],
-  );
-  const timer = useMessagingData(readTimer);
-  const leave = useAction(async () => {
-    await runtime.leaveGroup(group.id);
-    router.back();
-  });
+  const readChat = useCallback((r: MessagingRuntime) => r.chat(group.id), [group.id]);
+  const chat = useMessagingData(readChat);
   // Salir no se deshace: va al final, no fijo al pie, y se confirma.
-  const [confirmingLeave, setConfirmingLeave] = useState(false);
+  const [confirming, setConfirming] = useState<'leave' | 'delete' | null>(null);
   return (
     <Screen header={<ScreenHeader title={t('messages.groupInfo')} leading={<BackButton />} />}>
       <View style={{ alignItems: 'center', gap: space[1] }}>
@@ -227,9 +236,8 @@ function GroupInfo({ runtime, group }: Props) {
       <Members runtime={runtime} group={group} />
       <ListItem
         title={t('messages.disappearing')}
-        trailing={<Text tone="inkMuted">{t(`messages.timers.${timer ?? 'off'}`)}</Text>}
+        trailing={<Text tone="inkMuted">{t(`messages.timers.${chat?.timer ?? 'off'}`)}</Text>}
         chevron
-        last
         onPress={() =>
           router.push({
             pathname: '/mensajes/temporales/[id]',
@@ -237,35 +245,40 @@ function GroupInfo({ runtime, group }: Props) {
           })
         }
       />
+      {chat ? (
+        <HiddenChatSwitch
+          runtime={runtime}
+          chat={chat}
+          label={t('messages.hideChat')}
+          description={t('messages.hideChatSub')}
+          last
+        />
+      ) : null}
       {group.left ? null : <Settings runtime={runtime} group={group} />}
-      {group.left ? null : (
-        <Button
-          label={t('messages.leaveGroup')}
-          variant="secondary"
-          block
-          onPress={() => setConfirmingLeave(true)}
+      {/* Del grupo se sale; el chat de uno en el que ya no se está, se elimina de este móvil. */}
+      <Button
+        label={t(group.left ? 'messages.deleteChat' : 'messages.leaveGroup')}
+        variant="secondary"
+        block
+        onPress={() => setConfirming(group.left ? 'delete' : 'leave')}
+      />
+      {confirming ? (
+        <ConfirmSheet
+          title={t(confirming === 'leave' ? 'messages.leaveGroup' : 'messages.deleteChat')}
+          text={t(
+            confirming === 'leave' ? 'messages.leaveGroupConfirmText' : 'messages.deleteGroupText',
+          )}
+          onClose={() => setConfirming(null)}
+          onConfirm={async () => {
+            if (confirming === 'leave') {
+              await runtime.leaveGroup(group.id);
+              return router.back();
+            }
+            await runtime.forget(group.mode, group.id);
+            router.dismissTo('/mensajes');
+          }}
         />
-      )}
-      <Sheet
-        visible={confirmingLeave}
-        title={t('messages.leaveGroupConfirm')}
-        onClose={() => setConfirmingLeave(false)}
-      >
-        <Text tone="inkMuted">{t('messages.leaveGroupConfirmText')}</Text>
-        <Button
-          label={t('messages.leaveGroup')}
-          variant="danger"
-          block
-          loading={leave.busy}
-          onPress={() => void leave.run()}
-        />
-        <Button
-          label={t('common.cancel')}
-          variant="ghost"
-          block
-          onPress={() => setConfirmingLeave(false)}
-        />
-      </Sheet>
+      ) : null}
     </Screen>
   );
 }
@@ -280,6 +293,11 @@ export default function InfoGrupo() {
     [peerId],
   );
   const group = useMessagingData(read);
-  if (runtime && group) return <GroupInfo runtime={runtime} group={group} />;
+  if (runtime && group)
+    return (
+      <HiddenGate runtime={runtime} peerId={group.id}>
+        <GroupInfo runtime={runtime} group={group} />
+      </HiddenGate>
+    );
   return <MessagingFallback title={t('messages.groupInfo')} />;
 }

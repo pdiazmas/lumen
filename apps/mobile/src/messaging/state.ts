@@ -134,15 +134,17 @@ export function useMessagingData<T>(read: (runtime: MessagingRuntime) => Promise
 }
 
 /**
- * Si la identidad de un contacto ha cambiado y falta aceptarla. Es un dato leído con cada cambio de
+ * El primero de estos contactos cuya identidad ha cambiado y falta aceptar, o null. Es un dato leído con cada cambio de
  * la mensajería, no una consulta directa al runtime: así la pantalla se entera con el chat abierto.
  */
-export function useIdentityChanged(peerId: string): boolean {
+export function useChangedIdentity(accountIds: string[]): string | null {
+  const key = accountIds.join(',');
   const read = useCallback(
-    async (runtime: MessagingRuntime) => runtime.identityChanges.has(peerId),
-    [peerId],
+    async (runtime: MessagingRuntime) =>
+      key.split(',').find((id) => runtime.identityChanges.has(id)) ?? null,
+    [key],
   );
-  return useMessagingData(read) ?? false;
+  return useMessagingData(read);
 }
 
 /**

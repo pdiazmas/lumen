@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import type { ActiveCall, CallManager } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
-import { CallButton } from '@/features/calls/CallControls';
+import { CALL_AVATAR, CallButton } from '@/features/calls/CallControls';
 import { useLeaveCall } from '@/features/calls/useLeaveCall';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -30,13 +30,14 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
             icon="colgar"
             label={t('calls.decline')}
             caption={t('calls.decline')}
+            tone="danger"
             onPress={answer.busy ? undefined : () => void answer.run(false)}
           />
           <CallButton
             icon={call.video ? 'video' : 'telefono'}
             label={t('calls.answer')}
             caption={t('calls.answer')}
-            filled
+            tone="brand"
             onPress={answer.busy ? undefined : () => void answer.run(true)}
           />
         </View>
@@ -46,7 +47,7 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
         <Text tone="inkMuted">
           {call.video ? t('calls.incomingVideo') : t('calls.incomingCall')}
         </Text>
-        <Avatar name={caller} large />
+        <Avatar name={caller} size={CALL_AVATAR} />
         <Text variant="titleMd">{caller}</Text>
         {call.peerId !== callerId ? <Text tone="inkMuted">{group}</Text> : null}
       </View>

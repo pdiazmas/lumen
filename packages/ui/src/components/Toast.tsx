@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { useAnnounce } from '../announce';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
 import { Text } from './Text';
@@ -14,6 +15,7 @@ export function Toast({
   onAction?: () => void;
 }) {
   const { colors } = useTheme();
+  useAnnounce(message);
   return (
     <View
       accessibilityRole="alert"

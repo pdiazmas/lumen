@@ -50,10 +50,40 @@ const SCHEMA_V2 = `
   CREATE INDEX held_target ON held (target_id);
   CREATE TABLE owner (id INTEGER PRIMARY KEY CHECK (id = 1), account_id TEXT NOT NULL);
 `;
-const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2] as const;
+/**
+ * Índices para no leer el historial entero en cada cambio (PERF-05). Salen del propio JSON: no hay
+ * columnas repetidas que mantener.
+ */
+const SCHEMA_V3 = `
+  CREATE INDEX messages_unread ON messages (mode, peer_id) WHERE json_extract(data, '$.read') = 0;
+  CREATE INDEX messages_expiring ON messages (json_extract(data, '$.expiresAt'))
+    WHERE json_extract(data, '$.expiresAt') IS NOT NULL;
+`;
+const SCHEMA_STEPS = [SCHEMA_V1, SCHEMA_V2, SCHEMA_V3] as const;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
+/** A la misma hora, el orden de llegada. */
+const IN_ORDER = 'ORDER BY sent_at, rowid';
+
+/**
+ * La bandeja de un modo: salta de contacto en contacto por el índice y de cada uno lee solo su
+ * último mensaje. Da lo mismo que `summarize`, sin recorrer el historial.
+ */
+const CONVERSATIONS = `
+  WITH RECURSIVE peers (peer_id) AS (
+    SELECT MIN(peer_id) FROM messages WHERE mode = ?1
+    UNION ALL
+    SELECT (SELECT MIN(peer_id) FROM messages WHERE mode = ?1 AND peer_id > peers.peer_id)
+    FROM peers WHERE peers.peer_id IS NOT NULL
+  )
+  SELECT
+    (SELECT data FROM messages m WHERE m.mode = ?1 AND m.peer_id = peers.peer_id
+      ORDER BY sent_at DESC, rowid DESC LIMIT 1) AS data,
+    (SELECT COUNT(*) FROM messages m WHERE m.mode = ?1 AND m.peer_id = peers.peer_id
+      AND json_extract(m.data, '$.read') = 0 AND json_extract(m.data, '$.mine') = 0) AS unread
+  FROM peers WHERE peers.peer_id IS NOT NULL
+  ORDER BY json_extract(data, '$.sentAt') DESC`;
 
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -138,6 +168,9 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
     return openMessagingStore(accountId);
   }
 
+  /** La última página leída, para no crear de nuevo los mensajes que siguen igual. */
+  let lastPage = new Map<string, StoredMessage>();
+
   // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
   // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
   let queue: Promise<unknown> = Promise.resolve();
@@ -207,24 +240,56 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
     async listMessages(mode, peerId) {
       const rows = peerId
         ? await db.getAllAsync<{ data: string }>(
-            `${SELECT} WHERE mode = ? AND peer_id = ? ORDER BY sent_at`,
+            `${SELECT} WHERE mode = ? AND peer_id = ? ${IN_ORDER}`,
             mode,
             peerId,
           )
-        : await db.getAllAsync<{ data: string }>(`${SELECT} WHERE mode = ? ORDER BY sent_at`, mode);
+        : await db.getAllAsync<{ data: string }>(`${SELECT} WHERE mode = ? ${IN_ORDER}`, mode);
       return rows.map(toMessage);
     },
     async allMessages() {
-      return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
+      return (await db.getAllAsync<{ data: string }>(`${SELECT} ${IN_ORDER}`)).map(toMessage);
+    },
+    async recentMessages(mode, peerId, limit) {
+      const rows = await db.getAllAsync<{ data: string }>(
+        `${SELECT} WHERE mode = ? AND peer_id = ? ORDER BY sent_at DESC, rowid DESC LIMIT ?`,
+        mode,
+        peerId,
+        limit,
+      );
+      if (limit === 1) return rows.map(toMessage);
+      // Un mensaje que no ha cambiado conserva su objeto: así no se vuelve a pintar.
+      const page = new Map(
+        rows.reverse().map(({ data }) => [data, lastPage.get(data) ?? toMessage({ data })]),
+      );
+      lastPage = page;
+      return [...page.values()];
+    },
+    async listConversations(mode) {
+      const rows = await db.getAllAsync<{ data: string; unread: number }>(CONVERSATIONS, mode);
+      return rows.map((r) => {
+        const last = toMessage(r);
+        return { peerId: last.peerId, mode, last, unread: r.unread };
+      });
+    },
+    async expiredMessages(now) {
+      const rows = await db.getAllAsync<{ data: string }>(
+        `${SELECT} WHERE json_extract(data, '$.expiresAt') IS NOT NULL
+           AND json_extract(data, '$.expiresAt') <= ?`,
+        now,
+      );
+      return rows.map(toMessage);
     },
     async markRead(mode, peerId) {
+      let unread: StoredMessage[] = [];
       await transaction(async (tx) => {
         const rows = await tx.getAllAsync<{ data: string }>(
-          `${SELECT} WHERE mode = ? AND peer_id = ?`,
+          `${SELECT} WHERE mode = ? AND peer_id = ? AND json_extract(data, '$.read') = 0 ${IN_ORDER}`,
           mode,
           peerId,
         );
-        for (const m of rows.map(toMessage).filter((m) => !m.read)) {
+        unread = rows.map(toMessage);
+        for (const m of unread) {
           await tx.runAsync(
             'UPDATE messages SET data = ? WHERE id = ?',
             JSON.stringify({ ...m, read: true }),
@@ -232,6 +297,7 @@ export async function openMessagingStore(accountId: string): Promise<MessagingSt
           );
         }
       });
+      return unread.map((m) => ({ ...m, read: true }));
     },
     async saveGroup(group) {
       await write(

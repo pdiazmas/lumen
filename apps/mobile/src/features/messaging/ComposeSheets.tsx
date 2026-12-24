@@ -5,17 +5,20 @@ import {
   type ChatEvent,
   type Poll,
 } from '@lumen/contracts';
-import { Button, Sheet, Switch, Text, TextField } from '@lumen/ui';
+import { Button, ErrorText, Sheet, Switch, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface ComposeProps<T> {
   onClose: () => void;
   onSend: (value: T) => void;
+  busy: boolean;
+  /** Por qué no se ha enviado: la hoja sigue abierta con lo escrito. */
+  error: string | null;
 }
 
 /** Nueva encuesta (MSG-13): pregunta, de 2 a 12 opciones y si se puede elegir más de una. */
-export function PollSheet({ onClose, onSend }: ComposeProps<Poll>) {
+export function PollSheet({ onClose, onSend, busy, error }: ComposeProps<Poll>) {
   const { t } = useTranslation();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
@@ -51,9 +54,11 @@ export function PollSheet({ onClose, onSend }: ComposeProps<Poll>) {
         />
       ) : null}
       <Switch label={t('messages.multiple')} value={multiple} onChange={setMultiple} last />
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={t('messages.sendPoll')}
         block
+        loading={busy}
         onPress={poll.success ? () => onSend(poll.data) : undefined}
       />
     </Sheet>
@@ -76,7 +81,7 @@ export function parseLocalDateTime(value: string): Date | null {
 }
 
 /** Nuevo evento (MSG-14): título, fecha y hora, y lugar si se quiere. */
-export function EventSheet({ onClose, onSend }: ComposeProps<ChatEvent>) {
+export function EventSheet({ onClose, onSend, busy, error }: ComposeProps<ChatEvent>) {
   const { t } = useTranslation();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
@@ -102,16 +107,18 @@ export function EventSheet({ onClose, onSend }: ComposeProps<ChatEvent>) {
         onChangeText={setDate}
         keyboardType="numbers-and-punctuation"
       />
-      {date && !future ? <Text tone="danger">{t('messages.invalidDate')}</Text> : null}
+      {date && !future ? <ErrorText>{t('messages.invalidDate')}</ErrorText> : null}
       <TextField
         label={t('messages.eventPlace')}
         value={place}
         onChangeText={setPlace}
         maxLength={200}
       />
+      {error ? <ErrorText>{error}</ErrorText> : null}
       <Button
         label={t('messages.sendEvent')}
         block
+        loading={busy}
         onPress={event.success && future ? () => onSend(event.data) : undefined}
       />
     </Sheet>

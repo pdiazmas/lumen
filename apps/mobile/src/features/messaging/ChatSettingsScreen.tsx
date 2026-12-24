@@ -4,6 +4,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { HiddenGate } from './HiddenGate';
 import { MessagingFallback } from './MessagingGate';
 import { useChatParams } from './useChatParams';
 
@@ -25,8 +26,10 @@ export function ChatSettingsScreen({
   const runtime = useMessaging((s) => s.runtime);
   if (!peerId || !runtime) return <MessagingFallback title={title} />;
   return (
-    <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
-      {children({ runtime, peerId, mode })}
-    </Screen>
+    <HiddenGate runtime={runtime} peerId={peerId}>
+      <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
+        {children({ runtime, peerId, mode })}
+      </Screen>
+    </HiddenGate>
   );
 }

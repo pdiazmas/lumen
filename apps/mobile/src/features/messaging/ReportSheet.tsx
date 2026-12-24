@@ -1,5 +1,5 @@
 import { MAX_REPORT_MESSAGES, type ReportReason } from '@lumen/contracts';
-import { Button, Sheet, Switch, Text } from '@lumen/ui';
+import { Button, ErrorText, Sheet, Switch, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { safetyApi } from '@/api/safety';
@@ -15,7 +15,8 @@ interface ReportSheetProps {
   /** El mensaje denunciado: su autor es la persona denunciada. */
   message: Pick<StoredMessage, 'peerId' | 'mode' | 'senderId'>;
   onClose: () => void;
-  onDone: () => void;
+  /** `blocked`: además se ha bloqueado a esa persona. */
+  onDone: (blocked: boolean) => void;
 }
 
 /**
@@ -32,7 +33,7 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
     const messages = await runtime.reportEvidence(peerId, mode, senderId, MAX_REPORT_MESSAGES);
     await reportApi.send({ accountId: senderId, reason: chosen, messages });
     if (block) await safetyApi.block(senderId);
-    onDone();
+    onDone(block);
   });
   return (
     <Sheet visible title={t('messages.reportTitle', { name })} onClose={onClose}>
@@ -41,7 +42,7 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
       <Text variant="bodySm" tone="inkMuted">
         {t('messages.reportEvidence', { count: MAX_REPORT_MESSAGES })}
       </Text>
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      {send.error ? <ErrorText>{send.error}</ErrorText> : null}
       <Button
         label={t('messages.reportSend')}
         block

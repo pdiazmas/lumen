@@ -1,0 +1,306 @@
+import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { AccessibilityInfo } from 'react-native';
+import { backupNow, loadBackupSettings, recoveryCode } from '@/messaging/backup';
+import { THREAD_PAGE, type MessagingRuntime } from '@/messaging/runtime';
+import { useMessaging } from '@/messaging/state';
+import { FakeMessagingServer } from '@/testing/messaging';
+import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+
+jest.mock('react-native', () => {
+  const rn = jest.requireActual('react-native');
+  rn.Platform.OS = 'ios';
+  return rn;
+});
+
+const ME = TEST_ACCOUNT.id;
+const [AINA, BIEL] = [2, 3].map((n) => `01900000-0000-7000-8000-00000000000${n}`) as [
+  string,
+  string,
+];
+const PROFILES = [
+  { accountId: ME, username: 'yo', displayName: 'Marta', verified: false },
+  { accountId: AINA, username: 'aina', displayName: 'Aina', verified: false },
+  { accountId: BIEL, username: 'biel', displayName: 'Biel', verified: false },
+];
+
+let server: FakeMessagingServer;
+let mine: MessagingRuntime;
+let aina: MessagingRuntime;
+
+beforeEach(async () => {
+  signedIn();
+  mockServer({});
+  server = new FakeMessagingServer();
+  [mine, aina] = await Promise.all([server.runtime(ME, PROFILES), server.runtime(AINA, PROFILES)]);
+  await Promise.all([mine.accept(AINA), aina.accept(ME)]);
+  useMessaging.setState({ status: 'ready', runtime: mine });
+});
+
+const receive = async (...texts: string[]) => {
+  for (const text of texts) await aina.sendText(ME, 'social', text);
+  await mine.sync();
+};
+const open = (path = AINA) => renderRouter(routes(), { initialUrl: `/mensajes/${path}` });
+const writing = () => screen.getByLabelText('Mensaje');
+
+describe('Conversación', () => {
+  test('un historial largo se abre por el final y lo anterior se pide', async () => {
+    await receive(...Array.from({ length: THREAD_PAGE + 5 }, (_, i) => `m${i}.`));
+    await open();
+    expect(await screen.findByText(`m${THREAD_PAGE + 4}.`)).toBeTruthy();
+    expect(screen.queryByText('m0.')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mensajes anteriores' }));
+    expect(await screen.findByText('m0.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mensajes anteriores' })).toBeNull();
+    // El día va una vez, no en cada mensaje.
+    expect(screen.getAllByText('Hoy')).toHaveLength(1);
+  });
+
+  test('las acciones de una respuesta o de una foto llegan al lector de pantalla (A11Y-01)', async () => {
+    await receive('Hola');
+    const [first] = await mine.thread('social', AINA);
+    await mine.sendText(AINA, 'social', 'Respuesta', first!.id);
+    server.localFiles.set('f:1', new Uint8Array(10));
+    await aina.sendFile(ME, 'social', { uri: 'f:1', type: 'image', mime: 'image/jpeg' });
+    await mine.sync();
+    await open();
+    await screen.findByText('Respuesta');
+    const elements = screen.root!.queryAll((node) => !!node.props.accessibilityActions);
+    expect(elements).toHaveLength(3);
+    expect(elements.filter((node) => node.props.accessible === false)).toEqual([]);
+  });
+
+  test('el lector de pantalla dice lo que llega, pero no lo que ya estaba (A11Y-02)', async () => {
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await receive('Antiguo');
+    await open();
+    await screen.findByText('Antiguo');
+    say.mockClear();
+    await act(() => receive('Nuevo'));
+    await screen.findByText('Nuevo');
+    expect(say.mock.calls).toEqual([['Aina: Nuevo']]);
+  });
+
+  test('lo que se deja a medio escribir se guarda, se ve en la bandeja y vuelve', async () => {
+    await receive('Hola');
+    await open();
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'Mañana te');
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await waitFor(async () => expect(await mine.draft(AINA)).toBe('Mañana te'));
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    expect(await screen.findByText('Borrador: Mañana te')).toBeTruthy();
+  });
+
+  test('editar aparta lo que se escribía y al cancelar vuelve', async () => {
+    await mine.sendText(AINA, 'social', 'Enviado');
+    await open();
+    await fireEvent.changeText(await screen.findByLabelText('Mensaje'), 'a medias');
+    await fireEvent(await screen.findByText('Enviado'), 'longPress');
+    await fireEvent.press(await screen.findByText('Editar'));
+    await waitFor(() => expect(writing().props.value).toBe('Enviado'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(writing().props.value).toBe('a medias'));
+  });
+
+  test('un pendiente rechazado se toca para reintentarlo', async () => {
+    server.offline = true;
+    await mine.sendText(AINA, 'social', 'Sin red');
+    server.offline = false;
+    server.refuses.add(AINA);
+    await mine.flushPending();
+    server.refuses.clear();
+    await open();
+    await fireEvent.press(await screen.findByText('Sin red'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
+    await waitFor(async () => expect(await mine.pendingIn(AINA)).toEqual([]));
+    await aina.sync();
+    expect(await aina.thread('social', ME)).toHaveLength(1);
+  });
+
+  test('pasados 15 minutos no se edita y se dice', async () => {
+    await mine.sendText(AINA, 'social', 'Enviado');
+    const [message] = await mine.thread('social', AINA);
+    const old = { ...message!, sentAt: new Date(Date.now() - 16 * 60_000).toISOString() };
+    await expect(mine.edit(old, 'Tarde')).rejects.toThrow('Fuera del plazo');
+  });
+});
+
+describe('Chats ocultos (MSG-07)', () => {
+  test('piden el código también si se llega por otro camino, y al salir se vuelven a ocultar', async () => {
+    await receive('Secreto');
+    await mine.setSecretCode('2468');
+    await mine.setHidden(AINA, true);
+    await open();
+    expect(await screen.findByText('Este chat está oculto')).toBeTruthy();
+    expect(screen.queryByText('Secreto')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Código secreto'), '1111');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver' }));
+    expect(await screen.findByText('El código no es ese.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Código secreto'), '2468');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver' }));
+    expect(await screen.findByText('Secreto')).toBeTruthy();
+    await act(async () => mine.hideAgain());
+    expect(await screen.findByText('Este chat está oculto')).toBeTruthy();
+  });
+
+  test('cambiar el código exige el actual', async () => {
+    await mine.setSecretCode('2468');
+    await open('privacidad');
+    await fireEvent.press(await screen.findByText('Cambiar el código de los chats ocultos'));
+    await fireEvent.changeText(screen.getByLabelText('Código actual'), '0000');
+    await fireEvent.changeText(screen.getByLabelText('Código nuevo'), '13579');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('El código no es ese.')).toBeTruthy();
+    expect(await mine.reveal('13579')).toBe(false);
+    await fireEvent.changeText(screen.getByLabelText('Código actual'), '2468');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(async () => expect(await mine.reveal('13579')).toBe(true));
+  });
+});
+
+describe('Bandeja', () => {
+  test('dice cuántos hay sin leer y distingue «no hay» de «no coincide»', async () => {
+    await receive('Uno', 'Dos');
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    expect(await screen.findByLabelText(/^Aina\. 2 mensajes sin leer\. Dos\. /)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Buscar chats'), 'zzz');
+    expect(await screen.findByText('Ningún chat con «zzz»')).toBeTruthy();
+  });
+
+  test('si el directorio no contesta no se dice que no hay nadie', async () => {
+    mockServer({ '/v1/directory': [{ status: 500, body: {} }] });
+    await open('nuevo');
+    await fireEvent.changeText(screen.getByLabelText('Buscar por nombre o @usuario'), 'aina');
+    expect(await screen.findByText('No se ha podido buscar. Comprueba la conexión.')).toBeTruthy();
+    expect(screen.queryByText('No hemos encontrado a nadie')).toBeNull();
+  });
+});
+
+describe('Grupos', () => {
+  test('la solicitud dice quién te ha añadido y bloquear pide confirmación', async () => {
+    const biel = await server.runtime(BIEL, PROFILES);
+    const id = await biel.createGroup('social', 'Ofertas', [ME]);
+    await mine.sync();
+    await open(id);
+    expect(await screen.findByText('Biel te ha añadido a «Ofertas»')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Bloquear' }));
+    expect(await screen.findByRole('button', { name: 'Bloquear a Biel' })).toBeTruthy();
+  });
+
+  test('si un miembro cambia de móvil, los demás lo reciben y lo suyo sale al aceptarlo', async () => {
+    const biel = await server.runtime(BIEL, PROFILES);
+    const id = await mine.createGroup('social', 'Piso', [AINA, BIEL]);
+    await Promise.all([aina.sync(), biel.sync()]);
+    const again = await server.runtime(BIEL, PROFILES);
+    await mine.sendText(id, 'social', 'Hola a todos');
+    await aina.sync();
+    expect((await aina.thread('social', id)).at(-1)!.body).toEqual({
+      kind: 'text',
+      text: 'Hola a todos',
+    });
+    expect(await mine.pendingIn(id)).toEqual([]);
+    expect([...mine.identityChanges]).toEqual([BIEL]);
+    const inbox = () => server.waitingFor(BIEL);
+    const before = inbox();
+    await mine.acceptIdentity(BIEL);
+    expect(inbox()).toBeGreaterThan(before);
+    await again.sync();
+    expect(mine.identityChanges.size).toBe(0);
+  });
+
+  test('expulsar se confirma', async () => {
+    const id = await mine.createGroup('social', 'Piso', [AINA]);
+    await open(`grupo/${id}`);
+    await fireEvent.press(await screen.findByText('Aina'));
+    await fireEvent.press(await screen.findByText('Eliminar del grupo'));
+    expect((await mine.group(id))!.members).toHaveLength(2);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: '¿Eliminar a Aina del grupo?' }),
+    );
+    await waitFor(async () => expect((await mine.group(id))!.members).toHaveLength(1));
+  });
+});
+
+describe('Ver una vez (MSG-05)', () => {
+  test('si no se ha podido abrir no se da por vista y se puede reintentar', async () => {
+    server.localFiles.set('f:1', new Uint8Array([1]));
+    const file = { uri: 'f:1', type: 'image', mime: 'image/jpeg' } as const;
+    await aina.sendFile(ME, 'social', file, { viewOnce: true });
+    await mine.sync();
+    const [message] = await mine.thread('social', AINA);
+    jest.spyOn(mine, 'openViewOnce').mockRejectedValueOnce(new Error('sin red'));
+    await open(`una-vez/${message!.id}`);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect((await mine.message(message!.id))!.body.kind).toBe('attachment');
+    expect(await screen.findByText('No se puede capturar')).toBeTruthy();
+  });
+});
+
+describe('Copia de seguridad (MSG-28)', () => {
+  const BACKUP = '/v1/messaging/backup';
+  /** Un servidor con una copia o ninguna, y con la red cortada si se pide. */
+  const backupServer = () => {
+    const state = { stored: null as Uint8Array | null, offline: false };
+    global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
+      if (state.offline) throw new TypeError('Network request failed');
+      const { pathname } = new URL(url);
+      if (init?.method === 'PUT') state.stored = init.body!;
+      const backup = state.stored && {
+        updatedAt: new Date(state.stored.length).toISOString(),
+        size: state.stored.length,
+      };
+      const info = pathname === `${BACKUP}/info`;
+      return {
+        ok: true,
+        status: info ? 200 : 204,
+        json: async () => ({ backup }),
+        arrayBuffer: async () => state.stored!.buffer,
+      };
+    }) as unknown as typeof fetch;
+    return state;
+  };
+  const restore = async (code: string) => {
+    await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
+    await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
+  };
+
+  test('no se confunde un código malo con no tener copia ni con no tener red', async () => {
+    const state = backupServer();
+    await open('copia');
+    expect(await screen.findByText('Aún no hay copia')).toBeTruthy();
+    await restore('no es');
+    expect(await screen.findByText('El código no abre la copia.')).toBeTruthy();
+    const good = recoveryCode((await loadBackupSettings(ME)).key);
+    await restore(good);
+    expect(await screen.findByText('No hay ninguna copia en esta cuenta.')).toBeTruthy();
+    state.offline = true;
+    await restore(good);
+    await waitFor(() =>
+      expect(screen.queryByText('No hay ninguna copia en esta cuenta.')).toBeNull(),
+    );
+    expect(screen.queryByText('El código no abre la copia.')).toBeNull();
+  });
+
+  test('la copia de otro móvil no se pisa sin confirmarlo, y cada cuenta tiene su clave', async () => {
+    const state = backupServer();
+    // El móvil anterior, con su propia clave, dejó una copia de esta misma cuenta.
+    await receive('Del móvil viejo');
+    await backupNow(mine);
+    const theirs = state.stored;
+    const { clear } = await import('@/state/secureValue').then(({ secureValue }) =>
+      secureValue(`lumen.messaging.backup.${ME}`),
+    );
+    await clear();
+    await open('copia');
+    expect(await screen.findByText('Hay una copia de otro móvil')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hacer copia ahora' }));
+    expect(state.stored).toBe(theirs);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Sustituir la copia anterior' }),
+    );
+    expect(await screen.findByText('Copia hecha')).toBeTruthy();
+    expect(state.stored).not.toBe(theirs);
+    const keys = await Promise.all([ME, AINA].map((id) => loadBackupSettings(id)));
+    expect(keys[0]!.key).not.toBe(keys[1]!.key);
+  });
+});

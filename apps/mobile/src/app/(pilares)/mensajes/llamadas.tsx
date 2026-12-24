@@ -50,6 +50,7 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
       leading={<Avatar name={name} />}
       title={name}
       subtitle={subtitle.filter(Boolean).join(' · ')}
+      subtitleTone={call.outcome === 'missed' ? 'danger' : undefined}
       last={last}
       trailing={
         <IconButton
