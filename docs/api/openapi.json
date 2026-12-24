@@ -861,8 +861,7 @@
                     "properties": {
                       "name": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
+                        "maxLength": 200
                       },
                       "platform": {
                         "type": "string",
@@ -2041,8 +2040,7 @@
                     "properties": {
                       "name": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
+                        "maxLength": 200
                       },
                       "platform": {
                         "type": "string",
@@ -12833,8 +12831,7 @@
                     "properties": {
                       "name": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
+                        "maxLength": 200
                       },
                       "platform": {
                         "type": "string",
@@ -13672,6 +13669,7 @@
                             "enum": [
                               "seguridad.session",
                               "seguridad.decision",
+                              "seguridad.measure",
                               "seguridad.soporte",
                               "social.like",
                               "social.comment",
@@ -13765,6 +13763,21 @@
                     "unread": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "failed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "seguridad",
+                          "social",
+                          "citas",
+                          "banco",
+                          "trabajo",
+                          "comida",
+                          "tienda"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -14033,12 +14046,28 @@
     },
     "/v1/notices/seen": {
       "post": {
-        "summary": "Marcar el centro de avisos como visto",
+        "summary": "Marcar el centro de avisos como visto, hasta el aviso más reciente enseñado",
         "security": [
           {
             "bearer": []
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "until": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "204": {
             "description": "Hecho"

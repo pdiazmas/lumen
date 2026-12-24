@@ -255,11 +255,31 @@ describe('Búsqueda global (TRV-05)', () => {
       '/v1/directory': [{ profiles: [] }],
       '/v1/trabajo/jobs': [{ jobs: [] }],
       '/v1/comida/restaurants': [{ restaurants: [] }],
+      '/v1/tienda/products': [{ products: [], nextPage: null }],
     });
     await renderRouter(routes(), { initialUrl: '/buscar' });
     await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
     expect(await screen.findByText('Sin resultados')).toBeTruthy();
     expect(screen.queryByText('Nadie con ese nombre de usuario')).toBeNull();
+  });
+
+  test('si una búsqueda falla no dice «sin resultados» y deja reintentar (ROB-05)', async () => {
+    const down = serverFailure(500, 'INTERNAL');
+    mockServer({
+      '/v1/directory': [{ profiles: [] }, { profiles: [] }],
+      '/v1/trabajo/jobs': [down, { jobs: [] }],
+      '/v1/comida/restaurants': [{ restaurants: [] }, { restaurants: [] }],
+      '/v1/tienda/products': [
+        { products: [], nextPage: null },
+        { products: [], nextPage: null },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    await fireEvent.changeText(screen.getByLabelText('Busca personas, ofertas y locales'), 'zzz');
+    const retry = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(screen.queryByText('Sin resultados')).toBeNull();
+    await fireEvent.press(retry);
+    expect(await screen.findByText('Sin resultados')).toBeTruthy();
   });
 
   test('busca personas, ofertas y locales, y abre el perfil de Social', async () => {

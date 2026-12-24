@@ -4,7 +4,7 @@ import {
   type Dispute,
   type DisputeReason,
 } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, ListItem, Sheet, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -55,7 +55,7 @@ export function DisputeSheet({
         maxLength={DISPUTE_DETAILS_MAX}
         multiline
       />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('banco.dispute.send')}
         variant="primary"

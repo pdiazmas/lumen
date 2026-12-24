@@ -5,7 +5,17 @@ import {
   type CardControls,
   type CardDetails,
 } from '@lumen/contracts';
-import { Button, Chip, EmptyState, SecurityAlert, Sheet, Switch, Text, space } from '@lumen/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  SecurityAlert,
+  Sheet,
+  Switch,
+  Text,
+  space,
+  StatusText,
+} from '@lumen/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -182,7 +192,7 @@ export default function CardDetail() {
             </View>
           )}
           {details ? <CardSecrets details={details} onHide={() => setDetails(null)} /> : null}
-          {error ? <Text tone="danger">{error}</Text> : null}
+          <StatusText message={error} />
           <Controls
             card={card}
             controls={controls.shown(card.controls)}
@@ -230,7 +240,7 @@ export default function CardDetail() {
         onClose={() => setSheet(null)}
       >
         <Text tone="inkMuted">{t('banco.cancelCardText')}</Text>
-        {cancel.error ? <Text tone="danger">{cancel.error}</Text> : null}
+        <StatusText message={cancel.error} />
         <Button
           label={t('banco.cancelCard')}
           variant="danger"

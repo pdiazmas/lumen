@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@lumen/ui';
+import { Button, EmptyState, useAnnouncement } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, type ReactNode } from 'react';
@@ -19,6 +19,7 @@ export function Done({
 }) {
   const { t } = useTranslation();
   useEffect(() => haptic.success(), []);
+  useAnnouncement(`${headline}. ${text}`);
   return (
     <Screen
       header={<ScreenHeader title={title} />}

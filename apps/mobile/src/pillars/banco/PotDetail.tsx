@@ -1,5 +1,5 @@
 import type { Pot } from '@lumen/contracts';
-import { Button, EmptyState, IconButton, Sheet, Text, space } from '@lumen/ui';
+import { Button, EmptyState, IconButton, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -65,7 +65,7 @@ function MoveSheet({
         }}
         autoFocus
       />
-      {move.error ? <Text tone="danger">{move.error}</Text> : null}
+      <StatusText message={move.error} />
       <Button
         label={cents ? t(action, { amount: euros(cents) }) : t('banco.continue')}
         block
@@ -171,7 +171,7 @@ export default function PotDetail() {
       ) : null}
       <Sheet visible={sheet === 'close'} title={t('banco.closePot')} onClose={() => setSheet(null)}>
         <Text tone="inkMuted">{t('banco.closePotText')}</Text>
-        {close.error ? <Text tone="danger">{close.error}</Text> : null}
+        <StatusText message={close.error} />
         <Button
           label={t('banco.closePot')}
           variant="danger"

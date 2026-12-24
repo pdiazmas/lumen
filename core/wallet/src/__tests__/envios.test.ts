@@ -193,7 +193,12 @@ describe('Fraude, llamadas del equipo y avisos de cargos (BAN-32, BAN-31, BAN-34
     ).rejects.toMatchObject(held);
     expect(await balance(MARTA)).toBe(9600);
     expect((await wallet().fraud.state(MARTA)).heldUntil).toBeTruthy();
-    expect(await wallet().center.notices!(viewer(MARTA))).toMatchObject([{ kind: 'banco.hold' }]);
+    const alerts = () => wallet().securityCenter.notices!(viewer(MARTA));
+    const [alert] = await alerts();
+    expect(alert).toMatchObject({ kind: 'banco.hold', topic: 'seguridad' });
+    // La fecha es la de la parada: mirarlo otra vez no lo vuelve a hacer nuevo.
+    later(MINUTE);
+    expect(await alerts()).toEqual([alert]);
     // La parada es de quien paga: Laia sigue pudiendo enviar.
     await topup(LAIA, 500);
     await pay(LAIA, MARTA, 100);

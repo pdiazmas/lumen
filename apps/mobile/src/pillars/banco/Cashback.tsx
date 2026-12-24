@@ -1,4 +1,4 @@
-import { Button, EmptyState, Text } from '@lumen/ui';
+import { Button, EmptyState, Text, StatusText } from '@lumen/ui';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -61,7 +61,7 @@ export default function Cashback() {
       <Text variant="bodySm" tone="inkMuted">
         {t('banco.cashback.help')}
       </Text>
-      {claim.error ? <Text tone="danger">{claim.error}</Text> : null}
+      <StatusText message={claim.error} />
     </Screen>
   );
 }

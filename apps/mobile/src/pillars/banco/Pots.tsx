@@ -1,5 +1,5 @@
 import { MONEY_MAX_CENTS, POT_NAME_MAX, type Pot } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Sheet, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose
         keyboardType="decimal-pad"
         maxLength={9}
       />
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('banco.createPot')}
         block

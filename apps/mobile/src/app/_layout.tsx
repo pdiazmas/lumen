@@ -16,7 +16,7 @@ import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
 import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { SheetInsetContext, ThemeProvider, UiLabelsProvider, useTheme } from '@lumen/ui';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -27,9 +27,12 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { accountApi } from '@/api/identity';
 import { useRetryWhile } from '@/api/useRetryWhile';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
+import { CrashScreen } from '@/shell/CrashScreen';
 import { i18n } from '@/shell/i18n';
+import '@/state/leaveNoTrace';
 import { restorePreferences, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
+import { followSystemAccessibility, useAccessibility } from '@/state/systemAccessibility';
 
 void SplashScreen.preventAutoHideAsync();
 // En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
@@ -43,6 +46,7 @@ function Labelled({ children }: { children: ReactNode }) {
       verified: t('kyc.verified').toLowerCase(),
       checked: t('common.checked'),
       unchecked: t('common.unchecked'),
+      close: t('common.close'),
     }),
     [t],
   );
@@ -68,8 +72,11 @@ function Themed() {
   );
 }
 
+/** Si algo falla al pintarse por encima de los pilares, se dice y se puede repetir. */
+export const ErrorBoundary = (props: ErrorBoundaryProps) => <CrashScreen {...props} />;
+
 export default function RootLayout() {
-  const [loaded] = useFonts({
+  const [loaded, fontError] = useFonts({
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
@@ -83,7 +90,7 @@ export default function RootLayout() {
   });
   const theme = usePreferences((s) => s.theme);
   const systemTextSize = usePreferences((s) => s.systemTextSize);
-  const { highContrast, boldText, reduceMotion } = usePreferences((s) => s.accessibility);
+  const { highContrast, boldText, reduceMotion } = useAccessibility();
 
   const sessionStatus = useSession((s) => s.status);
   const accountFresh = useSession((s) => s.accountFresh);
@@ -91,6 +98,7 @@ export default function RootLayout() {
   useEffect(() => {
     void useSession.getState().restore();
     void restorePreferences();
+    return followSystemAccessibility();
   }, []);
   // Una cuenta restaurada del móvil vale para abrir, pero se pide la del servidor igualmente.
   const needsAccount = sessionStatus === 'signedIn' && !accountFresh;
@@ -111,8 +119,10 @@ export default function RootLayout() {
     if (sessionStatus === 'signedIn') void acceptPendingInvite();
   }, [sessionStatus]);
   // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
-  // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio.
-  const ready = (loaded || Platform.OS === 'web') && sessionStatus !== 'loading';
+  // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio. Si una letra no
+  // carga, se sigue con la del sistema en vez de no pasar nunca de esa pantalla.
+  const ready =
+    (loaded || fontError !== null || Platform.OS === 'web') && sessionStatus !== 'loading';
   useEffect(() => {
     if (!ready) return;
     void SplashScreen.hideAsync();

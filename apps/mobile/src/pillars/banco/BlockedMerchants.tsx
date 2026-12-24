@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -34,7 +34,7 @@ export default function BlockedMerchants() {
           text={t('banco.noBlockedMerchantsText')}
         />
       ) : null}
-      {unblock.error ? <Text tone="danger">{unblock.error}</Text> : null}
+      <StatusText message={unblock.error} />
       <View>
         {list.map(({ merchant, since }, i) => (
           <ListItem

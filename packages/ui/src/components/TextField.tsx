@@ -4,6 +4,7 @@ import { useTheme } from '../theme';
 import { radius, size, space, textStyle } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon } from './Icon';
+import { StatusText } from './StatusText';
 import { Text } from './Text';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -42,7 +43,7 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
-  const { colors, skin } = useTheme();
+  const { colors, skin, allowFontScaling, boldText } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const id = useId();
   const message = error ?? help;
@@ -67,6 +68,7 @@ export function TextField({
           placeholderTextColor={colors.inkSubtle}
           // El texto crece con el del sistema, pero con tope: sin él llenaba el campo entero.
           maxFontSizeMultiplier={1.4}
+          allowFontScaling={allowFontScaling}
           {...rest}
           onFocus={(event) => {
             focusProps.onFocus();
@@ -77,7 +79,7 @@ export function TextField({
             onBlur?.(event);
           }}
           style={[
-            textStyle(mono ? 'mono' : 'bodyLg', false, skin?.sans),
+            textStyle(mono ? 'mono' : 'bodyLg', boldText, skin?.sans),
             {
               minHeight: size.control,
               paddingHorizontal: space[4],
@@ -134,13 +136,11 @@ export function TextField({
           </View>
         ) : null}
       </View>
-      {message ? (
-        <Text
-          variant="bodySm"
-          tone={error ? 'danger' : 'inkMuted'}
-          accessibilityLiveRegion={error ? 'polite' : 'none'}
-        >
-          {message}
+      {error ? (
+        <StatusText variant="bodySm" message={error} />
+      ) : help ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {help}
         </Text>
       ) : null}
     </View>

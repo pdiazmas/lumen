@@ -94,7 +94,9 @@
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
     "loadFailedText": "Check your connection and try again.",
-    "invalidData": "Some of the details aren't valid. Check them and try again."
+    "invalidData": "Some of the details aren't valid. Check them and try again.",
+    "crashTitle": "Something went wrong",
+    "crashText": "We couldn't show this screen. Your data is safe."
   },
   "settings": {
     "title": "Settings",
@@ -488,13 +490,12 @@
       "social": "Likes, comments, followers",
       "messages": "Mentions and contacts only",
       "banco": "Every charge and deposit. Recommended.",
-      "trabajo": "Applications and job alerts",
-      "citas": "Matches and messages",
-      "comida": "Order and booking status"
+      "trabajo": "Changes to your applications",
+      "citas": "Matches and likes",
+      "comida": "When a table frees up on a waitlist"
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
-    "quietHoursSub": "Security alerts always come through",
-    "lockScreen": "Show content on the lock screen",
+    "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
     "recoverTitle": "Recover your account",
     "recoverIntro": "Choose how you want to prove it’s you.",
     "recoverIdentity": "Verify my identity",
@@ -736,10 +737,10 @@
     "disappearing7d": "Deleted after 7 days",
     "duration": "Duration",
     "timers": {
-      "off": "Off",
       "86400": "24 hours",
       "604800": "7 days",
-      "7776000": "90 days"
+      "7776000": "90 days",
+      "off": "Off"
     },
     "secretCode": "Secret code",
     "hideChat": "Hide this chat behind a code",
@@ -1294,6 +1295,12 @@
       "privateTitle": "Your account is private",
       "privateText": "Only your followers will see these ads. Make it public to reach more people.",
       "noShopReels": "First publish a reel that shows what you sell."
+    },
+    "story": {
+      "openOwn": "Your story, view",
+      "add": "Your story, add",
+      "seen": "{{name}}'s story, seen",
+      "unseen": "{{name}}'s story, not seen"
     }
   },
   "citas": {
@@ -1595,13 +1602,15 @@
       "scheduledFailedSub": "Check your balance and the payee in Scheduled payments",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
-      "tableFree": "A table is free at {{time}}",
+      "tableFree": "A table is free on {{when}}",
       "tableFreeSub": "You were on the waitlist. Book before it is taken.",
       "shopShipped": "Your order is on its way",
       "shopOrder": "You made a sale",
       "shopOrderSub": "Get it ready and mark it as shipped",
       "shopReturn": "A buyer wants to return an order",
-      "shopReturnSub": "See what happened"
+      "shopReturnSub": "See what happened",
+      "measure": "We took action on something of yours",
+      "measureSub": "See why. You can appeal."
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -1631,17 +1640,19 @@
     "unread_other": "Notifications, {{count}} unseen",
     "searchLabel": "Search people, jobs and places",
     "people": "People",
-    "loadFailed": "Couldn't load notifications.",
     "newNotices_one": "You have {{count}} new notification",
     "newNotices_other": "You have {{count}} new notifications",
     "newNoticesOpen": "Tap to see them",
     "comeBack": {
       "banco": "Take a look at your account: check your latest activity.",
       "trabajo": "New jobs are waiting. Check your applications.",
-      "citas": "Someone might be waiting for you in Dating.",
       "social": "See what was posted today on Social."
     },
-    "noResults": "No results"
+    "noResults": "No results",
+    "missing": "Missing notifications from {{topics}}",
+    "missingText": "It isn't responding right now. What you see here is incomplete.",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results"
   },
   "moderation": {
     "reportTitle": "Report",
@@ -2495,7 +2506,10 @@
     "payTo": "Pay {{amount}} to {{name}}",
     "declineTo": "Decline the request from {{name}}",
     "withdrawTo": "Withdraw the request to {{name}}",
-    "splitText": "Each person gets a notice and decides whether to pay their share."
+    "splitText": "Each person gets a notice and decides whether to pay their share.",
+    "balanceHidden": "Balance hidden",
+    "hideBalance": "Hide balance",
+    "showBalance": "Show balance"
   },
   "comida": {
     "all": "All",

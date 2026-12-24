@@ -4,7 +4,7 @@ import {
   type PublicProfile,
   type Split as SplitView,
 } from '@lumen/contracts';
-import { Button, Checkbox, EmptyState, Text, TextField } from '@lumen/ui';
+import { Button, Checkbox, EmptyState, TextField, StatusText } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -146,7 +146,7 @@ export default function Split() {
         })}
       </View>
       {data && !people.length ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
     </Screen>
   );
 }

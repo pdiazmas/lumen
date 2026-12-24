@@ -31,18 +31,42 @@ const TIMEOUT_MS: Record<string, number> = { GET: 15_000 };
 /** Subir o bajar un archivo tarda más con mala cobertura. */
 const UPLOAD_TIMEOUT_MS = 120_000;
 
-/** `fetch` con límite de tiempo. Sin red, o si no contesta a tiempo, es el mismo error: NETWORK. */
-async function timedFetch(url: string, timeoutMs: number, init: RequestInit): Promise<Response> {
+/**
+ * `fetch` con límite de tiempo, también para leer el cuerpo con `read`: el del móvil contesta con
+ * las cabeceras y una red que muere después dejaría la petición colgada para siempre. Sin red, si
+ * no contesta a tiempo o si se corta a medias, es el mismo error: NETWORK.
+ */
+async function timedFetch<T>(
+  url: string,
+  timeoutMs: number,
+  init: RequestInit,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Abortar no basta: un cuerpo a medias puede no enterarse. La espera acaba igualmente.
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      abort.abort();
+      reject(new ApiError('NETWORK', 'Sin conexión'));
+    }, timeoutMs);
+  });
+  const answer = async () => {
+    const response = await fetch(url, { ...init, signal: abort.signal });
+    if (!response.ok) throw await toApiError(response);
+    return read(response);
+  };
   try {
-    return await fetch(url, { ...init, signal: abort.signal });
-  } catch {
-    throw new ApiError('NETWORK', 'Sin conexión');
+    return await Promise.race([answer(), late]);
+  } catch (error) {
+    throw error instanceof ApiError ? error : new ApiError('NETWORK', 'Sin conexión');
   } finally {
     clearTimeout(timer);
   }
 }
+
+/** Una respuesta sin nada que leer (204), distinta de un `null` que sí ha mandado el servidor. */
+const NO_BODY = Symbol('sin cuerpo');
 
 /** Petición JSON al servidor. Valida la respuesta con su esquema: nunca confía en lo que llega. */
 export async function request<T extends z.ZodType = z.ZodVoid>(
@@ -54,7 +78,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
     : body === undefined
       ? undefined
       : 'application/json';
-  const response = await timedFetch(
+  const answer = await timedFetch(
     `${API_URL}${path}`,
     raw ? UPLOAD_TIMEOUT_MS : (TIMEOUT_MS[method] ?? WRITE_TIMEOUT_MS),
     {
@@ -66,10 +90,10 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
       },
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
     },
+    async (response) =>
+      schema && response.status !== 204 ? ((await response.json()) as unknown) : NO_BODY,
   );
-  if (!response.ok) throw await toApiError(response);
-  if (!schema || response.status === 204) return undefined as z.infer<T>;
-  return schema.parse(await response.json());
+  return answer === NO_BODY ? (undefined as z.infer<T>) : schema!.parse(answer);
 }
 
 /** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
@@ -77,16 +101,19 @@ export async function requestBytes(
   path: string,
   { method = 'GET', body, token }: { method?: 'GET' | 'PUT'; body?: Uint8Array; token: string },
 ): Promise<Uint8Array> {
-  const response = await timedFetch(`${API_URL}${path}`, UPLOAD_TIMEOUT_MS, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(body ? { 'Content-Type': 'application/octet-stream' } : {}),
+  return timedFetch(
+    `${API_URL}${path}`,
+    UPLOAD_TIMEOUT_MS,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { 'Content-Type': 'application/octet-stream' } : {}),
+      },
+      body: body as BodyInit | undefined,
     },
-    body: body as BodyInit | undefined,
-  });
-  if (!response.ok) throw await toApiError(response);
-  return new Uint8Array(await response.arrayBuffer());
+    async (response) => new Uint8Array(await response.arrayBuffer()),
+  );
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

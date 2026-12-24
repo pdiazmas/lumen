@@ -1,5 +1,5 @@
 import { BUDGET_WARNING_RATIO, type MonthSummary } from '@lumen/contracts';
-import { Button, Chip, ListItem, SecurityAlert, Sheet, Text, space } from '@lumen/ui';
+import { Button, Chip, ListItem, SecurityAlert, Sheet, Text, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,7 @@ function BudgetSheet({
   return (
     <Sheet visible title={t('banco.budgetTitle')} onClose={onClose}>
       <AmountField help={t('banco.budgetHelp')} value={amount} onChangeText={setAmount} />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
+      <StatusText message={save.error} />
       <Button
         label={t('banco.budgetSave')}
         block

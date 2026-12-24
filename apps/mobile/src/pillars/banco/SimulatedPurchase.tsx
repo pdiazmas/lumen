@@ -1,5 +1,5 @@
 import { CARD_CHANNELS, type CardChannel, type Movement } from '@lumen/contracts';
-import { Button, Chip, Sheet, Switch, Text, space } from '@lumen/ui';
+import { Button, Chip, Sheet, Switch, Text, space, StatusText } from '@lumen/ui';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -78,7 +78,7 @@ export function SimulatedPurchase({
           last
         />
       </View>
-      {buy.error ? <Text tone="danger">{buy.error}</Text> : null}
+      <StatusText message={buy.error} />
       <Button
         label={cents ? t('banco.buy', { amount: euros(cents) }) : t('banco.pay')}
         block

@@ -8,6 +8,8 @@ import type { ScheduledPaymentService } from './scheduled';
 
 const RECENT_MS = 7 * 24 * 3600_000;
 const ACTORS_MAX = 3;
+/** Los que caben en el centro: más no se enseñarían. */
+const MOVEMENTS_MAX = 100;
 
 /** Cargos que se avisan: lo que sale de la cuenta sin que la persona lo acabe de teclear aquí. */
 const CHARGES: readonly MovementKind[] = ['tarjeta', 'compra', 'recibo'];
@@ -30,7 +32,6 @@ export function walletCenterSource(
   accounts: AccountService,
   movements: MovementService,
   requests: RequestService,
-  fraud: FraudGuard,
   scheduled: ScheduledPaymentService,
 ): CenterSource {
   return {
@@ -38,50 +39,33 @@ export function walletCenterSource(
 
     async notices({ accountId }): Promise<Notice[]> {
       if (!(await accounts.find(accountId))) return [];
-      const since = ctx.clock.now().getTime() - RECENT_MS;
-      const [{ movements: latest }, pending, { heldUntil }, failures] = await Promise.all([
-        movements.list(accountId, { filter: 'todo' }),
+      const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
+      const [latest, pending, failures] = await Promise.all([
+        movements.since(accountId, since, ['pago', ...CHARGES, ...INCOMES], MOVEMENTS_MAX),
         requests.pendingFor(accountId),
-        fraud.state(accountId),
-        scheduled.failures(accountId, new Date(since)),
+        scheduled.failures(accountId, since),
       ]);
-      const held: Notice[] = heldUntil
-        ? [
-            {
-              id: `banco.hold:${heldUntil}`,
-              topic: 'banco',
-              kind: 'banco.hold',
-              actors: [],
-              others: 0,
-              ref: null,
-              detail: null,
-              at: ctx.clock.now().toISOString(),
-            },
-          ]
-        : [];
       const kindOf = (m: Movement): Notice['kind'] | null => {
         if (m.kind === 'pago') return m.amountCents > 0 && m.counterparty ? 'banco.payment' : null;
         if (m.amountCents < 0) return CHARGES.includes(m.kind) ? 'banco.charge' : null;
         return INCOMES.includes(m.kind) ? 'banco.income' : null;
       };
-      const payments = latest
-        .filter((m) => Date.parse(m.at) >= since)
-        .flatMap((m): Notice[] => {
-          const kind = kindOf(m);
-          if (!kind) return [];
-          return [
-            {
-              id: `${kind}:${m.id}`,
-              topic: 'banco',
-              kind,
-              actors: kind === 'banco.payment' ? [m.counterparty!] : [],
-              others: 0,
-              ref: m.id,
-              detail: String(Math.abs(m.amountCents)),
-              at: m.at,
-            },
-          ];
-        });
+      const payments = latest.flatMap((m): Notice[] => {
+        const kind = kindOf(m);
+        if (!kind) return [];
+        return [
+          {
+            id: `${kind}:${m.id}`,
+            topic: 'banco',
+            kind,
+            actors: kind === 'banco.payment' ? [m.counterparty!] : [],
+            others: 0,
+            ref: m.id,
+            detail: String(Math.abs(m.amountCents)),
+            at: m.at,
+          },
+        ];
+      });
       const asked: Notice[] = pending.map((r) => ({
         id: `banco.request:${r.id}`,
         topic: 'banco',
@@ -102,7 +86,7 @@ export function walletCenterSource(
         detail: String(amountCents),
         at: failedAt.toISOString(),
       }));
-      return [...held, ...failed, ...payments, ...asked];
+      return [...failed, ...payments, ...asked];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
@@ -116,6 +100,32 @@ export function walletCenterSource(
           actors: pending.slice(0, ACTORS_MAX).map((r) => r.person),
           count: pending.length,
           at: latest.at,
+        },
+      ];
+    },
+  };
+}
+
+/**
+ * «Hemos parado tus envíos» (BAN-32) es un aviso de seguridad: llega aunque se silencie Banco. Su
+ * fecha es la del momento en que se pararon, para que una vez visto no vuelva a sonar.
+ */
+export function walletSecuritySource(fraud: FraudGuard): CenterSource {
+  return {
+    topic: 'seguridad',
+    async notices({ accountId }): Promise<Notice[]> {
+      const hold = await fraud.activeHold(accountId);
+      if (!hold) return [];
+      return [
+        {
+          id: `banco.hold:${hold.since.toISOString()}`,
+          topic: 'seguridad',
+          kind: 'banco.hold',
+          actors: [],
+          others: 0,
+          ref: null,
+          detail: null,
+          at: hold.since.toISOString(),
         },
       ];
     },

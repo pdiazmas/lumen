@@ -246,7 +246,7 @@ export class CardService {
       !this.allows(row, purchase, await this.spentThisMonth(row, tx)) ||
       (await this.merchantBlocks.isBlocked(tx, row.ownerId, purchase.merchant)) ||
       // Sacar efectivo es otra forma de vaciar la cuenta: con los envíos parados, tampoco (BAN-32).
-      (purchase.channel === 'cajero' && !!(await this.fraud.heldUntil(row.ownerId, tx)));
+      (purchase.channel === 'cajero' && !!(await this.fraud.activeHold(row.ownerId, tx)));
     if (declined) throw new LumenError('CARD_DECLINED');
   }
 

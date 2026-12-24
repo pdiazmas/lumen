@@ -49,21 +49,30 @@ export class FraudGuard {
 
   private async current(ownerId: string, db: WalletDb | WalletTx) {
     const [hold] = await db
-      .select({ until: paymentHolds.until, clearedAt: paymentHolds.clearedAt })
+      .select({
+        until: paymentHolds.until,
+        createdAt: paymentHolds.createdAt,
+        clearedAt: paymentHolds.clearedAt,
+      })
       .from(paymentHolds)
       .where(eq(paymentHolds.ownerId, ownerId));
     return hold;
   }
 
-  /** Hasta cuándo están parados los envíos; `null` si no lo están. */
-  async heldUntil(ownerId: string, db: WalletDb | WalletTx = this.ctx.db): Promise<Date | null> {
+  /** Los envíos parados ahora mismo: desde cuándo y hasta cuándo. */
+  async activeHold(
+    ownerId: string,
+    db: WalletDb | WalletTx = this.ctx.db,
+  ): Promise<{ since: Date; until: Date } | null> {
     const hold = await this.current(ownerId, db);
-    return hold && hold.until > this.ctx.clock.now() ? hold.until : null;
+    return hold && hold.until > this.ctx.clock.now()
+      ? { since: hold.createdAt, until: hold.until }
+      : null;
   }
 
   /** Con los envíos parados no sale dinero hacia otras personas ni hacia otros bancos. */
   async assertFree(ownerId: string, db: WalletDb | WalletTx): Promise<void> {
-    if (await this.heldUntil(ownerId, db)) throw new LumenError('PAYMENTS_HELD');
+    if (await this.activeHold(ownerId, db)) throw new LumenError('PAYMENTS_HELD');
   }
 
   /**
@@ -161,14 +170,14 @@ export class FraudGuard {
 
   async state(ownerId: string): Promise<BankSecurity> {
     const [held, [call]] = await Promise.all([
-      this.heldUntil(ownerId),
+      this.activeHold(ownerId),
       this.ctx.db
         .select({ startedAt: staffCalls.startedAt })
         .from(staffCalls)
         .where(and(eq(staffCalls.ownerId, ownerId), gt(staffCalls.until, this.ctx.clock.now()))),
     ]);
     return {
-      heldUntil: held?.toISOString() ?? null,
+      heldUntil: held?.until.toISOString() ?? null,
       staffCallSince: call?.startedAt.toISOString() ?? null,
     };
   }

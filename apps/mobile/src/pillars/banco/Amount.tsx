@@ -1,6 +1,6 @@
 import type { Movement, MoneyRequest } from '@lumen/contracts';
 import { CONCEPT_MAX } from '@lumen/contracts';
-import { Avatar, Button, EmptyState, ListItem, Text, TextField } from '@lumen/ui';
+import { Avatar, Button, EmptyState, ListItem, TextField, StatusText } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -145,7 +145,7 @@ export default function Amount() {
         onChangeText={setConcept}
         maxLength={CONCEPT_MAX}
       />
-      {ask.error ? <Text tone="danger">{ask.error}</Text> : null}
+      <StatusText message={ask.error} />
       <AccountPaymentSheet
         visible={confirming}
         title={t('banco.confirmPayment')}

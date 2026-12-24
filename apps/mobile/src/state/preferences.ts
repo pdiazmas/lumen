@@ -32,7 +32,7 @@ interface Preferences {
   /** Sonido de los avisos dentro de la app. */
   sounds: boolean;
   setSounds: (v: boolean) => void;
-  /** Saldo de Banco tapado, también en Inicio, hasta que se vuelva a enseñar. */
+  /** Tapar el saldo de Banco en Inicio y en su portada. */
   hideBalance: boolean;
   setHideBalance: (v: boolean) => void;
   accessibility: Accessibility;

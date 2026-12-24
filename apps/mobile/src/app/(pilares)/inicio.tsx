@@ -13,10 +13,13 @@ import {
   type IconName,
 } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { refreshVisible } from '@/api/visible';
 import { centerApi } from '@/center/api';
+import { useFreshNotices } from '@/center/fresh';
 import { HomeCard } from '@/center/HomeCard';
 import BancoHomeSummary from '@/pillars/banco/HomeSummary';
 import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
@@ -25,6 +28,7 @@ import TrabajoHomeSummary from '@/pillars/trabajo/HomeSummary';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
 import SocialHomeFeed from '@/pillars/social/HomeFeed';
+import { Optional } from '@/shell/CrashScreen';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -33,6 +37,14 @@ import { useUnreadChats } from '@/messaging/state';
 import { useSession } from '@/state/session';
 
 const LOGO_HEIGHT = 24;
+
+/** Las tarjetas propias de cada pilar, en el orden en que salen. */
+const PILLAR_SUMMARIES = [
+  { pillar: 'banco', Summary: BancoHomeSummary },
+  { pillar: 'comida', Summary: ComidaHomeSummary },
+  { pillar: 'tienda', Summary: TiendaHomeSummary },
+  { pillar: 'trabajo', Summary: TrabajoHomeSummary },
+] as const;
 
 function SearchField({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
@@ -130,6 +142,11 @@ export default function Inicio() {
     new Date().toISOString(),
   );
   const { data, failed, reload } = useFocusedResource(centerApi.home);
+  // Un aviso que llega con Inicio delante enciende la campana en ese momento.
+  const arrivals = useFreshNotices((s) => s.arrivals);
+  useEffect(() => {
+    if (arrivals) void reload();
+  }, [arrivals, reload]);
   const unread = data?.unread ?? 0;
   const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
@@ -139,16 +156,16 @@ export default function Inicio() {
     // Una tarjeta por pilar, la más reciente: dos seguidas del mismo parecen un error.
     .filter((item, i, all) => all.findIndex((other) => other.topic === item.topic) === i)
     .map((item) => <HomeCard key={item.kind} item={item} />);
-  const banco = isCompiled('banco');
-  const comida = isCompiled('comida');
-  const tienda = isCompiled('tienda');
-  const summaries = banco || comida || tienda || cards.length > 0;
+  // Trabajo no cuenta: sin candidaturas ni ofertas a medida no enseña nada.
+  const summaries =
+    isCompiled('banco') || isCompiled('comida') || isCompiled('tienda') || cards.length > 0;
   const pillarCards = summaries ? (
     <View style={{ gap: space[3] }}>
-      {banco ? <BancoHomeSummary /> : null}
-      {comida ? <ComidaHomeSummary /> : null}
-      {tienda ? <TiendaHomeSummary /> : null}
-      {isCompiled('trabajo') ? <TrabajoHomeSummary /> : null}
+      {PILLAR_SUMMARIES.filter(({ pillar }) => isCompiled(pillar)).map(({ pillar, Summary }) => (
+        <Optional key={pillar}>
+          <Summary />
+        </Optional>
+      ))}
       {cards}
     </View>
   ) : null;
@@ -183,7 +200,7 @@ export default function Inicio() {
   );
   return (
     <Screen
-      onRefresh={reload}
+      onRefresh={refreshVisible}
       failed={failed && !data}
       header={
         // La marca arriba y el saludo, grande, abriendo el feed.

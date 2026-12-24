@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
+import { usePreferences } from '@/state/preferences';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
@@ -40,6 +41,8 @@ const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
 export function Home({ account }: { account: BankAccount }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const hideBalance = usePreferences((s) => s.hideBalance);
+  const setHideBalance = usePreferences((s) => s.setHideBalance);
   const load = useCallback(async () => {
     const [page, { requests }] = await Promise.all([
       bancoApi.movements('todo', null),
@@ -80,6 +83,7 @@ export function Home({ account }: { account: BankAccount }) {
       <BalanceCard
         label={t('banco.balance')}
         amount={euros(account.balanceCents)}
+        deltaTone={delta < 0 ? 'inkMuted' : 'success'}
         delta={
           delta
             ? t('banco.thisWeek', { amount: `${delta > 0 ? '+' : '−'}${euros(Math.abs(delta))}` })
@@ -87,6 +91,9 @@ export function Home({ account }: { account: BankAccount }) {
         }
         iban={maskIban(account.iban)}
         ibanLabel={t('banco.ibanEnding', { last: account.iban.slice(-4) })}
+        hidden={hideBalance}
+        onHiddenChange={setHideBalance}
+        hiddenLabel={t('banco.balanceHidden')}
         hideLabel={t('banco.hide')}
         showLabel={t('banco.show')}
       />

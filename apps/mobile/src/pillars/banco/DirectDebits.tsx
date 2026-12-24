@@ -1,4 +1,4 @@
-import { Button, EmptyState, SecurityAlert, Text } from '@lumen/ui';
+import { Button, EmptyState, SecurityAlert, StatusText } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction, type ErrorMessages } from '@/api/useAction';
@@ -45,7 +45,7 @@ export default function DirectDebits() {
           text={t('banco.debits.noneText')}
         />
       ) : null}
-      {change.error ? <Text tone="danger">{change.error}</Text> : null}
+      <StatusText message={change.error} />
       <Mandates
         mandates={mandates}
         onToggle={(mandate) =>

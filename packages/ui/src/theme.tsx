@@ -29,13 +29,20 @@ export interface AccessibilityOptions {
   reduceMotion?: boolean;
 }
 
+/** Los colores de estado, un tono más allá: los de siempre se quedan entre 4,5:1 y 6:1. */
+const STRONG_STATUS: Record<ThemeName, Partial<Colors>> = {
+  light: { success: '#004D33', danger: '#7A1009', warning: '#5A3500', info: '#0E3A8A' },
+  dark: { danger: '#FF9A90' },
+};
+
 /**
  * Alto contraste: los textos secundarios pasan a ser como el principal y los bordes, fuertes. Así
  * todo el texto supera 7:1 (WCAG AAA) sin cambiar el monocromo de LUMEN.
  */
-function highContrast(base: Colors): Colors {
+function highContrast(base: Colors, name: ThemeName): Colors {
   return {
     ...base,
+    ...STRONG_STATUS[name],
     inkMuted: base.ink,
     inkSubtle: base.ink,
     border: base.borderStrong,
@@ -48,7 +55,7 @@ export function makeTheme(name: ThemeName, options: AccessibilityOptions = {}, s
   const base = (skin?.colors ?? colors)[name];
   return {
     name,
-    colors: options.highContrast ? highContrast(base) : base,
+    colors: options.highContrast ? highContrast(base, name) : base,
     shadowSheet: shadowSheet[name],
     allowFontScaling,
     boldText,

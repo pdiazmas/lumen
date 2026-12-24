@@ -1,5 +1,5 @@
 import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
-import { Button, Chip, EmptyState, Text, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, space, StatusText } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -51,7 +51,7 @@ export default function Movements() {
           ))}
         </View>
       </HorizontalRow>
-      {failed ? <Text tone="danger">{t('banco.loadFailed')}</Text> : null}
+      <StatusText message={failed ? t('banco.loadFailed') : null} />
       {loaded && !items.length ? (
         <EmptyState icon="tarjeta" title={t('banco.noMovements')} />
       ) : null}
