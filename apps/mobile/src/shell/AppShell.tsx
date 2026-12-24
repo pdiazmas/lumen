@@ -1,4 +1,4 @@
-import { ListItem, Sheet, TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
+import { TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -11,6 +11,7 @@ import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
 import { splitBar } from './mainBar';
 import { NoticeBanner } from './NoticeBanner';
+import { OrbitMenu } from './OrbitMenu';
 import { useComeBackReminders } from './useComeBackReminders';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
@@ -146,20 +147,15 @@ export function AppShell() {
         </Animated.View>
       )}
       {moreOpen ? (
-        <Sheet visible title={t('nav.more')} onClose={() => setMoreOpen(false)}>
-          {[...more, ...account].map((item, i, all) => (
-            <ListItem
-              key={item.key}
-              icon={item.icon}
-              title={item.label}
-              last={i === all.length - 1}
-              onPress={() => {
-                setMoreOpen(false);
-                go(item.key);
-              }}
-            />
-          ))}
-        </Sheet>
+        <OrbitMenu
+          title={t('nav.more')}
+          items={[...more, ...account]}
+          onClose={() => setMoreOpen(false)}
+          onSelect={(key) => {
+            setMoreOpen(false);
+            go(key);
+          }}
+        />
       ) : null}
     </View>
   );

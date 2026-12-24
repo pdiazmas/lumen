@@ -18,7 +18,8 @@ describe('Menús que se pliegan al desplazar', () => {
   beforeEach(() => {
     jest.spyOn(Date, 'now').mockImplementation(() => now);
     jest.spyOn(Animated, 'timing').mockImplementation((_value, config) => {
-      moves.push(config.toValue as number);
+      // Cada movimiento anima dos valores (arriba y barra de abajo): se cuenta una vez.
+      if (!config.useNativeDriver) moves.push(config.toValue as number);
       return { start: jest.fn() } as unknown as Animated.CompositeAnimation;
     });
     settle();

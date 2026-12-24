@@ -1,4 +1,4 @@
-import { Animated, Easing } from 'react-native';
+import { Animated, Easing, Platform } from 'react-native';
 import { usePreferences } from '@/state/preferences';
 
 /**
@@ -6,6 +6,11 @@ import { usePreferences } from '@/state/preferences';
  * una pantalla y vuelven al subir, para dejar todo el sitio al contenido. 1 = a la vista, 0 = escondidos.
  */
 export const chromeShown = new Animated.Value(1);
+/**
+ * Lo mismo para la barra de abajo, que sí cambia de alto: lo de arriba va superpuesto y se
+ * desliza por el hilo nativo, y un mismo valor no puede animarse por los dos caminos.
+ */
+const barShown = new Animated.Value(1);
 
 let shown = true;
 /** Hasta cuándo se ignora el desplazamiento: mientras los menús se mueven, la pantalla cambia de alto. */
@@ -20,14 +25,17 @@ function move(to: boolean) {
   shown = to;
   settledAt = Date.now() + SETTLE_MS;
   const { reduceMotion } = usePreferences.getState().accessibility;
-  // Se anima el alto, que no puede ir por el hilo nativo.
-  Animated.timing(chromeShown, {
+  const timing = {
     toValue: to ? 1 : 0,
     // Con «reducir movimiento» los menús aparecen y desaparecen sin deslizarse.
     duration: reduceMotion ? 0 : DURATION_MS,
     easing: Easing.out(Easing.quad),
-    useNativeDriver: false,
-  }).start();
+  };
+  Animated.parallel([
+    Animated.timing(chromeShown, { ...timing, useNativeDriver: Platform.OS !== 'web' }),
+    // El alto no puede ir por el hilo nativo.
+    Animated.timing(barShown, { ...timing, useNativeDriver: false }),
+  ]).start();
 }
 
 export const showChrome = () => move(true);
@@ -88,11 +96,26 @@ export function chromeScrollTracker() {
   };
 }
 
-/** Alto animado de un menú que se pliega: de su alto medido a cero, desvaneciéndose. */
+/** Alto animado de la barra de abajo al plegarse: de su alto medido a cero, desvaneciéndose. */
 export function collapsing(height: number) {
   return {
-    height: chromeShown.interpolate({ inputRange: [0, 1], outputRange: [0, height] }),
-    opacity: chromeShown,
+    height: barShown.interpolate({ inputRange: [0, 1], outputRange: [0, height] }),
+    opacity: barShown,
     overflow: 'hidden' as const,
+  };
+}
+
+/**
+ * Un menú de arriba, superpuesto al contenido: al esconderse sube `distance` hasta salir de la
+ * pantalla. El contenido no cambia de sitio ni de alto, así que no da ningún salto.
+ */
+export function sliding(distance: number) {
+  return {
+    opacity: chromeShown,
+    transform: [
+      {
+        translateY: chromeShown.interpolate({ inputRange: [0, 1], outputRange: [-distance, 0] }),
+      },
+    ],
   };
 }
