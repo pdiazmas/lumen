@@ -9,6 +9,7 @@ import { bootstrapModeration } from './moderation/bootstrap';
 import { bootstrapAnalytics } from './analytics/bootstrap';
 import { bootstrapWallet } from './banco/bootstrap';
 import { bootstrapComida } from './comida/bootstrap';
+import { bootstrapTienda } from './tienda/bootstrap';
 import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { S3BlobStore } from './messaging/s3-blobs';
@@ -26,15 +27,17 @@ async function main() {
   const { messaging, hub } = await bootstrapMessaging(config, identity);
   const { social } = await bootstrapSocial(config, identity);
   const { citas } = await bootstrapCitas(config, identity);
+  const { wallet } = await bootstrapWallet(config, identity);
+  const { tienda } = await bootstrapTienda(config, identity, wallet);
   const { moderation, staff } = await bootstrapModeration(config, {
     identity,
     messaging,
     social,
     citas,
+    tienda,
   });
   const { support } = await bootstrapSupport(config);
   const { analytics } = await bootstrapAnalytics(config);
-  const { wallet } = await bootstrapWallet(config, identity);
   const { comida } = await bootstrapComida(config, wallet);
   const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
   const app = await createApp({
@@ -49,6 +52,7 @@ async function main() {
     analytics,
     wallet,
     comida,
+    tienda,
     trabajo,
     devOutbox,
   });
@@ -83,6 +87,9 @@ async function main() {
     void comida?.settleRefunds().catch(() => undefined);
     // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
     void comida?.settleIntents().catch(() => undefined);
+    // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
+    void tienda?.settle().catch(() => undefined);
+    void tienda?.purgeUnusedPhotos().catch(() => undefined);
     // Pagos programados que vencen hoy (BAN-40).
     void wallet?.scheduled.runDue().catch(() => undefined);
   };

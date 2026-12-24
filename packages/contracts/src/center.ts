@@ -14,6 +14,7 @@ export const NOTICE_TOPICS = [
   'banco',
   'trabajo',
   'comida',
+  'tienda',
 ] as const;
 export const NoticeTopicSchema = z.enum(NOTICE_TOPICS);
 export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
@@ -37,6 +38,9 @@ export const NOTICE_KINDS = [
   'banco.hold',
   'trabajo.status',
   'comida.table',
+  'tienda.shipped',
+  'tienda.order',
+  'tienda.return',
 ] as const;
 export const NoticeKindSchema = z.enum(NOTICE_KINDS);
 export type NoticeKind = z.infer<typeof NoticeKindSchema>;

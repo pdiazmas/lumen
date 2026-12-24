@@ -2,7 +2,7 @@
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
-const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida'];
+const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'];
 const raw = (process.env.LUMEN_PILLARS ?? '').trim();
 const listed =
   raw === '' || raw === 'all'

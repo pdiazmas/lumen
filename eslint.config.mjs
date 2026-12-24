@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'];
+const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda', 'empresas'];
 
 const CRYPTO_PATHS = [
   { name: 'libsodium-wrappers-sumo', message: 'Usa @lumen/crypto.' },

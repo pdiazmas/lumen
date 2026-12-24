@@ -45,7 +45,7 @@ jobs:
           url=postgres://postgres@localhost:5432
           export NODE_ENV=development DATABASE_URL=$url/lumen
           "$pg/createdb" -U postgres lumen
-          for module in identity messaging social citas moderation support analytics staff ledger comida; do
+          for module in identity messaging social citas moderation support analytics staff ledger comida tienda; do
             "$pg/createdb" -U postgres "lumen_$module"
             export "$(echo "$module" | tr a-z A-Z)_DATABASE_URL=$url/lumen_$module"
           done

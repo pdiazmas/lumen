@@ -18,6 +18,7 @@ export type * from './storage';
 export * from './citas';
 export * from './banco';
 export * from './comida';
+export * from './tienda';
 export * from './trabajo';
 export * from './center';
 export * from './moderation';

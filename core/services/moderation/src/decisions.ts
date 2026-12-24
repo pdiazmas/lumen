@@ -13,7 +13,13 @@ import { CaseService, openCaseOf } from './cases';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, reports } from './schema';
 
-const REMOVABLE: readonly ModerationTarget[] = ['perfil', 'publicacion', 'comentario', 'historia'];
+const REMOVABLE: readonly ModerationTarget[] = [
+  'perfil',
+  'publicacion',
+  'comentario',
+  'historia',
+  'producto',
+];
 const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
 const DAY_MS = 86_400_000;
 

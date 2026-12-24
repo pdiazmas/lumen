@@ -22,6 +22,7 @@ export const MODERATION_TARGETS = [
   'publicacion',
   'comentario',
   'historia',
+  'producto',
   'mensajes',
   'enlace',
 ] as const;

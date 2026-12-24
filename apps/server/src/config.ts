@@ -67,6 +67,8 @@ const EnvSchema = z.object({
   BANK_MONTHLY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
   /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
   COMIDA_DATABASE_URL: z.url().optional(),
+  /** Pilar Tienda (TIE), en su propia base de datos. Necesita la Cartera para cobrar. */
+  TIENDA_DATABASE_URL: z.url().optional(),
   /** Pilar Trabajo (TRA), en su propia base de datos. */
   TRABAJO_DATABASE_URL: z.url().optional(),
   /** Passkey obligatoria para gestionar empresas (EMP-09). Sin valor: solo en producción. */
@@ -141,6 +143,7 @@ export interface AppConfig {
   analytics?: { databaseUrl: string };
   ledger?: { databaseUrl: string; limits: SpendingLimits };
   comida?: { databaseUrl: string };
+  tienda?: { databaseUrl: string };
   trabajo?: { databaseUrl: string; employerPasskeyRequired: boolean };
   staff?: {
     databaseUrl: string;
@@ -288,6 +291,7 @@ const DATABASE_MODULES = [
   'analytics',
   'ledger',
   'comida',
+  'tienda',
   'trabajo',
 ];
 
@@ -338,6 +342,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
         }
       : undefined,
     comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,
+    tienda: e.TIENDA_DATABASE_URL ? { databaseUrl: e.TIENDA_DATABASE_URL } : undefined,
     trabajo: e.TRABAJO_DATABASE_URL
       ? {
           databaseUrl: e.TRABAJO_DATABASE_URL,

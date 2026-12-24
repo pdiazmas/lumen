@@ -23,6 +23,7 @@ import { StoryService } from './stories';
 import { Tagging } from './tagging';
 import { Visibility } from './visibility';
 
+export type { AdVenue, ProductLookup } from './ads';
 export * from './context';
 export * as socialSchema from './schema';
 
