@@ -879,6 +879,25 @@ a UX-13 y ROB-06 a ROB-08; en el código, SEG-13, SEG-15 y SEG-20.
 Sin tocar todavía: SEG-31 a SEG-34, UX-17, ROB-13, ROB-14 y EST-43 a EST-57. De la vuelta 2 siguen
 SEG-17 (descarga por id) y la parte de SEG-14 de Citas (modo apagado y distancia).
 
+Vuelta 4 (4237f13; Trabajo, ajustes de la cuenta, Inicio, avisos y soporte): 9 hallazgos de
+seguridad, 4 de UI/UX, 2 de robustez y 21 de estructura. De la vuelta 3 se confirman SEG-29 (11
+variantes de enlace en vivo), SEG-30, SEG-27, EST-38, EST-39, EST-41, ROB-12, UX-14 y el IBAN de UX-16.
+
+| Id                     | Gravedad | Qué pasa                                                                                                                      | Estado    | Arreglo                                                                                                                   |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| SEG-37                 | Media    | Los límites por hora (exportar datos, inscribirse, denunciar, Banco) se contaban por token: renovar la sesión los reiniciaba. | hecho     | `AccountThrottlerGuard`: tras autenticar, los mismos límites se cuentan otra vez por cuenta. Prueba de extremo a extremo. |
+| SEG-41                 | Baja     | Se podía poner de nombre visible «Soporte LUMEN» o «Equipo de LUMEN ✔».                                                       | hecho     | `assertDisplayName` en el núcleo de identidad.                                                                            |
+| UX-16                  | Baja     | La tarjeta se seguía leyendo «Virtual •••• 3950».                                                                             | hecho     | Etiqueta de `CardFace` y de las filas con `banco.cardEnding`.                                                             |
+| UX-18                  | Media    | Con el id de un caso de soporte ajeno o de una empresa ajena salía el formulario vacío.                                       | hecho     | `Screen missing` en el caso; `EditScreen missing` al publicar si la empresa no es tuya.                                   |
+| ROB-15                 | Baja     | Cartas, soporte y nombres de lista solo con caracteres invisibles.                                                            | hecho     | `visibleText` en los textos cortos de Trabajo, soporte y listas.                                                          |
+| EST-60, SEG-03         | Alta     | Borrar la cuenta, quitar los dos pasos o las passkeys solo piden el token.                                                    | pendiente | Volver a identificarse antes de un cambio delicado: vuelta 5.                                                             |
+| EST-58, SEG-42         | Alta     | Un turno se podría pagar dos veces.                                                                                           | pendiente |                                                                                                                           |
+| EST-59, SEG-40         | Alta     | La empresa queda huérfana si su dueña se da de baja.                                                                          | pendiente |                                                                                                                           |
+| EST-61                 | Alta     | El centro de avisos recalcula todo cada 45 s.                                                                                 | pendiente | Vuelta de rendimiento.                                                                                                    |
+| SEG-35, SEG-36, SEG-43 | Media    | EMP-09 mira la passkey de la cuenta y no la de la sesión; añadir a un equipo sin aceptación; Trabajo ignora el bloqueo.       | pendiente |                                                                                                                           |
+
+Sin tocar todavía: SEG-38, SEG-39, UX-15, UX-17, UX-19 a UX-21, ROB-16 y EST-62 a EST-78.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -55,6 +55,7 @@ export default function Cards() {
                 last4: card.last4,
               })}
               subtitle={t(`banco.cardStatus.${card.status}`)}
+              accessibilityLabel={`${t(`banco.cardKind.${card.kind}`)}. ${t('banco.cardEnding', { last: card.last4 })}. ${t(`banco.cardStatus.${card.status}`)}`}
               chevron
               onPress={() => openCard(card)}
             />

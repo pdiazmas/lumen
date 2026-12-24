@@ -395,9 +395,7 @@ export const FOOD_LISTS_MAX = 10;
 export const FOOD_LIST_ITEMS_MAX = 50;
 export const FOOD_LIST_NAME_MAX = 40;
 
-export const FoodListInputSchema = z
-  .object({ name: z.string().trim().min(2).max(FOOD_LIST_NAME_MAX) })
-  .strict();
+export const FoodListInputSchema = z.object({ name: visibleText(FOOD_LIST_NAME_MAX, 2) }).strict();
 export type FoodListInput = z.infer<typeof FoodListInputSchema>;
 
 export const FoodListSharingSchema = z.object({ shared: z.boolean() }).strict();

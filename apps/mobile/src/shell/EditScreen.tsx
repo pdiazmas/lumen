@@ -15,6 +15,7 @@ export function EditScreen({
   canSave = true,
   changed = true,
   saveLabel,
+  missing,
   children,
 }: {
   title: string;
@@ -23,11 +24,14 @@ export function EditScreen({
   changed?: boolean;
   /** Si guardar es otra cosa («Publicar»), el botón lo dice. */
   saveLabel?: string;
+  /** Lo que se iba a editar no existe o no es de esta cuenta: «no encontrado» en vez del formulario. */
+  missing?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <Screen
+      missing={missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
         changed || save.busy || save.error ? (

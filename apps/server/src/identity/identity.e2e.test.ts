@@ -26,7 +26,7 @@ describe('rutas de identidad', () => {
     await env.close();
   });
 
-  async function signUp() {
+  async function signUpWithTokens() {
     const start = await request(app.getHttpServer())
       .post('/v1/auth/otp/start')
       .send({ contact, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true })
@@ -35,8 +35,9 @@ describe('rutas de identidad', () => {
       .post('/v1/auth/otp/verify')
       .send({ challengeId: start.body.challengeId, code: env.sender.lastCode(), device })
       .expect(200);
-    return verify.body.tokens.accessToken as string;
+    return verify.body.tokens as { accessToken: string; refreshToken: string };
   }
+  const signUp = async () => (await signUpWithTokens()).accessToken;
 
   test('registro, nombre de usuario y cuenta propia', async () => {
     const token = await signUp();
@@ -142,6 +143,22 @@ describe('rutas de identidad', () => {
     expect(consents.body.consents).toContainEqual(
       expect.objectContaining({ purpose: 'cross_contacts_dating', granted: true }),
     );
+  });
+
+  test('el límite por hora de una ruta no se reinicia al renovar la sesión (SEG-37)', async () => {
+    const tokens = await signUpWithTokens();
+    const copy = (accessToken: string) =>
+      request(app.getHttpServer())
+        .post('/v1/privacy/export')
+        .set({ Authorization: `Bearer ${accessToken}` })
+        .send({ sections: ['account'] });
+    for (let i = 0; i < 3; i++) await copy(tokens.accessToken).expect(200);
+    await copy(tokens.accessToken).expect(429);
+    const renewed = await request(app.getHttpServer())
+      .post('/v1/auth/refresh')
+      .send({ refreshToken: tokens.refreshToken })
+      .expect(200);
+    await copy(renewed.body.accessToken ?? renewed.body.tokens.accessToken).expect(429);
   });
 
   test('copia de datos y borrado de la cuenta (NUC-17)', async () => {

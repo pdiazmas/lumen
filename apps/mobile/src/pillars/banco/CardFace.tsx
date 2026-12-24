@@ -15,10 +15,8 @@ export function CardFace({ card }: { card: Card }) {
   return (
     <View
       accessible
-      accessibilityLabel={t('banco.cardRow', {
-        kind: t(`banco.cardKind.${card.kind}`),
-        last4: card.last4,
-      })}
+      // En voz alta, «terminada en 3950»: los puntos de la tarjeta se leen como viñetas.
+      accessibilityLabel={`${t(`banco.cardKind.${card.kind}`)}. ${t('banco.cardEnding', { last: card.last4 })}`}
       style={{
         aspectRatio: CARD_RATIO,
         justifyContent: 'space-between',
@@ -36,9 +34,7 @@ export function CardFace({ card }: { card: Card }) {
         <Badge label={t(off ? `banco.cardStatus.${card.status}` : `banco.cardKind.${card.kind}`)} />
       </View>
       <View style={{ gap: space[1], opacity: off ? DIMMED : 1 }}>
-        <Text variant="mono" accessibilityLabel={t('banco.cardEnding', { last: card.last4 })}>
-          {`•••• ${card.last4}`}
-        </Text>
+        <Text variant="mono">{`•••• ${card.last4}`}</Text>
         <Text variant="caption" tone="inkMuted">
           {card.holder}
         </Text>

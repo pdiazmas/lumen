@@ -3,7 +3,9 @@ import { CanActivate, ExecutionContext, Injectable, UseGuards } from '@nestjs/co
 import { LumenError } from '@lumen/contracts';
 import {
   InjectThrottlerStorage,
+  ThrottlerGuard,
   type ThrottlerOptions,
+  type ThrottlerRequest,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -45,6 +47,28 @@ export function throttlers(perMinute: number): ThrottlerOptions[] {
       getTracker: byIp,
     },
   ];
+}
+
+const principalOf = (ctx: ExecutionContext) =>
+  ctx.switchToHttp().getRequest<AuthedRequest>().principal;
+
+/**
+ * Los mismos límites de cada ruta, contados otra vez por cuenta una vez se sabe quién es. El primer
+ * recuento va antes de autenticar y solo conoce el token: renovar la sesión o abrir otra daba un
+ * contador nuevo y los límites por hora (exportar datos, inscribirse, denunciar) no limitaban.
+ */
+@Injectable()
+export class AccountThrottlerGuard extends ThrottlerGuard {
+  protected override async shouldSkip(ctx: ExecutionContext): Promise<boolean> {
+    return !principalOf(ctx);
+  }
+
+  protected override async handleRequest(request: ThrottlerRequest): Promise<boolean> {
+    // El techo por IP ya se contó antes de autenticar.
+    if (request.throttler.name !== 'default') return true;
+    const accountId = principalOf(request.context)!.accountId;
+    return super.handleRequest({ ...request, getTracker: async () => `a:${accountId}` });
+  }
 }
 
 /**

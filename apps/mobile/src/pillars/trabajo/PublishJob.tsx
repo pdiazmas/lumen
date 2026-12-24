@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { EditScreen } from '@/shell/EditScreen';
 import { Choice } from '@/shell/Choice';
 import { euroCents } from '@/shell/euroCents';
@@ -33,6 +34,9 @@ import { PasskeyNeeded } from './PasskeyNeeded';
 export default function PublishJob() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
+  // Solo publica quien gestiona la empresa: con el enlace de otra no se enseña el formulario.
+  const mine = useResource(trabajoApi.myCompanies);
+  const foreign = mine.data ? !mine.data.companies.some((own) => own.id === id) : mine.missing;
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<JobCategory>('hosteleria');
@@ -85,6 +89,7 @@ export default function PublishJob() {
       save={save}
       canSave={body.success}
       saveLabel={t('trabajo.publish')}
+      missing={foreign}
     >
       {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
       {save.errorCode === 'FORBIDDEN' ? (

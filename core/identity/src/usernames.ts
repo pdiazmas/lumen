@@ -25,6 +25,38 @@ const RESERVED = new Set([
 const isReserved = (username: string) =>
   RESERVED.has(username) || username.startsWith('lumen') || username.endsWith('lumen');
 
+/** Palabras que, en un nombre visible, hacen pasar a alguien por el equipo de LUMEN. */
+const STAFF_WORDS = new Set([
+  'admin',
+  'administrador',
+  'soporte',
+  'support',
+  'suport',
+  'moderador',
+  'staff',
+  'oficial',
+  'official',
+]);
+
+/** El nombre visible sin tildes, símbolos ni mayúsculas, palabra a palabra. */
+const plainWords = (name: string) =>
+  name
+    .normalize('NFKD')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((word) => word.replace(/\p{M}/gu, ''))
+    .filter(Boolean);
+
+/** Un nombre visible no puede decir que es LUMEN ni su equipo: «Soporte LUMEN», «L U M E N ✔». */
+export function assertDisplayName(name: string | null): void {
+  if (name === null) return;
+  const words = plainWords(name);
+  if (words.join('').includes('lumen') || words.some((word) => STAFF_WORDS.has(word)))
+    throw new LumenError('VALIDATION_FAILED', undefined, [
+      { path: 'displayName', message: 'Ese nombre está reservado.' },
+    ]);
+}
+
 /** @usuario único para contactar sin compartir el teléfono (NUC-02). */
 export class UsernameService {
   constructor(private readonly ctx: IdentityContext) {}
@@ -40,6 +72,7 @@ export class UsernameService {
   }
 
   async set(accountId: string, req: SetUsernameRequest): Promise<void> {
+    assertDisplayName(req.displayName);
     if (!(await this.isAvailable(req.username))) throw new LumenError('USERNAME_TAKEN');
     try {
       await this.ctx.db
@@ -54,6 +87,7 @@ export class UsernameService {
 
   /** Nombre visible, editable desde el perfil social (SOC-01). */
   async setDisplayName(accountId: string, displayName: string | null): Promise<void> {
+    assertDisplayName(displayName);
     await this.ctx.db.update(accounts).set({ displayName }).where(eq(accounts.id, accountId));
   }
 }

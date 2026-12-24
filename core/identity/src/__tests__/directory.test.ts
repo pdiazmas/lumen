@@ -1,4 +1,5 @@
 import { DEVICE, setupIdentity, signUp } from '../testing';
+import { assertDisplayName } from '../usernames';
 
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
 let env: Env;
@@ -78,4 +79,15 @@ describe('directorio de personas (NUC-02)', () => {
       displayName: 'Marta Soler',
     });
   });
+});
+
+describe('nombre visible reservado (SEG-41)', () => {
+  test.each(['Soporte LUMEN', 'LUMEN', 'Equipo de LUMEN ✔', 'L U M E N', 'Lúmen oficial', 'Admin'])(
+    '«%s» no se puede poner',
+    (name) => expect(() => assertDisplayName(name)).toThrow(),
+  );
+
+  test.each(['Marta Soler', 'Lluís Menéndez', 'Paz', null])('«%s» sí', (name) =>
+    expect(() => assertDisplayName(name)).not.toThrow(),
+  );
 });
