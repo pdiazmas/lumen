@@ -6,7 +6,26 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
-const TIMEOUT_MS = 10 * 60_000;
+const TIMEOUT_MS = 5 * 60_000;
+/** Recodificar gasta toda la CPU que se le dé: pocas a la vez, y el resto espera su turno. */
+const PARALLEL = 2;
+const THREADS = '2';
+
+const waiting: (() => void)[] = [];
+let running = 0;
+
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running++;
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    // El turno pasa tal cual a quien espera; si no hay nadie, queda libre.
+    if (next) next();
+    else running--;
+  }
+}
 
 /** Quita al resultado cualquier metadato del original: ubicación, aparato, fecha (SEC-31). */
 export const NO_METADATA = [
@@ -23,7 +42,11 @@ const localOnly = (args: string[]) =>
 
 /** ffmpeg y ffprobe se llaman sin shell y con los argumentos por separado. */
 export const ffmpeg = (args: string[]) =>
-  exec('ffmpeg', ['-v', 'error', '-nostdin', ...localOnly(args)], { timeout: TIMEOUT_MS });
+  inTurn(() =>
+    exec('ffmpeg', ['-v', 'error', '-nostdin', '-threads', THREADS, ...localOnly(args)], {
+      timeout: TIMEOUT_MS,
+    }),
+  );
 
 export interface Probe {
   format?: { format_name?: string; duration?: string };

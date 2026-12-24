@@ -1,4 +1,5 @@
 import {
+  containsWord,
   LumenError,
   STORY_HOURS,
   type Sticker,
@@ -9,18 +10,32 @@ import {
   type StoryTray,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, inArray, isNull, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { toMedia, type MediaService } from './media';
-import { bestFriends, media, pollVotes, stories, storyAnswers, storyViews } from './schema';
+import type { SafetyService } from './safety';
+import {
+  bestFriends,
+  highlights,
+  highlightStories,
+  media,
+  pollVotes,
+  stories,
+  storyAnswers,
+  storyViews,
+} from './schema';
 import type { Tagging } from './tagging';
 import type { StoryRow, Visibility } from './visibility';
 
 const STORY_MS = STORY_HOURS * 3600_000;
 const OWN_STORIES_MAX = 100;
 const FOLLOWED_MAX = 5000;
+/** Respuestas de una misma persona a la pregunta de una historia. */
+const ANSWERS_MAX = 5;
+/** Quién vio una historia deja de guardarse pasado este tiempo, como lo mirado en el feed. */
+const VIEW_RETENTION_MS = 90 * 24 * 3600_000;
 
 const pollOf = (stickers: Sticker[]) => stickers.find((s) => s.kind === 'encuesta');
 
@@ -32,6 +47,7 @@ export class StoryService {
     private readonly follows: FollowService,
     private readonly media: MediaService,
     private readonly tagging: Tagging,
+    private readonly safety: SafetyService,
   ) {}
 
   async create(authorId: string, input: StoryCreate): Promise<Story> {
@@ -48,7 +64,7 @@ export class StoryService {
     };
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(stories).values(story);
-      await tx.update(media).set({ storyId: story.id }).where(eq(media.id, input.mediaId));
+      await this.media.claim(tx, authorId, [input.mediaId], { storyId: story.id });
       await this.tagging.insertMentions(tx, { storyId: story.id }, authorId, mentioned);
     });
     return this.get(authorId, story.id);
@@ -131,15 +147,25 @@ export class StoryService {
     if (!story.stickers.some((s) => s.kind === 'pregunta')) {
       throw new LumenError('VALIDATION_FAILED');
     }
+    const sent = await this.ctx.db.$count(
+      storyAnswers,
+      and(eq(storyAnswers.storyId, storyId), eq(storyAnswers.authorId, viewerId)),
+    );
+    if (sent >= ANSWERS_MAX) throw new LumenError('RATE_LIMITED');
     await this.ctx.db
       .insert(storyAnswers)
       .values({ id: uuidv7(), storyId, authorId: viewerId, text, createdAt: this.ctx.clock.now() });
   }
 
-  /** Quién la ha visto, votos y respuestas: solo para la autora. */
+  /**
+   * Quién la ha visto, votos y respuestas: solo para la autora. Sin las respuestas de cuentas
+   * restringidas ni las que llevan una de sus palabras ocultas (SOC-24).
+   */
   async insights(authorId: string, storyId: string): Promise<StoryInsights> {
     const story = await this.own(authorId, storyId);
     const blocked = await this.ctx.identity.blockedIds(authorId);
+    const silenced = [...blocked, ...(await this.safety.restrictedIds(authorId))];
+    const { hiddenWords } = await this.safety.settings(authorId);
     const [views, answers, votes] = await Promise.all([
       this.ctx.db
         .select({ id: storyViews.viewerId })
@@ -149,7 +175,7 @@ export class StoryService {
       this.ctx.db
         .select()
         .from(storyAnswers)
-        .where(and(eq(storyAnswers.storyId, storyId), notInArray(storyAnswers.authorId, blocked)))
+        .where(and(eq(storyAnswers.storyId, storyId), notInArray(storyAnswers.authorId, silenced)))
         .orderBy(desc(storyAnswers.createdAt)),
       this.votes([story]),
     ]);
@@ -165,19 +191,34 @@ export class StoryService {
       votes: votes.get(storyId) ?? null,
       answers: answers.flatMap((a) => {
         const author = people.get(a.authorId);
-        return author ? [{ author, text: a.text, at: a.createdAt.toISOString() }] : [];
+        return author && !containsWord(a.text, hiddenWords)
+          ? [{ author, text: a.text, at: a.createdAt.toISOString() }]
+          : [];
       }),
     };
   }
 
   async remove(authorId: string, storyId: string): Promise<void> {
     await this.own(authorId, storyId);
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.storyId, storyId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
+    await this.media.remove(eq(media.storyId, storyId));
     await this.ctx.db.delete(stories).where(eq(stories.id, storyId));
-    await this.media.deleteObjects(rows);
+    // Una destacada sin historias no se ve en ningún sitio ni se podría borrar.
+    await this.ctx.db
+      .delete(highlights)
+      .where(
+        and(
+          eq(highlights.ownerId, authorId),
+          notInArray(
+            highlights.id,
+            this.ctx.db.select({ id: highlightStories.highlightId }).from(highlightStories),
+          ),
+        ),
+      );
+  }
+
+  async purgeExpired(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - VIEW_RETENTION_MS);
+    await this.ctx.db.delete(storyViews).where(lt(storyViews.createdAt, before));
   }
 
   async purge(accountId: string): Promise<void> {

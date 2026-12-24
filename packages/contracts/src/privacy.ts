@@ -166,7 +166,7 @@ export const DataExportSchema = z
   .strict();
 export type DataExport = z.infer<typeof DataExportSchema>;
 
-type ExportRow = Record<string, unknown>;
+export type ExportRow = Record<string, unknown>;
 
 /**
  * Junta las partes de un módulo para la copia de datos: lanza cada consulta y quita los bytes

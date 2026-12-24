@@ -2,10 +2,20 @@ import { LumenError } from '@lumen/contracts';
 import { and, eq, inArray, notInArray, or, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { bestFriends, follows, highlightStories, posts, profiles, stories } from './schema';
+import { readableComments, shown } from './queries';
+import {
+  bestFriends,
+  comments,
+  follows,
+  highlightStories,
+  posts,
+  profiles,
+  stories,
+} from './schema';
 
 export type PostRow = typeof posts.$inferSelect;
 export type StoryRow = typeof stories.$inferSelect;
+export type CommentRow = typeof comments.$inferSelect;
 
 /**
  * Quién ve qué (SOC-02, NUC-19): lo propio siempre; lo ajeno si la cuenta está activa, no hay
@@ -26,11 +36,25 @@ export class Visibility {
 
   async post(viewerId: string, postId: string): Promise<PostRow> {
     const [row] = await this.ctx.db.select().from(posts).where(eq(posts.id, postId));
-    const own = row?.authorId === viewerId;
-    if (!row || (row.archived && !own) || !(await this.canSee(viewerId, row.authorId))) {
+    if (!row) throw new LumenError('NOT_FOUND');
+    if (row.authorId === viewerId) return row;
+    if (row.archived || row.removedAt || !(await this.canSee(viewerId, row.authorId))) {
       throw new LumenError('NOT_FOUND');
     }
     return row;
+  }
+
+  /** Un comentario que quien mira tiene a la vista; los ocultos y retirados no existen para ella. */
+  async comment(viewerId: string, commentId: string): Promise<CommentRow> {
+    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const [row] = await this.ctx.db
+      .select({ comment: comments })
+      .from(comments)
+      .innerJoin(posts, eq(posts.id, comments.postId))
+      .where(and(eq(comments.id, commentId), readableComments(viewerId, blocked)));
+    if (!row) throw new LumenError('NOT_FOUND');
+    await this.post(viewerId, row.comment.postId);
+    return row.comment;
   }
 
   async ownPost(authorId: string, postId: string): Promise<PostRow> {
@@ -86,7 +110,7 @@ export class Visibility {
     return !!row;
   }
 
-  /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas. */
+  /** Condición SQL sobre las publicaciones que puede ver quien mira, sin las archivadas ni las retiradas. */
   async postFilter(viewerId: string): Promise<SQL> {
     const blocked = await this.ctx.identity.blockedIds(viewerId);
     const followed = this.ctx.db
@@ -98,7 +122,7 @@ export class Visibility {
       .from(profiles)
       .where(eq(profiles.private, true));
     return and(
-      eq(posts.archived, false),
+      shown(),
       notInArray(posts.authorId, blocked),
       or(
         eq(posts.authorId, viewerId),

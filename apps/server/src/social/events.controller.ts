@@ -85,8 +85,11 @@ export class SocialEventsController {
     @ZodBody(EventContributionSchema) body: EventContribution,
   ): Promise<SocialEvent> {
     if (!this.wallet) throw new LumenError('PILLAR_DISABLED');
-    const { hostId, title } = await this.social.events.potTarget(me.accountId, id);
-    const payment = await this.wallet.payments.pay(me.accountId, {
+    const { payments } = this.wallet;
+    // Reintentar tras un corte: el dinero ya salió y hay que anotarlo aunque el evento se cerrara.
+    const paid = await payments.sent(me.accountId, body.idempotencyKey);
+    const { hostId, title } = await this.social.events.potTarget(me.accountId, id, paid);
+    const payment = await payments.pay(me.accountId, {
       to: hostId,
       amountCents: body.amountCents,
       concept: `Bote: ${title}`.slice(0, CONCEPT_MAX),

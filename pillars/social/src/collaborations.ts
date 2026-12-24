@@ -1,8 +1,9 @@
 import { LumenError } from '@lumen/contracts';
-import { and, desc, eq, gt, notInArray, or } from 'drizzle-orm';
+import { and, desc, eq, gt, ne, notInArray, or } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { postsOf } from './queries';
+import { postsOf, shown } from './queries';
+import type { SafetyService } from './safety';
 import { postCollaborators, posts } from './schema';
 import type { Visibility } from './visibility';
 
@@ -12,14 +13,28 @@ export class CollaborationService {
     private readonly ctx: SocialContext,
     private readonly visibility: Visibility,
     private readonly follows: FollowService,
+    private readonly safety: SafetyService,
   ) {}
 
-  /** Fija la lista de coautores: quita a quien ya no está e invita a quien es nuevo. */
+  /**
+   * Fija la lista de coautores: quita a quien ya no está e invita a quien es nuevo, si deja que la
+   * autora le etiquete (SOC-24). A quien ya rechazó no se le vuelve a invitar.
+   */
   async set(authorId: string, postId: string, accountIds: string[]): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
     for (const id of accountIds) {
       if (id === authorId) throw new LumenError('VALIDATION_FAILED');
       await this.follows.visible(authorId, id);
+    }
+    const current = await this.ctx.db
+      .select({ id: postCollaborators.accountId })
+      .from(postCollaborators)
+      .where(eq(postCollaborators.postId, postId));
+    const known = new Set(current.map((row) => row.id));
+    for (const id of accountIds) {
+      if (!known.has(id) && !(await this.safety.allows(id, authorId, 'tags'))) {
+        throw new LumenError('FORBIDDEN');
+      }
     }
     const createdAt = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
@@ -28,6 +43,7 @@ export class CollaborationService {
         .where(
           and(
             eq(postCollaborators.postId, postId),
+            ne(postCollaborators.status, 'rechazada'),
             accountIds.length ? notInArray(postCollaborators.accountId, accountIds) : undefined,
           ),
         );
@@ -46,20 +62,22 @@ export class CollaborationService {
     });
   }
 
-  /** Aceptar la invitación, o rechazarla (o dejar de ser coautor) con accept = false. */
+  /**
+   * Aceptar la invitación, o rechazarla (o dejar de ser coautor) con accept = false. Salir se puede
+   * siempre, aunque la publicación ya no se vea.
+   */
   async answer(accountId: string, postId: string, accept: boolean): Promise<void> {
-    await this.visibility.post(accountId, postId);
+    if (accept) await this.visibility.post(accountId, postId);
     const mine = and(
       eq(postCollaborators.postId, postId),
       eq(postCollaborators.accountId, accountId),
     );
-    const [row] = await this.ctx.db.select().from(postCollaborators).where(mine);
-    if (!row) throw new LumenError('NOT_FOUND');
-    if (accept) {
-      await this.ctx.db.update(postCollaborators).set({ status: 'aceptada' }).where(mine);
-    } else {
-      await this.ctx.db.delete(postCollaborators).where(mine);
-    }
+    const updated = await this.ctx.db
+      .update(postCollaborators)
+      .set({ status: accept ? 'aceptada' : 'rechazada' })
+      .where(mine)
+      .returning({ id: postCollaborators.postId });
+    if (!updated.length) throw new LumenError('NOT_FOUND');
   }
 
   /** Invitaciones sin responder, para Actividad. */
@@ -75,7 +93,7 @@ export class CollaborationService {
         and(
           eq(postCollaborators.accountId, accountId),
           eq(postCollaborators.status, 'invitada'),
-          eq(posts.archived, false),
+          shown(),
           gt(postCollaborators.createdAt, since),
         ),
       )

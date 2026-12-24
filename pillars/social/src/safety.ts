@@ -1,6 +1,6 @@
 import {
+  containsWord,
   LumenError,
-  normalizeWord,
   OLD_FOLLOWER_DAYS,
   RESTRICTED_MAX,
   SAFETY_DEFAULTS,
@@ -11,11 +11,11 @@ import {
   type SocialReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gte, lt, notInArray, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt, notInArray, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
-import { comments, follows, posts, reports, restricted, safety } from './schema';
+import { follows, posts, reports, restricted, safety } from './schema';
 import type { Visibility } from './visibility';
 
 const DAY_MS = 24 * 3600_000;
@@ -90,8 +90,7 @@ export class SafetyService {
     if (authorId === commenterId) return false;
     if (await this.isRestricted(authorId, commenterId)) return true;
     const { hiddenWords } = await this.settings(authorId);
-    const text = normalizeWord(body);
-    return hiddenWords.some((word) => text.includes(word));
+    return containsWord(body, hiddenWords);
   }
 
   async restrict(ownerId: string, accountId: string, on: boolean): Promise<void> {
@@ -157,28 +156,33 @@ export class SafetyService {
     return { id: existing!.id, accountId };
   }
 
-  /**
-   * Publicaciones fuera de Explorar y Reels según el nivel de contenido sensible: «Menos» quita
-   * todo lo denunciado; «Estándar», lo denunciado varias veces; «Más», nada. Lo que tú denuncias
-   * no te vuelve a salir.
-   */
-  async sensitiveFilter(viewerId: string): Promise<SQL> {
-    const { sensitive } = await this.settings(viewerId);
-    const reported = (kindOnly?: SQL) =>
+  /** Publicaciones que quien mira no ha denunciado: lo denunciado no le vuelve a salir. */
+  notReportedBy(viewerId: string): SQL {
+    return notInArray(
+      posts.id,
       this.ctx.db
         .select({ id: reports.targetId })
         .from(reports)
-        .where(and(eq(reports.kind, 'publicacion'), kindOnly));
-    const mine = notInArray(posts.id, reported(eq(reports.reporterId, viewerId)));
+        .where(and(eq(reports.kind, 'publicacion'), eq(reports.reporterId, viewerId))),
+    );
+  }
+
+  /**
+   * Publicaciones fuera de Explorar y Reels según el nivel de contenido sensible: «Menos» quita
+   * todo lo denunciado; «Estándar», lo denunciado varias veces; «Más», nada. No cuentan las
+   * denuncias de lo que moderación ya revisó y devolvió.
+   */
+  async sensitiveFilter(viewerId: string): Promise<SQL> {
+    const { sensitive } = await this.settings(viewerId);
+    const mine = this.notReportedBy(viewerId);
     if (sensitive === 'mas') return mine;
-    if (sensitive === 'menos') return and(mine, notInArray(posts.id, reported()))!;
-    const repeated = this.ctx.db
+    const reported = this.ctx.db
       .select({ id: reports.targetId })
       .from(reports)
-      .where(eq(reports.kind, 'publicacion'))
+      .where(and(eq(reports.kind, 'publicacion'), isNull(reports.dismissedAt)))
       .groupBy(reports.targetId)
-      .having(gte(count(), SENSITIVE_REPORTS));
-    return and(mine, notInArray(posts.id, repeated))!;
+      .having(gte(count(), sensitive === 'menos' ? 1 : SENSITIVE_REPORTS));
+    return and(mine, notInArray(posts.id, reported))!;
   }
 
   async purge(accountId: string): Promise<void> {
@@ -236,6 +240,15 @@ export class SafetyService {
     return !!row;
   }
 
+  /** Cuentas que la dueña ha restringido: ni comentan a la vista ni le llegan sus avisos. */
+  async restrictedIds(ownerId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: restricted.accountId })
+      .from(restricted)
+      .where(eq(restricted.ownerId, ownerId));
+    return rows.map((r) => r.id);
+  }
+
   private async reportedAccount(reporterId: string, input: SocialReport): Promise<string> {
     switch (input.kind) {
       case 'cuenta':
@@ -244,15 +257,8 @@ export class SafetyService {
         return (await this.visibility.post(reporterId, input.targetId)).authorId;
       case 'historia':
         return (await this.visibility.story(reporterId, input.targetId)).authorId;
-      case 'comentario': {
-        const [row] = await this.ctx.db
-          .select({ postId: comments.postId, authorId: comments.authorId })
-          .from(comments)
-          .where(eq(comments.id, input.targetId));
-        if (!row) throw new LumenError('NOT_FOUND');
-        await this.visibility.post(reporterId, row.postId);
-        return row.authorId;
-      }
+      case 'comentario':
+        return (await this.visibility.comment(reporterId, input.targetId)).authorId;
     }
   }
 

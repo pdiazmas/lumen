@@ -29,6 +29,8 @@ export type RichSegment =
 
 /** Parte un texto en trozos de texto, #etiquetas y @menciones (SOC-30). */
 export function splitRichText(text: string): RichSegment[] {
+  // «é» escrita con acento combinado es la misma letra: sin unir, cortaría la etiqueta ahí.
+  text = text.normalize('NFC');
   const segments: RichSegment[] = [];
   let last = 0;
   for (const match of text.matchAll(RICH_TEXT)) {
@@ -155,10 +157,22 @@ export type PostPage = z.infer<typeof PostPageSchema>;
 export const FeedModeSchema = z.enum(['para-ti', 'siguiendo', 'amigos']);
 export type FeedMode = z.infer<typeof FeedModeSchema>;
 
+export const FEED_PAGE_MAX = 20;
 export const FeedQuerySchema = z
-  .object({ mode: FeedModeSchema.default('para-ti'), cursor: z.string().max(120).optional() })
+  .object({
+    mode: FeedModeSchema.default('para-ti'),
+    cursor: z.string().max(120).optional(),
+    /** Cuántas publicaciones por página; Inicio solo enseña unas pocas. */
+    limit: z.coerce.number().int().min(1).max(FEED_PAGE_MAX).default(FEED_PAGE_MAX),
+  })
   .strict();
 export type FeedQuery = z.infer<typeof FeedQuerySchema>;
+
+/** Portada en pequeño, para cuadrículas y caras, o a su tamaño. */
+export const MediaPosterQuerySchema = z
+  .object({ tamano: z.enum(['mini', 'completa']).default('mini') })
+  .strict();
+export type MediaPosterQuery = z.infer<typeof MediaPosterQuerySchema>;
 
 /** Tope de lo que cuenta un visionado: más tiempo no dice más. */
 export const VIEW_DWELL_MAX_MS = 600_000;

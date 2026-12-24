@@ -1,8 +1,10 @@
 import {
+  MediaPosterQuerySchema,
   PhotoUploadQuerySchema,
   VideoDetailsSchema,
   VideoUploadQuerySchema,
   type Media,
+  type MediaPosterQuery,
   type PhotoUploadQuery,
   type VideoDetails,
   type VideoUploadQuery,
@@ -87,8 +89,13 @@ export class SocialMediaController {
   @Get(':id/poster')
   @Throttle(MEDIA_THROTTLE)
   @Header('Cache-Control', MEDIA_CACHE)
-  async poster(@CurrentPrincipal() me: Principal, @IdParam('id') id: string) {
-    return new StreamableFile(await this.social.media.poster(me.accountId, id), {
+  async poster(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodQuery(MediaPosterQuerySchema) query: MediaPosterQuery,
+  ) {
+    const full = query.tamano === 'completa';
+    return new StreamableFile(await this.social.media.poster(me.accountId, id, full), {
       type: 'image/jpeg',
     });
   }

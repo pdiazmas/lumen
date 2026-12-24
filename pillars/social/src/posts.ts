@@ -7,12 +7,13 @@ import {
   type PostUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext, SocialTx } from './context';
-import { countPerPost } from './counts';
+import { countComments, countPerPost } from './counts';
 import { toMedia, type MediaService } from './media';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
+import { readableComments, shown } from './queries';
 import type { SafetyService } from './safety';
 import { likes, media, mentions, postCollaborators, posts, reposts, saves } from './schema';
 import type { Tagging } from './tagging';
@@ -55,7 +56,7 @@ export class PostService {
     const tags = await this.tagging.captionTags(authorId, input.caption);
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(posts).values(post);
-      await this.placeMedia(tx, post.id, input.mediaIds);
+      await this.media.claim(tx, authorId, input.mediaIds, { postId: post.id });
       await this.tagging.tagPost(tx, post, tags);
     });
     return this.get(authorId, post.id);
@@ -64,6 +65,7 @@ export class PostService {
   /** Editar tras publicar, incluido el orden del carrusel (con las mismas fotos). */
   async update(authorId: string, postId: string, input: PostUpdate): Promise<Post> {
     const post = await this.visibility.ownPost(authorId, postId);
+    if (post.removedAt) throw new LumenError('CONFLICT');
     const current = await this.mediaIds(postId);
     if (!sameSet(current, input.mediaIds)) throw new LumenError('VALIDATION_FAILED');
     const tags = await this.tagging.captionTags(authorId, input.caption);
@@ -85,12 +87,8 @@ export class PostService {
 
   async remove(authorId: string, postId: string): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.postId, postId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
+    await this.media.remove(eq(media.postId, postId));
     await this.ctx.db.delete(posts).where(eq(posts.id, postId));
-    await this.media.deleteObjects(rows);
   }
 
   async get(viewerId: string, postId: string): Promise<Post> {
@@ -107,9 +105,10 @@ export class PostService {
     return this.get(authorId, postId);
   }
 
-  /** Archivo propio: lo archivado, de lo más reciente a lo más antiguo. */
+  /** Archivo propio: lo archivado y lo retirado, de lo más reciente a lo más antiguo. */
   async archive(authorId: string, cursor?: string): Promise<PostPage> {
-    return this.page(authorId, and(eq(posts.authorId, authorId), eq(posts.archived, true)), cursor);
+    const put = or(eq(posts.archived, true), isNotNull(posts.removedAt));
+    return this.page(authorId, and(eq(posts.authorId, authorId), put), cursor);
   }
 
   /** Cuadrícula del perfil: no se ve si la cuenta es privada y no la sigues. */
@@ -141,11 +140,7 @@ export class PostService {
   }
 
   async count(authorId: string): Promise<number> {
-    const [row] = await this.ctx.db
-      .select({ n: count() })
-      .from(posts)
-      .where(this.profileScope(authorId));
-    return row?.n ?? 0;
+    return this.ctx.db.$count(posts, this.profileScope(authorId));
   }
 
   /** Completa las filas con autor, fotos, recuentos y lo que ha hecho quien mira. */
@@ -156,7 +151,11 @@ export class PostService {
       .select({ postId: postCollaborators.postId, accountId: postCollaborators.accountId })
       .from(postCollaborators)
       .where(and(inArray(postCollaborators.postId, ids), eq(postCollaborators.status, 'aceptada')));
-    const people = [...rows.map((r) => r.authorId), ...collaborators.map((c) => c.accountId)];
+    const blocked = await this.ctx.identity.blockedIds(viewerId);
+    const people = [
+      ...rows.map((r) => r.authorId),
+      ...collaborators.map((c) => c.accountId).filter((id) => !blocked.includes(id)),
+    ];
     const [profiles, photos, likeCounts, commentCounts, liked, saved, reposted, safety] =
       await Promise.all([
         socialCards(this.ctx, [...new Set(people)]),
@@ -166,7 +165,7 @@ export class PostService {
           .where(inArray(media.postId, ids))
           .orderBy(asc(media.position)),
         countPerPost(this.ctx.db, 'likes', ids),
-        countPerPost(this.ctx.db, 'comments', ids),
+        countComments(this.ctx.db, ids, readableComments(viewerId, blocked)),
         this.mine(likes, likes.postId, likes.accountId, viewerId, ids),
         this.mine(saves, saves.postId, saves.accountId, viewerId, ids),
         this.mine(reposts, reposts.postId, reposts.accountId, viewerId, ids),
@@ -199,7 +198,7 @@ export class PostService {
           liked: liked.has(row.id),
           saved: saved.has(row.id),
           reposted: reposted.has(row.id),
-          archived: row.archived,
+          archived: row.archived || row.removedAt !== null,
           own,
         },
       ];
@@ -207,8 +206,8 @@ export class PostService {
   }
 
   async purge(accountId: string): Promise<void> {
+    await this.media.remove(eq(media.ownerId, accountId));
     await this.ctx.db.delete(posts).where(eq(posts.authorId, accountId));
-    await this.media.removeOwnedBy(accountId);
   }
 
   /** Lo que sale en un perfil: lo propio y donde es coautora, sin lo archivado. */
@@ -219,10 +218,12 @@ export class PostService {
       .where(
         and(eq(postCollaborators.accountId, accountId), eq(postCollaborators.status, 'aceptada')),
       );
-    return and(
-      eq(posts.archived, false),
-      or(eq(posts.authorId, accountId), inArray(posts.id, collaborating)),
-    )!;
+    const own = this.ctx.db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(eq(posts.authorId, accountId));
+    // Una unión, y no un «o», para que Postgres use el índice de cada tabla.
+    return and(shown(), inArray(posts.id, own.unionAll(collaborating)))!;
   }
 
   private async page(viewerId: string, scope: SQL | undefined, cursor?: string) {

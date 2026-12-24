@@ -22,6 +22,15 @@ export function photoFilter(image: sharp.Sharp, filter: Filter): sharp.Sharp {
   }
 }
 
+const THUMB_SIDE = 480;
+
+/** Miniatura de una foto ya limpia, para cuadrículas y caras. */
+export const thumbnail = (photo: Buffer): Promise<Buffer> =>
+  sharp(photo, { limitInputPixels: MAX_INPUT_PIXELS })
+    .resize({ width: THUMB_SIDE, height: THUMB_SIDE, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 78, mozjpeg: true })
+    .toBuffer();
+
 /**
  * Vuelve a codificar la foto: aplica la orientación y el filtro, la limita a 2048 px y la guarda
  * como JPEG sin ningún metadato (ni ubicación ni cámara, SEC-31). Lo que no es una imagen válida

@@ -15,6 +15,7 @@ import type { SocialContext } from './context';
 import type { PostService } from './posts';
 import { affinityOf, exploration, jitter, NO_TASTE, spread } from './recommendations';
 import type { RecommendationService } from './recommendations';
+import { shown } from './queries';
 import type { SafetyService } from './safety';
 import { ads, adViews, posts, profiles } from './schema';
 import type { PostRow, Visibility } from './visibility';
@@ -253,7 +254,7 @@ export class AdService {
     return and(
       eq(posts.authorId, ownerId),
       eq(posts.reel, true),
-      eq(posts.archived, false),
+      shown(),
       kind === 'plato' ? sql`${posts.lumenTag} @> ${tag}::jsonb` : undefined,
     );
   }

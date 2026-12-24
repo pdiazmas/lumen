@@ -135,7 +135,7 @@ describe('Seguir y privacidad (SOC-02)', () => {
     const first = await social().follows.list(MARTA, MARTA, 'followers');
     expect(first.people).toHaveLength(50);
     expect(first.people[0]!.username).toBe('persona54');
-    const second = await social().follows.list(MARTA, MARTA, 'followers', first.next!);
+    const second = await social().follows.list(MARTA, MARTA, 'followers', { cursor: first.next! });
     expect(second.people.map((p) => p.username)).toEqual([
       'persona4',
       'persona3',
@@ -144,7 +144,9 @@ describe('Seguir y privacidad (SOC-02)', () => {
       'persona0',
     ]);
     expect(second.next).toBeNull();
-    await expect(social().follows.list(MARTA, MARTA, 'followers', 'x')).rejects.toMatchObject({
+    await expect(
+      social().follows.list(MARTA, MARTA, 'followers', { cursor: 'x' }),
+    ).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
     });
   });

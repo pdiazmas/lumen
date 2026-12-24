@@ -1,5 +1,5 @@
 import { extractTags } from '@lumen/contracts';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, notInArray } from 'drizzle-orm';
 import type { SocialContext, SocialDb, SocialTx } from './context';
 import type { SafetyService } from './safety';
 import { mentions, postTags } from './schema';
@@ -52,8 +52,12 @@ export class Tagging {
     if (hashtags.length) {
       await tx.insert(postTags).values(hashtags.map((tag) => ({ postId: post.id, tag })));
     }
-    await tx.delete(mentions).where(and(eq(mentions.postId, post.id), isNull(mentions.commentId)));
-    await this.insertMentions(tx, { postId: post.id }, post.authorId, mentioned);
+    // Las menciones que siguen no se tocan: editar el pie no repite el aviso.
+    const inCaption = and(eq(mentions.postId, post.id), isNull(mentions.commentId));
+    await tx.delete(mentions).where(and(inCaption, notInArray(mentions.accountId, mentioned)));
+    const kept = await tx.select({ id: mentions.accountId }).from(mentions).where(inCaption);
+    const added = mentioned.filter((id) => !kept.some((row) => row.id === id));
+    await this.insertMentions(tx, { postId: post.id }, post.authorId, added);
   }
 
   async insertMentions(

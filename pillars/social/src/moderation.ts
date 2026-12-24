@@ -1,7 +1,11 @@
 import type { CaseEvidence, ModerationEnforcer, ModerationTarget } from '@lumen/contracts';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { SocialContext } from './context';
-import { comments, media, posts, profiles, stories } from './schema';
+import { comments, media, posts, profiles, reports, stories } from './schema';
+
+/** Lo que se retira y se devuelve pieza a pieza; una cuenta la suspende la identidad. */
+const CONTENT = { publicacion: posts, comentario: comments, historia: stories } as const;
+const isContent = (target: ModerationTarget): target is keyof typeof CONTENT => target in CONTENT;
 
 const none: CaseEvidence = { text: null, mediaIds: [], messages: [] };
 
@@ -17,7 +21,13 @@ export class SocialModeration implements ModerationEnforcer {
   }
 
   async restore(target: ModerationTarget, targetId: string): Promise<void> {
+    if (!isContent(target)) return;
     await this.mark(target, targetId, null);
+    // Lo devuelto se revisó: esas denuncias ya no lo apartan de Explorar y Reels.
+    await this.ctx.db
+      .update(reports)
+      .set({ dismissedAt: this.ctx.clock.now() })
+      .where(and(eq(reports.kind, target), eq(reports.targetId, targetId)));
   }
 
   async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {
@@ -51,20 +61,13 @@ export class SocialModeration implements ModerationEnforcer {
       : none;
   }
 
-  /** Retirar oculta a los demás sin borrar, para poder devolverlo si prospera una reclamación. */
+  /**
+   * Retirar oculta a los demás sin borrar. Lo que su dueña había archivado u ocultado no se toca:
+   * si prospera una reclamación, vuelve tal como estaba.
+   */
   private async mark(target: ModerationTarget, targetId: string, removedAt: Date | null) {
-    const removed = removedAt !== null;
-    if (target === 'publicacion')
-      await this.ctx.db
-        .update(posts)
-        .set({ removedAt, archived: removed })
-        .where(eq(posts.id, targetId));
-    if (target === 'comentario')
-      await this.ctx.db
-        .update(comments)
-        .set({ removedAt, hidden: removed })
-        .where(eq(comments.id, targetId));
-    if (target === 'historia')
-      await this.ctx.db.update(stories).set({ removedAt }).where(eq(stories.id, targetId));
+    if (!isContent(target)) return;
+    const table = CONTENT[target];
+    await this.ctx.db.update(table).set({ removedAt }).where(eq(table.id, targetId));
   }
 }

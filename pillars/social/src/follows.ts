@@ -1,11 +1,13 @@
 import {
   LumenError,
+  normalizeWord,
   type FollowState,
   type PeoplePage,
+  type PeopleQuery,
   type PublicProfile,
   type SocialPerson,
 } from '@lumen/contracts';
-import { and, count, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, notInArray, or, type SQL } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
@@ -13,7 +15,16 @@ import { bestFriends, follows, profiles } from './schema';
 
 const MUTUAL_NAMES = 2;
 
+/** Hasta cuántas personas se busca en una lista de seguidores. */
+const SEARCHED_MAX = 5000;
+
 type Direction = 'followers' | 'following';
+
+/** De quién es la lista y quién sale en ella. */
+const columns = (direction: Direction) =>
+  direction === 'followers'
+    ? { own: follows.followeeId, other: follows.followerId }
+    : { own: follows.followerId, other: follows.followeeId };
 
 /** Seguir, solicitudes y listas de seguidores y seguidos (SOC-02). */
 export class FollowService {
@@ -71,7 +82,7 @@ export class FollowService {
   async accept(me: string, requesterId: string): Promise<void> {
     const updated = await this.ctx.db
       .update(follows)
-      .set({ status: 'following' })
+      .set({ status: 'following', createdAt: this.ctx.clock.now() })
       .where(and(this.edge(requesterId, me), eq(follows.status, 'requested')))
       .returning({ id: follows.followerId });
     if (!updated.length) throw new LumenError('NOT_FOUND');
@@ -87,7 +98,7 @@ export class FollowService {
   async acceptAll(me: string): Promise<void> {
     await this.ctx.db
       .update(follows)
-      .set({ status: 'following' })
+      .set({ status: 'following', createdAt: this.ctx.clock.now() })
       .where(and(eq(follows.followeeId, me), eq(follows.status, 'requested')));
   }
 
@@ -100,11 +111,41 @@ export class FollowService {
     viewerId: string,
     accountId: string,
     direction: Direction,
-    cursor?: string,
+    query: PeopleQuery = {},
   ): Promise<PeoplePage> {
     await this.visible(viewerId, accountId);
     if (await this.locked(viewerId, accountId)) throw new LumenError('FORBIDDEN');
-    return this.page(viewerId, direction, accountId, 'following', cursor);
+    if (query.q) return this.find(viewerId, direction, accountId, query.q);
+    return this.page(viewerId, direction, accountId, 'following', query.cursor);
+  }
+
+  /** Busca por nombre o @usuario entre los seguidores o seguidos más recientes. */
+  private async find(
+    viewerId: string,
+    direction: Direction,
+    accountId: string,
+    text: string,
+  ): Promise<PeoplePage> {
+    const { own, other } = columns(direction);
+    const rows = await this.ctx.db
+      .select({ id: other })
+      .from(follows)
+      .where(
+        and(
+          eq(own, accountId),
+          eq(follows.status, 'following'),
+          notInArray(other, await this.ctx.identity.blockedIds(viewerId)),
+        ),
+      )
+      .orderBy(desc(follows.createdAt))
+      .limit(SEARCHED_MAX);
+    const wanted = normalizeWord(text.replace(/^@/, ''));
+    const found = (await this.ctx.identity.profiles(rows.map((r) => r.id))).filter(
+      ({ username, displayName }) =>
+        username.includes(wanted) || normalizeWord(displayName ?? '').includes(wanted),
+    );
+    const ids = found.slice(0, PAGE_SIZE).map((p) => p.accountId);
+    return { people: await this.people(viewerId, ids), next: null };
   }
 
   /** Cuenta privada que quien mira no sigue. */
@@ -134,20 +175,24 @@ export class FollowService {
       .select({ id: follows.followeeId })
       .from(follows)
       .where(and(eq(follows.followerId, viewerId), eq(follows.status, 'following')));
-    const rows = await this.ctx.db
-      .select({ id: follows.followerId })
-      .from(follows)
-      .where(
-        and(
-          eq(follows.followeeId, accountId),
-          eq(follows.status, 'following'),
-          inArray(follows.followerId, mine),
-        ),
-      )
-      .orderBy(desc(follows.createdAt));
+    const shared = and(
+      eq(follows.followeeId, accountId),
+      eq(follows.status, 'following'),
+      inArray(follows.followerId, mine),
+      notInArray(follows.followerId, await this.ctx.identity.blockedIds(viewerId)),
+    );
+    const [total, rows] = await Promise.all([
+      this.ctx.db.$count(follows, shared),
+      this.ctx.db
+        .select({ id: follows.followerId })
+        .from(follows)
+        .where(shared)
+        .orderBy(desc(follows.createdAt))
+        .limit(MUTUAL_NAMES),
+    ]);
     const known = await this.ctx.identity.profiles(rows.map((r) => r.id));
-    const names = known.slice(0, MUTUAL_NAMES).map((p) => p.displayName ?? `@${p.username}`);
-    return { names, others: known.length - names.length };
+    const names = known.map((p) => p.displayName ?? `@${p.username}`);
+    return { names, others: names.length ? total - names.length : 0 };
   }
 
   /** Cuentas que sigue `accountId`, las más recientes primero. */
@@ -191,13 +236,19 @@ export class FollowService {
     status: 'requested' | 'following',
     cursor?: string,
   ): Promise<PeoplePage> {
-    const own = direction === 'followers' ? follows.followeeId : follows.followerId;
-    const other = direction === 'followers' ? follows.followerId : follows.followeeId;
+    const { own, other } = columns(direction);
     const order = newestFirst(follows.createdAt, other, cursor);
     const rows = await this.ctx.db
       .select({ id: other, createdAt: follows.createdAt })
       .from(follows)
-      .where(and(eq(own, accountId), eq(follows.status, status), order.where))
+      .where(
+        and(
+          eq(own, accountId),
+          eq(follows.status, status),
+          notInArray(other, await this.ctx.identity.blockedIds(viewerId)),
+          order.where,
+        ),
+      )
       .orderBy(...order.orderBy)
       .limit(PAGE_SIZE + 1);
     const page = pageOf(rows, (r) => r);

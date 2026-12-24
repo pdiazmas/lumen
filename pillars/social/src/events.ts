@@ -6,12 +6,16 @@ import {
   type SocialEvent,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, notInArray, or, sql } from 'drizzle-orm';
+import { socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { eventContributions, eventGuests, events } from './schema';
 
 type EventRow = typeof events.$inferSelect;
+
+/** Un evento sigue en la lista un día después de empezar: la dirección y el bote aún hacen falta. */
+const LISTED_AFTER_MS = 24 * 3600_000;
 
 /**
  * Eventos con invitados y bote común (SOC-22). Solo los ven quien organiza y a quien se invita.
@@ -68,10 +72,11 @@ export class EventService {
 
   async get(viewerId: string, eventId: string): Promise<SocialEvent> {
     const [event] = await this.hydrate(viewerId, [await this.visible(viewerId, eventId)]);
-    return event!;
+    if (!event) throw new LumenError('NOT_FOUND');
+    return event;
   }
 
-  /** Mis eventos por venir, los que organizo y a los que me invitan, del más cercano al más lejano. */
+  /** Mis eventos por venir o de hoy, los que organizo y a los que me invitan, del más cercano al más lejano. */
   async upcoming(viewerId: string): Promise<SocialEvent[]> {
     const invitedTo = this.ctx.db
       .select({ id: eventGuests.eventId })
@@ -82,7 +87,7 @@ export class EventService {
       .from(events)
       .where(
         and(
-          gt(events.startsAt, this.ctx.clock.now()),
+          gt(events.startsAt, new Date(this.ctx.clock.now().getTime() - LISTED_AFTER_MS)),
           or(eq(events.hostId, viewerId), inArray(events.id, invitedTo)),
         ),
       )
@@ -93,8 +98,13 @@ export class EventService {
   private async hydrate(viewerId: string, rows: EventRow[]): Promise<SocialEvent[]> {
     if (!rows.length) return [];
     const ids = rows.map((row) => row.id);
+    const blocked = await this.ctx.identity.blockedIds(viewerId);
     const [guests, totals] = await Promise.all([
-      this.ctx.db.select().from(eventGuests).where(inArray(eventGuests.eventId, ids)),
+      // Dos invitadas bloqueadas entre sí no se ven, aunque compartan evento (NUC-19).
+      this.ctx.db
+        .select()
+        .from(eventGuests)
+        .where(and(inArray(eventGuests.eventId, ids), notInArray(eventGuests.accountId, blocked))),
       this.ctx.db
         .select({
           eventId: eventContributions.eventId,
@@ -107,10 +117,10 @@ export class EventService {
     ]);
     const profiles = new Map(
       (
-        await this.ctx.identity.profiles([
+        await socialCards(this.ctx, [
           ...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)]),
         ])
-      ).map((profile) => [profile.accountId, profile]),
+      ).map((card) => [card.accountId, toPublic(card)]),
     );
     const potOf = new Map(totals.map(({ eventId, ...pot }) => [eventId, pot]));
     // Un evento cuya anfitriona ya no tiene cuenta activa no se enseña.
@@ -185,11 +195,17 @@ export class EventService {
 
   /**
    * A quién va una aportación al bote y con qué concepto. Solo aporta quien está invitado, a un
-   * evento abierto y con bote. El pago lo hace la Cartera, fuera de Social.
+   * evento abierto y con bote. El pago lo hace la Cartera, fuera de Social. Si el pago ya está
+   * hecho (`paid`) y solo falta anotarlo, da igual que el evento se haya cerrado entretanto.
    */
-  async potTarget(guestId: string, eventId: string): Promise<{ hostId: string; title: string }> {
-    const row = await this.open(guestId, eventId);
+  async potTarget(
+    guestId: string,
+    eventId: string,
+    paid = false,
+  ): Promise<{ hostId: string; title: string }> {
+    const row = await (paid ? this.visible(guestId, eventId) : this.open(guestId, eventId));
     if (!row.pot || row.hostId === guestId) throw new LumenError('CONFLICT');
+    await this.follows.visible(guestId, row.hostId);
     return { hostId: row.hostId, title: row.title };
   }
 

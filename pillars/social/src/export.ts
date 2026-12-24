@@ -1,4 +1,4 @@
-import { collectExport } from '@lumen/contracts';
+import { collectExport, type ExportRow } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { SocialContext } from './context';
@@ -14,6 +14,7 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   highlights: [s.highlights, s.highlights.ownerId],
   media: [s.media, s.media.ownerId],
   following: [s.follows, s.follows.followerId],
+  followers: [s.follows, s.follows.followeeId],
   bestFriends: [s.bestFriends, s.bestFriends.ownerId],
   likes: [s.likes, s.likes.accountId],
   commentLikes: [s.commentLikes, s.commentLikes.accountId],
@@ -23,6 +24,9 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   ads: [s.ads, s.ads.ownerId],
   adViews: [s.adViews, s.adViews.viewerId],
   hashtagFollows: [s.hashtagFollows, s.hashtagFollows.accountId],
+  storyViews: [s.storyViews, s.storyViews.viewerId],
+  mentionsReceived: [s.mentions, s.mentions.accountId],
+  mentionsMade: [s.mentions, s.mentions.actorId],
   pollVotes: [s.pollVotes, s.pollVotes.voterId],
   reposts: [s.reposts, s.reposts.accountId],
   collaborations: [s.postCollaborators, s.postCollaborators.accountId],
@@ -35,8 +39,13 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
 };
 
 /** Todo lo de una cuenta en Social para la copia de sus datos (NUC-17, RGPD art. 15 y 20). */
-export async function exportSocialAccount(ctx: SocialContext, accountId: string) {
-  return collectExport(OWN, ([table, owner]) =>
+export async function exportSocialAccount(
+  ctx: SocialContext,
+  accountId: string,
+): Promise<Record<string, ExportRow[]>> {
+  const data = await collectExport(OWN, ([table, owner]) =>
     ctx.db.select().from(table).where(eq(owner, accountId)),
   );
+  // Que otra persona haya ocultado un comentario suyo es cosa de esa persona, no un dato propio.
+  return { ...data, comments: data.comments!.map(({ hidden: _, ...comment }) => comment) };
 }

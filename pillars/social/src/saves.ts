@@ -1,6 +1,6 @@
 import { LumenError, type Collection, type PostPage, type SavedOverview } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, type SQL } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import { newestFirst, PAGE_SIZE, pageOf } from './pagination';
 import type { PostService } from './posts';
@@ -33,7 +33,9 @@ export class SaveService {
       .where(and(eq(saves.accountId, accountId), eq(saves.postId, postId)));
   }
 
+  /** «Todo» y las colecciones, contando solo lo que aún se puede ver. */
   async overview(accountId: string): Promise<SavedOverview> {
+    const visible = await this.visibility.postFilter(accountId);
     const [owned, totals, covers] = await Promise.all([
       this.ctx.db
         .select()
@@ -43,9 +45,10 @@ export class SaveService {
       this.ctx.db
         .select({ id: saves.collectionId, n: count() })
         .from(saves)
-        .where(eq(saves.accountId, accountId))
+        .innerJoin(posts, eq(posts.id, saves.postId))
+        .where(and(eq(saves.accountId, accountId), visible))
         .groupBy(saves.collectionId),
-      this.covers(accountId),
+      this.covers(accountId, visible),
     ]);
     const countOf = new Map(totals.map((t) => [t.id, t.n]));
     return {
@@ -124,12 +127,13 @@ export class SaveService {
   }
 
   /** Portada de «Todo» (clave null) y de cada colección: la primera foto del último guardado. */
-  private async covers(accountId: string): Promise<Map<string | null, string>> {
-    const mine = eq(saves.accountId, accountId);
+  private async covers(accountId: string, visible: SQL): Promise<Map<string | null, string>> {
+    const mine = and(eq(saves.accountId, accountId), visible);
     const [newest, perCollection] = await Promise.all([
       this.ctx.db
         .select({ postId: saves.postId })
         .from(saves)
+        .innerJoin(posts, eq(posts.id, saves.postId))
         .where(mine)
         .orderBy(desc(saves.createdAt))
         .limit(1),
@@ -139,6 +143,7 @@ export class SaveService {
           postId: saves.postId,
         })
         .from(saves)
+        .innerJoin(posts, eq(posts.id, saves.postId))
         .where(and(mine, isNotNull(saves.collectionId)))
         .orderBy(saves.collectionId, desc(saves.createdAt)),
     ]);

@@ -1,6 +1,7 @@
 import {
   BestFriendsRequestSchema,
   PageQuerySchema,
+  PeopleQuerySchema,
   ProfilePhotoSchema,
   SocialProfileUpdateSchema,
   UsernameSchema,
@@ -8,6 +9,7 @@ import {
   type BestFriendsRequest,
   type FollowResponse,
   type PageQuery,
+  type PeopleQuery,
   type PeoplePage,
   type ProfilePhoto,
   type SocialProfile,
@@ -68,9 +70,9 @@ export class SocialController {
   followers(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(PeopleQuerySchema) query: PeopleQuery,
   ): Promise<PeoplePage> {
-    return this.social.follows.list(me.accountId, accountId, 'followers', query.cursor);
+    return this.social.follows.list(me.accountId, accountId, 'followers', query);
   }
 
   @ProfileReads()
@@ -78,9 +80,9 @@ export class SocialController {
   following(
     @CurrentPrincipal() me: Principal,
     @AccountParam() accountId: string,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(PeopleQuerySchema) query: PeopleQuery,
   ): Promise<PeoplePage> {
-    return this.social.follows.list(me.accountId, accountId, 'following', query.cursor);
+    return this.social.follows.list(me.accountId, accountId, 'following', query);
   }
 
   @Post('follows/:accountId')

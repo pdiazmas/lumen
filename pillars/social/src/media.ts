@@ -12,13 +12,14 @@ import {
   clampRange,
   cleanPhoto,
   readLimited,
+  thumbnail,
   transcodeVideo,
   type OpenedMedia,
 } from '@lumen/media';
-import { and, eq, inArray, isNotNull, isNull, lte, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, notInArray, type SQL } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
-import type { ByteRange, SocialContext } from './context';
+import type { ByteRange, SocialContext, SocialTx } from './context';
 import { media, profiles } from './schema';
 import type { Visibility } from './visibility';
 
@@ -121,10 +122,21 @@ export class MediaService {
     };
   }
 
-  /** Miniatura: la portada de un vídeo o la propia foto (para cuadrículas y destacadas). */
-  async poster(viewerId: string, mediaId: string): Promise<Readable> {
+  /**
+   * La portada de un vídeo o la propia foto: en pequeño, para cuadrículas y caras, o entera. La
+   * miniatura se crea la primera vez que alguien la pide y se queda guardada.
+   */
+  async poster(viewerId: string, mediaId: string, full = false): Promise<Readable> {
     const row = await this.visible(viewerId, mediaId);
-    return this.ctx.blobs.get(row.posterKey ?? row.objectKey);
+    const source = row.posterKey ?? row.objectKey;
+    if (full) return this.ctx.blobs.get(source);
+    if (row.thumbKey) return this.ctx.blobs.get(row.thumbKey);
+    const photo = await readLimited(await this.ctx.blobs.get(source), MAX_PHOTO_BYTES);
+    const thumb = await thumbnail(photo);
+    const thumbKey = `social/media/${row.id}.mini.jpg`;
+    await this.ctx.blobs.put(thumbKey, Readable.from([thumb]), thumb.length);
+    await this.ctx.db.update(media).set({ thumbKey }).where(eq(media.id, row.id));
+    return Readable.from([thumb]);
   }
 
   /** Fotos propias aún sin usar, para publicarlas o ponerlas de perfil. */
@@ -149,6 +161,33 @@ export class MediaService {
   }
 
   /**
+   * Pone unas fotos propias en una publicación o una historia, en su orden. Si otra petición a la
+   * vez ya las ha usado, no se publica nada: la transacción entera se deshace.
+   */
+  async claim(
+    tx: SocialTx,
+    ownerId: string,
+    ids: string[],
+    place: { postId: string } | { storyId: string },
+  ): Promise<void> {
+    for (const [position, id] of ids.entries()) {
+      const claimed = await tx
+        .update(media)
+        .set({ ...place, position })
+        .where(
+          and(
+            eq(media.id, id),
+            eq(media.ownerId, ownerId),
+            isNull(media.postId),
+            isNull(media.storyId),
+          ),
+        )
+        .returning({ id: media.id });
+      if (!claimed.length) throw new LumenError('VALIDATION_FAILED');
+    }
+  }
+
+  /**
    * La publicación propia que ya lleva exactamente esas fotos, si la hay: publicar otra vez lo
    * mismo (la respuesta se perdió y la app reintenta) devuelve esa en vez de fallar (ROB-61).
    */
@@ -169,35 +208,29 @@ export class MediaService {
       .select({ id: profiles.photoMediaId })
       .from(profiles)
       .where(isNotNull(profiles.photoMediaId));
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(
-        and(
-          isNull(media.postId),
-          isNull(media.storyId),
-          lte(media.createdAt, before),
-          notInArray(media.id, avatars),
-        ),
-      )
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
-    return rows.length;
+    return this.remove(
+      and(
+        isNull(media.postId),
+        isNull(media.storyId),
+        lte(media.createdAt, before),
+        notInArray(media.id, avatars),
+      ),
+    );
   }
 
-  /** Quita del almacén las fotos de unas publicaciones ya borradas o de una cuenta. */
-  async removeOwnedBy(ownerId: string): Promise<void> {
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.ownerId, ownerId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
-  }
-
-  async deleteObjects(rows: { objectKey: string; posterKey?: string | null }[]): Promise<void> {
+  /**
+   * Borra fotos y vídeos: primero del almacén y después su fila. Si el almacén falla, la fila sigue
+   * ahí, el error se ve y repetir la operación termina el trabajo.
+   */
+  async remove(where: SQL | undefined): Promise<number> {
+    const rows = await this.ctx.db.select().from(media).where(where);
     for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      if (row.posterKey) await this.ctx.blobs.delete(row.posterKey);
+      for (const key of [row.objectKey, row.posterKey, row.thumbKey]) {
+        if (key) await this.ctx.blobs.delete(key);
+      }
+      await this.ctx.db.delete(media).where(eq(media.id, row.id));
     }
+    return rows.length;
   }
 
   private async visible(viewerId: string, mediaId: string): Promise<MediaRow> {

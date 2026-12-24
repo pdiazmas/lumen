@@ -1,19 +1,15 @@
-import type { ActivityItem, CenterSource, HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import type { ActivityItem, CenterSource, HomeItem, Notice } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
 import type { ActivityService } from './activity';
+import { socialCards, toPublic } from './cards';
 import type { SocialContext } from './context';
 import type { EventService } from './events';
+import { shown } from './queries';
+import type { SafetyService } from './safety';
 import { follows, posts } from './schema';
 
 const RECENT_MS = 24 * 3600_000;
 const ACTORS_MAX = 3;
-
-const toPublic = ({ accountId, username, displayName, verified }: PublicProfile) => ({
-  accountId,
-  username,
-  displayName,
-  verified,
-});
 
 /** Un elemento de la actividad de Social como aviso del centro, sin el texto de comentarios. */
 function toNotice(item: ActivityItem): Notice {
@@ -70,20 +66,25 @@ export function socialCenterSource(
   ctx: SocialContext,
   activity: ActivityService,
   events: EventService,
+  safety: SafetyService,
 ): CenterSource {
   return {
     topic: 'social',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const [items, invitations] = await Promise.all([
+      const [items, pending, restricted] = await Promise.all([
         activity.get(accountId),
         events.pendingInvitations(accountId),
+        safety.restrictedIds(accountId),
       ]);
+      const invitations = pending.filter((i) => !restricted.includes(i.hostId));
       const hosts = new Map(
-        (await ctx.identity.profiles(invitations.map((i) => i.hostId))).map((p) => [
-          p.accountId,
-          p,
-        ]),
+        (
+          await socialCards(
+            ctx,
+            invitations.map((i) => i.hostId),
+          )
+        ).map((p) => [p.accountId, p]),
       );
       // Invitaciones a eventos sin contestar (SOC-22): el aviso se va al responder.
       const invites = invitations.flatMap(({ eventId, hostId, at }): Notice[] => {
@@ -120,7 +121,7 @@ export function socialCenterSource(
           and(
             inArray(posts.authorId, followed),
             notInArray(posts.authorId, blocked),
-            eq(posts.archived, false),
+            shown(),
             gt(posts.createdAt, since),
           ),
         )
@@ -128,12 +129,15 @@ export function socialCenterSource(
         .orderBy(desc(max(posts.createdAt)));
       const [latest] = authors;
       if (!latest?.at) return [];
-      const profiles = await ctx.identity.profiles(authors.slice(0, ACTORS_MAX).map((a) => a.id));
+      const people = await socialCards(
+        ctx,
+        authors.slice(0, ACTORS_MAX).map((a) => a.id),
+      );
       return [
         {
           topic: 'social',
           kind: 'social.posts',
-          actors: profiles.map(toPublic),
+          actors: people.map(toPublic),
           count: authors.length,
           at: latest.at.toISOString(),
         },

@@ -20,6 +20,7 @@ las filas y los archivos, no se marcan como borrados.
 | Lo mirado en el feed de Social (recomendaciones) | 90 días; antes si la persona reinicia sus recomendaciones o borra la cuenta                                  | `recommendations.purgeExpired` (cada hora)      |
 | Anuncios vistos en Reels                         | 90 días; antes si la persona borra la cuenta                                                                 | `ads.purgeExpired` (cada hora)                  |
 | Historias de Social                              | 24 horas visibles; después, en el archivo de la persona                                                      | Social (`STORY_HOURS`)                          |
+| Quién vio una historia de Social                 | 90 días; antes si la persona borra la cuenta                                                                 | `stories.purgeExpired` (cada hora)              |
 | Recuentos de analítica (anónimos)                | 400 días (13 meses)                                                                                          | `AnalyticsService.purgeExpired`                 |
 | Denuncias y decisiones de moderación             | Mientras dure la cuenta; la reclamación, 6 meses                                                             | Moderación (`APPEAL_WINDOW_DAYS`)               |
 | Casos de soporte                                 | Mientras dure la cuenta                                                                                      | Soporte                                         |

@@ -170,7 +170,7 @@ describe('Destacadas (SOC-09)', () => {
     });
   });
 
-  test('solo con historias propias; editar, borrar y una vacía no se enseña', async () => {
+  test('solo con historias propias; editar, borrar, y sin historias se va sola', async () => {
     const mine = await share(LAIA);
     const other = await share(MARTA);
     await expect(
@@ -189,11 +189,13 @@ describe('Destacadas (SOC-09)', () => {
     });
     expect(renamed.title).toBe('Recetas');
     await social().stories.remove(LAIA, mine.id);
-    expect((await social().highlights.list(MARTA, LAIA)).highlights).toEqual([]);
-    await social().highlights.remove(LAIA, highlight.id);
-    await expect(social().highlights.get(LAIA, highlight.id)).rejects.toMatchObject({
+    await expect(social().highlights.remove(LAIA, highlight.id)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+    const story = await share(LAIA);
+    const { id } = await social().highlights.create(LAIA, { title: 'Mar', storyIds: [story.id] });
+    await social().highlights.remove(LAIA, id);
+    await expect(social().highlights.get(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('borrar la cuenta borra historias, destacadas y fotos', async () => {

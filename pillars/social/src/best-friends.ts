@@ -47,7 +47,7 @@ export class BestFriendsService {
       .select({ id: bestFriends.friendId })
       .from(bestFriends)
       .where(eq(bestFriends.ownerId, ownerId))
-      .orderBy(asc(bestFriends.createdAt));
+      .orderBy(asc(bestFriends.createdAt), asc(bestFriends.friendId));
     return rows.map((r) => r.id);
   }
 

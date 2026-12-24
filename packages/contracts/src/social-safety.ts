@@ -20,9 +20,28 @@ export type AudienceSetting = z.infer<typeof AudienceSettingSchema>;
 export const SensitiveLevelSchema = z.enum(['menos', 'estandar', 'mas']);
 export type SensitiveLevel = z.infer<typeof SensitiveLevelSchema>;
 
-/** Quita acentos y mayúsculas: «Tonto» y «tontó» ocultan lo mismo. */
+/** Quita acentos y mayúsculas («Tonto» y «tontó» ocultan lo mismo), pero la ñ es otra letra. */
 export const normalizeWord = (text: string) =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  text
+    .normalize('NFD')
+    .replace(/([nN]\u0303)|\p{M}/gu, '$1')
+    .normalize('NFC')
+    .toLowerCase();
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Si un texto lleva alguna de unas palabras ya normalizadas. Se comparan palabras enteras, también
+ * en plural: ocultar «ano» no oculta «verano».
+ */
+export function containsWord(text: string, words: string[]): boolean {
+  const normalized = normalizeWord(text);
+  return words.some((word) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(word)}(?:e?s)?(?![\\p{L}\\p{N}])`, 'u').test(
+      normalized,
+    ),
+  );
+}
 
 const HiddenWordSchema = z.string().trim().min(1).max(HIDDEN_WORD_MAX).transform(normalizeWord);
 

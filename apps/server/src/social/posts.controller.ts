@@ -58,6 +58,14 @@ export class SocialPostsController {
     private readonly lumenTags: LumenTagResolver,
   ) {}
 
+  /** El filtro automático mira el pie al publicar y también al editar (TRV-07). */
+  private screenPost(accountId: string, targetId: string, caption: string): Promise<void> {
+    return this.reports.screen(
+      { origin: 'social', target: 'publicacion', targetId, accountId },
+      caption,
+    );
+  }
+
   @Post('posts')
   @Throttle(POST_THROTTLE)
   async createPost(
@@ -66,10 +74,7 @@ export class SocialPostsController {
   ): Promise<PostView> {
     const tag = body.lumenTag ? await this.lumenTags.resolve(me.accountId, body.lumenTag) : null;
     const post = await this.social.posts.create(me.accountId, body, tag);
-    await this.reports.screen(
-      { origin: 'social', target: 'publicacion', targetId: post.id, accountId: me.accountId },
-      body.caption,
-    );
+    await this.screenPost(me.accountId, post.id, body.caption);
     return post;
   }
 
@@ -80,12 +85,14 @@ export class SocialPostsController {
 
   @Put('posts/:id')
   @Throttle(POST_THROTTLE)
-  updatePost(
+  async updatePost(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(PostUpdateSchema) body: PostUpdate,
   ): Promise<PostView> {
-    return this.social.posts.update(me.accountId, id, body);
+    const post = await this.social.posts.update(me.accountId, id, body);
+    await this.screenPost(me.accountId, id, body.caption);
+    return post;
   }
 
   @Delete('posts/:id')
@@ -125,7 +132,7 @@ export class SocialPostsController {
     @CurrentPrincipal() me: Principal,
     @ZodQuery(FeedQuerySchema) query: FeedQuery,
   ): Promise<PostPage> {
-    return this.social.feed.feed(me.accountId, query.mode, query.cursor);
+    return this.social.feed.feed(me.accountId, query.mode, query.cursor, query.limit);
   }
 
   /** Lo mirado en el feed, por lotes: solo ordena el «Para ti» de quien lo manda (SOC-11). */
@@ -144,7 +151,7 @@ export class SocialPostsController {
   @HttpCode(204)
   @Throttle(POST_THROTTLE)
   async resetViews(@CurrentPrincipal() me: Principal): Promise<void> {
-    await this.social.recommendations.purge(me.accountId);
+    await this.social.feed.resetTaste(me.accountId);
   }
 
   @Post('posts/:id/like')

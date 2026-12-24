@@ -87,10 +87,15 @@ export class PaymentService {
     return this.fraud.beforePayment(from, to);
   }
 
+  /** Si ya hay un envío hecho con esa clave, para quien tiene que anotarlo tras un corte. */
+  async sent(ownerId: string, idempotencyKey: string): Promise<boolean> {
+    return (await this.ledger.find(ownerId, idempotencyKey)) !== null;
+  }
+
   async pay(ownerId: string, input: PaymentCreate, kind?: 'pago' | 'nomina'): Promise<Movement> {
     const { from, to } = await this.parties(ownerId, input.to);
     // Repetir una operación ya hecha no es un envío nuevo: no pasa por la regla de fraude.
-    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) await this.screen(from, to);
+    if (!(await this.sent(ownerId, input.idempotencyKey))) await this.screen(from, to);
     const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
