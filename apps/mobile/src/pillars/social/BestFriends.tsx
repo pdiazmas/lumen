@@ -1,7 +1,7 @@
 import type { PublicProfile } from '@lumen/contracts';
 import { Button, ListItem, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -11,6 +11,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { PersonAvatar } from './PersonAvatar';
 import { socialApi } from './api';
+import { leave } from './navigation';
 import { nameOf } from './profileName';
 
 function People({
@@ -70,7 +71,7 @@ export default function BestFriends() {
     );
   const save = useAction(async () => {
     await socialApi.setBestFriends(list.map((p) => p.accountId));
-    router.back();
+    leave();
   });
   const q = query.trim().toLowerCase().replace(/^@/, '');
   const matches = (p: PublicProfile) =>
@@ -79,12 +80,13 @@ export default function BestFriends() {
   const suggestions = known.filter((p) => !selected.has(p.accountId) && matches(p));
   return (
     <Screen
+      loading={!data}
       failed={failed && !data}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.bestFriends')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+          {save.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
           <Button
             label={t('social.save')}
             block

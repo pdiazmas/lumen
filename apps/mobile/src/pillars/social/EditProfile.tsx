@@ -1,13 +1,16 @@
 import { BIO_MAX, SocialProfileUpdateSchema, type SocialProfile } from '@lumen/contracts';
-import { Button, Switch, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Button, Switch, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { socialApi } from './api';
 import { EditScreen } from '@/shell/EditScreen';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { leave } from './navigation';
 import { pickPhotos, uploadPhoto } from './photos';
 import { ProfileAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
@@ -44,7 +47,7 @@ function ProfilePhotoPicker({ profile }: { profile: SocialProfile }) {
           onPress={() => void remove.run()}
         />
       ) : null}
-      {(change.error ?? remove.error) ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+      {(change.error ?? remove.error) ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
     </View>
   );
 }
@@ -77,7 +80,7 @@ function Form({ profile }: { profile: SocialProfile }) {
   const save = useAction(async () => {
     if (!parsed.success) return;
     await socialApi.update(parsed.data);
-    router.back();
+    leave();
   });
   return (
     <EditScreen
@@ -132,6 +135,17 @@ function Form({ profile }: { profile: SocialProfile }) {
 
 /** Editar perfil (m-soc-editar-perfil, SOC-01, SOC-02). */
 export default function EditProfile() {
-  const { data } = useResource(socialApi.own);
-  return data ? <Form profile={data} /> : null;
+  const { t } = useTranslation();
+  const { data, failed, reload } = useResource(socialApi.own);
+  if (data) return <Form profile={data} />;
+  return (
+    <Screen
+      loading
+      failed={failed}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('social.editProfile')} leading={<BackButton />} />}
+    >
+      {null}
+    </Screen>
+  );
 }

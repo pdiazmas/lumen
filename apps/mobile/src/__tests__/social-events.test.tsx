@@ -81,11 +81,12 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     expect(screen.queryByRole('button', { name: 'Poner dinero' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Voy' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar evento' }));
-    expect(calls).toHaveLength(1);
+    const toEvent = () => calls.filter((c) => c.path === EVENT_PATH);
+    expect(toEvent()).toHaveLength(1);
     await fireEvent.press(
       (await screen.findAllByRole('button', { name: 'Cancelar evento' })).at(-1)!,
     );
-    await waitFor(() => expect(calls).toHaveLength(2));
+    await waitFor(() => expect(toEvent()).toHaveLength(2));
   });
 
   test('crear exige nombre, lugar, fecha e invitados, y envía la fecha completa', async () => {
@@ -115,5 +116,16 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
       guests: [LAIA.accountId],
       pot: true,
     });
+  });
+
+  test.each([
+    ['31022099', 'Ese día o esa hora no existen.'],
+    ['01012020', 'Tiene que ser más adelante: esa hora ya ha pasado.'],
+  ])('una fecha que no vale (%s) se dice junto al campo', async (day, message) => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/social/eventos/nuevo' });
+    await fireEvent.changeText(await screen.findByLabelText('Día'), day);
+    await fireEvent.changeText(screen.getByLabelText('Hora'), '1400');
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 });

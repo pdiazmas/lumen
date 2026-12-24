@@ -9,23 +9,29 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { dayOf } from '@/shell/days';
+import { useNotedAction } from '@/shell/FailureNote';
+import { useSession } from '@/state/session';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { discoveryApi, postsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { openProfile } from './navigation';
 import { nameOf } from './profileName';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
 
-const DAY = 86_400_000;
+const WEEK = 7 * 86_400_000;
+/** Las solicitudes que manda el servidor aquí; si hay más, se ven todas en su lista. */
+const REQUESTS_SHOWN = 50;
 type Period = 'today' | 'thisWeek' | 'earlier';
 type Kind = ActivityItem['kind'];
 /** Orden de los filtros; solo salen los tipos de los que hay algo. */
 const KINDS: Kind[] = ['like', 'comment', 'mention', 'follow', 'collab'];
 
-const periodOf = (iso: string, now: number): Period => {
-  const age = now - new Date(iso).getTime();
-  return age < DAY ? 'today' : age < 7 * DAY ? 'thisWeek' : 'earlier';
+const periodOf = (iso: string, now: Date): Period => {
+  if (dayOf(iso, now) === 'today') return 'today';
+  return now.getTime() - new Date(iso).getTime() < WEEK ? 'thisWeek' : 'earlier';
 };
 
 function describe(item: ActivityItem, t: TFunction) {
@@ -63,11 +69,10 @@ function ActivityRow({
   const actor = item.kind === 'like' ? item.actors[0]! : item.actor;
   const text = item.kind === 'comment' || item.kind === 'mention' ? item.text : '';
   const subtitle = text || timeAgo(item.at);
-  const collab = (postId: string, accept: boolean) =>
-    discoveryApi
-      .answerCollab(postId, accept)
-      .then(onChange)
-      .catch(() => undefined);
+  const collab = useNotedAction(async (postId: string, accept: boolean) => {
+    await discoveryApi.answerCollab(postId, accept);
+    await onChange();
+  });
   const open = () => {
     if (item.kind === 'mention' && item.storyId) {
       router.push({ pathname: '/social/historias', params: { historia: item.storyId } });
@@ -76,7 +81,7 @@ function ActivityRow({
         item.kind === 'comment' ? { id: item.postId, comentarios: '1' } : { id: item.postId };
       router.push({ pathname: '/social/publicacion/[id]', params });
     } else {
-      router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: actor.username } });
+      openProfile(actor.username);
     }
   };
   return (
@@ -96,8 +101,9 @@ function ActivityRow({
           />
         ) : item.kind === 'collab' ? (
           <RequestActions
-            onAccept={() => void collab(item.postId, true)}
-            onDecline={() => void collab(item.postId, false)}
+            name={nameOf(item.actor)}
+            onAccept={() => void collab.run(item.postId, true)}
+            onDecline={() => void collab.run(item.postId, false)}
           />
         ) : undefined
       }
@@ -112,18 +118,22 @@ function ActivityRow({
 export default function Activity() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(postsApi.activity);
-  const [kind, setKind] = useState<Kind | null>(null);
+  const me = useSession((s) => s.account?.id ?? '');
+  const [picked, setKind] = useState<Kind | null>(null);
   const all = data?.items ?? [];
   const kinds = KINDS.filter((k) => all.some((item) => item.kind === k));
+  // Al recargar puede no quedar nada del filtro elegido: vuelve a salir todo.
+  const kind = picked && kinds.includes(picked) ? picked : null;
   const shown = kind ? all.filter((item) => item.kind === kind) : all;
-  const now = Date.now();
+  const now = new Date();
   const periods: Period[] = ['today', 'thisWeek', 'earlier'];
-  const answer = async (accountId: string, accept: boolean) => {
+  const answer = useNotedAction(async (accountId: string, accept: boolean) => {
     await (accept ? socialApi.accept(accountId) : socialApi.decline(accountId));
     await reload();
-  };
+  });
   return (
     <Screen
+      loading={!data}
       failed={failed && !data}
       onRefresh={reload}
       header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}
@@ -148,15 +158,29 @@ export default function Activity() {
             <PersonRow
               key={p.accountId}
               person={p}
+              onPress={() => openProfile(p.username)}
               last={i === data.requests.length - 1}
               trailing={
                 <RequestActions
-                  onAccept={() => void answer(p.accountId, true).catch(() => undefined)}
-                  onDecline={() => void answer(p.accountId, false).catch(() => undefined)}
+                  name={nameOf(p)}
+                  onAccept={() => void answer.run(p.accountId, true)}
+                  onDecline={() => void answer.run(p.accountId, false)}
                 />
               }
             />
           ))}
+          {data.requests.length >= REQUESTS_SHOWN ? (
+            <Button
+              label={t('social.allRequests')}
+              variant="ghost"
+              onPress={() =>
+                router.push({
+                  pathname: '/social/personas/[id]',
+                  params: { id: me, lista: 'solicitudes' },
+                })
+              }
+            />
+          ) : null}
         </View>
       ) : null}
       {data && !data.items.length && !data.requests.length ? (
@@ -183,12 +207,32 @@ export default function Activity() {
   );
 }
 
-function RequestActions({ onAccept, onDecline }: { onAccept: () => void; onDecline: () => void }) {
+function RequestActions({
+  name,
+  onAccept,
+  onDecline,
+}: {
+  name: string;
+  onAccept: () => void;
+  onDecline: () => void;
+}) {
   const { t } = useTranslation();
   return (
     <View style={{ flexDirection: 'row', gap: space[1] }}>
-      <Button label={t('social.accept')} variant="solid" small onPress={onAccept} />
-      <Button label={t('social.decline')} variant="secondary" small onPress={onDecline} />
+      <Button
+        label={t('social.accept')}
+        accessibilityLabel={`${t('social.accept')}, ${name}`}
+        variant="solid"
+        small
+        onPress={onAccept}
+      />
+      <Button
+        label={t('social.decline')}
+        accessibilityLabel={`${t('social.decline')}, ${name}`}
+        variant="secondary"
+        small
+        onPress={onDecline}
+      />
     </View>
   );
 }

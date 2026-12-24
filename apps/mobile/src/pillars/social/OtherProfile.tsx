@@ -1,14 +1,17 @@
 import { IconButton, ListItem, Sheet, Text, Button, EmptyState } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { controlsApi, socialApi } from './api';
 import { FollowButton } from './FollowButton';
+import { leave } from './navigation';
 import { Highlights } from './Highlights';
 import { ProfileHeader, ProfileTabs } from './ProfileHeader';
 import { nameOf } from './profileName';
@@ -28,10 +31,13 @@ function MoreSheet({
   const block = useAction(async () => {
     await safetyApi.block(accountId);
     onClose();
-    router.back();
+    leave();
   });
+  // Restringir no se nota en el perfil: aquí se ve si ya lo está y se puede quitar.
+  const { data } = useResource(controlsApi.restricted);
+  const restricted = data?.accounts.some((a) => a.accountId === accountId) ?? false;
   const restrict = useAction(async () => {
-    await controlsApi.restrict(accountId, true);
+    await controlsApi.restrict(accountId, !restricted);
     onClose();
   });
   const error = block.error ?? restrict.error;
@@ -41,7 +47,7 @@ function MoreSheet({
     return (
       <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
         <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
-        {error ? <Text tone="danger">{error}</Text> : null}
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <Button
           label={t('messages.block')}
           variant="danger"
@@ -58,9 +64,9 @@ function MoreSheet({
       <View>
         <ListItem
           icon="candado"
-          title={t('social.restrictName', { name })}
+          title={t(restricted ? 'social.unrestrictName' : 'social.restrictName', { name })}
           subtitle={t('social.restrictedText')}
-          onPress={restrict.busy ? undefined : () => void restrict.run()}
+          onPress={restrict.busy || !data ? undefined : () => void restrict.run()}
         />
         <ListItem
           icon="escudo-alerta"
@@ -74,13 +80,13 @@ function MoreSheet({
           }}
         />
         <ListItem
-          icon="cerrar"
+          icon="block"
           title={t('messages.blockName', { name })}
           last
           onPress={() => setConfirmingBlock(true)}
         />
       </View>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <ErrorText>{error}</ErrorText> : null}
     </Sheet>
   );
 }
@@ -96,7 +102,7 @@ export default function OtherProfile() {
 function Profile({ username }: { username: string }) {
   const { t } = useTranslation();
   const load = useCallback(() => socialApi.profile(username), [username]);
-  const { data: profile, failed, reload } = useFocusedResource(load);
+  const { data: profile, failed, missing, reload } = useFocusedResource(load);
   const [more, setMore] = useState(false);
   const name = profile ? nameOf(profile) : '';
   const mutuals = profile?.mutuals;
@@ -110,6 +116,9 @@ function Profile({ username }: { username: string }) {
       : t('social.mutualsOne', { name: mutuals.names[0] }));
   return (
     <Screen
+      loading={!profile}
+      failed={failed && !missing && !profile}
+      onRefresh={reload}
       header={
         <ScreenHeader
           title={username}
@@ -123,7 +132,7 @@ function Profile({ username }: { username: string }) {
         />
       }
     >
-      {failed && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
+      {missing && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>
@@ -137,6 +146,7 @@ function Profile({ username }: { username: string }) {
                 <FollowButton
                   accountId={profile.accountId}
                   state={profile.relation.following}
+                  isPrivate={profile.private}
                   followsYou={profile.relation.followsYou}
                   primary
                   small

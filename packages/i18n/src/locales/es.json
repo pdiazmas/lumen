@@ -957,7 +957,7 @@
     "pickPhotosText": "Elige hasta 10 fotos para tu carrusel.",
     "addPhoto": "Añadir foto",
     "removePhoto": "Quitar foto",
-    "reorderHint": "Mantén pulsada una foto para cambiar el orden.",
+    "reorderHint": "Toca una foto y después el sitio al que quieres moverla.",
     "moving": "Toca dónde quieres poner la foto {{index}}.",
     "next": "Siguiente",
     "publish": "Publicar",
@@ -1239,7 +1239,9 @@
       "guestCount_one": "{{count}} invitado",
       "guestCount_other": "{{count}} invitados",
       "cancel": "Cancelar evento",
-      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú."
+      "cancelText": "Los invitados verán que está cancelado. Lo que ya hayan puesto en el bote está en tu Cartera: devuélveselo tú.",
+      "badDate": "Ese día o esa hora no existen.",
+      "pastDate": "Tiene que ser más adelante: esa hora ya ha pasado."
     },
     "pauseStory": "Pausar",
     "resumeStory": "Reanudar",
@@ -1303,7 +1305,25 @@
     "mute": "Quitar el sonido",
     "unmute": "Activar el sonido",
     "photoBy": "Foto de {{name}}",
-    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}"
+    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}",
+    "unfollow": "Dejar de seguir",
+    "unfollowPrivateText": "Es una cuenta privada: para volver a verla tendrás que pedírselo otra vez.",
+    "removeFollowerTitle": "¿Eliminar a {{name}}?",
+    "removeFollowerText": "Dejará de seguirte y no se le avisa.",
+    "likeComment": "Me gusta el comentario de {{name}}",
+    "hiddenWordsTooMany": "Como mucho, {{count}} palabras.",
+    "unrestrictName": "Dejar de restringir a {{name}}",
+    "deleteCollectionText": "Lo que hay dentro sigue guardado en «Todo».",
+    "allRequests": "Ver todas las solicitudes",
+    "storyOfDay": "Historia del {{date}}",
+    "count": {
+      "posts_one": "publicación",
+      "posts_other": "publicaciones",
+      "followers_one": "seguidor",
+      "followers_other": "seguidores",
+      "following_one": "seguido",
+      "following_other": "seguidos"
+    }
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

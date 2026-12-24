@@ -5,7 +5,10 @@ import { useWindowDimensions, type View } from 'react-native';
 const CHECK_MS = 300;
 
 /** El centro de la vista está dentro de la ventana. Solo se mide mientras `enabled`. */
-export function useOnScreen(view: RefObject<ComponentRef<typeof View> | null>, enabled: boolean): boolean {
+export function useOnScreen(
+  view: RefObject<ComponentRef<typeof View> | null>,
+  enabled: boolean,
+): boolean {
   const window = useWindowDimensions();
   const [visible, setVisible] = useState(false);
   useEffect(() => {

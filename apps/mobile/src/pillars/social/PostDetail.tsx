@@ -1,8 +1,10 @@
-import { Button, EmptyState, Text } from '@lumen/ui';
+import { EmptyState } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '@/shell/BackButton';
+import { ErrorText } from '@/shell/ErrorText';
+import { LoadError } from '@/shell/LoadError';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
 import { CommentBox, CommentList, useComments } from './Comments';
@@ -22,29 +24,24 @@ export default function PostDetail() {
   const load = useCallback(() => postsApi.get(id), [id]);
   const { data: post, failed, missing, reload } = useFocusedResource(load);
   const reloadPost = useCallback(() => void reload(), [reload]);
-  const comments = useComments(id, reloadPost);
+  const comments = useComments(id, { toEnd: comentarios === '1', onChange: reloadPost });
   return (
     <Screen
+      loading={!post}
       followEnd={comentarios === '1'}
       header={<ScreenHeader title={t('social.postTitle')} leading={<BackButton />} />}
-      footer={post ? <CommentBox postId={id} onSent={comments.changed} /> : null}
+      footer={post ? <CommentBox postId={id} onSent={comments.added} /> : null}
     >
       {failed && !post ? (
         missing ? (
           <EmptyState icon="galeria" title={t('social.postGone')} />
         ) : (
-          <EmptyState
-            icon="sin-conexion"
-            title={t('social.loadFailed')}
-            action={
-              <Button label={t('common.retry')} variant="secondary" onPress={() => void reload()} />
-            }
-          />
+          <LoadError onRetry={reload} />
         )
       ) : null}
       {post ? (
         <>
-          {sinInvitar ? <Text tone="danger">{t('social.inviteFailed')}</Text> : null}
+          {sinInvitar ? <ErrorText>{t('social.inviteFailed')}</ErrorText> : null}
           <PostCard post={post} inDetail onRemoved={leave} />
           <CommentList count={post.comments} comments={comments} />
         </>

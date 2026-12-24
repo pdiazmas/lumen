@@ -17,7 +17,6 @@ import type { IconName } from '@lumen/ui';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   Animated,
   FlatList,
   Pressable,
@@ -46,6 +45,8 @@ import {
 import { nameOf } from './profileName';
 import { NO_ADS, withAds, type FeedEntry } from './reelAds';
 import { RichText } from './RichText';
+import { Loading } from '@/shell/Loading';
+import { useCompactNumber } from '@/shell/useCompactNumber';
 import { useVideoSound } from './sound';
 import { useViewTracker } from './useViewTracker';
 
@@ -73,12 +74,7 @@ function RailButton({
   activeColor?: string;
   onPress: () => void;
 }) {
-  const { i18n } = useTranslation();
-  const short = (value: number) =>
-    new Intl.NumberFormat(i18n.language, {
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(value);
+  const short = useCompactNumber();
   return (
     <Pressable
       accessibilityRole="button"
@@ -471,7 +467,7 @@ export function ImmersiveFeed({
       ) : null}
       {!loaded && !failed ? (
         <View style={{ flex: 1, justifyContent: 'center' }}>
-          <ActivityIndicator color={onMedia.color} accessibilityLabel={t('common.loading')} />
+          <Loading color={onMedia.color} />
         </View>
       ) : null}
       {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}

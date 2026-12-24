@@ -20,6 +20,7 @@ import {
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -90,7 +91,7 @@ function PollSticker({
             onPress={() => void vote.run(i)}
           />
         ))}
-        {vote.error ? <Text tone="danger">{vote.error}</Text> : null}
+        {vote.error ? <ErrorText>{vote.error}</ErrorText> : null}
       </View>
     </Card>
   );
@@ -314,7 +315,7 @@ export function StickerForm({
             onPress={() => setOptions((list) => [...list, ''])}
           />
         ) : null}
-        {invalid ? <Text tone="danger">{t('social.stickerInvalid')}</Text> : null}
+        {invalid ? <ErrorText>{t('social.stickerInvalid')}</ErrorText> : null}
         <Button label={t('social.addSticker')} block onPress={add} />
       </View>
     </Sheet>

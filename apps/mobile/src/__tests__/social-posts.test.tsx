@@ -190,7 +190,7 @@ describe('Etiquetas y actividad (SOC-30)', () => {
     await renderRouter(routes(), { initialUrl: '/social/actividad' });
     expect(await screen.findByText('A Laia Giró y 12 más les gusta tu foto')).toBeTruthy();
     expect(screen.getByText('Jordi Mas te ha mencionado')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() => expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull());
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA.accountId}`)).toBe(true);
     // El filtro por tipo deja solo lo de ese tipo.

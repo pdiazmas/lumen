@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useSession } from '@/state/session';
 import { discoveryApi, postsApi } from './api';
+import { useAction } from '@/api/useAction';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ErrorText } from '@/shell/ErrorText';
 import { ReportSheet } from './ReportSheet';
 
 /**
@@ -34,7 +36,8 @@ export function PostMenu({
     onClose();
     onRemoved?.();
   };
-  const run = (action: () => Promise<unknown>) => void after(action)().catch(() => undefined);
+  const change = useAction((action: () => Promise<unknown>) => after(action)());
+  const run = (action: () => Promise<unknown>) => void change.run(action);
   if (report) {
     return <ReportSheet target={{ kind: 'publicacion', targetId: post.id }} onClose={onClose} />;
   }
@@ -43,6 +46,7 @@ export function PostMenu({
       <ConfirmSheet
         title={t('social.deletePost')}
         text={t('social.deletePostText')}
+        danger
         onClose={onClose}
         onConfirm={after(() => postsApi.remove(post.id))}
       />
@@ -95,6 +99,7 @@ export function PostMenu({
           </>
         )}
       </View>
+      {change.error ? <ErrorText>{change.error}</ErrorText> : null}
     </Sheet>
   );
 }

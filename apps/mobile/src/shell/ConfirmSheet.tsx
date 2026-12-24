@@ -7,11 +7,17 @@ import { useAction } from '@/api/useAction';
 export function ConfirmSheet({
   title,
   text,
+  confirmLabel = title,
+  danger,
   onConfirm,
   onClose,
 }: {
   title: string;
   text: string;
+  /** Si el título es una pregunta, lo que hace el botón. */
+  confirmLabel?: string;
+  /** Borra algo que no se puede recuperar. */
+  danger?: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -23,8 +29,8 @@ export function ConfirmSheet({
         <Text tone="inkMuted">{text}</Text>
         {action.error ? <Text tone="danger">{action.error}</Text> : null}
         <Button
-          label={title}
-          variant="solid"
+          label={confirmLabel}
+          variant={danger ? 'danger' : 'solid'}
           block
           loading={action.busy}
           onPress={() => void action.run()}

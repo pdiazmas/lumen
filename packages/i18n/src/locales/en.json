@@ -957,7 +957,7 @@
     "pickPhotosText": "Choose up to 10 photos for your carousel.",
     "addPhoto": "Add photo",
     "removePhoto": "Remove photo",
-    "reorderHint": "Press and hold a photo to change the order.",
+    "reorderHint": "Tap a photo, then the place you want to move it to.",
     "moving": "Tap where you want photo {{index}} to go.",
     "next": "Next",
     "publish": "Publish",
@@ -1239,7 +1239,9 @@
       "guestCount_one": "{{count}} guest",
       "guestCount_other": "{{count}} guests",
       "cancel": "Cancel event",
-      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself."
+      "cancelText": "Guests will see it is cancelled. What they already put in the pot is in your Wallet: pay them back yourself.",
+      "badDate": "That day or time does not exist.",
+      "pastDate": "Pick a later time: that one has already passed."
     },
     "pauseStory": "Pause",
     "resumeStory": "Resume",
@@ -1303,7 +1305,25 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "photoBy": "Photo by {{name}}",
-    "photoOfBy": "Photo {{index}} of {{total}}, by {{name}}"
+    "photoOfBy": "Photo {{index}} of {{total}}, by {{name}}",
+    "unfollow": "Unfollow",
+    "unfollowPrivateText": "This account is private: to see it again you will have to send a new request.",
+    "removeFollowerTitle": "Remove {{name}}?",
+    "removeFollowerText": "They will stop following you and won’t be notified.",
+    "likeComment": "Like {{name}}’s comment",
+    "hiddenWordsTooMany": "At most {{count}} words.",
+    "unrestrictName": "Unrestrict {{name}}",
+    "deleteCollectionText": "What’s inside stays saved in “All”.",
+    "allRequests": "See all requests",
+    "storyOfDay": "Story from {{date}}",
+    "count": {
+      "posts_one": "post",
+      "posts_other": "posts",
+      "followers_one": "follower",
+      "followers_other": "followers",
+      "following_one": "following",
+      "following_other": "following"
+    }
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",

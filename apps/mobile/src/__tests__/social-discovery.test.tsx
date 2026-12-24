@@ -125,7 +125,8 @@ describe('Controles de seguridad (SOC-24, SOC-36)', () => {
     await fireEvent.press(await screen.findByText('Comentar'));
     await fireEvent.press(await screen.findByText('Seguidores'));
     await waitFor(() =>
-      expect(calls.find((c) => c.path === '/v1/social/safety' && c.body)?.body).toMatchObject({
+      // Solo lo que cambia: así no se pisa otro ajuste cambiado a la vez.
+      expect(calls.find((c) => c.path === '/v1/social/safety' && c.body)?.body).toEqual({
         comments: 'seguidores',
       }),
     );
@@ -151,7 +152,7 @@ describe('Controles de seguridad (SOC-24, SOC-36)', () => {
       '/v1/social/restricted': [{ accounts: [LAIA] }, { accounts: [LAIA] }, { accounts: [] }],
     });
     await renderRouter(routes(), { initialUrl: '/social/restringidos' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar, Laia Giró' }));
     await waitFor(() =>
       expect(more.some((c) => c.path === `/v1/social/restricted/${LAIA.accountId}`)).toBe(true),
     );
@@ -173,7 +174,7 @@ describe('Colaboraciones (SOC-16)', () => {
     expect(
       await screen.findByText('Jordi Mas te invita a ser coautora de su publicación'),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Aceptar, / }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === `${POST_PATH}/collaboration`)?.body).toEqual({
         accept: true,

@@ -61,6 +61,10 @@ export const SafetySettingsSchema = z
   .strict();
 export type SafetySettings = z.infer<typeof SafetySettingsSchema>;
 
+/** Cambiar los controles: solo lo que cambia. */
+export const SafetyUpdateSchema = SafetySettingsSchema.partial();
+export type SafetyUpdate = z.infer<typeof SafetyUpdateSchema>;
+
 export const SAFETY_DEFAULTS: SafetySettings = {
   hiddenWords: [],
   comments: 'todos',

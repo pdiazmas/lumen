@@ -8,6 +8,7 @@ import {
   type RestrictedList,
   type SafetyOverview,
   type SafetySettings,
+  type SafetyUpdate,
   type SocialReport,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -49,8 +50,8 @@ export class SafetyService {
     };
   }
 
-  async update(accountId: string, settings: SafetySettings): Promise<SafetyOverview> {
-    await this.upsert(accountId, settings);
+  async update(accountId: string, change: SafetyUpdate): Promise<SafetyOverview> {
+    await this.upsert(accountId, change);
     return this.overview(accountId);
   }
 

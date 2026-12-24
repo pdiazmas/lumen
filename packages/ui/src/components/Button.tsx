@@ -48,7 +48,7 @@ export function Button({
       ? { bg: colors.surface1, fg: colors.ink, border: 'transparent' }
       : { bg: 'transparent', fg: colors.ink, border: colors.borderStrong },
     ghost: { bg: 'transparent', fg: skin?.link ?? colors.ink, border: 'transparent' },
-    danger: { bg: colors.danger, fg: colors.onAccent, border: 'transparent' },
+    danger: { bg: colors.danger, fg: colors.inkInverse, border: 'transparent' },
   }[variant];
   // Un enlace apagado con la piel no lleva caja: solo baja de tono.
   const bg = off && !(skin && variant === 'ghost') ? colors.surface2 : palette.bg;

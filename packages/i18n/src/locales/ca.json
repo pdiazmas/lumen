@@ -957,7 +957,7 @@
     "pickPhotosText": "Tria fins a 10 fotos per al carrusel.",
     "addPhoto": "Afegir foto",
     "removePhoto": "Treure la foto",
-    "reorderHint": "Mantén premuda una foto per canviar l'ordre.",
+    "reorderHint": "Toca una foto i després el lloc on la vols moure.",
     "moving": "Toca on vols posar la foto {{index}}.",
     "next": "Següent",
     "publish": "Publicar",
@@ -1239,7 +1239,9 @@
       "guestCount_one": "{{count}} convidat",
       "guestCount_other": "{{count}} convidats",
       "cancel": "Cancel·la l’esdeveniment",
-      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu."
+      "cancelText": "Els convidats veuran que està cancel·lat. El que ja hagin posat al pot és a la teva Cartera: torna’ls-ho tu.",
+      "badDate": "Aquest dia o aquesta hora no existeixen.",
+      "pastDate": "Ha de ser més endavant: aquesta hora ja ha passat."
     },
     "pauseStory": "Pausa",
     "resumeStory": "Reprèn",
@@ -1303,7 +1305,25 @@
     "mute": "Treu el so",
     "unmute": "Activa el so",
     "photoBy": "Foto de {{name}}",
-    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}"
+    "photoOfBy": "Foto {{index}} de {{total}}, de {{name}}",
+    "unfollow": "Deixa de seguir",
+    "unfollowPrivateText": "És un compte privat: per tornar a veure’l li ho hauràs de demanar una altra vegada.",
+    "removeFollowerTitle": "Vols eliminar {{name}}?",
+    "removeFollowerText": "Deixarà de seguir-te i no se l’avisa.",
+    "likeComment": "M’agrada el comentari de {{name}}",
+    "hiddenWordsTooMany": "Com a màxim, {{count}} paraules.",
+    "unrestrictName": "Deixa de restringir {{name}}",
+    "deleteCollectionText": "El que hi ha dins continua desat a «Tot».",
+    "allRequests": "Mostra totes les sol·licituds",
+    "storyOfDay": "Història del {{date}}",
+    "count": {
+      "posts_one": "publicació",
+      "posts_other": "publicacions",
+      "followers_one": "seguidor",
+      "followers_other": "seguidors",
+      "following_one": "seguit",
+      "following_other": "seguits"
+    }
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

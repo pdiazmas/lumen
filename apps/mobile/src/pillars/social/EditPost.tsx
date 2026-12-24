@@ -1,11 +1,14 @@
 import type { Media, Post } from '@lumen/contracts';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { postsApi } from './api';
 import { EditScreen } from '@/shell/EditScreen';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { leave } from './navigation';
 import { MediaImage } from './MediaImage';
 import { PhotoOrder } from './PhotoOrder';
 import { PostForm, toBody, type PostFields } from './PostForm';
@@ -29,7 +32,7 @@ function Form({ post }: { post: Post }) {
   const [opened] = useState(() => snapshot(post.media, initialFields(post)));
   const save = useAction(async () => {
     await postsApi.update(post.id, { mediaIds: media.map((m) => m.id), ...toBody(fields) });
-    router.back();
+    leave();
   });
   return (
     <EditScreen
@@ -56,6 +59,19 @@ function Form({ post }: { post: Post }) {
 export default function EditPost() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(() => postsApi.get(id), [id]);
-  const { data } = useResource(load);
-  return data ? <Form post={data} /> : null;
+  const { t } = useTranslation();
+  const { data, failed, missing, reload } = useResource(load);
+  // Editar solo es cosa de su autora: por un enlace se puede llegar a la de otra persona.
+  if (data?.own) return <Form post={data} />;
+  return (
+    <Screen
+      loading={!data}
+      failed={failed && !missing}
+      missing={missing || data !== null}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('social.editPost')} leading={<BackButton />} />}
+    >
+      {null}
+    </Screen>
+  );
 }

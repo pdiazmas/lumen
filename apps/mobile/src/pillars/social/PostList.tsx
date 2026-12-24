@@ -1,5 +1,5 @@
 import type { Post, PostPage } from '@lumen/contracts';
-import { Button, EmptyState, Text, space, useTheme } from '@lumen/ui';
+import { EmptyState, Text, space, useTheme } from '@lumen/ui';
 import { useFocusEffect } from 'expo-router';
 import { Fragment, isValidElement, useCallback, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { usePaged } from '@/api/usePaged';
 import { LoadError } from '@/shell/LoadError';
 import { useOnScreenEnd } from '@/shell/Screen';
 import { GridSkeleton, PhotoGrid } from './PhotoGrid';
+import { MorePages } from './MorePages';
 import { PostCard } from './PostCard';
 import { PostSkeleton } from './PostSkeleton';
 
@@ -82,14 +83,7 @@ export function PostList({
           {items.length ? between.slice(Math.ceil(items.length / BETWEEN_EVERY)) : null}
         </View>
       )}
-      {moreFailed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
-      {next ? (
-        <Button
-          label={t(moreFailed ? 'common.retry' : 'social.loadMore')}
-          variant="ghost"
-          onPress={loadMore}
-        />
-      ) : null}
+      <MorePages next={next} moreFailed={moreFailed} more={loadMore} />
       {!grid && !next && items.length ? (
         <Text variant="bodySm" tone="inkSubtle" style={{ textAlign: 'center' }}>
           {t('social.caughtUp')}

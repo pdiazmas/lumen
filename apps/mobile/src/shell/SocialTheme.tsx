@@ -2,6 +2,7 @@ import { orbitaSkin, ThemeProvider } from '@lumen/ui';
 import type { ComponentType, ReactNode } from 'react';
 import { usePreferences } from '@/state/preferences';
 import { DarkTheme } from './DarkTheme';
+import { FailureNote } from './FailureNote';
 import { LightStatusBar } from './LightStatusBar';
 
 /**
@@ -30,6 +31,7 @@ export function socialScreen<P extends object>(Screen: ComponentType<P>) {
     return (
       <SocialTheme>
         <Screen {...props} />
+        <FailureNote />
       </SocialTheme>
     );
   }

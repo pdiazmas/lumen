@@ -117,8 +117,11 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     await expect(social().events.reply(LAIA, id, 'voy')).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+    // Con bote y sin cancelar: lo que lo cierra es que ya ha pasado.
+    const past = await social().events.create(MARTA, event());
+    expect(await social().events.potTarget(LAIA, past.id)).toMatchObject({ hostId: MARTA });
     later(72 * HOUR);
-    await expect(social().events.potTarget(LAIA, noPot.id)).rejects.toMatchObject({
+    await expect(social().events.potTarget(LAIA, past.id)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     expect(await social().events.upcoming(MARTA)).toEqual([]);

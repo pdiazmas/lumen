@@ -1,4 +1,11 @@
-import { Text as RNText, StyleSheet, type TextProps } from 'react-native';
+import { useEffect } from 'react';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  Text as RNText,
+  type TextProps,
+} from 'react-native';
 import { useTheme } from '../theme';
 import { fontFiles, textStyle, type ColorToken, type TypeVariant } from '../tokens';
 
@@ -11,6 +18,7 @@ export interface LmTextProps extends TextProps {
 /** Texto con las variantes tipográficas del sistema (Geist, cifras tabulares en importes). */
 export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: LmTextProps) {
   const { colors, allowFontScaling, boldText, skin } = useTheme();
+  useLiveRegion(rest.accessibilityLiveRegion, rest.children);
   const base = textStyle(variant, boldText, skin?.sans);
   return (
     <RNText
@@ -27,6 +35,17 @@ export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: 
       {...rest}
     />
   );
+}
+
+/** `accessibilityLiveRegion` solo existe en Android: en iOS se le dice el texto a VoiceOver. */
+function useLiveRegion(region: TextProps['accessibilityLiveRegion'], children: unknown) {
+  const spoken =
+    Platform.OS === 'ios' && region && region !== 'none' && typeof children === 'string'
+      ? children
+      : null;
+  useEffect(() => {
+    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
 }
 
 /**

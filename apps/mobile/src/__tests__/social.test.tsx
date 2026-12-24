@@ -57,7 +57,7 @@ describe('Perfil social (SOC-01)', () => {
     await renderRouter(routes(), { initialUrl: '/social/perfil' });
     expect(await screen.findByText('Lleida. Fotos, cocina y montaña.')).toBeTruthy();
     expect(screen.getByText('lumen.app/martasoler')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '842 Seguidores' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '842 seguidores' })).toBeTruthy();
     expect(screen.getByText('Aún no hay publicaciones')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Editar perfil' }));
@@ -118,13 +118,16 @@ describe('Seguidores y solicitudes (SOC-02)', () => {
       initialUrl: `/social/personas/${TEST_ACCOUNT.id}?lista=solicitudes`,
     });
     expect(await screen.findByText('Laia Giró')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceptar, Laia Giró' }));
     expect(await screen.findByText('No hay solicitudes')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/follow-requests/${LAIA}`)).toBe(true);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Seguidores' }));
     expect(await screen.findByText('Jordi Mas')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Eliminar, Jordi Mas' }));
+    // Un toque suelto no quita a nadie: se confirma.
+    expect(calls.some((c) => c.path === `/v1/social/followers/${JORDI}`)).toBe(false);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Eliminar' }));
     expect(await screen.findByText('Sin seguidores todavía')).toBeTruthy();
     expect(calls.some((c) => c.path === `/v1/social/followers/${JORDI}`)).toBe(true);
   });

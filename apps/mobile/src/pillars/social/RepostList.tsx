@@ -1,10 +1,13 @@
 import type { Repost } from '@lumen/contracts';
-import { Button, EmptyState, Text, space } from '@lumen/ui';
+import { EmptyState, Text, space } from '@lumen/ui';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { usePaged } from '@/api/usePaged';
+import { LoadError } from '@/shell/LoadError';
+import { Loading } from '@/shell/Loading';
 import { discoveryApi } from './api';
+import { MorePages } from './MorePages';
 import { PostCard } from './PostCard';
 
 /** Pestaña de reposts del perfil (SOC-14): la nota y la publicación con su autor. */
@@ -17,10 +20,11 @@ export function RepostList({ accountId }: { accountId: string }) {
     },
     [accountId],
   );
-  const { items, next, loaded, failed, more } = usePaged<Repost>(fetchPage);
+  const { items, next, loaded, failed, moreFailed, reload, more } = usePaged<Repost>(fetchPage);
   return (
     <>
-      {failed ? <Text tone="danger">{t('social.loadFailed')}</Text> : null}
+      {failed ? <LoadError onRetry={reload} /> : null}
+      {!loaded && !failed ? <Loading /> : null}
       {loaded && !items.length ? (
         <EmptyState icon="girar" title={t('social.noReposts')} text={t('social.noRepostsText')} />
       ) : null}
@@ -32,7 +36,7 @@ export function RepostList({ accountId }: { accountId: string }) {
           </View>
         ))}
       </View>
-      {next ? <Button label={t('social.loadMore')} variant="ghost" onPress={more} /> : null}
+      <MorePages next={next} moreFailed={moreFailed} more={more} />
     </>
   );
 }

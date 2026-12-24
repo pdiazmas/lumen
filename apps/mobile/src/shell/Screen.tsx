@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadError } from './LoadError';
+import { Loading } from './Loading';
 import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
@@ -206,6 +207,7 @@ export function Screen({
   followEnd,
   onRefresh,
   failed,
+  loading,
   missing,
   resetKey,
   onPullDown,
@@ -223,6 +225,8 @@ export function Screen({
   onRefresh?: () => Promise<unknown>;
   /** La carga ha fallado y no hay nada que enseñar: se dice y se ofrece reintentar con `onRefresh`. */
   failed?: boolean;
+  /** Aún no hay nada que enseñar: si tarda, lo dice. */
+  loading?: boolean;
   /** Lo que se abre no existe para esta cuenta: se dice en vez del contenido y sin pie. */
   missing?: boolean;
   /** Al cambiar (otro perfil en la misma pantalla), el cuerpo vuelve arriba. */
@@ -373,6 +377,7 @@ export function Screen({
             ) : (
               <>
                 {failed && onRefresh ? <LoadError onRetry={onRefresh} /> : null}
+                {loading && !failed ? <Loading /> : null}
                 <EndContext.Provider value={onEnd}>{children}</EndContext.Provider>
               </>
             )}

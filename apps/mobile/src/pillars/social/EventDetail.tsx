@@ -1,7 +1,8 @@
 import { EVENT_ANSWERS, IdSchema, type SocialEvent } from '@lumen/contracts';
 import { Badge, Button, ListItem, Text } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -14,6 +15,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { EventPot } from './EventPot';
 import { eventsApi } from './eventsApi';
 import { useEventTexts } from './eventTexts';
+import { leave, openProfile } from './navigation';
 import { PersonAvatar } from './PersonAvatar';
 import { nameOf } from './profileName';
 
@@ -29,7 +31,7 @@ export default function EventDetail() {
   const id = IdSchema.safeParse(useLocalSearchParams<{ id?: string }>().id);
   const eventId = id.success ? id.data : '';
   const load = useCallback(() => eventsApi.get(eventId), [eventId]);
-  const { data, failed, reload } = useResource(load);
+  const { data, failed, missing, reload } = useResource(load);
   const [event, setEvent] = useState<SocialEvent | null>(null);
   useEffect(() => setEvent(data), [data]);
   // Las respuestas y el bote cambian mientras se mira: se vuelve a pedir cada pocos segundos.
@@ -43,18 +45,21 @@ export default function EventDetail() {
   });
   const cancel = async () => {
     await eventsApi.cancel(eventId);
-    router.back();
+    leave();
   };
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !event}
-      header={
-        <ScreenHeader title={event?.title ?? t('social.events.one')} leading={<BackButton />} />
-      }
+      loading={!event}
+      failed={failed && !missing && !event}
+      missing={missing && !event}
+      header={<ScreenHeader title={t('social.events.one')} leading={<BackButton />} />}
     >
       {event ? (
         <>
+          <Text variant="titleMd" accessibilityRole="header">
+            {event.title}
+          </Text>
           <View>
             <ListItem icon="calendario" title={texts.when(event)} />
             <ListItem icon="ubicacion" title={event.place} />
@@ -62,11 +67,12 @@ export default function EventDetail() {
               leading={<PersonAvatar person={event.host} />}
               title={nameOf(event.host)}
               subtitle={t('social.events.host')}
+              onPress={() => openProfile(event.host.username)}
               last
             />
           </View>
           {event.description ? <Text>{event.description}</Text> : null}
-          {event.cancelled ? <Text tone="danger">{t('social.events.cancelledText')}</Text> : null}
+          {event.cancelled ? <ErrorText>{t('social.events.cancelledText')}</ErrorText> : null}
           {!event.hosting && !event.cancelled ? (
             <Choice
               title={t('social.events.reply')}
@@ -76,7 +82,7 @@ export default function EventDetail() {
               onChange={(answer) => void reply.run(answer)}
             />
           ) : null}
-          {reply.error ? <Text tone="danger">{reply.error}</Text> : null}
+          {reply.error ? <ErrorText>{reply.error}</ErrorText> : null}
           <EventPot event={event} onChanged={setEvent} />
           <ListSection title={t('social.events.guestCount', { count: event.guests.length })}>
             {event.guests.map(({ profile, answer }, i) => (
@@ -106,6 +112,7 @@ export default function EventDetail() {
       {cancelling ? (
         <ConfirmSheet
           title={t('social.events.cancel')}
+          danger
           text={t('social.events.cancelText')}
           onConfirm={cancel}
           onClose={() => setCancelling(false)}

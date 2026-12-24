@@ -1,4 +1,4 @@
-import { Button, EmptyState, IconButton, ListItem, Sheet } from '@lumen/ui';
+import { Button, IconButton, ListItem, Sheet } from '@lumen/ui';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -38,13 +38,13 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
           onPress={() => go('/social/guardados')}
         />
         <ListItem
-          icon="ocultar"
+          icon="clock"
           title={t('social.archiveTitle')}
           chevron
           onPress={() => go('/social/archivo')}
         />
         <ListItem
-          icon="perfil"
+          icon="users"
           title={t('social.bestFriends')}
           chevron
           onPress={() => go('/social/mejores-amigos')}
@@ -76,10 +76,13 @@ function SettingsSheet({ onClose }: { onClose: () => void }) {
 /** Perfil social propio (m-soc-perfil, SOC-01). */
 export default function OwnProfile() {
   const { t } = useTranslation();
-  const { data: profile, failed } = useFocusedResource(socialApi.own);
+  const { data: profile, failed, reload } = useFocusedResource(socialApi.own);
   const [settings, setSettings] = useState(false);
   return (
     <Screen
+      loading={!profile}
+      failed={failed && !profile}
+      onRefresh={reload}
       header={
         <ScreenHeader
           title={profile?.username ?? t('nav.social')}
@@ -110,9 +113,6 @@ export default function OwnProfile() {
         />
       }
     >
-      {failed && !profile ? (
-        <EmptyState icon="sin-conexion" title={t('social.loadFailed')} />
-      ) : null}
       {profile ? (
         <>
           <ProfileHeader profile={profile}>
@@ -132,7 +132,11 @@ export default function OwnProfile() {
                   variant="secondary"
                   small
                   block
-                  onPress={() => void Share.share({ message: profileLink(profile.username) })}
+                  onPress={() =>
+                    void Share.share({ message: profileLink(profile.username) }).catch(
+                      () => undefined,
+                    )
+                  }
                 />
               </View>
               <View style={{ flex: 1 }}>

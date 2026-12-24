@@ -13,6 +13,7 @@ import {
 } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -97,7 +98,7 @@ function NewAdSheet({
       <Text variant="bodySm" tone="inkMuted">
         {t(repeated ? 'social.ads.repeated' : 'social.ads.newText')}
       </Text>
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      {create.error ? <ErrorText>{create.error}</ErrorText> : null}
       <Button
         label={t('social.ads.publish')}
         block
@@ -217,7 +218,7 @@ export default function VenueAds() {
           text={t(ready ? 'social.ads.emptyText' : missingText)}
         />
       ) : null}
-      {toggle.error ? <Text tone="danger">{toggle.error}</Text> : null}
+      {toggle.error ? <ErrorText>{toggle.error}</ErrorText> : null}
       {data?.ads.map((ad, i) => (
         <AdRow
           key={ad.id}

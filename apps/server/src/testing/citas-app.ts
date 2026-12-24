@@ -8,6 +8,7 @@ import { closeTestModeration, createTestModeration } from '@lumen/moderation/tes
 import { closeTestStaff, createTestStaff, enrollMember } from '@lumen/staff/testing';
 import { createTestAnalytics } from '@lumen/analytics/testing';
 import { createTestMessaging } from '@lumen/messaging/testing';
+import type { Social } from '@lumen/social';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import { createTestComida } from '@lumen/comida/testing';
@@ -169,6 +170,7 @@ export function citasAppHarness() {
     },
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
+    social: (): Social => current().socialEnv!.social,
     staff: (): Staff => current().staffEnv!.staff,
     /**
      * Sesión del personal con llave (con moderación): la primera persona de Seguridad y, si se pide

@@ -10,7 +10,9 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { storiesApi } from './api';
 import { leave } from './navigation';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { MediaImage } from './MediaImage';
 
 /** Historia propia que se puede marcar para la destacada. */
@@ -23,12 +25,13 @@ function StoryOption({
   selected: boolean;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const date = useFormatDate({ dateStyle: 'medium' });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={date(story.createdAt)}
+      accessibilityLabel={t('social.storyOfDay', { date: date(story.createdAt) })}
       accessibilityState={{ selected }}
       onPress={onToggle}
       style={{
@@ -56,7 +59,7 @@ export default function HighlightEdit() {
     }),
     [id],
   );
-  const { data } = useResource(load);
+  const { data, failed, missing, reload } = useResource(load);
   const [title, setTitle] = useState('');
   const [selected, setSelected] = useState<string[]>(historia ? [historia] : []);
   const [confirm, setConfirm] = useState(false);
@@ -69,16 +72,26 @@ export default function HighlightEdit() {
     await storiesApi.saveHighlight(id ?? null, { title: title.trim(), storyIds: selected });
     leave();
   });
+  const heading = t(id ? 'social.editHighlight' : 'social.newHighlightTitle');
   const toggle = (storyId: string) =>
     setSelected((list) =>
       list.includes(storyId) ? list.filter((x) => x !== storyId) : [...list, storyId],
     );
+  if (!data) {
+    return (
+      <Screen
+        loading
+        failed={failed && !missing}
+        missing={missing}
+        onRefresh={reload}
+        header={<ScreenHeader title={heading} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
+  }
   return (
-    <EditScreen
-      title={t(id ? 'social.editHighlight' : 'social.newHighlightTitle')}
-      save={save}
-      canSave={!!title.trim() && selected.length > 0}
-    >
+    <EditScreen title={heading} save={save} canSave={!!title.trim() && selected.length > 0}>
       <TextField
         label={t('social.highlightTitle')}
         value={title}
@@ -86,9 +99,9 @@ export default function HighlightEdit() {
         maxLength={HIGHLIGHT_TITLE_MAX}
       />
       <Text variant="titleSm">{t('social.highlightStories')}</Text>
-      {data && !data.mine.length ? <Text tone="inkMuted">{t('social.noStories')}</Text> : null}
+      {!data.mine.length ? <Text tone="inkMuted">{t('social.noStories')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {data?.mine.map((story) => (
+        {data.mine.map((story) => (
           <StoryOption
             key={story.id}
             story={story}
@@ -108,6 +121,7 @@ export default function HighlightEdit() {
         <ConfirmSheet
           title={t('social.deleteHighlight')}
           text={t('social.deleteHighlightText')}
+          danger
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
             await storiesApi.removeHighlight(id);

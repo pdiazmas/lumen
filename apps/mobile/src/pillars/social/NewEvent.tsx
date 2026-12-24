@@ -8,6 +8,7 @@ import {
 import { Switch, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { EditScreen } from '@/shell/EditScreen';
@@ -17,10 +18,14 @@ import { eventsApi } from './eventsApi';
 import { PeoplePicker } from './PeoplePicker';
 
 /** Día y hora escritos en el móvil → instante ISO, o `null` si aún no son una fecha. */
-function startOf(day: string, time: string): string | null {
-  const date = new Date(`${isoDay(day)}T${time}:00`);
-  return time.length === 5 && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+function startOf(day: string, time: string): Date | null {
+  const iso = isoDay(day);
+  const date = new Date(`${iso}T${time}:00`);
+  if (time.length !== 5 || Number.isNaN(date.getTime())) return null;
+  // «31/02» no falla: el móvil lo pasa a marzo.
+  return dayOfMonth(iso) === date.getDate() ? date : null;
 }
+const dayOfMonth = (iso: string) => Number(iso.slice(-2));
 
 /**
  * Crear un evento (SOC-22): qué, dónde y cuándo, a quién se invita de entre quienes te siguen y si
@@ -35,10 +40,15 @@ export default function NewEvent() {
   const [description, setDescription] = useState('');
   const [guests, setGuests] = useState<string[]>([]);
   const [pot, setPot] = useState(false);
+  const start = startOf(day, time);
+  const past = start !== null && start.getTime() <= Date.now();
+  // Con el día y la hora completos ya se sabe si valen.
+  const written = day.length === 10 && time.length === 5;
+  const wrongDate = written && !start ? 'badDate' : past ? 'pastDate' : null;
   const body = EventCreateSchema.safeParse({
     title,
     place,
-    startsAt: startOf(day, time),
+    startsAt: start?.toISOString(),
     description,
     guests,
     pot,
@@ -50,7 +60,7 @@ export default function NewEvent() {
   });
   // Día y hora van arriba: con el teclado numérico abierto, el pie no llega a taparlos.
   return (
-    <EditScreen title={t('social.events.create')} save={save} canSave={body.success}>
+    <EditScreen title={t('social.events.create')} save={save} canSave={body.success && !past}>
       <TextField
         label={t('social.events.name')}
         value={title}
@@ -68,6 +78,7 @@ export default function NewEvent() {
       <TextField
         label={t('social.events.time')}
         help={t('social.events.timeHelp')}
+        error={wrongDate ? t(`social.events.${wrongDate}`) : undefined}
         value={time}
         onChangeText={(value) => setTime(maskTime(value))}
         keyboardType="number-pad"
@@ -103,7 +114,7 @@ export default function NewEvent() {
         last
       />
       {save.errorCode === 'FORBIDDEN' ? (
-        <Text tone="danger">{t('social.events.onlyFollowers')}</Text>
+        <ErrorText>{t('social.events.onlyFollowers')}</ErrorText>
       ) : null}
     </EditScreen>
   );

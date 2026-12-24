@@ -1,5 +1,5 @@
 import { REPOST_NOTE_MAX, type Post } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField, space, useTheme } from '@lumen/ui';
+import { Button, Sheet, Text, TextField, space } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useCallback, useState } from 'react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useMessaging } from '@/messaging/state';
+import { ErrorText } from '@/shell/ErrorText';
 import { discoveryApi } from './api';
 import { PeoplePicker } from './PeoplePicker';
 
@@ -42,7 +43,7 @@ function RepostSheet({
             maxLength={REPOST_NOTE_MAX}
           />
         )}
-        {change.error ? <Text tone="danger">{t('social.repostFailed')}</Text> : null}
+        {change.error ? <ErrorText>{t('social.repostFailed')}</ErrorText> : null}
         <Button
           label={t(post.reposted ? 'social.unrepost' : 'social.repost')}
           variant={post.reposted ? 'secondary' : 'solid'}
@@ -72,7 +73,6 @@ export function ShareSheet({
   onReposted: (reposted: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const { skin } = useTheme();
   const [reposting, setReposting] = useState(false);
   const runtime = useMessaging((s) => s.runtime);
   const [selected, setSelected] = useState<string[]>([]);
@@ -81,52 +81,47 @@ export function ShareSheet({
   const send = useAction(
     useCallback(async () => {
       if (!runtime) return;
-      for (const peerId of selected) await runtime.sendText(peerId, 'social', link);
+      setNotice(null);
+      for (const peerId of selected) {
+        await runtime.sendText(peerId, 'social', link);
+        // Si falla con otra persona, al reintentar no le llega dos veces a esta.
+        setSelected((left) => left.filter((id) => id !== peerId));
+      }
       setNotice(t('social.sentTo', { count: selected.length }));
-      setSelected([]);
     }, [runtime, selected, link, t]),
   );
-  const copy = () => {
-    void Clipboard.setStringAsync(link);
+  const copy = useAction(async () => {
+    await Clipboard.setStringAsync(link);
     setNotice(t('social.linkCopied'));
-  };
+  });
   if (reposting) return <RepostSheet post={post} onClose={onClose} onReposted={onReposted} />;
   return (
     <Sheet visible title={t('social.share')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <PeoplePicker selected={selected} onChange={setSelected} />
-        {skin ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-            <Button label={t('social.copyLink')} variant="secondary" small onPress={copy} />
-            <Button label={t('social.saveTo')} variant="secondary" small onPress={onSaveTo} />
-            {post.own ? null : (
-              <Button
-                label={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
-                variant="secondary"
-                small
-                onPress={() => setReposting(true)}
-              />
-            )}
-          </View>
-        ) : (
-          <View>
-            {post.own ? null : (
-              <ListItem
-                icon="girar"
-                title={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
-                subtitle={t('social.repostHelp')}
-                onPress={() => setReposting(true)}
-              />
-            )}
-            <ListItem icon="enlace" title={t('social.copyLink')} onPress={copy} />
-            <ListItem icon="guardar" title={t('social.saveTo')} last onPress={onSaveTo} />
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <Button
+            label={t('social.copyLink')}
+            variant="secondary"
+            small
+            onPress={() => void copy.run()}
+          />
+          <Button label={t('social.saveTo')} variant="secondary" small onPress={onSaveTo} />
+          {post.own ? null : (
+            <Button
+              label={t(post.reposted ? 'social.unrepost' : 'social.repostWithNote')}
+              variant="secondary"
+              small
+              onPress={() => setReposting(true)}
+            />
+          )}
+        </View>
         {notice ? (
           <Text tone="inkMuted" accessibilityLiveRegion="polite">
             {notice}
           </Text>
         ) : null}
+        {(send.error ?? copy.error) ? <ErrorText>{send.error ?? copy.error}</ErrorText> : null}
         {runtime ? null : <Text tone="inkMuted">{t('social.chatUnavailable')}</Text>}
         <Button
           label={t('social.send')}

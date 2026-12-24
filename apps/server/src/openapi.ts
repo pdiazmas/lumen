@@ -50,7 +50,7 @@ import {
   RestrictedListSchema,
   RestrictRequestSchema,
   SafetyOverviewSchema,
-  SafetySettingsSchema,
+  SafetyUpdateSchema,
   SocialReportSchema,
   BestFriendsRequestSchema,
   BestFriendsSchema,
@@ -1420,7 +1420,7 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'put',
       path: '/v1/social/safety',
       summary: 'Cambiar los controles de seguridad',
-      body: SafetySettingsSchema,
+      body: SafetyUpdateSchema,
       response: SafetyOverviewSchema,
     },
     {

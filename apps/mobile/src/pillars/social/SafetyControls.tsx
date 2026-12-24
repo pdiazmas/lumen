@@ -1,6 +1,7 @@
 import {
   AudienceSettingSchema,
   HIDDEN_WORD_MAX,
+  HIDDEN_WORDS_MAX,
   OLD_FOLLOWER_DAYS,
   SensitiveLevelSchema,
   type SafetyOverview,
@@ -8,7 +9,8 @@ import {
 } from '@lumen/contracts';
 import { Button, ListItem, Sheet, Switch, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ErrorText } from '@/shell/ErrorText';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -87,24 +89,31 @@ function HiddenWordsSheet({
     onClose();
   });
   const tooLong = parsed.some((w) => w.length > HIDDEN_WORD_MAX);
+  const tooMany = parsed.length > HIDDEN_WORDS_MAX;
   return (
     <Sheet visible title={t('social.hiddenWords')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <TextField
           label={t('social.hiddenWordsField')}
           help={t('social.hiddenWordsHelp')}
-          error={tooLong ? t('social.hiddenWordTooLong', { count: HIDDEN_WORD_MAX }) : undefined}
+          error={
+            tooLong
+              ? t('social.hiddenWordTooLong', { count: HIDDEN_WORD_MAX })
+              : tooMany
+                ? t('social.hiddenWordsTooMany', { count: HIDDEN_WORDS_MAX })
+                : undefined
+          }
           value={text}
           onChangeText={setText}
           autoCapitalize="none"
           multiline
         />
-        {save.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+        {save.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
         <Button
           label={t('social.save')}
           block
           loading={save.busy}
-          disabled={tooLong}
+          disabled={tooLong || tooMany}
           onPress={() => void save.run()}
         />
       </View>
@@ -112,18 +121,18 @@ function HiddenWordsSheet({
   );
 }
 
-function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: () => void }) {
+function Controls({ initial }: { initial: SafetyOverview }) {
   const { t } = useTranslation();
+  const [overview, setOverview] = useState(initial);
+  useEffect(() => setOverview(initial), [initial]);
   const { settings } = overview;
   const [choice, setChoice] = useState<Choice | null>(null);
   const [words, setWords] = useState(false);
   const update = useAction(async (change: Partial<SafetySettings>) => {
-    await controlsApi.update({ ...settings, ...change });
-    onChange();
+    setOverview(await controlsApi.update(change));
   });
   const limit = useAction(async (on: boolean) => {
-    await controlsApi.limit(on ? OLD_FOLLOWER_DAYS : null);
-    onChange();
+    setOverview(await controlsApi.limit(on ? OLD_FOLLOWER_DAYS : null));
   });
   const row = (key: Choice, last?: boolean) => (
     <ListItem
@@ -185,7 +194,7 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
           last
         />
       </View>
-      {update.error || limit.error ? <Text tone="danger">{t('social.saveFailed')}</Text> : null}
+      {update.error || limit.error ? <ErrorText>{t('social.saveFailed')}</ErrorText> : null}
       {choice ? (
         <ChoiceSheet
           choice={choice}
@@ -202,8 +211,7 @@ function Controls({ overview, onChange }: { overview: SafetyOverview; onChange: 
           words={settings.hiddenWords}
           onClose={() => setWords(false)}
           onSave={async (hiddenWords) => {
-            await controlsApi.update({ ...settings, hiddenWords });
-            onChange();
+            setOverview(await controlsApi.update({ hiddenWords }));
           }}
         />
       ) : null}
@@ -219,7 +227,7 @@ function Recommendations() {
     <>
       <SectionTitle>{t('social.recommendations')}</SectionTitle>
       <ListItem
-        icon="papelera"
+        icon="girar"
         title={t('social.resetRecommendations')}
         subtitle={t('social.recommendationsText')}
         chevron
@@ -244,11 +252,20 @@ function Recommendations() {
 /** Controles de seguridad (m-soc-seguridad, SOC-24, SOC-36). */
 export default function SafetyControls() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(controlsApi.overview);
+  const { data, failed, reload } = useFocusedResource(controlsApi.overview);
   return (
-    <Screen header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}>
-      {data ? <Controls overview={data} onChange={() => void reload()} /> : null}
-      <Recommendations />
+    <Screen
+      loading={!data}
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('social.safetyTitle')} leading={<BackButton />} />}
+    >
+      {data ? (
+        <>
+          <Controls initial={data} />
+          <Recommendations />
+        </>
+      ) : null}
     </Screen>
   );
 }
