@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  NoSuchKey,
   NotFound,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -10,17 +11,25 @@ import { Upload } from '@aws-sdk/lib-storage';
 import { LumenError } from '@lumen/contracts';
 import type { BlobStore, ByteRange } from '@lumen/messaging';
 import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import type { S3Config } from '../config';
+
+/** Un almacén que no contesta acaba en error; el plazo de inactividad no corta archivos grandes. */
+const TIMEOUTS = { connectionTimeout: 5_000, requestTimeout: 60_000, throwOnRequestTimeout: true };
 
 /** Almacén S3 portable (RustFS en local, cualquier S3 en la nube). Solo recibe bytes cifrados. */
 export class S3BlobStore implements BlobStore {
   private readonly client: S3Client;
 
-  constructor(private readonly config: S3Config) {
+  constructor(
+    private readonly config: S3Config,
+    timeouts: Partial<typeof TIMEOUTS> = {},
+  ) {
     this.client = new S3Client({
       endpoint: config.endpoint,
       region: config.region,
       forcePathStyle: true,
+      requestHandler: { ...TIMEOUTS, ...timeouts },
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     });
   }
@@ -36,6 +45,10 @@ export class S3BlobStore implements BlobStore {
     }
   }
 
+  /**
+   * Los trozos van de uno en uno para no llenar la memoria. Si quien sube se corta, `pipeline` cierra
+   * la entrada de S3 y la subida a medias se anula: no quedan trozos sueltos en el almacén.
+   */
   async put(key: string, body: Readable, maxBytes: number): Promise<number> {
     let size = 0;
     const limit = new Transform({
@@ -46,20 +59,25 @@ export class S3BlobStore implements BlobStore {
     });
     const upload = new Upload({
       client: this.client,
-      params: { Bucket: this.config.bucket, Key: key, Body: body.pipe(limit) },
+      params: { Bucket: this.config.bucket, Key: key, Body: limit },
+      queueSize: 1,
     });
-    await upload.done();
+    await Promise.all([pipeline(body, limit), upload.done()]);
     return size;
   }
 
   async get(key: string, range?: ByteRange): Promise<Readable> {
-    const { Body } = await this.client.send(
-      new GetObjectCommand({
-        Bucket: this.config.bucket,
-        Key: key,
-        Range: range ? `bytes=${range.start}-${range.end}` : undefined,
-      }),
-    );
+    const { Body } = await this.client
+      .send(
+        new GetObjectCommand({
+          Bucket: this.config.bucket,
+          Key: key,
+          Range: range ? `bytes=${range.start}-${range.end}` : undefined,
+        }),
+      )
+      .catch((error: unknown) => {
+        throw error instanceof NoSuchKey ? new LumenError('NOT_FOUND') : error;
+      });
     if (!(Body instanceof Readable)) throw new LumenError('NOT_FOUND');
     return Body;
   }

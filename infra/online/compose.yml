@@ -4,7 +4,6 @@
 # datos, el almacén y el servidor solo se alcanzan desde dentro.
 services:
   postgres: { ports: !reset [] }
-  redis: { ports: !reset [] }
   storage:
     ports: !reset []
     environment: { RUSTFS_CONSOLE_ENABLE: 'false' }

@@ -19,6 +19,8 @@ services:
       - { key: S3_SECRET_KEY, sync: false }
       - { key: S3_REGION, value: eu-central-1 }
       - { key: S3_BUCKET, value: lumen }
+      # 512 MB de memoria: recodificar a 1080 no cabe junto al servidor.
+      - { key: VIDEO_MAX_WIDTH, value: '720' }
       - { key: IDENTITY_MASTER_KEY, generateValue: true }
       - { key: CITAS_MASTER_KEY, generateValue: true }
       - { key: STAFF_MASTER_KEY, generateValue: true }

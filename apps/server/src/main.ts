@@ -14,15 +14,18 @@ import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { S3BlobStore } from './messaging/s3-blobs';
 import { startMetricsServer } from './observability/metrics';
+import { scheduleTasks } from './ops/tasks';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
-const PURGE_EVERY_MS = 3_600_000;
+const TASKS_EVERY_MS = 3_600_000;
+/** Lo más que puede tardar en llegar una petición entera. */
+const UPLOAD_MAX_MS = 3_600_000;
 /** Lo que se deja a las peticiones en curso para terminar antes de salir del todo. */
 const SHUTDOWN_GRACE_MS = 5_000;
 
 async function main() {
   const config = loadConfig();
-  if (config.s3) await new S3BlobStore(config.s3).prepare();
+  const storage = config.s3 && new S3BlobStore(config.s3);
   const { identity, devOutbox } = await bootstrapIdentity(config);
   const { messaging, hub } = await bootstrapMessaging(config, identity);
   const { social } = await bootstrapSocial(config, identity);
@@ -56,7 +59,10 @@ async function main() {
     trabajo,
     devOutbox,
   });
-  await app.listen(config.port, config.host);
+  const server = await app.listen(config.port, config.host);
+  // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
+  // se queda parado lo corta antes `cutIdleUploads`.
+  server.requestTimeout = UPLOAD_MAX_MS;
   if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
     hub.attach(app.getHttpServer(), new SessionVerifier(identity), messaging, config.corsOrigins);
@@ -69,35 +75,36 @@ async function main() {
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
   }
-  // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas:
-  // se borran cada hora.
-  const hourly = () => {
-    void messaging?.attachments.purgeExpired().catch(() => undefined);
-    void messaging?.calls.purgeExpired().catch(() => undefined);
-    void messaging?.messages.purgeUndelivered().catch(() => undefined);
-    // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31), y lo que pasa
-    // su plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
-    void social?.media.purgeOrphans().catch(() => undefined);
-    void social?.recommendations.purgeExpired().catch(() => undefined);
-    void social?.ads.purgeExpired().catch(() => undefined);
-    void citas?.purgeOrphans().catch(() => undefined);
-    void identity?.retention.purgeExpired().catch(() => undefined);
-    void analytics?.purgeExpired().catch(() => undefined);
-    // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
-    void comida?.settleRefunds().catch(() => undefined);
-    // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
-    void comida?.settleIntents().catch(() => undefined);
-    // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
-    void tienda?.settle().catch(() => undefined);
-    void tienda?.purgeUnusedPhotos().catch(() => undefined);
-    // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
-    void comida?.escalateClaims().catch(() => undefined);
-    // Pagos programados que vencen hoy (BAN-40).
-    void wallet?.scheduled.runDue().catch(() => undefined);
-  };
-  // También al arrancar: un servidor que se duerme sin tráfico puede no llegar nunca a la hora.
-  hourly();
-  setInterval(hourly, PURGE_EVERY_MS).unref();
+  scheduleTasks(
+    [
+      ['almacén', async () => storage?.prepare()],
+      // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas.
+      ['adjuntos', async () => messaging?.attachments.purgeExpired()],
+      ['llamadas', async () => messaging?.calls.purgeExpired()],
+      ['sobres', async () => messaging?.messages.purgeUndelivered()],
+      // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31), y lo que pasa
+      // su plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
+      ['fotos de Social', async () => social?.media.purgeOrphans()],
+      ['recomendaciones', async () => social?.recommendations.purgeExpired()],
+      ['anuncios', async () => social?.ads.purgeExpired()],
+      ['fotos de Citas', async () => citas?.purgeOrphans()],
+      ['identidad', async () => identity?.retention.purgeExpired()],
+      ['personal', async () => staff?.sessions.purgeExpired()],
+      ['analítica', async () => analytics?.purgeExpired()],
+      // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
+      ['devoluciones de Comida', async () => comida?.settleRefunds()],
+      // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
+      ['cobros de Comida', async () => comida?.settleIntents()],
+      // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
+      ['ventas de la Tienda', async () => tienda?.settle()],
+      ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
+      // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
+      ['incidencias de Comida', async () => comida?.escalateClaims()],
+      // Pagos programados que vencen hoy (BAN-40).
+      ['pagos programados', async () => wallet?.scheduled.runDue()],
+    ],
+    TASKS_EVERY_MS,
+  );
 }
 
 void main();

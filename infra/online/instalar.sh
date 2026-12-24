@@ -62,7 +62,7 @@ keep() { grep -q "^$1=" "$config" || printf '%s=%s\n' "$1" "$2" >>"$config"; }
 hex() { openssl rand -hex 24; }
 key() { openssl rand -base64 32; }
 keep POSTGRES_USER lumen
-for name in POSTGRES_PASSWORD REDIS_PASSWORD S3_SECRET_KEY LIVEKIT_API_SECRET DEV_OUTBOX_KEY; do
+for name in POSTGRES_PASSWORD S3_SECRET_KEY LIVEKIT_API_SECRET DEV_OUTBOX_KEY; do
   keep "$name" "$(hex)"
 done
 for name in IDENTITY_MASTER_KEY CITAS_MASTER_KEY STAFF_MASTER_KEY BACKUP_KEY; do

@@ -24,7 +24,7 @@ import type { Request, Response } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { PillarRoute } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { disconnection, MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
 import { IdParam, perHour } from '../http/routes';
 import { SOCIAL } from './tokens';
 
@@ -58,7 +58,7 @@ export class SocialMediaController {
     @Req() req: Request,
     @ZodQuery(VideoUploadQuerySchema) query: VideoUploadQuery,
   ): Promise<Media> {
-    return this.social.media.uploadVideo(me.accountId, req, query);
+    return this.social.media.uploadVideo(me.accountId, req, query, disconnection(req));
   }
 
   @Put(':id/details')

@@ -1,6 +1,6 @@
 # LUMEN alojado, sin el Mac
 
-La versión de prueba completa (los cinco pilares) corre en internet, dentro de la UE (NFR-10). El Mac no
+La versión de prueba completa (los seis pilares) corre en internet, dentro de la UE (NFR-10). El Mac no
 hace falta para usar la app. Hay dos formas, con la misma imagen y el mismo entorno `preview` (D-147):
 
 - **Gratis (ahora):** el servidor en Render y PostgreSQL y los archivos en Neon, los dos en Fráncfort.
@@ -19,9 +19,10 @@ Ninguno pide tarjeta. Se entra en los dos con GitHub.
 1. **Neon:** proyecto en `aws-eu-central-1`. En su editor SQL, crear las bases de
    `infra/postgres/init.sql`, de una en una. En «Settings → Credentials», una credencial con
    `storage:read` y `storage:write`.
-2. **Render:** «New → Blueprint» con este repositorio y la rama `beta`; lee `render.yaml`. Pide cuatro
-   valores: `DATABASE_SERVER_URL` (la conexión directa de Neon, sin `-pooler`), `S3_ENDPOINT`,
-   `S3_ACCESS_KEY` y `S3_SECRET_KEY`. Las demás claves las genera Render.
+2. **Render:** «New → Blueprint» con este repositorio y la rama `beta`; lee `render.yaml`. Hacen
+   falta cuatro valores: `DATABASE_SERVER_URL` (la conexión directa de Neon, sin `-pooler`),
+   `S3_ENDPOINT`, `S3_ACCESS_KEY` y `S3_SECRET_KEY`. Los de Brevo y Twilio pueden quedar vacíos (más
+   abajo). Las demás claves las genera Render.
 3. Cada cambio en `beta` con el CI en verde se despliega solo.
 
 `DATABASE_SERVER_URL` da a cada módulo su base (`lumen_social`, `lumen_ledger`…). El cubo de archivos lo
@@ -33,9 +34,34 @@ Límites del plan gratuito (diciembre de 2026):
 - Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
 - 1 GB de base de datos, 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
 - Sin las copias nocturnas de `infra/online`.
+- 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
+- Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
 
-Para migrar: `pg_dump` de cada base, copiar los archivos y llevarse las claves `*_MASTER_KEY`; sin ellas
-los datos cifrados no se pueden leer.
+Si con varias personas a la vez alguien recibe «demasiadas peticiones» sin motivo, puede que delante haya
+más proxies que uno y todas compartan IP: se ajusta con `TRUST_PROXY_HOPS`. No ponerlo a ojo: con uno de
+más, cualquiera puede inventarse su IP y saltarse los límites.
+
+### Pasar a la máquina propia
+
+El orden importa. Sin las claves de antes los datos cifrados no se leen, y restaurar sobre tablas ya
+creadas da errores.
+
+1. Suspender el servicio en Render, para que nadie escriba.
+2. Volcar cada base: `pg_dump --format=custom --no-owner`.
+3. En la máquina nueva, escribir en `/etc/lumen/lumen.env` las `*_MASTER_KEY` de Render **antes** de
+   `instalar.sh`, y también las de Brevo y Twilio.
+4. Instalar, parar el servidor (`lumen compose stop server`), borrar y volver a crear vacías las bases
+   `lumen_*` y restaurar cada una con `pg_restore --no-owner --exit-on-error`.
+5. Copiar los archivos de un cubo a otro.
+6. Arrancar (`lumen desplegar`), entrar con una cuenta y ver una foto y un chat antes de cambiar la
+   dirección de la app.
+
+### Restaurar una copia
+
+Las copias de bases distintas se hacen una detrás de otra, con unos segundos de diferencia. Al volver a
+una copia hay que restaurar **todas** las del mismo día, nunca una sola: si el libro de Banco y los
+pedidos de Comida o de la Tienda son de días distintos, habrá cobros sin pedido. Los de esos segundos
+los cuadran las tareas de cada hora (`settleIntents`, `settleRefunds` y `settle`).
 
 ## Máquina propia: qué hace falta
 
@@ -108,7 +134,8 @@ contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en
 | `lumen compose logs -f server`          | Registro del servidor                                       |
 | `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                   |
 
-Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio.
+Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio. Si
+lo que falla es construirla (la red, por ejemplo), se reintenta en la pasada siguiente.
 Las migraciones ya aplicadas no se deshacen.
 
 ## Lo que no cubre la máquina propia

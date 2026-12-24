@@ -65,14 +65,25 @@ export class MediaService {
   }
 
   /** Vídeo recortado, filtrado y recodificado sin metadatos (SOC-05, SOC-06, SEC-31). */
-  async uploadVideo(ownerId: string, body: Readable, query: VideoUploadQuery): Promise<Media> {
+  async uploadVideo(
+    ownerId: string,
+    body: Readable,
+    query: VideoUploadQuery,
+    signal?: AbortSignal,
+  ): Promise<Media> {
     const id = uuidv7();
     const objectKey = `social/media/${id}.mp4`;
     const posterKey = `social/media/${id}.jpg`;
     const trim = { start: query.inicio, end: query.fin };
     return transcodeVideo(
       body,
-      { maxBytes: MAX_VIDEO_BYTES, trim, filter: query.filtro },
+      {
+        maxBytes: MAX_VIDEO_BYTES,
+        trim,
+        filter: query.filtro,
+        maxWidth: this.ctx.videoMaxWidth,
+        signal,
+      },
       async (video) => {
         await this.ctx.blobs.put(objectKey, createReadStream(video.videoPath), video.bytes);
         await this.ctx.blobs.put(posterKey, createReadStream(video.posterPath), MAX_PHOTO_BYTES);

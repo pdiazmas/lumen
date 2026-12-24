@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { ffmpeg, inTempDir, NO_METADATA, validDuration } from './ffmpeg';
 import { saveLimited } from './limits';
+import { lightQueue } from './queue';
 
 const ACCEPTED_FORMATS = ['mov', 'mp4', 'm4a', '3gp', 'webm', 'ogg', 'wav', 'mp3', 'aac'];
 
@@ -24,11 +25,13 @@ async function encode(dir: string, body: Readable, options: AudioOptions): Promi
   await saveLimited(body, input, options.maxBytes);
   const duration = await validDuration(input, 'audio', ACCEPTED_FORMATS);
   if (duration > options.maxSeconds + 0.5) throw new LumenError('VALIDATION_FAILED');
-  await ffmpeg([
-    ...['-i', input, '-map', '0:a:0', '-vn', '-ac', '1', '-c:a', 'aac', '-b:a', '64k'],
-    ...NO_METADATA,
-    ...['-movflags', '+faststart', '-y', path],
-  ]);
+  await lightQueue(() =>
+    ffmpeg([
+      ...['-i', input, '-map', '0:a:0', '-vn', '-ac', '1', '-c:a', 'aac', '-b:a', '64k'],
+      ...NO_METADATA,
+      ...['-movflags', '+faststart', '-y', path],
+    ]),
+  );
   const { size } = await stat(path);
   if (!size) throw new LumenError('VALIDATION_FAILED');
   return { path, bytes: size, durationMs: Math.round(duration * 1000) };
