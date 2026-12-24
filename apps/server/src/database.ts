@@ -29,7 +29,12 @@ async function ensureDatabase(connectionString: string): Promise<void> {
   const maintenance = new Client({ connectionString: admin.href });
   await maintenance.connect();
   try {
-    await maintenance.query(`CREATE DATABASE ${name}`);
+    // CREATE DATABASE no admite parámetros: la orden la escribe PostgreSQL, con el nombre escapado.
+    const { rows } = await maintenance.query<{ statement: string }>(
+      "SELECT format('CREATE DATABASE %I', $1::text) AS statement",
+      [name],
+    );
+    await maintenance.query(rows[0]!.statement);
     logger.log(`Base ${name} creada`);
   } finally {
     await maintenance.end();
