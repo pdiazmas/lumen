@@ -110163,14 +110163,10 @@
                       ],
                       "properties": {
                         "name": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 60
+                          "type": "string"
                         },
                         "headline": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 100
+                          "type": "string"
                         },
                         "about": {
                           "type": "string",
@@ -110194,14 +110190,10 @@
                             "type": "object",
                             "properties": {
                               "role": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 80
+                                "type": "string"
                               },
                               "company": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 60
+                                "type": "string"
                               },
                               "fromYear": {
                                 "type": "integer",
@@ -110233,14 +110225,10 @@
                             "type": "object",
                             "properties": {
                               "title": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 80
+                                "type": "string"
                               },
                               "school": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 80
+                                "type": "string"
                               },
                               "fromYear": {
                                 "type": "integer",
@@ -110281,9 +110269,7 @@
                             "type": "object",
                             "properties": {
                               "name": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 30
+                                "type": "string"
                               },
                               "level": {
                                 "type": "string",
@@ -110592,14 +110578,10 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "headline": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
+                    "type": "string"
                   },
                   "about": {
                     "type": "string",
@@ -110623,14 +110605,10 @@
                       "type": "object",
                       "properties": {
                         "role": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 80
+                          "type": "string"
                         },
                         "company": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 60
+                          "type": "string"
                         },
                         "fromYear": {
                           "type": "integer",
@@ -110662,14 +110640,10 @@
                       "type": "object",
                       "properties": {
                         "title": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 80
+                          "type": "string"
                         },
                         "school": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 80
+                          "type": "string"
                         },
                         "fromYear": {
                           "type": "integer",
@@ -110710,9 +110684,7 @@
                       "type": "object",
                       "properties": {
                         "name": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 30
+                          "type": "string"
                         },
                         "level": {
                           "type": "string",
@@ -110771,14 +110743,10 @@
                   "type": "object",
                   "properties": {
                     "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 60
+                      "type": "string"
                     },
                     "headline": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 100
+                      "type": "string"
                     },
                     "about": {
                       "type": "string",
@@ -110802,14 +110770,10 @@
                         "type": "object",
                         "properties": {
                           "role": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 80
+                            "type": "string"
                           },
                           "company": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 60
+                            "type": "string"
                           },
                           "fromYear": {
                             "type": "integer",
@@ -110841,14 +110805,10 @@
                         "type": "object",
                         "properties": {
                           "title": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 80
+                            "type": "string"
                           },
                           "school": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 80
+                            "type": "string"
                           },
                           "fromYear": {
                             "type": "integer",
@@ -110889,9 +110849,7 @@
                         "type": "object",
                         "properties": {
                           "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 30
+                            "type": "string"
                           },
                           "level": {
                             "type": "string",
@@ -112267,9 +112225,7 @@
                         "type": "object",
                         "properties": {
                           "text": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 160
+                            "type": "string"
                           },
                           "options": {
                             "type": [
@@ -112277,9 +112233,7 @@
                               "null"
                             ],
                             "items": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
+                              "type": "string"
                             },
                             "minItems": 2,
                             "maxItems": 5
@@ -112589,9 +112543,7 @@
                           "format": "uuid"
                         },
                         "answer": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 400
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -118650,9 +118602,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "sector": {
                     "type": "string",
@@ -118668,9 +118618,7 @@
                     ]
                   },
                   "city": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "description": {
                     "type": "string",
@@ -119464,14 +119412,10 @@
                 "type": "object",
                 "properties": {
                   "title": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
+                    "type": "string"
                   },
                   "description": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
+                    "type": "string"
                   },
                   "category": {
                     "type": "string",
@@ -119570,9 +119514,7 @@
                       "type": "object",
                       "properties": {
                         "text": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 160
+                          "type": "string"
                         },
                         "options": {
                           "type": [
@@ -119580,9 +119522,7 @@
                             "null"
                           ],
                           "items": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 60
+                            "type": "string"
                           },
                           "minItems": 2,
                           "maxItems": 5
@@ -119795,9 +119735,7 @@
                         "type": "object",
                         "properties": {
                           "text": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 160
+                            "type": "string"
                           },
                           "options": {
                             "type": [
@@ -119805,9 +119743,7 @@
                               "null"
                             ],
                             "items": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
+                              "type": "string"
                             },
                             "minItems": 2,
                             "maxItems": 5
@@ -121000,14 +120936,10 @@
                             "type": "object",
                             "properties": {
                               "name": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 60
+                                "type": "string"
                               },
                               "headline": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 100
+                                "type": "string"
                               },
                               "about": {
                                 "type": "string",
@@ -121031,14 +120963,10 @@
                                   "type": "object",
                                   "properties": {
                                     "role": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 80
+                                      "type": "string"
                                     },
                                     "company": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 60
+                                      "type": "string"
                                     },
                                     "fromYear": {
                                       "type": "integer",
@@ -121070,14 +120998,10 @@
                                   "type": "object",
                                   "properties": {
                                     "title": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 80
+                                      "type": "string"
                                     },
                                     "school": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 80
+                                      "type": "string"
                                     },
                                     "fromYear": {
                                       "type": "integer",
@@ -121118,9 +121042,7 @@
                                   "type": "object",
                                   "properties": {
                                     "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 30
+                                      "type": "string"
                                     },
                                     "level": {
                                       "type": "string",

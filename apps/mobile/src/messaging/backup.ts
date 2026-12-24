@@ -70,10 +70,12 @@ export async function backupNow(runtime: MessagingRuntime): Promise<void> {
 async function ownsServerBackup(accountId: string): Promise<boolean> {
   const current = await loadBackupSettings();
   if (current.owns !== undefined) return current.owns;
+  // Un fallo de red al bajarla no dice nada de la clave: se lanza y se comprueba otro día. Solo
+  // se recuerda «no es mía» cuando la copia llega y esta clave no la abre.
+  const packed = utf8Decode(await backupApi.download());
   let owns = true;
   try {
-    const sealed = unpackSealed(utf8Decode(await backupApi.download()));
-    decrypt(fromHex(current.key), sealed, context(accountId));
+    decrypt(fromHex(current.key), unpackSealed(packed), context(accountId));
   } catch {
     owns = false;
   }

@@ -12,7 +12,7 @@ import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import { Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IdParam, perHour } from '../http/routes';
+import { IdParam, perHour, perHourByIp } from '../http/routes';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from '../identity/tokens';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { Public } from '../security/decorators';
@@ -79,7 +79,7 @@ export class ModerationController {
   @Public()
   @Post('illegal-content')
   @HttpCode(201)
-  @Throttle(perHour(10))
+  @Throttle(perHourByIp(10))
   async notice(
     @ZodBody(IllegalContentNoticeSchema) body: IllegalContentNotice,
   ): Promise<{ id: string }> {

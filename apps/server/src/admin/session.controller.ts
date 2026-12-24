@@ -15,13 +15,13 @@ import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { perHour } from '../http/routes';
+import { perHourByIp } from '../http/routes';
 import { STAFF } from '../moderation/tokens';
 import { Public } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { CurrentStaff, RequiresStaff, StaffGuard, staffToken } from './staff.guard';
 
-const KEY_THROTTLE = perHour(30);
+const KEY_THROTTLE = perHourByIp(30);
 
 /** Entrada al panel con llave física, alta de llaves por invitación y cierre de sesión (SEC-21). */
 @Controller('v1/admin')

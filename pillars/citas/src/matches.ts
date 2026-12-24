@@ -20,6 +20,12 @@ const theirs = alias(likes, 'theirs');
  * personas y las aparta de Descubrir para siempre; la conversación se borra en los dos móviles
  * porque el chat de Citas solo existe con un match.
  */
+/**
+ * Tope de matches y de likes recibidos que se montan de una vez: cada fila pide perfil y fotos, y
+ * el centro de avisos lo repite a menudo. Salen los más recientes.
+ */
+const LIST_MAX = 100;
+
 export class MatchService {
   constructor(
     private readonly ctx: CitasContext,
@@ -38,7 +44,8 @@ export class MatchService {
         and(eq(theirs.likerId, likes.targetId), eq(theirs.targetId, likes.likerId)),
       )
       .where(eq(likes.likerId, viewerId))
-      .orderBy(desc(likes.createdAt));
+      .orderBy(desc(likes.createdAt))
+      .limit(LIST_MAX);
     const matches: Match[] = [];
     for (const { mine, theirs: their } of rows) {
       const visible = await this.profiles.visibleTo(viewerId, mine.targetId);
@@ -75,7 +82,8 @@ export class MatchService {
       .select()
       .from(likes)
       .where(and(eq(likes.targetId, viewerId), ...this.unanswered(viewerId)))
-      .orderBy(desc(likes.createdAt));
+      .orderBy(desc(likes.createdAt))
+      .limit(LIST_MAX);
     const received: ReceivedLike[] = [];
     for (const row of rows) {
       const visible = await this.profiles.visibleTo(viewerId, row.likerId);

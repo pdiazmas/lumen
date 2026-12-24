@@ -920,6 +920,25 @@ SEG-41, UX-16, UX-18 y ROB-15.
 Sin tocar todavía: SEG-06, SEG-08, SEG-09, SEG-46 a SEG-50, UX-23 a UX-25, ROB-23 a ROB-33 y EST-82 a
 EST-88.
 
+Vuelta 6 (38d9751; rendimiento, estructura, panel interno y letra grande): 11 hallazgos de seguridad,
+5 de UI/UX, 7 de robustez y 9 de estructura; 0 errores del servidor. De la vuelta 5 se confirman en
+vivo SEG-04, SEG-05, SEG-11, el límite de reactivar y SEG-41.
+
+| Id              | Gravedad   | Qué pasa                                                                                                | Estado    | Arreglo                                                                                 |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| EST-58          | Alta       | Dos gestores podían pagar el mismo turno a la vez.                                                      | hecho     | `contracts.pay` reserva el contrato antes de mover dinero y lo libera si el pago falla. |
+| EST-59          | Alta       | Al borrar la cuenta del propietario, la empresa quedaba sin dueño y con ofertas abiertas.               | hecho     | `companies.inherit`: hereda alguien del equipo o se cierran las ofertas.                |
+| ROB-35          | Alta       | Un fallo de red al comprobar la copia apagaba la copia automática para siempre.                         | hecho     | Solo se recuerda «no es mía» si la copia llega y la clave no la abre.                   |
+| SEG-55          | Baja       | Trabajo volvía a aceptar textos hechos de caracteres invisibles.                                        | hecho     | `short` usa otra vez `visibleText`.                                                     |
+| SEG-51          | Media      | Un token inventado abría un contador nuevo en rutas sin sesión con límite por hora.                     | hecho     | `perHourByIp` en la entrada al panel y en el aviso de contenido ilegal.                 |
+| ROB-41          | Media      | Un valor del llavero a medio escribir hacía fallar la lectura.                                          | hecho     | `secureValue.load` lo trata como vacío.                                                 |
+| EST-90          | Alta       | Matches y likes de Citas montaban todas las filas, con varias consultas cada una.                       | parcial   | Tope de 100 más recientes; queda juntar las consultas.                                  |
+| EST-89          | Alta       | Descubrir de Citas solo mira los últimos 300 perfiles.                                                  | pendiente | Filtro en la consulta: vuelta propia de Citas.                                          |
+| ROB-38 a ROB-40 | Alta/Media | Base local dañada, bucle sin salida y base de otra cuenta.                                              | pendiente | Con el resto del cliente de mensajería (EST-79 a EST-81).                               |
+| UX-26 a UX-30   | Media      | Letra grande: cabecera de Reels, botones que crecen poco, pie que tapa, errores sin conexión distintos. | pendiente | Vuelta 7.                                                                               |
+
+Sin tocar todavía: SEG-52 a SEG-54, SEG-56 a SEG-61, ROB-36, ROB-37 y EST-91 a EST-97.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

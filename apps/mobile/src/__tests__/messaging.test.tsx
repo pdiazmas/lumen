@@ -146,6 +146,7 @@ describe('Copia cifrada (MSG-28)', () => {
 
   test('la copia automática no pisa la de otro móvil, y sí renueva la propia (SEG-45)', async () => {
     const uploads: Uint8Array[] = [];
+    let offline = false;
     // Móvil recién estrenado: aún no tiene clave de copia.
     await SecureStore.deleteItemAsync('lumen.messaging.backup');
     let stored: Uint8Array = new TextEncoder().encode('copia-de-otro-movil');
@@ -158,6 +159,7 @@ describe('Copia cifrada (MSG-28)', () => {
       }
       const body =
         path === '/v1/messaging/backup/info' ? { backup: { updatedAt: old, size: 1 } } : null;
+      if (offline && !body && init?.method !== 'PUT') throw new TypeError('Network request failed');
       return {
         ok: true,
         status: body ? 200 : 204,
@@ -166,6 +168,10 @@ describe('Copia cifrada (MSG-28)', () => {
       };
     }) as unknown as typeof fetch;
 
+    // Si la copia no se puede bajar, no se decide nada: se vuelve a comprobar la próxima vez (ROB-35).
+    offline = true;
+    await expect(backupIfDue(marta)).rejects.toBeTruthy();
+    offline = false;
     await backupIfDue(marta);
     expect(uploads).toHaveLength(0);
     // Tras «Hacer copia ahora» la copia ya es de este móvil y la automática la renueva.
