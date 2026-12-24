@@ -53,9 +53,8 @@ describe('Esqueleto de la app (TRV-01)', () => {
     expect(screen.getByRole('button', { name: 'Ajustes' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
     expect(screen).toHavePathname('/citas');
-    // El pilar abierto desde «Más» ocupa el cuarto hueco y sale marcado.
-    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Citas']);
-    expect(screen.getByRole('tab', { name: 'Citas' }).props.accessibilityState.selected).toBe(true);
+    // Los huecos de la barra son fijos: abrir otro pilar desde «Más» no mueve ninguno.
+    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Banco']);
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {

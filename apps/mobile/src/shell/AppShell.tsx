@@ -66,13 +66,8 @@ export function AppShell() {
     router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
-  // El último pilar abierto desde «Más» se queda en el cuarto hueco de la barra.
-  const [recent, setRecent] = useState<string | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  // Entrar en un pilar que estaba en «Más» lo sube a la barra en ese mismo pintado.
-  const hidden = splitBar(pillars, recent).more.some((p) => p.key === active);
-  if (hidden) setRecent(active);
-  const { bar: shown, more } = splitBar(pillars, hidden ? active : recent);
+  const { bar: shown, more } = splitBar(pillars);
   // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
   // cuenta. Las secciones de cada pilar van arriba, en sus portadas (`SectionTabs`).
   const bar = {
