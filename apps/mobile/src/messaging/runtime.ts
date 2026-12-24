@@ -120,6 +120,8 @@ export class MessagingRuntime {
   private readonly callListeners = new Set<(signal: CallSignal) => void>();
   private readonly profileCache = new Map<string, Promise<PublicProfile>>();
   private syncing: Promise<void> | null = null;
+  /** Han pedido otra descarga con una en marcha: se repite al terminar. */
+  private syncAgain = false;
   /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
   private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
@@ -178,12 +180,26 @@ export class MessagingRuntime {
 
   calls = (): Promise<CallRecord[]> => this.deps.store.listCalls();
 
-  /** Descarga lo pendiente. Si ya hay una descarga en marcha, espera a esa. */
+  /**
+   * Descarga lo pendiente. Si ya hay una descarga en marcha se espera a esa, y al acabar se hace
+   * otra: lo que llegó al servidor mientras tanto no se queda hasta el siguiente aviso (SYNC-01).
+   */
   sync(): Promise<void> {
-    this.syncing ??= this.fetchAll().finally(() => {
+    if (this.syncing) {
+      this.syncAgain = true;
+      return this.syncing;
+    }
+    this.syncing = this.fetchUntilQuiet().finally(() => {
       this.syncing = null;
     });
     return this.syncing;
+  }
+
+  private async fetchUntilQuiet(): Promise<void> {
+    do {
+      this.syncAgain = false;
+      await this.fetchAll();
+    } while (this.syncAgain);
   }
 
   /**

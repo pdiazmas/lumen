@@ -76,6 +76,19 @@ describe('Chat cifrado (MSG-01)', () => {
     expect((await device.store.loadPreferences()).unsent).toEqual([]);
   });
 
+  test('un aviso que llega durante una descarga provoca otra al terminar (SYNC-01)', async () => {
+    await marta.sendText(LAIA, 'social', 'uno');
+    const running = laia.sync();
+    await marta.sendText(LAIA, 'social', 'dos');
+    // El aviso del segundo mensaje llega con la primera descarga aún en marcha.
+    const noticed = laia.sync();
+    await Promise.all([running, noticed]);
+    const texts = (await laia.thread('social', TEST_ACCOUNT.id)).filter(
+      (m) => m.body.kind === 'text',
+    );
+    expect(texts).toHaveLength(2);
+  });
+
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();
