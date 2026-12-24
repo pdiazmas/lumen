@@ -16,15 +16,25 @@ const MODES: { key: FeedMode; label: string }[] = [
   { key: 'amigos', label: 'social.friendsFeed' },
 ];
 
+/** Lo que se ve el indicador de recarga: la lista nueva ya se está pidiendo debajo. */
+const REFRESH_SHOWN_MS = 600;
+
 /** Feed: Para ti, Siguiendo (cronológico) y Amigos (m-soc-feed, SOC-11). Portada del pilar. */
 export default function Feed() {
   const { t } = useTranslation();
   const desktop = useIsDesktop();
   const [mode, setMode] = useState<FeedMode>('para-ti');
   const load = useCallback((cursor: string | null) => postsApi.feed(mode, cursor), [mode]);
+  // Tirar hacia abajo vuelve a pedir el feed y las historias desde el principio.
+  const [round, setRound] = useState(0);
+  const refresh = useCallback(async () => {
+    setRound((n) => n + 1);
+    await new Promise((done) => setTimeout(done, REFRESH_SHOWN_MS));
+  }, []);
   return (
     <Screen
       tight
+      onRefresh={refresh}
       testID="lumen-pillar-module:social"
       header={
         <ScreenHeader
@@ -73,9 +83,9 @@ export default function Feed() {
         />
       }
     >
-      <StoryTray />
+      <StoryTray key={round} />
       <PostList
-        key={mode}
+        key={`${mode}:${round}`}
         load={load}
         refreshOnFocus
         empty={{ title: t('social.emptyFeed'), text: t('social.emptyFeedText') }}

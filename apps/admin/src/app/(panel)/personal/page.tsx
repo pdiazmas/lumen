@@ -19,8 +19,11 @@ type Reload = { onChanged: () => void };
 function Members({ members, onChanged }: { members: StaffTeamMember[] } & Reload) {
   const me = useStaffSession().member.id;
   const [failed, setFailed] = useState(false);
+  // La baja cierra las sesiones de la persona: se pide confirmarla en la misma fila.
+  const [confirming, setConfirming] = useState<string | null>(null);
   const disable = async (id: string) => {
     setFailed(false);
+    setConfirming(null);
     await api('POST', `staff/${id}/disable`).then(onChanged, () => setFailed(true));
   };
   return (
@@ -37,8 +40,17 @@ function Members({ members, onChanged }: { members: StaffTeamMember[] } & Reload
                 <Badge>De baja</Badge>
               ) : m.id === me ? (
                 <Badge tone="info">Tú</Badge>
+              ) : confirming === m.id ? (
+                <span className="row">
+                  <Button small variant="danger" onClick={() => disable(m.id)}>
+                    Confirmar la baja
+                  </Button>
+                  <Button small variant="secondary" onClick={() => setConfirming(null)}>
+                    Cancelar
+                  </Button>
+                </span>
               ) : (
-                <Button small variant="danger" onClick={() => disable(m.id)}>
+                <Button small variant="danger" onClick={() => setConfirming(m.id)}>
                   Dar de baja
                 </Button>
               )}

@@ -261,6 +261,8 @@ describe('personal del panel (SEG-52)', () => {
     );
     await waitFor(() => expect(calls).toHaveLength(3));
     fireEvent.click(screen.getByText('Dar de baja'));
+    expect(calls).toHaveLength(3);
+    fireEvent.click(screen.getByText('Confirmar la baja'));
     await waitFor(() =>
       expect(calls[3]).toMatchObject({
         method: 'POST',
