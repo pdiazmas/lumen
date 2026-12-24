@@ -7,8 +7,9 @@ import {
 } from '@lumen/contracts';
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
-import { assertActive, describeAccount, findAccount } from './accounts';
+import { describeAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
+import { isUniqueViolation } from './db';
 import { OtpService, type VerifiedChallenge } from './otp';
 import { PasskeyService } from './passkeys';
 import { accounts, consents, contacts, pendingLogins } from './schema';
@@ -30,25 +31,41 @@ export class AccessService {
   ) {}
 
   async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
-    const verified = await this.otp.verify(req.challengeId, req.code);
+    const verified = await this.otp.verify(req.challengeId, req.code, 'login');
     const accountId = await this.accountFor(verified.contactDigest);
-    if (!accountId) {
-      // Quien entra con un contacto sin cuenta ya ha demostrado que es suyo: se le dice que la
-      // cree. Un reto de inicio de sesión no lleva los Términos aceptados, así que no sirve.
-      if (verified.termsVersion === null) throw new LumenError('ACCOUNT_NOT_FOUND');
-      return this.register(verified, req.device);
+    if (accountId) return this.enter(accountId, req.device);
+    // Quien entra con un contacto sin cuenta ya ha demostrado que es suyo: se le dice que la
+    // cree. Un reto de inicio de sesión no lleva los Términos aceptados, así que no sirve.
+    if (verified.termsVersion === null) throw new LumenError('ACCOUNT_NOT_FOUND');
+    try {
+      return await this.register(verified, req.device);
+    } catch (error) {
+      // Dos altas a la vez con el mismo contacto: la segunda entra en la cuenta de la primera.
+      const created = isUniqueViolation(error) && (await this.accountFor(verified.contactDigest));
+      if (!created) throw error;
+      return this.enter(created, req.device);
     }
+  }
 
-    assertActive(await findAccount(this.ctx, accountId));
+  /**
+   * Con la cuenta congelada también se entra: la sesión solo sirve para reactivarla (NUC-25). Sin
+   * esto, quien pierde la sesión desde la que congeló no podría volver nunca.
+   */
+  private async enter(accountId: string, device: DeviceInfo): Promise<AuthResult> {
     if (await this.secondFactor.isEnabled(accountId))
-      return this.askSecondFactor(accountId, req.device);
-    return this.signIn(accountId, req.device, false);
+      return this.askSecondFactor(accountId, device);
+    return this.signIn(accountId, device, false);
   }
 
   async completeSecondFactor(pendingId: string, password: string): Promise<AuthResult> {
     const pending = await this.takePending(pendingId);
     await this.secondFactor.check(pending.accountId, password);
-    await this.ctx.db.delete(pendingLogins).where(eq(pendingLogins.id, pendingId));
+    // Se gasta al acertar: el mismo paso intermedio no abre dos sesiones.
+    const taken = await this.ctx.db
+      .delete(pendingLogins)
+      .where(eq(pendingLogins.id, pendingId))
+      .returning({ id: pendingLogins.id });
+    if (!taken.length) throw new LumenError('CHALLENGE_EXPIRED');
     return this.signIn(
       pending.accountId,
       { name: pending.deviceName, platform: pending.platform as DeviceInfo['platform'] },
@@ -63,7 +80,6 @@ export class AccessService {
     device: DeviceInfo,
   ): Promise<AuthResult> {
     const accountId = await this.passkeys.authenticate(challengeId, response);
-    assertActive(await findAccount(this.ctx, accountId));
     return this.signIn(accountId, device, false);
   }
 
@@ -140,7 +156,8 @@ export class AccessService {
       .set({ attempts: sql`${pendingLogins.attempts} + 1` })
       .where(and(eq(pendingLogins.id, pendingId), lt(pendingLogins.attempts, PENDING_MAX_ATTEMPTS)))
       .returning();
-    if (!pending) throw new LumenError('INVALID_CREDENTIALS');
+    // Gastado, agotado o inexistente: hay que empezar de nuevo, no repetir la contraseña.
+    if (!pending) throw new LumenError('CHALLENGE_EXPIRED');
     if (pending.expiresAt <= this.ctx.clock.now()) throw new LumenError('CHALLENGE_EXPIRED');
     return pending;
   }

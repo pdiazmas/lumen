@@ -29,60 +29,79 @@ const bytea = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Uint8Array
 });
 export const VERIFICATION_STATES = ['none', 'pending', 'approved', 'rejected', 'underage'] as const;
 
+/** Para qué se pidió un código: entrar, confirmar una acción delicada o añadir un contacto. */
+export const OTP_PURPOSES = ['login', 'confirm', 'contact'] as const;
+export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
-export const accounts = identity.table('accounts', {
-  id: uuid('id').primaryKey(),
-  status: text('status', { enum: ['active', 'frozen'] })
-    .notNull()
-    .default('active'),
-  username: text('username').unique(),
-  displayName: text('display_name'),
-  termsVersion: text('terms_version').notNull(),
-  adultConfirmedAt: ts('adult_confirmed_at').notNull(),
-  /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */
-  verification: text('verification', { enum: VERIFICATION_STATES }).notNull().default('none'),
-  verifiedAt: ts('verified_at'),
-  /** Bloqueo de emergencia (NUC-25). */
-  frozenAt: ts('frozen_at'),
-  /**
-   * Medida de moderación (TRV-07): `restringida` deja de mostrarse a los demás; `cerrada` no puede
-   * entrar. Va aparte de `status` para que el bloqueo de emergencia no la deshaga.
-   */
-  moderation: text('moderation', { enum: ['none', 'restringida', 'cerrada'] })
-    .notNull()
-    .default('none'),
-  moderatedAt: ts('moderated_at'),
-  createdAt: ts('created_at').notNull(),
-});
+export const accounts = identity.table(
+  'accounts',
+  {
+    id: uuid('id').primaryKey(),
+    status: text('status', { enum: ['active', 'frozen'] })
+      .notNull()
+      .default('active'),
+    username: text('username').unique(),
+    displayName: text('display_name'),
+    termsVersion: text('terms_version').notNull(),
+    adultConfirmedAt: ts('adult_confirmed_at').notNull(),
+    /** Resultado de la verificación de identidad y edad (NUC-05, NUC-06). Nunca el documento. */
+    verification: text('verification', { enum: VERIFICATION_STATES }).notNull().default('none'),
+    verifiedAt: ts('verified_at'),
+    /** Bloqueo de emergencia (NUC-25). */
+    frozenAt: ts('frozen_at'),
+    /**
+     * Medida de moderación (TRV-07): `restringida` deja de mostrarse a los demás; `cerrada` no puede
+     * entrar. Va aparte de `status` para que el bloqueo de emergencia no la deshaga.
+     */
+    moderation: text('moderation', { enum: ['none', 'restringida', 'cerrada'] })
+      .notNull()
+      .default('none'),
+    moderatedAt: ts('moderated_at'),
+    /** Baja pedida: ya no se puede entrar ni se ve, y sus datos se están borrando (NUC-17). */
+    deletingAt: ts('deleting_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('accounts_username_prefix_idx').on(t.username.op('text_pattern_ops'))],
+);
 
 /** Sesiones de verificación con el proveedor. Solo guardan el estado y si es mayor de edad. */
-export const verifications = identity.table('verifications', {
-  id: text('id').primaryKey(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  status: text('status', { enum: ['pending', 'approved', 'rejected', 'needs_review'] }).notNull(),
-  isAdult: boolean('is_adult'),
-  createdAt: ts('created_at').notNull(),
-  completedAt: ts('completed_at'),
-});
+export const verifications = identity.table(
+  'verifications',
+  {
+    id: text('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['pending', 'approved', 'rejected', 'needs_review'] }).notNull(),
+    isAdult: boolean('is_adult'),
+    createdAt: ts('created_at').notNull(),
+    completedAt: ts('completed_at'),
+  },
+  (t) => [index('verifications_account_idx').on(t.accountId)],
+);
 
 /** Teléfono o email: se busca por huella con clave y se guarda cifrado (SEC-15). */
-export const contacts = identity.table('contacts', {
-  digest: text('digest').primaryKey(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
-  sealedValue: text('sealed_value').notNull(),
-  createdAt: ts('created_at').notNull(),
-});
+export const contacts = identity.table(
+  'contacts',
+  {
+    digest: text('digest').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+    sealedValue: text('sealed_value').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('contacts_account_idx').on(t.accountId)],
+);
 
 export const otpChallenges = identity.table(
   'otp_challenges',
   {
     id: text('id').primaryKey(),
+    purpose: text('purpose', { enum: OTP_PURPOSES }).notNull().default('login'),
     contactDigest: text('contact_digest').notNull(),
     channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
     sealedDestination: text('sealed_destination').notNull(),
@@ -98,16 +117,20 @@ export const otpChallenges = identity.table(
 );
 
 /** Inicio de sesión a medias: código correcto, falta la contraseña de dos pasos. */
-export const pendingLogins = identity.table('pending_logins', {
-  id: text('id').primaryKey(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  deviceName: text('device_name').notNull(),
-  platform: text('platform').notNull(),
-  attempts: integer('attempts').notNull().default(0),
-  expiresAt: ts('expires_at').notNull(),
-});
+export const pendingLogins = identity.table(
+  'pending_logins',
+  {
+    id: text('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    deviceName: text('device_name').notNull(),
+    platform: text('platform').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [index('pending_logins_account_idx').on(t.accountId)],
+);
 
 export const secondFactors = identity.table('second_factors', {
   accountId: uuid('account_id')
@@ -118,29 +141,37 @@ export const secondFactors = identity.table('second_factors', {
   createdAt: ts('created_at').notNull(),
 });
 
-export const passkeys = identity.table('passkeys', {
-  id: text('id').primaryKey(),
-  accountId: uuid('account_id')
-    .notNull()
-    .references(() => accounts.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  publicKey: bytea('public_key').notNull(),
-  counter: bigint('counter', { mode: 'number' }).notNull(),
-  transports: text('transports')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
-  createdAt: ts('created_at').notNull(),
-  lastUsedAt: ts('last_used_at'),
-});
+export const passkeys = identity.table(
+  'passkeys',
+  {
+    id: text('id').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    publicKey: bytea('public_key').notNull(),
+    counter: bigint('counter', { mode: 'number' }).notNull(),
+    transports: text('transports')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: ts('created_at').notNull(),
+    lastUsedAt: ts('last_used_at'),
+  },
+  (t) => [index('passkeys_account_idx').on(t.accountId)],
+);
 
-export const webauthnChallenges = identity.table('webauthn_challenges', {
-  id: text('id').primaryKey(),
-  kind: text('kind', { enum: ['register', 'login'] }).notNull(),
-  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
-  challenge: text('challenge').notNull(),
-  expiresAt: ts('expires_at').notNull(),
-});
+export const webauthnChallenges = identity.table(
+  'webauthn_challenges',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind', { enum: ['register', 'login'] }).notNull(),
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+    challenge: text('challenge').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [index('webauthn_challenges_account_idx').on(t.accountId)],
+);
 
 export const sessions = identity.table(
   'sessions',
@@ -172,7 +203,10 @@ export const sessionTokens = identity.table(
     expiresAt: ts('expires_at').notNull(),
     usedAt: ts('used_at'),
   },
-  (t) => [index('session_tokens_session_idx').on(t.sessionId)],
+  (t) => [
+    index('session_tokens_session_idx').on(t.sessionId),
+    index('session_tokens_expires_idx').on(t.expiresAt),
+  ],
 );
 
 /** Ajustes de cada modo. Sin fila, valen los valores por defecto (NUC-09, NUC-10). */
@@ -250,6 +284,7 @@ export const recoveries = identity.table(
       enum: ['verifying', 'waiting', 'rejected', 'cancelled', 'completed'],
     }).notNull(),
     readyAt: ts('ready_at'),
+    completedAt: ts('completed_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('recoveries_account_idx').on(t.accountId)],

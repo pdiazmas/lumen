@@ -1,5 +1,5 @@
 import { LumenError, type VerificationResult, type VerificationState } from '@lumen/contracts';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { accounts, verifications } from './schema';
 
@@ -30,7 +30,6 @@ export class VerificationService {
       status: 'pending',
       createdAt: this.ctx.clock.now(),
     });
-    await this.setState(accountId, 'pending');
     return { sessionId };
   }
 
@@ -55,9 +54,7 @@ export class VerificationService {
         completedAt: result.status === 'pending' ? null : now,
       })
       .where(eq(verifications.id, sessionId));
-    const verification = toState(result);
-    await this.setState(accountId, verification);
-    return { verification };
+    return { verification: await this.setState(accountId, toState(result)) };
   }
 
   /** Para los pilares que la exigen (Banco, Citas, Trabajo). */
@@ -69,16 +66,32 @@ export class VerificationService {
     if (row?.verification !== 'approved') throw new LumenError('FORBIDDEN');
   }
 
-  /** Una comprobación nueva (reactivar, recuperar) no quita la insignia a quien ya la tiene. */
-  private async setState(accountId: string, verification: VerificationState) {
+  /**
+   * Guarda el estado y devuelve el que queda. «Menor de edad» es definitivo, venga de la sesión que
+   * venga (SEG-47), y es lo único que quita la insignia: una comprobación nueva que falla
+   * (reactivar, recuperar) no se la quita a quien ya la tiene.
+   */
+  private async setState(
+    accountId: string,
+    verification: VerificationState,
+  ): Promise<VerificationState> {
+    const overridesBadge = verification === 'approved' || verification === 'underage';
+    const [updated] = await this.ctx.db
+      .update(accounts)
+      .set({ verification, verifiedAt: verification === 'approved' ? this.ctx.clock.now() : null })
+      .where(
+        and(
+          eq(accounts.id, accountId),
+          ne(accounts.verification, 'underage'),
+          overridesBadge ? undefined : ne(accounts.verification, 'approved'),
+        ),
+      )
+      .returning({ id: accounts.id });
+    if (updated) return verification;
     const [row] = await this.ctx.db
       .select({ verification: accounts.verification })
       .from(accounts)
       .where(eq(accounts.id, accountId));
-    if (row?.verification === 'approved' && verification !== 'approved') return;
-    await this.ctx.db
-      .update(accounts)
-      .set({ verification, verifiedAt: verification === 'approved' ? this.ctx.clock.now() : null })
-      .where(eq(accounts.id, accountId));
+    return row?.verification ?? verification;
   }
 }

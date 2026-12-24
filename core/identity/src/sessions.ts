@@ -56,6 +56,7 @@ export class SessionService {
         accountId: sessions.accountId,
         status: accounts.status,
         moderation: accounts.moderation,
+        deletingAt: accounts.deletingAt,
       })
       .from(sessionTokens)
       .innerJoin(sessions, eq(sessions.id, sessionTokens.sessionId))
@@ -68,7 +69,7 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
-    if (!row || row.moderation === 'cerrada') return null;
+    if (!row || row.moderation === 'cerrada' || row.deletingAt) return null;
     return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
   }
 
@@ -123,8 +124,13 @@ export class SessionService {
     }));
   }
 
-  /** Cierra una sesión del propio usuario. Las de otros no existen para él (404). */
+  /**
+   * Cierra una sesión del propio usuario. Las de otros no existen para él (404). Con la cuenta
+   * congelada solo puede salir de la suya.
+   */
   async close(principal: Principal, sessionId: string): Promise<void> {
+    if (principal.frozen && sessionId !== principal.sessionId)
+      throw new LumenError('ACCOUNT_FROZEN');
     const closed = await this.ctx.db
       .update(sessions)
       .set({ revokedAt: this.ctx.clock.now() })

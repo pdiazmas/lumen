@@ -1,13 +1,17 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, eq, ilike, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNotNull, isNull, like, notExists, or, sql } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { contactDigest } from './otp';
 import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 
-/** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
-const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
+/** Cuentas que los demás pueden ver: activas, sin medida de moderación y sin baja en marcha. */
+const visible = and(
+  eq(accounts.status, 'active'),
+  eq(accounts.moderation, 'none'),
+  isNull(accounts.deletingAt),
+);
 
 /** Búsqueda de personas por @usuario o por nombre para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {

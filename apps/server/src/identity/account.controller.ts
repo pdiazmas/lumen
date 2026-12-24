@@ -1,4 +1,7 @@
 import {
+  ContactChannelSchema,
+  ContactStartRequestSchema,
+  ContactVerifyRequestSchema,
   ConfirmationRequestSchema,
   ConfirmationStartRequestSchema,
   EnableSecondFactorRequestSchema,
@@ -6,8 +9,13 @@ import {
   PasskeyRegisterRequestSchema,
   SetUsernameRequestSchema,
   type Account,
+  type AccountContactInfo,
   type ConfirmationRequest,
   type ConfirmationStart,
+  type ContactChannel,
+  type ContactStartRequest,
+  type ContactVerifyRequest,
+  type OtpStartResponse,
   type Passkey,
   type Session,
 } from '@lumen/contracts';
@@ -35,8 +43,11 @@ export class AccountController {
   }
 
   @Get('username-availability/:username')
-  async usernameAvailability(@Param('username', new ZodPipe(z.string().max(64))) username: string) {
-    return { available: await this.identity.usernames.isAvailable(username) };
+  async usernameAvailability(
+    @CurrentPrincipal() me: Principal,
+    @Param('username', new ZodPipe(z.string().max(64))) username: string,
+  ) {
+    return { available: await this.identity.usernames.isAvailable(username, me.accountId) };
   }
 
   @Put('username')
@@ -48,7 +59,47 @@ export class AccountController {
     return this.identity.usernames.set(me.accountId, body);
   }
 
+  @Get('contacts')
+  async contacts(@CurrentPrincipal() me: Principal): Promise<{ contacts: AccountContactInfo[] }> {
+    return { contacts: await this.identity.contacts.list(me.accountId) };
+  }
+
+  /** Envía un código al correo o teléfono nuevo. Hasta comprobarlo no cambia nada. */
+  @Post('contacts')
+  @RecentlyConfirmed()
+  @HttpCode(200)
+  @Throttle(perHour(10))
+  startContact(
+    @ZodBody(ContactStartRequestSchema) body: ContactStartRequest,
+  ): Promise<OtpStartResponse> {
+    return this.identity.contacts.start(body.contact, body.language);
+  }
+
+  @Post('contacts/verify')
+  @RecentlyConfirmed()
+  @HttpCode(204)
+  @Throttle(perHour(30))
+  verifyContact(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ContactVerifyRequestSchema) body: ContactVerifyRequest,
+  ): Promise<void> {
+    return this.identity.contacts.verify(me.accountId, body.challengeId, body.code, body.language);
+  }
+
+  @Delete('contacts/:channel')
+  @RecentlyConfirmed()
+  @HttpCode(204)
+  removeContact(
+    @CurrentPrincipal() me: Principal,
+    @Param('channel', new ZodPipe(ContactChannelSchema)) channel: ContactChannel,
+  ): Promise<void> {
+    return this.identity.contacts.remove(me.accountId, channel);
+  }
+
+  /** Cada cambio cuesta un Argon2 de 256 MB: pocos por hora. */
   @Put('second-factor')
+  @RecentlyConfirmed()
+  @Throttle(perHour(10))
   @HttpCode(204)
   enableSecondFactor(
     @CurrentPrincipal() me: Principal,
@@ -69,7 +120,9 @@ export class AccountController {
     return this.identity.passkeys.list(me.accountId);
   }
 
+  /** Quien añade una passkey entra con ella: se confirma aquí, y sin este reto no hay alta. */
   @Post('passkeys/options')
+  @RecentlyConfirmed()
   @HttpCode(200)
   passkeyOptions(@CurrentPrincipal() me: Principal) {
     return this.identity.passkeys.registrationOptions(me.accountId);
@@ -131,7 +184,9 @@ export class AccountController {
     return this.identity.sessions.closeOthers(me);
   }
 
+  /** También con la cuenta congelada, para poder salir; ahí solo vale la sesión propia. */
   @Delete('sessions/:id')
+  @AllowFrozen()
   @HttpCode(204)
   closeSession(@CurrentPrincipal() me: Principal, @Param('id', new ZodPipe(IdSchema)) id: string) {
     return this.identity.sessions.close(me, id);

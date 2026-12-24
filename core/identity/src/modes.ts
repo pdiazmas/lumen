@@ -7,7 +7,7 @@ import {
   type ModeSettings,
   type UpdateModeRequest,
 } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { modes } from './schema';
 
@@ -27,6 +27,14 @@ function assertAllowed(mode: ModeKey, change: UpdateModeRequest) {
     );
 }
 
+const toSettings = (mode: ModeKey, from: Omit<ModeSettings, 'mode'>): ModeSettings => ({
+  mode,
+  enabled: from.enabled,
+  visibility: from.visibility,
+  messages: from.messages,
+  location: from.location,
+});
+
 /** Modos Social, Citas y Trabajo y quién ve cada uno (NUC-09, NUC-10). */
 export class ModeService {
   constructor(private readonly ctx: IdentityContext) {}
@@ -35,26 +43,34 @@ export class ModeService {
     const rows = await this.ctx.db.select().from(modes).where(eq(modes.accountId, accountId));
     return MODES.map((mode) => {
       const row = rows.find((r) => r.mode === mode);
-      const settings = row ?? MODE_DEFAULTS[mode];
-      return {
-        mode,
-        enabled: settings.enabled,
-        visibility: settings.visibility,
-        messages: settings.messages,
-        location: settings.location,
-      };
+      return toSettings(mode, row ?? MODE_DEFAULTS[mode]);
     });
   }
 
   async update(accountId: string, mode: ModeKey, change: UpdateModeRequest): Promise<ModeSettings> {
     assertAllowed(mode, change);
-    const current = (await this.list(accountId)).find((m) => m.mode === mode)!;
-    const next = { ...current, ...change };
-    const values = { ...next, accountId, updatedAt: this.ctx.clock.now() };
+    const updatedAt = this.ctx.clock.now();
+    // Solo se tocan los campos enviados: dos cambios a la vez no se deshacen el uno al otro.
     await this.ctx.db
       .insert(modes)
-      .values(values)
-      .onConflictDoUpdate({ target: [modes.accountId, modes.mode], set: values });
-    return next;
+      .values({ ...MODE_DEFAULTS[mode], ...change, accountId, mode, updatedAt })
+      .onConflictDoUpdate({
+        target: [modes.accountId, modes.mode],
+        set: { ...change, updatedAt },
+      });
+    return (await this.list(accountId)).find((m) => m.mode === mode)!;
+  }
+
+  /**
+   * Los ajustes de un modo que cada cuenta ha elegido, por id. Quien nunca los ha tocado no sale:
+   * cada pilar decide qué hacer sin elección (NUC-10).
+   */
+  async chosen(accountIds: string[], mode: ModeKey): Promise<Map<string, ModeSettings>> {
+    if (!accountIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select()
+      .from(modes)
+      .where(and(inArray(modes.accountId, accountIds), eq(modes.mode, mode)));
+    return new Map(rows.map((row) => [row.accountId, toSettings(mode, row)]));
   }
 }

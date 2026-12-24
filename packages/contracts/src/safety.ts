@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
 import {
   DeviceInfoSchema,
   PasskeyLoginRequestSchema,
@@ -87,6 +87,10 @@ export const RecoveryStatusSchema = z
 export type RecoveryStatus = z.infer<typeof RecoveryStatusSchema>;
 /** El identificador va siempre en el cuerpo, nunca en la URL, para que no acabe en registros. */
 export const RecoveryRequestSchema = z.object({ recoveryId: RecoveryIdSchema }).strict();
+export const RecoveryVerifyRequestSchema = RecoveryRequestSchema.extend({
+  /** Idioma del aviso al dueño. */
+  language: LocaleSchema.optional(),
+}).strict();
 export const RecoveryFinishRequestSchema = RecoveryRequestSchema.extend({
   device: DeviceInfoSchema,
 }).strict();

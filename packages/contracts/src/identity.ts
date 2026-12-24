@@ -37,6 +37,21 @@ export const DestinationSchema = z.discriminatedUnion('channel', [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+/** Correo y teléfono de la cuenta propia: con ellos se entra. Uno de cada, y siempre al menos uno. */
+export const ContactChannelSchema = z.enum(['phone', 'email']);
+export type ContactChannel = z.infer<typeof ContactChannelSchema>;
+export const AccountContactInfoSchema = z
+  .object({ channel: ContactChannelSchema, destination: z.string() })
+  .strict();
+export type AccountContactInfo = z.infer<typeof AccountContactInfoSchema>;
+export const AccountContactsResponseSchema = z
+  .object({ contacts: z.array(AccountContactInfoSchema) })
+  .strict();
+export const ContactStartRequestSchema = z
+  .object({ contact: DestinationSchema, language: LocaleSchema.optional() })
+  .strict();
+export type ContactStartRequest = z.infer<typeof ContactStartRequestSchema>;
+
 /** Por dónde puede enviar códigos este servidor: la app solo ofrece lo que de verdad llega. */
 export const AccessMethodsSchema = z
   .object({ channels: z.array(z.enum(['phone', 'email'])) })
@@ -84,6 +99,11 @@ export const ConfirmationRequestSchema = z
   .object({ challengeId: z.string().min(16).max(64), code: z.string().regex(/^\d{6}$/) })
   .strict();
 export type ConfirmationRequest = z.infer<typeof ConfirmationRequestSchema>;
+
+export const ContactVerifyRequestSchema = ConfirmationRequestSchema.extend({
+  language: LocaleSchema.optional(),
+}).strict();
+export type ContactVerifyRequest = z.infer<typeof ContactVerifyRequestSchema>;
 
 export const OtpVerifyRequestSchema = z
   .object({
@@ -167,7 +187,11 @@ export const UsernameAvailabilitySchema = z.object({ available: z.boolean() }).s
 
 export const EnableSecondFactorRequestSchema = z
   .object({ password: SecondFactorPasswordSchema, hint: z.string().trim().max(60).optional() })
-  .strict();
+  .strict()
+  .refine(({ password, hint }) => !hint?.toLowerCase().includes(password.toLowerCase()), {
+    path: ['hint'],
+    message: 'La pista no puede ser la contraseña.',
+  });
 export type EnableSecondFactorRequest = z.infer<typeof EnableSecondFactorRequestSchema>;
 
 /** Passkeys (NUC-03): las opciones y respuestas siguen el formato JSON de WebAuthn. */

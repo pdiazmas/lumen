@@ -3,8 +3,9 @@ import { randomToken } from '@lumen/crypto';
 import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
 import { and, eq, gt } from 'drizzle-orm';
-import { findAccount } from './accounts';
+import { assertActive, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
+import { isUniqueViolation, lockAccount } from './db';
 import { passkeys, webauthnChallenges } from './schema';
 
 const CHALLENGE_TTL_SECONDS = 300;
@@ -45,7 +46,7 @@ export class PasskeyService {
 
     const { credential } = info;
     const now = this.ctx.clock.now();
-    await this.ctx.db.insert(passkeys).values({
+    const row = {
       id: credential.id,
       accountId,
       name,
@@ -53,7 +54,13 @@ export class PasskeyService {
       counter: credential.counter,
       transports: credential.transports ?? [],
       createdAt: now,
-    });
+    };
+    try {
+      await this.ctx.db.insert(passkeys).values(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new LumenError('CONFLICT');
+      throw error;
+    }
     return { id: credential.id, name, createdAt: now.toISOString(), lastUsedAt: null };
   }
 
@@ -95,12 +102,16 @@ export class PasskeyService {
     }));
   }
 
+  /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
   async remove(accountId: string, passkeyId: string): Promise<void> {
-    const removed = await this.ctx.db
-      .delete(passkeys)
-      .where(and(eq(passkeys.id, passkeyId), eq(passkeys.accountId, accountId)))
-      .returning({ id: passkeys.id });
-    if (removed.length === 0) throw new LumenError('NOT_FOUND');
+    await this.ctx.db.transaction(async (tx) => {
+      assertActive(await lockAccount(tx, accountId));
+      const removed = await tx
+        .delete(passkeys)
+        .where(and(eq(passkeys.id, passkeyId), eq(passkeys.accountId, accountId)))
+        .returning({ id: passkeys.id });
+      if (removed.length === 0) throw new LumenError('NOT_FOUND');
+    });
   }
 
   private async saveChallenge(kind: ChallengeKind, challenge: string, accountId: string | null) {

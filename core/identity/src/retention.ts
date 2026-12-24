@@ -1,11 +1,13 @@
-import { and, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, isNotNull, isNull, lt, notInArray } from 'drizzle-orm';
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
   otpChallenges,
   pendingLogins,
+  recoveries,
   sessions,
   sessionTokens,
+  verifications,
   webauthnChallenges,
 } from './schema';
 
@@ -22,6 +24,10 @@ export const IDENTITY_RETENTION_DAYS = {
   tokens: 0,
   /** Sesiones cerradas: su historial de dispositivos. */
   closedSessions: 90,
+  /** Recuperaciones de cuenta, desde que se empezaron. */
+  recoveries: 90,
+  /** Comprobaciones de identidad ya decididas; el resultado queda en la cuenta. */
+  verifications: 365,
 } as const;
 
 export class RetentionService {
@@ -57,6 +63,18 @@ export class RetentionService {
         and(
           isNotNull(sessions.revokedAt),
           lt(sessions.revokedAt, before(IDENTITY_RETENTION_DAYS.closedSessions)),
+        ),
+      );
+    await db
+      .delete(recoveries)
+      .where(lt(recoveries.createdAt, before(IDENTITY_RETENTION_DAYS.recoveries)));
+    // Las que esperan revisión manual no se tocan: aún hay que decidirlas.
+    await db
+      .delete(verifications)
+      .where(
+        and(
+          lt(verifications.createdAt, before(IDENTITY_RETENTION_DAYS.verifications)),
+          notInArray(verifications.status, ['needs_review']),
         ),
       );
   }

@@ -1,5 +1,6 @@
 import { createApp } from './create-app';
 import { loadConfig } from './config';
+import { AccountDeletion } from './identity/account-deletion';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
@@ -82,6 +83,12 @@ async function main() {
     void social?.ads.purgeExpired().catch(() => undefined);
     void citas?.purgeOrphans().catch(() => undefined);
     void identity?.retention.purgeExpired().catch(() => undefined);
+    // Bajas de cuenta que se quedaron a medias porque falló algún módulo.
+    if (identity)
+      void app
+        .get(AccountDeletion)
+        .resume()
+        .catch(() => undefined);
     void analytics?.purgeExpired().catch(() => undefined);
     // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
     void comida?.settleRefunds().catch(() => undefined);

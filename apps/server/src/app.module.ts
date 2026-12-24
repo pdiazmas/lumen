@@ -18,6 +18,7 @@ import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import {
   ACCOUNT_EXPORTERS,
+  ACCOUNT_GATES,
   ACCOUNT_PURGERS,
   BLOCK_LISTENERS,
   IDENTITY,
@@ -26,6 +27,7 @@ import {
   type BlockListener,
 } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
+import { AccountDeletion } from './identity/account-deletion';
 import { RecoveryController } from './identity/recovery.controller';
 import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
@@ -163,11 +165,13 @@ export class AppModule {
           PlusController,
         ]
       : [];
-    const purgers: AccountPurger[] = [
-      // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
-      // dinero en Banco (EST-45).
+    // Lo que puede negar la baja va antes de borrar nada: dinero pendiente en la Tienda y dinero en
+    // Banco (EST-45).
+    const gates: AccountPurger[] = [
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
+    ];
+    const purgers: AccountPurger[] = [
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
@@ -229,7 +233,9 @@ export class AppModule {
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
+          { provide: ACCOUNT_GATES, useValue: gates },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
           { provide: CENTER_SOURCES, useValue: centerSources },

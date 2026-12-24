@@ -1,5 +1,7 @@
 import type { ExportSection } from '@lumen/contracts';
 export const IDENTITY = Symbol('IDENTITY');
+/** Lo que puede negar la baja (dinero o pedidos pendientes). Pasa antes de borrar nada más. */
+export const ACCOUNT_GATES = Symbol('ACCOUNT_GATES');
 /** Acciones que borran los datos de otros módulos al borrar la cuenta (NUC-24). */
 export const ACCOUNT_PURGERS = Symbol('ACCOUNT_PURGERS');
 export type AccountPurger = (accountId: string) => Promise<void>;

@@ -1,8 +1,10 @@
 import { LumenError, type EnableSecondFactorRequest } from '@lumen/contracts';
-import { hashPassword, verifyPassword } from '@lumen/crypto';
 import { eq } from 'drizzle-orm';
+import { assertActive } from './accounts';
 import type { IdentityContext } from './context';
-import { secondFactors } from './schema';
+import { lockAccount } from './db';
+import { hashPassword, verifyPassword } from './passwords';
+import { pendingLogins, secondFactors } from './schema';
 import { seal, unseal } from './sealing';
 
 /** Contraseña de la verificación en dos pasos, guardada con Argon2id (NUC-04). */
@@ -11,7 +13,7 @@ export class SecondFactorService {
 
   async enable(accountId: string, req: EnableSecondFactorRequest): Promise<void> {
     const values = {
-      passwordHash: hashPassword(req.password),
+      passwordHash: await hashPassword(req.password),
       sealedHint: req.hint ? seal(this.ctx.keys, `hint:${accountId}`, req.hint) : null,
       createdAt: this.ctx.clock.now(),
     };
@@ -21,8 +23,13 @@ export class SecondFactorService {
       .onConflictDoUpdate({ target: secondFactors.accountId, set: values });
   }
 
+  /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
   async disable(accountId: string): Promise<void> {
-    await this.ctx.db.delete(secondFactors).where(eq(secondFactors.accountId, accountId));
+    await this.ctx.db.transaction(async (tx) => {
+      assertActive(await lockAccount(tx, accountId));
+      await tx.delete(secondFactors).where(eq(secondFactors.accountId, accountId));
+      await tx.delete(pendingLogins).where(eq(pendingLogins.accountId, accountId));
+    });
   }
 
   async isEnabled(accountId: string): Promise<boolean> {
@@ -36,7 +43,7 @@ export class SecondFactorService {
 
   async check(accountId: string, password: string): Promise<void> {
     const row = await this.find(accountId);
-    if (!row || !verifyPassword(row.passwordHash, password))
+    if (!row || !(await verifyPassword(row.passwordHash, password)))
       throw new LumenError('INVALID_CREDENTIALS');
   }
 
