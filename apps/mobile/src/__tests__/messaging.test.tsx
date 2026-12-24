@@ -7,7 +7,8 @@ import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messag
 import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import type { MessagingRuntime } from '@/messaging/runtime';
-import { forwardLimit } from '@/messaging/store';
+import { createNodeOlmEngine } from '@lumen/crypto/olm';
+import { forwardLimit, MemoryMessagingStore } from '@/messaging/store';
 import type { StoredMessage } from '@/messaging/store';
 import { useMessaging } from '@/messaging/state';
 import { FakeCallServer } from '@/testing/calls';
@@ -61,6 +62,18 @@ describe('Chat cifrado (MSG-01)', () => {
       (m) => m.body.kind === 'text',
     );
     expect(texts).toHaveLength(1);
+  });
+
+  test('el envío fallido se repite con el mismo id también tras cerrar la app (EST-80)', async () => {
+    const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
+    const before = await server.runtime(JORDI, PROFILES, device);
+    server.loseNextSendReply = true;
+    await expect(before.sendText(LAIA, 'social', 'Ya salgo')).rejects.toThrow();
+    const after = await server.runtime(JORDI, PROFILES, device);
+    await after.sendText(LAIA, 'social', 'Ya salgo');
+    await laia.sync();
+    expect(await laia.thread('social', JORDI)).toHaveLength(1);
+    expect((await device.store.loadPreferences()).unsent).toEqual([]);
   });
 
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {

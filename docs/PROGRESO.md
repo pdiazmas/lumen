@@ -1128,7 +1128,8 @@ Tercera tanda:
 | GRP-01                     | Quien es añadido a un grupo ya creado lo ve: un grupo desconocido vale si estamos dentro y lo manda un administrador o, si el grupo deja añadir a cualquiera, un miembro. |
 | ROB-27                     | La bandeja se pagina con cursor (`GET /v1/messaging/messages?after=`): cien sobres retenidos por una identidad sin aceptar ya no tapan lo que llega después.              |
 | ROB-28                     | Si falla la subida de claves de un solo uso el chat arranca igual; las claves creadas se guardan y se suben esas mismas en el siguiente arranque.                         |
-| ROB-28b                    | Si la subida de claves llegaba pero se perdía la respuesta, el lote quedaba apuntado y se volvía a publicar más tarde con claves ya repartidas                            | Con claves de sobra en el servidor el lote apuntado se olvida | Prueba en core/messaging |
+| ROB-28b                    | Si la subida de claves llegaba pero se perdía la respuesta, el lote quedaba apuntado y se volvía a publicar más tarde con claves ya repartidas                            | Con claves de sobra en el servidor el lote apuntado se olvida                                   | Prueba en core/messaging |
+| EST-80b                    | El envío fallido solo se recordaba con la app abierta: tras cerrarla, repetirlo podía duplicar el mensaje                                                                 | El envío en curso de cada chat se apunta en el móvil antes de salir y se repite con el mismo id | Prueba en la app         |
 
 Siguen abiertos: cola de salida persistente del chat,
 saldos materializados de EST-42, SEG-01 (requisito de lanzamiento) y el resto de la lista de medios

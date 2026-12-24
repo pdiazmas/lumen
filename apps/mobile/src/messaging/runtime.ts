@@ -41,6 +41,7 @@ import {
   type MessagingStore,
   type Preferences,
   type StoredMessage,
+  UNSENT_MAX,
 } from './store';
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
@@ -143,6 +144,7 @@ export class MessagingRuntime {
     await this.client.start();
     const saved = await this.preferences();
     for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
+    for (const { peerId, ...failed } of saved.unsent ?? []) this.unsent.set(peerId, failed);
     if (sync) await this.sync();
   }
 
@@ -207,6 +209,7 @@ export class MessagingRuntime {
         ? failed.content
         : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
     this.unsent.set(peerId, { what, content });
+    if (failed?.what !== what) await this.saveUnsent();
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
       await this.client.send(peerId, content).catch((error: unknown) => {
@@ -222,6 +225,7 @@ export class MessagingRuntime {
     }
     this.unsent.delete(peerId);
     await this.apply(this.accountId, peerId, content);
+    await this.saveUnsent();
   }
 
   chat = async (peerId: string): Promise<ChatSettings> =>
@@ -534,6 +538,17 @@ export class MessagingRuntime {
       unreadableFrom: [...this.unreadableFrom],
       newDeviceOf: [...this.newDeviceOf],
     });
+  }
+
+  /**
+   * El envío en curso de cada chat se apunta antes de salir: si la app se cierra a medias o falla,
+   * repetirlo después usa el mismo id y quien ya lo recibió no lo ve dos veces (EST-80).
+   */
+  private async saveUnsent(): Promise<void> {
+    const unsent = [...this.unsent]
+      .slice(-UNSENT_MAX)
+      .map(([peerId, failed]) => ({ peerId, ...failed }));
+    await this.deps.store.savePreferences({ ...(await this.preferences()), unsent });
   }
 
   /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */
