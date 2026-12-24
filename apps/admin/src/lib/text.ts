@@ -124,6 +124,10 @@ export const formatDateTime = (iso: string) =>
   `${dateFormat.format(new Date(iso))}, ${timeFormat.format(new Date(iso))}`;
 
 /** «20 min», «5 h» o «3 d», como en las colas del diseño. */
+const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
+/** Importe en céntimos como «30,90 €». */
+export const formatEuros = (cents: number) => euroFormat.format(cents / 100);
+
 export function formatMinutes(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;

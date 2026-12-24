@@ -185,6 +185,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .set(me.auth)
       .send({ reason: 'no-llego', items: [], text: '' })
       .expect(409);
+    // Contestar a una incidencia es cosa del restaurante del pedido, no de quien pidió (SEG-28).
+    await http()
+      .post(`/v1/comida/owner/orders/${order.body.id}/claim`)
+      .set(me.auth)
+      .send({ refund: true })
+      .expect(404);
   });
 
   test('un restaurante propio: alta solo con identidad verificada, carta, panel y respuesta a reseñas', async () => {

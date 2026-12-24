@@ -90,6 +90,8 @@ async function main() {
     // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
     void tienda?.settle().catch(() => undefined);
     void tienda?.purgeUnusedPhotos().catch(() => undefined);
+    // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
+    void comida?.escalateClaims().catch(() => undefined);
     // Pagos programados que vencen hoy (BAN-40).
     void wallet?.scheduled.runDue().catch(() => undefined);
   };

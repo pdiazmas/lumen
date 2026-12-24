@@ -65,6 +65,8 @@ const EnvSchema = z.object({
   /** Topes de envío de Banco, en céntimos; sin ellos valen los de `SPENDING_LIMITS`. */
   BANK_DAILY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
   BANK_MONTHLY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
+  /** Días de espera para transferir a otros bancos; sin él vale `EXTERIOR_WAIT_DAYS`. */
+  BANK_EXTERIOR_WAIT_DAYS: z.coerce.number().int().min(0).optional(),
   /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
   COMIDA_DATABASE_URL: z.url().optional(),
   /** Pilar Tienda (TIE), en su propia base de datos. Necesita la Cartera para cobrar. */
@@ -141,7 +143,7 @@ export interface AppConfig {
   moderation?: { databaseUrl: string };
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
-  ledger?: { databaseUrl: string; limits: SpendingLimits };
+  ledger?: { databaseUrl: string; limits: SpendingLimits; exteriorWaitDays?: number };
   comida?: { databaseUrl: string };
   tienda?: { databaseUrl: string };
   trabajo?: { databaseUrl: string; employerPasskeyRequired: boolean };
@@ -339,6 +341,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
             dailyCents: e.BANK_DAILY_LIMIT_CENTS ?? SPENDING_LIMITS.dailyCents,
             monthlyCents: e.BANK_MONTHLY_LIMIT_CENTS ?? SPENDING_LIMITS.monthlyCents,
           },
+          exteriorWaitDays: e.BANK_EXTERIOR_WAIT_DAYS,
         }
       : undefined,
     comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,

@@ -3,6 +3,7 @@ import type {
   Cuisine,
   Diet,
   IssueReason,
+  IssueStatus,
   Occasion,
   OrderMode,
   PriceLevel,
@@ -178,6 +179,8 @@ export const issues = comida.table('issues', {
   /** Posiciones de los platos afectados. */
   positions: integer('positions').array().notNull(),
   createdAt: at('created_at').notNull(),
+  /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
+  status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */

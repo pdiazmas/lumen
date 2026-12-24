@@ -244,6 +244,23 @@ describe('Opiniones y datos', () => {
     });
   });
 
+  test('con dinero pendiente no se puede dar de baja ni quien compra ni quien vende (EST-45)', async () => {
+    const { order } = await bought();
+    const settled = (who: string) => env.tienda.assertSettled(who);
+    const open = { code: 'ORDERS_OPEN' };
+    await expect(settled(CARLA)).rejects.toMatchObject(open);
+    await expect(settled(ANA)).rejects.toMatchObject(open);
+    await expect(settled(DANI)).resolves.toBeUndefined();
+    await env.tienda.seller.ship(ANA, order.id, '');
+    await env.tienda.orders.receive(CARLA, order.id);
+    // Ya lo tiene: puede irse. A quien vende aún le falta cobrar.
+    await expect(settled(CARLA)).resolves.toBeUndefined();
+    await expect(settled(ANA)).rejects.toMatchObject(open);
+    env.later(15 * 86_400_000);
+    await env.tienda.settle();
+    await expect(settled(ANA)).resolves.toBeUndefined();
+  });
+
   test('la copia lleva lo propio y la baja borra los datos y devuelve lo que no salió', async () => {
     const { product, order } = await bought();
     await env.tienda.catalog.setSaved(CARLA, product.id, true);

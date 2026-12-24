@@ -54,6 +54,8 @@ export function createTienda(ctx: TiendaContext) {
       };
     },
 
+    assertSettled: (accountId: string) => orders.assertSettled(accountId),
+
     /** Baja de la cuenta (NUC-14). Quedan los pedidos, sin datos de entrega, para la otra parte. */
     async purgeAccount(accountId: string): Promise<void> {
       await seller.purge(accountId);

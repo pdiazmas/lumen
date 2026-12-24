@@ -63,7 +63,8 @@
         "sell": "Vender"
       }
     },
-    "tienda": "Tienda"
+    "tienda": "Tienda",
+    "more": "Más de LUMEN"
   },
   "home": {
     "greeting": "Hola, {{name}}",
@@ -75,9 +76,7 @@
     "today": "Hoy",
     "todayEmpty": "Nada para hoy todavía.",
     "social": "En Social",
-    "openForYou": "Abrir Para ti",
-    "keepScrolling": "Sigue tirando hacia arriba para abrirlo",
-    "fromSocial": "De Social · @{{name}}"
+    "moreInSocial": "Ver más en Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -409,12 +408,14 @@
     },
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
+    "balanceRemaining": "Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.",
     "beforeDelete": "Antes de borrar",
     "legalKeep": "Datos que la ley obliga a conservar",
     "legalKeepSub": "Movimientos bancarios, 10 años",
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -816,7 +817,13 @@
     "understood": "Entendido",
     "identityBlocksSend": "No se ha enviado: el código de seguridad de esta persona ha cambiado. Acéptalo para seguir.",
     "newDevice": "{{name}} ha añadido un dispositivo nuevo",
-    "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad."
+    "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad.",
+    "pending": "Pendiente",
+    "pendingFailed": "No enviado · mantén pulsado",
+    "pendingFailedTitle": "Este mensaje no se ha enviado",
+    "pendingFailedText": "Puedes volver a intentarlo o descartarlo.",
+    "pendingRetry": "Reintentar",
+    "pendingDiscard": "Descartar"
   },
   "calls": {
     "calls": "Llamadas",
@@ -1253,6 +1260,7 @@
     },
     "emptyInterest": "Aún no hay nada de {{name}}",
     "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti.",
+    "feedModes": "Qué ver en el feed",
     "ads": {
       "label": "Publicidad",
       "buy": "Comprar",
@@ -2464,7 +2472,8 @@
     "more": "Más servicios",
     "ibanEnding": "IBAN terminado en {{last}}",
     "cardEnding": "Tarjeta terminada en {{last}}",
-    "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante."
+    "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante.",
+    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes."
   },
   "comida": {
     "all": "Todo",
@@ -2665,7 +2674,11 @@
       "text": "Cuéntanos más",
       "refund": "Te devolvemos {{amount}} a tu cuenta.",
       "send": "Enviar incidencia",
-      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}."
+      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}.",
+      "review": "Lo revisa el restaurante. Si no llegó, te devolvemos {{amount}} a tu cuenta.",
+      "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
+      "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
+      "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el pedido."
     },
     "socialPhotos": "Fotos en Social",
     "ticket": "Ticket",
@@ -2884,6 +2897,17 @@
     "pastReservations": "Anteriores y canceladas",
     "pickTime": "Elige una hora",
     "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera.",
+    "claims": {
+      "title": "No han llegado",
+      "refund": "Devolver",
+      "refundLabel": "Devolver el pedido: {{items}}",
+      "delivered": "Sí se entregó",
+      "deliveredLabel": "Decir que sí se entregó: {{items}}",
+      "refundTitle": "¿Devolver el pedido?",
+      "refundText": "El cliente recupera {{amount}}.",
+      "deliveredTitle": "¿Seguro que se entregó?",
+      "deliveredText": "El equipo de LUMEN revisará el caso y decidirá."
+    },
     "soldOut": "Este plato ya no está a la venta.",
     "loadingDish": "Cargando el plato…"
   },

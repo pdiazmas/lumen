@@ -9,7 +9,7 @@ import {
   type ShopOrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { CatalogService } from './catalog';
 import type { TiendaContext, TiendaTx } from './context';
 import { orderItems, orders, products, purchases, variants } from './schema';
@@ -427,6 +427,31 @@ export class ShopOrderService {
     });
     await this.ctx.db.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, row.id));
     return true;
+  }
+
+  /**
+   * Antes de una baja: con dinero por devolverle o por ingresarle no se cierra la cuenta, porque se
+   * quedaría sin dueño (EST-45). Lo ya enviado a quien compra no la impide: solo pierde la devolución.
+   */
+  async assertSettled(accountId: string): Promise<void> {
+    const now = this.ctx.clock.now();
+    const open = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          or(eq(orders.buyerId, accountId), eq(orders.sellerId, accountId)),
+          isNull(orders.refundId),
+          isNull(orders.payoutId),
+        ),
+      );
+    const owed = open.some((row) => {
+      const status = statusOf(row, now);
+      const refunding = status === 'cancelado' || status === 'devuelto';
+      if (row.sellerId === accountId) return !refunding;
+      return refunding || status === 'preparando' || status === 'devolucion';
+    });
+    if (owed) throw new LumenError('ORDERS_OPEN');
   }
 
   /** Baja: lo que no ha salido se cancela y los pedidos cerrados pierden los datos de entrega. */

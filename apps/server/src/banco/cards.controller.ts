@@ -17,6 +17,7 @@ import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
@@ -81,6 +82,7 @@ export class CardsController extends BancoEndpoints {
   /** Número completo y código de seguridad. Ninguna respuesta del servidor se guarda en caché. */
   @Post(':id/details')
   @HttpCode(200)
+  @RecentlyConfirmed()
   @Throttle(DETAILS_THROTTLE)
   details(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<CardDetails> {
     return this.wallet.cards.details(me.accountId, id);

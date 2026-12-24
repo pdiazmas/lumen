@@ -81,6 +81,9 @@ describe('rutas de la Tienda (TIE)', () => {
     const paid = await post(marta, '/v1/tienda/purchases', purchase(variant.id)).expect(201);
     const [{ id }] = paid.body.orders;
     expect(await balance(marta)).toBe(before - 2_400);
+    // Con un pedido sin enviar, la baja se niega antes de borrar nada.
+    const leaving = await http().delete('/v1/account').set(marta.auth).send({ confirm: true });
+    expect(leaving.body.error).toMatchObject({ code: 'ORDERS_OPEN' });
 
     const panel = await get(laia, '/v1/tienda/seller');
     expect(panel).toMatchObject({ pending: 1, orders: [{ id, netCents: 2_200 }] });

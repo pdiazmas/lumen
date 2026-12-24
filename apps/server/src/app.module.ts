@@ -164,13 +164,15 @@ export class AppModule {
         ]
       : [];
     const purgers: AccountPurger[] = [
+      // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
+      // dinero en Banco (EST-45).
+      ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
-      // Antes que la Cartera: cancela lo que no ha salido y devuelve el dinero.
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
-      ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
     ];

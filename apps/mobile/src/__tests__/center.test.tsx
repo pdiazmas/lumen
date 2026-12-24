@@ -47,12 +47,12 @@ describe('Inicio unificado (TRV-02)', () => {
     };
     mockServer({ '/v1/home': [home, home], '/v1/social/feed': [page([post()])] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    // La tarjeta de Citas y, debajo, el asomo de «Para ti»: en Inicio no hay publicaciones sueltas.
+    // La tarjeta de Citas y, debajo, «Para ti» con sus publicaciones dentro de la propia página.
     expect(await screen.findByText('2 matches nuevos')).toBeTruthy();
     expect(screen.getByText('Laia y Carla y tú os habéis gustado')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeNull();
-    // Con «Para ti» a un gesto, el resumen de Social sobra.
+    expect(await screen.findByRole('button', { name: 'Ver más en Social' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Publicaciones en Seu Vella, Lleida' })).toBeTruthy();
+    // Con «Para ti» en la página, el resumen de Social sobra.
     expect(screen.queryByText('Jordi ha publicado')).toBeNull();
     expect(screen.getByRole('button', { name: 'Notificaciones, 4 sin ver' })).toBeTruthy();
     expect(screen.getByTestId('icon-button-dot')).toBeTruthy();
@@ -60,8 +60,8 @@ describe('Inicio unificado (TRV-02)', () => {
     expect(screen).toHavePathname('/citas/matches');
   });
 
-  test('«Para ti» se abre al tirar más allá del final, no al llegar, y deja apuntado lo mirado', async () => {
-    const calls = mockServer({
+  test('«Para ti» se ve dentro de Inicio: tirar del final no abre nada y el botón lleva a Social', async () => {
+    mockServer({
       '/v1/home': [
         { items: [], unread: 0 },
         { items: [], unread: 0 },
@@ -70,38 +70,22 @@ describe('Inicio unificado (TRV-02)', () => {
       [`/v1/social/posts/${post().id}/like`]: [{ liked: true, likes: 129 }],
     });
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    const peek = await screen.findByRole('button', { name: 'Abrir Para ti' });
-    const scroll = (y: number) =>
-      fireEvent.scroll(peek, {
-        nativeEvent: {
-          contentOffset: { y },
-          layoutMeasurement: { height: 800 },
-          contentSize: { height: 1400 },
-        },
-      });
-    // Llegar al final de Inicio no abre nada: hace falta tirar un poco más, o tocar el botón.
-    await scroll(600);
-    expect(screen).toHavePathname('/inicio');
-    await fireEvent(peek, 'scrollEndDrag', {
+    const more = await screen.findByRole('button', { name: 'Ver más en Social' });
+    const end = {
       nativeEvent: {
         contentOffset: { y: 660 },
         layoutMeasurement: { height: 800 },
         contentSize: { height: 1400 },
       },
-    });
-    expect(screen).toHavePathname('/social/para-ti');
-    // Dos toques en la foto dan «me gusta».
-    const photo = await screen.findByLabelText('Dos toques para dar me gusta');
-    await fireEvent.press(photo);
-    await fireEvent.press(photo);
+    };
+    await fireEvent.scroll(more, end);
+    await fireEvent(more, 'scrollEndDrag', end);
+    expect(screen).toHavePathname('/inicio');
+    // Las publicaciones se usan ahí mismo.
+    await fireEvent.press(screen.getByRole('button', { name: 'Me gusta', selected: false }));
     expect(await screen.findByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
-    // Al salir se manda cuánto se ha mirado, para las recomendaciones.
-    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
-    await waitFor(() =>
-      expect(calls.find((c) => c.path === '/v1/social/views')?.body).toMatchObject({
-        views: [{ postId: post().id, completed: false }],
-      }),
-    );
+    await fireEvent.press(more);
+    expect(screen).toHavePathname('/social');
   });
 
   test('si Inicio no carga, lo dice y deja reintentar (ROB-56)', async () => {
@@ -171,7 +155,7 @@ describe('Inicio unificado (TRV-02)', () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     expect(await screen.findByText('248,60 €')).toBeTruthy();
     expect(await screen.findByText('Tu último pedido fue en Can Segre.')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Abrir Para ti' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Ver más en Social' })).toBeTruthy();
     expect(screen.queryByText('Para empezar')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Repetir pedido' }));
     expect(screen).toHavePathname('/comida/carrito');

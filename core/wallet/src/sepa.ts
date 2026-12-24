@@ -1,4 +1,5 @@
 import {
+  EXTERIOR_WAIT_DAYS,
   LumenError,
   type Beneficiary,
   type Movement,
@@ -14,6 +15,7 @@ import { isValidIban } from './sandbox';
 import { accounts, sepaTransfers } from './schema';
 
 const BENEFICIARIES_SHOWN = 10;
+const DAY_MS = 86_400_000;
 /** Transferencias recientes que se miran para sacar los beneficiarios. */
 const RECENT_WINDOW = 50;
 
@@ -37,7 +39,9 @@ export class SepaService {
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
     const [inside] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, input.iban));
-    const to = inside && !inside.closedAt ? inside : await this.accounts.exterior();
+    const stays = inside && !inside.closedAt;
+    if (!stays) this.assertSeasoned(from.openedAt);
+    const to = stays ? inside : await this.accounts.exterior();
     const row = await this.ctx.db.transaction(async (tx) => {
       const transfer = await this.ledger.post(tx, {
         kind: 'transferencia',
@@ -63,6 +67,14 @@ export class SepaService {
     });
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
+  }
+
+  /** Una cuenta recién abierta aún no transfiere a otros bancos (SEG-72). */
+  private assertSeasoned(openedAt: Date): void {
+    const days = this.ctx.exteriorWaitDays ?? EXTERIOR_WAIT_DAYS;
+    if (this.ctx.clock.now().getTime() < openedAt.getTime() + days * DAY_MS) {
+      throw new LumenError('TRANSFER_WAIT');
+    }
   }
 
   /** A quién se ha transferido últimamente, sin repetir IBAN. */
