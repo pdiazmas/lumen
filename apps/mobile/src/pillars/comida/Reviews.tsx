@@ -40,10 +40,13 @@ function ReviewCard({ review, onReply }: { review: Review; onReply?: () => void 
             <Button
               label={t(review.reply ? 'comida.owner.changeReply' : 'comida.owner.reply')}
               icon="responder"
-              accessibilityLabel={t('comida.owner.replyTo', {
-                stars: t('comida.stars', { count: review.stars }),
-                date: date(review.updatedAt),
-              })}
+              accessibilityLabel={t(
+                review.reply ? 'comida.owner.changeReplyTo' : 'comida.owner.replyTo',
+                {
+                  stars: t('comida.stars', { count: review.stars }),
+                  date: date(review.updatedAt),
+                },
+              )}
               variant="secondary"
               small
               onPress={onReply}

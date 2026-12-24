@@ -85,7 +85,7 @@ export function OrderClaims({
       </View>
       {answering ? (
         <ConfirmSheet
-          title={t(answering.refund ? 'comida.claims.refundTitle' : 'comida.claims.disagreeTitle')}
+          title={t(answering.refund ? 'comida.claims.refundTitle' : 'comida.claims.disagree')}
           text={
             answering.refund
               ? t('comida.claims.refundText', { amount: euros(answering.claim.refundCents) })

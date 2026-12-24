@@ -2745,7 +2745,6 @@
       "replyHelp": "La veurà tothom. Deixa-la buida per treure-la.",
       "replyFrom": "Resposta del restaurant",
       "reject": "Rebutjar",
-      "rejectOrder": "Vols rebutjar la comanda {{code}}?",
       "rejectText": "El client recupera tot el que va pagar. Fes-ho només si no la pots preparar.",
       "rejectLabel": "Rebutja la comanda {{code}}",
       "serving": "Com serveix",
@@ -2804,7 +2803,8 @@
       "tablesOn_other": "Taules · {{day}} · {{count}} persones",
       "cancelTableLabel": "Cancel·la la reserva: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. Avisem qui va reservar.",
-      "replyTo": "Respon a la ressenya de {{stars}} del {{date}}"
+      "replyTo": "Respon a la ressenya de {{stars}} del {{date}}",
+      "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}} del {{date}}"
     },
     "settle": {
       "title": "Cobraments",
@@ -2953,9 +2953,8 @@
       "refundLabel": "Tornar el que es reclama de la comanda {{code}}",
       "disagree": "No hi estic d’acord",
       "disagreeLabel": "No estic d’acord amb la incidència de la comanda {{code}}",
-      "refundTitle": "Vols tornar el que es reclama?",
+      "refundTitle": "Torna el que es reclama",
       "refundText": "El client recupera {{amount}}.",
-      "disagreeTitle": "No hi estàs d’acord?",
       "disagreeText": "L’equip de LUMEN revisarà el cas i decidirà."
     },
     "soldOut": "Aquest plat ja no està a la venda.",
@@ -2972,7 +2971,7 @@
     "cancellationDelivery_other": "Gratis els primers {{count}} minuts. Després només es torna l’enviament.",
     "cancellationPickup_one": "Gratis el primer minut. Després no es torna res.",
     "cancellationPickup_other": "Gratis els primers {{count}} minuts. Després no es torna res.",
-    "replaceCart": "Vols canviar el carret?",
+    "replaceCart": "Substitueix el carret",
     "replaceCartText": "Ja tens plats al carret. En repetir aquesta comanda es treuen.",
     "stepNow": "Ara · des de les {{time}}",
     "nothingRefunded": "Vas cancel·lar quan la cuina ja havia començat i no es va tornar res.",

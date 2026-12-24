@@ -63,7 +63,8 @@ export class WaitlistService {
     if (free) throw new LumenError('CONFLICT');
     const { seats } = await this.venues.row(input.restaurantId);
     if (input.partySize > seats) throw new LumenError('VALIDATION_FAILED');
-    if ((await this.list(ownerId)).length >= WAITLIST_MAX) throw new LumenError('RESERVATIONS_LIMIT');
+    if ((await this.list(ownerId)).length >= WAITLIST_MAX)
+      throw new LumenError('RESERVATIONS_LIMIT');
     const createdAt = this.ctx.clock.now();
     await this.ctx.db
       .insert(waitlist)

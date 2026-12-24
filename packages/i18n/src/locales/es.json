@@ -2745,7 +2745,6 @@
       "replyHelp": "La verá todo el mundo. Déjala vacía para quitarla.",
       "replyFrom": "Respuesta del restaurante",
       "reject": "Rechazar",
-      "rejectOrder": "¿Rechazar el pedido {{code}}?",
       "rejectText": "El cliente recupera todo lo que pagó. Hazlo solo si no puedes prepararlo.",
       "rejectLabel": "Rechazar el pedido {{code}}",
       "serving": "Cómo sirve",
@@ -2804,7 +2803,8 @@
       "tablesOn_other": "Mesas · {{day}} · {{count}} personas",
       "cancelTableLabel": "Cancelar la reserva: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. Avisamos a quien reservó.",
-      "replyTo": "Responder a la reseña de {{stars}} del {{date}}"
+      "replyTo": "Responder a la reseña de {{stars}} del {{date}}",
+      "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}"
     },
     "settle": {
       "title": "Cobros",
@@ -2953,9 +2953,8 @@
       "refundLabel": "Devolver lo reclamado del pedido {{code}}",
       "disagree": "No estoy de acuerdo",
       "disagreeLabel": "No estoy de acuerdo con la incidencia del pedido {{code}}",
-      "refundTitle": "¿Devolver lo reclamado?",
+      "refundTitle": "Devolver lo reclamado",
       "refundText": "El cliente recupera {{amount}}.",
-      "disagreeTitle": "¿No estás de acuerdo?",
       "disagreeText": "El equipo de LUMEN revisará el caso y decidirá."
     },
     "soldOut": "Este plato ya no está a la venta.",
@@ -2972,7 +2971,7 @@
     "cancellationDelivery_other": "Gratis los primeros {{count}} minutos. Después solo se devuelve el envío.",
     "cancellationPickup_one": "Gratis el primer minuto. Después no se devuelve nada.",
     "cancellationPickup_other": "Gratis los primeros {{count}} minutos. Después no se devuelve nada.",
-    "replaceCart": "¿Cambiar tu carrito?",
+    "replaceCart": "Sustituir el carrito",
     "replaceCartText": "Ya tienes platos en el carrito. Al repetir este pedido se quitan.",
     "stepNow": "Ahora · desde las {{time}}",
     "nothingRefunded": "Cancelaste cuando la cocina ya había empezado y no se devolvió nada.",

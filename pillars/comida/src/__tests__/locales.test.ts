@@ -14,6 +14,7 @@ import { setupComida } from '../testing';
 const MARTA = '01900000-0000-7000-8000-000000000001';
 const LAIA = '01900000-0000-7000-8000-000000000002';
 const POL = '01900000-0000-7000-8000-000000000003';
+const LUCIA = '01900000-0000-7000-8000-000000000004';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const TOMORROW = '2026-12-22';
@@ -252,6 +253,26 @@ describe('Mesas (COM-18, COM-31)', () => {
         partySize: 6,
       }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  test('la lista de espera tiene su propio tope, con un motivo que la app sabe explicar', async () => {
+    await comida().owners.setVenue(LAIA, venueId, { ...HOUSE, seats: 2 });
+    const times = ['13:00', '15:30', '18:00', '20:30', '23:00'];
+    const wait = (who: string, time: string, date = TOMORROW) =>
+      comida().waitlist.join(who, { restaurantId: venueId, date, time, partySize: 2 });
+    for (const time of times) await book(LUCIA, time, 2, '2026-12-23');
+    for (const time of times) await wait(MARTA, time, '2026-12-23');
+    await book(POL, '14:00');
+    await expect(wait(MARTA, '14:00')).rejects.toMatchObject({ code: 'RESERVATIONS_LIMIT' });
+  });
+
+  test('el restaurante ve el descuento prometido en cada mesa', async () => {
+    await comida().owners.setBookingDiscount(LAIA, venueId, 20);
+    await book(MARTA, '14:00');
+    await comida().owners.setBookingDiscount(LAIA, venueId, 0);
+    await book(MARTA, '21:00');
+    const { reservations } = await comida().owners.panel(LAIA, venueId);
+    expect(reservations.map((table) => table.discountPercent)).toEqual([20, undefined]);
   });
 
   test('el local anula una mesa y quien reservó se entera; al cerrar se anulan todas', async () => {

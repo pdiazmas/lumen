@@ -331,7 +331,7 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     expect(await screen.findByText('Firmado')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Valorar a Can Segre' }));
-    await fireEvent.press(screen.getByRole('button', { name: '4' }));
+    await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4, comment: '' });

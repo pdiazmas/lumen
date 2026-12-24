@@ -107,7 +107,7 @@ export function KitchenOrders({
       </View>
       {rejecting ? (
         <ConfirmSheet
-          title={t('comida.owner.rejectOrder', { code: shortCode(rejecting.id) })}
+          title={t('comida.owner.rejectLabel', { code: shortCode(rejecting.id) })}
           text={t('comida.owner.rejectText')}
           onConfirm={() => reject(rejecting)}
           onClose={() => setRejecting(null)}

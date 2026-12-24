@@ -73,7 +73,7 @@ const pending = async () => (await comida().settlements.list(LAIA, venueId)).pen
 
 describe('Cobros que no acaban en pedido (SEG-01)', () => {
   /** El grupo se cierra justo mientras se cobra: el cobro sale y el pedido no se guarda. */
-  const failedOrder = async () => {
+  const failedOrder = async (code = 'CONFLICT') => {
     const group = await comida().groups.create(MARTA, {
       restaurantId: venueId,
       mode: 'domicilio',
@@ -81,12 +81,12 @@ describe('Cobros que no acaban en pedido (SEG-01)', () => {
     });
     const charge = env.wallet.charge.bind(env.wallet);
     env.wallet.charge = async (...args) => {
+      env.wallet.charge = charge;
       await comida().groups.close(MARTA, group.id);
       return charge(...args);
     };
     const input = meal({ groupId: group.id });
-    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
-    env.wallet.charge = charge;
+    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code });
     return input;
   };
 
@@ -102,19 +102,8 @@ describe('Cobros que no acaban en pedido (SEG-01)', () => {
 
   test('si la devolución también falla, se repite más tarde y la clave sigue anulada', async () => {
     env.wallet.failNextRefund = true;
-    const group = await comida().groups.create(MARTA, {
-      restaurantId: venueId,
-      mode: 'recoger',
-      address: '',
-    });
-    const charge = env.wallet.charge.bind(env.wallet);
-    env.wallet.charge = async (...args) => {
-      await comida().groups.close(MARTA, group.id);
-      return charge(...args);
-    };
-    const input = meal({ groupId: group.id, expectedTotalCents: 1600 });
-    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'INTERNAL' });
-    expect(balance(MARTA)).toBe(8400);
+    const input = await failedOrder('INTERNAL');
+    expect(balance(MARTA)).toBe(8200);
     await expect(comida().assertSettled(MARTA)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
     await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
     later(11 * MINUTE);

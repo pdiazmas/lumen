@@ -2745,7 +2745,6 @@
       "replyHelp": "Everyone will see it. Leave it empty to remove it.",
       "replyFrom": "Reply from the restaurant",
       "reject": "Reject",
-      "rejectOrder": "Reject order {{code}}?",
       "rejectText": "The customer gets everything back. Only do this if you can’t prepare it.",
       "rejectLabel": "Reject order {{code}}",
       "serving": "How it serves",
@@ -2804,7 +2803,8 @@
       "tablesOn_other": "Tables · {{day}} · {{count}} people",
       "cancelTableLabel": "Cancel the booking: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. We’ll let the guest know.",
-      "replyTo": "Reply to the {{stars}} review from {{date}}"
+      "replyTo": "Reply to the {{stars}} review from {{date}}",
+      "changeReplyTo": "Change the reply to the {{stars}} review from {{date}}"
     },
     "settle": {
       "title": "Payouts",
@@ -2953,9 +2953,8 @@
       "refundLabel": "Refund the amount claimed for order {{code}}",
       "disagree": "I disagree",
       "disagreeLabel": "Disagree with the issue on order {{code}}",
-      "refundTitle": "Refund the amount claimed?",
+      "refundTitle": "Refund the amount claimed",
       "refundText": "The customer gets {{amount}} back.",
-      "disagreeTitle": "Do you disagree?",
       "disagreeText": "The LUMEN team will review the case and decide."
     },
     "soldOut": "This dish is no longer on sale.",
@@ -2972,7 +2971,7 @@
     "cancellationDelivery_other": "Free for the first {{count}} minutes. After that, only delivery is refunded.",
     "cancellationPickup_one": "Free for the first minute. After that, nothing is refunded.",
     "cancellationPickup_other": "Free for the first {{count}} minutes. After that, nothing is refunded.",
-    "replaceCart": "Replace your cart?",
+    "replaceCart": "Replace cart",
     "replaceCartText": "You already have dishes in your cart. Repeating this order removes them.",
     "stepNow": "Now · since {{time}}",
     "nothingRefunded": "You cancelled after the kitchen had started, so nothing was refunded.",
