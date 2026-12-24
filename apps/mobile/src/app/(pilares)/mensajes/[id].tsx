@@ -1,5 +1,15 @@
 import type { AnalyticsArea, ModeKey } from '@lumen/contracts';
-import { Button, E2eNotice, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  ChatBubble,
+  E2eNotice,
+  IconButton,
+  SecurityAlert,
+  Sheet,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -291,6 +301,9 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
   const { t } = useTranslation();
   const read = useCallback((r: MessagingRuntime) => r.thread(mode, peerId), [mode, peerId]);
   const messages = useMessagingData(read);
+  const readPending = useCallback((r: MessagingRuntime) => r.pendingIn(peerId), [peerId]);
+  const pending = useMessagingData(readPending);
+  const [failed, setFailed] = useState<string | null>(null);
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
   const authorOf = useAuthors(group, messages ?? []);
   const unread = messages?.some((m) => !m.read);
@@ -311,6 +324,45 @@ function Thread({ runtime, peerId, mode, group, onActions }: ThreadProps) {
           onLongPress={() => onActions(m)}
         />
       ))}
+      {(pending ?? []).map(({ content, failed }) =>
+        content.kind === 'text' ? (
+          // Escrito sin conexión: sale solo al volver. Si el servidor lo rechazó, se toca para decidir.
+          <ChatBubble
+            key={content.id}
+            mine
+            text={content.text}
+            time={t(failed ? 'messages.pendingFailed' : 'messages.pending')}
+            speaker={t('messages.youName')}
+            actionsLabel={t('messages.moreActions')}
+            onLongPress={failed ? () => setFailed(content.id) : undefined}
+          />
+        ) : null,
+      )}
+      {failed ? (
+        <Sheet visible title={t('messages.pendingFailedTitle')} onClose={() => setFailed(null)}>
+          <View style={{ gap: space[3] }}>
+            <Text tone="inkMuted">{t('messages.pendingFailedText')}</Text>
+            <Button
+              label={t('messages.pendingRetry')}
+              variant="solid"
+              block
+              onPress={() => {
+                setFailed(null);
+                void runtime.retryPending(failed);
+              }}
+            />
+            <Button
+              label={t('messages.pendingDiscard')}
+              variant="ghost"
+              block
+              onPress={() => {
+                setFailed(null);
+                void runtime.discardPending(failed);
+              }}
+            />
+          </View>
+        </Sheet>
+      ) : null}
     </View>
   );
 }

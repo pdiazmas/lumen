@@ -104,6 +104,55 @@ describe('Chat cifrado (MSG-01)', () => {
     expect(laia.identityChanges.size).toBe(0);
   });
 
+  test('lo escrito sin conexión queda pendiente y sale solo, en orden, al volver', async () => {
+    const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
+    const jordi = await server.runtime(JORDI, PROFILES, device);
+    await jordi.sendText(LAIA, 'social', 'Hola');
+    server.offline = true;
+    await jordi.sendText(LAIA, 'social', 'uno');
+    await jordi.sendText(LAIA, 'social', 'dos');
+    expect((await jordi.pendingIn(LAIA)).map((p) => p.content.kind)).toEqual(['text', 'text']);
+    expect(await jordi.thread('social', LAIA)).toHaveLength(1);
+    // Cerrar y abrir la app no los pierde.
+    const reopened = await server.runtime(JORDI, PROFILES, { ...device, sync: false });
+    expect(await reopened.pendingIn(LAIA)).toHaveLength(2);
+
+    server.offline = false;
+    await reopened.sync();
+    await reopened.flushPending();
+    expect(await reopened.pendingIn(LAIA)).toEqual([]);
+    expect((await device.store.loadPreferences()).pending).toBeUndefined();
+    await laia.sync();
+    const texts = (await laia.thread('social', JORDI)).map((m) =>
+      m.body.kind === 'text' ? m.body.text : '',
+    );
+    expect(texts).toEqual(['Hola', 'uno', 'dos']);
+  });
+
+  test('un pendiente que el servidor rechaza no se reintenta solo: se reintenta a mano o se descarta', async () => {
+    server.offline = true;
+    await marta.sendText(LAIA, 'social', 'luego');
+    server.offline = false;
+    server.loseNextSendReply = true;
+    await marta.flushPending();
+    const [failed] = await marta.pendingIn(LAIA);
+    expect(failed?.failed).toBe(true);
+    await marta.flushPending();
+    expect(await marta.pendingIn(LAIA)).toHaveLength(1);
+    await marta.retryPending(failed!.content.id);
+    expect(await marta.pendingIn(LAIA)).toEqual([]);
+    await laia.sync();
+    // La primera vez sí llegó al servidor: con el mismo id, Laia lo ve una sola vez.
+    expect(await laia.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
+
+    server.offline = true;
+    await marta.sendText(LAIA, 'social', 'mejor no');
+    const [unwanted] = await marta.pendingIn(LAIA);
+    await marta.discardPending(unwanted!.content.id);
+    expect(await marta.pendingIn(LAIA)).toEqual([]);
+    server.offline = false;
+  });
+
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();

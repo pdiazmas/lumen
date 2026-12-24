@@ -797,7 +797,13 @@
     "understood": "Entendido",
     "identityBlocksSend": "No se ha enviado: el código de seguridad de esta persona ha cambiado. Acéptalo para seguir.",
     "newDevice": "{{name}} ha añadido un dispositivo nuevo",
-    "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad."
+    "newDeviceText": "A partir de ahora también lee esta conversación desde ahí. Si no te lo esperabas, comprobad vuestro código de seguridad.",
+    "pending": "Pendiente",
+    "pendingFailed": "No enviado · mantén pulsado",
+    "pendingFailedTitle": "Este mensaje no se ha enviado",
+    "pendingFailedText": "Puedes volver a intentarlo o descartarlo.",
+    "pendingRetry": "Reintentar",
+    "pendingDiscard": "Descartar"
   },
   "calls": {
     "calls": "Llamadas",

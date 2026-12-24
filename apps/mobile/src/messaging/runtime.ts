@@ -42,7 +42,11 @@ import {
   type Preferences,
   type StoredMessage,
   UNSENT_MAX,
+  type PendingMessage,
 } from './store';
+
+/** El envío no ha llegado al servidor porque no hay conexión (lo dice la capa de red). */
+const isOffline = (error: unknown) => (error as { code?: unknown } | null)?.code === 'NETWORK';
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
@@ -124,6 +128,9 @@ export class MessagingRuntime {
   private syncAgain = false;
   /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
   private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
+  /** Textos que no han salido por falta de conexión, en el orden en que se escribieron. */
+  private pending: PendingMessage[] = [];
+  private flushing: Promise<void> | null = null;
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
@@ -147,6 +154,7 @@ export class MessagingRuntime {
     const saved = await this.preferences();
     for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
     for (const { peerId, ...failed } of saved.unsent ?? []) this.unsent.set(peerId, failed);
+    this.pending = saved.pending ?? [];
     if (sync) await this.sync();
   }
 
@@ -200,6 +208,8 @@ export class MessagingRuntime {
       this.syncAgain = false;
       await this.fetchAll();
     } while (this.syncAgain);
+    // Si se ha podido descargar hay conexión: sale lo que se escribió sin ella.
+    void this.flushPending();
   }
 
   /**
@@ -224,8 +234,27 @@ export class MessagingRuntime {
       failed?.what === what
         ? failed.content
         : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    // Detrás de un texto pendiente del mismo chat va el siguiente, para que lleguen en orden.
+    if (body.kind === 'text' && this.pending.some((p) => p.peerId === peerId)) {
+      await this.setAside(peerId, content);
+      return this.flushPending();
+    }
     this.unsent.set(peerId, { what, content });
     if (failed?.what !== what) await this.saveUnsent();
+    try {
+      await this.deliver(peerId, content);
+    } catch (error) {
+      // Un texto escrito sin conexión no se pierde ni hay que repetirlo: queda pendiente.
+      if (body.kind !== 'text' || !isOffline(error)) throw error;
+      return this.setAside(peerId, content);
+    }
+    this.unsent.delete(peerId);
+    await this.saveUnsent();
+  }
+
+  /** Cifra y manda un contenido ya montado, y lo aplica en local como si hubiera llegado. */
+  private async deliver(peerId: string, content: ChatContent): Promise<void> {
+    const group = await this.deps.store.getGroup(peerId);
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
       await this.client.send(peerId, content).catch((error: unknown) => {
@@ -237,11 +266,61 @@ export class MessagingRuntime {
         throw error;
       });
       if (await this.noteNewDevices()) this.notify();
-      if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
+      if (VISIBLE.has(content.kind)) await this.updateChat(peerId, { accepted: true });
     }
-    this.unsent.delete(peerId);
     await this.apply(this.accountId, peerId, content);
+  }
+
+  private async setAside(peerId: string, content: ChatContent): Promise<void> {
+    this.unsent.delete(peerId);
+    this.pending = [...this.pending, { peerId, content }].slice(-UNSENT_MAX);
     await this.saveUnsent();
+    this.notify();
+  }
+
+  /** Los textos de un chat que esperan a salir, para pintarlos como pendientes. */
+  pendingIn = async (peerId: string): Promise<PendingMessage[]> =>
+    this.pending.filter((p) => p.peerId === peerId);
+
+  /** Manda lo pendiente, en orden. Se llama sola al volver la conexión; una sola a la vez. */
+  flushPending(): Promise<void> {
+    this.flushing ??= this.drainPending()
+      .catch(() => undefined)
+      .finally(() => {
+        this.flushing = null;
+      });
+    return this.flushing;
+  }
+
+  private async drainPending(): Promise<void> {
+    for (const next of this.pending.filter((p) => !p.failed)) {
+      try {
+        await this.deliver(next.peerId, next.content);
+        this.pending = this.pending.filter((p) => p !== next);
+      } catch (error) {
+        // Sigue sin conexión: se queda todo como está hasta la próxima vez.
+        if (isOffline(error)) return;
+        // Otro fallo (identidad nueva, bloqueo): no se insiste solo; la persona decide.
+        this.pending = this.pending.map((p) => (p === next ? { ...p, failed: true as const } : p));
+      }
+      await this.saveUnsent();
+      this.notify();
+    }
+  }
+
+  /** Reintenta un pendiente que falló, o lo descarta. */
+  async retryPending(id: string): Promise<void> {
+    this.pending = this.pending.map((p) =>
+      p.content.id === id ? { peerId: p.peerId, content: p.content } : p,
+    );
+    this.notify();
+    await this.flushPending();
+  }
+
+  async discardPending(id: string): Promise<void> {
+    this.pending = this.pending.filter((p) => p.content.id !== id);
+    await this.saveUnsent();
+    this.notify();
   }
 
   chat = async (peerId: string): Promise<ChatSettings> =>
@@ -568,7 +647,12 @@ export class MessagingRuntime {
     const unsent = [...this.unsent]
       .slice(-UNSENT_MAX)
       .map(([peerId, failed]) => ({ peerId, ...failed }));
-    await this.deps.store.savePreferences({ ...(await this.preferences()), unsent });
+    const { pending: _old, ...saved } = await this.preferences();
+    await this.deps.store.savePreferences({
+      ...saved,
+      unsent,
+      ...(this.pending.length ? { pending: this.pending } : {}),
+    });
   }
 
   /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */

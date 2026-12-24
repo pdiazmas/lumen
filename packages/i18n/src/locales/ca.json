@@ -797,7 +797,13 @@
     "understood": "Entesos",
     "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar.",
     "newDevice": "{{name}} ha afegit un dispositiu nou",
-    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat."
+    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat.",
+    "pending": "Pendent",
+    "pendingFailed": "No enviat · mantén premut",
+    "pendingFailedTitle": "Aquest missatge no s'ha enviat",
+    "pendingFailedText": "Pots tornar-ho a provar o descartar-lo.",
+    "pendingRetry": "Torna-ho a provar",
+    "pendingDiscard": "Descarta"
   },
   "calls": {
     "calls": "Trucades",

@@ -797,7 +797,13 @@
     "understood": "Got it",
     "identityBlocksSend": "Not sent: this person’s security code has changed. Accept it to continue.",
     "newDevice": "{{name}} added a new device",
-    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together."
+    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together.",
+    "pending": "Pending",
+    "pendingFailed": "Not sent · press and hold",
+    "pendingFailedTitle": "This message was not sent",
+    "pendingFailedText": "You can try again or discard it.",
+    "pendingRetry": "Try again",
+    "pendingDiscard": "Discard"
   },
   "calls": {
     "calls": "Calls",
