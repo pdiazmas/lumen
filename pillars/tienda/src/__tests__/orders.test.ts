@@ -72,11 +72,17 @@ describe('Comprar', () => {
     expect(await stock(cup.id)).toEqual([0]);
   });
 
-  test('un cobro que se queda a medias se devuelve solo y esa compra ya no sirve', async () => {
+  /** La Cartera cobra, pero la respuesta se pierde. */
+  const halfPaid = async () => {
     const cup = await env.sell(ANA);
     const input = env.order([line(cup)], 2_400);
     env.wallet.fault = { on: 'charge', lost: true };
     await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    return { cup, input };
+  };
+
+  test('un cobro que se queda a medias se devuelve solo y esa compra ya no sirve', async () => {
+    const { cup, input } = await halfPaid();
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
     await env.tienda.settle();
     // Aún puede estar terminándose: no se toca.
@@ -89,10 +95,7 @@ describe('Comprar', () => {
   });
 
   test('reintentar un cobro a medias acaba la compra sin cobrar dos veces', async () => {
-    const cup = await env.sell(ANA);
-    const input = env.order([line(cup)], 2_400);
-    env.wallet.fault = { on: 'charge', lost: true };
-    await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    const { input } = await halfPaid();
     expect(await env.buy(input)).toHaveLength(1);
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
   });

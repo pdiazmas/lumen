@@ -55,6 +55,12 @@ export const useSession = create<SessionState>((set) => ({
   },
 }));
 
+/** Lo que un pilar guarda en memoria de una persona (su carrito, su dirección) se va con ella. */
+export const onSignOut = (clear: () => void) =>
+  useSession.subscribe((now, before) => {
+    if (before.status === 'signedIn' && now.status === 'signedOut') clear();
+  });
+
 /** Guardarla es una comodidad: si el llavero falla, la app sigue igual. */
 const rememberAccount = (account: Account) => accountStorage.save(account).catch(() => undefined);
 

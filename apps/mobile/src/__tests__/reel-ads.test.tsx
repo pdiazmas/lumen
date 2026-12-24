@@ -2,9 +2,11 @@ import type { ReelAd, Restaurant, VenueAds } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { resetCart, useCart } from '@/pillars/comida/cartStore';
 import { NO_ADS, withAds } from '@/pillars/social/reelAds';
+import { resetShopCart, useShopCart } from '@/pillars/tienda/cartStore';
 import { CARD } from '@/testing/comidaFixtures';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { page, photo, post } from '@/testing/socialFixtures';
+import { PRODUCT as SHOP_PRODUCT } from '@/testing/tiendaFixtures';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
 const VENUE_ID = CARD.id;
@@ -50,6 +52,7 @@ const EVENTS = `/v1/social/ads/${AD.id}/events`;
 beforeEach(() => {
   signedIn();
   resetCart();
+  resetShopCart();
 });
 
 describe('hueco de los anuncios (EMP-06)', () => {
@@ -106,6 +109,23 @@ describe('anuncio dentro de Reels (EMP-06)', () => {
     expect(calls.filter((c) => c.path === EVENTS).map((c) => c.body)).toContainEqual({
       event: 'abierto',
     });
+  });
+
+  test('lo de la Tienda se compra igual y la línea recuerda el anuncio', async () => {
+    const { id: productId, name, priceCents, shop, variants } = SHOP_PRODUCT;
+    const product = { kind: 'producto' as const, id: productId, name, priceCents };
+    const ad = { ...AD, product: { ...product, venueId: shop.id, venueName: shop.name } };
+    await open({
+      '/v1/social/reels/ads': [{ ads: [ad], every: 1 }],
+      [`/v1/tienda/products/${productId}`]: [SHOP_PRODUCT],
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Comprar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Azul' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Comprar' }).at(-1)!);
+    expect(useShopCart.getState().lines).toEqual([
+      { variantId: variants[0]!.id, quantity: 1, adId: AD.id },
+    ]);
+    expect(screen).toHavePathname('/tienda/carrito');
   });
 
   test('explica por qué sale y deja de verse si se pide', async () => {

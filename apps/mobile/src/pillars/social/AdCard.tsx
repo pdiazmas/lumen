@@ -111,7 +111,7 @@ export function AdCard({
         </View>
         <IconButton icon="mas" label={t('social.ads.why')} onPress={() => setSheet('info')} />
       </View>
-      {sheet === 'buy' ? <ProductSheet product={product} onClose={close} /> : null}
+      {sheet === 'buy' ? <ProductSheet product={product} adId={id} onClose={close} /> : null}
       {sheet === 'info' ? <AdInfoSheet ad={ad} onClose={close} onHide={hide} /> : null}
     </View>
   );

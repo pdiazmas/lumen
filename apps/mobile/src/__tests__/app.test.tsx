@@ -11,6 +11,7 @@ describe('Pilares compilados (TRV-18)', () => {
       'trabajo',
       'citas',
       'comida',
+      'tienda',
     ]);
     expect(parseCompiledPillars('citas,social')).toEqual(['social', 'citas']);
   });
@@ -35,10 +36,10 @@ describe('Esqueleto de la app (TRV-01)', () => {
     expect(screen).toHavePathname('/registro');
   });
 
-  test('barra de pilares con Inicio y los cinco pilares en alpha', async () => {
+  test('barra de pilares con Inicio y los seis pilares en alpha', async () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
     const tabs = screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
-    expect(tabs).toEqual(['Inicio', 'Social', 'Banco', 'Trabajo', 'Citas', 'Comida']);
+    expect(tabs).toEqual(['Inicio', 'Social', 'Banco', 'Trabajo', 'Citas', 'Comida', 'Tienda']);
     expect(screen.getByRole('tab', { name: 'Inicio' }).props.accessibilityState.selected).toBe(
       true,
     );
