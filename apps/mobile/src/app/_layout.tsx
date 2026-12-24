@@ -86,13 +86,14 @@ export default function RootLayout() {
   const { highContrast, boldText, reduceMotion } = usePreferences((s) => s.accessibility);
 
   const sessionStatus = useSession((s) => s.status);
-  const hasAccount = useSession((s) => s.account !== null);
+  const accountFresh = useSession((s) => s.accountFresh);
 
   useEffect(() => {
     void useSession.getState().restore();
     void restorePreferences();
   }, []);
-  const needsAccount = sessionStatus === 'signedIn' && !hasAccount;
+  // Una cuenta restaurada del móvil vale para abrir, pero se pide la del servidor igualmente.
+  const needsAccount = sessionStatus === 'signedIn' && !accountFresh;
   const loadAccount = useCallback(
     () =>
       accountApi

@@ -30,6 +30,14 @@ type Range = Pick<
 >;
 
 /** Distancia entre dos puntos en km (fórmula del semiverseno). */
+/**
+ * La distancia se enseña por tramos («a menos de 5 km»), nunca exacta: con la cifra en kilómetros
+ * y unas cuantas consultas desde sitios distintos se podía situar a una persona (SEG-64).
+ */
+const DISTANCE_BANDS_KM = [2, 5, 10, 25, 50, 100, 250, 500];
+export const distanceBand = (km: number): number | null =>
+  DISTANCE_BANDS_KM.find((limit) => km < limit) ?? null;
+
 function distanceKm(a: Pick<ProfileRow, 'lat' | 'lon'>, b: Pick<ProfileRow, 'lat' | 'lon'>) {
   if (a.lat === null || a.lon === null || b.lat === null || b.lon === null) return null;
   const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -155,7 +163,7 @@ export class DiscoveryService {
       const km = distanceKm(me, row);
       return {
         profile: shown.get(account.accountId)!,
-        distanceKm: km === null ? null : Math.max(1, Math.round(km)),
+        distanceKm: km === null ? null : distanceBand(km),
       };
     });
     return cards;

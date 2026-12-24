@@ -1320,7 +1320,7 @@
     "less": "Less: {{label}}",
     "more": "More: {{label}}",
     "loadFailed": "Couldn't load Dating",
-    "away": "{{km}} km away",
+    "away": "Less than {{km}} km away",
     "likeAnswer": "Like this answer",
     "pass": "Pass on {{name}}",
     "like": "Like {{name}}",

@@ -1320,7 +1320,7 @@
     "less": "Menos: {{label}}",
     "more": "Más: {{label}}",
     "loadFailed": "No se ha podido cargar Citas",
-    "away": "A {{km}} km",
+    "away": "A menos de {{km}} km",
     "likeAnswer": "Me gusta esta respuesta",
     "pass": "Pasar a {{name}}",
     "like": "Me gusta {{name}}",

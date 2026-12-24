@@ -56,8 +56,8 @@ describe('Descubrir (CIT-05)', () => {
     await env.citas.setPreferences(marta, preferences);
     await env.citas.setPreferences(laia, preferences);
     const { cards } = await env.citas.discovery.discover(marta);
-    expect(cards.find((c) => c.profile.accountId === laia)?.distanceKm).toBe(132);
-    expect(cards.find((c) => c.profile.accountId === jordi)?.distanceKm).toBe(1);
+    expect(cards.find((c) => c.profile.accountId === laia)?.distanceKm).toBe(250);
+    expect(cards.find((c) => c.profile.accountId === jordi)?.distanceKm).toBe(2);
     await env.citas.setPreferences(marta, { ...preferences, maxDistanceKm: 30 });
     expect(await ids(marta)).toEqual([jordi]);
     await env.citas.likes.pass(marta, jordi);

@@ -249,3 +249,20 @@ describe('Seguridad (NUC-04, NUC-13)', () => {
     );
   });
 });
+
+describe('Sesión guardada en el móvil (ROB-23b)', () => {
+  test('al abrir sin conexión se recupera la cuenta guardada, y al cerrar sesión se borra', async () => {
+    await useSession.getState().signIn(TEST_TOKENS, TEST_ACCOUNT);
+    useSession.setState({ status: 'loading', account: null, tokens: null, accountFresh: false });
+    await useSession.getState().restore();
+    // Vale para abrir, pero no está al día: se vuelve a pedir al servidor en cuanto hay red.
+    expect(useSession.getState()).toMatchObject({
+      status: 'signedIn',
+      account: { id: TEST_ACCOUNT.id },
+      accountFresh: false,
+    });
+    await useSession.getState().signOut();
+    await useSession.getState().restore();
+    expect(useSession.getState()).toMatchObject({ status: 'signedOut', account: null });
+  });
+});
