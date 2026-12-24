@@ -66,8 +66,13 @@ describe('Menús que se pliegan al desplazar', () => {
     scroll(3000, 3200);
     expect(moves).toEqual([0]);
     settle();
-    scroll(3380, 3420, 3390, 3360);
+    // Se pasa del final (3400) y la lista vuelve sola a su sitio: no es el dedo subiendo.
+    scroll(3380, 3460, 3430, 3400);
     expect(moves).toEqual([0]);
+    // Desde el final, un tirón corto hacia arriba ya los trae.
+    scroll(3385, 3370);
+    expect(moves).toEqual([0, 1]);
+    settle();
     scroll(0);
     expect(moves).toEqual([0, 1]);
   });

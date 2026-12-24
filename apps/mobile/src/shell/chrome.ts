@@ -42,8 +42,6 @@ const TOP_ZONE = 80;
  * crece, y si el contenido dejara de caber la lista saltaría y los volvería a enseñar.
  */
 const MIN_EXTRA = 360;
-/** Cerca del final manda el rebote de la lista, no el dedo: ahí los menús se quedan como están. */
-const END_ZONE = 48;
 
 /**
  * Sigue el desplazamiento de una pantalla y esconde o enseña los menús según la dirección. Cuenta
@@ -56,6 +54,7 @@ export function chromeScrollTracker() {
   let last = 0;
   let down = true;
   let settling = false;
+  let beyond = false;
   return (y: number, viewport: number, content: number) => {
     if (Date.now() < settledAt) {
       settling = true;
@@ -73,7 +72,16 @@ export function chromeScrollTracker() {
     }
     last = y;
     if (y <= 0) return move(true);
-    if (y + viewport > content - END_ZONE) return;
+    // Pasado el final manda el rebote elástico de la lista, no el dedo: lo que recorra al volver
+    // a su sitio no cuenta, y el recorrido se mide desde donde termina.
+    if (y + viewport > content) {
+      beyond = true;
+      return;
+    }
+    if (beyond) {
+      beyond = false;
+      anchor = y;
+    }
     const travelled = y - anchor;
     if (travelled <= -SHOW_AFTER) move(true);
     else if (travelled >= HIDE_AFTER && y > TOP_ZONE && content - viewport > MIN_EXTRA) move(false);
