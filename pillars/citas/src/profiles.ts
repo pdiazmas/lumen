@@ -19,7 +19,7 @@ import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { likes, profiles, type SensitiveProfile, type StoredAnswer } from './schema';
+import { likes, passes, profiles, type SensitiveProfile, type StoredAnswer } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
 type StoredProfile = typeof profiles.$inferSelect;
@@ -96,7 +96,9 @@ export class ProfileService {
       opener,
       updatedAt: now,
     };
-    const exists = (await this.row(accountId)) !== null;
+    const current = await this.row(accountId);
+    if (current?.removedAt) throw new LumenError('FORBIDDEN');
+    const exists = current !== null;
     if (!exists && !input.sensitiveConsent) throw new LumenError('VALIDATION_FAILED');
     const [row] = await this.ctx.db
       .insert(profiles)
@@ -134,6 +136,8 @@ export class ProfileService {
     const visible = await this.visibleTo(viewerId, accountId);
     if (!visible) return null;
     if (await this.hidden.isApart(viewerId, accountId)) return null;
+    // Tras deshacer un match o denunciar quedan descartes en los dos sentidos: ya no se abren.
+    if (await this.partedWays(viewerId, accountId)) return null;
     const { paused, incognito } = visible.row;
     if (!paused && !incognito) return visible;
     const given = await this.ctx.db
@@ -148,6 +152,20 @@ export class ProfileService {
     const likedByOwner = given.some((like) => like.likerId === accountId);
     if (incognito && !likedByOwner) return null;
     return given.length ? visible : null;
+  }
+
+  /** Las dos personas se han descartado entre sí: es la marca que deja `LikeService.separate`. */
+  private async partedWays(a: string, b: string): Promise<boolean> {
+    const rows = await this.ctx.db
+      .select({ passerId: passes.passerId })
+      .from(passes)
+      .where(
+        or(
+          and(eq(passes.passerId, a), eq(passes.targetId, b)),
+          and(eq(passes.passerId, b), eq(passes.targetId, a)),
+        ),
+      );
+    return rows.length === 2;
   }
 
   /** Quién puede ver las fotos y notas de voz de `ownerId`: quien puede ver su perfil. */
@@ -183,8 +201,17 @@ export class ProfileService {
     return row ? mediaInUse(row) : [];
   }
 
-  /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias. */
+  /**
+   * Borrar el perfil propio. Uno retirado por moderación no se borra a mano: volvería a crearse
+   * limpio y se perderían las fotos del caso. Sí se borra con la baja de la cuenta (`purge`).
+   */
   async remove(accountId: string): Promise<void> {
+    if ((await this.row(accountId))?.removedAt) throw new LumenError('FORBIDDEN');
+    await this.purge(accountId);
+  }
+
+  /** Borra el perfil de Citas con sus fotos, notas de voz y preferencias. */
+  async purge(accountId: string): Promise<void> {
     await this.ctx.db.delete(profiles).where(eq(profiles.accountId, accountId));
     await this.media.removeUnused(accountId, []);
     await this.preferences.purge(accountId);
@@ -214,7 +241,9 @@ export class ProfileService {
       this.row(viewerId),
       this.row(accountId),
     ]);
-    if (!viewer?.verified || !viewerRow || !account?.verified || !row || row.removedAt) return null;
+    // Un perfil retirado por moderación ni se ve ni mira a nadie (SEG-63).
+    if (!viewer?.verified || !viewerRow || viewerRow.removedAt) return null;
+    if (!account?.verified || !row || row.removedAt) return null;
     if (await this.ctx.identity.isBlockedBetween(viewerId, accountId)) return null;
     return { account, row };
   }

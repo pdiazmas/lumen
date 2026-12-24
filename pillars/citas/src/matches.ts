@@ -5,7 +5,7 @@ import {
   type ReceivedLike,
   type ReceivedLikes,
 } from '@lumen/contracts';
-import { and, desc, eq, notInArray } from 'drizzle-orm';
+import { and, desc, eq, notInArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { CitasContext } from './context';
 import { answeredBy, between, type LikeService } from './likes';
@@ -44,7 +44,8 @@ export class MatchService {
         and(eq(theirs.likerId, likes.targetId), eq(theirs.targetId, likes.likerId)),
       )
       .where(eq(likes.likerId, viewerId))
-      .orderBy(desc(likes.createdAt))
+      // Por fecha del match (el like más reciente de los dos), que es lo que el tope debe conservar.
+      .orderBy(desc(sql`greatest(${likes.createdAt}, ${theirs.createdAt})`))
       .limit(LIST_MAX);
     const matches: Match[] = [];
     for (const { mine, theirs: their } of rows) {

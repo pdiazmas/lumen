@@ -65,6 +65,14 @@ function Form({ profile }: { profile: SocialProfile }) {
     showVerified,
     aiAccount,
   });
+  // «Guardar» solo sale cuando hay algo que guardar: fijo al pie tapaba el final del formulario.
+  const changed =
+    displayName.trim() !== (profile.displayName ?? '') ||
+    bio !== profile.bio ||
+    link.trim() !== (profile.link ?? '') ||
+    isPrivate !== profile.private ||
+    showVerified !== profile.showVerified ||
+    aiAccount !== profile.aiAccount;
   const linkInvalid = !parsed.success && parsed.error.issues.some((i) => i.path[0] === 'link');
   const save = useAction(async () => {
     if (!parsed.success) return;
@@ -72,7 +80,12 @@ function Form({ profile }: { profile: SocialProfile }) {
     router.back();
   });
   return (
-    <EditScreen title={t('social.editProfile')} save={save} canSave={parsed.success}>
+    <EditScreen
+      title={t('social.editProfile')}
+      save={save}
+      canSave={parsed.success}
+      changed={changed}
+    >
       <ProfilePhotoPicker profile={profile} />
       <TextField
         label={t('social.name')}

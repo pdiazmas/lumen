@@ -415,6 +415,9 @@ export function ImmersiveFeed({
           <Text
             variant={root ? 'titleLg' : 'titleSm'}
             accessibilityRole="header"
+            // Con pestañas al lado, el título y ellas comparten una fila: crecen hasta donde caben.
+            maxFontSizeMultiplier={tabs ? HEADER_FONT_SCALE_MAX : undefined}
+            numberOfLines={1}
             style={[
               onMedia,
               tabs ? null : { flex: 1 },
@@ -447,7 +450,12 @@ export function ImmersiveFeed({
                       borderBottomColor: selected ? onMedia.color : 'transparent',
                     }}
                   >
-                    <Text variant="label" style={onMedia}>
+                    <Text
+                      variant="label"
+                      maxFontSizeMultiplier={HEADER_FONT_SCALE_MAX}
+                      numberOfLines={1}
+                      style={onMedia}
+                    >
                       {tab.label}
                     </Text>
                   </Pressable>
@@ -463,6 +471,8 @@ export function ImmersiveFeed({
 }
 
 const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
+/** Tope de letra grande en la cabecera con pestañas: por encima, el título pisa las pestañas. */
+const HEADER_FONT_SCALE_MAX = 1.3;
 /** Franjas finas de más a menos oscuras: un degradado suave sin dependencias nuevas. */
 const FADE_STRIPS = 16;
 const FADE_MAX = 0.6;

@@ -360,8 +360,9 @@ export class TrabajoCompanyController {
   pay(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
-    @ZodBody(ShiftPaymentSchema) body: ShiftPayment,
+    // La app sigue mandando su clave; la operación se identifica por el contrato.
+    @ZodBody(ShiftPaymentSchema) _body: ShiftPayment,
   ): Promise<WorkContract> {
-    return this.trabajo.contracts.pay(me.accountId, id, body);
+    return this.trabajo.contracts.pay(me.accountId, id);
   }
 }

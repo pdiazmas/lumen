@@ -254,7 +254,8 @@ export class CompanyService {
       .select({ accountId: members.accountId })
       .from(members)
       .where(eq(members.companyId, companyId))
-      .orderBy(members.accountId)
+      // Antes quien ya la gestiona que un empleado.
+      .orderBy(desc(eq(members.role, 'gestor')), members.accountId)
       .limit(1);
     if (!heir) {
       const open = and(eq(jobs.companyId, companyId), isNull(jobs.closedAt));

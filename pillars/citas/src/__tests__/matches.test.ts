@@ -69,6 +69,9 @@ describe('Deshacer un match (CIT-38)', () => {
     expect((await env.citas.matches.list(laia)).matches).toEqual([]);
     expect(await discoverIds(marta)).toEqual([jordi]);
     expect(await discoverIds(laia)).not.toContain(marta);
+    // Tampoco se abre ya el perfil por su enlace, ni sus fotos (SEG-62).
+    await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));
+    expect(await env.citas.profiles.canSeeMediaOf(marta)(laia)).toBe(false);
     await expect(env.citas.matches.unmatch(marta, laia)).rejects.toEqual(
       new LumenError('NOT_FOUND'),
     );
@@ -130,6 +133,9 @@ describe('Moderación (TRV-07)', () => {
     await env.citas.moderation.remove('perfil', laia);
     expect(await discoverIds(jordi)).not.toContain(laia);
     expect(await env.citas.profiles.visibleTo(jordi, laia)).toBeNull();
+    // Quien tiene el perfil retirado tampoco mira a nadie, ni lo borra para volver limpio (SEG-63).
+    expect(await env.citas.profiles.visibleTo(laia, jordi)).toBeNull();
+    await expect(env.citas.profiles.remove(laia)).rejects.toEqual(new LumenError('FORBIDDEN'));
     await env.citas.moderation.restore('perfil', laia);
     expect(await discoverIds(jordi)).toContain(laia);
   });

@@ -939,6 +939,28 @@ vivo SEG-04, SEG-05, SEG-11, el límite de reactivar y SEG-41.
 
 Sin tocar todavía: SEG-52 a SEG-54, SEG-56 a SEG-61, ROB-36, ROB-37 y EST-91 a EST-97.
 
+Vuelta 7 (a4802a2; letra grande, sin conexión y Citas en código): 9 hallazgos de seguridad, 3 de
+UI/UX, 14 de robustez y 3 de estructura; 0 errores del servidor. De la vuelta 6 se confirman en vivo
+SEG-51 y SEG-55.
+
+| Id                     | Gravedad | Qué pasa                                                                                              | Estado    | Arreglo                                                                                      |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| SEG-63                 | Alta     | Un perfil de Citas retirado por moderación seguía usando Citas y podía borrarse para volver limpio.   | hecho     | `visibleTo` mira el perfil de quien pide; guardar y borrar un perfil retirado dan FORBIDDEN. |
+| ROB-52                 | Alta     | Sin conexión, el perfil profesional salía vacío y «Guardar» podía pisar el real.                      | hecho     | El formulario no se pinta hasta tener lo guardado; con fallo, error y «Reintentar».          |
+| SEG-62                 | Media    | Tras deshacer un match o denunciar, el perfil y sus fotos seguían abriéndose por id.                  | hecho     | `profiles.partedWays` en `reachable`.                                                        |
+| EST-58 (resto)         | Alta     | Un fallo de la Cartera a medias y un reintento con otra clave pagaban dos veces.                      | hecho     | La clave de la operación es el contrato.                                                     |
+| EST-59 (resto)         | Media    | Heredaba la empresa cualquiera del equipo.                                                            | hecho     | Primero quien ya la gestiona.                                                                |
+| EST-98                 | Media    | El tope de matches ordenaba por la fecha del like propio.                                             | hecho     | Orden por la fecha del match.                                                                |
+| ROB-45                 | Baja     | Una respuesta vacía o cortada dejaba la copia automática apagada.                                     | hecho     | Solo cuenta un fallo al descifrar una copia completa.                                        |
+| UX-26                  | Media    | Con letra grande, el título de Reels pisaba las pestañas y estas la cámara.                           | hecho     | Tope de 1,3 en la cabecera con pestañas.                                                     |
+| UX-29                  | Media    | «Guardar» fijo sin cambios tapaba el final de Editar perfil.                                          | hecho     | `changed` en Editar perfil.                                                                  |
+| SEG-64 a SEG-67        | Media    | Ubicación estimable, denuncias que delatan perfil, contactos ocultos y verificación de edad a medias. | pendiente | Vuelta 8.                                                                                    |
+| ROB-42                 | Media    | Reintentar una creación tras perder la respuesta la duplica.                                          | pendiente | Clave de idempotencia en el cliente: vuelta 8.                                               |
+| ROB-49 a ROB-55, UX-33 | Media    | Sin conexión, cada pantalla avisa distinto.                                                           | pendiente | Vuelta 8.                                                                                    |
+
+Sin tocar todavía: SEG-68 a SEG-70, UX-27, UX-28, UX-30 a UX-32, ROB-43, ROB-44, ROB-46 a ROB-48, EST-89,
+EST-90 (lote), EST-99 y EST-100.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

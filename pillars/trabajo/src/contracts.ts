@@ -2,7 +2,6 @@ import {
   LumenError,
   type ContractOffer,
   type ContractSide,
-  type ShiftPayment,
   type WorkContract,
   type WorkRating,
 } from '@lumen/contracts';
@@ -178,10 +177,10 @@ export class ContractService {
 
   /**
    * Paga el turno a la cuenta LUMEN de quien lo hizo (TRA-27). El importe lo calcula el servidor:
-   * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco, y la
-   * clave de la operación evita pagar dos veces.
+   * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco, y el
+   * contrato hace de clave de la operación: no se paga dos veces.
    */
-  async pay(actorId: string, id: string, { idempotencyKey }: ShiftPayment): Promise<WorkContract> {
+  async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
     await this.companies.assertManager(actorId, row.companyId);
     if (row.paidAt) return this.view('empresa', row);
@@ -203,7 +202,9 @@ export class ContractService {
         to: row.workerId,
         amountCents,
         concept: row.jobTitle.slice(0, 140),
-        idempotencyKey,
+        // La clave es el propio contrato: un reintento tras un fallo a medias repite el mismo
+        // movimiento en la Cartera en vez de crear otro, venga con la clave que venga.
+        idempotencyKey: id,
       })
       .catch(async (error: unknown) => {
         await this.ctx.db.update(contracts).set({ paidAt: null }).where(eq(contracts.id, id));

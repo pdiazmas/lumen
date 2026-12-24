@@ -66,7 +66,7 @@ export function createCitas(ctx: CitasContext) {
       await safety.purge(accountId);
       await hidden.purge(accountId);
       await plans.purge(accountId);
-      await profiles.remove(accountId);
+      await profiles.purge(accountId);
     },
   };
 }

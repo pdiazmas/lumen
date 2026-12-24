@@ -147,9 +147,7 @@ describe('Copia cifrada (MSG-28)', () => {
   test('la copia automática no pisa la de otro móvil, y sí renueva la propia (SEG-45)', async () => {
     const uploads: Uint8Array[] = [];
     let offline = false;
-    // Móvil recién estrenado: aún no tiene clave de copia.
-    await SecureStore.deleteItemAsync('lumen.messaging.backup');
-    let stored: Uint8Array = new TextEncoder().encode('copia-de-otro-movil');
+    let stored: Uint8Array = new Uint8Array();
     const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
     global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
       const path = new URL(url).pathname;
@@ -167,6 +165,11 @@ describe('Copia cifrada (MSG-28)', () => {
         arrayBuffer: async () => stored.buffer,
       };
     }) as unknown as typeof fetch;
+
+    // La copia del servidor la hizo el móvil anterior; este se estrena con otra clave.
+    await backupNow(marta);
+    uploads.length = 0;
+    await SecureStore.deleteItemAsync('lumen.messaging.backup');
 
     // Si la copia no se puede bajar, no se decide nada: se vuelve a comprobar la próxima vez (ROB-35).
     offline = true;
