@@ -36,6 +36,13 @@
       "when": 1798019076383,
       "tag": "0004_turno",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798113477360,
+      "tag": "0005_invitaciones",
+      "breakpoints": true
     }
   ]
 }

@@ -226,7 +226,7 @@ describe('Descubrir (CIT-05, CIT-06, CIT-07)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/citas' });
     expect(await screen.findByText('Laia, 28')).toBeTruthy();
-    expect(screen.getByText('A 4 km')).toBeTruthy();
+    expect(screen.getByText('A menos de 4 km')).toBeTruthy();
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/citas/location')?.body).toEqual({
         lat: 41.62,

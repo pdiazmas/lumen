@@ -89,6 +89,21 @@ describe('Chat cifrado (MSG-01)', () => {
     expect(texts).toHaveLength(2);
   });
 
+  test('sin conexión el chat arranca y enseña el historial guardado (ROB-23)', async () => {
+    const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
+    const before = await server.runtime(JORDI, PROFILES, device);
+    await before.sendText(LAIA, 'social', 'Guardado en el móvil');
+    server.offline = true;
+    const after = await server.runtime(JORDI, PROFILES, { ...device, sync: false });
+    expect(await after.thread('social', LAIA)).toHaveLength(1);
+    // Al volver la red sigue siendo el mismo dispositivo: Laia no ve un cambio de identidad.
+    server.offline = false;
+    await after.sendText(LAIA, 'social', 'Ya hay red');
+    await laia.sync();
+    expect(await laia.thread('social', JORDI)).toHaveLength(2);
+    expect(laia.identityChanges.size).toBe(0);
+  });
+
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();
@@ -840,8 +855,17 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     expect(await laia.calls()).toMatchObject([{ peerId: TEST_ACCOUNT.id, outcome: 'answered' }]);
   });
 
-  test('la llamada entrante abre su pantalla, avisa si no es un contacto y se puede rechazar', async () => {
+  test('la llamada de un desconocido no suena y queda como perdida (SEG-46)', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
+    await jordiCalls.start(TEST_ACCOUNT.id, 'social', true);
+    await marta.sync();
+    expect(martaCalls.call).toBeNull();
+    expect(await marta.calls()).toMatchObject([{ outcome: 'missed', direction: 'incoming' }]);
+  });
+
+  test('la llamada entrante de un contacto abre su pantalla y se puede rechazar', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    await marta.accept(JORDI);
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     await act(() => jordiCalls.start(TEST_ACCOUNT.id, 'social', true));
     await act(() => marta.sync());
@@ -849,7 +873,6 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     await waitFor(() => expect(screen).toHavePathname('/llamada/entrante'));
     expect(await screen.findByText('Videollamada entrante')).toBeTruthy();
     expect(screen.getByText('Jordi Puig')).toBeTruthy();
-    expect(screen.getByText('LUMEN nunca te llama para pedirte códigos.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Rechazar' }));
 
     await jordi.sync();

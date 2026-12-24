@@ -274,6 +274,7 @@ export type PassRequest = z.infer<typeof PassRequestSchema>;
 
 /** Perfil sugerido (CIT-05), con la distancia en kilómetros enteros si las dos ubicaciones se conocen. */
 export const DiscoverCardSchema = z
+  // `distanceKm` es el tope del tramo («a menos de…»), no la distancia exacta (SEG-64).
   .object({ profile: DatingProfileSchema, distanceKm: z.number().int().min(1).nullable() })
   .strict();
 export type DiscoverCard = z.infer<typeof DiscoverCardSchema>;

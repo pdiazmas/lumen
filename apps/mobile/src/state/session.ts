@@ -1,12 +1,19 @@
-import { SessionTokensSchema, type Account, type SessionTokens } from '@lumen/contracts';
+import {
+  AccountSchema,
+  SessionTokensSchema,
+  type Account,
+  type SessionTokens,
+} from '@lumen/contracts';
 import type { z } from 'zod';
 import { create } from 'zustand';
 import { ApiError, request, type RequestOptions } from '@/api/client';
-import { tokenStorage } from './tokenStorage';
+import { accountStorage, tokenStorage } from './tokenStorage';
 
 interface SessionState {
   status: 'loading' | 'signedOut' | 'signedIn';
   account: Account | null;
+  /** La cuenta viene del servidor en esta apertura; si no, es la guardada y se vuelve a pedir. */
+  accountFresh: boolean;
   tokens: SessionTokens | null;
   signIn: (tokens: SessionTokens, account: Account) => Promise<void>;
   setAccount: (account: Account) => void;
@@ -17,22 +24,39 @@ interface SessionState {
 export const useSession = create<SessionState>((set) => ({
   status: 'loading',
   account: null,
+  accountFresh: false,
   tokens: null,
   async signIn(tokens, account) {
     await tokenStorage.save(tokens);
-    set({ status: 'signedIn', tokens, account });
+    set({ status: 'signedIn', tokens, account, accountFresh: true });
+    await rememberAccount(account);
   },
-  setAccount: (account) => set({ account }),
+  setAccount: (account) => {
+    set({ account, accountFresh: true });
+    void rememberAccount(account);
+  },
   async signOut() {
     await tokenStorage.clear();
-    set({ status: 'signedOut', tokens: null, account: null });
+    await accountStorage.clear().catch(() => undefined);
+    set({ status: 'signedOut', tokens: null, account: null, accountFresh: false });
   },
   async restore() {
     // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio.
     const tokens = await tokenStorage.load().catch(() => null);
-    set({ status: tokens ? 'signedIn' : 'signedOut', tokens });
+    // La cuenta guardada deja abrir la app sin conexión con el nombre y los chats del móvil
+    // (ROB-23b); en cuanto hay red se sustituye por la del servidor.
+    const saved = tokens ? await accountStorage.load().catch(() => null) : null;
+    const account = AccountSchema.safeParse(saved);
+    set({
+      status: tokens ? 'signedIn' : 'signedOut',
+      tokens,
+      account: account.success ? account.data : null,
+    });
   },
 }));
+
+/** Guardarla es una comodidad: si el llavero falla, la app sigue igual. */
+const rememberAccount = (account: Account) => accountStorage.save(account).catch(() => undefined);
 
 let refreshing: Promise<SessionTokens> | null = null;
 

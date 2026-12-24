@@ -65,7 +65,11 @@ export default function Team() {
               key={member.accountId}
               leading={<Avatar name={member.name} />}
               title={member.name}
-              subtitle={t(`trabajo.team.role.${member.role}`)}
+              subtitle={
+                member.pending
+                  ? `${t('trabajo.team.pending')} · ${t(`trabajo.team.role.${member.role}`)}`
+                  : t(`trabajo.team.role.${member.role}`)
+              }
               trailing={
                 data?.owner && member.role !== 'propietario' ? (
                   <Button

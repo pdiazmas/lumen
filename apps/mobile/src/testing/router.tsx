@@ -229,7 +229,12 @@ export const TEST_TOKENS = {
 
 export function signedIn() {
   const { useSession } = require('@/state/session');
-  useSession.setState({ status: 'signedIn', tokens: TEST_TOKENS, account: TEST_ACCOUNT });
+  useSession.setState({
+    status: 'signedIn',
+    tokens: TEST_TOKENS,
+    account: TEST_ACCOUNT,
+    accountFresh: true,
+  });
 }
 
 export function signedOut() {

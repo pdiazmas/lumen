@@ -110,6 +110,11 @@ export const trabajoApi = {
       method: 'DELETE',
     }),
   myCompanies: () => authedRequest(`${EMPLOYER}/companies`, { schema: MyCompanyListSchema }),
+  invitations: () => authedRequest(`${EMPLOYER}/invitations`, { schema: MyCompanyListSchema }),
+  answerInvitation: (companyId: string, accept: boolean) =>
+    authedRequest(`${EMPLOYER}/invitations/${id(companyId)}`, {
+      method: accept ? 'POST' : 'DELETE',
+    }),
   createCompany: (body: CompanyCreate) =>
     authedRequest(`${EMPLOYER}/companies`, { method: 'POST', body, schema: MyCompanySchema }),
   companyJobs: (companyId: string) =>

@@ -661,9 +661,18 @@ export const TRABAJO_ROUTES = routes([
   [
     'post',
     '/v1/trabajo/employer/companies/{id}/members',
-    'Sumar al equipo a una persona con perfil profesional (solo el propietario)',
+    'Invitar al equipo a una persona con perfil profesional (solo el propietario); entra al aceptar',
     CompanyMemberAddSchema,
   ],
+  [
+    'get',
+    '/v1/trabajo/employer/invitations',
+    'Empresas que me han invitado a su equipo y esperan respuesta',
+    undefined,
+    MyCompanyListSchema,
+  ],
+  ['post', '/v1/trabajo/employer/invitations/{id}', 'Aceptar la invitación de una empresa'],
+  ['delete', '/v1/trabajo/employer/invitations/{id}', 'Rechazar la invitación de una empresa'],
   [
     'delete',
     '/v1/trabajo/employer/companies/{id}/members/{accountId}',

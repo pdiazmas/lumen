@@ -373,6 +373,8 @@ export const CompanyMemberSchema = z
     /** El nombre de su perfil profesional: de la persona no se enseña nada más. */
     name: z.string(),
     role: CompanyRoleSchema,
+    /** Solo en las invitaciones que la persona aún no ha aceptado. */
+    pending: z.literal(true).optional(),
   })
   .strict();
 export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
@@ -392,6 +394,8 @@ export const COMPANY_ACTIONS = [
   'contrato-enviado',
   'contrato-firmado',
   'turno-pagado',
+  'miembro-invitado',
+  'invitacion-rechazada',
   'miembro-anadido',
   'miembro-quitado',
 ] as const;

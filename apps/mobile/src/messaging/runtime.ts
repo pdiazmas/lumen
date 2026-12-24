@@ -302,6 +302,10 @@ export class MessagingRuntime {
 
   accept = (peerId: string) => this.updateChat(peerId, { accepted: true });
 
+  /** ¿Es alguien con quien ya se habla? En los modos con regla propia (un match) siempre lo es. */
+  knows = async (peerId: string, mode: ModeKey): Promise<boolean> =>
+    !!this.rules(mode).allows || (await this.chat(peerId)).accepted;
+
   /** Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. */
   async decline(peerId: string, mode: ModeKey): Promise<void> {
     await this.forget(mode, peerId);

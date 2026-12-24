@@ -7,6 +7,7 @@ import type {
 import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
+import { ApiError } from '@/api/client';
 import type { AttachmentFiles } from '@/messaging/attachments';
 import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
 import { MemoryMessagingStore } from '@/messaging/store';
@@ -22,6 +23,8 @@ interface FakeDevice extends RegisterDeviceRequest {
 export class FakeMessagingServer {
   /** El próximo envío llega, pero quien lo manda no recibe la respuesta. */
   loseNextSendReply = false;
+  /** Sin red: el servidor no contesta a quien pregunta por su dispositivo. */
+  offline = false;
   private readonly devices = new Map<string, FakeDevice>();
   private readonly queues = new Map<string, IncomingEnvelope[]>();
   /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
@@ -64,7 +67,10 @@ export class FakeMessagingServer {
         d.oneTimeKeys.push(...oneTimeKeys);
         if (fallbackKey) d.fallbackKey = fallbackKey;
       },
-      keyCount: async () => ({ oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length }),
+      keyCount: async () => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
+        return { oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length };
+      },
       devices: async (target) => {
         const d = target === accountId ? undefined : this.devices.get(target);
         const found = d ? [{ deviceId: d.deviceId, identityKey: d.identityKey }] : [];
@@ -121,7 +127,10 @@ export class FakeMessagingServer {
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
-    options: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> = {},
+    {
+      sync,
+      ...options
+    }: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> & { sync?: boolean } = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
@@ -136,7 +145,7 @@ export class FakeMessagingServer {
         return found;
       },
     });
-    await runtime.start();
+    await runtime.start({ sync });
     return runtime;
   }
 }
