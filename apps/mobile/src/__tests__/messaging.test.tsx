@@ -52,6 +52,17 @@ beforeEach(async () => {
 });
 
 describe('Chat cifrado (MSG-01)', () => {
+  test('repetir un envío cuya respuesta se perdió no duplica el mensaje (EST-80)', async () => {
+    server.loseNextSendReply = true;
+    await expect(marta.sendText(LAIA, 'social', 'Llego en diez minutos')).rejects.toThrow();
+    await marta.sendText(LAIA, 'social', 'Llego en diez minutos');
+    await laia.sync();
+    const texts = (await laia.thread('social', TEST_ACCOUNT.id)).filter(
+      (m) => m.body.kind === 'text',
+    );
+    expect(texts).toHaveLength(1);
+  });
+
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();
