@@ -55,8 +55,15 @@
         "jobs": "Ofertas",
         "applications": "Candidaturas",
         "profile": "Perfil"
+      },
+      "tienda": {
+        "discover": "Descubrir",
+        "orders": "Pedidos",
+        "cart": "Carrito",
+        "sell": "Vender"
       }
     },
+    "tienda": "Tienda",
     "more": "Más de LUMEN"
   },
   "home": {
@@ -134,7 +141,18 @@
     "today": "Hoy",
     "tomorrow": "Mañana",
     "checked": "marcada",
-    "unchecked": "sin marcar"
+    "unchecked": "sin marcar",
+    "stepper": {
+      "less": "Quitar uno de {{name}}",
+      "more": "Añadir uno de {{name}}",
+      "quantity": "Cantidad: {{count}}"
+    },
+    "photos": {
+      "one": "Foto {{n}}",
+      "remove": "Quitar la foto {{n}}",
+      "add": "Añadir foto",
+      "failed": "No se ha podido subir. Inténtalo otra vez."
+    }
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -385,7 +403,8 @@
       "dating": "Perfil y actividad de Citas",
       "movements": "Movimientos y justificantes",
       "applications": "Candidaturas y CV",
-      "orders": "Pedidos y reservas"
+      "orders": "Pedidos y reservas",
+      "shop": "Compras y ventas de la Tienda"
     },
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
@@ -395,7 +414,8 @@
     "legalKeepSub": "Movimientos bancarios, 10 años",
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -404,7 +424,8 @@
     "banco": "Cuenta, tarjeta y pagos entre amigos",
     "trabajo": "Ofertas, turnos y candidaturas",
     "citas": "Solo personas verificadas",
-    "comida": "Pedidos y reservas de mesa"
+    "comida": "Pedidos y reservas de mesa",
+    "tienda": "Compra y vende productos"
   },
   "safety": {
     "emergency": "Emergencia",
@@ -1251,27 +1272,28 @@
       "settings": "Ajustar la publicidad",
       "title": "Anuncios en reels",
       "new": "Nuevo anuncio",
-      "newText": "Saldrá entre los reels de otras personas mientras tu restaurante esté abierto, marcado como publicidad.",
+      "newText": "Saldrá entre los reels de otras personas mientras se pueda comprar, marcado como publicidad.",
       "pickReel": "Elige el reel",
       "reelNumber": "Reel {{number}}",
       "pickProduct": "Elige qué se compra",
       "publish": "Publicar anuncio",
-      "repeated": "Ya tienes un anuncio con este reel y este plato.",
+      "repeated": "Ya tienes un anuncio con este reel y este producto.",
       "empty": "Aún no tienes anuncios",
-      "emptyText": "Elige un reel tuyo y un plato: se podrá pedir sin salir del vídeo.",
+      "emptyText": "Elige un reel tuyo y qué se compra: se podrá pedir sin salir del vídeo.",
       "noReels": "Primero publica un reel que etiquete tu restaurante.",
-      "noProducts": "Primero añade platos a tu carta.",
+      "noProducts": "Primero añade algo que vender.",
       "recordReel": "Crear un reel",
       "views_one": "{{count}} vista",
       "views_other": "{{count}} vistas",
       "opens_one": "{{count}} vez abierto",
       "opens_other": "{{count}} veces abierto",
-      "soldOut": "Plato fuera de la carta",
+      "soldOut": "Ya no está a la venta",
       "remove": "Quitar anuncio",
       "removeOne": "Quitar anuncio {{name}}",
       "removeText": "Deja de salir y se pierden sus cifras. El reel sigue en tu perfil.",
       "privateTitle": "Tu cuenta es privada",
-      "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente."
+      "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
+      "noShopReels": "Primero publica un reel en el que se vea lo que vendes."
     }
   },
   "citas": {
@@ -1314,9 +1336,6 @@
     "city": "Ciudad",
     "photosHint": "Mínimo 3 fotos donde se te vea la cara.",
     "photo": "Foto {{n}}",
-    "addPhoto": "Añadir foto",
-    "removePhoto": "Quitar la foto {{n}}",
-    "uploadFailed": "No se ha podido subir. Inténtalo otra vez.",
     "answers": "Tus respuestas",
     "addAnswer": "Añadir otra pregunta",
     "removeAnswer": "Quitar la respuesta",
@@ -1542,7 +1561,8 @@
       "citas": "Citas",
       "banco": "Banco",
       "trabajo": "Trabajo",
-      "comida": "Comida"
+      "comida": "Comida",
+      "tienda": "Tienda"
     },
     "notice": {
       "payment": "{{name}} te ha enviado {{amount}}",
@@ -1574,7 +1594,12 @@
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
       "tableFree": "Hay sitio a las {{time}}",
-      "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe."
+      "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe.",
+      "shopShipped": "Tu pedido va en camino",
+      "shopOrder": "Has vendido algo",
+      "shopOrderSub": "Prepáralo y márcalo como enviado",
+      "shopReturn": "Quieren devolverte un pedido",
+      "shopReturnSub": "Mira qué ha pasado"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -1642,7 +1667,8 @@
       "comentario": "Comentario",
       "historia": "Historia",
       "mensajes": "Mensajes",
-      "enlace": "Enlace"
+      "enlace": "Enlace",
+      "producto": "Producto"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1651,7 +1677,8 @@
       "trabajo": "Trabajo",
       "citas": "Citas",
       "comida": "Comida",
-      "empresas": "Empresas"
+      "empresas": "Empresas",
+      "tienda": "Tienda"
     },
     "item": "{{target}} en {{origin}}",
     "sub": "{{reason}} · {{date}}",
@@ -1718,7 +1745,8 @@
       "citas": "Citas y seguridad",
       "banco": "Banco y pagos",
       "comida": "Comida y pedidos",
-      "trabajo": "Trabajo y candidaturas"
+      "trabajo": "Trabajo y candidaturas",
+      "tienda": "Tienda y envíos"
     },
     "faq": {
       "nucleo": {
@@ -1807,6 +1835,20 @@
         "status": {
           "q": "Qué significan los estados",
           "a": "Enviada: la empresa aún no la ha abierto. Vista, En proceso y Finalista indican que avanza. Descartada es definitiva."
+        }
+      },
+      "tienda": {
+        "late": {
+          "q": "Mi pedido no llega",
+          "a": "Abre el pedido en Pedidos y mira si ya ha salido. Si el vendedor no lo envía a tiempo, se cancela solo y te devolvemos el dinero."
+        },
+        "refund": {
+          "q": "Cómo devolver algo",
+          "a": "Tienes 14 días desde que te llega. Abre el pedido y toca Devolver: no hace falta dar un motivo."
+        },
+        "selling": {
+          "q": "Cuándo cobro lo que vendo",
+          "a": "Cuando acaba el plazo de devolución, en tu saldo de LUMEN y ya sin la comisión. En Vender ves lo que tienes por cobrar."
         }
       }
     }
@@ -2455,9 +2497,6 @@
     "traces": "Puede contener: {{list}}.",
     "kitchenNote": "Nota para la cocina",
     "kitchenNoteHelp": "Por ejemplo, «sin cebolla». Si tienes una alergia, avisa también al restaurante.",
-    "less": "Quitar uno de {{name}}",
-    "more": "Añadir uno de {{name}}",
-    "quantity": "Cantidad: {{count}}",
     "add": "Añadir · {{amount}}",
     "update": "Actualizar el carrito",
     "remove": "Quitar del carrito",
@@ -3217,5 +3256,188 @@
     "openOffers": "Ofertas abiertas ({{count}})",
     "closedOffers": "Ofertas cerradas ({{count}})",
     "openJob": "Abierta"
+  },
+  "tienda": {
+    "loading": "Cargando el producto…",
+    "search": "Buscar productos",
+    "forYou": "Para ti",
+    "results": "Resultados",
+    "saved": "Guardados",
+    "all": "Todo",
+    "more": "Ver más",
+    "sortBy": "Orden: {{by}}",
+    "sort": {
+      "recomendado": "recomendado",
+      "nuevo": "lo último",
+      "barato": "más barato",
+      "caro": "más caro"
+    },
+    "category": {
+      "moda": "Moda",
+      "belleza": "Belleza",
+      "hogar": "Hogar",
+      "electronica": "Electrónica",
+      "deporte": "Deporte",
+      "infantil": "Infantil",
+      "mascotas": "Mascotas",
+      "artesania": "Artesanía"
+    },
+    "noSaved": "Aún no has guardado nada",
+    "noSavedText": "Toca el marcador de un producto para encontrarlo aquí.",
+    "noResults": "No hay productos",
+    "noResultsText": "Prueba con otra palabra u otra categoría.",
+    "sold_one": "{{count}} vendido",
+    "sold_other": "{{count}} vendidos",
+    "soldOut": "Agotado",
+    "shippingCost": "Envío: {{amount}}",
+    "freeShipping": "Envío gratis",
+    "photo": "{{name}}, foto {{n}}",
+    "options": "Opciones",
+    "chooseOption": "Elige una opción",
+    "left_one": "Queda {{count}}",
+    "left_other": "Quedan {{count}}",
+    "save": "Guardar producto",
+    "unsave": "Quitar de guardados",
+    "openCart_one": "Abrir el carrito, {{count}} producto",
+    "openCart_other": "Abrir el carrito, {{count}} productos",
+    "openCart_zero": "Abrir el carrito",
+    "add": "Al carrito",
+    "buy": "Comprar",
+    "isMine": "Es un producto tuyo",
+    "seeProduct": "Ver el producto",
+    "seeProducts": "Ver productos",
+    "seeShop": "Ver la tienda",
+    "products": "Productos",
+    "dispatch_one": "Sale en {{count}} día laborable",
+    "dispatch_other": "Sale en {{count}} días laborables",
+    "returns": "Devolución",
+    "returnsShort": "14 días",
+    "returnsText": "Tienes 14 días desde que te llega para devolverlo sin dar motivos.",
+    "reviews": "Opiniones",
+    "noReviews": "Nadie ha opinado todavía.",
+    "writeReview": "Escribir una opinión",
+    "editReview": "Cambiar mi opinión",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrellas",
+    "report": "Denunciar producto",
+    "reportDetails": "Cuéntanos más",
+    "cart": "Carrito",
+    "emptyCart": "Tu carrito está vacío",
+    "emptyCartText": "Añade productos y los verás aquí.",
+    "cartChanged": "Algo ha cambiado: hay productos agotados o con menos unidades.",
+    "cartOutdated": "El precio o las existencias han cambiado. Revisa el carrito y vuelve a intentarlo.",
+    "needsAccount": "Para pagar necesitas tu cuenta de Banco. Ábrela en el apartado Banco.",
+    "shipTo": "Enviar a",
+    "recipient": "Nombre y apellidos",
+    "address": "Dirección",
+    "addressHelp": "Calle, número, piso, código postal y ciudad",
+    "addressNeeded": "Escribe el nombre y la dirección para poder pagar.",
+    "subtotal": "Productos",
+    "shipping": "Envío",
+    "total": "Total",
+    "pay": "Pagar {{amount}}",
+    "confirm": "Confirmar la compra",
+    "confirmPay": "Confirmar y pagar",
+    "shops_one": "Tienda",
+    "shops_other": "Tiendas",
+    "payment": "Pago",
+    "wallet": "Saldo de LUMEN",
+    "payNote": "El vendedor cobra cuando acaba el plazo de devolución. En esta versión de prueba el dinero es inventado.",
+    "order": "Pedido",
+    "orders": "Mis pedidos",
+    "ongoing": "En marcha",
+    "past": "Anteriores",
+    "noOrders": "Aún no has comprado nada",
+    "noOrdersText": "Aquí seguirás tus pedidos desde que salen hasta que llegan.",
+    "status": {
+      "preparando": "Preparándose",
+      "enviado": "En camino",
+      "entregado": "Entregado",
+      "cancelado": "Cancelado",
+      "devolucion": "Devolución pedida",
+      "devuelto": "Devuelto"
+    },
+    "statusText": {
+      "preparando": "{{shop}} tiene hasta el {{date}} para enviarlo. Si no lo hace, te devolvemos {{amount}}.",
+      "enviado": "Ya ha salido. Avísanos cuando lo tengas.",
+      "entregado": "Esperamos que te guste.",
+      "cancelado": "Te hemos devuelto {{amount}} a tu saldo.",
+      "devolucion": "Envíaselo a {{shop}}. Te devolvemos {{amount}} cuando lo reciba o, si no dice nada, a los 14 días.",
+      "devuelto": "Te hemos devuelto {{amount}} a tu saldo."
+    },
+    "received": "Ya lo tengo",
+    "tracking": "Número de seguimiento",
+    "cancel": "Cancelar el pedido",
+    "cancelText": "Aún no ha salido: te devolvemos {{amount}} al momento.",
+    "return": "Devolver",
+    "returnUntil": "Puedes devolverlo hasta el {{date}}.",
+    "returnTitle": "Devolver el pedido",
+    "returnSteps": "Avisamos a {{shop}}. Cuando lo reciba, te devolvemos {{amount}} a tu saldo.",
+    "returnReason": "Qué ha pasado",
+    "returnSend": "Pedir la devolución",
+    "homeTitle": "Descubre productos",
+    "homeText": "De tiendas y personas de LUMEN",
+    "sell": {
+      "title": "Vender",
+      "start": "Abre tu tienda",
+      "startText": "Sube tus productos y véndelos aquí y en tus reels. Abrirla es gratis: LUMEN se queda el {{percent}} % de cada venta.",
+      "open": "Abrir mi tienda",
+      "edit": "Datos de la tienda",
+      "needVerified": "Para vender tienes que verificar antes tu identidad.",
+      "shopName": "Nombre de la tienda",
+      "about": "Qué vendes",
+      "shippingPrice": "Precio del envío en euros",
+      "shippingHelp": "Pon 0 si el envío es gratis",
+      "dispatchDays": "Cuánto tardas en enviar",
+      "days_one": "{{count}} día",
+      "days_other": "{{count}} días",
+      "pending": "Por atender",
+      "toCollect": "Por cobrar",
+      "collected": "Cobrado",
+      "others": "Otras ventas",
+      "ads": "Anuncios en reels",
+      "adsText": "Solo pagas si venden: un {{percent}} % más",
+      "preview": "Ver cómo la ven los demás",
+      "howPaid": "Cómo cobras",
+      "howPaidText": "El dinero llega a tu saldo cuando acaba el plazo de devolución, sin el {{percent}} % de LUMEN. Si la venta viene de un anuncio en reels, es un {{ads}} % más.",
+      "status": {
+        "preparando": "Por enviar",
+        "enviado": "En camino",
+        "entregado": "Entregado",
+        "cancelado": "Cancelado",
+        "devolucion": "Quieren devolverlo",
+        "devuelto": "Devuelto"
+      },
+      "paidByBuyer": "Ha pagado",
+      "commission": "Comisión de LUMEN",
+      "adCommission": "Por venir de un anuncio",
+      "net": "Para ti",
+      "shipBy": "Envíalo antes del {{date}} o se cancela solo.",
+      "ship": "Marcar como enviado",
+      "reject": "No puedo enviarlo",
+      "returnText": "Cuando te llegue, acéptala y devolvemos el dinero. Si no dices nada en 14 días, se devuelve solo.",
+      "acceptReturn": "Ya me ha llegado, devolver el dinero",
+      "noProducts": "Aún no tienes productos. Añade el primero.",
+      "removed": "Retirado por LUMEN",
+      "paused": "Fuera de venta",
+      "stock": "{{count}} en stock",
+      "onSale": "A la venta",
+      "onSaleText": "Si lo apagas, deja de verse en la Tienda y en los anuncios.",
+      "add": "Añadir producto",
+      "editProduct": "Editar producto",
+      "publish": "Poner a la venta",
+      "name": "Nombre del producto",
+      "price": "Precio en euros",
+      "priceHelp": "Con impuestos incluidos. Mínimo 1 €",
+      "category": "Categoría",
+      "description": "Descripción",
+      "units": "Unidades",
+      "inStock": "Cuántas tienes",
+      "optionName": "Opción {{n}}",
+      "unitsOf": "Unidades {{n}}",
+      "addOption": "Añadir una opción",
+      "removeOption": "Quitar la opción {{n}}",
+      "optionsHelp": "Usa opciones si hay tallas, colores o modelos distintos."
+    }
   }
 }

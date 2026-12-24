@@ -1,11 +1,11 @@
-import { ORDER_NOTE_MAX, type Dish } from '@lumen/contracts';
+import { ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Dish } from '@lumen/contracts';
 import { Badge, Button, Sheet, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
+import { QuantityStepper } from '@/shell/QuantityStepper';
 import { canAddLine, setLine, useCart } from './cartStore';
-import { Stepper } from './Stepper';
 
 /**
  * Un plato antes de añadirlo (m-com-plato; COM-23): los alérgenos van siempre, también cuando no
@@ -75,7 +75,8 @@ export function DishSheet({
             maxLength={ORDER_NOTE_MAX}
           />
           <View style={{ alignItems: 'center' }}>
-            <Stepper
+            <QuantityStepper
+              max={ORDER_QUANTITY_MAX}
               name={dish.name}
               value={quantity}
               min={current ? 0 : 1}

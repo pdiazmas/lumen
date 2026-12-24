@@ -12,7 +12,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { VoiceRecorder } from '@/features/messaging/VoiceRecorder';
 import { citasApi } from './api';
-import { uploadPickedPhotos } from './PhotoSlots';
+import { uploadPickedPhotos } from '@/shell/PhotoSlots';
 
 type Kind = DatingAnswer['kind'];
 const KINDS: Kind[] = ['texto', 'foto', 'voz'];
@@ -24,7 +24,7 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
   const [text, setText] = useState('');
   const [recording, setRecording] = useState(false);
   const photo = useAction(async () => {
-    const [media] = await uploadPickedPhotos(1);
+    const [media] = await uploadPickedPhotos(1, citasApi.uploadPhoto);
     if (media) onDone({ prompt, kind: 'foto', text: null, media });
   });
   const voice = useAction(async (uri: string) => {
@@ -96,7 +96,7 @@ function AnswerInput({ prompt, onDone }: { prompt: Prompt; onDone: (a: DatingAns
           }}
         />
       ) : null}
-      {error ? <Text tone="danger">{t('citas.uploadFailed')}</Text> : null}
+      {error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
     </View>
   );
 }

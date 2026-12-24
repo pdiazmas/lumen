@@ -111,7 +111,7 @@ export default function RestaurantPanel() {
               title={t('comida.owner.ads')}
               subtitle={t('comida.owner.adsText')}
               chevron
-              onPress={() => openVenueAds(id, name)}
+              onPress={() => openVenueAds(id, name, 'restaurante')}
             />
           ) : null}
           {hasVenueJobs() ? (

@@ -26,6 +26,7 @@ las filas y los archivos, no se marcan como borrados.
 | Registro de accesos del personal                 | Sin borrado: es el registro encadenado que exige SEC-21                                                      | `@lumen/staff` (solo se añade)                  |
 | Libro de operaciones de Banco                    | Sin borrado; al cerrar la cuenta queda sin datos de contacto                                                 | `@lumen/wallet` (solo se añade, D-130)          |
 | Pedidos de Comida                                | Mientras dure la cuenta; al borrarla quedan como tickets sin dirección ni notas, y las direcciones se borran | Comida (`purgeAccount`, D-132)                  |
+| Compras y ventas de la Tienda                    | Mientras dure la cuenta; al borrarla quedan sin nombre ni dirección, y la tienda deja de vender              | Tienda (`purgeAccount`, D-151)                  |
 
 ## Pendiente
 

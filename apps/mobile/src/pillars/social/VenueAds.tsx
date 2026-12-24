@@ -11,7 +11,7 @@ import {
   space,
   useTheme,
 } from '@lumen/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -35,7 +35,7 @@ const FILL = { width: '100%', height: '100%' } as const;
 const Cover = ({ post }: { post: Post }) =>
   post.media[0] ? <MediaImage id={post.media[0].id} poster style={FILL} /> : null;
 
-/** Elegir el reel y el plato del anuncio nuevo. */
+/** Elegir el reel y lo que se compra en el anuncio nuevo. */
 function NewAdSheet({
   venue,
   venueId,
@@ -154,12 +154,21 @@ function AdRow({
 }
 
 /**
- * «Anuncios en reels» de un restaurante (EMP-06): los que tiene, cuánto se han visto y crear otro
- * con un reel suyo que lo etiquete y un plato de la carta.
+ * «Anuncios en reels» de un restaurante o una tienda (EMP-06): los que tiene, cuánto se han visto y
+ * crear otro con un reel propio y algo de lo que vende.
  */
 export default function VenueAds() {
   const { t } = useTranslation();
-  const { id, nombre = '' } = useLocalSearchParams<{ id: string; nombre?: string }>();
+  const {
+    id,
+    nombre = '',
+    tipo,
+  } = useLocalSearchParams<{
+    id: string;
+    nombre?: string;
+    tipo?: string;
+  }>();
+  const shop = tipo === 'tienda';
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => adsApi.ofVenue(id), [id]),
   );
@@ -170,8 +179,11 @@ export default function VenueAds() {
     await reload();
   });
   const ready = !!data?.reels.length && !!data.products.length;
-  const newReel = () => shareToSocial({ kind: 'restaurante', id }, nombre);
-  const missingText = data?.products.length ? 'social.ads.noReels' : 'social.ads.noProducts';
+  // El reel de un restaurante tiene que etiquetarlo; el de una tienda puede ser cualquiera suyo.
+  const newReel = () =>
+    shop ? router.push('/social/crear') : shareToSocial({ kind: 'restaurante', id }, nombre);
+  const noReels = shop ? 'social.ads.noShopReels' : 'social.ads.noReels';
+  const missingText = data?.products.length ? noReels : 'social.ads.noProducts';
   return (
     <Screen
       onRefresh={reload}

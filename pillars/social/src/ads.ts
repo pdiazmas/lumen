@@ -10,7 +10,7 @@ import {
   type VenueAds,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, count, desc, eq, gt, lt, ne, notInArray, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, lt, ne, notInArray, or, sql, sum } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import type { PostService } from './posts';
 import { affinityOf, exploration, jitter, NO_TASTE, spread } from './recommendations';
@@ -27,6 +27,13 @@ const CANDIDATES = 200;
 
 /** Productos por identificador, desde el pilar que los vende: Social no lo conoce (regla 6). */
 export type ProductLookup = (ids: string[]) => Promise<AdProduct[]>;
+
+/** Un negocio que se anuncia: qué clase de producto vende y los que tiene hoy a la venta. */
+export interface AdVenue {
+  id: string;
+  kind: AdProduct['kind'];
+  products: AdProduct[];
+}
 
 type AdRow = typeof ads.$inferSelect;
 
@@ -113,8 +120,22 @@ export class AdService {
       });
   }
 
-  /** Los anuncios de un restaurante y con qué puede hacer otro. `products` son los que vende hoy. */
-  async ofVenue(ownerId: string, venueId: string, products: AdProduct[]): Promise<VenueAds> {
+  /**
+   * De qué producto es cada anuncio, solo de los que esta persona ha abierto: es lo que cuenta como
+   * venta de un anuncio, y así nadie puede atribuírsela sin haber pasado por él.
+   */
+  async openedBy(viewerId: string, adIds: string[]): Promise<Map<string, string>> {
+    if (!adIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: ads.id, productId: ads.productId })
+      .from(ads)
+      .innerJoin(adViews, eq(adViews.adId, ads.id))
+      .where(and(inArray(ads.id, adIds), eq(adViews.viewerId, viewerId), gt(adViews.opens, 0)));
+    return new Map(rows.map((row) => [row.id, row.productId]));
+  }
+
+  /** Los anuncios de un negocio y con qué puede hacer otro. */
+  async ofVenue(ownerId: string, { id: venueId, kind, products }: AdVenue): Promise<VenueAds> {
     const mine = and(eq(ads.ownerId, ownerId), eq(ads.venueId, venueId));
     const [rows, totals, reels, [profile]] = await Promise.all([
       this.ctx.db
@@ -132,7 +153,7 @@ export class AdService {
       this.ctx.db
         .select()
         .from(posts)
-        .where(this.promotable(ownerId, venueId))
+        .where(this.promotable(ownerId, venueId, kind))
         .orderBy(desc(posts.createdAt))
         .limit(VENUE_ADS_MAX),
       this.ctx.db.select().from(profiles).where(eq(profiles.accountId, ownerId)),
@@ -163,12 +184,17 @@ export class AdService {
     };
   }
 
-  /** Quien compone los pilares ya ha comprobado que el producto es de ese restaurante y suyo. */
-  async create(ownerId: string, venueId: string, { postId, productId }: AdCreate): Promise<void> {
+  /** Quien compone los pilares ya ha comprobado que el negocio es suyo. */
+  async create(
+    ownerId: string,
+    { id: venueId, kind, products }: AdVenue,
+    { postId, productId }: AdCreate,
+  ): Promise<void> {
+    if (!products.some((product) => product.id === productId)) throw new LumenError('NOT_FOUND');
     const [post] = await this.ctx.db
       .select({ id: posts.id })
       .from(posts)
-      .where(and(eq(posts.id, postId), this.promotable(ownerId, venueId)));
+      .where(and(eq(posts.id, postId), this.promotable(ownerId, venueId, kind)));
     if (!post) throw new LumenError('NOT_FOUND');
     const [total] = await this.ctx.db
       .select({ n: count() })
@@ -218,14 +244,17 @@ export class AdService {
     return and(eq(ads.id, adId), eq(ads.ownerId, ownerId));
   }
 
-  /** Reels propios, a la vista y con el restaurante etiquetado (SOC-21). */
-  private promotable(ownerId: string, venueId: string) {
+  /**
+   * Reels propios y a la vista. Los de un restaurante, además, con el local etiquetado (SOC-21); la
+   * Tienda no tiene etiqueta, porque las versiones ya instaladas no la entenderían.
+   */
+  private promotable(ownerId: string, venueId: string, kind: AdProduct['kind']) {
     const tag = JSON.stringify({ kind: 'restaurante', id: venueId });
     return and(
       eq(posts.authorId, ownerId),
       eq(posts.reel, true),
       eq(posts.archived, false),
-      sql`${posts.lumenTag} @> ${tag}::jsonb`,
+      kind === 'plato' ? sql`${posts.lumenTag} @> ${tag}::jsonb` : undefined,
     );
   }
 

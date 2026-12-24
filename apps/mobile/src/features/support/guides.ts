@@ -9,6 +9,7 @@ export const GUIDES = {
   citas: { icon: 'citas', questions: ['verify', 'date', 'hide'] },
   banco: { icon: 'banco', questions: ['topup', 'request', 'card'] },
   comida: { icon: 'comida', questions: ['cancel', 'pickup', 'allergens'] },
+  tienda: { icon: 'tienda', questions: ['late', 'refund', 'selling'] },
   trabajo: { icon: 'trabajo', questions: ['apply', 'salary', 'status'] },
 } as const satisfies Partial<Record<SupportTopic, { icon: IconName; questions: string[] }>>;
 

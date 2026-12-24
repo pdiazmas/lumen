@@ -1185,6 +1185,23 @@ pilares, secciones de cada pilar en pestañas bajo la cabecera y títulos «pila
 Pau, 24-12: estilo TikTok Shop, con un anuncio en formato reel cada cierto número de vídeos, de algo
 que le guste a quien mira.
 
-| ID     | Estado   | Qué hay y qué falta                                                                                                                                                                                                                         |
-| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| EMP-06 | en curso | Anuncio cada 8 reels con su plato y «Comprar», motivo y «No volver a verlo», y alta, pausa y cifras desde el panel del restaurante. Falta: cobrar al anunciante, presupuesto y duración, revisión previa y productos que no sean de Comida. |
+| ID     | Estado   | Qué hay y qué falta                                                                                                                                                                                                                                                                          |
+| ------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EMP-06 | en curso | Anuncio cada 8 reels con su plato y «Comprar», motivo y «No volver a verlo», y alta, pausa y cifras desde el panel del restaurante. Con la Tienda (D-151) también se anuncian productos y se cobra comisión por venta. Falta: comisión en Comida, presupuesto y duración, y revisión previa. |
+
+### Tienda (D-151)
+
+Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón que los demás pilares.
+
+| ID     | Estado   | Qué hay y qué falta                                                                                                                                                 |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TIE-01 | hecho    | Portada con productos en dos columnas, búsqueda, ocho categorías, orden y guardados.                                                                                |
+| TIE-02 | hecho    | Ficha con fotos, opciones, envío, devolución, tienda y denuncia.                                                                                                    |
+| TIE-03 | hecho    | Carrito de varias tiendas y un solo pago con el saldo de LUMEN.                                                                                                     |
+| TIE-04 | hecho    | Pedidos con seguimiento, cancelación, recepción y devolución en 14 días.                                                                                            |
+| TIE-05 | hecho    | Opiniones solo de quien lo ha recibido, sin su nombre.                                                                                                              |
+| TIE-06 | en curso | Avisos de envío, venta y devolución dentro de LUMEN. Falta: notificación con la app cerrada.                                                                        |
+| TIE-07 | en curso | Abrir y editar la tienda con la identidad verificada. Falta: datos legales del vendedor profesional (artículo 30 de la DSA), obligatorio antes de abrir al público. |
+| TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                                               |
+| TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
+| TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |

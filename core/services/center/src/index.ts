@@ -32,9 +32,12 @@ export interface CenterOptions {
   timeoutMs?: number;
 }
 
-/** Los avisos de seguridad llegan siempre; los de cada pilar, si la persona no los ha apagado. */
+/**
+ * Los avisos de seguridad y los de la Tienda (el estado de un pedido propio, nunca publicidad)
+ * llegan siempre; los de cada pilar, si la persona no los ha apagado.
+ */
 const enabled = (topic: NoticeTopic, prefs: Record<NotificationTopic, boolean>) =>
-  topic === 'seguridad' || prefs[topic];
+  topic === 'seguridad' || topic === 'tienda' || prefs[topic];
 
 const newestFirst = <T extends { at: string }>(items: T[]) =>
   items.sort((a, b) => b.at.localeCompare(a.at));

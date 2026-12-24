@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
 import ComidaSearchResults from '@/pillars/comida/SearchResults';
 import { compiledPillars, isCompiled } from '@/pillars/registry';
+import TiendaSearchResults from '@/pillars/tienda/SearchResults';
 import TrabajoSearchResults from '@/pillars/trabajo/SearchResults';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -21,11 +22,12 @@ function open({ accountId, username }: PublicProfile) {
 
 /**
  * Búsqueda global (m-trv-buscar, TRV-05): personas y, con sus pilares en el binario, ofertas de
- * Trabajo y locales de Comida. Cada pilar pinta sus propios resultados (D-94).
+ * Trabajo, locales de Comida y productos de la Tienda. Cada pilar pinta sus propios resultados (D-94).
  */
 const BLOCKS = [
   { pillar: 'trabajo', Results: TrabajoSearchResults },
   { pillar: 'comida', Results: ComidaSearchResults },
+  { pillar: 'tienda', Results: TiendaSearchResults },
 ] as const;
 
 /** Los bloques de los pilares y, si ni ellos ni las personas dan nada, un único «sin resultados». */

@@ -1,12 +1,10 @@
-import { DATING_PHOTOS_MAX, DATING_PHOTOS_MIN, type DatingMedia } from '@lumen/contracts';
 import { Icon, IconButton, Text, radius, space, useTheme } from '@lumen/ui';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { encodePhoto, pickPhotos } from '@/media/photos';
-import { citasApi } from './api';
-import { CitasPhoto } from './CitasMedia';
+import { AuthedImage } from '@/media/AuthedImage';
 
 const COLUMNS = 3;
 const GAP = space[2];
@@ -20,19 +18,31 @@ const EMPTY = {
 } as const;
 
 /** Elige fotos en la galería, las limpia en el móvil y las sube (el servidor las limpia otra vez). */
-export async function uploadPickedPhotos(limit: number): Promise<DatingMedia[]> {
+export async function uploadPickedPhotos<T>(
+  limit: number,
+  upload: (photo: Blob) => Promise<T>,
+): Promise<T[]> {
   const picked = await pickPhotos(limit);
   const uploaded = [];
-  for (const photo of picked) uploaded.push(await citasApi.uploadPhoto(await encodePhoto(photo)));
+  for (const photo of picked) uploaded.push(await upload(await encodePhoto(photo)));
   return uploaded;
 }
 
-/** Fotos del perfil de Citas (m-cit-crear-perfil): de 3 a 6, en orden. */
+/** Fotos que se suben para algo propio (un perfil, un producto), en orden y con su mínimo y máximo. */
 export function PhotoSlots({
   photos,
+  min = 1,
+  max,
+  url,
+  upload,
   onChange,
 }: {
   photos: string[];
+  min?: number;
+  max: number;
+  /** Dirección de una foto ya subida. */
+  url: (id: string) => string;
+  upload: (photo: Blob) => Promise<{ id: string }>;
   onChange: (photos: string[]) => void;
 }) {
   const { t } = useTranslation();
@@ -46,9 +56,9 @@ export function PhotoSlots({
     </View>
   );
   // Huecos vacíos hasta el mínimo: se ve cuántas fotos faltan. Solo el primero añade.
-  const missing = Math.max(DATING_PHOTOS_MIN - photos.length - 1, 0);
+  const missing = Math.max(min - photos.length - 1, 0);
   const add = useAction(async () => {
-    const uploaded = await uploadPickedPhotos(DATING_PHOTOS_MAX - photos.length);
+    const uploaded = await uploadPickedPhotos(max - photos.length, upload);
     if (uploaded.length) onChange([...photos, ...uploaded.map((m) => m.id)]);
   });
   return (
@@ -62,23 +72,28 @@ export function PhotoSlots({
             cell(
               id,
               <>
-                <CitasPhoto id={id} label={t('citas.photo', { n: i + 1 })} style={FILL} />
+                <AuthedImage
+                  url={url(id)}
+                  label={t('common.photos.one', { n: i + 1 })}
+                  style={FILL}
+                />
                 <View style={{ position: 'absolute', top: space[1], right: space[1] }}>
                   <IconButton
                     icon="cerrar"
-                    label={t('citas.removePhoto', { n: i + 1 })}
+                    filled
+                    label={t('common.photos.remove', { n: i + 1 })}
                     onPress={() => onChange(photos.filter((p) => p !== id))}
                   />
                 </View>
               </>,
             ),
           ),
-          photos.length < DATING_PHOTOS_MAX
+          photos.length < max
             ? cell(
                 'add',
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={t('citas.addPhoto')}
+                  accessibilityLabel={t('common.photos.add')}
                   onPress={add.busy ? undefined : () => void add.run()}
                   style={[EMPTY, { borderStyle: 'dashed', borderColor: colors.borderStrong }]}
                 >
@@ -102,7 +117,7 @@ export function PhotoSlots({
           ),
         ]}
       </View>
-      {add.error ? <Text tone="danger">{t('citas.uploadFailed')}</Text> : null}
+      {add.error ? <Text tone="danger">{t('common.photos.failed')}</Text> : null}
     </View>
   );
 }

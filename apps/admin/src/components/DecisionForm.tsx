@@ -17,6 +17,7 @@ const REMOVABLE = new Set<ModerationCase['target']>([
   'publicacion',
   'comentario',
   'historia',
+  'producto',
 ]);
 const ACCOUNT_ACTIONS = new Set<DecisionAction>(['restringir', 'cerrar']);
 

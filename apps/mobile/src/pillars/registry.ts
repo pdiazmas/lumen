@@ -2,7 +2,7 @@ import { CROSSING_PURPOSES, MODES, type ModeKey } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 
 /** Pilares de la app (sin el Panel de empresas, que es web). Orden de la barra inferior (TRV-01). */
-export const APP_PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida'] as const;
+export const APP_PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'] as const;
 export type AppPillar = (typeof APP_PILLARS)[number];
 
 export const PILLAR_ICONS: Record<AppPillar, IconName> = {
@@ -11,6 +11,7 @@ export const PILLAR_ICONS: Record<AppPillar, IconName> = {
   trabajo: 'trabajo',
   citas: 'citas',
   comida: 'comida',
+  tienda: 'tienda',
 };
 
 /**

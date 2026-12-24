@@ -17,6 +17,11 @@ const product = (n: number): AdProduct => ({
   kind: 'plato' as const,
 });
 const MENU = [product(10), product(11), product(12)];
+const venue = (products = MENU, kind: AdProduct['kind'] = 'plato') => ({
+  id: VENUE,
+  kind,
+  products,
+});
 
 let source: Buffer;
 beforeAll(async () => {
@@ -44,7 +49,7 @@ const reel = async (author: string, caption = '', tagged = true) => {
 };
 const advertise = async (author: string, n: number, caption = '') => {
   const post = await reel(author, caption);
-  await social().ads.create(author, VENUE, { postId: post.id, productId: id(n) });
+  await social().ads.create(author, venue(), { postId: post.id, productId: id(n) });
   return post;
 };
 const adsFor = (viewer: string, { personalized = false, menu = MENU } = {}) =>
@@ -52,7 +57,7 @@ const adsFor = (viewer: string, { personalized = false, menu = MENU } = {}) =>
     personalized,
     products: async (ids) => menu.filter((item) => ids.includes(item.id)),
   });
-const mine = (owner: string, menu = MENU) => social().ads.ofVenue(owner, VENUE, menu);
+const mine = (owner: string, menu = MENU) => social().ads.ofVenue(owner, venue(menu));
 
 describe('Anuncios en Reels (EMP-06)', () => {
   test('salen con su producto y su ritmo, y no los ve quien los pone', async () => {
@@ -111,15 +116,15 @@ describe('Anuncios en Reels (EMP-06)', () => {
     const post = await advertise(LAIA, 10);
     const untagged = await reel(LAIA, '', false);
     const create = (owner: string, postId: string, n: number) =>
-      social().ads.create(owner, VENUE, { postId, productId: id(n) });
+      social().ads.create(owner, venue(), { postId, productId: id(n) });
     await expect(create(LAIA, post.id, 10)).rejects.toMatchObject({ code: 'CONFLICT' });
     await expect(create(LAIA, untagged.id, 10)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(create(MARTA, post.id, 11)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    const venue = await mine(LAIA, [product(11)]);
-    expect(venue.reels.map((r) => r.id)).toEqual([post.id]);
+    const panel = await mine(LAIA, [product(11)]);
+    expect(panel.reels.map((r) => r.id)).toEqual([post.id]);
     // El plato ya no se vende: el anuncio sigue en la lista, sin producto.
-    expect(venue.ads).toMatchObject([{ product: null, active: true }]);
-    const adId = venue.ads[0]!.id;
+    expect(panel.ads).toMatchObject([{ product: null, active: true }]);
+    const adId = panel.ads[0]!.id;
     await expect(social().ads.setActive(MARTA, adId, false)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
@@ -127,6 +132,22 @@ describe('Anuncios en Reels (EMP-06)', () => {
     expect((await mine(LAIA)).ads).toHaveLength(1);
     await social().ads.remove(LAIA, adId);
     expect((await mine(LAIA)).ads).toEqual([]);
+  });
+
+  test('la Tienda anuncia cualquier reel propio, y solo cuenta como venta lo que se abrió', async () => {
+    const post = await reel(LAIA, '', false);
+    const shop = venue(MENU, 'producto');
+    const ad = { postId: post.id, productId: id(10) };
+    await expect(
+      social().ads.create(LAIA, shop, { ...ad, productId: id(99) }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await social().ads.create(LAIA, shop, ad);
+    const adId = (await adsFor(MARTA)).ads[0]!.id;
+    await social().ads.record(MARTA, adId, 'visto');
+    expect((await social().ads.openedBy(MARTA, [adId])).size).toBe(0);
+    await social().ads.record(MARTA, adId, 'abierto');
+    expect(await social().ads.openedBy(MARTA, [adId])).toEqual(new Map([[adId, id(10)]]));
+    expect((await social().ads.openedBy(JORDI, [adId])).size).toBe(0);
   });
 
   test('lo visto se olvida a los 90 días y todo se va con la cuenta', async () => {

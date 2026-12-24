@@ -5,6 +5,7 @@ import {
   DATING_ANSWERS_MAX,
   DATING_CITY_MAX,
   DATING_JOB_MAX,
+  DATING_PHOTOS_MAX,
   DATING_PHOTOS_MIN,
   DatingProfileInputSchema,
   GenderSchema,
@@ -40,9 +41,9 @@ import { goBack } from '@/shell/navigation';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AnswerSheet } from './AnswerSheet';
 import { BirthDateField } from './BirthDateField';
-import { citasApi } from './api';
+import { citasApi, citasMediaUrl } from './api';
 import { IntentionList } from './IntentionList';
-import { PhotoSlots } from './PhotoSlots';
+import { PhotoSlots } from '@/shell/PhotoSlots';
 import { PreferencesFields } from './PreferencesFields';
 
 const STEPS = 3;
@@ -122,7 +123,14 @@ function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>
         <Text variant="bodySm" tone="inkMuted">
           {t('citas.photosHint')}
         </Text>
-        <PhotoSlots photos={draft.photos} onChange={(photos) => set({ photos })} />
+        <PhotoSlots
+          photos={draft.photos}
+          min={DATING_PHOTOS_MIN}
+          max={DATING_PHOTOS_MAX}
+          url={citasMediaUrl}
+          upload={citasApi.uploadPhoto}
+          onChange={(photos) => set({ photos })}
+        />
       </View>
       <ListSection title={t('citas.answers')}>
         {draft.answers.map((answer) => (

@@ -43,6 +43,12 @@ export const PILLAR_BARS: Partial<Record<AppPillar, BarLink[]>> = {
     { key: 'cart', icon: 'carrito', href: '/comida/carrito' },
     { key: 'addresses', icon: 'ubicacion', href: '/comida/direcciones' },
   ],
+  tienda: [
+    { key: 'discover', icon: 'tienda', href: '/tienda' },
+    { key: 'orders', icon: 'documento', href: '/tienda/pedidos' },
+    { key: 'cart', icon: 'carrito', href: '/tienda/carrito' },
+    { key: 'sell', icon: 'anadir', href: '/tienda/vender' },
+  ],
 };
 
 /**
