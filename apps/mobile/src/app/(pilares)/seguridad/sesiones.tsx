@@ -49,9 +49,11 @@ export default function Sesiones() {
       }
     >
       <View>
-        <Text variant="label" tone="inkMuted">
-          {t('security.activeSessions')}
-        </Text>
+        {data ? (
+          <Text variant="label" tone="inkMuted">
+            {t('security.activeSessions')}
+          </Text>
+        ) : null}
         {(data ?? []).map((s, i, all) => (
           <ListItem
             key={s.id}

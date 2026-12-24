@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { AttachmentService } from './attachments';
 import { BackupService } from './backups';
 import { CallService } from './calls';
@@ -6,7 +6,7 @@ import type { MessagingContext } from './context';
 import { DeviceService } from './devices';
 import { MessageService } from './messages';
 import { ReportService } from './reports';
-import { devices, envelopes } from './schema';
+import { devices, envelopes, reports } from './schema';
 
 export * from './context';
 export { MemoryBlobStore } from './memory-blobs';
@@ -34,6 +34,10 @@ export function createMessaging(ctx: MessagingContext) {
       await attachments.removeOf(accountId);
       await backups.remove(accountId);
       await callService.removeOf(accountId);
+      // Las denuncias llevan mensajes en claro: no sobreviven a ninguna de las dos cuentas (SEG-18).
+      await ctx.db
+        .delete(reports)
+        .where(or(eq(reports.reporterId, accountId), eq(reports.reportedId, accountId)));
     },
   };
 }

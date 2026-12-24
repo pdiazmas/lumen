@@ -22,6 +22,7 @@ export function IconTabs<K extends string>({
   const margin = useScreenMargin();
   return (
     <View
+      accessibilityRole="tablist"
       style={{
         flexDirection: 'row',
         marginHorizontal: -margin,
@@ -34,7 +35,7 @@ export function IconTabs<K extends string>({
         return (
           <Pressable
             key={tab.key}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: on }}
             onPress={() => onChange(tab.key)}

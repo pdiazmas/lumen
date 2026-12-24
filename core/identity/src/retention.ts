@@ -1,4 +1,5 @@
-import { and, isNotNull, lt } from 'drizzle-orm';
+import { and, isNotNull, isNull, lt } from 'drizzle-orm';
+import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
   otpChallenges,
@@ -39,6 +40,17 @@ export class RetentionService {
     await db
       .delete(sessionTokens)
       .where(lt(sessionTokens.expiresAt, before(IDENTITY_RETENTION_DAYS.tokens)));
+    // Una sesión sin actividad en todo lo que dura un refresco ya no puede renovarse: se cierra,
+    // para que no salga como abierta ni reciba mensajes (EST-67).
+    await db
+      .update(sessions)
+      .set({ revokedAt: now })
+      .where(
+        and(
+          isNull(sessions.revokedAt),
+          lt(sessions.lastSeenAt, addSeconds(now, -REFRESH_TTL_SECONDS)),
+        ),
+      );
     await db
       .delete(sessions)
       .where(

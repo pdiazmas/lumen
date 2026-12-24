@@ -42,9 +42,15 @@ export function allowedChange(current: GroupState, next: GroupState, senderId: s
   );
 }
 
-/** Un grupo recién creado solo se acepta si lo manda uno de sus administradores. */
+/**
+ * Un grupo que este móvil no conocía: recién creado, o uno al que acaban de añadirnos (GRP-01).
+ * Solo vale si estamos dentro y lo manda uno de sus administradores o, en un grupo ya en marcha
+ * que deja añadir a cualquiera, uno de sus miembros.
+ */
 export const allowedCreation = (next: GroupState, senderId: string, me: string) =>
-  next.revision === 0 && isAdmin(next, senderId) && isMember(next, me);
+  isMember(next, me) &&
+  (isAdmin(next, senderId) ||
+    (next.revision > 0 && isMember(next, senderId) && !next.settings.onlyAdminsAdd));
 
 /**
  * Las etiquetas que ya conocemos ganan a las del estado recibido: cada miembro cambia la suya con
