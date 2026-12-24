@@ -1,5 +1,7 @@
 import {
   ActivitySchema,
+  ReelAdsSchema,
+  VenueAdsSchema,
   ExploreSearchSchema,
   RepostPageSchema,
   RestrictedListSchema,
@@ -23,6 +25,8 @@ import {
   StoryListSchema,
   StorySchema,
   StoryTraySchema,
+  type AdCreate,
+  type AdEvent,
   type FeedMode,
   type ReelsScope,
   type Interest,
@@ -232,6 +236,23 @@ export const storiesApi = {
 };
 
 /** Explorar, lugares, reposts, coautorías y archivo (SOC-12, 14, 16, 33). */
+/** Anuncios en Reels (EMP-06). */
+export const adsApi = {
+  forReels: () => authedRequest(`${BASE}/reels/ads`, { schema: ReelAdsSchema }),
+  /** Si no llega no pasa nada: solo se pierde el apunte. */
+  record: (adId: string, event: AdEvent['event']) =>
+    void authedRequest(`${BASE}/ads/${id(adId)}/events`, { method: 'POST', body: { event } }).catch(
+      () => undefined,
+    ),
+  ofVenue: (venueId: string) =>
+    authedRequest(`${BASE}/venues/${id(venueId)}/ads`, { schema: VenueAdsSchema }),
+  create: (venueId: string, body: AdCreate) =>
+    authedRequest(`${BASE}/venues/${id(venueId)}/ads`, { method: 'POST', body }),
+  setActive: (adId: string, active: boolean) =>
+    authedRequest(`${BASE}/ads/${id(adId)}`, { method: 'PUT', body: { active } }),
+  remove: (adId: string) => authedRequest(`${BASE}/ads/${id(adId)}`, { method: 'DELETE' }),
+};
+
 export const discoveryApi = {
   explore: (interest?: Interest | null, cursor?: string | null) =>
     authedRequest(`${BASE}/explore${query({ interest, cursor })}`, { schema: PostPageSchema }),

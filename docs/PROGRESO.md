@@ -1172,3 +1172,12 @@ letra (Inter y Space Grotesk), iconos y forma de los controles sin tocar el rest
 Pau, 23-12, tras probar Social con el diseño de Órbita: la barra inferior no debe cambiar al entrar
 en un pilar y el estilo de título de Social se usa en todas las páginas. Hecho: barra única con los
 pilares, secciones de cada pilar en pestañas bajo la cabecera y títulos «pilar.» en todas las portadas.
+
+### Anuncios con compra dentro de Reels (D-150)
+
+Pau, 24-12: estilo TikTok Shop, con un anuncio en formato reel cada cierto número de vídeos, de algo
+que le guste a quien mira.
+
+| ID     | Estado   | Qué hay y qué falta                                                                                                                                                                                                                         |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EMP-06 | en curso | Anuncio cada 8 reels con su plato y «Comprar», motivo y «No volver a verlo», y alta, pausa y cifras desde el panel del restaurante. Falta: cobrar al anunciante, presupuesto y duración, revisión previa y productos que no sean de Comida. |

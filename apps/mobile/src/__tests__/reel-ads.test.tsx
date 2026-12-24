@@ -1,0 +1,183 @@
+import type { ReelAd, Restaurant, VenueAds } from '@lumen/contracts';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { resetCart, useCart } from '@/pillars/comida/cartStore';
+import { NO_ADS, withAds } from '@/pillars/social/reelAds';
+import { CARD } from '@/testing/comidaFixtures';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { page, photo, post } from '@/testing/socialFixtures';
+
+const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
+const VENUE_ID = CARD.id;
+const reel = (tail: string) =>
+  post({
+    id: id(tail),
+    reel: true,
+    caption: `Reel ${tail}`,
+    media: [{ ...photo(id(tail), 1080, 1920), kind: 'video', durationMs: 9000 }],
+  });
+const PRODUCT = {
+  kind: 'plato' as const,
+  id: id('00d01'),
+  name: 'Fricandó',
+  priceCents: 1450,
+  venueId: VENUE_ID,
+  venueName: 'Can Segre',
+};
+const AD: ReelAd = { id: id('00ad1'), post: reel('00c01'), product: PRODUCT, personalized: true };
+const RESTAURANT: Restaurant = {
+  ...CARD,
+  description: 'Cocina catalana de mercado.',
+  address: 'Carrer Major 12, Lleida',
+  sections: [
+    {
+      name: 'Principales',
+      dishes: [
+        {
+          id: PRODUCT.id,
+          name: PRODUCT.name,
+          description: 'Ternera guisada con setas.',
+          priceCents: PRODUCT.priceCents,
+          allergens: ['gluten'],
+          traces: [],
+          diets: [],
+        },
+      ],
+    },
+  ],
+};
+const EVENTS = `/v1/social/ads/${AD.id}/events`;
+
+beforeEach(() => {
+  signedIn();
+  resetCart();
+});
+
+describe('hueco de los anuncios (EMP-06)', () => {
+  const posts = Array.from({ length: 7 }, (_, i) => reel(`00e0${i}`));
+  const second = { ...AD, id: id('00ad2') };
+  const keys = (hidden: string[]) =>
+    withAds(posts, { ads: [AD, second], every: 3 }, new Set(hidden)).map(({ key }) => key);
+
+  test('sale uno cada tantos reels, y sin anuncios el feed queda igual', () => {
+    expect(keys([]).map((key) => key.startsWith('ad:'))).toEqual(
+      [0, 0, 0, 1, 0, 0, 0, 1, 0].map(Boolean),
+    );
+    expect(withAds(posts, NO_ADS, new Set())).toHaveLength(posts.length);
+  });
+
+  test('ocultar uno cierra su hueco sin adelantar el siguiente', () => {
+    expect(keys([AD.id]).indexOf(`ad:${second.id}`)).toBe(6);
+  });
+});
+
+describe('anuncio dentro de Reels (EMP-06)', () => {
+  const open = async (responses: Record<string, unknown[]> = {}) => {
+    const calls = mockServer({
+      '/v1/social/reels': [page([reel('00e01')])],
+      '/v1/social/reels/ads': [{ ads: [AD], every: 1 }],
+      ...responses,
+    });
+    await renderRouter(routes(), { initialUrl: '/social/reels' });
+    // Solo se pinta la pantalla a la vista: se desliza hasta la siguiente, que es la del anuncio.
+    const [first] = await screen.findAllByText('Sonido original · Jordi Mas');
+    const frame = { width: 390, height: 844 };
+    await fireEvent(first!, 'contentSizeChange', frame.width, frame.height * 2);
+    await fireEvent.scroll(first!, {
+      nativeEvent: {
+        contentOffset: { x: 0, y: frame.height },
+        contentSize: { ...frame, height: frame.height * 2 },
+        layoutMeasurement: frame,
+      },
+    });
+    return calls;
+  };
+
+  test('se marca como publicidad y se compra sin salir del vídeo', async () => {
+    const calls = await open({ [`/v1/comida/restaurants/${VENUE_ID}`]: [RESTAURANT] });
+    expect(await screen.findByText('Publicidad')).toBeTruthy();
+    expect(screen.getByText('14,50 € · Can Segre')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Añadir · 14,50 €' }));
+    expect(useCart.getState()).toMatchObject({
+      restaurantId: VENUE_ID,
+      lines: [{ dishId: PRODUCT.id, quantity: 1 }],
+    });
+    expect(screen).toHavePathname('/comida/carrito');
+    expect(calls.filter((c) => c.path === EVENTS).map((c) => c.body)).toContainEqual({
+      event: 'abierto',
+    });
+  });
+
+  test('explica por qué sale y deja de verse si se pide', async () => {
+    const calls = await open();
+    await fireEvent.press(
+      await screen.findByRole('button', { name: '¿Por qué veo este anuncio?' }),
+    );
+    expect(await screen.findByText(/porque aceptaste la publicidad personalizada/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'No volver a verlo' }));
+    await waitFor(() => expect(screen.queryByText('Publicidad')).toBeNull());
+    expect(calls.filter((c) => c.path === EVENTS).at(-1)?.body).toEqual({ event: 'oculto' });
+  });
+
+  test('si el plato ya no está, lo dice en vez de venderlo', async () => {
+    await open({ [`/v1/comida/restaurants/${VENUE_ID}`]: [{ ...RESTAURANT, sections: [] }] });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Comprar' }));
+    expect(await screen.findByText('Este plato ya no está a la venta.')).toBeTruthy();
+  });
+
+  test('si los anuncios fallan, los reels se ven igual', async () => {
+    await open({ '/v1/social/reels/ads': [serverFailure(404, 'NOT_FOUND')] });
+    expect(screen.queryByText('Publicidad')).toBeNull();
+  });
+});
+
+describe('anuncios de un restaurante (EMP-06)', () => {
+  const ADS = `/v1/social/venues/${VENUE_ID}/ads`;
+  const own = { id: AD.id, post: AD.post, product: PRODUCT, active: true, views: 120, opens: 1 };
+  const venue = (change: Partial<VenueAds> = {}): VenueAds => ({
+    ads: [],
+    reels: [reel('00c01')],
+    products: [PRODUCT],
+    privateAccount: false,
+    ...change,
+  });
+  const initialUrl = `/social/anuncios/${VENUE_ID}?nombre=Can%20Segre`;
+
+  test('se crea con un reel y un plato', async () => {
+    const calls = mockServer({ [ADS]: [venue(), null, venue({ ads: [own] })] });
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByText('Aún no tienes anuncios')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Nuevo anuncio' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Fricandó · 14,50 €' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar anuncio' }));
+    expect(await screen.findByText('120 vistas · 1 vez abierto')).toBeTruthy();
+    expect(calls.find((c) => c.path === ADS && c.body)?.body).toEqual({
+      postId: AD.post.id,
+      productId: PRODUCT.id,
+    });
+  });
+
+  test('se pausa y se quita', async () => {
+    const calls = mockServer({
+      [ADS]: [venue({ ads: [own] }), venue({ ads: [{ ...own, active: false }] }), venue()],
+    });
+    await renderRouter(routes(), { initialUrl });
+    await fireEvent.press(await screen.findByRole('switch', { name: /Fricandó/ }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === `/v1/social/ads/${AD.id}`)?.body).toEqual({
+        active: false,
+      }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar anuncio Fricandó' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar anuncio' }));
+    expect(await screen.findByText('Aún no tienes anuncios')).toBeTruthy();
+  });
+
+  test('sin reels avisa de la cuenta privada y lleva a grabar uno', async () => {
+    mockServer({ [ADS]: [venue({ reels: [], privateAccount: true })] });
+    await renderRouter(routes(), { initialUrl });
+    expect(await screen.findByText('Tu cuenta es privada')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Crear un reel' }));
+    await waitFor(() => expect(screen).toHavePathname('/social/crear'));
+  });
+});

@@ -44,6 +44,7 @@ import { SocialEventsController } from './social/events.controller';
 import { SocialSafetyController } from './social/safety.controller';
 import { SocialController } from './social/social.controller';
 import { SocialStoriesController } from './social/stories.controller';
+import { REEL_ADS_FLAG, SocialAdsController } from './social/ads.controller';
 import { SOCIAL } from './social/tokens';
 import type { Social } from '@lumen/social';
 import type { Citas } from '@lumen/citas';
@@ -139,6 +140,9 @@ export class AppModule {
     extraControllers = [],
     extraProviders = [],
   }: AppModuleOptions): DynamicModule {
+    const flags = new FlagService(config.pillars, {
+      [REEL_ADS_FLAG]: { enabled: config.reelAds },
+    });
     const identityControllers = identity
       ? [
           AuthController,
@@ -228,6 +232,7 @@ export class AppModule {
           SocialDiscoveryController,
           SocialSafetyController,
           SocialEventsController,
+          SocialAdsController,
         ]
       : [];
     const socialProviders: Provider[] = social ? [{ provide: SOCIAL, useValue: social }] : [];
@@ -276,7 +281,7 @@ export class AppModule {
       ],
       providers: [
         { provide: APP_CONFIG, useValue: config },
-        { provide: FlagService, useValue: new FlagService(config.pillars) },
+        { provide: FlagService, useValue: flags },
         {
           provide: AUTH_VERIFIER,
           useValue: verifier ?? (identity ? new SessionVerifier(identity) : new DenyAllVerifier()),

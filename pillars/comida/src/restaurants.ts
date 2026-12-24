@@ -1,6 +1,7 @@
 import {
   DIETS,
   LumenError,
+  type AdProduct,
   type Dish,
   type Restaurant,
   type RestaurantCard,
@@ -17,6 +18,7 @@ import {
   ilike,
   inArray,
   or,
+  type SQL,
 } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
@@ -193,6 +195,40 @@ export class RestaurantService {
       .select()
       .from(dishes)
       .where(and(eq(dishes.restaurantId, restaurantId), dishes.available, inArray(dishes.id, ids)));
+  }
+
+  /**
+   * Platos a la venta, como producto de un anuncio (EMP-06). Con `open`, solo los de restaurantes
+   * abiertos ahora: no se anuncia lo que no se puede pedir.
+   */
+  async products(ids: string[], { open }: { open: boolean }): Promise<AdProduct[]> {
+    if (!ids.length) return [];
+    return this.sellable(inArray(dishes.id, ids), open);
+  }
+
+  /** Todo lo que un restaurante tiene a la venta, para elegir qué anunciar. */
+  productsOf(restaurantId: string): Promise<AdProduct[]> {
+    return this.sellable(eq(dishes.restaurantId, restaurantId), false);
+  }
+
+  private async sellable(which: SQL, onlyOpen: boolean): Promise<AdProduct[]> {
+    const rows = await this.ctx.db
+      .select({ dish: dishes, venue: restaurants })
+      .from(dishes)
+      .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
+      .where(and(which, dishes.available, restaurants.active))
+      .orderBy(asc(dishes.position));
+    const now = this.ctx.clock.now();
+    return rows
+      .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
+      .map(({ dish, venue }) => ({
+        kind: 'plato' as const,
+        id: dish.id,
+        name: dish.name,
+        priceCents: dish.priceCents,
+        venueId: venue.id,
+        venueName: venue.name,
+      }));
   }
 
   /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */

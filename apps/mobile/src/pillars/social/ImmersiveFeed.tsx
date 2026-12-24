@@ -1,4 +1,4 @@
-import type { Post, PostPage } from '@lumen/contracts';
+import type { Post, PostPage, ReelAds } from '@lumen/contracts';
 import {
   Button,
   EmptyState,
@@ -12,7 +12,7 @@ import {
   fontFamily,
 } from '@lumen/ui';
 import type { IconName } from '@lumen/ui';
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
@@ -30,10 +30,12 @@ import { DarkTheme } from '@/shell/DarkTheme';
 import { HEADER_MIN_HEIGHT, ICON_HANG } from '@/shell/Screen';
 import { useIsSectionRoot } from '@/shell/useIsSectionRoot';
 import { useTimeAgo } from '@/shell/useFormatDate';
+import { AdCard } from './AdCard';
 import { MediaImage } from './MediaImage';
 import { MediaView } from './MediaView';
 import { PostAuthor, usePostCard, type PostCardState } from './PostCard';
 import { nameOf } from './profileName';
+import { NO_ADS, withAds, type FeedEntry } from './reelAds';
 import { RichText } from './RichText';
 import { useViewTracker } from './useViewTracker';
 
@@ -192,24 +194,26 @@ function Media({
 
 /** Una publicación a pantalla completa: la imagen detrás y, encima, autora, texto y acciones. */
 const FeedItem = memo(function FeedItem({
-  post: initial,
+  entry: { post: initial, ad },
   active,
   width,
   height,
   onCompleted,
   onRemoved,
+  onAdHidden,
 }: {
-  post: Post;
+  entry: FeedEntry;
   active: boolean;
   width: number;
   height: number;
   onCompleted: (postId: string) => void;
   onRemoved: (postId: string) => void;
+  onAdHidden: (adId: string) => void;
 }) {
   const { t } = useTranslation();
   const { reduceMotion } = useTheme();
   const timeAgo = useTimeAgo();
-  const card = usePostCard(initial, () => onRemoved(initial.id));
+  const card = usePostCard(initial, () => (ad ? onAdHidden(ad.id) : onRemoved(initial.id)));
   const { post } = card;
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
@@ -242,7 +246,7 @@ const FeedItem = memo(function FeedItem({
       >
         <Media post={post} active={active} width={width} height={height} onCompleted={completed} />
       </Pressable>
-      <Fade edge="bottom" height={height * FOOT_FADE} />
+      <Fade edge="bottom" height={height * (ad ? AD_FOOT_FADE : FOOT_FADE)} />
       <Animated.View
         pointerEvents="none"
         style={{
@@ -272,6 +276,7 @@ const FeedItem = memo(function FeedItem({
         <View pointerEvents="box-none" style={{ flex: 1, gap: space[2] }}>
           <PostAuthor card={card} meta={video ? sound : timeAgo(post.createdAt)} />
           {post.caption ? <RichText text={post.caption} numberOfLines={3} style={onMedia} /> : null}
+          {ad ? <AdCard ad={ad} active={active} onHide={onAdHidden} /> : null}
         </View>
         <Rail card={card} />
       </View>
@@ -288,6 +293,7 @@ const FeedItem = memo(function FeedItem({
 export function ImmersiveFeed({
   title,
   load,
+  loadAds,
   empty,
   actions,
   tabs,
@@ -300,6 +306,8 @@ export function ImmersiveFeed({
     onChange: (key: string) => void;
   };
   load: (cursor: string | null) => Promise<PostPage>;
+  /** Anuncios que se intercalan; tiene que ser estable. Sin ella, el feed no lleva. */
+  loadAds?: () => Promise<ReelAds>;
   empty: { title: string; text?: string };
   actions?: ReactNode;
 }) {
@@ -307,12 +315,19 @@ export function ImmersiveFeed({
   const insets = useSafeAreaInsets();
   const { skin } = useTheme();
   const root = useIsSectionRoot();
+  const [ads, setAds] = useState(NO_ADS);
+  const [hiddenAds, setHiddenAds] = useState<ReadonlySet<string>>(new Set());
   const fetchPage = useCallback(
     async (cursor: string | null) => {
-      const page = await load(cursor);
+      // Llegan con la primera página: si entraran después, moverían lo que ya se está viendo.
+      const [page, fresh] = await Promise.all([
+        load(cursor),
+        cursor ? null : loadAds?.().catch(() => NO_ADS),
+      ]);
+      if (fresh) setAds(fresh);
       return { items: page.posts, next: page.next };
     },
-    [load],
+    [load, loadAds],
   );
   const { items, setItems, loaded, failed, busy, reload, more } = usePaged<Post>(fetchPage);
   // Hasta que se mide el hueco se usa la ventana: la primera publicación no espera a la medida.
@@ -328,10 +343,17 @@ export function ImmersiveFeed({
     },
     [],
   );
-  const activeId = items[active]?.id;
+  const entries = useMemo(() => withAds(items, ads, hiddenAds), [items, ads, hiddenAds]);
+  const current = entries[active];
+  const activeKey = current?.key;
+  const activePost = current && !current.ad ? current.post.id : null;
   useEffect(() => {
-    if (activeId) show(activeId);
-  }, [activeId, show]);
+    if (activeKey) show(activePost);
+  }, [activeKey, activePost, show]);
+  const hideAd = useCallback(
+    (adId: string) => setHiddenAds((hidden) => new Set(hidden).add(adId)),
+    [],
+  );
   const removed = useCallback(
     (postId: string) => setItems((current) => current.filter((p) => p.id !== postId)),
     [setItems],
@@ -357,8 +379,8 @@ export function ImmersiveFeed({
         {loaded && !items.length ? <EmptyState icon="video" {...empty} /> : null}
         {items.length ? (
           <FlatList
-            data={items}
-            keyExtractor={(p) => p.id}
+            data={entries}
+            keyExtractor={(entry) => entry.key}
             pagingEnabled
             showsVerticalScrollIndicator={false}
             // Solo se pintan la publicación a la vista y sus vecinas: el vídeo y la memoria lo notan.
@@ -383,12 +405,13 @@ export function ImmersiveFeed({
             }
             renderItem={({ item, index }) => (
               <FeedItem
-                post={item}
+                entry={item}
                 active={index === active}
                 width={frame.width}
                 height={frame.height}
                 onCompleted={tracker.completed}
                 onRemoved={removed}
+                onAdHidden={hideAd}
               />
             )}
           />
@@ -483,6 +506,8 @@ const FADE_STEPS = Array.from(
 
 /** Parte de abajo de la publicación que se oscurece bajo el autor y el texto. */
 const FOOT_FADE = 0.4;
+/** Con el producto debajo, el autor y el texto quedan más arriba. */
+const AD_FOOT_FADE = 0.6;
 
 /** Oscurece un borde de la foto para que lo que va encima (título, autor, texto) se lea. */
 export function Fade({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {

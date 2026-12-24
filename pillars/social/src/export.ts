@@ -20,6 +20,8 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   collections: [s.collections, s.collections.ownerId],
   saves: [s.saves, s.saves.accountId],
   views: [s.postViews, s.postViews.viewerId],
+  ads: [s.ads, s.ads.ownerId],
+  adViews: [s.adViews, s.adViews.viewerId],
   hashtagFollows: [s.hashtagFollows, s.hashtagFollows.accountId],
   pollVotes: [s.pollVotes, s.pollVotes.voterId],
   reposts: [s.reposts, s.reposts.accountId],
