@@ -38,7 +38,14 @@ if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => u
 /** Los componentes de @lumen/ui no llevan textos: lo que dicen al lector de pantalla va en el idioma de la app. */
 function Labelled({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const labels = useMemo(() => ({ verified: t('kyc.verified').toLowerCase() }), [t]);
+  const labels = useMemo(
+    () => ({
+      verified: t('kyc.verified').toLowerCase(),
+      checked: t('common.checked'),
+      unchecked: t('common.unchecked'),
+    }),
+    [t],
+  );
   return <UiLabelsProvider labels={labels}>{children}</UiLabelsProvider>;
 }
 

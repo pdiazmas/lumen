@@ -1,4 +1,5 @@
 import {
+  CommentCreateSchema,
   IllegalContentNoticeSchema,
   LinkSchema,
   ErrorResponseSchema,
@@ -149,5 +150,17 @@ describe('Aviso de contenido ilegal (CUM-02, DSA art. 16.2.c)', () => {
       IllegalContentNoticeSchema.safeParse({ ...notice, name: 'Rosa', email: 'rosa@example.com' })
         .success,
     ).toBe(true);
+  });
+});
+
+describe('Texto de un comentario (ROB-02, ROB-03)', () => {
+  test('solo caracteres invisibles no es un comentario', () => {
+    expect(CommentCreateSchema.safeParse({ body: '\u200b\u200b\ufeff' }).success).toBe(false);
+  });
+
+  test('se quitan los invisibles y las líneas en blanco de más; los emojis compuestos se quedan', () => {
+    const family = '👩\u200d👧';
+    const parsed = CommentCreateSchema.parse({ body: `hola\u200b${'\n'.repeat(50)}${family}` });
+    expect(parsed.body).toBe(`hola\n\n${family}`);
   });
 });

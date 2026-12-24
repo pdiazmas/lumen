@@ -132,7 +132,9 @@
     "optional": "Opcional",
     "shareToSocial": "Comparteix a Social",
     "today": "Avui",
-    "tomorrow": "Demà"
+    "tomorrow": "Demà",
+    "checked": "marcada",
+    "unchecked": "sense marcar"
   },
   "auth": {
     "createTitle": "Crear compte",

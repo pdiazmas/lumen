@@ -14,11 +14,16 @@ import { Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { z } from 'zod';
 import { Public } from '../security/decorators';
+import { byIp } from '../security/throttling';
 import { ZodBody } from '../security/validation';
 import { IDENTITY } from './tokens';
 
-/** Límite propio de las rutas de acceso, más estricto que el general (SEC-12). */
-export const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
+/**
+ * Límite propio de las rutas de acceso, más estricto que el general (SEC-12). Cuenta siempre por
+ * IP: estas rutas no tienen sesión, y contar por el token que venga dejaría saltarse el límite
+ * mandando uno inventado distinto cada vez.
+ */
+export const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000, getTracker: byIp } };
 
 /** Rutas públicas de acceso: todas son necesarias antes de tener sesión. */
 @Public()

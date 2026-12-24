@@ -814,6 +814,27 @@ lenta (MEJ-134), rendimiento del feed e historias (AUD-108, MEJ-126/132), zonas 
 rol de pestaña (MEJ-120/124) y flujos que se cortan (MEJ-107 a 109). Sin cubrir: iPhone SE, pagos y
 Citas (por norma) y passkeys.
 
+### Quinta serie de auditorías (24-12): seguridad, UI/UX, robustez y estructura por separado
+
+Pau, 23-12: «quiero que hagas 10 auditorias independientes para: seguridad, UI/UX, robustez y
+estructura de la app por separado». Diez vueltas; en cada una, cuatro auditorías independientes con
+su informe (SEG, UX, ROB, EST) y los arreglos antes de la siguiente.
+
+Vuelta 1 (420c679): 12 hallazgos de seguridad, 7 de UI/UX, 5 de robustez y 19 de estructura.
+
+| Id              | Gravedad | Qué pasa                                                                                                                                    | Estado    | Arreglo                                                                           |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------- |
+| SEG-02          | Alta     | El límite de las rutas de acceso se saltaba mandando un token inventado distinto cada vez.                                                  | hecho     | `AUTH_THROTTLE` cuenta siempre por IP (`byIp`).                                   |
+| EST-02          | Alta     | «11.50» escrito con punto se leía como 1.150 €.                                                                                             | hecho     | `euroCents` distingue miles («19.500») de decimales («11.50»), con pruebas.       |
+| EST-01          | Alta     | Cambiar un filtro a mitad de carga dejaba la lista con el filtro viejo.                                                                     | hecho     | `usePaged` numera las peticiones y descarta la respuesta antigua.                 |
+| UX-01           | Media    | VoiceOver leía «checkbox, unchecked» en inglés.                                                                                             | hecho     | Casillas y encuestas dan su estado traducido (`accessibilityValue`).              |
+| ROB-02, ROB-03  | Baja     | Comentarios solo con caracteres invisibles o con cientos de saltos de línea.                                                                | hecho     | `visibleText` en el contrato del comentario.                                      |
+| SEG-01          | Alta     | La recuperación de cuenta no ata el selfie a la identidad original.                                                                         | pendiente | Necesita proveedor de verificación real (hoy simulado); requisito de lanzamiento. |
+| SEG-03 a SEG-06 | Media    | Cambios delicados sin volver a identificarse, carrera al verificar códigos, pista de si la cuenta existe al recuperar, congelar sin salida. | pendiente | Núcleo de identidad: se agrupan para una vuelta propia.                           |
+| ROB-01          | Media    | «Atrás» descarta un formulario a medias sin preguntar.                                                                                      | pendiente |                                                                                   |
+
+Sin tocar todavía: SEG-07 a SEG-12, UX-02 a UX-07, ROB-04, ROB-05 y EST-03 a EST-19.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

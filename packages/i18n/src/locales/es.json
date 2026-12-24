@@ -132,7 +132,9 @@
     "optional": "Opcional",
     "shareToSocial": "Compartir en Social",
     "today": "Hoy",
-    "tomorrow": "Mañana"
+    "tomorrow": "Mañana",
+    "checked": "marcada",
+    "unchecked": "sin marcar"
   },
   "auth": {
     "createTitle": "Crear cuenta",

@@ -81,6 +81,9 @@ export function PollCard({
             key={option}
             accessibilityRole={multiple ? 'checkbox' : 'radio'}
             accessibilityState={{ checked: mine.includes(i) }}
+            accessibilityValue={{
+              text: t(mine.includes(i) ? 'common.checked' : 'common.unchecked'),
+            }}
             accessibilityLabel={t('messages.voteFor', { option, percent: Math.round(share * 100) })}
             onPress={() => choose(i)}
             style={{ gap: space[1] }}

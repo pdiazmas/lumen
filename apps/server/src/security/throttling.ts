@@ -24,6 +24,9 @@ async function sessionKey(req: Request): Promise<string | null> {
   return `s:${Buffer.from(hash(token)).toString('base64url')}`;
 }
 
+/** Solo la IP: para rutas sin sesión, donde un token inventado no debe abrir un contador nuevo. */
+export const byIp = (req: Record<string, unknown>) => `ip:${(req as unknown as Request).ip}`;
+
 const sessionOrIp = async (req: Record<string, unknown>) =>
   (await sessionKey(req as unknown as Request)) ?? `ip:${(req as unknown as Request).ip}`;
 
@@ -39,7 +42,7 @@ export function throttlers(perMinute: number): ThrottlerOptions[] {
       name: 'ip',
       ttl: 60_000,
       limit: perMinute * SESSIONS_PER_IP,
-      getTracker: (req) => `ip:${(req as Request).ip}`,
+      getTracker: byIp,
     },
   ];
 }

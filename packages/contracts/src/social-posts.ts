@@ -177,9 +177,21 @@ export const PostViewsSchema = z
   .strict();
 export type PostViews = z.infer<typeof PostViewsSchema>;
 
-export const CommentCreateSchema = z
-  .object({ body: z.string().trim().min(1).max(COMMENT_MAX) })
-  .strict();
+/** Caracteres que no se ven (espacio de ancho cero y parecidos); el de unión se queda: lo usan los emojis. */
+const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
+/** Texto corto de una persona: sin caracteres invisibles ni más de una línea en blanco seguida. */
+const visibleText = (max: number) =>
+  z
+    .string()
+    .transform((text) =>
+      text
+        .replace(INVISIBLE, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim(),
+    )
+    .pipe(z.string().min(1).max(max));
+
+export const CommentCreateSchema = z.object({ body: visibleText(COMMENT_MAX) }).strict();
 export type CommentCreate = z.infer<typeof CommentCreateSchema>;
 
 export const CommentSchema = z

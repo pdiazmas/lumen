@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
@@ -14,12 +15,14 @@ export interface CheckboxProps {
 /** Casilla con texto (aceptar términos, confirmar edad). Toda la fila es la zona táctil. */
 export function Checkbox({ label, value, onChange }: CheckboxProps) {
   const { colors } = useTheme();
+  const labels = useUiLabels();
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: value }}
+      accessibilityValue={{ text: value ? labels.checked : labels.unchecked }}
       aria-checked={value}
       onPress={() => onChange(!value)}
       {...focusProps}
