@@ -246,7 +246,7 @@ const FeedItem = memo(function FeedItem({
       >
         <Media post={post} active={active} width={width} height={height} onCompleted={completed} />
       </Pressable>
-      <Fade edge="bottom" height={height * FOOT_FADE} />
+      <Fade edge="bottom" height={height * (ad ? AD_FOOT_FADE : FOOT_FADE)} />
       <Animated.View
         pointerEvents="none"
         style={{
@@ -506,6 +506,8 @@ const FADE_STEPS = Array.from(
 
 /** Parte de abajo de la publicación que se oscurece bajo el autor y el texto. */
 const FOOT_FADE = 0.4;
+/** Con el producto debajo, el autor y el texto quedan más arriba. */
+const AD_FOOT_FADE = 0.6;
 
 /** Oscurece un borde de la foto para que lo que va encima (título, autor, texto) se lea. */
 export function Fade({ edge, height }: { edge: 'top' | 'bottom'; height: number }) {
