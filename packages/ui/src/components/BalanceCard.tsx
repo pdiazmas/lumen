@@ -9,6 +9,8 @@ export interface BalanceCardProps {
   amount: string;
   delta?: string;
   iban?: string;
+  /** Cómo se lee el IBAN en voz alta («IBAN terminado en 4417»): los puntos no se leen bien. */
+  ibanLabel?: string;
   hideLabel?: string;
   showLabel?: string;
 }
@@ -19,6 +21,7 @@ export function BalanceCard({
   amount,
   delta,
   iban,
+  ibanLabel,
   hideLabel = 'Ocultar',
   showLabel = 'Mostrar',
 }: BalanceCardProps) {
@@ -54,7 +57,14 @@ export function BalanceCard({
         </Text>
       ) : null}
       {iban ? (
-        <Text variant="mono" tone="inkSubtle" style={{ fontSize: 13 }}>
+        <Text
+          variant="mono"
+          tone="inkSubtle"
+          style={{ fontSize: 13 }}
+          accessibilityLabel={hidden ? undefined : ibanLabel}
+          accessibilityElementsHidden={hidden}
+          importantForAccessibility={hidden ? 'no' : 'auto'}
+        >
           {hidden ? '•••• ••••' : iban}
         </Text>
       ) : null}

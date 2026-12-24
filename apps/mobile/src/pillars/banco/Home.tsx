@@ -82,6 +82,7 @@ export function Home({ account }: { account: BankAccount }) {
             : undefined
         }
         iban={maskIban(account.iban)}
+        ibanLabel={t('banco.ibanEnding', { last: account.iban.slice(-4) })}
         hideLabel={t('banco.hide')}
         showLabel={t('banco.show')}
       />

@@ -900,6 +900,21 @@ describe('Portada personal, recomendaciones y descuentos por reservar (COM-01, C
     await comida().owners.setBookingDiscount(LAIA, house.id, 0);
     const mine = await comida().reservations.list(MARTA);
     expect(mine.map((r) => r.discountPercent).sort()).toEqual([0, 20]);
+    // Quien lleva el local no lo reseña aunque tenga una reserva pasada; su clienta sí (SEG-27).
+    await comida().reservations.create(LAIA, {
+      restaurantId: house.id,
+      date: '2026-12-22',
+      time: '22:00',
+      partySize: 2,
+      occasion: 'ninguna',
+      notes: '',
+    });
+    later(3 * 24 * HOUR);
+    expect((await comida().reviews.list(house.id, LAIA)).canReview).toBe(false);
+    expect((await comida().reviews.list(house.id, MARTA)).canReview).toBe(true);
+    await expect(
+      comida().reviews.save(LAIA, house.id, { stars: 5, text: 'El mejor.' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 });
 

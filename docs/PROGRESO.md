@@ -858,6 +858,27 @@ estructura. Confirmados de la vuelta 1: SEG-02 y EST-02. UX-01, ROB-02 y ROB-03 
 
 Sin tocar todavía: UX-10, ROB-11 (a confirmar en un móvil real) y EST-23 a EST-37.
 
+Vuelta 3 (7f2dccd; Banco y Comida, sin pagos): 9 hallazgos de seguridad, 4 de UI/UX, 3 de robustez y
+20 de estructura. De la vuelta 2 se confirman en vivo SEG-14 (mensajes), SEG-19, UX-08, UX-09, UX-11
+a UX-13 y ROB-06 a ROB-08; en el código, SEG-13, SEG-15 y SEG-20.
+
+| Id             | Gravedad | Qué pasa                                                                                                                                                    | Estado    | Arreglo                                                                                                                         |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-29         | Media    | `lumen:///(pilares)/banco/importe?para=…` abría «Enviar dinero» con destinatario: el veto a pantallas de pago se saltaba escribiendo la ruta de otra forma. | hecho     | `links/deepLinks.ts` normaliza (descodifica, quita grupos y barras, sin mayúsculas) antes de comparar; 10 variantes en pruebas. |
+| SEG-30         | Media    | `POST /v1/banco/topups` sin comprobar el banco de pruebas.                                                                                                  | hecho     | Solo existe con `bank.sandbox`, como las compras con tarjeta.                                                                   |
+| SEG-27         | Media    | Quien lleva un local podía reseñarlo.                                                                                                                       | hecho     | `reviews.isCustomer` excluye a quien lo gestiona. La reserva sin asistencia sigue contando: falta marcar la asistencia.         |
+| EST-38         | Alta     | 500 pedidos sin nada que cobrar tapaban las liquidaciones siguientes.                                                                                       | hecho     | `settlements.due` filtra en SQL (`EARNS`).                                                                                      |
+| EST-39         | Alta     | Una devolución imposible paraba la cola de devoluciones.                                                                                                    | hecho     | `settleRefunds` sigue con las demás y cuenta solo las hechas.                                                                   |
+| EST-41         | Alta     | Las tareas de cada hora no corrían al arrancar (un servidor que se duerme no llega a la hora).                                                              | hecho     | `main.ts`: `hourly()` al arrancar y cada hora. Sigue sin ejecutor único.                                                        |
+| ROB-12         | Baja     | Dirección de entrega solo con caracteres invisibles.                                                                                                        | hecho     | `visibleText` pasa a `contracts/common` y se usa en la dirección.                                                               |
+| UX-14, UX-16   | Baja     | «Repetir» y «Seguir» sin decir de qué fila; «ES22 •••• 4209» leído con viñetas.                                                                             | hecho     | Etiquetas con el nombre; `banco.ibanEnding` y `banco.cardEnding`.                                                               |
+| SEG-26, SEG-28 | Media    | Huecos del antifraude; «no llegó» devuelve todo sin revisar.                                                                                                | pendiente | Cambian reglas de Banco y de Comida: para decidir.                                                                              |
+| EST-40, EST-42 | Alta     | Cobro y pedido en bases distintas sin registro intermedio; saldo sumando todo el historial.                                                                 | pendiente | Vuelta propia de Banco.                                                                                                         |
+| UX-15          | Media    | Las pestañas de arriba no se anuncian como pestañas.                                                                                                        | pendiente |                                                                                                                                 |
+
+Sin tocar todavía: SEG-31 a SEG-34, UX-17, ROB-13, ROB-14 y EST-43 a EST-57. De la vuelta 2 siguen
+SEG-17 (descarga por id) y la parte de SEG-14 de Citas (modo apagado y distancia).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

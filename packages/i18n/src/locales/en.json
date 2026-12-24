@@ -2376,7 +2376,9 @@
     },
     "payeeNoBank": "Not using Banco yet",
     "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
-    "more": "More services"
+    "more": "More services",
+    "ibanEnding": "IBAN ending in {{last}}",
+    "cardEnding": "Card ending in {{last}}"
   },
   "comida": {
     "all": "All",

@@ -1,4 +1,5 @@
 import {
+  AddressInputSchema,
   CommentCreateSchema,
   IllegalContentNoticeSchema,
   LinkSchema,
@@ -150,6 +151,18 @@ describe('Aviso de contenido ilegal (CUM-02, DSA art. 16.2.c)', () => {
       IllegalContentNoticeSchema.safeParse({ ...notice, name: 'Rosa', email: 'rosa@example.com' })
         .success,
     ).toBe(true);
+  });
+});
+
+describe('Dirección de entrega (ROB-12)', () => {
+  test('una dirección solo con caracteres invisibles no vale', () => {
+    const address = { label: 'Casa', instructions: '', contactless: false };
+    expect(AddressInputSchema.safeParse({ ...address, line: '\u200b'.repeat(8) }).success).toBe(
+      false,
+    );
+    expect(AddressInputSchema.parse({ ...address, line: ' Carrer Major 14 ' }).line).toBe(
+      'Carrer Major 14',
+    );
   });
 });
 

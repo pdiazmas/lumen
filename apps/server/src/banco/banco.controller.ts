@@ -1,5 +1,6 @@
 import {
   BankAccountOpenSchema,
+  LumenError,
   MoneyRequestCreateSchema,
   MoneyRequestPaySchema,
   MovementQuerySchema,
@@ -70,6 +71,8 @@ export class BancoController extends BancoEndpoints {
     @CurrentPrincipal() me: Principal,
     @ZodBody(TopupCreateSchema) body: TopupCreate,
   ): Promise<Movement> {
+    // Recargar crea saldo sin cobrar a nadie: solo existe con el banco de pruebas.
+    if (!this.wallet.ctx.bank.sandbox) throw new LumenError('NOT_FOUND');
     return this.wallet.payments.topup(me.accountId, body);
   }
 

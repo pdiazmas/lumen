@@ -36,7 +36,9 @@ export function CardFace({ card }: { card: Card }) {
         <Badge label={t(off ? `banco.cardStatus.${card.status}` : `banco.cardKind.${card.kind}`)} />
       </View>
       <View style={{ gap: space[1], opacity: off ? DIMMED : 1 }}>
-        <Text variant="mono">{`•••• ${card.last4}`}</Text>
+        <Text variant="mono" accessibilityLabel={t('banco.cardEnding', { last: card.last4 })}>
+          {`•••• ${card.last4}`}
+        </Text>
         <Text variant="caption" tone="inkMuted">
           {card.holder}
         </Text>

@@ -445,7 +445,7 @@ describe('Mis pedidos y direcciones', () => {
     await renderRouter(routes(), { initialUrl: '/comida/pedidos' });
     expect(await screen.findByText('En curso')).toBeTruthy();
     expect(screen.getByText('Anteriores')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Repetir' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Repetir, / }));
     await waitFor(() => expect(screen).toHavePathname('/comida/carrito'));
     expect(await screen.findByRole('button', { name: 'Pagar 30,90 €' })).toBeTruthy();
   });

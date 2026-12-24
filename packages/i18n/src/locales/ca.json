@@ -2376,7 +2376,9 @@
     },
     "payeeNoBank": "Encara no fa servir Banc",
     "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
-    "more": "Més serveis"
+    "more": "Més serveis",
+    "ibanEnding": "IBAN acabat en {{last}}",
+    "cardEnding": "Targeta acabada en {{last}}"
   },
   "comida": {
     "all": "Tot",

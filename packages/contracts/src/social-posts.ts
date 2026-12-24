@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MusicSchema, SubtitleCueSchema } from './social-video';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { USERNAME_PATTERN } from './identity';
 import { SocialCardSchema, SocialPersonSchema } from './social';
 
@@ -176,23 +176,6 @@ export const PostViewsSchema = z
   .object({ views: z.array(PostViewSchema).min(1).max(VIEWS_BATCH_MAX) })
   .strict();
 export type PostViews = z.infer<typeof PostViewsSchema>;
-
-/** Caracteres que no se ven (ancho cero, braille en blanco, relleno coreano); el de unión se queda: lo usan los emojis. */
-const INVISIBLE = /[\u200B\u2060\uFEFF\u2800\u115F\u1160\u3164\uFFA0]/g;
-/** Algo que se lee: una letra, un número, un signo o un emoji. */
-const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
-/** Texto corto de una persona: sin caracteres invisibles ni más de una línea en blanco seguida. */
-const visibleText = (max: number) =>
-  z
-    .string()
-    .transform((text) =>
-      text
-        .replace(INVISIBLE, '')
-        .replace(/[^\S\n]+$/gm, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(),
-    )
-    .pipe(z.string().min(1).max(max).regex(READABLE));
 
 export const CommentCreateSchema = z.object({ body: visibleText(COMMENT_MAX) }).strict();
 export type CommentCreate = z.infer<typeof CommentCreateSchema>;

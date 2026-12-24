@@ -2376,7 +2376,9 @@
     },
     "payeeNoBank": "Todavía no usa Banco",
     "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
-    "more": "Más servicios"
+    "more": "Más servicios",
+    "ibanEnding": "IBAN terminado en {{last}}",
+    "cardEnding": "Tarjeta terminada en {{last}}"
   },
   "comida": {
     "all": "Todo",

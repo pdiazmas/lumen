@@ -15,6 +15,27 @@ describe('enlaces profundos (TRV-17)', () => {
     expect(resolveLink('https://lumen.app/banco/enviar?importe=500')).toBe('/inicio');
   });
 
+  test.each([
+    'lumen:///(pilares)/banco',
+    'lumen:///(pilares)/banco/importe?para=0190a0a0-0000-7000-8000-000000000001',
+    'lumen://%62anco/importe',
+    'lumen:////banco//importe',
+    'lumen://Banco/Importe',
+    'lumen://(pilares)/(x)/ajustes/plus',
+    'lumen://social/../banco',
+    'lumen://%2562anco',
+    'lumen://banco%2Fimporte',
+    'lumen://%E0%A4%A',
+  ])('tampoco con la ruta escrita de otra forma: %s (SEG-29)', (link) => {
+    expect(resolveLink(link)).toBe('/inicio');
+  });
+
+  test('los grupos y las barras de más se quitan de un enlace normal', () => {
+    expect(resolveLink('lumen:///(pilares)/social//lugar?nombre=Gr%C3%A0cia')).toBe(
+      '/social/lugar?nombre=Gr%C3%A0cia',
+    );
+  });
+
   test('no abre pasos sueltos del acceso o del alta', () => {
     expect(resolveLink('lumen://passkey')).toBe('/inicio');
     expect(resolveLink('/pilares')).toBe('/inicio');

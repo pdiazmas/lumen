@@ -63,6 +63,7 @@ function OrderRows({
               active ? undefined : (
                 <Button
                   label={t('comida.repeat')}
+                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}`}
                   variant="ghost"
                   small
                   onPress={() => {

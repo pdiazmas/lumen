@@ -6,6 +6,7 @@ import {
   IsoDateTimeSchema,
   RatingSummarySchema,
   StarsSchema,
+  visibleText,
 } from './common';
 import { PublicProfileSchema } from './identity';
 
@@ -280,8 +281,8 @@ export type OrderList = z.infer<typeof OrderListSchema>;
 export const ADDRESSES_MAX = 10;
 export const AddressInputSchema = z
   .object({
-    label: z.string().trim().min(1).max(30),
-    line: z.string().trim().min(5).max(ADDRESS_MAX),
+    label: visibleText(30),
+    line: visibleText(ADDRESS_MAX, 5),
     instructions: z.string().trim().max(ORDER_NOTE_MAX),
     contactless: z.boolean(),
   })
