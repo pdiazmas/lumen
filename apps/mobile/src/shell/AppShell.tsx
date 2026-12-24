@@ -1,4 +1,4 @@
-import { TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
+import { ListItem, Sheet, TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
@@ -9,6 +9,7 @@ import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { collapsing, showChrome } from './chrome';
 import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
+import { splitBar } from './mainBar';
 import { NoticeBanner } from './NoticeBanner';
 import { useComeBackReminders } from './useComeBackReminders';
 import { Sidebar, type NavItem } from './Sidebar';
@@ -65,9 +66,23 @@ export function AppShell() {
     router.dismissTo(href as never);
   };
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
-  // Una sola barra en toda la app: los pilares. Las secciones de cada pilar van arriba, en sus
-  // portadas (`SectionTabs`).
-  const bar = { items: pillars, active, onSelect: go, label: t('nav.pillars') };
+  // El último pilar abierto desde «Más» se queda en el cuarto hueco de la barra.
+  const [recent, setRecent] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // Entrar en un pilar que estaba en «Más» lo sube a la barra en ese mismo pintado.
+  const hidden = splitBar(pillars, recent).more.some((p) => p.key === active);
+  if (hidden) setRecent(active);
+  const { bar: shown, more } = splitBar(pillars, hidden ? active : recent);
+  // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
+  // cuenta. Las secciones de cada pilar van arriba, en sus portadas (`SectionTabs`).
+  const bar = {
+    items: shown,
+    active,
+    onSelect: go,
+    label: t('nav.pillars'),
+    center: { label: t('nav.more'), onPress: () => setMoreOpen(true) },
+  };
+  const account = ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }));
   const screens = (
     <Stack
       screenOptions={{
@@ -97,7 +112,7 @@ export function AppShell() {
         <Sidebar
           label={t('nav.main')}
           pillars={pillars}
-          account={ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }))}
+          account={account}
           accountTitle={t('nav.account')}
           active={active}
           onSelect={go}
@@ -135,6 +150,22 @@ export function AppShell() {
           </View>
         </Animated.View>
       )}
+      {moreOpen ? (
+        <Sheet visible title={t('nav.more')} onClose={() => setMoreOpen(false)}>
+          {[...more, ...account].map((item, i, all) => (
+            <ListItem
+              key={item.key}
+              icon={item.icon}
+              title={item.label}
+              last={i === all.length - 1}
+              onPress={() => {
+                setMoreOpen(false);
+                go(item.key);
+              }}
+            />
+          ))}
+        </Sheet>
+      ) : null}
     </View>
   );
 }

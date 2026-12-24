@@ -56,7 +56,8 @@
         "applications": "Candidatures",
         "profile": "Perfil"
       }
-    }
+    },
+    "more": "Més de LUMEN"
   },
   "home": {
     "greeting": "Hola, {{name}}",

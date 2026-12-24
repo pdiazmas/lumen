@@ -56,7 +56,8 @@
         "applications": "Applications",
         "profile": "Profile"
       }
-    }
+    },
+    "more": "More of LUMEN"
   },
   "home": {
     "greeting": "Hi, {{name}}",

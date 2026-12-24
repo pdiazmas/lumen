@@ -100,7 +100,54 @@ function FlatTab({
   );
 }
 
-/** Barra inferior de pilares (TRV-01). Solo recibe los pilares activos (TRV-18). */
+export interface TabBarCenter {
+  label: string;
+  onPress: () => void;
+}
+
+const CENTER_SIZE = 44;
+
+/** Botón redondo del centro de la barra: abre lo que no cabe en ella. */
+function CenterButton({ label, onPress, fill, ink }: TabBarCenter & { fill: string; ink: string }) {
+  const { focusProps, focusStyle } = useFocusRing();
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        testID="tab-center"
+        hitSlop={space[1]}
+        {...focusProps}
+        style={[
+          {
+            width: CENTER_SIZE,
+            height: CENTER_SIZE,
+            borderRadius: radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: fill,
+          },
+          focusStyle,
+        ]}
+      >
+        <Icon name="anadir" size={24} color={ink} strokeWidth={2.4} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Con botón central, la mitad de las pestañas va a cada lado. */
+function sides<T>(items: T[], center: unknown): [T[], T[]] {
+  if (!center) return [items, []];
+  const half = Math.ceil(items.length / 2);
+  return [items.slice(0, half), items.slice(half)];
+}
+
+/**
+ * Barra inferior de pilares (TRV-01). Solo recibe los pilares activos (TRV-18). Con `center`, las
+ * pestañas se reparten a los lados de un botón redondo.
+ */
 export function TabBar({
   items,
   active,
@@ -109,6 +156,7 @@ export function TabBar({
   bottomInset = 0,
   onMedia,
   backdrop,
+  center,
 }: {
   items: TabItem[];
   active: string;
@@ -120,10 +168,23 @@ export function TabBar({
   onMedia?: boolean;
   /** Fondo de la franja tras la cápsula, si la pantalla de encima no usa el de LUMEN. */
   backdrop?: string;
+  /** Botón del centro («Más»). */
+  center?: TabBarCenter;
 }) {
   const { colors, skin } = useTheme();
+  const [left, right] = sides(items, center);
   if (skin) {
     const tone = onMedia ? palette.dark : colors;
+    const flat = (tabs: TabItem[]) =>
+      tabs.map((item) => (
+        <FlatTab
+          key={item.key}
+          item={item}
+          active={item.key === active}
+          color={tone.ink}
+          onPress={() => onSelect(item.key)}
+        />
+      ));
     return (
       <View
         accessibilityRole="tablist"
@@ -137,18 +198,21 @@ export function TabBar({
           borderTopColor: tone.border,
         }}
       >
-        {items.map((item) => (
-          <FlatTab
-            key={item.key}
-            item={item}
-            active={item.key === active}
-            color={tone.ink}
-            onPress={() => onSelect(item.key)}
-          />
-        ))}
+        {flat(left)}
+        {center ? <CenterButton {...center} fill={tone.ink} ink={tone.surface0} /> : null}
+        {flat(right)}
       </View>
     );
   }
+  const capsule = (tabs: TabItem[]) =>
+    tabs.map((item) => (
+      <Tab
+        key={item.key}
+        item={item}
+        active={item.key === active}
+        onPress={() => onSelect(item.key)}
+      />
+    ));
   return (
     // La barra flota sobre el fondo como una cápsula, separada de los bordes, como piden las guías
     // actuales de iOS y de Material: se distingue del contenido sin una raya de lado a lado.
@@ -174,14 +238,9 @@ export function TabBar({
           borderColor: colors.border,
         }}
       >
-        {items.map((item) => (
-          <Tab
-            key={item.key}
-            item={item}
-            active={item.key === active}
-            onPress={() => onSelect(item.key)}
-          />
-        ))}
+        {capsule(left)}
+        {center ? <CenterButton {...center} fill={colors.ink} ink={colors.surface0} /> : null}
+        {capsule(right)}
       </View>
     </View>
   );
