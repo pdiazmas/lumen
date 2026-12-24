@@ -44,7 +44,8 @@ export interface MessagingApi {
       body: string;
     }[];
   }): Promise<{ serverTimestamp: string }>;
-  inbox(): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }>;
+  /** Con `after`, los sobres que siguen a ese: para pasar de los que se quedan retenidos. */
+  inbox(after?: string): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }>;
   ack(ids: string[]): Promise<void>;
 }
 
@@ -89,6 +90,8 @@ const PLACEHOLDER_DEVICE = 1;
  * en lugar de perderse (un sobre ya abierto no se puede volver a descifrar).
  */
 const INBOX = 'inbox:';
+/** Claves de un solo uso ya creadas que aún no se han podido publicar. */
+const UNPUBLISHED_KEYS = 'upload:one-time-keys';
 
 export class MessagingClient {
   private state: DeviceState | null = null;
@@ -121,7 +124,9 @@ export class MessagingClient {
       address: { name: this.accountId, deviceId: this.state.deviceId },
       records: await this.engineRecords(),
     });
-    await this.refillOneTimeKeys();
+    // Sin claves nuevas el chat funciona igual con la de reserva: un fallo aquí no impide arrancar
+    // (ROB-28) y se reintenta en el próximo arranque.
+    await this.refillOneTimeKeys().catch(() => undefined);
   }
 
   private exclusive<T>(run: () => Promise<T>): Promise<T> {
@@ -133,7 +138,8 @@ export class MessagingClient {
   /** Lo que es del motor de cifrado: todo menos los mensajes pendientes de guardar. */
   private async engineRecords(): Promise<Record<string, string>> {
     const records = await this.store.loadRecords();
-    return Object.fromEntries(Object.entries(records).filter(([key]) => !key.startsWith(INBOX)));
+    const own = (key: string) => key.startsWith(INBOX) || key === UNPUBLISHED_KEYS;
+    return Object.fromEntries(Object.entries(records).filter(([key]) => !own(key)));
   }
 
   /** Cifra y envía a todos los dispositivos del destinatario y a nuestros otros dispositivos. */
@@ -200,18 +206,18 @@ export class MessagingClient {
     };
     // Lo que llega de un contacto cuya identidad ha cambiado no se confirma: se queda en el
     // servidor y se abre cuando la persona acepta la identidad nueva. Confirmarlo lo perdía.
-    const seen = new Set<string>();
+    // Los retenidos siguen ahí en cada descarga: se pasa de ellos con el cursor para que cien
+    // sobres sin aceptar no tapen todo lo que viene detrás (ROB-27).
+    let after: string | undefined;
     for (;;) {
-      const page = await this.api.inbox();
-      const fresh = page.envelopes.filter((envelope) => !seen.has(envelope.id));
+      const page = await this.api.inbox(after);
       const opened: string[] = [];
-      for (const envelope of fresh) {
-        seen.add(envelope.id);
+      for (const envelope of page.envelopes) {
         if (await this.open(envelope, result)) opened.push(envelope.id);
       }
       if (opened.length) await this.api.ack(opened);
-      // Sin nada nuevo en la página solo quedan sobres retenidos: no hay más que hacer por ahora.
-      if (!page.more || !fresh.length) return result;
+      after = page.envelopes.at(-1)?.id;
+      if (!page.more || !after) return result;
     }
   }
 
@@ -430,9 +436,22 @@ export class MessagingClient {
   /** Sube más claves de un solo uso cuando quedan pocas, para no depender de la de reserva. */
   private async refillOneTimeKeys() {
     const { oneTimeKeys: left } = await this.api.keyCount();
-    if (left >= ONE_TIME_KEY_REFILL_THRESHOLD) return;
-    const oneTimeKeys = await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));
+    const waiting = (await this.store.loadRecords())[UNPUBLISHED_KEYS];
+    if (left >= ONE_TIME_KEY_REFILL_THRESHOLD) {
+      // Hay de sobra: si quedaba un lote apuntado es que sí llegó y solo se perdió la respuesta.
+      // Se olvida, para no volver a publicar más adelante claves ya repartidas (ROB-28b).
+      if (waiting) await this.store.applyChanges({ [UNPUBLISHED_KEYS]: null });
+      return;
+    }
+    // Las claves quedan apuntadas antes de subirlas: si la subida falla, la próxima vez se suben
+    // esas mismas en vez de crear otras cincuenta (ROB-28).
+    const oneTimeKeys = waiting
+      ? (JSON.parse(waiting) as UploadKeysRequest['oneTimeKeys'])
+      : await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));
+    if (!waiting)
+      await this.store.applyChanges({ [UNPUBLISHED_KEYS]: JSON.stringify(oneTimeKeys) });
     await this.api.uploadKeys({ oneTimeKeys });
+    await this.store.applyChanges({ [UNPUBLISHED_KEYS]: null });
   }
 
   private async remoteIdentityKey(accountId: string): Promise<string | null> {

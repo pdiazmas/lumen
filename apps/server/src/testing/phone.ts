@@ -23,7 +23,7 @@ export async function messagingPhone(
     bundles: (id) => call('get', `/keys/${id}`),
     devices: (id) => call('get', `/devices/${id}`),
     send: (req) => call('post', '/messages', req),
-    inbox: () => call('get', '/messages'),
+    inbox: (after) => call('get', after ? `/messages?after=${after}` : '/messages'),
     ack: (ids) => call('post', '/messages/ack', { ids }),
   };
   const client = new MessagingClient(

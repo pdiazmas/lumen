@@ -19,12 +19,12 @@ async function phone(env: Env, accountId = uuidv7(), store = new MemoryDeviceSto
     bundles: (id) => devices.bundles(caller, id),
     devices: (id) => devices.list(caller, id),
     send: async (req) => ({ serverTimestamp: (await messages.send(caller, req)).toISOString() }),
-    inbox: () => messages.inbox(caller),
+    inbox: (after) => messages.inbox(caller, after),
     ack: (ids) => messages.ack(caller, ids),
   };
   const client = new MessagingClient(accountId, createNodeOlmEngine(), api, store);
   await client.start();
-  return { accountId, caller, client, store, deviceId: client.deviceId! };
+  return { accountId, caller, client, store, api, deviceId: client.deviceId! };
 }
 type Phone = Awaited<ReturnType<typeof phone>>;
 
@@ -222,6 +222,66 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(await receive(marta)).toEqual(['he vuelto']);
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
   });
+
+  test('si falla la subida de claves el chat arranca igual y no se crean claves de más (ROB-28)', async () => {
+    const jordi = await phone(env);
+    const other = await phone(env);
+    const left = async () => (await env.messaging.devices.keyCount(jordi.caller)).oneTimeKeys;
+    for (let i = 0; i < 31; i++) await env.messaging.devices.bundles(other.caller, jordi.accountId);
+    expect(await left()).toBe(19);
+    const upload = jordi.api.uploadKeys;
+    jordi.api.uploadKeys = async () => {
+      throw new Error('sin red');
+    };
+    await jordi.client.start();
+    await jordi.client.start();
+    expect(await left()).toBe(19);
+    jordi.api.uploadKeys = upload;
+    await jordi.client.start();
+    expect(await left()).toBe(69);
+    await send(other, jordi, 'sigue funcionando');
+    expect(await receive(jordi)).toEqual(['sigue funcionando']);
+
+    // La subida llega pero se pierde la respuesta: ese lote no se vuelve a publicar después,
+    // cuando parte de sus claves ya se han repartido (ROB-28b).
+    const drain = async (times: number) => {
+      for (let i = 0; i < times; i++)
+        await env.messaging.devices.bundles(other.caller, jordi.accountId);
+    };
+    await drain(50);
+    jordi.api.uploadKeys = async (req) => {
+      await upload(req);
+      throw new Error('respuesta perdida');
+    };
+    await jordi.client.start();
+    const published = await left();
+    jordi.api.uploadKeys = upload;
+    await jordi.client.start();
+    await drain(50);
+    const uploaded: string[] = [];
+    jordi.api.uploadKeys = async (req) => {
+      uploaded.push(...req.oneTimeKeys.map((key) => key.keyId));
+      await upload(req);
+    };
+    await jordi.client.start();
+    // Un lote nuevo entero: si fuese el viejo, parte de sus claves ya no estarían en el servidor.
+    expect(await left()).toBe(published);
+    expect(new Set(uploaded).size).toBe(50);
+  });
+
+  test('cien sobres retenidos por una identidad sin aceptar no tapan lo que llega después (ROB-27)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    const laia = await phone(env);
+    await send(jordi, marta, 'hola');
+    expect(await receive(marta)).toEqual(['hola']);
+    const again = await reinstall(jordi, marta);
+    for (let i = 0; i < 101; i++) await send(again, marta, `retenido ${i}`);
+    await send(laia, marta, 'esto sí llega');
+    expect(await receive(marta)).toEqual(['esto sí llega']);
+    await marta.client.acceptIdentity(jordi.accountId);
+    expect(await receive(marta)).toHaveLength(101);
+  }, 60_000);
 
   test('no se cifra para una identidad que ha cambiado hasta aceptarla (CHAT-01)', async () => {
     const marta = await phone(env);

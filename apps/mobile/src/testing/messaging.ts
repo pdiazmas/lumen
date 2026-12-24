@@ -104,7 +104,10 @@ export class FakeMessagingServer {
         }
         return { serverTimestamp };
       },
-      inbox: async () => ({ envelopes: queue().slice(0, 100), more: queue().length > 100 }),
+      inbox: async (after) => {
+        const left = after ? queue().filter((e) => e.id > after) : queue();
+        return { envelopes: left.slice(0, 100), more: left.length > 100 };
+      },
       ack: async (ids) => {
         this.queues.set(
           accountId,
