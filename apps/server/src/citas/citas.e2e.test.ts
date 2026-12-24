@@ -111,7 +111,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     const discover = await http().get('/v1/citas/discover').set(marta.auth).expect(200);
     expect(discover.body).toMatchObject({
       superlikesLeft: 1,
-      cards: [{ distanceKm: 2, profile: { accountId: laia.accountId } }],
+      cards: [{ distanceKm: 5, profile: { accountId: laia.accountId } }],
     });
     const like = (auth: Record<string, string>, targetId: string, superlike = false) =>
       http()
@@ -141,8 +141,15 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       ],
     });
 
+    const one = await http().get(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(200);
+    expect(one.body).toEqual(matches.body.matches[0]);
+    const open = await http().get('/v1/citas/matches/ids').set(marta.auth).expect(200);
+    expect(open.body).toEqual({ accountIds: [laia.accountId] });
+
+    // Repetirlo no falla: el móvil lo reintenta y la otra persona puede haberlo hecho antes.
     await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
-    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
+    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(204);
+    await http().get(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
     await http()
       .post('/v1/citas/reports')
       .set(laia.auth)
@@ -153,7 +160,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .post('/v1/citas/passes')
       .set(marta.auth)
       .send({ targetId: laia.accountId })
-      .expect(404);
+      .expect(204);
   });
 
   test('pausa, ocultarse de contactos, plan simulado y likes recibidos', async () => {

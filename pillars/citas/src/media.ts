@@ -104,8 +104,18 @@ export class CitasMediaService {
     const rows = await this.ctx.db.select().from(media).where(eq(media.ownerId, ownerId));
     const keep = new Set(inUse);
     const unused = rows.filter((r) => !keep.has(r.id) && (!olderThan || r.createdAt <= olderThan));
-    await this.remove(unused);
-    return unused.length;
+    return this.remove(unused);
+  }
+
+  /** Borra estas fotos y notas de voz, si son del dueño. */
+  async removeOwned(ownerId: string, ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    await this.remove(
+      await this.ctx.db
+        .select()
+        .from(media)
+        .where(and(eq(media.ownerId, ownerId), inArray(media.id, ids))),
+    );
   }
 
   /** Subidas de hace más de un día que nadie ha puesto en su perfil. */
@@ -129,31 +139,37 @@ export class CitasMediaService {
     durationMs: number | null,
   ): Promise<DatingMedia> {
     const id = uuidv7();
-    const objectKey = `citas/media/${id}`;
-    const sealed = sealBytes(this.ctx.keys.media, purpose(id), data);
-    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
-    const bytes = data.length;
     const row = {
       id,
       ownerId,
       kind,
-      objectKey,
-      bytes,
+      objectKey: `citas/media/${id}`,
+      bytes: data.length,
       durationMs,
       createdAt: this.ctx.clock.now(),
     };
+    const sealed = sealBytes(this.ctx.keys.media, purpose(id), data);
+    // Primero la fila: si la subida se corta, la limpieza de cada hora sabe qué hay que borrar.
     await this.ctx.db.insert(media).values(row);
+    await this.ctx.blobs.put(row.objectKey, Readable.from([sealed]), sealed.length);
     return toDatingMedia(row);
   }
 
-  private async remove(rows: MediaRow[]): Promise<void> {
-    if (!rows.length) return;
-    await this.ctx.db.delete(media).where(
-      inArray(
-        media.id,
-        rows.map((r) => r.id),
-      ),
-    );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
+  /**
+   * Borra los archivos y, solo de los que se han borrado, su fila. Si el almacenamiento falla, la
+   * fila queda y la limpieza de cada hora lo repite: el fallo no se pierde ni corta a la persona.
+   */
+  private async remove(rows: MediaRow[]): Promise<number> {
+    const deleted: string[] = [];
+    for (const row of rows) {
+      try {
+        await this.ctx.blobs.delete(row.objectKey);
+        deleted.push(row.id);
+      } catch {
+        // Se reintenta en `purgeOrphans`.
+      }
+    }
+    if (deleted.length) await this.ctx.db.delete(media).where(inArray(media.id, deleted));
+    return deleted.length;
   }
 }

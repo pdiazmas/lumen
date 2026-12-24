@@ -16,7 +16,7 @@ las filas y los archivos, no se marcan como borrados.
 | Adjuntos cifrados de chats                       | 30 días                                                                                                      | `AttachmentService.purgeExpired`                |
 | Salas de llamada                                 | 24 horas                                                                                                     | `CallService.purgeExpired`                      |
 | Copia cifrada de los chats                       | Hasta que se sustituye por otra o se borra la cuenta                                                         | `BackupService`                                 |
-| Fotos, vídeos y audios subidos y sin usar        | 1 día                                                                                                        | `purgeOrphans` de Social y Citas                |
+| Fotos, vídeos y audios subidos y sin usar        | 1 día                                                                                                        | `purgeOrphans` de Social y `purgeExpired` de Citas |
 | Lo mirado en el feed de Social (recomendaciones) | 90 días; antes si la persona reinicia sus recomendaciones o borra la cuenta                                  | `recommendations.purgeExpired` (cada hora)      |
 | Anuncios vistos en Reels                         | 90 días; antes si la persona borra la cuenta                                                                 | `ads.purgeExpired` (cada hora)                  |
 | Historias de Social                              | 24 horas visibles; después, en el archivo de la persona                                                      | Social (`STORY_HOURS`)                          |

@@ -1,4 +1,6 @@
 import { LumenError } from '@lumen/contracts';
+import { citasSchema } from '../index';
+import { between } from '../relations';
 import { buyPlan, createDatingProfile, PEOPLE, setupCitasWithPeople } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
@@ -8,6 +10,8 @@ const BARCELONA = { lat: 41.3874, lon: 2.1686 };
 let env: Awaited<ReturnType<typeof setupCitasWithPeople>>;
 const ids = async (viewer: string) =>
   (await env.citas.discovery.discover(viewer)).cards.map((c) => c.profile.accountId);
+const likesBetween = async (a: string, b: string) =>
+  (await env.db.select().from(citasSchema.likes).where(between(a, b))).length;
 const preferences = {
   interestedIn: ['mujer' as const, 'hombre' as const, 'no-binario' as const],
   ageMin: 18,
@@ -57,7 +61,7 @@ describe('Descubrir (CIT-05)', () => {
     await env.citas.setPreferences(laia, preferences);
     const { cards } = await env.citas.discovery.discover(marta);
     expect(cards.find((c) => c.profile.accountId === laia)?.distanceKm).toBe(250);
-    expect(cards.find((c) => c.profile.accountId === jordi)?.distanceKm).toBe(2);
+    expect(cards.find((c) => c.profile.accountId === jordi)?.distanceKm).toBe(5);
     await env.citas.setPreferences(marta, { ...preferences, maxDistanceKm: 30 });
     expect(await ids(marta)).toEqual([jordi]);
     await env.citas.likes.pass(marta, jordi);
@@ -135,10 +139,10 @@ describe('Likes (CIT-06, CIT-07)', () => {
     const like = { item: null, comment: null, superlike: false };
     await env.citas.likes.like(marta, { ...like, targetId: laia });
     await env.citas.onBlocked(laia, marta);
-    expect(await env.citas.likes.liked(marta, laia)).toBe(false);
+    expect(await likesBetween(marta, laia)).toBe(0);
     await env.citas.likes.like(marta, { ...like, targetId: jordi });
     await env.citas.purgeAccount(jordi);
-    expect(await env.citas.likes.liked(marta, jordi)).toBe(false);
+    expect(await likesBetween(marta, jordi)).toBe(0);
   });
 });
 

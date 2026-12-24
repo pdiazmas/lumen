@@ -72,9 +72,8 @@ describe('Deshacer un match (CIT-38)', () => {
     // Tampoco se abre ya el perfil por su enlace, ni sus fotos (SEG-62).
     await expect(env.citas.profiles.view(marta, laia)).rejects.toEqual(new LumenError('NOT_FOUND'));
     expect(await env.citas.profiles.canSeeMediaOf(marta)(laia)).toBe(false);
-    await expect(env.citas.matches.unmatch(marta, laia)).rejects.toEqual(
-      new LumenError('NOT_FOUND'),
-    );
+    // Repetirlo, o hacerlo cuando la otra persona ya lo ha hecho, no falla.
+    await expect(env.citas.matches.unmatch(marta, laia)).resolves.toBeUndefined();
   });
 
   test('solo se deshace un match que existe; bloquear también lo borra', async () => {
@@ -100,7 +99,7 @@ describe('Denuncias (CIT-24)', () => {
       details: null,
       messages,
     });
-    expect(await env.citas.safety.evidence(id)).toEqual({ details: null, messages });
+    expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({ messages });
     const [stored] = await env.db.select().from(citasSchema.reports);
     expect(JSON.stringify(stored)).not.toContain('Mensaje de prueba');
     expect((await env.citas.matches.list(marta)).matches).toEqual([]);
@@ -115,8 +114,10 @@ describe('Denuncias (CIT-24)', () => {
     );
     // A quien no está en Citas se contesta igual, sin guardar nada: denunciar no delata quién
     // tiene perfil (SEG-65).
-    const { id } = await env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina });
-    await expect(env.citas.safety.evidence(id)).rejects.toEqual(new LumenError('NOT_FOUND'));
+    expect(
+      await env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina }),
+    ).toMatchObject({ filed: false });
+    expect(await env.db.select().from(citasSchema.reports)).toEqual([]);
   });
 });
 
@@ -129,7 +130,7 @@ describe('Moderación (TRV-07)', () => {
       messages: [],
     });
     expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({
-      text: 'Usa fotos de otra persona',
+      text: 'Usa fotos de otra persona\n\nMercado, vermut y siesta',
     });
     await env.citas.moderation.remove('perfil', laia);
     expect(await discoverIds(jordi)).not.toContain(laia);

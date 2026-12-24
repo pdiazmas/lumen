@@ -2,6 +2,7 @@ import type { ByteRange, DatingPreferences, LocationUpdate } from '@lumen/contra
 import type { CitasContext } from './context';
 import { citasCenterSource } from './center';
 import { DiscoveryService } from './discovery';
+import { EvidenceService } from './evidence';
 import { exportCitasAccount } from './export';
 import { HiddenService } from './hidden';
 import { LikeService } from './likes';
@@ -25,10 +26,11 @@ export function createCitas(ctx: CitasContext) {
   const preferences = new PreferencesService(ctx);
   const plans = new PlanService(ctx);
   const hidden = new HiddenService(ctx);
-  const profiles = new ProfileService(ctx, media, preferences, plans, hidden);
-  const likes = new LikeService(ctx, profiles, plans, hidden);
-  const matches = new MatchService(ctx, profiles, likes, plans);
-  const safety = new SafetyService(ctx, profiles, likes);
+  const evidence = new EvidenceService(ctx);
+  const profiles = new ProfileService(ctx, media, preferences, plans, hidden, evidence);
+  const likes = new LikeService(ctx, profiles, plans);
+  const matches = new MatchService(ctx, profiles, likes, plans, hidden);
+  const safety = new SafetyService(ctx, profiles, likes, evidence);
   const discovery = new DiscoveryService(ctx, profiles, preferences, likes, matches, plans, hidden);
   return {
     media,
@@ -41,7 +43,7 @@ export function createCitas(ctx: CitasContext) {
     plans,
     hidden,
     /** Retirar perfiles y enseñar las pruebas de las denuncias al equipo (TRV-07). */
-    moderation: new CitasModeration(ctx, profiles, safety),
+    moderation: new CitasModeration(profiles, evidence),
     /** Matches y likes para el centro de avisos y el Inicio del Núcleo (TRV-02, TRV-04). */
     center: citasCenterSource(ctx, profiles, matches),
     /** Ubicación aproximada para las distancias, solo con perfil propio. */
@@ -54,16 +56,23 @@ export function createCitas(ctx: CitasContext) {
       await profiles.assertExists(accountId);
       return preferences.set(accountId, change);
     },
-    /** Borra las subidas de hace más de un día que nadie usa. Se llama cada hora desde el servidor. */
-    purgeOrphans: () => media.purgeOrphans((ownerId) => profiles.inUse(ownerId)),
+    /**
+     * Borra lo que ha pasado su plazo: subidas de hace más de un día que nadie usa y likes destacados
+     * que ya no cuentan. Se llama cada hora desde el servidor.
+     */
+    async purgeExpired(): Promise<number> {
+      await likes.purgeExpired();
+      return media.purgeOrphans((ownerId) => profiles.inUse(ownerId));
+    },
     /** Al bloquear se borran los likes entre las dos personas (NUC-19). */
     onBlocked: (a: string, b: string) => likes.removeBetween(a, b),
     /** Copia de los datos de la cuenta (NUC-17). */
-    exportAccount: (accountId: string) => exportCitasAccount(ctx, profiles, accountId),
+    exportAccount: (accountId: string) =>
+      exportCitasAccount(ctx, { profiles, preferences, evidence }, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24). */
     async purgeAccount(accountId: string): Promise<void> {
       await likes.purge(accountId);
-      await safety.purge(accountId);
+      await evidence.purge(accountId);
       await hidden.purge(accountId);
       await plans.purge(accountId);
       await profiles.purge(accountId);

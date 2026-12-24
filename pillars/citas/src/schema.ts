@@ -46,8 +46,14 @@ export interface SensitivePreferences {
   intentions: Intention[];
 }
 
-/** Lo que se guarda cifrado de cada denuncia: el detalle y los mensajes que se decidió adjuntar. */
-export type ReportEvidence = Pick<DatingReport, 'details' | 'messages'>;
+/**
+ * Lo que se guarda cifrado de cada denuncia: el detalle, los mensajes que se decidió adjuntar y cómo
+ * era el perfil en ese momento, porque la persona denunciada puede cambiarlo o borrarlo después.
+ */
+export interface ReportEvidence extends Pick<DatingReport, 'details' | 'messages'> {
+  /** Falta en las denuncias anteriores a guardarlo. */
+  profile?: { text: string; mediaIds: string[] };
+}
 
 /** Perfil de Citas, independiente del de Social y del de Trabajo (CIT-01, CIT-02). */
 export const profiles = citas.table('profiles', {
@@ -62,21 +68,28 @@ export const profiles = citas.table('profiles', {
   answers: jsonb('answers').$type<StoredAnswer[]>().notNull(),
   /** Pregunta para empezar que responde cada match (CIT-11). */
   opener: text('opener'),
-  /** Ubicación redondeada a unos 1 km, solo para calcular distancias (CIT-05, CIT-34). */
+  /** Ubicación en una cuadrícula de unos 5 km, solo para calcular distancias (CIT-05, CIT-34). */
   lat: doublePrecision('lat'),
   lon: doublePrecision('lon'),
   /** Pausado: no sale en Descubrir, pero conserva sus matches (CIT-28). */
   paused: boolean('paused').notNull().default(false),
-  /** Incógnito: en Descubrir solo lo ve quien le ha dado like (CIT-28). */
+  /** Incógnito: solo lo ven las personas a las que ha dado like (CIT-28). */
   incognito: boolean('incognito').notNull().default(false),
-  /** Retirado por moderación (TRV-07): nadie más lo ve hasta que se revoque la decisión. */
-  removedAt: ts('removed_at'),
   /** Cuándo dio el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a). */
   consentedAt: ts('consented_at').notNull(),
   /** Versión del texto que aceptó (NUC-23). */
   consentVersion: text('consent_version').notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
+});
+
+/**
+ * Perfiles retirados por moderación (TRV-07): nadie más los ve hasta que se revoque la decisión. Va
+ * por cuenta y no en el perfil, para que borrarlo y crear otro no anule la retirada.
+ */
+export const removals = citas.table('removals', {
+  accountId: uuid('account_id').primaryKey(),
+  removedAt: ts('removed_at').notNull(),
 });
 
 /** Fotos y notas de voz subidas, ya sin metadatos (SEC-31). */
@@ -123,15 +136,31 @@ export const likes = citas.table(
   ],
 );
 
+/**
+ * Likes destacados gastados (CIT-07). Aparte de los likes, para que deshacer un match, denunciar o
+ * bloquear no los devuelva. Solo cuentan los de los últimos 7 días; los demás se borran.
+ */
+export const superlikeUses = citas.table(
+  'superlike_uses',
+  {
+    id: uuid('id').primaryKey(),
+    accountId: uuid('account_id').notNull(),
+    usedAt: ts('used_at').notNull(),
+  },
+  (t) => [index('superlike_uses_account').on(t.accountId, t.usedAt)],
+);
+
 /** Perfiles descartados: no vuelven a salir en Descubrir (CIT-05). */
 export const passes = citas.table(
   'passes',
   {
     passerId: uuid('passer_id').notNull(),
     targetId: uuid('target_id').notNull(),
+    /** Separadas para siempre, no un simple descarte: match deshecho o denuncia (CIT-24, CIT-38). */
+    separated: boolean('separated').notNull().default(false),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.passerId, t.targetId] })],
+  (t) => [primaryKey({ columns: [t.passerId, t.targetId] }), index('passes_target').on(t.targetId)],
 );
 
 /** Denuncias de perfiles de Citas (CIT-24), para la cola de moderación (TRV-22). */
@@ -146,7 +175,10 @@ export const reports = citas.table(
     evidence: text('evidence').notNull(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('reports_target').on(t.targetId, t.createdAt)],
+  (t) => [
+    index('reports_target').on(t.targetId, t.createdAt),
+    index('reports_reporter').on(t.reporterId),
+  ],
 );
 
 /** A quién se oculta cada persona: contactos de su agenda o personas concretas (CIT-36). */

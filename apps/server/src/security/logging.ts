@@ -40,6 +40,12 @@ export function safeError(error: unknown): { type: string; code?: string; stack?
   };
 }
 
+/** Los ids de las rutas de Citas no se registran: dirían a quién mira o denuncia cada persona. */
+const CITAS_IDS = /(?<=^\/v1\/citas\/.*)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
+
+/** Ruta de una petición para el registro, sin la consulta. */
+export const loggedPath = (url: string) => String(url).split('?')[0]!.replace(CITAS_IDS, ':id');
+
 export function loggerParams(level: string, pretty: boolean): Params {
   return {
     pinoHttp: {
@@ -54,7 +60,7 @@ export function loggerParams(level: string, pretty: boolean): Params {
         req: (req: { id: string; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          path: String(req.url).split('?')[0],
+          path: loggedPath(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
         err: safeError,

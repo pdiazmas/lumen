@@ -5,6 +5,9 @@ import {
   FakeStoreBilling,
   simulatedReceipt,
   type DatingPlan,
+  type DatingPreferences,
+  type DatingVisibility,
+  type LikeRequest,
   type PlanChange,
   type DatingProfileInput,
   type PlusTier,
@@ -81,7 +84,7 @@ export async function createTestCitas(identity: IdentityPort) {
     keys,
     billing,
   });
-  return { citas, clock, blobs, db, close: () => client.close() };
+  return { citas, clock, blobs, db, keys, close: () => client.close() };
 }
 
 /** Cuentas sintéticas para las pruebas del pilar. */
@@ -141,3 +144,44 @@ export const buyPlan = (plan: DatingPlan): PlanChange =>
   plan === 'gratis'
     ? { plan }
     : { plan, purchase: { platform: 'ios', receipt: simulatedReceipt(DATING_PRODUCTS[plan]) } };
+
+const ANY: DatingPreferences = {
+  interestedIn: ['mujer', 'hombre', 'no-binario'],
+  ageMin: 18,
+  ageMax: 99,
+  maxDistanceKm: 160,
+  expandRange: false,
+  intentions: [],
+};
+
+/** Marta (27), Laia (28) y Jordi (29) con perfil el 20-12-2026, y lo que hacen en las pruebas. */
+export async function setupDaters() {
+  const env = await setupCitasWithPeople();
+  const { citas, clock } = env;
+  clock.offsetMs = Date.UTC(2026, 11, 20) - Date.now();
+  await createDatingProfile(citas, PEOPLE.marta);
+  await createDatingProfile(citas, PEOPLE.laia, { birthDate: '1998-02-01' });
+  await createDatingProfile(citas, PEOPLE.jordi, { gender: 'hombre', birthDate: '1997-07-07' });
+  const like = (from: string, to: string, change: Partial<LikeRequest> = {}) =>
+    citas.likes.like(from, {
+      targetId: to,
+      item: null,
+      comment: null,
+      superlike: false,
+      ...change,
+    });
+  return {
+    ...env,
+    like,
+    async match(a: string, b: string) {
+      await like(a, b);
+      await like(b, a);
+    },
+    discovered: async (viewer: string) =>
+      (await citas.discovery.discover(viewer)).cards.map((c) => c.profile.accountId),
+    prefs: (owner: string, change: Partial<DatingPreferences>) =>
+      citas.setPreferences(owner, { ...ANY, ...change }),
+    visibility: (owner: string, change: Partial<DatingVisibility> = {}) =>
+      citas.profiles.setVisibility(owner, { paused: false, incognito: false, ...change }),
+  };
+}

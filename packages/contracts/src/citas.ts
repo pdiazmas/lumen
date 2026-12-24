@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { PhoneSchema, PublicProfileSchema } from './identity';
 import { ReportRequestSchema } from './messaging';
 import { PurchaseSchema, type PlusTier } from './plus';
@@ -47,7 +47,7 @@ export const AnswerInputSchema = z.discriminatedUnion('kind', [
     .object({
       prompt: PromptSchema,
       kind: z.literal('texto'),
-      text: z.string().trim().min(1).max(ANSWER_TEXT_MAX),
+      text: visibleText(ANSWER_TEXT_MAX),
     })
     .strict(),
   z.object({ prompt: PromptSchema, kind: z.literal('foto'), mediaId: IdSchema }).strict(),
@@ -55,7 +55,10 @@ export const AnswerInputSchema = z.discriminatedUnion('kind', [
 ]);
 export type AnswerInput = z.infer<typeof AnswerInputSchema>;
 
-/** Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. */
+/**
+ * Fecha de nacimiento (AAAA-MM-DD); la edad se calcula y debe ser de 18 o más. Se fija al crear el
+ * perfil: después no se cambia, porque decide quién ve a quién.
+ */
 export const BirthDateSchema = z.iso.date();
 
 /** Años cumplidos el día `today` por alguien nacido el `birthDate` (AAAA-MM-DD). */
@@ -71,7 +74,7 @@ const unique = <T>(items: T[]) => new Set(items).size === items.length;
 
 /** Primer mensaje predefinido (CIT-11): una pregunta de 140 caracteres como máximo. */
 export const OPENER_MAX = 140;
-const OpenerSchema = z.string().trim().min(1).max(OPENER_MAX);
+const OpenerSchema = visibleText(OPENER_MAX);
 
 /** Versión del texto del consentimiento de datos sensibles de Citas (NUC-23). */
 export const DATING_CONSENT_VERSION = '2026-12-21';
@@ -81,8 +84,8 @@ export const DatingProfileInputSchema = z
     birthDate: BirthDateSchema,
     gender: GenderSchema,
     intention: IntentionSchema,
-    job: z.string().trim().max(DATING_JOB_MAX),
-    city: z.string().trim().max(DATING_CITY_MAX),
+    job: z.literal('').or(visibleText(DATING_JOB_MAX)),
+    city: z.literal('').or(visibleText(DATING_CITY_MAX)),
     photoIds: z
       .array(IdSchema)
       .min(DATING_PHOTOS_MIN)
@@ -214,7 +217,7 @@ export const DatingVisibilitySchema = z
   .object({
     /** No sales en Descubrir, pero conservas tus matches. */
     paused: z.boolean(),
-    /** Solo te ve en Descubrir quien te ha dado like. */
+    /** Solo te ven las personas a las que has dado like. */
     incognito: z.boolean(),
   })
   .strict();
@@ -235,7 +238,7 @@ export const DatingStatusSchema = z
   .strict();
 export type DatingStatus = z.infer<typeof DatingStatusSchema>;
 
-/** Ubicación aproximada para calcular distancias: se redondea a unos 1 km y nunca se muestra. */
+/** Ubicación para calcular distancias: se guarda en una cuadrícula de unos 5 km y nunca se muestra. */
 export const LocationUpdateSchema = z
   .object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
   .strict();
@@ -254,7 +257,7 @@ export const LikeRequestSchema = z
   .object({
     targetId: IdSchema,
     item: LikedItemSchema.nullable(),
-    comment: z.string().trim().min(1).max(LIKE_COMMENT_MAX).nullable(),
+    comment: visibleText(LIKE_COMMENT_MAX).nullable(),
     superlike: z.boolean(),
   })
   .strict();
@@ -292,9 +295,16 @@ export const MatchSchema = z
     /** Lo que le gustó de tu perfil, o null si le gustó el perfil entero. */
     theirItem: LikedItemSchema.nullable(),
     theirComment: z.string().nullable(),
+    /** Lo que te gustó de su perfil y lo que le escribiste. */
+    myItem: LikedItemSchema.nullable(),
+    myComment: z.string().nullable(),
   })
   .strict();
 export type Match = z.infer<typeof MatchSchema>;
+
+/** Con quién hay match, sin tope: decide si el chat de Citas con cada persona sigue abierto. */
+export const MatchIdsSchema = z.object({ accountIds: z.array(IdSchema) }).strict();
+export type MatchIds = z.infer<typeof MatchIdsSchema>;
 
 export const MatchesSchema = z
   .object({
@@ -322,7 +332,7 @@ export const DatingReportSchema = z
   .object({
     targetId: IdSchema,
     reason: DatingReportReasonSchema,
-    details: z.string().trim().min(1).max(DATING_REPORT_DETAILS_MAX).nullable(),
+    details: visibleText(DATING_REPORT_DETAILS_MAX).nullable(),
     /** Últimos mensajes del chat de Citas, solo si quien denuncia decide adjuntarlos. */
     messages: ReportRequestSchema.shape.messages,
   })

@@ -50,6 +50,13 @@
       "when": 1797818440391,
       "tag": "0006_perfiles_retirados",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798139401874,
+      "tag": "0007_separacion_y_retiradas",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,8 @@ import {
   type LikeRequest,
   type LikeResult,
   type LocationUpdate,
+  type Match,
+  type MatchIds,
   type Matches,
   type PassRequest,
 } from '@lumen/contracts';
@@ -64,7 +66,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
     await this.citas.likes.pass(me.accountId, body.targetId);
   }
 
-  /** Ubicación del móvil: se guarda redondeada a unos 1 km. */
+  /** Ubicación del móvil: se guarda en una cuadrícula de unos 5 km. */
   @Put('location')
   @HttpCode(204)
   @Throttle(LOCATION_THROTTLE)
@@ -79,6 +81,23 @@ export class CitasDiscoveryController extends CitasEndpoints {
   @Throttle(DISCOVER_THROTTLE)
   matches(@CurrentPrincipal() me: Principal): Promise<Matches> {
     return this.citas.matches.list(me.accountId);
+  }
+
+  /** Con quién hay match, para saber qué chats de Citas siguen abiertos. */
+  @Get('matches/ids')
+  @AllowRemoved()
+  @Throttle(DISCOVER_THROTTLE)
+  matchIds(@CurrentPrincipal() me: Principal): Promise<MatchIds> {
+    return this.citas.matches.ids(me.accountId);
+  }
+
+  @Get('matches/:accountId')
+  @Throttle(DISCOVER_THROTTLE)
+  match(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('accountId') accountId: string,
+  ): Promise<Match> {
+    return this.citas.matches.one(me.accountId, accountId);
   }
 
   /** Deshacer el match: los dos dejan de verse y el chat de Citas se borra en los dos móviles. */

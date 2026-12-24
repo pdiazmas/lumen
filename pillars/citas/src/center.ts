@@ -25,11 +25,11 @@ export function citasCenterSource(
 ): CenterSource {
   const activity = async (accountId: string) => {
     if (!(await profiles.row(accountId))) return null;
-    const [list, received] = await Promise.all([
-      matches.list(accountId),
+    const [recent, received] = await Promise.all([
+      matches.recent(accountId),
       matches.received(accountId),
     ]);
-    return { matches: list.matches, likes: received.likes };
+    return { matches: recent, likes: received.likes };
   };
 
   return {

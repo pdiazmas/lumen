@@ -185,9 +185,9 @@ describe('preferencias y borrado', () => {
   it('borra subidas huérfanas pasado un día y todo al borrar la cuenta', async () => {
     await createDatingProfile(env.citas, marta);
     await uploadDatingPhoto(env.citas, marta);
-    expect(await env.citas.purgeOrphans()).toBe(0);
+    expect(await env.citas.purgeExpired()).toBe(0);
     env.clock.offsetMs = 25 * 3600_000;
-    expect(await env.citas.purgeOrphans()).toBe(1);
+    expect(await env.citas.purgeExpired()).toBe(1);
     expect(env.blobs.objects.size).toBe(3);
     await env.citas.purgeAccount(marta);
     expect(env.blobs.objects.size).toBe(0);

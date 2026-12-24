@@ -21,17 +21,20 @@ export const StarsSchema = z.number().int().min(STARS_MIN).max(STARS_MAX);
  */
 export const INVISIBLE =
   /[\u200B\u2060\uFEFF\u2800\u115F\u1160\u3164\uFFA0\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+/** Medio emoji: Postgres no lo guarda en JSON. */
+const LONE_SURROGATE = /\p{Surrogate}/gu;
 /** Algo que se lee: una letra, un número, un signo o un emoji. */
 const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 /**
- * Texto corto de una persona: sin caracteres invisibles ni más de una línea en blanco seguida, y con
- * algo que leer.
+ * Texto corto de una persona: sin caracteres invisibles, medios emojis (la base no los admite) ni más
+ * de una línea en blanco seguida, y con algo que leer.
  */
 export const visibleText = (max: number, min = 1) =>
   z
     .string()
     .transform((text) =>
       text
+        .replace(LONE_SURROGATE, '')
         .replace(INVISIBLE, '')
         .replace(/[^\S\n]+$/gm, '')
         .replace(/\n{3,}/g, '\n\n')

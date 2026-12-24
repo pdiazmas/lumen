@@ -80,7 +80,7 @@ async function main() {
     void social?.media.purgeOrphans().catch(() => undefined);
     void social?.recommendations.purgeExpired().catch(() => undefined);
     void social?.ads.purgeExpired().catch(() => undefined);
-    void citas?.purgeOrphans().catch(() => undefined);
+    void citas?.purgeExpired().catch(() => undefined);
     void identity?.retention.purgeExpired().catch(() => undefined);
     void analytics?.purgeExpired().catch(() => undefined);
     // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.

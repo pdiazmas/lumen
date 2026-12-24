@@ -48,6 +48,15 @@ export class PreferencesService {
     return found.get(accountId)!;
   }
 
+  /** Solo las que ha guardado la persona, sin las de por defecto. */
+  async stored(accountId: string): Promise<DatingPreferences | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(preferences)
+      .where(eq(preferences.accountId, accountId));
+    return row ? this.open(row) : null;
+  }
+
   /** Preferencias de varias personas a la vez, por id, con las de por defecto según su edad. */
   async many(ages: Map<string, number | null>): Promise<Map<string, DatingPreferences>> {
     const ids = [...ages.keys()];

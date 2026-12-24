@@ -97,7 +97,9 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .get(`/v1/admin/moderation/cases/${caseId}`)
       .set(modAuth)
       .expect(200);
-    expect(detail.body.evidence.text).toBe('Usa las fotos de una amiga mía');
+    expect(detail.body.evidence.text).toBe(
+      'Usa las fotos de una amiga mía\n\nMercado, vermut y siesta',
+    );
     expect(JSON.stringify(detail.body)).not.toContain(marta.accountId);
 
     await http()
