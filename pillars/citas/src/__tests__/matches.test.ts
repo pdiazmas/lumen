@@ -108,14 +108,15 @@ describe('Denuncias (CIT-24)', () => {
     expect(await discoverIds(marta)).toEqual([jordi]);
   });
 
-  test('no a una misma ni a quien no está en Citas', async () => {
+  test('no a una misma; a quien no está en Citas, sin efecto', async () => {
     const report = { reason: 'otro' as const, details: null, messages: [] };
     await expect(env.citas.safety.report(marta, { ...report, targetId: marta })).rejects.toEqual(
       new LumenError('VALIDATION_FAILED'),
     );
-    await expect(
-      env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina }),
-    ).rejects.toEqual(new LumenError('NOT_FOUND'));
+    // A quien no está en Citas se contesta igual, sin guardar nada: denunciar no delata quién
+    // tiene perfil (SEG-65).
+    const { id } = await env.citas.safety.report(marta, { ...report, targetId: PEOPLE.aina });
+    await expect(env.citas.safety.evidence(id)).rejects.toEqual(new LumenError('NOT_FOUND'));
   });
 });
 

@@ -74,9 +74,10 @@ let opened: SQLite.SQLiteDatabase | null = null;
 
 async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DB_NAME);
-  // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
-  await db.execAsync(`PRAGMA key = "x'${key}'";`);
   try {
+    // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay
+    // inyección posible. Si falla, la conexión también se cierra (ROB-39).
+    await db.execAsync(`PRAGMA key = "x'${key}'";`);
     await migrate(db, SCHEMA_STEPS);
     return db;
   } catch (error) {

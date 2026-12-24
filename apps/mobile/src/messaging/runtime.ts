@@ -119,6 +119,8 @@ export class MessagingRuntime {
   private readonly callListeners = new Set<(signal: CallSignal) => void>();
   private readonly profileCache = new Map<string, Promise<PublicProfile>>();
   private syncing: Promise<void> | null = null;
+  /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
+  private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
@@ -196,7 +198,15 @@ export class MessagingRuntime {
     }
     const { timer } = await this.chat(peerId);
     const timed = timer && VISIBLE.has(body.kind) ? { ...body, expiresIn: timer } : body;
-    const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    // Un envío que falla se repite con el mismo id: si la primera vez sí llegó (se perdió solo la
+    // respuesta) o llegó a parte del grupo, quien ya lo tiene no lo ve dos veces (EST-80).
+    const what = JSON.stringify(timed);
+    const failed = this.unsent.get(peerId);
+    const content =
+      failed?.what === what
+        ? failed.content
+        : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    this.unsent.set(peerId, { what, content });
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
       await this.client.send(peerId, content).catch((error: unknown) => {
@@ -210,6 +220,7 @@ export class MessagingRuntime {
       if (await this.noteNewDevices()) this.notify();
       if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
     }
+    this.unsent.delete(peerId);
     await this.apply(this.accountId, peerId, content);
   }
 

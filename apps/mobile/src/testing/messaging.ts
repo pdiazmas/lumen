@@ -20,6 +20,8 @@ interface FakeDevice extends RegisterDeviceRequest {
  * opacos, igual que el real (core/messaging). Un dispositivo por cuenta.
  */
 export class FakeMessagingServer {
+  /** El próximo envío llega, pero quien lo manda no recibe la respuesta. */
+  loseNextSendReply = false;
   private readonly devices = new Map<string, FakeDevice>();
   private readonly queues = new Map<string, IncomingEnvelope[]>();
   /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
@@ -96,6 +98,10 @@ export class FakeMessagingServer {
           serverTimestamp,
         }));
         this.queues.set(recipientId, [...(this.queues.get(recipientId) ?? []), ...incoming]);
+        if (this.loseNextSendReply) {
+          this.loseNextSendReply = false;
+          throw new TypeError('Network request failed');
+        }
         return { serverTimestamp };
       },
       inbox: async () => ({ envelopes: queue().slice(0, 100), more: queue().length > 100 }),

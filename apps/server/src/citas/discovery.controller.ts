@@ -101,7 +101,9 @@ export class CitasDiscoveryController extends CitasEndpoints {
     @CurrentPrincipal() me: Principal,
     @ZodBody(DatingReportSchema) body: DatingReport,
   ): Promise<{ id: string }> {
-    const { id } = await this.citas.safety.report(me.accountId, body);
+    const { id, filed } = await this.citas.safety.report(me.accountId, body);
+    // Nadie al otro lado: no se abre ningún caso contra una cuenta que no está en Citas (SEG-65).
+    if (!filed) return { id };
     const target = {
       origin: 'citas',
       target: 'perfil',

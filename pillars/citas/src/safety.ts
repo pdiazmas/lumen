@@ -20,12 +20,15 @@ export class SafetyService {
     private readonly likes: LikeService,
   ) {}
 
-  async report(reporterId: string, report: DatingReport): Promise<{ id: string }> {
+  /** `filed` dice si ha quedado guardada: la respuesta a quien denuncia es la misma en los dos casos. */
+  async report(reporterId: string, report: DatingReport): Promise<{ id: string; filed: boolean }> {
     const { targetId, reason, details, messages } = report;
     if (reporterId === targetId) throw new LumenError('VALIDATION_FAILED');
     await this.profiles.assertExists(reporterId);
-    if (!(await this.profiles.row(targetId))) throw new LumenError('NOT_FOUND');
     const id = uuidv7();
+    // Sin perfil al otro lado no hay nada que denunciar, pero la respuesta es la misma: denunciar
+    // no sirve para saber quién usa Citas (SEG-65).
+    if (!(await this.profiles.row(targetId))) return { id, filed: false };
     await this.ctx.db.insert(reports).values({
       id,
       reporterId,
@@ -35,7 +38,7 @@ export class SafetyService {
       createdAt: this.ctx.clock.now(),
     });
     await this.likes.separate(reporterId, targetId);
-    return { id };
+    return { id, filed: true };
   }
 
   /** Detalle y mensajes de una denuncia, para la cola de moderación (TRV-22). */

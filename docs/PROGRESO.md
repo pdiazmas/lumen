@@ -1104,7 +1104,17 @@ afectan a interfaz, seguridad o uso.
 | ROB-51, ROB-54, UX-28 (parte) | Error con «Reintentar» y tirar para actualizar en Actividad, Sesiones, Seguridad, Passkeys, Tus denuncias, Restringidos, Mejores amigos, Planes y ajustes de Citas y Plus.    |
 | UX-23                         | Sin autocorrector en puesto, convenio y habilidades al publicar una oferta.                                                                                                   |
 
-Siguen abiertos: EST-80 (cola de salida del chat), EST-81 (resto), cruce de dos primeros mensajes,
+Tras el repaso en el Mac (PR 34 y siguiente):
+
+| Hallazgo       | Qué se ha hecho                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| EST-22b        | La identidad se comprueba antes de pedir paquetes: un envío bloqueado no gasta claves.                                   |
+| SEG-06b        | «Congelar ahora» apagado sin passkey ni contraseña; el error sale dentro de la hoja.                                     |
+| EST-80, ROB-24 | Un envío fallido se repite con el mismo id: quien ya lo recibió no lo ve dos veces. La cola persistente queda pendiente. |
+| SEG-65         | Denunciar en Citas a quien no tiene perfil responde igual y no guarda nada ni abre caso.                                 |
+| ROB-39 (parte) | La conexión se cierra también si falla la clave de la base local.                                                        |
+
+Siguen abiertos: cola de salida persistente del chat, EST-81 (resto), cruce de dos primeros mensajes,
 saldos materializados de EST-42, SEG-01 (requisito de lanzamiento) y el resto de la lista de medios
 (`serie5-medios-abiertos.md` en el Mac).
 
