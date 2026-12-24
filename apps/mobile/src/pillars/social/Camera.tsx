@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { askPermission } from '@/shell/permission';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -74,7 +75,7 @@ export default function Camera() {
             <Button
               label={t('social.allowCamera')}
               variant="secondary"
-              onPress={() => void requestCam()}
+              onPress={() => void askPermission(requestCam, camPermission)}
             />
           }
         />

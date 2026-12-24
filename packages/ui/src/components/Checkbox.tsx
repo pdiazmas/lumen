@@ -19,11 +19,10 @@ export function Checkbox({ label, value, onChange }: CheckboxProps) {
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      // Como botón con el estado en texto: con el papel de casilla iOS lo dice además en inglés.
+      accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
       accessibilityValue={{ text: value ? labels.checked : labels.unchecked }}
-      aria-checked={value}
       onPress={() => onChange(!value)}
       {...focusProps}
       style={[

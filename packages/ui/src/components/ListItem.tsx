@@ -15,6 +15,11 @@ export interface ListItemProps {
   amount?: string;
   incoming?: boolean;
   trailing?: ReactNode;
+  /**
+   * Lo de la derecha es un control propio (un botón): la fila deja de ser un solo elemento para
+   * que el lector de pantalla llegue a los dos. iOS no entra en los controles de una fila pulsable.
+   */
+  trailingControl?: boolean;
   chevron?: boolean;
   last?: boolean;
   /** Fila de selección única: se anuncia como opción marcada y muestra la marca. */
@@ -33,6 +38,7 @@ export function ListItem({
   amount,
   incoming,
   trailing,
+  trailingControl,
   chevron,
   last,
   selected,
@@ -55,7 +61,10 @@ export function ListItem({
       {trailing}
     </>
   );
-  const content = (
+  const sideRow = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
+  );
+  const main = (
     <>
       {leading ??
         (icon ? (
@@ -85,13 +94,21 @@ export function ListItem({
             {subtitle}
           </Text>
         ) : null}
-        {stacked ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
-        ) : null}
+        {stacked && !trailingControl ? sideRow : null}
       </View>
-      {stacked ? null : side}
+    </>
+  );
+  const marks = (
+    <>
       {selected ? <Icon name="confirmar" /> : null}
       {chevron ? <Icon name="siguiente" size={16} tone="inkSubtle" /> : null}
+    </>
+  );
+  const content = (
+    <>
+      {main}
+      {stacked ? null : side}
+      {marks}
     </>
   );
   const style = {
@@ -105,6 +122,32 @@ export function ListItem({
     borderBottomColor: colors.border,
   };
   if (!onPress) return <View style={style}>{content}</View>;
+  const spoken = [title, subtitle, amount]
+    .filter(Boolean)
+    // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».
+    .map((part) => String(part).replace(/[.\s]+$/, ''))
+    .join('. ');
+  if (trailingControl) {
+    return (
+      <View style={[style, stacked && { flexDirection: 'column', alignItems: 'stretch' }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel ?? spoken}
+          onPress={onPress}
+          {...focusProps}
+          style={({ pressed }) => [
+            { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+            { flex: stacked ? undefined : 1, minHeight: size.touch, opacity: pressed ? 0.7 : 1 },
+            focusStyle,
+          ]}
+        >
+          {main}
+        </Pressable>
+        {stacked ? sideRow : side}
+        {marks}
+      </View>
+    );
+  }
   return (
     <Pressable
       // Una opción de una lista es un botón «seleccionado»: iOS lo dice en el idioma del teléfono;
@@ -113,16 +156,7 @@ export function ListItem({
       accessibilityState={selected === undefined ? undefined : { selected }}
       // Con algo a la derecha (insignia, valor) no se fija etiqueta: el lector lee todo el texto
       // de la fila, también ese dato. Sin nada a la derecha, título y subtítulo con su pausa.
-      accessibilityLabel={
-        accessibilityLabel ??
-        (trailing
-          ? undefined
-          : [title, subtitle, amount]
-              .filter(Boolean)
-              // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».
-              .map((part) => String(part).replace(/[.\s]+$/, ''))
-              .join('. '))
-      }
+      accessibilityLabel={accessibilityLabel ?? (trailing ? undefined : spoken)}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [style, { opacity: pressed ? 0.7 : 1 }, focusStyle]}

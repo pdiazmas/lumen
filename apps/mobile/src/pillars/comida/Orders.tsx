@@ -58,6 +58,7 @@ function OrderRows({
             title={order.restaurantName}
             subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
             amount={euros(order.totalCents)}
+            trailingControl={!active}
             trailing={
               active ? undefined : (
                 <Button

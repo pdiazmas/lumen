@@ -167,6 +167,24 @@ describe('Pausa e incógnito (CIT-28)', () => {
     await likeFrom(laia, marta);
     expect(await ids(marta)).toEqual([laia, jordi]);
   });
+
+  test('el perfil tampoco se abre por su enlace si no saldría en Descubrir (SEG-13)', async () => {
+    const view = (viewer: string, target: string) => env.citas.profiles.view(viewer, target);
+    const gone = new LumenError('NOT_FOUND');
+    await likeFrom(laia, marta);
+    await env.citas.profiles.setVisibility(laia, { paused: true, incognito: false });
+    await expect(view(jordi, laia)).rejects.toEqual(gone);
+    await expect(view(marta, laia)).resolves.toMatchObject({ accountId: laia });
+
+    await env.citas.profiles.setVisibility(laia, { paused: false, incognito: true });
+    await expect(view(jordi, laia)).rejects.toEqual(gone);
+    await expect(view(marta, laia)).resolves.toMatchObject({ accountId: laia });
+
+    await env.citas.profiles.setVisibility(laia, { paused: false, incognito: false });
+    await expect(view(jordi, laia)).resolves.toMatchObject({ accountId: laia });
+    await env.citas.hidden.hidePerson(laia, jordi);
+    await expect(view(jordi, laia)).rejects.toEqual(gone);
+  });
 });
 
 describe('Ocultarse de contactos y de personas (CIT-36)', () => {

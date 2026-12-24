@@ -13,12 +13,13 @@ import {
   type LocationUpdate,
   type PublicProfile,
 } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import type { CitasContext } from './context';
+import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService } from './media';
 import type { PlanService } from './plans';
 import type { PreferencesService } from './preferences';
-import { profiles, type SensitiveProfile, type StoredAnswer } from './schema';
+import { likes, profiles, type SensitiveProfile, type StoredAnswer } from './schema';
 import { sealJson, unsealJson } from './sealing';
 
 type StoredProfile = typeof profiles.$inferSelect;
@@ -49,6 +50,7 @@ export class ProfileService {
     private readonly media: CitasMediaService,
     private readonly preferences: PreferencesService,
     private readonly plans: PlanService,
+    private readonly hidden: HiddenService,
   ) {}
 
   async status(accountId: string): Promise<DatingStatus> {
@@ -118,15 +120,40 @@ export class ProfileService {
       if (!own) throw new LumenError('NOT_FOUND');
       return own;
     }
-    const visible = await this.visibleTo(viewerId, accountId);
+    const visible = await this.reachable(viewerId, accountId);
     if (!visible) throw new LumenError('NOT_FOUND');
     return this.present(visible.account, visible.row, false);
+  }
+
+  /**
+   * Perfil que se puede abrir por su enlace: el mismo que saldría en Descubrir. Quien se oculta de
+   * alguien no se cruza con esa persona; en pausa solo siguen viéndolo quienes ya tienen un «me
+   * gusta» de por medio, y en incógnito solo aquellos a quienes ha dado «me gusta» (CIT-28, CIT-36).
+   */
+  private async reachable(viewerId: string, accountId: string) {
+    const visible = await this.visibleTo(viewerId, accountId);
+    if (!visible) return null;
+    if (await this.hidden.isApart(viewerId, accountId)) return null;
+    const { paused, incognito } = visible.row;
+    if (!paused && !incognito) return visible;
+    const given = await this.ctx.db
+      .select({ likerId: likes.likerId })
+      .from(likes)
+      .where(
+        or(
+          and(eq(likes.likerId, accountId), eq(likes.targetId, viewerId)),
+          and(eq(likes.likerId, viewerId), eq(likes.targetId, accountId)),
+        ),
+      );
+    const likedByOwner = given.some((like) => like.likerId === accountId);
+    if (incognito && !likedByOwner) return null;
+    return given.length ? visible : null;
   }
 
   /** Quién puede ver las fotos y notas de voz de `ownerId`: quien puede ver su perfil. */
   canSeeMediaOf(viewerId: string) {
     return async (ownerId: string) =>
-      ownerId === viewerId || (await this.visibleTo(viewerId, ownerId)) !== null;
+      ownerId === viewerId || (await this.reachable(viewerId, ownerId)) !== null;
   }
 
   /** Guarda la ubicación redondeada a dos decimales (unos 1 km): nunca se devuelve. */

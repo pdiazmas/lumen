@@ -79,8 +79,7 @@ export function PollCard({
         return (
           <Pressable
             key={option}
-            accessibilityRole={multiple ? 'checkbox' : 'radio'}
-            accessibilityState={{ checked: mine.includes(i) }}
+            accessibilityRole="button"
             accessibilityValue={{
               text: t(mine.includes(i) ? 'common.checked' : 'common.unchecked'),
             }}

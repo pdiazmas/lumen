@@ -28,7 +28,7 @@ describe('Denunciar en todo LUMEN (TRV-07)', () => {
     ).toBeTruthy();
     await fireEvent.press(screen.getByText('Suplantación de identidad'));
     await fireEvent.press(
-      screen.getByRole('checkbox', { name: 'Bloquear también a esta persona en todo LUMEN' }),
+      screen.getByRole('button', { name: 'Bloquear también a esta persona en todo LUMEN' }),
     );
     await fireEvent.press(screen.getByText('Continuar'));
     expect(

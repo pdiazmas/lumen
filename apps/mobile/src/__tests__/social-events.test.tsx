@@ -104,7 +104,7 @@ describe('Eventos con invitados y bote común (SOC-22)', () => {
     // Sin invitados no se envía.
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(calls.some((c) => c.body)).toBe(false);
-    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Laia Giró' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Laia Giró' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'Bote común' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(calls.some((c) => c.body)).toBe(true));

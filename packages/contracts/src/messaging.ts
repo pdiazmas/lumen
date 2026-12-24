@@ -123,6 +123,8 @@ export const BackupInfoResponseSchema = z.object({ backup: BackupInfoSchema.null
 /** Archivos cifrados en el móvil (MSG-09): el servidor guarda bytes opacos y los borra a los 30 días. */
 export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024 * 1024;
 export const ATTACHMENT_RETENTION_DAYS = 30;
+/** Lo que una cuenta puede tener subido a la vez; se libera al caducar cada adjunto. */
+export const ATTACHMENT_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
 export const AttachmentUploadResponseSchema = z.object({ id: IdSchema }).strict();
 export type AttachmentUploadResponse = z.infer<typeof AttachmentUploadResponseSchema>;
 

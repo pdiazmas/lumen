@@ -118,7 +118,12 @@ export class PostService {
     reelsOnly = false,
   ): Promise<PostPage> {
     if (!(await this.visibility.canSee(viewerId, authorId))) throw new LumenError('FORBIDDEN');
-    const scope = and(this.profileScope(authorId), reelsOnly ? eq(posts.reel, true) : undefined);
+    // Una coautoría sale en este perfil solo si quien mira también puede ver a su autora.
+    const scope = and(
+      this.profileScope(authorId),
+      await this.visibility.postFilter(viewerId),
+      reelsOnly ? eq(posts.reel, true) : undefined,
+    );
     return this.page(viewerId, scope, cursor);
   }
 

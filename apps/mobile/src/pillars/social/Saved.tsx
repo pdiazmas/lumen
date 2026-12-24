@@ -1,5 +1,15 @@
 import type { Collection } from '@lumen/contracts';
-import { Button, Chip, IconButton, Sheet, Text, TextField, space, useTheme } from '@lumen/ui';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  IconButton,
+  Sheet,
+  Text,
+  TextField,
+  space,
+  useTheme,
+} from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -88,18 +98,22 @@ export default function Saved() {
             <View style={{ gap: space[3] }}>{form}</View>
           </Sheet>
         ) : null}
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            rowGap: space[4],
-          }}
-        >
-          {[all, ...collections].map((c) => (
-            <CollectionTile key={c.id ?? 'todo'} collection={c} onPress={() => open(c.id)} />
-          ))}
-        </View>
+        {data && !all.count && !data.collections.length ? (
+          <EmptyState icon="guardar" title={t('social.noSaved')} />
+        ) : (
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              rowGap: space[4],
+            }}
+          >
+            {[all, ...collections].map((c) => (
+              <CollectionTile key={c.id ?? 'todo'} collection={c} onPress={() => open(c.id)} />
+            ))}
+          </View>
+        )}
       </Screen>
     );
   }

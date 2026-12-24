@@ -194,7 +194,13 @@ export class MediaService {
 
   private async allowed(viewerId: string, row: MediaRow): Promise<boolean> {
     if (row.ownerId === viewerId) return true;
-    if (row.postId) return this.visibility.canSee(viewerId, row.ownerId);
+    if (row.postId) {
+      // Como la publicación: si está archivada o no se puede ver, sus fotos tampoco.
+      return this.visibility.post(viewerId, row.postId).then(
+        () => true,
+        () => false,
+      );
+    }
     if (row.storyId) {
       return this.visibility.story(viewerId, row.storyId).then(
         () => true,

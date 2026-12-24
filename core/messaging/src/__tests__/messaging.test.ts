@@ -3,6 +3,7 @@ import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { Readable } from 'node:stream';
 import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '../client';
+import { AttachmentService } from '../attachments';
 import { setupMessaging } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupMessaging>>;
@@ -249,6 +250,20 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await env.messaging.purgeAccount(marta.accountId);
     expect(env.blobs.objects.size).toBe(0);
     await expect(env.messaging.messages.inbox(marta.caller)).rejects.toBeInstanceOf(LumenError);
+  });
+
+  test('una cuenta no puede tener subido más que su cupo de adjuntos (SEG-17)', async () => {
+    const marta = await phone(env);
+    const limited = new AttachmentService(env.ctx, 10);
+    const bytes = (n: number) => Readable.from([Buffer.alloc(n)]);
+    await limited.upload(marta.accountId, bytes(8));
+    await expect(limited.upload(marta.accountId, bytes(3))).rejects.toMatchObject({
+      code: 'PAYLOAD_TOO_LARGE',
+    });
+    await limited.upload(marta.accountId, bytes(2));
+    await expect(limited.upload(marta.accountId, bytes(1))).rejects.toMatchObject({
+      code: 'PAYLOAD_TOO_LARGE',
+    });
   });
 
   test('los adjuntos se guardan opacos, caducan a los 30 días y se borran con la cuenta', async () => {

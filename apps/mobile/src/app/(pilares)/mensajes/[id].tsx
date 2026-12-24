@@ -433,5 +433,15 @@ export default function Chat() {
   const { peerId, mode } = useChatParams();
   const runtime = useMessaging((s) => s.runtime);
   if (peerId && runtime) return <ChatScreen runtime={runtime} peerId={peerId} mode={mode} />;
+  // Un enlace sin contacto válido (o a medio escribir) no es un chat.
+  if (!peerId)
+    return (
+      <Screen
+        missing
+        header={<ScreenHeader title={t('messages.title')} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
   return <MessagingFallback title={t('messages.title')} />;
 }

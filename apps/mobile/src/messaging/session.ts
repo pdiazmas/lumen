@@ -8,6 +8,7 @@ import { useSession } from '@/state/session';
 import { directoryApi, messagingApi } from './api';
 import { nativeAttachmentFiles } from './attachments';
 import { backupIfDue } from './backup';
+import { withModeSettings } from './modeRules';
 import { MessagingRuntime } from './runtime';
 import { openMessagingStore } from './sqliteStore';
 import { connectStream } from './stream';
@@ -29,7 +30,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     store: await openMessagingStore(),
     files: nativeAttachmentFiles,
     profiles: directoryApi.profile,
-    rules: pillarChatRules(),
+    rules: withModeSettings(pillarChatRules()),
   });
   // La primera descarga la pide el canal al conectar: así no se pierde nada de lo que llegue entre
   // medias ni se descarga dos veces. Si el canal tarda, se descarga igual pasado un momento.

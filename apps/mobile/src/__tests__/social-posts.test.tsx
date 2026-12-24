@@ -321,7 +321,11 @@ describe('Destacadas (SOC-09)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/social/destacada' });
     await fireEvent.changeText(await screen.findByLabelText('Nombre de la destacada'), 'Viajes');
-    await fireEvent.press(await screen.findByRole('checkbox'));
+    await screen.findByLabelText('Nombre de la destacada');
+    const unselected = (await screen.findAllByRole('button')).filter(
+      (b) => b.props.accessibilityState?.selected === false,
+    );
+    await fireEvent.press(unselected[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/social/highlights')?.body).toEqual({

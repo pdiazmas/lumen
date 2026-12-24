@@ -27,9 +27,9 @@ function StoryOption({
   const date = useFormatDate({ dateStyle: 'medium' });
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole="button"
       accessibilityLabel={date(story.createdAt)}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ selected }}
       onPress={onToggle}
       style={{
         width: '31%',

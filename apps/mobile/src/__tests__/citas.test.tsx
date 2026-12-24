@@ -113,7 +113,7 @@ describe('Alta en Citas (CIT-02, CIT-03)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(calls.some((c) => c.path === '/v1/citas/profile')).toBe(false);
     await fireEvent.press(
-      screen.getByRole('checkbox', { name: /^Consiento que LUMEN use mi género/ }),
+      screen.getByRole('button', { name: /^Consiento que LUMEN use mi género/ }),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>

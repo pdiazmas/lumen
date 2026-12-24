@@ -593,6 +593,28 @@ describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38
   });
 });
 
+describe('Modo con «Nadie» en quién puede escribirte (NUC-10)', () => {
+  test('quien no tiene chat no abre uno ni mete en un grupo; el chat que ya existe sigue', async () => {
+    let open = true;
+    const jordi = await server.runtime(JORDI, PROFILES, {
+      rules: { social: { open: async () => open } },
+    });
+    const laia = await server.runtime(LAIA, PROFILES);
+    await laia.sendText(JORDI, 'social', 'Ya nos escribíamos');
+    await jordi.sync();
+    open = false;
+
+    await marta.sendText(JORDI, 'social', 'Hola, no me conoces');
+    const groupId = await marta.createGroup('social', 'Grupo sin permiso', [JORDI]);
+    await laia.sendText(JORDI, 'social', 'Sigo aquí');
+    await jordi.sync();
+
+    expect(await jordi.thread('social', TEST_ACCOUNT.id)).toEqual([]);
+    expect(await jordi.group(groupId)).toBeNull();
+    expect(await jordi.thread('social', LAIA)).toHaveLength(2);
+  });
+});
+
 describe('Chat de Citas: aviso de ofensas y contenido oculto (CIT-21, CIT-22)', () => {
   beforeEach(async () => {
     marta = await server.runtime(TEST_ACCOUNT.id, PROFILES, {
