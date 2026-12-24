@@ -7,7 +7,7 @@ import type { AuthedRequest } from './auth';
 import { ALLOW_UNVERIFIED, PILLAR } from './decorators';
 
 /** Pilares que solo funcionan con la edad verificada en el Núcleo (NUC-06). */
-const ADULT_PILLARS: ReadonlySet<Pillar> = new Set<Pillar>(['banco', 'citas', 'trabajo']);
+export const ADULT_PILLARS: ReadonlySet<Pillar> = new Set<Pillar>(['banco', 'citas', 'trabajo']);
 
 /**
  * Verificación de edad en cada petición de Banco, Citas y Trabajo (NUC-06). Va detrás de la

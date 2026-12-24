@@ -10,23 +10,33 @@ import { MediaImage } from './MediaImage';
 import { PhotoOrder } from './PhotoOrder';
 import { PostForm, toBody, type PostFields } from './PostForm';
 
+const initialFields = (post: Post): PostFields => ({
+  caption: post.caption,
+  location: post.location ?? '',
+  hideLikes: post.hideLikes,
+  aiGenerated: post.aiGenerated,
+  music: post.music,
+});
+const snapshot = (media: Media[], fields: PostFields) =>
+  JSON.stringify([media.map((m) => m.id), fields]);
+
 function Form({ post }: { post: Post }) {
   const { t } = useTranslation();
   const [media, setMedia] = useState(post.media);
   const [moving, setMoving] = useState<number | null>(null);
-  const [fields, setFields] = useState<PostFields>({
-    caption: post.caption,
-    location: post.location ?? '',
-    hideLikes: post.hideLikes,
-    aiGenerated: post.aiGenerated,
-    music: post.music,
-  });
+  const [fields, setFields] = useState<PostFields>(() => initialFields(post));
+  // Lo que había al abrir, para apagar «Guardar» mientras no cambie nada.
+  const [opened] = useState(() => snapshot(post.media, initialFields(post)));
   const save = useAction(async () => {
     await postsApi.update(post.id, { mediaIds: media.map((m) => m.id), ...toBody(fields) });
     router.back();
   });
   return (
-    <EditScreen title={t('social.editPost')} save={save}>
+    <EditScreen
+      title={t('social.editPost')}
+      save={save}
+      changed={snapshot(media, fields) !== opened}
+    >
       {media.length > 1 ? (
         <PhotoOrder<Media>
           items={media}

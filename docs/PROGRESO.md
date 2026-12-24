@@ -981,6 +981,22 @@ UX-29.
 Sin tocar todavía: SEG-73 a SEG-75, SEG-77 a SEG-80, UX-27 (medidas ya tomadas), UX-35 a UX-37, ROB-59,
 ROB-60, ROB-62 a ROB-64 y EST-101 a EST-106.
 
+Vuelta 9 (2ce5179; regresión completa): ronda de 10 minutos con 5 cuentas, 4.062 peticiones, 0
+errores 5xx, p95 de 20 ms, 125/125 accesos ajenos bloqueados y 128/128 entradas inválidas rechazadas.
+17 hallazgos nuevos, ninguno alto. Se confirman en vivo el guard de edad (105 de 105 rutas no exentas
+dan 403 sin verificar), ROB-58 y UX-34.
+
+| Id      | Gravedad | Qué pasa                                                                                        | Estado    | Arreglo                                                                                   |
+| ------- | -------- | ----------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------- |
+| SEG-81  | Media    | Con la verificación retirada, el dinero seguía moviéndose desde Comida y los eventos de Social. | hecho     | `accounts.requireVerified` en pagos entre personas, cobros de comercio y liquidaciones.   |
+| EST-108 | Media    | Inicio y los avisos seguían enseñando Banco y Citas sin verificación.                           | hecho     | El centro deja fuera Banco, Citas y Trabajo si la cuenta no está verificada.              |
+| SEG-84  | Baja     | «Equipo \u202eNEMUL» se guardaba y se veía «Equipo LUMEN».                                      | hecho     | Los caracteres de sentido de lectura se quitan en `visibleText` y en `DisplayNameSchema`. |
+| UX-38   | Baja     | «Guardar» encendido sin cambios en Editar publicación y Preferencias de Citas.                  | hecho     | `changed` en los dos.                                                                     |
+| ROB-65  | Media    | El aviso de mensaje sin descifrar no se guarda ni pide sesión nueva.                            | pendiente | Con el resto del cliente de mensajería.                                                   |
+| EST-107 | Media    | La contraseña de dos pasos se calcula en el hilo principal (0,5 s).                             | pendiente | `worker_threads`.                                                                         |
+
+Sin tocar todavía: SEG-82, SEG-83, SEG-85, UX-39, UX-40 y EST-109 a EST-114.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -1,4 +1,5 @@
 import {
+  DisplayNameSchema,
   AddressInputSchema,
   CommentCreateSchema,
   IllegalContentNoticeSchema,
@@ -175,6 +176,12 @@ describe('Texto de un comentario (ROB-02, ROB-03)', () => {
     const family = '👩\u200d👧';
     const parsed = CommentCreateSchema.parse({ body: `hola\u200b${'\n'.repeat(50)}${family}` });
     expect(parsed.body).toBe(`hola\n\n${family}`);
+  });
+
+  test('los caracteres que invierten el sentido de lectura se quitan (SEG-84)', () => {
+    expect(CommentCreateSchema.parse({ body: 'Equipo \u202eNEMUL' }).body).toBe('Equipo NEMUL');
+    expect(DisplayNameSchema.parse('Equipo \u202eNEMUL\u202c')).toBe('Equipo NEMUL');
+    expect(DisplayNameSchema.safeParse('\u202e\u2066').success).toBe(false);
   });
 
   test.each(['\u200d\u200d\u200d', '\u200c\u200c', '\u2800\u2800', '\u115f\u1160', '\u3164'])(

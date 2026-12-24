@@ -15,8 +15,12 @@ export const STARS_MIN = 1;
 export const STARS_MAX = 5;
 export const StarsSchema = z.number().int().min(STARS_MIN).max(STARS_MAX);
 
-/** Caracteres que no se ven (ancho cero, braille en blanco, relleno coreano); el de unión se queda: lo usan los emojis. */
-const INVISIBLE = /[\u200B\u2060\uFEFF\u2800\u115F\u1160\u3164\uFFA0]/g;
+/**
+ * Caracteres que no se ven (ancho cero, braille en blanco, relleno coreano) y los que cambian el
+ * sentido de lectura, con los que «NEMUL» se pinta «LUMEN»; el de unión se queda: lo usan los emojis.
+ */
+export const INVISIBLE =
+  /[\u200B\u2060\uFEFF\u2800\u115F\u1160\u3164\uFFA0\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 /** Algo que se lee: una letra, un número, un signo o un emoji. */
 const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
 /**

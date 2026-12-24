@@ -40,6 +40,20 @@ export class AccountService {
     return row;
   }
 
+  /**
+   * La cuenta de quien va a mover dinero. La verificación de edad se mira cada vez (NUC-06): si se
+   * retira, la cuenta deja de pagar, de ser cobrada y de recibir liquidaciones desde cualquier
+   * pilar, también desde los que no son Banco (Comida, eventos de Social).
+   */
+  async requireVerified(ownerId: string): Promise<AccountRow> {
+    const [row, [profile]] = await Promise.all([
+      this.require(ownerId),
+      this.ctx.identity.profiles([ownerId]),
+    ]);
+    if (!profile?.verified) throw new LumenError('FORBIDDEN');
+    return row;
+  }
+
   /** Una cuenta del sistema, que se crea la primera vez que hace falta. */
   async system(name: SystemAccount): Promise<AccountRow> {
     await this.ctx.db

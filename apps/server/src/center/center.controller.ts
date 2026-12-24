@@ -6,6 +6,7 @@ import { Controller, Get, Headers, HttpCode, Inject, Post } from '@nestjs/common
 import { Throttle } from '@nestjs/throttler';
 import { perHour } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
+import { ADULT_PILLARS } from '../security/adult.guard';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 
 /** Fuente del centro y el pilar al que pertenece (null para el Núcleo, que siempre está). */
@@ -29,12 +30,20 @@ export class CenterController {
     private readonly flags: FlagService,
   ) {}
 
-  private center(city: string | undefined) {
+  /**
+   * Sin la edad verificada, Banco, Citas y Trabajo tampoco asoman en Inicio ni en los avisos
+   * (NUC-06): el guard de sus rutas no cubre lo que el Núcleo compone con sus datos.
+   */
+  private async center(city: string | undefined, accountId: string) {
     const context = city ? { city } : {};
     const { notificationPrefs } = this.identity;
+    const [profile] = await this.identity.directory.profiles([accountId]);
+    const allowed = (pillar: Pillar) =>
+      this.flags.isPillarEnabled(pillar, context) &&
+      (profile?.verified === true || !ADULT_PILLARS.has(pillar));
     return createCenter({
       sources: this.sources
-        .filter((s) => s.pillar === null || this.flags.isPillarEnabled(s.pillar, context))
+        .filter((s) => s.pillar === null || allowed(s.pillar))
         .map((s) => s.source),
       seen: notificationPrefs,
       topics: async (accountId) => (await notificationPrefs.get(accountId)).topics,
@@ -45,23 +54,26 @@ export class CenterController {
 
   @Get('home')
   @Throttle(READ_THROTTLE)
-  home(@CurrentPrincipal() me: Principal, @Headers('x-lumen-city') city?: string): Promise<Home> {
-    return this.center(city).home(me);
+  async home(
+    @CurrentPrincipal() me: Principal,
+    @Headers('x-lumen-city') city?: string,
+  ): Promise<Home> {
+    return (await this.center(city, me.accountId)).home(me);
   }
 
   @Get('notices')
   @Throttle(READ_THROTTLE)
-  notices(
+  async notices(
     @CurrentPrincipal() me: Principal,
     @Headers('x-lumen-city') city?: string,
   ): Promise<Notices> {
-    return this.center(city).notices(me);
+    return (await this.center(city, me.accountId)).notices(me);
   }
 
   @Post('notices/seen')
   @HttpCode(204)
   @Throttle(READ_THROTTLE)
   async seen(@CurrentPrincipal() me: Principal): Promise<void> {
-    await this.center(undefined).markSeen(me.accountId);
+    await (await this.center(undefined, me.accountId)).markSeen(me.accountId);
   }
 }

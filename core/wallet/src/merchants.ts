@@ -27,7 +27,7 @@ export class MerchantService {
   /** Cobra a la cuenta de una persona. Repetir la clave devuelve el mismo cobro. */
   async charge(ownerId: string, input: MerchantCharge): Promise<Movement> {
     const [account, merchants] = await Promise.all([
-      this.accounts.require(ownerId),
+      this.accounts.requireVerified(ownerId),
       this.accounts.system('comercios'),
     ]);
     const row = await this.ctx.db.transaction((tx) =>
@@ -51,7 +51,7 @@ export class MerchantService {
    */
   async payout(payeeId: string, input: MerchantPayout): Promise<Movement> {
     const [account, merchants] = await Promise.all([
-      this.accounts.require(payeeId),
+      this.accounts.requireVerified(payeeId),
       this.accounts.system('comercios'),
     ]);
     const row = await this.ctx.db.transaction(async (tx) => {
