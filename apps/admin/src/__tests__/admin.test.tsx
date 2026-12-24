@@ -1,9 +1,11 @@
 import type { ModerationCase, QueueStats } from '@lumen/contracts';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Summary, { QueueBadge } from '@/app/(panel)/page';
+import StaffPage from '@/app/(panel)/personal/page';
 import Support from '@/app/(panel)/soporte/page';
 import AccountPage from '@/app/(panel)/usuarios/[id]/page';
 import { DecisionForm } from '@/components/DecisionForm';
+import { StaffSessionContext } from '@/components/Shell';
 import { contentSecurityPolicy } from '@/lib/csp';
 import { mockApi } from './helpers';
 
@@ -213,6 +215,58 @@ describe('cola de soporte (TRV-08)', () => {
         method: 'POST',
         url: expect.stringContaining(`/v1/admin/support/order-claims/${claim.orderId}`),
         body: { refund: true },
+      }),
+    );
+  });
+});
+
+describe('personal del panel (SEG-52)', () => {
+  it('lista el personal, aprueba la invitación de otra persona y da de baja', async () => {
+    const now = new Date().toISOString();
+    const member = (id: string, name: string, role: string) => ({
+      id: `0191e7a0-0000-7000-8000-0000000000${id}`,
+      name,
+      role,
+      active: true,
+      since: now,
+    });
+    const team = {
+      members: [member('b1', 'Rosa F.', 'seguridad'), member('b2', 'Núria V.', 'moderacion')],
+      invites: [
+        {
+          id: '0191e7a0-0000-7000-8000-0000000000c1',
+          name: 'Ana P.',
+          role: 'operaciones',
+          invitedBy: 'Marc T.',
+          expiresAt: now,
+          approved: false,
+          canApprove: true,
+        },
+      ],
+    };
+    const calls = mockApi({ body: team }, { status: 204 }, { body: team }, { status: 204 });
+    render(
+      <StaffSessionContext.Provider value={{ member: team.members[0], expiresAt: now } as never}>
+        <StaffPage />
+      </StaffSessionContext.Provider>,
+    );
+    expect(await screen.findByText('Núria V.')).toBeTruthy();
+    expect(screen.getByText('Tú')).toBeTruthy();
+    fireEvent.click(screen.getByText('Aprobar'));
+    await waitFor(() =>
+      expect(calls[1]).toMatchObject({
+        method: 'POST',
+        url: expect.stringContaining(`/v1/admin/invites/${team.invites[0]!.id}/approve`),
+      }),
+    );
+    await waitFor(() => expect(calls).toHaveLength(3));
+    fireEvent.click(screen.getByText('Dar de baja'));
+    expect(calls).toHaveLength(3);
+    fireEvent.click(screen.getByText('Confirmar la baja'));
+    await waitFor(() =>
+      expect(calls[3]).toMatchObject({
+        method: 'POST',
+        url: expect.stringContaining(`/v1/admin/staff/${team.members[1]!.id}/disable`),
       }),
     );
   });

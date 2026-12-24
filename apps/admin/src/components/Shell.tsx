@@ -7,11 +7,11 @@ import { api } from '@/lib/api';
 import { staffToken } from '@/lib/session';
 import { ROLE } from '@/lib/text';
 
-const SessionContext = createContext<StaffSession | null>(null);
+export const StaffSessionContext = createContext<StaffSession | null>(null);
 
 /** Sesión del personal: solo existe dentro del panel, tras entrar con la llave. */
 export const useStaffSession = () => {
-  const session = useContext(SessionContext);
+  const session = useContext(StaffSessionContext);
   if (!session) throw new Error('useStaffSession fuera del panel');
   return session;
 };
@@ -39,6 +39,7 @@ const PLATFORM: NavItem[] = [
   { href: '/fases', label: 'Activación por fases' },
   { href: '/estado', label: 'Estado del servicio' },
   { href: '/accesos', label: 'Registro de accesos', permission: 'audit' },
+  { href: '/personal', label: 'Personal', permission: 'staff' },
 ];
 
 const initials = (name: string) =>
@@ -86,7 +87,7 @@ export function Shell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SessionContext.Provider value={session}>
+    <StaffSessionContext.Provider value={session}>
       <div className="desk">
         <nav className="side" aria-label="Administración interna">
           <Link href="/" className="logo">
@@ -113,6 +114,6 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <main className="main">{children}</main>
       </div>
-    </SessionContext.Provider>
+    </StaffSessionContext.Provider>
   );
 }

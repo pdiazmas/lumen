@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppPillar } from '@/pillars/registry';
-import { collapsing, showChrome } from './chrome';
+import { showChrome, sliding } from './chrome';
 import { haptic } from './haptics';
 import { PILLAR_BARS, type BarLink } from './pillarBars';
 import { SectionContext } from './SectionContext';
@@ -107,97 +107,106 @@ export function SectionPager({
       : 0;
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: insets.top }}>
-      <Animated.View
-        accessibilityRole="tablist"
-        accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
-        style={{
-          flexDirection: 'row',
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: colors.border,
-          // Las pestañas se pliegan al bajar por la página y vuelven al subir.
-          ...collapsing(TABS_HEIGHT),
-        }}
-      >
-        {links.map((link) => {
-          const on = paged[index] === link;
-          const label = t(`nav.bar.${pillar}.${link.key}`);
-          return (
-            <Pressable
-              key={link.href}
-              accessibilityRole="tab"
-              accessibilityLabel={label}
-              accessibilityState={{ selected: on }}
-              testID={`section-${link.key}`}
-              onPress={() => open(link)}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
-            >
-              <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
-              <Text
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.2}
-                style={{
-                  fontSize: 11.5,
-                  lineHeight: 14,
-                  fontFamily: fontFamily('sans', on ? '700' : '500'),
-                  color: on ? colors.ink : colors.inkMuted,
-                }}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ flex: 1, overflow: 'hidden' }}>
         <Animated.View
+          accessibilityRole="tablist"
+          accessibilityLabel={t('nav.sections', { pillar: t(`nav.${pillar}`) })}
           style={{
+            flexDirection: 'row',
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: colors.border,
+            // Las pestañas van sobre la página: se esconden al bajar por ella y vuelven al subir.
             position: 'absolute',
-            bottom: 0,
-            left: INDICATOR_INSET,
-            width: tab - INDICATOR_INSET * 2,
-            height: 2,
-            borderRadius: 1,
-            backgroundColor: colors.ink,
-            transform: [{ translateX: indicator }],
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 2,
+            height: TABS_HEIGHT,
+            backgroundColor: colors.surface0,
+            ...sliding(TABS_HEIGHT),
           }}
-        />
-      </Animated.View>
-      <Animated.ScrollView
-        ref={scroll}
-        horizontal
-        pagingEnabled
-        scrollEnabled={swipe}
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentOffset={{ x: start * width, y: 0 }}
-        // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
-        onLayout={() => scroll.current?.scrollTo({ x: index * width, animated: false })}
-        scrollEventThrottle={16}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
-          useNativeDriver: true,
-        })}
-        onScrollBeginDrag={mountAll}
-        onMomentumScrollEnd={settled}
-        style={{ flex: 1 }}
-      >
-        {paged.map((link, i) => {
-          const Page = pages[link.href]!;
-          return (
-            <View
-              key={link.href}
-              style={{ width, height: '100%' }}
-              // La página que no se ve no existe para el lector de pantalla.
-              accessibilityElementsHidden={i !== index}
-              importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
-            >
-              {mounted.has(i) ? (
-                <SectionContext.Provider value={{ active: i === index }}>
-                  <Page />
-                </SectionContext.Provider>
-              ) : null}
-            </View>
-          );
-        })}
-      </Animated.ScrollView>
+        >
+          {links.map((link) => {
+            const on = paged[index] === link;
+            const label = t(`nav.bar.${pillar}.${link.key}`);
+            return (
+              <Pressable
+                key={link.href}
+                accessibilityRole="tab"
+                accessibilityLabel={label}
+                accessibilityState={{ selected: on }}
+                testID={`section-${link.key}`}
+                onPress={() => open(link)}
+                style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}
+              >
+                <Icon name={link.icon} size={20} color={on ? colors.ink : colors.inkMuted} />
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 14,
+                    fontFamily: fontFamily('sans', on ? '700' : '500'),
+                    color: on ? colors.ink : colors.inkMuted,
+                  }}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+          <Animated.View
+            style={{
+              position: 'absolute',
+              bottom: 0,
+              left: INDICATOR_INSET,
+              width: tab - INDICATOR_INSET * 2,
+              height: 2,
+              borderRadius: 1,
+              backgroundColor: colors.ink,
+              transform: [{ translateX: indicator }],
+            }}
+          />
+        </Animated.View>
+        <Animated.ScrollView
+          ref={scroll}
+          horizontal
+          pagingEnabled
+          scrollEnabled={swipe}
+          bounces={false}
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentOffset={{ x: start * width, y: 0 }}
+          // Donde `contentOffset` no se aplica al montar (web, Android), se coloca al medirse.
+          onLayout={() => scroll.current?.scrollTo({ x: index * width, animated: false })}
+          scrollEventThrottle={16}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x } } }], {
+            useNativeDriver: true,
+          })}
+          onScrollBeginDrag={mountAll}
+          onMomentumScrollEnd={settled}
+          style={{ flex: 1 }}
+        >
+          {paged.map((link, i) => {
+            const Page = pages[link.href]!;
+            return (
+              <View
+                key={link.href}
+                style={{ width, height: '100%' }}
+                // La página que no se ve no existe para el lector de pantalla.
+                accessibilityElementsHidden={i !== index}
+                importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}
+              >
+                {mounted.has(i) ? (
+                  <SectionContext.Provider value={{ active: i === index, inset: TABS_HEIGHT }}>
+                    <Page />
+                  </SectionContext.Provider>
+                ) : null}
+              </View>
+            );
+          })}
+        </Animated.ScrollView>
+      </View>
     </View>
   );
 }

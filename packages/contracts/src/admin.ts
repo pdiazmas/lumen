@@ -68,6 +68,44 @@ export const StaffInviteRequestSchema = z
   .strict();
 export type StaffInviteRequest = z.infer<typeof StaffInviteRequestSchema>;
 
+/**
+ * Doble control del personal (SEG-52). Con dos o más personas de seguridad, una invitación no
+ * sirve hasta que la aprueba otra; y nadie aprueba accesos de quien invitó o le invitó, ni antes
+ * de llevar estos días en el personal.
+ */
+export const STAFF_APPROVER_MIN_DAYS = 7;
+
+/** Lo que devuelve invitar: el token (una sola vez) y si falta que otra persona la apruebe. */
+export const StaffInviteCreatedSchema = z
+  .object({ invite: z.string(), id: IdSchema, needsApproval: z.boolean() })
+  .strict();
+export type StaffInviteCreated = z.infer<typeof StaffInviteCreatedSchema>;
+
+export const StaffPendingInviteSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    role: StaffRoleSchema,
+    invitedBy: z.string().nullable(),
+    expiresAt: IsoDateTimeSchema,
+    approved: z.boolean(),
+    /** Quien mira puede aprobarla: es de seguridad y no la creó. */
+    canApprove: z.boolean(),
+  })
+  .strict();
+export type StaffPendingInvite = z.infer<typeof StaffPendingInviteSchema>;
+
+export const StaffTeamMemberSchema = StaffMemberSchema.extend({
+  active: z.boolean(),
+  since: IsoDateTimeSchema,
+}).strict();
+export type StaffTeamMember = z.infer<typeof StaffTeamMemberSchema>;
+
+export const StaffTeamSchema = z
+  .object({ members: z.array(StaffTeamMemberSchema), invites: z.array(StaffPendingInviteSchema) })
+  .strict();
+export type StaffTeam = z.infer<typeof StaffTeamSchema>;
+
 /** Para dar de alta una llave hace falta la invitación de un miembro de seguridad. */
 export const StaffEnrollStartSchema = z.object({ invite: z.string().min(16).max(200) }).strict();
 export type StaffEnrollStart = z.infer<typeof StaffEnrollStartSchema>;

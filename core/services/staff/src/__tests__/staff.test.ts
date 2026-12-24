@@ -123,4 +123,91 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
     await db.execute(sql`insert into staff.audit (at, action, mac) values (now(), 'falsa', 'abc')`);
     expect(await staff.audit.verify()).toBe(false);
   });
+
+  it('la baja de un miembro le cierra las sesiones y nadie se da de baja a sí mismo (SEG-52)', async () => {
+    const { staff, boss, mod } = await team();
+    await expect(staff.team.disable(boss.memberId, boss.memberId)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await staff.team.disable(boss.memberId, mod.memberId);
+    expect(await staff.sessions.authenticate(mod.token)).toBeNull();
+    const login = await staff.keys.loginOptions();
+    await expect(
+      staff.keys.verifyLogin(login.challengeId, await mod.key.sign(login.options)),
+    ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect((await staff.team.list()).map((m) => [m.name, m.active])).toEqual([
+      ['Rosa F.', true],
+      ['Núria V.', false],
+    ]);
+  });
+});
+
+describe('doble control del personal (SEG-52)', () => {
+  const DAY = 24 * 60 * 60_000;
+
+  async function twoGuards() {
+    const env = await createTestStaff({ dualControl: true });
+    const { staff, clock } = env;
+    const rosa = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+    // Con una sola persona de seguridad no hay a quién pedir la aprobación.
+    const first = await staff.keys.inviteWithApproval(rosa.memberId, {
+      name: 'Marc T.',
+      role: 'seguridad',
+    });
+    expect(first.needsApproval).toBe(false);
+    const marc = await enrollMember(staff, first.invite);
+    return { ...env, staff, clock, rosa, marc, DAY };
+  }
+
+  it('con dos personas de seguridad, una invitación no sirve hasta que la aprueba la otra', async () => {
+    const { staff, rosa, marc } = await twoGuards();
+    const created = await staff.keys.inviteWithApproval(rosa.memberId, {
+      name: 'Ana P.',
+      role: 'operaciones',
+    });
+    expect(created.needsApproval).toBe(true);
+    await expect(staff.keys.enrollOptions(created.invite)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(staff.keys.approveInvite(rosa.memberId, created.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(await staff.keys.pendingInvites(marc.memberId)).toMatchObject([
+      { name: 'Ana P.', invitedBy: 'Rosa F.', approved: false, canApprove: true },
+    ]);
+    await staff.keys.approveInvite(marc.memberId, created.id);
+    await enrollMember(staff, created.invite);
+    expect(await staff.keys.pendingInvites(marc.memberId)).toEqual([]);
+  });
+
+  it('nadie aprueba el acceso de quien invitó o le invitó, ni recién llegado', async () => {
+    const { staff, clock, rosa, marc } = await twoGuards();
+    const created = await staff.keys.inviteWithApproval(rosa.memberId, {
+      name: 'Ana P.',
+      role: 'operaciones',
+    });
+    await staff.keys.approveInvite(marc.memberId, created.id);
+    const ana = await enrollMember(staff, created.invite);
+    const ask = () => staff.grants.request(ana.principal, { ...request, scope: 'contacto' }, true);
+
+    // Rosa invitó a Ana: no vale. Marc acaba de llegar: tampoco, todavía.
+    const grant = await ask();
+    await expect(staff.grants.decide(rosa.principal, grant.id, true)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(staff.grants.decide(marc.principal, grant.id, true)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    // Rechazar sí puede cualquiera de los dos.
+    await staff.grants.decide(rosa.principal, grant.id, false);
+
+    clock.offsetMs = 8 * DAY;
+    const later = await ask();
+    const fresh = await staff.keys.loginOptions();
+    await staff.keys.verifyLogin(fresh.challengeId, await marc.key.sign(fresh.options));
+    const session = await staff.sessions.open(marc.memberId);
+    const marcNow = (await staff.sessions.authenticate(session.token))!;
+    const approved = await staff.grants.decide(marcNow, later.id, true);
+    expect(approved).toMatchObject({ status: 'activo', approvedBy: { name: 'Marc T.' } });
+  });
 });

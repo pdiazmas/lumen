@@ -29,6 +29,12 @@ export interface StaffContext {
   keys: StaffKeys;
   /** Dominio del panel interno y orígenes desde los que se usa la llave. */
   webauthn: { rpId: string; rpName: string; origins: string[] };
+  /**
+   * Doble control (SEG-52): las invitaciones las aprueba otra persona de seguridad y nadie
+   * aprueba accesos de quien invitó o le invitó. Apagado hasta que haya esa segunda persona
+   * (`STAFF_DUAL_CONTROL`).
+   */
+  dualControl?: boolean;
 }
 
 export const addMinutes = (date: Date, minutes: number) =>

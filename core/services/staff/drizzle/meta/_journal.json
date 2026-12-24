@@ -8,6 +8,13 @@
       "when": 1797818114816,
       "tag": "0000_personal",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798120775909,
+      "tag": "0001_doble-control",
+      "breakpoints": true
     }
   ]
 }

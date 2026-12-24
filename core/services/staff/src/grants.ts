@@ -1,11 +1,12 @@
 import {
   LumenError,
+  STAFF_APPROVER_MIN_DAYS,
   type AccessGrant,
   type AccessRequest,
   type AccessScope,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { aliasedTable, and, desc, eq, gt } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, type StaffContext } from './context';
 import { grants, members } from './schema';
@@ -68,6 +69,7 @@ export class GrantService {
     if (grant.status !== 'pendiente') throw new LumenError('CONFLICT');
     if (grant.staff.id === approver.member.id) throw new LumenError('FORBIDDEN');
     const now = this.ctx.clock.now();
+    if (approve) await this.assertIndependent(approver.member.id, grant.staff.id, now);
     await this.ctx.db
       .update(grants)
       .set(
@@ -88,6 +90,29 @@ export class GrantService {
       approvedBy: approver.member.name,
     });
     return this.get(grantId);
+  }
+
+  /**
+   * Quien aprueba no puede haber invitado a quien pide, ni al revés, ni ser un alta reciente
+   * (SEG-52): así nadie se da de alta una segunda identidad para aprobarse a sí mismo.
+   */
+  private async assertIndependent(approverId: string, requesterId: string, now: Date) {
+    if (!this.ctx.dualControl) return;
+    const rows = await this.ctx.db
+      .select()
+      .from(members)
+      .where(inArray(members.id, [approverId, requesterId]));
+    const approver = rows.find((row) => row.id === approverId);
+    const requester = rows.find((row) => row.id === requesterId);
+    if (!approver || !requester) throw new LumenError('FORBIDDEN');
+    const related = approver.invitedBy === requester.id || requester.invitedBy === approver.id;
+    // Quien arrancó el personal no fue invitado por nadie: no tiene espera.
+    const recent =
+      approver.invitedBy !== null &&
+      approver.createdAt > addMinutes(now, -STAFF_APPROVER_MIN_DAYS * 24 * 60);
+    if (related || recent) {
+      throw new LumenError('FORBIDDEN', 'Tiene que aprobarlo otra persona de seguridad');
+    }
   }
 
   /** El acceso vigente de este miembro a esta cuenta, si lo tiene. */

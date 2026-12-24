@@ -146,7 +146,7 @@ const clients: PGlite[] = [];
 /** Cierra las bases de datos de prueba abiertas (para `afterEach`). */
 export const closeTestStaff = () => Promise.all(clients.splice(0).map((c) => c.close()));
 
-export async function createTestStaff() {
+export async function createTestStaff(options: { dualControl?: boolean } = {}) {
   await initCrypto();
   const client = new PGlite();
   clients.push(client);
@@ -158,6 +158,7 @@ export async function createTestStaff() {
     clock,
     keys: deriveStaffKeys(generateKey()),
     webauthn: { rpId: RP_ID, rpName: 'LUMEN interno', origins: [TEST_ORIGIN] },
+    ...options,
   };
   return { staff: createStaff(ctx), clock, db, client };
 }

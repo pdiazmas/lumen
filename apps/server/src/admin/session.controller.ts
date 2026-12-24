@@ -5,17 +5,19 @@ import {
   StaffLoginFinishSchema,
   type StaffEnrollFinish,
   type StaffEnrollStart,
+  type StaffInviteCreated,
   type StaffInviteRequest,
   type StaffLoginFinish,
   type StaffLoginResult,
   type StaffSession,
+  type StaffTeam,
   type WebAuthnChallenge,
 } from '@lumen/contracts';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
-import { perHourByIp } from '../http/routes';
+import { IdParam, perHourByIp } from '../http/routes';
 import { STAFF } from '../moderation/tokens';
 import { Public } from '../security/decorators';
 import { ZodBody } from '../security/validation';
@@ -79,7 +81,37 @@ export class AdminSessionController {
   async invite(
     @CurrentStaff() me: StaffPrincipal,
     @ZodBody(StaffInviteRequestSchema) body: StaffInviteRequest,
-  ): Promise<{ invite: string }> {
-    return { invite: await this.staff.keys.invite(me.member.id, body) };
+  ): Promise<StaffInviteCreated> {
+    return this.staff.keys.inviteWithApproval(me.member.id, body);
+  }
+
+  /** El personal y las invitaciones por usar (SEG-52). */
+  @Get('staff')
+  @UseGuards(StaffGuard)
+  @RequiresStaff('staff')
+  async team(@CurrentStaff() me: StaffPrincipal): Promise<StaffTeam> {
+    const [members, invites] = await Promise.all([
+      this.staff.team.list(),
+      this.staff.keys.pendingInvites(me.member.id),
+    ]);
+    return { members, invites };
+  }
+
+  /** Una invitación la aprueba otra persona de seguridad, nunca quien la creó. */
+  @Post('invites/:id/approve')
+  @HttpCode(204)
+  @UseGuards(StaffGuard)
+  @RequiresStaff('staff')
+  approveInvite(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    return this.staff.keys.approveInvite(me.member.id, id);
+  }
+
+  /** Baja de un miembro: no vuelve a entrar y se le cierran las sesiones. */
+  @Post('staff/:id/disable')
+  @HttpCode(204)
+  @UseGuards(StaffGuard)
+  @RequiresStaff('staff')
+  disable(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    return this.staff.team.disable(me.member.id, id);
   }
 }

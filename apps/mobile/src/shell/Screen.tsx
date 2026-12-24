@@ -27,7 +27,7 @@ import { useKeyboardVisible } from './useKeyboardVisible';
 import { useRevealFocusedInput } from './useRevealFocusedInput';
 import { useIsDesktop } from './useLayout';
 import { BackButton } from './BackButton';
-import { chromeScrollTracker, collapsing } from './chrome';
+import { chromeScrollTracker, sliding } from './chrome';
 import { useSectionPage } from './SectionContext';
 import { Wordmark } from './Wordmark';
 import { useIsSectionRoot, useOpenedFromElsewhere } from './useIsSectionRoot';
@@ -237,7 +237,8 @@ export function Screen({
   const { colors, skin } = useTheme();
   const desktop = useIsDesktop();
   // Dentro del paginador de secciones, el margen de arriba ya lo ha puesto él.
-  const paged = useSectionPage() !== null;
+  const section = useSectionPage();
+  const paged = section !== null;
   const margin = useScreenMargin();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -245,7 +246,9 @@ export function Screen({
   const [scrolled, setScrolled] = useState(false);
   const reveal = useRevealFocusedInput(scroll);
   const [track] = useState(chromeScrollTracker);
-  const [headerHeight, setHeaderHeight] = useState(0);
+  const [headerHeight, setHeaderHeight] = useState(HEADER_MIN_HEIGHT);
+  // En una sección, las pestañas y el título van sobre el cuerpo, que empieza debajo de ellos.
+  const overlay = section ? section.inset + (header ? headerHeight : 0) : 0;
   const atEnd = useRef(true);
   const onEnd = useRef<EndHandler>(null);
   const endFired = useRef(false);
@@ -271,32 +274,36 @@ export function Screen({
         flex: 1,
         backgroundColor: colors.surface0,
         paddingTop: desktop || paged ? 0 : insets.top,
+        overflow: paged ? 'hidden' : undefined,
       }}
     >
       {/* Tocar la cabecera cierra el teclado (el numérico no tiene tecla para cerrarlo). */}
-      <View
+      <Animated.View
         onStartShouldSetResponder={() => true}
         onResponderRelease={Keyboard.dismiss}
-        style={{
-          // La cabecera de Órbita ya trae su línea.
-          borderBottomWidth: skin ? 0 : 1,
-          borderBottomColor: scrolled && header ? colors.border : 'transparent',
-        }}
+        onLayout={section ? (e) => setHeaderHeight(e.nativeEvent.layout.height) : undefined}
+        style={[
+          {
+            // La cabecera de Órbita ya trae su línea.
+            borderBottomWidth: skin ? 0 : 1,
+            borderBottomColor: scrolled && header ? colors.border : 'transparent',
+          },
+          // En una sección, el título se esconde con las pestañas al bajar, sin mover el cuerpo.
+          section && header
+            ? {
+                position: 'absolute',
+                top: section.inset,
+                left: 0,
+                right: 0,
+                zIndex: 1,
+                backgroundColor: colors.surface0,
+                ...sliding(overlay),
+              }
+            : null,
+        ]}
       >
-        {paged && header ? (
-          // En una sección, el título se pliega con los menús al bajar.
-          <Animated.View style={headerHeight ? collapsing(headerHeight) : undefined}>
-            <View
-              onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
-              style={headerHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
-            >
-              {header}
-            </View>
-          </Animated.View>
-        ) : (
-          header
-        )}
-      </View>
+        {header}
+      </Animated.View>
       {/* El teclado empuja el cuerpo y el pie hacia arriba (no tapa campos ni botones), y el primer
           toque en un botón con el teclado abierto ya pulsa el botón. */}
       <KeyboardAvoidingView
@@ -312,12 +319,14 @@ export function Screen({
             // En iOS, arrastrar desplaza el formulario y el teclado baja solo si se arrastra hasta él.
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             scrollEventThrottle={32}
+            scrollIndicatorInsets={{ top: overlay }}
             refreshControl={
               onRefresh ? (
                 <RefreshControl
                   refreshing={refreshing}
                   onRefresh={refresh}
                   tintColor={colors.inkMuted}
+                  progressViewOffset={overlay}
                 />
               ) : undefined
             }
@@ -352,7 +361,8 @@ export function Screen({
             }}
             contentContainerStyle={{
               paddingHorizontal: margin,
-              paddingVertical: tight ? 0 : space[4],
+              paddingTop: overlay + (tight ? 0 : space[4]),
+              paddingBottom: tight ? 0 : space[4],
               gap: tight ? 0 : skin ? space[4] : space[6],
               maxWidth: desktop ? 640 + 2 * space[8] : undefined,
               width: '100%',
