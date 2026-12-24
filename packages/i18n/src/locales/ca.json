@@ -94,7 +94,9 @@
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
     "loadFailedText": "Comprova la connexió i torna-ho a provar.",
-    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar."
+    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar.",
+    "limitReached": "Has arribat al màxim permès.",
+    "contentRejected": "El text demana diners, dades bancàries o una altra cosa que no es pot demanar a LUMEN. Canvia'l i torna-ho a provar."
   },
   "settings": {
     "title": "Configuració",
@@ -134,7 +136,9 @@
     "rating": {
       "stars": "Estrelles",
       "comment": "Comentari",
-      "send": "Envia la valoració"
+      "send": "Envia la valoració",
+      "starsCount_one": "{{count}} estrella",
+      "starsCount_other": "{{count}} estrelles"
     },
     "optional": "Opcional",
     "shareToSocial": "Comparteix a Social",
@@ -415,7 +419,8 @@
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
-    "ordersOpen": "Tens compres o vendes de la Botiga amb diners pendents. Cancel·la-les o espera que es tanquin abans d'esborrar el compte."
+    "ordersOpen": "Tens compres o vendes de la Botiga amb diners pendents. Cancel·la-les o espera que es tanquin abans d'esborrar el compte.",
+    "shiftsUnpaid": "La teva empresa té torns signats sense pagar. Paga'ls abans d'esborrar el compte."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -1599,7 +1604,16 @@
       "shopOrder": "Has venut alguna cosa",
       "shopOrderSub": "Prepara-ho i marca-ho com a enviat",
       "shopReturn": "Et volen tornar una comanda",
-      "shopReturnSub": "Mira què ha passat"
+      "shopReturnSub": "Mira què ha passat",
+      "jobContract": "Tens un contracte per signar",
+      "jobContractSub": "Llegeix-lo abans d'acceptar-lo",
+      "jobSigned": {
+        "firmado": "Han signat el teu contracte",
+        "rechazado": "Han rebutjat el teu contracte"
+      },
+      "jobInvitation": "{{company}} et convida al seu equip",
+      "jobApplicants_one": "Tens una candidatura nova",
+      "jobApplicants_other": "Tens {{count}} candidatures noves"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2983,7 +2997,7 @@
     "skillsHelp": "Separades per comes: sala, caixa, anglès",
     "apply": "Inscriu-m’hi",
     "applyTo": "Inscriu-me a {{title}}",
-    "applyText": "{{company}} veurà el teu perfil professional i el que contestis aquí.",
+    "applyText": "{{company}} veurà el teu perfil professional i el que contestis aquí. Si et selecciona, també veurà el teu usuari i et podrà escriure.",
     "coverLetter": "Carta de presentació",
     "needProfile": "Falta el teu perfil professional",
     "needProfileText": "Les candidatures s’envien amb el teu perfil. Crea’l i torna a inscriure’t.",
@@ -3005,7 +3019,7 @@
     "seeJobs": "Mostra les ofertes",
     "withdraw": "Retira",
     "withdrawFrom": "Retira la candidatura a {{title}}",
-    "withdrawText": "L’empresa deixarà de veure el teu perfil. Podràs tornar a inscriure’t mentre l’oferta continuï oberta.",
+    "withdrawText": "L'empresa deixarà de veure el teu perfil. Si et va enviar un contracte sense signar, quedarà rebutjat. Podràs tornar a inscriure't mentre l'oferta continuï oberta.",
     "alerts": "Alertes",
     "noAlerts": "Sense alertes",
     "noAlertsText": "Cerca una feina i toca «Crea una alerta» al costat dels resultats, o «Avisa'm quan hi hagi ofertes» si no n'hi ha cap.",
@@ -3106,10 +3120,16 @@
       "miembro-anadido": "Afegit a l'equip: {{subject}}",
       "miembro-quitado": "Tret de l'equip: {{subject}}",
       "miembro-invitado": "Convidat a l'equip: {{subject}}",
-      "invitacion-rechazada": "Invitació rebutjada: {{subject}}"
+      "invitacion-rechazada": "Invitació rebutjada: {{subject}}",
+      "contrato-rechazado": "Contracte rebutjat: {{subject}}",
+      "contrato-anulado": "Contracte anul·lat: {{subject}}",
+      "oferta-retirada": "Oferta retirada per denúncies: {{subject}}",
+      "propiedad-heredada": "Canvi de propietari: {{subject}}",
+      "restaurante-enlazado": "Restaurant enllaçat",
+      "restaurante-desenlazado": "Restaurant desenllaçat"
     },
     "rejected": "No es pot publicar",
-    "rejectedText": "L’oferta sembla demanar diners o dades bancàries, o no tens permís per publicar en aquesta empresa.",
+    "rejectedText": "L'oferta sembla demanar diners, dades bancàries o contactar fora de LUMEN. Canvia el text i torna a publicar-la.",
     "jobTitle": "Lloc",
     "jobDescription": "Descripció",
     "jobDescriptionHelp": "Tasques, horari i què ofereixes",
@@ -3150,7 +3170,10 @@
       "state": {
         "pending": "Pendent de signatura",
         "signed": "Signat",
-        "paid": "Pagat"
+        "paid": "Pagat",
+        "cancelled": "Anul·lat",
+        "refused": "Rebutjat",
+        "paying": "Pagament en curs"
       },
       "payShift": "Paga el torn · {{amount}}",
       "payTitle": "Paga el torn",
@@ -3165,7 +3188,24 @@
       "sendTo": "Envia el contracte a {{name}}",
       "sendText": "El sou i el conveni són els de l’oferta. Enviar-lo compta com la signatura de l’empresa.",
       "terms": "Condicions afegides",
-      "sent": "Contracte enviat"
+      "sent": "Contracte enviat",
+      "view": "Mostra el contracte",
+      "viewFor": "Mostra el contracte de {{title}} amb {{name}}",
+      "refuse": "Rebutja el contracte",
+      "refuseText": "L'empresa el veurà com a rebutjat. La teva candidatura continua i te'n podrà enviar un altre.",
+      "void": "Anul·la el contracte",
+      "voidText": "{{name}} ja no el podrà signar. Després li'n pots enviar un altre.",
+      "companySigned": "Signatura de l'empresa",
+      "workerSigned": "Signatura de {{name}}",
+      "unsigned": "Pendent",
+      "worker": "Persona contractada",
+      "payFrom": "Es podrà pagar a partir del {{day}}.",
+      "payTheShift": "Paga {{amount}} a {{name}} per {{title}}",
+      "paymentPending": "Una altra persona de l'equip ja està fent aquest pagament. Torna-ho a mirar d'aquí a uns minuts.",
+      "payeeUnavailable": "Aquesta persona encara no té compte a Banc o no pot rebre el teu pagament. Escriu-li perquè l'obri.",
+      "payingText": "Estem comprovant el pagament. No cal repetir-lo.",
+      "shiftDay": "Dia del torn: {{day}}",
+      "startsError": "Tria un dia d'avui a un any"
     },
     "rate": {
       "action": "Valora",
@@ -3242,9 +3282,16 @@
       "notFound": "No s'ha pogut afegir",
       "notFoundText": "Aquest usuari no existeix o encara no ha creat el seu perfil professional.",
       "already": "Ja és a l'equip o convidada",
-      "alreadyText": "Aquesta persona ja forma part de l'equip, o l'equip és complet.",
+      "alreadyText": "Aquesta persona ja forma part de l'equip o té la invitació pendent.",
       "removeText": "Deixarà de veure el panell, les ofertes i les candidatures de l'empresa.",
-      "removeEmployeeText": "Deixarà de constar com a part de l'equip de l'empresa."
+      "removeEmployeeText": "Deixarà de constar com a part de l'equip de l'empresa.",
+      "full": "L'equip és complet",
+      "fullText": "Treu algú o cancel·la una invitació abans de convidar una altra persona.",
+      "cancelInvite": "Cancel·la",
+      "cancelInviteName": "Cancel·la la invitació de {{name}}",
+      "cancelInviteText": "Ja no la podrà acceptar. El pots tornar a convidar quan vulguis.",
+      "leave": "Surt de l'empresa",
+      "leaveText": "Deixaràs de veure el seu panell. Per tornar-hi t'hauran de convidar una altra vegada."
     },
     "recentSearches": "Cerques recents",
     "clearSearches": "Esborra",
@@ -3255,7 +3302,30 @@
     "jobClosed": "Oferta tancada",
     "openOffers": "Ofertes obertes ({{count}})",
     "closedOffers": "Ofertes tancades ({{count}})",
-    "openJob": "Oberta"
+    "openJob": "Oberta",
+    "applyClosed": "Aquesta oferta s'acaba de tancar i ja no admet candidatures.",
+    "underReview": "En revisió",
+    "underReviewText": "Diverses persones l'han denunciada. No surt a la cerca ni admet candidatures fins que LUMEN la revisi.",
+    "shiftDayError": "Tria un dia d'avui endavant",
+    "salaryFloor": "Com a mínim {{amount}}, el salari mínim",
+    "salaryCeiling": "Com a màxim {{amount}} per hora",
+    "salaryOrder": "Ha de ser més gran que el primer",
+    "employeePanel": "Ets a l'equip com a empleat: veus les ofertes de l'empresa. Les candidatures i els contractes els porta qui la gestiona.",
+    "showProfile": "Mostra el perfil complet",
+    "showProfileOf": "Mostra el perfil complet de {{name}}",
+    "hideProfile": "Mostra'n menys",
+    "discardName": "Descarta {{name}}",
+    "discardText": "Veurà que la seva candidatura queda descartada. No es pot desfer.",
+    "discardContractText": "Veurà que la seva candidatura queda descartada i el contracte enviat s'anul·larà. No es pot desfer.",
+    "filters": "Filtres",
+    "filtersOn_one": "Filtres ({{count}})",
+    "filtersOn_other": "Filtres ({{count}})",
+    "clearFilters": "Treu els filtres",
+    "applyFilters": "Mostra les ofertes",
+    "any": "Qualsevol",
+    "salaryFrom": "Des de (€ bruts l'any)",
+    "minSalary": "des de {{amount}}",
+    "contractsFailed": "No s'han pogut carregar els contractes."
   },
   "tienda": {
     "loading": "Carregant el producte…",

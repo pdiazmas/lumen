@@ -51,6 +51,14 @@ export default function Team() {
     await reload();
   };
   const members = data?.members ?? [];
+  const leaveTitle = ({ pending, name }: CompanyMember) =>
+    t(pending ? 'trabajo.team.cancelInviteName' : 'trabajo.team.removeName', { name });
+  const leaveText = ({ pending, role: current }: CompanyMember) => {
+    if (pending) return t('trabajo.team.cancelInviteText');
+    return t(
+      current === 'empleado' ? 'trabajo.team.removeEmployeeText' : 'trabajo.team.removeText',
+    );
+  };
   return (
     <Screen
       onRefresh={reload}
@@ -73,8 +81,8 @@ export default function Team() {
               trailing={
                 data?.owner && member.role !== 'propietario' ? (
                   <Button
-                    label={t('trabajo.team.remove')}
-                    accessibilityLabel={t('trabajo.team.removeName', { name: member.name })}
+                    label={t(member.pending ? 'trabajo.team.cancelInvite' : 'trabajo.team.remove')}
+                    accessibilityLabel={leaveTitle(member)}
                     variant="ghost"
                     small
                     onPress={() => setLeaving(member)}
@@ -93,6 +101,13 @@ export default function Team() {
               tone="info"
               title={t('trabajo.team.notFound')}
               text={t('trabajo.team.notFoundText')}
+            />
+          ) : null}
+          {add.errorCode === 'LIMIT_REACHED' ? (
+            <SecurityAlert
+              tone="info"
+              title={t('trabajo.team.full')}
+              text={t('trabajo.team.fullText')}
             />
           ) : null}
           {add.errorCode === 'CONFLICT' ? (
@@ -136,12 +151,8 @@ export default function Team() {
       ) : null}
       {leaving ? (
         <ConfirmSheet
-          title={t('trabajo.team.removeName', { name: leaving.name })}
-          text={t(
-            leaving.role === 'empleado'
-              ? 'trabajo.team.removeEmployeeText'
-              : 'trabajo.team.removeText',
-          )}
+          title={leaveTitle(leaving)}
+          text={leaveText(leaving)}
           onConfirm={() => remove(leaving)}
           onClose={() => setLeaving(null)}
         />

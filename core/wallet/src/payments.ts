@@ -82,6 +82,12 @@ export class PaymentService {
     });
   }
 
+  /** La nómina pagada con una clave, para quien necesita saber si llegó a pagarse. */
+  async findPayroll(payerId: string, idempotencyKey: string): Promise<{ id: string } | null> {
+    const row = await this.ledger.find(payerId, idempotencyKey);
+    return row?.kind === 'nomina' ? { id: row.id } : null;
+  }
+
   /** Regla de fraude y envíos parados, antes de cualquier pago nuevo a una persona. */
   screen(from: AccountRow, to: AccountRow): Promise<void> {
     return this.fraud.beforePayment(from, to);

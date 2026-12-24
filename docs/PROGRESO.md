@@ -1208,3 +1208,28 @@ Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón q
 | TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                                               |
 | TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
 | TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |
+
+### Auditorías de Trabajo y Empresas (Pau, 24-12)
+
+Pau, 24-12: «10 rondas en cada ámbito y de forma profunda, analiza, encuentra, crea o mejora o
+arregla». Cada ronda la hacen auditores independientes, con un enfoque distinto cada uno, contra un
+servidor y una base de prueba propios. Los hallazgos se numeran `auditor-número`.
+
+Ronda 1 (2cb7d19): 154 hallazgos de ocho auditores (flujos de candidato y empresa, seguridad,
+privacidad y ley, accesibilidad, rendimiento, datos, pagos y textos).
+
+| Tema                  | Requisitos             | Qué se ha arreglado                                                                                                                                                                                                                                 |
+| --------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pago de turnos        | TRA-27, BAN-18         | El turno se reserva, se paga y solo entonces consta pagado; un repaso cada hora aclara los pagos a medias con la Cartera. Se paga desde el día del turno. No se puede borrar la cuenta con turnos firmados sin pagar (`SHIFTS_UNPAID`).             |
+| Contratos             | TRA-26, TRA-28         | Se pueden rechazar o anular antes de firmar y volver a leer después, con la fecha de cada firma. Uno vivo por oferta y persona. Se valora desde el día en que empieza, y quien gestiona la empresa no la valora.                                    |
+| Fechas y sueldos      | TRA-16, TRA-24, TRA-33 | Días en la hora de Madrid. Un turno exige su día, se paga por horas y no sale cuando ha pasado. Salario mínimo de 2026 y 2027 y tope por hora para no publicar un sueldo mensual como si fuera la hora.                                             |
+| Candidaturas          | TRA-10, TRA-12, TRA-14 | Estados con una tabla única en servidor y app, perfil completo del candidato, descartar con confirmación, contratados fijos y sin chat entre personas bloqueadas.                                                                                   |
+| Empresas y equipo     | EMP-01, EMP-08         | El empleado ve un panel propio y puede salir; las invitaciones se cancelan; la empresa solo la hereda un gestor; el registro cuenta también rechazos, anulaciones, retiradas y restaurantes. Errores con su motivo en vez de un conflicto genérico. |
+| Fraude                | TRA-36                 | El filtro mira también empresa, preguntas, convenio y condiciones del contrato, y no se salta con acentos o caracteres invisibles. Una oferta denunciada consta «En revisión» para su empresa.                                                      |
+| Avisos                | TRV-04                 | Contrato por firmar, contrato firmado o rechazado, invitación a un equipo y candidaturas nuevas.                                                                                                                                                    |
+| Búsqueda              | TRA-05, TRA-07, TRA-13 | Filtros de provincia, contrato y sueldo; una pausa entre letras; las alertas dicen día y sueldo y no se repiten.                                                                                                                                    |
+| Copia de datos y baja | NUC-23, NUC-24         | La copia lleva todas las candidaturas, contratos, valoraciones y denuncias propias; la baja anula lo que estaba sin firmar y quita el nombre del resto.                                                                                             |
+
+Abierto para las rondas siguientes: editar o reabrir una oferta y la ficha de la empresa, paginar
+ofertas y candidatos, plazo de conservación de candidaturas, y la revisión de ofertas denunciadas
+desde el panel interno.

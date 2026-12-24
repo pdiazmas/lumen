@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useDayLabel } from '@/shell/calendarDay';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -18,6 +19,7 @@ export default function Applications() {
   const { t } = useTranslation();
   const date = useFormatDate();
   const summary = useJobSummary();
+  const dayLabel = useDayLabel();
   const { data, failed, reload: reloadList } = useFocusedResource(trabajoApi.applications);
   const contracts = useFocusedResource(trabajoApi.contracts);
   const reload = async () => {
@@ -37,8 +39,10 @@ export default function Applications() {
       header={<ScreenHeader title={t('trabajo.applications')} />}
     >
       <ContractList
-        contracts={contracts.data?.contracts ?? []}
-        onChanged={() => void contracts.reload()}
+        contracts={contracts.data?.contracts ?? null}
+        failed={contracts.failed}
+        // Firmar o rechazar cambia también la candidatura de abajo.
+        onChanged={() => void reload()}
       />
       {data && !applications.length ? (
         <EmptyState
@@ -50,26 +54,27 @@ export default function Applications() {
       ) : null}
       {applications.length ? <SectionTitle>{t('trabajo.applications')}</SectionTitle> : null}
       {applications.map((application) => (
-        <Card
-          key={application.id}
-          onPress={() =>
-            router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
-          }
-        >
-          <View style={{ gap: space[1] }}>
-            <Text variant="titleMd">{application.job.title}</Text>
-            <Text variant="bodySm" tone="inkMuted">
-              {summary(application.job)}
-            </Text>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginTop: space[1],
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        // «Retirar» va fuera de la tarjeta que se toca: dentro, el lector de pantalla no llegaba a él.
+        <View key={application.id} style={{ gap: space[1] }}>
+          <Card
+            onPress={() =>
+              router.push({ pathname: '/trabajo/oferta/[id]', params: { id: application.job.id } })
+            }
+          >
+            <View style={{ gap: space[1] }}>
+              <Text variant="titleMd">{application.job.title}</Text>
+              <Text variant="bodySm" tone="inkMuted">
+                {summary(application.job)}
+              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: space[2],
+                  marginTop: space[1],
+                }}
+              >
                 {application.hired ? (
                   <Badge label={t('trabajo.hired')} tone="success" />
                 ) : (
@@ -78,6 +83,9 @@ export default function Applications() {
                     tone={STATUS_TONE[application.status]}
                   />
                 )}
+                {application.job.shiftDate ? (
+                  <Badge label={dayLabel(application.job.shiftDate)} icon="calendario" />
+                ) : null}
                 {application.job.open || application.hired ? null : (
                   <Badge label={t('trabajo.jobClosed')} />
                 )}
@@ -85,18 +93,20 @@ export default function Applications() {
                   {date(application.updatedAt)}
                 </Text>
               </View>
-              {application.hired ? null : (
-                <Button
-                  label={t('trabajo.withdraw')}
-                  variant="ghost"
-                  small
-                  accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
-                  onPress={() => setWithdrawing(application)}
-                />
-              )}
             </View>
-          </View>
-        </Card>
+          </Card>
+          {application.hired ? null : (
+            <View style={{ alignItems: 'flex-end' }}>
+              <Button
+                label={t('trabajo.withdraw')}
+                variant="ghost"
+                small
+                accessibilityLabel={t('trabajo.withdrawFrom', { title: application.job.title })}
+                onPress={() => setWithdrawing(application)}
+              />
+            </View>
+          )}
+        </View>
       ))}
       {withdrawing ? (
         <ConfirmSheet

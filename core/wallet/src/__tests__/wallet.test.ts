@@ -976,15 +976,29 @@ describe('Suscripciones, reclamaciones, nómina y cashback (BAN-08, BAN-33, BAN-
 
   test('la nómina es un pago que consta como nómina en las dos cuentas', async () => {
     await topup(LAIA, 6000);
+    const idempotencyKey = uuidv7();
+    expect(await wallet().payments.findPayroll(LAIA, idempotencyKey)).toBeNull();
     const paid = await wallet().payments.payroll(LAIA, {
       to: MARTA,
       amountCents: 5500,
       concept: 'Refuerzo de barra',
-      idempotencyKey: uuidv7(),
+      idempotencyKey,
     });
     expect(paid).toMatchObject({ kind: 'nomina', amountCents: -5500 });
+    // Con su clave se sabe si llegó a pagarse; un pago normal no pasa por nómina.
+    expect(await wallet().payments.findPayroll(LAIA, idempotencyKey)).toEqual({ id: paid.id });
+    const plain = uuidv7();
+    await wallet().payments.pay(LAIA, {
+      to: MARTA,
+      amountCents: 100,
+      concept: 'Café',
+      idempotencyKey: plain,
+    });
+    expect(await wallet().payments.findPayroll(LAIA, plain)).toBeNull();
     const { movements } = await wallet().movements.list(MARTA, { filter: 'ingresos' });
-    expect(movements[0]).toMatchObject({ kind: 'nomina', amountCents: 5500 });
+    expect(movements).toContainEqual(
+      expect.objectContaining({ kind: 'nomina', amountCents: 5500 }),
+    );
   });
 
   test('el cashback es el 1 % de lo cobrado y no devuelto, tras el plazo, y se abona una vez', async () => {

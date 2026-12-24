@@ -94,7 +94,9 @@
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
     "loadFailedText": "Check your connection and try again.",
-    "invalidData": "Some of the details aren't valid. Check them and try again."
+    "invalidData": "Some of the details aren't valid. Check them and try again.",
+    "limitReached": "You've reached the maximum allowed.",
+    "contentRejected": "The text asks for money, bank details or something that can't be requested on LUMEN. Change it and try again."
   },
   "settings": {
     "title": "Settings",
@@ -134,7 +136,9 @@
     "rating": {
       "stars": "Stars",
       "comment": "Comment",
-      "send": "Send rating"
+      "send": "Send rating",
+      "starsCount_one": "{{count}} star",
+      "starsCount_other": "{{count}} stars"
     },
     "optional": "Optional",
     "shareToSocial": "Share on Social",
@@ -415,7 +419,8 @@
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
-    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account."
+    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account.",
+    "shiftsUnpaid": "Your company has signed shifts left to pay. Pay them before deleting your account."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -1599,7 +1604,16 @@
       "shopOrder": "You made a sale",
       "shopOrderSub": "Get it ready and mark it as shipped",
       "shopReturn": "A buyer wants to return an order",
-      "shopReturnSub": "See what happened"
+      "shopReturnSub": "See what happened",
+      "jobContract": "You have a contract to sign",
+      "jobContractSub": "Read it before accepting",
+      "jobSigned": {
+        "firmado": "Your contract has been signed",
+        "rechazado": "Your contract has been declined"
+      },
+      "jobInvitation": "{{company}} invites you to its team",
+      "jobApplicants_one": "You have a new application",
+      "jobApplicants_other": "You have {{count}} new applications"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -2983,7 +2997,7 @@
     "skillsHelp": "Separated by commas: service, till, English",
     "apply": "Apply",
     "applyTo": "Apply to {{title}}",
-    "applyText": "{{company}} will see your professional profile and what you answer here.",
+    "applyText": "{{company}} will see your professional profile and what you answer here. If they select you, they will also see your username and can message you.",
     "coverLetter": "Cover letter",
     "needProfile": "Your professional profile is missing",
     "needProfileText": "Applications are sent with your profile. Create it and apply again.",
@@ -3005,7 +3019,7 @@
     "seeJobs": "See jobs",
     "withdraw": "Withdraw",
     "withdrawFrom": "Withdraw the application to {{title}}",
-    "withdrawText": "The company will stop seeing your profile. You can apply again while the job is open.",
+    "withdrawText": "The company will no longer see your profile. If they sent you an unsigned contract, it will be declined. You can apply again while the job stays open.",
     "alerts": "Alerts",
     "noAlerts": "No alerts",
     "noAlertsText": "Search for a job and tap “Create alert” next to the results, or “Notify me about new offers” when there are none.",
@@ -3106,10 +3120,16 @@
       "miembro-anadido": "Added to the team: {{subject}}",
       "miembro-quitado": "Removed from the team: {{subject}}",
       "miembro-invitado": "Invited to the team: {{subject}}",
-      "invitacion-rechazada": "Invitation declined: {{subject}}"
+      "invitacion-rechazada": "Invitation declined: {{subject}}",
+      "contrato-rechazado": "Contract declined: {{subject}}",
+      "contrato-anulado": "Contract voided: {{subject}}",
+      "oferta-retirada": "Job taken down after reports: {{subject}}",
+      "propiedad-heredada": "New owner: {{subject}}",
+      "restaurante-enlazado": "Restaurant linked",
+      "restaurante-desenlazado": "Restaurant unlinked"
     },
     "rejected": "It cannot be posted",
-    "rejectedText": "The job seems to ask for money or bank details, or you are not allowed to post for this company.",
+    "rejectedText": "The job seems to ask for money, bank details or contact outside LUMEN. Change the text and post it again.",
     "jobTitle": "Role",
     "jobDescription": "Description",
     "jobDescriptionHelp": "Tasks, hours and what you offer",
@@ -3150,7 +3170,10 @@
       "state": {
         "pending": "Awaiting signature",
         "signed": "Signed",
-        "paid": "Paid"
+        "paid": "Paid",
+        "cancelled": "Voided",
+        "refused": "Declined",
+        "paying": "Payment in progress"
       },
       "payShift": "Pay shift · {{amount}}",
       "payTitle": "Pay the shift",
@@ -3165,7 +3188,24 @@
       "sendTo": "Send contract to {{name}}",
       "sendText": "Pay and collective agreement come from the job. Sending it counts as the company’s signature.",
       "terms": "Additional terms",
-      "sent": "Contract sent"
+      "sent": "Contract sent",
+      "view": "View contract",
+      "viewFor": "View the contract for {{title}} with {{name}}",
+      "refuse": "Decline contract",
+      "refuseText": "The company will see it as declined. Your application still stands and they can send you another one.",
+      "void": "Void contract",
+      "voidText": "{{name}} will no longer be able to sign it. You can send another one afterwards.",
+      "companySigned": "Company signature",
+      "workerSigned": "Signature of {{name}}",
+      "unsigned": "Pending",
+      "worker": "Person hired",
+      "payFrom": "It can be paid from {{day}}.",
+      "payTheShift": "Pay {{amount}} to {{name}} for {{title}}",
+      "paymentPending": "Someone else on the team is already making this payment. Check again in a few minutes.",
+      "payeeUnavailable": "That person has no Bank account yet or can't receive your payment. Message them to open one.",
+      "payingText": "We're checking the payment. No need to repeat it.",
+      "shiftDay": "Shift day: {{day}}",
+      "startsError": "Pick a day between today and a year from now"
     },
     "rate": {
       "action": "Rate",
@@ -3242,9 +3282,16 @@
       "notFound": "Couldn't add them",
       "notFoundText": "That user doesn't exist or hasn't created a professional profile yet.",
       "already": "Already on the team or invited",
-      "alreadyText": "That person is already on the team, or the team is full.",
+      "alreadyText": "That person is already on the team or has a pending invitation.",
       "removeText": "They will no longer see the company's panel, jobs or applications.",
-      "removeEmployeeText": "They will no longer appear as part of the company's team."
+      "removeEmployeeText": "They will no longer appear as part of the company's team.",
+      "full": "The team is full",
+      "fullText": "Remove someone or cancel an invitation before inviting anyone else.",
+      "cancelInvite": "Cancel",
+      "cancelInviteName": "Cancel the invitation for {{name}}",
+      "cancelInviteText": "They will no longer be able to accept it. You can invite them again any time.",
+      "leave": "Leave the company",
+      "leaveText": "You will no longer see its panel. To come back they will have to invite you again."
     },
     "recentSearches": "Recent searches",
     "clearSearches": "Clear",
@@ -3252,10 +3299,33 @@
     "shiftDay": "Shift day",
     "shiftsOn": "Shifts on: {{day}}",
     "notifyMe": "Notify me about new offers",
-    "jobClosed": "Offer closed",
+    "jobClosed": "Job closed",
     "openOffers": "Open offers ({{count}})",
     "closedOffers": "Closed offers ({{count}})",
-    "openJob": "Open"
+    "openJob": "Open",
+    "applyClosed": "This job has just closed and no longer takes applications.",
+    "underReview": "Under review",
+    "underReviewText": "Several people have reported it. It is hidden from search and takes no applications until LUMEN reviews it.",
+    "shiftDayError": "Pick today or a later day",
+    "salaryFloor": "At least {{amount}}, the minimum wage",
+    "salaryCeiling": "At most {{amount}} per hour",
+    "salaryOrder": "It must be higher than the first",
+    "employeePanel": "You're on the team as an employee: you see the company's jobs. Applications and contracts are handled by its managers.",
+    "showProfile": "Show full profile",
+    "showProfileOf": "Show the full profile of {{name}}",
+    "hideProfile": "Show less",
+    "discardName": "Reject {{name}}",
+    "discardText": "They will see that their application was rejected. This can't be undone.",
+    "discardContractText": "They will see that their application was rejected and the contract you sent will be voided. This can't be undone.",
+    "filters": "Filters",
+    "filtersOn_one": "Filters ({{count}})",
+    "filtersOn_other": "Filters ({{count}})",
+    "clearFilters": "Clear filters",
+    "applyFilters": "Show jobs",
+    "any": "Any",
+    "salaryFrom": "From (€ gross per year)",
+    "minSalary": "from {{amount}}",
+    "contractsFailed": "Couldn't load the contracts."
   },
   "tienda": {
     "loading": "Loading the product…",

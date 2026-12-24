@@ -42,9 +42,9 @@ export function EditScreen({
       footer={
         <View style={{ gap: space[2] }}>
           {save.error ? (
-            // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
-            <Text tone="danger">
-              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
+            // Si se sabe qué ha pasado, se dice: «no se ha podido guardar» solo invita a repetir.
+            <Text tone="danger" accessibilityLiveRegion="polite">
+              {save.error === t('errors.generic') ? t('common.saveFailed') : save.error}
             </Text>
           ) : null}
           <Button

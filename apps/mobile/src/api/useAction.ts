@@ -21,6 +21,13 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   CONFIRMATION_REQUIRED: 'security.confirmTitle',
   RESERVATIONS_LIMIT: 'comida.reservationsLimit',
   SLOT_FULL: 'comida.slotFull',
+  PROFILE_REQUIRED: 'trabajo.needProfile',
+  JOB_CLOSED: 'trabajo.applyClosed',
+  PAYMENT_PENDING: 'trabajo.deal.paymentPending',
+  PAYEE_UNAVAILABLE: 'trabajo.deal.payeeUnavailable',
+  SHIFTS_UNPAID: 'privacy.shiftsUnpaid',
+  LIMIT_REACHED: 'errors.limitReached',
+  CONTENT_REJECTED: 'errors.contentRejected',
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
 };

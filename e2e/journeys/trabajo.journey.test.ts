@@ -14,6 +14,9 @@ const PROFILE = {
   openToWork: true,
 };
 
+/** El hoy del reloj de prueba de Trabajo: el turno se trabaja, se paga y se valora ese día. */
+const TODAY = '2026-12-21';
+
 /**
  * Recorrido «primer empleo» (puerta de la fase 7, TRV-06): una empresa publica un turno con su
  * salario, una persona se inscribe, llega a finalista, firma el contrato, cobra el turno en su
@@ -46,6 +49,7 @@ describe('recorrido de Trabajo', () => {
         province: 'lleida',
         schedule: 'horas',
         contract: 'turno',
+        shiftDate: TODAY,
         salary: { minCents: 1_100, maxCents: 1_100, period: 'hora', agreement: 'Hostelería' },
         skills: ['sala'],
         questions: [],
@@ -67,7 +71,7 @@ describe('recorrido de Trabajo', () => {
     const contract = await http()
       .post(`/v1/trabajo/employer/applications/${sent.body.id}/contract`)
       .set(laia.auth)
-      .send({ startsOn: '2027-01-09', hours: 5, terms: '' })
+      .send({ startsOn: TODAY, hours: 5, terms: '' })
       .expect(201);
     await http()
       .post(`/v1/trabajo/contracts/${contract.body.id}/signature`)
