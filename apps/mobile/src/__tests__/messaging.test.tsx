@@ -969,7 +969,9 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     expect(offline.call).toBeNull();
     await marta.sync();
     await waitFor(async () =>
-      expect(await marta.calls()).toMatchObject([{ outcome: 'missed', endedAt: expect.any(String) }]),
+      expect(await marta.calls()).toMatchObject([
+        { outcome: 'missed', endedAt: expect.any(String) },
+      ]),
     );
     expect(martaCalls.call).toBeNull();
   });

@@ -117,7 +117,10 @@ function LinkSheet({
         block
         onPress={() => {
           onClose();
-          router.push({ pathname: '/llamada/[id]', params: { id: callId, de: hostId, modo: mode } });
+          router.push({
+            pathname: '/llamada/[id]',
+            params: { id: callId, de: hostId, modo: mode },
+          });
         }}
       />
     </Sheet>
@@ -185,7 +188,9 @@ export default function Llamadas() {
   const { mode } = useChatParams();
   return (
     <Screen header={<ScreenHeader title={t('calls.calls')} leading={<BackButton />} />}>
-      <MessagingGate>{(runtime) => <CallsList mode={mode} accountId={runtime.accountId} />}</MessagingGate>
+      <MessagingGate>
+        {(runtime) => <CallsList mode={mode} accountId={runtime.accountId} />}
+      </MessagingGate>
     </Screen>
   );
 }

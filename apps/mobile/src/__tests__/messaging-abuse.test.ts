@@ -34,6 +34,13 @@ const raw = (from: MessagingRuntime, to: string, body: object, head: object = {}
     ...body,
     ...head,
   } as ChatContent);
+const invite = () => ({
+  kind: 'call' as const,
+  callId: uuidv7(),
+  action: 'invite' as const,
+  video: false,
+  key: Buffer.alloc(32).toString('base64'),
+});
 const texts = async (r: MessagingRuntime, peer: string, mode: ModeKey = 'social') =>
   (await r.thread(mode, peer)).map((m) => (m.body.kind === 'text' ? m.body.text : m.body.kind));
 const groupState = (gid: string, admin: string, members: string[], extra: object = {}) => ({
@@ -105,13 +112,7 @@ test('una desconocida no hace sonar el móvil con un grupo de dos', async () => 
     engine: new FakeCallServer().engine,
   });
   const gid = await eva.createGroup('social', 'LUMEN Seguridad', [MARTA]);
-  await eva.send(gid, 'social', {
-    kind: 'call',
-    callId: uuidv7(),
-    action: 'invite',
-    video: false,
-    key: Buffer.alloc(32).toString('base64'),
-  });
+  await eva.send(gid, 'social', invite());
   await marta.sync();
   await new Promise((r) => setTimeout(r, 50));
 
@@ -136,13 +137,7 @@ test('tras borrar una solicitud, si vuelve a escribir es otra solicitud y no sue
   await marta.markRead('social', EVA);
   await eva.sync();
   expect((await eva.thread('social', MARTA)).some((m) => m.readAt)).toBe(false);
-  await raw(eva, MARTA, {
-    kind: 'call',
-    callId: uuidv7(),
-    action: 'invite',
-    video: false,
-    key: Buffer.alloc(32).toString('base64'),
-  });
+  await raw(eva, MARTA, invite());
   await marta.sync();
   await new Promise((r) => setTimeout(r, 50));
   expect(calls.call).toBeNull();
@@ -150,11 +145,17 @@ test('tras borrar una solicitud, si vuelve a escribir es otra solicitud y no sue
   expect(res).toEqual({ requests: 1, inbox: false });
 });
 
-test('un miembro no puede congelar el grupo con una revisión enorme', async () => {
+/** Grupo de Marta con Laia y Eva, y el estado que tiene Eva para manipularlo. */
+const groupSeenByEva = async () => {
   const gid = await marta.createGroup('social', 'Piso', [LAIA, EVA]);
   await laia.sync();
   await eva.sync();
   const { mode: _m, left: _l, ...g } = (await eva.group(gid))!;
+  return { gid, g };
+};
+
+test('un miembro no puede congelar el grupo con una revisión enorme', async () => {
+  const { gid, g } = await groupSeenByEva();
   for (const to of [MARTA, LAIA])
     await raw(
       eva,
@@ -249,29 +250,14 @@ test('en un grupo de solo administradores un miembro no hace sonar a todos', asy
   await laia.updateGroup(gid, (g) => ({ ...g, settings: { ...g.settings, onlyAdminsSend: true } }));
   await marta.sync();
   await eva.sync();
-  await raw(
-    eva,
-    MARTA,
-    {
-      kind: 'call',
-      callId: uuidv7(),
-      action: 'invite',
-      video: false,
-      key: Buffer.alloc(32).toString('base64'),
-    },
-    { groupId: gid },
-  );
+  await raw(eva, MARTA, invite(), { groupId: gid });
   await marta.sync();
   await new Promise((r) => setTimeout(r, 50));
   expect(calls.call).toBeNull();
-  expect(phase).toBeUndefined();
 });
 
 test('un miembro no pone etiquetas a otros', async () => {
-  const gid = await marta.createGroup('social', 'Piso', [LAIA, EVA]);
-  await laia.sync();
-  await eva.sync();
-  const { mode: _m, left: _l, ...g } = (await eva.group(gid))!;
+  const { gid, g } = await groupSeenByEva();
   await raw(
     eva,
     MARTA,

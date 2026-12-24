@@ -495,7 +495,10 @@ export class CallManager {
   }
 
   private async finish(
-    { outcome, ending = null }: { outcome?: CallRecord['outcome']; ending?: CallEnding | null } = {},
+    {
+      outcome,
+      ending = null,
+    }: { outcome?: CallRecord['outcome']; ending?: CallEnding | null } = {},
     attempt = this.attempt,
   ) {
     const call = this.call;

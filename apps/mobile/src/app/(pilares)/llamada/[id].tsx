@@ -32,7 +32,9 @@ function Lobby({ calls, callId, hostId }: { calls: CallManager; callId: string; 
   const { t } = useTranslation();
   const { mode } = useChatParams();
   const host = usePeerName(hostId);
-  const own = useMessagingData(useCallback(async (r: MessagingRuntime) => r.accountId === hostId, [hostId]));
+  const own = useMessagingData(
+    useCallback(async (r: MessagingRuntime) => r.accountId === hostId, [hostId]),
+  );
   const join = useAction(async () => {
     await calls.joinLink(callId, mode, hostId);
     router.replace('/llamada/actual');

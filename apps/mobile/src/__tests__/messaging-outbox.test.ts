@@ -122,15 +122,21 @@ test('mismo texto tras cerrar la app justo después de enviar: llegan los dos', 
   ]);
 });
 
-test('escribir mientras se vacía la cola: el nuevo también sale', async () => {
-  s.offline = true;
-  await m.sendText(L, 'social', 'uno');
-  s.offline = false;
+/** Empieza a vaciar la cola con el primer envío retenido hasta llamar a `open`. */
+const stuckFlush = async () => {
   let open!: () => void;
   const gate = new Promise<void>((r) => (open = r));
   s.before = (who, op) => (who === M && op === 'send' ? gate : undefined);
   const flushing = m.flushPending();
   await tick(50);
+  return { open, flushing };
+};
+
+test('escribir mientras se vacía la cola: el nuevo también sale', async () => {
+  s.offline = true;
+  await m.sendText(L, 'social', 'uno');
+  s.offline = false;
+  const { open, flushing } = await stuckFlush();
   const second = m.sendText(L, 'social', 'dos');
   await tick(50);
   open();
@@ -149,11 +155,7 @@ test('descartar un pendiente mientras se vacía la cola: no se envía', async ()
   await m.sendText(L, 'social', 'uno');
   await m.sendText(L, 'social', 'NO ENVIAR');
   s.offline = false;
-  let open!: () => void;
-  const gate = new Promise<void>((r) => (open = r));
-  s.before = (who, op) => (who === M && op === 'send' ? gate : undefined);
-  const flushing = m.flushPending();
-  await tick(50);
+  const { open, flushing } = await stuckFlush();
   const no = (await m.pendingIn(L)).find(
     (p) => p.content.kind === 'text' && p.content.text === 'NO ENVIAR',
   )!;

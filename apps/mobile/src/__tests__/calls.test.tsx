@@ -97,6 +97,26 @@ const syncAll = async () => {
   await tick();
 };
 
+/** Marta abre una sala por enlace y admite a Jordi. */
+const roomWithJordi = async () => {
+  const room = await M.createLink('social');
+  await M.joinLink(room, 'social', ME);
+  await J.joinLink(room, 'social', ME);
+  await M.admit(JORDI);
+  await jordi.sync();
+  await tick();
+  return room;
+};
+/** Marta llama a un grupo con Laia y Jordi, y el móvil de Laia suena. */
+const ringingGroup = async () => {
+  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
+  await laia.sync();
+  await jordi.sync();
+  await M.start(g, 'social', false);
+  await laia.sync();
+  await tick();
+};
+
 beforeEach(async () => {
   signedIn();
   server = new FakeMessagingServer();
@@ -235,12 +255,7 @@ test('desconocido suena metiéndote en un grupo', async () => {
   expect(M.call).toBeNull();
 });
 test('un admitido que sale y vuelve no se convierte en anfitrión', async () => {
-  const room = await M.createLink('social');
-  await M.joinLink(room, 'social', ME);
-  await J.joinLink(room, 'social', ME);
-  await M.admit(JORDI);
-  await jordi.sync();
-  await tick();
+  const room = await roomWithJordi();
   expect(J.call?.phase).toBe('active');
   await J.hangUp();
   await J.joinLink(room, 'social', ME);
@@ -249,12 +264,7 @@ test('un admitido que sale y vuelve no se convierte en anfitrión', async () => 
   expect(J.call?.waiting).toEqual([]);
 });
 test('un admitido que cierra la app puede volver a ser admitido', async () => {
-  const room = await M.createLink('social');
-  await M.joinLink(room, 'social', ME);
-  await J.joinLink(room, 'social', ME);
-  await M.admit(JORDI);
-  await jordi.sync();
-  await tick();
+  const room = await roomWithJordi();
   await J.hangUp();
   const again = mk(jordi, JORDI);
   await again.joinLink(room, 'social', ME);
@@ -354,12 +364,7 @@ test('rechazar sin red deja de sonar', async () => {
   expect(M.call).toBeNull();
 });
 test('colgar un grupo que aún suena deja de sonar a los demás', async () => {
-  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
-  await laia.sync();
-  await jordi.sync();
-  await M.start(g, 'social', false);
-  await laia.sync();
-  await tick();
+  await ringingGroup();
   expect(L.call?.phase).toBe('ringing');
   await M.hangUp();
   await laia.sync();
@@ -378,12 +383,7 @@ test('todos rechazan en un grupo: quien llama deja de llamar', async () => {
   expect(M.call).toBeNull();
 });
 test('el fin mandado por un miembro cualquiera no corta el timbre de otro', async () => {
-  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
-  await laia.sync();
-  await jordi.sync();
-  await M.start(g, 'social', false);
-  await laia.sync();
-  await tick();
+  await ringingGroup();
   const callId = M.call!.id;
   await jordi.send(LAIA, 'social', { kind: 'call', callId, action: 'end', video: false });
   await laia.sync();

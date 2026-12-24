@@ -47,7 +47,7 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
   const STEP = ['BEGIN', 'CREATE', 'PRAGMA', 'COMMIT'];
   const REOPENED = ['PRAGMA', ...STEP, ...STEP, 'INSERT'];
 
-  test('con la clave de siempre, un fichero que no abre está dañado: se aparta, no se borra (ROB-38)', async () => {
+  const openUnreadable = async () => {
     mockLog.length = 0;
     mockDb.execAsync
       .mockImplementationOnce(async () => void mockLog.push('PRAGMA'))
@@ -55,19 +55,17 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
         throw new Error('file is not a database');
       });
     await openMessagingStore(ACCOUNT);
+  };
+
+  test('con la clave de siempre, un fichero que no abre está dañado: se aparta, no se borra (ROB-38)', async () => {
+    await openUnreadable();
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'MOVE→lumen-mensajes.danada.db', ...REOPENED]);
   });
 
   test('un fichero de otra sesión que no abre con la clave se borra y se crea de nuevo', async () => {
     // Sin clave en el llavero se crea una nueva: el fichero que hubiera es de una sesión anterior.
     await SecureStore.deleteItemAsync('lumen.messaging.dbkey');
-    mockLog.length = 0;
-    mockDb.execAsync
-      .mockImplementationOnce(async () => void mockLog.push('PRAGMA'))
-      .mockImplementationOnce(async () => {
-        throw new Error('file is not a database');
-      });
-    await openMessagingStore(ACCOUNT);
+    await openUnreadable();
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'DROP', ...REOPENED]);
   });
 
