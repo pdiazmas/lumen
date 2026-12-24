@@ -6,7 +6,7 @@ import {
   type SendMessageRequest,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import type { DeviceService } from './devices';
 import { envelopes } from './schema';
@@ -52,7 +52,14 @@ export class MessageService {
     return now;
   }
 
-  async inbox(caller: Caller): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
+  /**
+   * Sobres pendientes, del más antiguo al más nuevo. Con `after` siguen a ese sobre: así quien
+   * tiene sobres retenidos sin confirmar puede leer los que vienen detrás (ROB-27).
+   */
+  async inbox(
+    caller: Caller,
+    after?: string,
+  ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
     const device = await this.devices.requireOwn(caller);
     const rows = await this.ctx.db
       .select()
@@ -61,6 +68,7 @@ export class MessageService {
         and(
           eq(envelopes.recipientId, device.accountId),
           eq(envelopes.recipientDeviceId, device.deviceId),
+          after ? gt(envelopes.id, after) : undefined,
         ),
       )
       .orderBy(envelopes.id)

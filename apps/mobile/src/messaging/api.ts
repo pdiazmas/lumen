@@ -33,7 +33,10 @@ export const messagingApi: MessagingApi = {
     }),
   send: (body) =>
     authedRequest(`${BASE}/messages`, { method: 'POST', body, schema: SendMessageResponseSchema }),
-  inbox: () => authedRequest(`${BASE}/messages`, { schema: InboxResponseSchema }),
+  inbox: (after) =>
+    authedRequest(`${BASE}/messages${after ? `?after=${encodeURIComponent(after)}` : ''}`, {
+      schema: InboxResponseSchema,
+    }),
   ack: (ids) => authedRequest(`${BASE}/messages/ack`, { method: 'POST', body: { ids } }),
 };
 
