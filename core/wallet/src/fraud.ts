@@ -12,6 +12,7 @@ import type { AccountRow } from './ledger';
 import { paymentHolds, staffCalls, transfers } from './schema';
 
 const MINUTE_MS = 60_000;
+/** Lo que cuenta para los topes: dinero que sale hacia otras personas o hacia otros bancos. */
 
 /**
  * Seguridad de la cuenta (BAN-31, BAN-32): para los envíos cuando el patrón es de fraude y dice si

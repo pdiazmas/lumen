@@ -1,8 +1,10 @@
+import type { Citas } from '@lumen/citas';
 import { citasAppHarness } from '../testing/citas-app';
 import { PIXEL } from '../testing/e2e';
+import { CITAS } from './tokens';
 
 describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10, CIT-24, CIT-34, CIT-38)', () => {
-  const { start, http, user, verify } = citasAppHarness();
+  const { start, http, user, verify, service } = citasAppHarness();
   const upload = (auth: Record<string, string>, path = 'photo', body = PIXEL) =>
     http()
       .put(`/v1/citas/media/${path}`)
@@ -196,6 +198,19 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
     expect(hidden.body).toEqual({ contacts: 1, people: [] });
     expect(await discovered()).toBe(0);
     await http().delete('/v1/citas/hidden/contacts').set(marta.auth).expect(204);
+    expect(await discovered()).toBe(1);
+
+    // Con el perfil retirado por moderación no se usa Citas (SEG-63): queda ver el estado y
+    // protegerse (denunciar, deshacer un match).
+    await service<Citas>(CITAS).moderation.remove('perfil', marta.accountId);
+    await http().get('/v1/citas/discover').set(marta.auth).expect(403);
+    await http().get('/v1/citas/matches').set(marta.auth).expect(403);
+    await http().get('/v1/citas/hidden').set(marta.auth).expect(403);
+    await upload(marta.auth).expect(403);
+    await http().get('/v1/citas/status').set(marta.auth).expect(200);
+    // Deshacer un match pasa el filtro (aquí no hay ninguno: 404, no 403).
+    await http().delete(`/v1/citas/matches/${laia.accountId}`).set(marta.auth).expect(404);
+    await service<Citas>(CITAS).moderation.restore('perfil', marta.accountId);
     expect(await discovered()).toBe(1);
 
     await http()

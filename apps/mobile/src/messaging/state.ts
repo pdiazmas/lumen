@@ -6,7 +6,7 @@ import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
 import { retryWait } from '@/api/useRetryWhile';
 import { useSession } from '@/state/session';
-import type { MessagingRuntime } from './runtime';
+import type { MessagingRuntime, PeerNotice } from './runtime';
 
 /**
  * unavailable: sin módulo nativo (navegador, Expo Go): no hay chat cifrado (D-29).
@@ -144,11 +144,14 @@ export function useIdentityChanged(peerId: string): boolean {
   return useMessagingData(read) ?? false;
 }
 
-/** Si ha llegado de ese contacto un mensaje que no se ha podido descifrar y falta decirlo. */
-export function useUnreadableFrom(peerId: string): boolean {
+/**
+ * Si hay un aviso pendiente sobre ese contacto: un mensaje suyo que no se pudo descifrar
+ * (`unreadableFrom`) o un dispositivo nuevo (`newDeviceOf`).
+ */
+export function usePeerNotice(kind: PeerNotice, peerId: string): boolean {
   const read = useCallback(
-    async (runtime: MessagingRuntime) => runtime.unreadableFrom.has(peerId),
-    [peerId],
+    async (runtime: MessagingRuntime) => runtime[kind].has(peerId),
+    [kind, peerId],
   );
   return useMessagingData(read) ?? false;
 }

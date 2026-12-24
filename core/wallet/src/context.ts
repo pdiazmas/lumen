@@ -1,4 +1,4 @@
-import type { BankingProvider, PublicProfile } from '@lumen/contracts';
+import type { BankingProvider, PublicProfile, SpendingLimits } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 
@@ -25,4 +25,6 @@ export interface WalletContext {
   /** Entidad socia: en desarrollo y pruebas, el banco simulado (STACK.md). */
   bank: BankingProvider;
   clock: Clock;
+  /** Topes de envío por día y por mes; sin ellos valen los de partida (`SPENDING_LIMITS`). */
+  limits?: SpendingLimits;
 }

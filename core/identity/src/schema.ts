@@ -154,6 +154,8 @@ export const sessions = identity.table(
     createdAt: ts('created_at').notNull(),
     lastSeenAt: ts('last_seen_at').notNull(),
     revokedAt: ts('revoked_at'),
+    /** Última vez que su dueño confirmó con un código que es quien dice (EST-60). */
+    confirmedAt: ts('confirmed_at'),
   },
   (t) => [index('sessions_account_idx').on(t.accountId)],
 );

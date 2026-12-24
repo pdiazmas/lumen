@@ -12,12 +12,17 @@ import {
   type Preferences,
   type StoredMessage,
 } from './store';
+import { migrate } from './schemaVersion';
 
 const DB_NAME = 'lumen-mensajes.db';
 /** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
 const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
-const SCHEMA = `
+/**
+ * Pasos del esquema, en orden. El primero vale también para las bases creadas antes de llevar
+ * versión (todo es «si no existe»). Un cambio nuevo se añade al final; los publicados no se tocan.
+ */
+const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
   DROP TABLE IF EXISTS signal_records;
   CREATE TABLE IF NOT EXISTS e2e_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -30,6 +35,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, data TEXT NOT NULL);
 `;
+const SCHEMA_STEPS = [SCHEMA_V1] as const;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
@@ -54,7 +60,7 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
   await db.execAsync(`PRAGMA key = "x'${key}'";`);
   try {
-    await db.execAsync(SCHEMA);
+    await migrate(db, SCHEMA_STEPS);
     return db;
   } catch (error) {
     await db.closeAsync();

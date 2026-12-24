@@ -9,6 +9,16 @@ import { PublicProfileSchema } from './identity';
 
 /** Tope por operación en el banco simulado: 10.000 €. */
 export const MONEY_MAX_CENTS = 1_000_000;
+/**
+ * Topes de lo que una cuenta puede enviar a otras personas y a otros bancos (SEG-72): 3.000 € en
+ * 24 horas y 10.000 € en 30 días. Son los de partida; el servidor puede cambiarlos sin tocar código
+ * (`BANK_DAILY_LIMIT_CENTS`, `BANK_MONTHLY_LIMIT_CENTS`).
+ */
+export const SPENDING_LIMITS = { dailyCents: 300_000, monthlyCents: 1_000_000 } as const;
+export interface SpendingLimits {
+  dailyCents: number;
+  monthlyCents: number;
+}
 export const CentsSchema = z.number().int().min(1).max(MONEY_MAX_CENTS);
 /** Clave única que el móvil genera una vez por operación y repite en los reintentos. */
 export const IdempotencyKeySchema = z.uuid();

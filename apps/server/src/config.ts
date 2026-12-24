@@ -1,4 +1,9 @@
-import { parsePillarList, type Pillar } from '@lumen/contracts';
+import {
+  parsePillarList,
+  SPENDING_LIMITS,
+  type Pillar,
+  type SpendingLimits,
+} from '@lumen/contracts';
 import { z } from 'zod';
 
 /** Lo que se copia de la web de un proveedor suele traer comillas, espacios o un salto de línea. */
@@ -57,12 +62,17 @@ const EnvSchema = z.object({
   SUPPORT_DATABASE_URL: z.url().optional(),
   /** Libro contable de la Cartera (BAN), en su propia base de datos (NFR-08). Necesita la identidad. */
   LEDGER_DATABASE_URL: z.url().optional(),
+  /** Topes de envío de Banco, en céntimos; sin ellos valen los de `SPENDING_LIMITS`. */
+  BANK_DAILY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
+  BANK_MONTHLY_LIMIT_CENTS: z.coerce.number().int().min(1).optional(),
   /** Pilar Comida (COM), en su propia base de datos. Necesita la Cartera para cobrar. */
   COMIDA_DATABASE_URL: z.url().optional(),
   /** Pilar Trabajo (TRA), en su propia base de datos. */
   TRABAJO_DATABASE_URL: z.url().optional(),
   /** Passkey obligatoria para gestionar empresas (EMP-09). Sin valor: solo en producción. */
   EMPLOYER_PASSKEY_REQUIRED: z.enum(['true', 'false']).optional(),
+  /** Pedir un código antes de borrar la cuenta o quitar el segundo paso o una passkey (EST-60). */
+  CONFIRM_SENSITIVE_ACTIONS: z.enum(['true', 'false']).optional(),
   /** Analítica de producto (TRV-12): solo recuentos diarios anónimos. */
   ANALYTICS_DATABASE_URL: z.url().optional(),
   STAFF_MASTER_KEY: z.base64().optional(),
@@ -117,13 +127,15 @@ export interface AppConfig {
     webauthn: { rpId: string; rpName: string; origins: string[] };
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
   };
+  /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
+  confirmSensitive: boolean;
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
   moderation?: { databaseUrl: string };
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
-  ledger?: { databaseUrl: string };
+  ledger?: { databaseUrl: string; limits: SpendingLimits };
   comida?: { databaseUrl: string };
   trabajo?: { databaseUrl: string; employerPasskeyRequired: boolean };
   staff?: {
@@ -301,6 +313,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
     identity: identityConfig(e),
+    confirmSensitive: e.CONFIRM_SENSITIVE_ACTIONS
+      ? e.CONFIRM_SENSITIVE_ACTIONS === 'true'
+      : e.NODE_ENV === 'production',
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
@@ -308,7 +323,15 @@ export function loadConfig(env: Env = process.env): AppConfig {
     staff: staffConfig(e),
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
-    ledger: e.LEDGER_DATABASE_URL ? { databaseUrl: e.LEDGER_DATABASE_URL } : undefined,
+    ledger: e.LEDGER_DATABASE_URL
+      ? {
+          databaseUrl: e.LEDGER_DATABASE_URL,
+          limits: {
+            dailyCents: e.BANK_DAILY_LIMIT_CENTS ?? SPENDING_LIMITS.dailyCents,
+            monthlyCents: e.BANK_MONTHLY_LIMIT_CENTS ?? SPENDING_LIMITS.monthlyCents,
+          },
+        }
+      : undefined,
     comida: e.COMIDA_DATABASE_URL ? { databaseUrl: e.COMIDA_DATABASE_URL } : undefined,
     trabajo: e.TRABAJO_DATABASE_URL
       ? {

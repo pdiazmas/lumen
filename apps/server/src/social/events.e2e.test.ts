@@ -67,7 +67,7 @@ describe('eventos con invitados y bote común (SOC-22)', () => {
     await http()
       .post(`${url}/contributions`)
       .set(laia.auth)
-      .send({ amountCents: 900_000, idempotencyKey: KEY(4) })
+      .send({ amountCents: 250_000, idempotencyKey: KEY(4) })
       .expect(402);
     // Quien organiza no aporta a su propio bote; una persona ajena ni lo ve.
     await http().post(`${url}/contributions`).set(marta.auth).send(payment).expect(409);

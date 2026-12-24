@@ -1037,6 +1037,52 @@ Abiertos técnicos grandes, cada uno para un trabajo propio:
 - Letra grande en botones y chips (UX-27) y estados sin conexión iguales en todas las pantallas
   (UX-28, UX-33, ROB-49 a ROB-57).
 
+### Altos abiertos tras la quinta serie (primera tanda)
+
+| Hallazgo | Qué se ha hecho                                                                                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROB-17   | El cliente de mensajería guarda cada mensaje descifrado junto con el avance de la sesión (`inbox:<id>`) y lo vuelve a entregar hasta que la app confirma con `settle` que lo guardó.                                                     |
+| ROB-18   | `send`, `sendToMany`, `fetch` y `acceptIdentity` pasan por una cola: nunca se pisan los cambios de sesión. Sigue abierto el cruce de dos primeros mensajes simultáneos (el motor guarda una sesión por dispositivo).                     |
+| SEG-72   | Topes de envío por cuenta: 3.000 € en 24 h y 10.000 € en 30 días (`SPENDING_LIMITS`), en pagos entre personas y SEPA, no en nóminas. Se cambian con `BANK_DAILY_LIMIT_CENTS` y `BANK_MONTHLY_LIMIT_CENTS`. Error `SPENDING_LIMIT` (409). |
+| SEG-63   | `RemovedProfileGuard` en todas las rutas de Citas: un perfil retirado por moderación solo llega a su estado y a su propio perfil.                                                                                                        |
+| EST-90   | Matches y likes recibidos se resuelven con `visibleMany` y `presentMany`: cuatro consultas en total, antes varias por persona.                                                                                                           |
+| EST-89   | Descubrir mira los perfiles por tandas de 300 (hasta 10) hasta llenar la página, y presenta las tarjetas con una sola consulta de fotos.                                                                                                 |
+
+### Altos abiertos tras la quinta serie (segunda tanda)
+
+| Hallazgo | Qué se ha hecho                                                                                                                                                                                                                                                                                                            |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROB-20   | Renovar la sesión es una sola transacción con el token bloqueado. Repetir un refresco ya usado se atiende durante `REFRESH_RETRY_SECONDS` (60 s) anulando lo entregado la primera vez, así que solo hay una cadena viva; más tarde sigue cerrando la sesión (SEC-10). La app repite una vez la renovación si falla la red. |
+| EST-79   | La base local de los chats lleva versión (`PRAGMA user_version`) y pasos ordenados en `messaging/schemaVersion.ts`; una base de una app más nueva no se toca.                                                                                                                                                              |
+
+### Altos abiertos tras la quinta serie (tercera tanda, tras el repaso del Mac)
+
+| Hallazgo | Qué se ha hecho                                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-89   | El tope de envíos se comprueba dentro de `Ledger.post`, con la cuenta ya bloqueada: varios envíos a la vez no lo pasan.                                                                   |
+| SEG-90   | Al estar en el libro, ningún camino se salta el tope; pagar una petición pasa además por la regla de fraude (`payments.screen`).                                                          |
+| CHAT-01  | Antes de cifrar se compara la identidad que publica el contacto con la aceptada (`engine.trusts`): si cambió, no se envía y sale el aviso para aceptarla (`messages.identityBlocksSend`). |
+| ROB-65   | El aviso de «mensaje que no se pudo leer» se guarda en las preferencias del móvil y sobrevive a cerrar la app.                                                                            |
+| SEG-63   | Denunciar y deshacer un match siguen abiertos con el perfil retirado (`@AllowRemoved`); el filtro tiene prueba por HTTP.                                                                  |
+
+### Altos abiertos tras la quinta serie (cuarta tanda)
+
+| Hallazgo       | Qué se ha hecho                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EST-60, SEG-03 | Borrar la cuenta y quitar el segundo paso o una passkey piden haber confirmado la identidad en los últimos 10 minutos (`@RecentlyConfirmed`, `ConfirmationGuard`). Se confirma con un código al teléfono o al correo de la cuenta (`POST v1/account/confirmation` y `/verify`); una sesión recién abierta ya cuenta. Migración de identidad `0007_confirmacion` (`sessions.confirmed_at`). Se enciende con `CONFIRM_SENSITIVE_ACTIONS`; por defecto solo en producción. En la app, `useConfirmedAction` abre la hoja del código y repite la acción. |
+| ROB-20b        | En una repetición del refresco, el token entregado la primera vez queda como usado hace mucho: presentarlo cierra la sesión en vez de contar como otra repetición.                                                                                                                                                                                                                                                                                                                                                                                  |
+| CHAT-01        | Al aceptar la identidad nueva se borra el «no se ha enviado» anterior.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+### Altos abiertos tras la quinta serie (quinta tanda)
+
+| Hallazgo       | Qué se ha hecho                                                                                                                                                                                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-44, AUD-65 | Cuando un contacto ya conocido escribe o recibe desde un dispositivo nuevo, el cliente lo apunta (`engine.isNewDeviceOf`, `drainNewDevices`) y el chat lo avisa sin bloquear el envío (`messages.newDevice`). El aviso se guarda en el móvil, como el de mensaje ilegible (`PEER_NOTICES`). Un dispositivo ya conocido que cambia de identidad sigue bloqueando hasta aceptarla. |
+
+Siguen abiertos de los altos: el cruce de dos primeros mensajes simultáneos (el motor guarda una sesión por
+dispositivo), EST-20, EST-21, EST-22, EST-40, EST-42, EST-61, EST-80, EST-81, ROB-38 y SEG-01 (recuperación,
+requisito de lanzamiento).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

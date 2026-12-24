@@ -227,7 +227,11 @@
     "lostDevice": "If you lose a device, remove its passkey here.",
     "addPasskey": "Add another passkey",
     "removePasskey": "Remove passkey {{name}}",
-    "identity": "Identity"
+    "identity": "Identity",
+    "confirmTitle": "Confirm it’s you",
+    "confirmSentPhone": "We’ve sent a code by SMS to your account’s phone. Enter it to continue.",
+    "confirmSentEmail": "We’ve sent a code to your account’s email. Enter it to continue.",
+    "confirmButton": "Confirm"
   },
   "kyc": {
     "title": "Verify your identity",
@@ -789,7 +793,10 @@
     "unreadChats_other": "Messages, {{count}} unread conversations",
     "unreadable": "A message from {{name}} could not be read",
     "unreadableText": "It arrived encrypted in a way this phone cannot open. Ask them to send it again.",
-    "understood": "Got it"
+    "understood": "Got it",
+    "identityBlocksSend": "Not sent: this person’s security code has changed. Accept it to continue.",
+    "newDevice": "{{name}} added a new device",
+    "newDeviceText": "From now on they also read this conversation from there. If you weren’t expecting it, check your security code together."
   },
   "calls": {
     "calls": "Calls",
@@ -2382,7 +2389,8 @@
     "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
     "more": "More services",
     "ibanEnding": "IBAN ending in {{last}}",
-    "cardEnding": "Card ending in {{last}}"
+    "cardEnding": "Card ending in {{last}}",
+    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later."
   },
   "comida": {
     "all": "All",

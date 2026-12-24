@@ -227,7 +227,11 @@
     "lostDevice": "Si perds un dispositiu, elimina'n aquí la passkey.",
     "addPasskey": "Afegeix una altra passkey",
     "removePasskey": "Elimina la passkey {{name}}",
-    "identity": "Identitat"
+    "identity": "Identitat",
+    "confirmTitle": "Confirma que ets tu",
+    "confirmSentPhone": "T’hem enviat un codi per SMS al telèfon del teu compte. Escriu-lo per continuar.",
+    "confirmSentEmail": "T’hem enviat un codi al correu del teu compte. Escriu-lo per continuar.",
+    "confirmButton": "Confirma"
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -789,7 +793,10 @@
     "unreadChats_other": "Missatges, {{count}} converses sense llegir",
     "unreadable": "No s'ha pogut llegir un missatge de {{name}}",
     "unreadableText": "Ha arribat xifrat d'una manera que aquest mòbil no pot obrir. Demana-li que te'l torni a enviar.",
-    "understood": "Entesos"
+    "understood": "Entesos",
+    "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar.",
+    "newDevice": "{{name}} ha afegit un dispositiu nou",
+    "newDeviceText": "A partir d’ara també llegeix aquesta conversa des d’allà. Si no t’ho esperaves, comproveu el vostre codi de seguretat."
   },
   "calls": {
     "calls": "Trucades",
@@ -2382,7 +2389,8 @@
     "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
     "more": "Més serveis",
     "ibanEnding": "IBAN acabat en {{last}}",
-    "cardEnding": "Targeta acabada en {{last}}"
+    "cardEnding": "Targeta acabada en {{last}}",
+    "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant."
   },
   "comida": {
     "all": "Tot",

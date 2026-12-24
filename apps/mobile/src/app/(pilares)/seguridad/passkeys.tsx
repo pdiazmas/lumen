@@ -8,6 +8,7 @@ import { useResource } from '@/api/useResource';
 import { addPasskeyHere } from '@/features/access/addPasskey';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 /** Passkeys de la cuenta (m-nuc-passkeys): varias por cuenta, se eliminan si se pierde un dispositivo. */
@@ -18,7 +19,7 @@ export default function Passkeys() {
     await addPasskeyHere();
     await reload();
   });
-  const remove = useAction(async (id: string) => {
+  const remove = useConfirmedAction(async (id: string) => {
     await accountApi.removePasskey(id);
     await reload();
   });
@@ -69,6 +70,7 @@ export default function Passkeys() {
           {add.error ?? remove.error}
         </Text>
       ) : null}
+      {remove.sheet}
     </Screen>
   );
 }

@@ -7,6 +7,13 @@ import { digestOf } from './sealing';
 
 export const ACCESS_TTL_SECONDS = 15 * 60;
 export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
+/**
+ * Margen para repetir un refresco cuya respuesta se perdió por el camino (ROB-20). Dentro del
+ * margen se vuelve a atender, anulando lo que se entregó la primera vez, así que sigue habiendo
+ * una sola cadena de tokens viva; pasado el margen, repetirlo cierra la sesión (SEC-10).
+ */
+export const REFRESH_RETRY_SECONDS = 60;
+const VOIDED_AT = new Date(0);
 
 export interface Principal {
   accountId: string;
@@ -67,39 +74,38 @@ export class SessionService {
 
   /**
    * Cambia el token de refresco por uno nuevo (SEC-10). Se marca como usado en una sola sentencia,
-   * así que dos peticiones a la vez con el mismo token no pueden ganar las dos: la segunda cuenta
-   * como reutilización y cierra la sesión.
+   * así que dos peticiones a la vez con el mismo token no pueden ganar las dos: la segunda es una
+   * repetición, que solo se atiende dentro de `REFRESH_RETRY_SECONDS` y anulando a la primera.
    */
   async refresh(refreshToken: string): Promise<SessionTokens> {
     const now = this.ctx.clock.now();
     const digest = this.digest(refreshToken);
-    const [claimed] = await this.ctx.db
-      .update(sessionTokens)
-      .set({ usedAt: now })
-      .where(
-        and(
-          eq(sessionTokens.digest, digest),
-          eq(sessionTokens.kind, 'refresh'),
-          isNull(sessionTokens.usedAt),
-        ),
-      )
-      .returning();
-    if (!claimed) {
-      const [reused] = await this.ctx.db
-        .select({ sessionId: sessionTokens.sessionId })
+    // Todo en una transacción con la fila del token bloqueada: la segunda de dos peticiones a la
+    // vez espera a que la primera termine y entonces la ve como ya usada.
+    const outcome = await this.ctx.db.transaction(async (tx) => {
+      const [token] = await tx
+        .select()
         .from(sessionTokens)
-        .where(and(eq(sessionTokens.digest, digest), eq(sessionTokens.kind, 'refresh')));
-      if (reused) await this.revoke(reused.sessionId);
-      throw new LumenError('UNAUTHENTICATED');
-    }
-    const [session] = await this.ctx.db
-      .select()
-      .from(sessions)
-      .where(and(eq(sessions.id, claimed.sessionId), isNull(sessions.revokedAt)));
-    if (!session || claimed.expiresAt <= now) throw new LumenError('UNAUTHENTICATED');
-
-    await this.ctx.db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
-    return this.issueTokens(session.id, now);
+        .where(and(eq(sessionTokens.digest, digest), eq(sessionTokens.kind, 'refresh')))
+        .for('update');
+      if (!token) return null;
+      const retried = token.usedAt !== null;
+      if (token.usedAt && addSeconds(token.usedAt, REFRESH_RETRY_SECONDS) <= now)
+        return { stolen: token.sessionId, tokens: null };
+      const [session] = await tx
+        .select()
+        .from(sessions)
+        .where(and(eq(sessions.id, token.sessionId), isNull(sessions.revokedAt)));
+      if (!session || token.expiresAt <= now) return null;
+      if (retried) await this.voidIssued(tx, session.id);
+      else
+        await tx.update(sessionTokens).set({ usedAt: now }).where(eq(sessionTokens.digest, digest));
+      await tx.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
+      return { stolen: null, tokens: await this.issueTokens(session.id, now, tx) };
+    });
+    if (outcome?.stolen) await this.revoke(outcome.stolen);
+    if (!outcome?.tokens) throw new LumenError('UNAUTHENTICATED');
+    return outcome.tokens;
   }
 
   async list(principal: Principal): Promise<Session[]> {
@@ -171,12 +177,33 @@ export class SessionService {
       .where(eq(sessions.id, sessionId));
   }
 
-  private async issueTokens(sessionId: string, now: Date): Promise<SessionTokens> {
+  /**
+   * En una repetición, lo que se entregó la primera vez deja de valer: los tokens de acceso se
+   * borran y el de refresco queda como usado hace mucho, fuera del margen, de modo que presentarlo
+   * no es otra repetición sino una reutilización que cierra la sesión.
+   */
+  private async voidIssued(
+    tx: Pick<IdentityContext['db'], 'delete' | 'update'>,
+    sessionId: string,
+  ) {
+    const ofSession = eq(sessionTokens.sessionId, sessionId);
+    await tx.delete(sessionTokens).where(and(ofSession, eq(sessionTokens.kind, 'access')));
+    await tx
+      .update(sessionTokens)
+      .set({ usedAt: VOIDED_AT })
+      .where(and(ofSession, eq(sessionTokens.kind, 'refresh'), isNull(sessionTokens.usedAt)));
+  }
+
+  private async issueTokens(
+    sessionId: string,
+    now: Date,
+    db: Pick<IdentityContext['db'], 'insert'> = this.ctx.db,
+  ): Promise<SessionTokens> {
     const accessToken = randomToken();
     const refreshToken = randomToken();
     const accessExpiresAt = addSeconds(now, ACCESS_TTL_SECONDS);
     const refreshExpiresAt = addSeconds(now, REFRESH_TTL_SECONDS);
-    await this.ctx.db.insert(sessionTokens).values([
+    await db.insert(sessionTokens).values([
       { digest: this.digest(accessToken), sessionId, kind: 'access', expiresAt: accessExpiresAt },
       {
         digest: this.digest(refreshToken),

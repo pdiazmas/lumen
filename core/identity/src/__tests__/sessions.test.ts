@@ -1,4 +1,4 @@
-import { ACCESS_TTL_SECONDS } from '../sessions';
+import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS } from '../sessions';
 import { setupIdentity, signUp } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
@@ -25,6 +25,7 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('reutilizar un refresco ya usado revoca la sesión entera', async () => {
     const { tokens } = await signUp(env);
     const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(REFRESH_RETRY_SECONDS + 1);
     await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
@@ -34,15 +35,29 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     });
   });
 
-  test('dos refrescos a la vez con el mismo token: solo uno gana y la sesión se cierra (SEC-10)', async () => {
+  test('repetir enseguida un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)', async () => {
     const { tokens } = await signUp(env);
-    const results = await Promise.allSettled([
+    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
+    const again = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
+    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
+    // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
+    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+  });
+
+  test('dos refrescos a la vez con el mismo token: solo vale lo que recibe el último (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const results = await Promise.all([
       env.identity.sessions.refresh(tokens.refreshToken),
       env.identity.sessions.refresh(tokens.refreshToken),
     ]);
-    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
-    const winner = results.find((r) => r.status === 'fulfilled')!;
-    expect(await env.identity.sessions.authenticate(winner.value.accessToken)).toBeNull();
+    const alive = await Promise.all(
+      results.map((r) => env.identity.sessions.authenticate(r.accessToken)),
+    );
+    expect(alive.filter(Boolean)).toHaveLength(1);
   });
 
   test('lista los dispositivos y cierra otro', async () => {

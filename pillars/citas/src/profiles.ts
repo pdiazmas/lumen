@@ -13,7 +13,7 @@ import {
   type LocationUpdate,
   type PublicProfile,
 } from '@lumen/contracts';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import type { CitasContext } from './context';
 import type { HiddenService } from './hidden';
 import { toDatingMedia, type CitasMediaService } from './media';
@@ -196,6 +196,11 @@ export class ProfileService {
     if (!(await this.row(accountId))) throw new LumenError('NOT_FOUND');
   }
 
+  /** Con el perfil retirado por moderación no se hace nada en Citas; sin perfil aún, sí (crearlo). */
+  async assertActive(accountId: string): Promise<void> {
+    if ((await this.row(accountId))?.removedAt) throw new LumenError('FORBIDDEN');
+  }
+
   async inUse(accountId: string): Promise<string[]> {
     const row = await this.row(accountId);
     return row ? mediaInUse(row) : [];
@@ -248,6 +253,44 @@ export class ProfileService {
     return { account, row };
   }
 
+  /**
+   * Lo mismo que `visibleTo` para muchas personas a la vez, con las mismas reglas y tres consultas
+   * en total en lugar de varias por persona (listas de matches y de likes).
+   */
+  async visibleMany(viewerId: string, accountIds: string[]) {
+    const visible = new Map<string, { account: PublicProfile; row: ProfileRow }>();
+    if (!accountIds.length) return visible;
+    const [accounts, rows, blocked] = await Promise.all([
+      this.ctx.identity.profiles([viewerId, ...accountIds]),
+      this.ctx.db
+        .select()
+        .from(profiles)
+        .where(inArray(profiles.accountId, [viewerId, ...accountIds])),
+      this.ctx.identity.blockedIds(viewerId),
+    ]);
+    const accountOf = new Map(accounts.map((account) => [account.accountId, account]));
+    const rowOf = new Map(rows.map((row) => [row.accountId, row]));
+    const mine = rowOf.get(viewerId);
+    if (!accountOf.get(viewerId)?.verified || !mine || mine.removedAt) return visible;
+    const apart = new Set(blocked);
+    for (const id of accountIds) {
+      const account = accountOf.get(id);
+      const row = rowOf.get(id);
+      if (!account?.verified || !row || row.removedAt || apart.has(id)) continue;
+      visible.set(id, { account, row: this.open(row) });
+    }
+    return visible;
+  }
+
+  /** Presenta varios perfiles ajenos con una sola consulta de fotos y notas de voz. */
+  async presentMany(items: { account: PublicProfile; row: ProfileRow }[]) {
+    const media = await this.media.byIds(items.flatMap(({ row }) => mediaInUse(row)));
+    const shown = new Map<string, DatingProfile>();
+    for (const { account, row } of items)
+      shown.set(account.accountId, this.shape(account, row, false, media));
+    return shown;
+  }
+
   async account(accountId: string): Promise<PublicProfile | null> {
     const [account] = await this.ctx.identity.profiles([accountId]);
     return account ?? null;
@@ -270,7 +313,15 @@ export class ProfileService {
   }
 
   async present(account: PublicProfile, row: ProfileRow, own: boolean): Promise<DatingProfile> {
-    const media = await this.media.byIds(mediaInUse(row));
+    return this.shape(account, row, own, await this.media.byIds(mediaInUse(row)));
+  }
+
+  private shape(
+    account: PublicProfile,
+    row: ProfileRow,
+    own: boolean,
+    media: Awaited<ReturnType<CitasMediaService['byIds']>>,
+  ): DatingProfile {
     const answers: DatingAnswer[] = row.answers.map((a) => {
       const item = a.mediaId ? media.get(a.mediaId) : undefined;
       return {

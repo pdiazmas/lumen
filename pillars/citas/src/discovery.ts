@@ -16,7 +16,9 @@ import type { ProfileRow, ProfileService } from './profiles';
 import { profiles } from './schema';
 
 const PAGE = 20;
+/** Perfiles que se miran en cada tanda y cuántas tandas como mucho por petición. */
 const CANDIDATES = 300;
+const BATCHES_MAX = 10;
 const EARTH_KM = 6371;
 /** Si se acaban los perfiles y se permite, el rango se abre unos años y el doble de distancia. */
 const EXPAND_YEARS = 3;
@@ -86,22 +88,26 @@ export class DiscoveryService {
       this.matches.admirers(viewerId),
     ]);
     const myPrefs = perks.filters ? stored : { ...stored, intentions: [] };
-    const rows = (await this.candidates(viewerId)).filter(
-      (row) => !row.incognito || admirers.has(row.accountId),
-    );
-    const ages = new Map(rows.map((r) => [r.accountId, ageOn(r.birthDate, today)]));
-    const theirPrefs = await this.preferences.many(ages);
-    const pick = (expand: boolean) =>
-      rows.filter((row) => {
-        const km = distanceKm(me, row);
-        const theirs = { ...theirPrefs.get(row.accountId)!, intentions: [] };
-        return (
-          fits(expand ? widen(myPrefs) : myPrefs, row, ages.get(row.accountId)!, km) &&
-          fits(theirs, me, myAge, km)
-        );
-      });
-    let chosen = pick(false);
-    if (!chosen.length && myPrefs.expandRange) chosen = pick(true);
+    // Se mira por tandas, de los perfiles más recientes a los más antiguos, hasta llenar una
+    // página: con una sola tanda, quien no encajaba con los últimos no veía a nadie (EST-89).
+    const strict: ProfileRow[] = [];
+    const wide: ProfileRow[] = [];
+    for (let batch = 0; batch < BATCHES_MAX && strict.length < PAGE; batch++) {
+      const found = await this.candidates(viewerId, batch * CANDIDATES);
+      const rows = found.filter((row) => !row.incognito || admirers.has(row.accountId));
+      const ages = new Map(rows.map((r) => [r.accountId, ageOn(r.birthDate, today)]));
+      const theirPrefs = await this.preferences.many(ages);
+      const pick = (mine: Range) =>
+        rows.filter((row) => {
+          const km = distanceKm(me, row);
+          const theirs = { ...theirPrefs.get(row.accountId)!, intentions: [] };
+          return fits(mine, row, ages.get(row.accountId)!, km) && fits(theirs, me, myAge, km);
+        });
+      strict.push(...pick(myPrefs));
+      if (myPrefs.expandRange && wide.length < PAGE) wide.push(...pick(widen(myPrefs)));
+      if (found.length < CANDIDATES) break;
+    }
+    const chosen = strict.length ? strict : wide;
     const priority = await this.plans.prioritized([...admirers]);
     const rank = (id: string) => (admirers.has(id) ? 1 : 0) + (priority.has(id) ? 1 : 0);
     chosen.sort((a, b) => rank(b.accountId) - rank(a.accountId));
@@ -109,7 +115,7 @@ export class DiscoveryService {
   }
 
   /** Perfiles con los que aún no has hecho nada, sin bloqueos, del más reciente al más antiguo. */
-  private async candidates(viewerId: string): Promise<ProfileRow[]> {
+  private async candidates(viewerId: string, offset: number): Promise<ProfileRow[]> {
     const db = this.ctx.db;
     const { liked, passed } = answeredBy(db, viewerId);
     const apart = [
@@ -129,8 +135,9 @@ export class DiscoveryService {
           apart.length ? notInArray(profiles.accountId, apart) : undefined,
         ),
       )
-      .orderBy(desc(profiles.updatedAt))
-      .limit(CANDIDATES);
+      .orderBy(desc(profiles.updatedAt), profiles.accountId)
+      .limit(CANDIDATES)
+      .offset(offset);
     return rows.map((row) => this.profiles.open(row));
   }
 
@@ -139,16 +146,18 @@ export class DiscoveryService {
     if (!rows.length) return [];
     const accounts = await this.ctx.identity.profiles(rows.map((r) => r.accountId));
     const byId = new Map(accounts.filter((a) => a.verified).map((a) => [a.accountId, a]));
-    const cards: DiscoverCard[] = [];
-    for (const row of rows) {
+    const visible = rows.flatMap((row) => {
       const account = byId.get(row.accountId);
-      if (!account) continue;
+      return account ? [{ account, row }] : [];
+    });
+    const shown = await this.profiles.presentMany(visible);
+    const cards = visible.map(({ account, row }): DiscoverCard => {
       const km = distanceKm(me, row);
-      cards.push({
-        profile: await this.profiles.present(account, row, false),
+      return {
+        profile: shown.get(account.accountId)!,
         distanceKm: km === null ? null : Math.max(1, Math.round(km)),
-      });
-    }
+      };
+    });
     return cards;
   }
 }

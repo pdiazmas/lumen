@@ -1,3 +1,4 @@
+import { E2eError } from '@lumen/crypto/engine';
 import {
   EDIT_WINDOW_MS,
   MAX_FORWARD_SCORE,
@@ -44,6 +45,10 @@ import {
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
+/** Avisos por contacto que se guardan en el móvil hasta que se leen. */
+export const PEER_NOTICES = ['unreadableFrom', 'newDeviceOf'] as const;
+export type PeerNotice = (typeof PEER_NOTICES)[number];
+
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
 
 /** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
@@ -120,6 +125,8 @@ export class MessagingRuntime {
   readonly identityChanges = new Set<string>();
   /** Contactos de quienes ha llegado un mensaje que no se ha podido descifrar, hasta que se lee el aviso. */
   readonly unreadableFrom = new Set<string>();
+  /** Contactos que han añadido un dispositivo y aún no se ha dicho (SEG-44). */
+  readonly newDeviceOf = new Set<string>();
   /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
   private revealed = false;
 
@@ -132,6 +139,8 @@ export class MessagingRuntime {
   async start({ sync = true }: { sync?: boolean } = {}): Promise<void> {
     await initCrypto();
     await this.client.start();
+    const saved = await this.preferences();
+    for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
     if (sync) await this.sync();
   }
 
@@ -190,7 +199,15 @@ export class MessagingRuntime {
     const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
-      await this.client.send(peerId, content);
+      await this.client.send(peerId, content).catch((error: unknown) => {
+        // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
+        if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
+          this.identityChanges.add(peerId);
+          this.notify();
+        }
+        throw error;
+      });
+      if (await this.noteNewDevices()) this.notify();
       if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
     }
     await this.apply(this.accountId, peerId, content);
@@ -493,9 +510,27 @@ export class MessagingRuntime {
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
   /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
-  dismissUnreadable(peerId: string): void {
-    this.unreadableFrom.delete(peerId);
+  async dismissNotice(kind: PeerNotice, peerId: string): Promise<void> {
+    this[kind].delete(peerId);
     this.notify();
+    await this.saveNotices();
+  }
+
+  /** Los avisos se guardan en el móvil: cerrar la app antes de verlos no los pierde (ROB-65). */
+  private async saveNotices(): Promise<void> {
+    await this.deps.store.savePreferences({
+      ...(await this.preferences()),
+      unreadableFrom: [...this.unreadableFrom],
+      newDeviceOf: [...this.newDeviceOf],
+    });
+  }
+
+  /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */
+  private async noteNewDevices(): Promise<boolean> {
+    const peers = this.client.drainNewDevices();
+    peers.forEach((id) => this.newDeviceOf.add(id));
+    if (peers.length) await this.saveNotices();
+    return peers.length > 0;
   }
 
   async acceptIdentity(peerId: string): Promise<void> {
@@ -544,13 +579,17 @@ export class MessagingRuntime {
     const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
     unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
+    if (unreadableFrom.length) await this.saveNotices();
+    const added = await this.noteNewDevices();
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
       await this.apply(senderId, peerId, content);
     }
-    if (identityChanges.length || unreadableFrom.length) this.notify();
+    // Ya están guardados en el móvil: dejan de estar pendientes en el cliente.
+    await this.client.settle(messages.map((message) => message.id));
+    if (identityChanges.length || unreadableFrom.length || added) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
   }

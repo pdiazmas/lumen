@@ -57,6 +57,8 @@ export interface DeviceStore {
 }
 
 export interface ReceivedMessage {
+  /** El sobre del que salió: con él se confirma que la app ya lo ha guardado (`settle`). */
+  id: string;
   senderId: string;
   senderDeviceId: number;
   serverTimestamp: string;
@@ -76,9 +78,18 @@ export interface FetchResult {
 /** vodozemac guarda como mucho 100 claves privadas de un solo uso: se suben de 50 en 50. */
 const ONE_TIME_KEY_BATCH = 50;
 const PLACEHOLDER_DEVICE = 1;
+/**
+ * Mensajes ya descifrados que la app aún no ha confirmado que guardó. Se escriben en el mismo paso
+ * que el avance de la sesión: si la app se cierra a medias, salen otra vez en la descarga siguiente
+ * en lugar de perderse (un sobre ya abierto no se puede volver a descifrar).
+ */
+const INBOX = 'inbox:';
 
 export class MessagingClient {
   private state: DeviceState | null = null;
+  /** Enviar, recibir y aceptar identidades avanzan las mismas sesiones: van de una en una. */
+  private readonly newDevices = new Set<string>();
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly accountId: string,
@@ -103,13 +114,29 @@ export class MessagingClient {
     await this.engine.open({
       identity: this.state.identity,
       address: { name: this.accountId, deviceId: this.state.deviceId },
-      records: await this.store.loadRecords(),
+      records: await this.engineRecords(),
     });
     await this.refillOneTimeKeys();
   }
 
+  private exclusive<T>(run: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(run, run);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /** Lo que es del motor de cifrado: todo menos los mensajes pendientes de guardar. */
+  private async engineRecords(): Promise<Record<string, string>> {
+    const records = await this.store.loadRecords();
+    return Object.fromEntries(Object.entries(records).filter(([key]) => !key.startsWith(INBOX)));
+  }
+
   /** Cifra y envía a todos los dispositivos del destinatario y a nuestros otros dispositivos. */
-  async send(recipientId: string, content: ChatContent): Promise<string> {
+  send(recipientId: string, content: ChatContent): Promise<string> {
+    return this.exclusive(() => this.sendNow(recipientId, content));
+  }
+
+  private async sendNow(recipientId: string, content: ChatContent): Promise<string> {
     const { serverTimestamp } = await this.sendTo(recipientId, content);
     if (recipientId !== this.accountId) {
       await this.sendTo(this.accountId, { ...content, conversationWith: recipientId }, true);
@@ -122,7 +149,11 @@ export class MessagingClient {
    * que es un grupo) y una copia para nuestros otros dispositivos. Un miembro que falla (sin
    * dispositivos o con identidad nueva sin aceptar) no frena al resto; el error se lanza al final.
    */
-  async sendToMany(recipientIds: string[], content: ChatContent): Promise<void> {
+  sendToMany(recipientIds: string[], content: ChatContent): Promise<void> {
+    return this.exclusive(() => this.sendToManyNow(recipientIds, content));
+  }
+
+  private async sendToManyNow(recipientIds: string[], content: ChatContent): Promise<void> {
     const failures: unknown[] = [];
     for (const id of new Set([
       ...recipientIds.filter((r) => r !== this.accountId),
@@ -133,10 +164,31 @@ export class MessagingClient {
     if (failures.length) throw failures[0];
   }
 
-  /** Descarga, descifra y valida todo lo pendiente; confirma la recepción al servidor. */
-  async fetch(): Promise<FetchResult> {
+  /**
+   * Descarga, descifra y valida todo lo pendiente; confirma la recepción al servidor. Lo descifrado
+   * queda apuntado hasta que la app llama a `settle`: primero salen los que quedaron de antes.
+   */
+  fetch(): Promise<FetchResult> {
+    return this.exclusive(() => this.fetchNow());
+  }
+
+  /** La app ya ha guardado estos mensajes: dejan de estar pendientes. */
+  async settle(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    await this.store.applyChanges(Object.fromEntries(ids.map((id) => [`${INBOX}${id}`, null])));
+  }
+
+  private async pending(): Promise<ReceivedMessage[]> {
+    const records = await this.store.loadRecords();
+    return Object.entries(records)
+      .filter(([key]) => key.startsWith(INBOX))
+      .map(([, value]) => JSON.parse(value) as ReceivedMessage)
+      .sort((a, b) => a.serverTimestamp.localeCompare(b.serverTimestamp));
+  }
+
+  private async fetchNow(): Promise<FetchResult> {
     const result: FetchResult = {
-      messages: [],
+      messages: await this.pending(),
       identityChanges: [],
       undecryptable: 0,
       unreadableFrom: [],
@@ -170,7 +222,11 @@ export class MessagingClient {
   }
 
   /** Acepta la nueva identidad de un contacto tras avisar al usuario. */
-  async acceptIdentity(accountId: string): Promise<void> {
+  acceptIdentity(accountId: string): Promise<void> {
+    return this.exclusive(() => this.acceptIdentityNow(accountId));
+  }
+
+  private async acceptIdentityNow(accountId: string): Promise<void> {
     const bundles = await this.api.bundles(accountId);
     for (const bundle of bundles.devices) {
       const address = { name: accountId, deviceId: bundle.deviceId };
@@ -190,7 +246,15 @@ export class MessagingClient {
       const envelopes = [];
       for (const bundle of devices) {
         const address = { name: recipientId, deviceId: bundle.deviceId };
+        // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
+        // (reinstalación), cifrar con la sesión vieja mandaba mensajes que nadie podía leer.
+        if (!(await this.engine.trusts(address, bundle.identityKey))) {
+          // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
+          if (recipientId === this.accountId) continue;
+          throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
+        }
         if (!(await this.engine.hasSession(address))) {
+          await this.noteNewDevice(address);
           await this.persist(this.engine.processBundle(address, bundle));
         }
         const envelope = await this.persist(this.engine.encrypt(address, plaintext));
@@ -200,6 +264,7 @@ export class MessagingClient {
           ...envelope,
         });
       }
+      if (!envelopes.length) return { serverTimestamp: content.sentAt };
       try {
         return await this.api.send({ recipientId, envelopes });
       } catch (error) {
@@ -213,25 +278,27 @@ export class MessagingClient {
   private async open(envelope: IncomingEnvelope, result: FetchResult): Promise<boolean> {
     const from: E2eAddress = { name: envelope.senderId, deviceId: envelope.senderDeviceId };
     try {
-      const plaintext = await this.persist(this.engine.decrypt(from, envelope));
-      const parsed = ChatContentSchema.safeParse(
-        JSON.parse(utf8Decode(unpad(fromBase64(plaintext)))),
-      );
-      // Lo que llega descifrado sigue siendo entrada no fiable: se valida igual que en el servidor.
-      // Un mensaje de sincronización solo vale si viene de un dispositivo nuestro.
-      const valid =
-        parsed.success &&
-        (parsed.data.conversationWith === undefined || envelope.senderId === this.accountId);
-      if (!valid) {
+      await this.noteNewDevice(from);
+      const { result: plaintext, changes } = await this.engine.decrypt(from, envelope);
+      const content = this.read(plaintext, envelope.senderId);
+      if (!content) {
+        await this.store.applyChanges(changes);
         this.lost(envelope, result);
         return true;
       }
-      result.messages.push({
+      const message: ReceivedMessage = {
+        id: envelope.id,
         senderId: envelope.senderId,
         senderDeviceId: envelope.senderDeviceId,
         serverTimestamp: envelope.serverTimestamp,
-        content: parsed.data,
+        content,
+      };
+      // El avance de la sesión y el mensaje se guardan a la vez: o están los dos o ninguno.
+      await this.store.applyChanges({
+        ...changes,
+        [`${INBOX}${envelope.id}`]: JSON.stringify(message),
       });
+      result.messages.push(message);
     } catch (error) {
       if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
         if (!result.identityChanges.includes(envelope.senderId))
@@ -241,6 +308,39 @@ export class MessagingClient {
       this.lost(envelope, result);
     }
     return true;
+  }
+
+  /**
+   * Lo que llega descifrado sigue siendo entrada no fiable: se valida igual que en el servidor. Un
+   * mensaje de sincronización solo vale si viene de un dispositivo nuestro.
+   */
+  private read(plaintext: string, senderId: string): ChatContent | null {
+    try {
+      const parsed = ChatContentSchema.safeParse(
+        JSON.parse(utf8Decode(unpad(fromBase64(plaintext)))),
+      );
+      if (!parsed.success) return null;
+      const synced = parsed.data.conversationWith !== undefined;
+      return synced && senderId !== this.accountId ? null : parsed.data;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Un contacto que ya conocíamos escribe o recibe desde un dispositivo nuevo (SEG-44): no se
+   * bloquea nada, pero queda apuntado para que la app lo diga.
+   */
+  private async noteNewDevice(remote: E2eAddress): Promise<void> {
+    if (remote.name !== this.accountId && (await this.engine.isNewDeviceOf(remote)))
+      this.newDevices.add(remote.name);
+  }
+
+  /** Contactos con dispositivo nuevo desde la última vez que se preguntó. */
+  drainNewDevices(): string[] {
+    const peers = [...this.newDevices];
+    this.newDevices.clear();
+    return peers;
   }
 
   /** Un sobre que no se abre se descarta (volver a bajarlo no lo arregla), pero queda dicho de quién. */
@@ -273,7 +373,7 @@ export class MessagingClient {
     await this.engine.open({
       identity,
       address: { name: this.accountId, deviceId: PLACEHOLDER_DEVICE },
-      records: await this.store.loadRecords(),
+      records: await this.engineRecords(),
     });
     const fallbackKey = await this.persist(this.engine.rotateFallbackKey());
     const oneTimeKeys = await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));

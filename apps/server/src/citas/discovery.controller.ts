@@ -19,6 +19,7 @@ import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
+import { AllowRemoved } from './removed.guard';
 import { CitasEndpoints, CitasRoutes } from './routes';
 import { CITAS } from './tokens';
 
@@ -82,6 +83,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   /** Deshacer el match: los dos dejan de verse y el chat de Citas se borra en los dos móviles. */
   @Delete('matches/:accountId')
+  @AllowRemoved()
   @HttpCode(204)
   @Throttle(SWIPE_THROTTLE)
   async unmatch(
@@ -93,6 +95,7 @@ export class CitasDiscoveryController extends CitasEndpoints {
 
   /** Denunciar un perfil: queda para moderación y las dos personas dejan de verse en Citas. */
   @Post('reports')
+  @AllowRemoved()
   @Throttle(REPORT_THROTTLE)
   async report(
     @CurrentPrincipal() me: Principal,

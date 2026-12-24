@@ -76,6 +76,8 @@ export class RequestService {
     // con la petición bloqueada, para que dos pagos a la vez no la paguen dos veces.
     const parties =
       found.status === 'pendiente' ? await this.payments.parties(ownerId, found.requesterId) : null;
+    // Pagar una petición es un envío como otro cualquiera: mismas reglas de fraude (SEG-90).
+    if (parties) await this.payments.screen(parties.from, parties.to);
     const transfer = await this.ctx.db.transaction(async (tx) => {
       const [request] = await tx.select().from(requests).where(mine).for('update');
       if (request?.status === 'pagada') {
