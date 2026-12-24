@@ -55,9 +55,9 @@ const ICON_GLYPH = 24;
  */
 export const ICON_HANG = (size.touch - ICON_GLYPH) / 2;
 
-/** Los botones con texto ya llegan hasta su borde: solo los de icono se alinean por el dibujo. */
+/** Los textos y los botones con texto ya llegan a su borde: solo los de icono se alinean por el dibujo. */
 function hang(node: ReactNode): number {
-  return isValidElement(node) && node.type === Button ? 0 : -ICON_HANG;
+  return isValidElement(node) && (node.type === Button || node.type === Text) ? 0 : -ICON_HANG;
 }
 
 /**

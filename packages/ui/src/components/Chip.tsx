@@ -32,6 +32,7 @@ export function Chip({
     gap: space[1],
     minHeight: skin ? 34 : 36,
     paddingHorizontal: space[4],
+    paddingVertical: space[1],
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,

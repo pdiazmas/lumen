@@ -31,6 +31,8 @@ import {
   LikeResultSchema,
   LocationUpdateSchema,
   MatchesSchema,
+  MatchIdsSchema,
+  MatchSchema,
   PassRequestSchema,
   AccountBundlesResponseSchema,
   AccountDevicesResponseSchema,
@@ -1534,6 +1536,18 @@ const CITAS_ROUTES: Route[] = (
       path: '/v1/citas/matches',
       summary: 'Matches con lo que le gustó de tu perfil, y likes recibidos sin contestar',
       response: MatchesSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/ids',
+      summary: 'Con quién hay match, sin tope: decide si el chat de Citas sigue abierto',
+      response: MatchIdsSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/{accountId}',
+      summary: 'Un match, con lo que gustó de cada perfil y lo que se escribieron',
+      response: MatchSchema,
     },
     {
       method: 'delete',
