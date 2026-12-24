@@ -13,6 +13,7 @@ import {
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, IdParam, ZodBody, type Principal } from '../http/pillar';
+import { RecentlyConfirmed } from '../security/decorators';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
@@ -25,9 +26,10 @@ export class BancoSafetyController extends BancoEndpoints {
     return this.wallet.fraud.state(me.accountId);
   }
 
-  /** «He sido yo»: reanuda los envíos parados. */
+  /** «He sido yo»: reanuda los envíos parados. Quien lo dice confirma antes que es quien es. */
   @Post('security/release')
   @HttpCode(204)
+  @RecentlyConfirmed()
   @Throttle(MONEY_THROTTLE)
   release(@CurrentPrincipal() me: Principal): Promise<void> {
     return this.wallet.fraud.release(me.accountId);

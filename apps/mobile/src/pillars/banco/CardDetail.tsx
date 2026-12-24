@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -115,7 +116,8 @@ export default function CardDetail() {
   const update = useAction(async (body: CardUpdate) =>
     setChanged(await bancoApi.updateCard(id, body)),
   );
-  const reveal = useAction(async () => setDetails(await bancoApi.cardDetails(id)));
+  // Ver el número completo pide confirmar la identidad (SEG-72).
+  const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
   const activate = useAction(async () => setChanged(await bancoApi.activateCard(id)));
   const cancel = useAction(async () => {
     await bancoApi.cancelCard(id);
@@ -207,6 +209,7 @@ export default function CardDetail() {
           />
         </>
       ) : null}
+      {reveal.sheet}
       {sheet === 'purchase' ? (
         <SimulatedPurchase
           cardId={id}

@@ -34,6 +34,7 @@ export async function bootstrapWallet(
       bank: new SandboxBank(),
       clock: { now: () => new Date() },
       limits: config.ledger.limits,
+      exteriorWaitDays: config.ledger.exteriorWaitDays,
     }),
   };
 }

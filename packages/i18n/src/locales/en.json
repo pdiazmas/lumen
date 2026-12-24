@@ -2391,7 +2391,8 @@
     "more": "More services",
     "ibanEnding": "IBAN ending in {{last}}",
     "cardEnding": "Card ending in {{last}}",
-    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later."
+    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later.",
+    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work."
   },
   "comida": {
     "all": "All",

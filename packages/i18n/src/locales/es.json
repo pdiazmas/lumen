@@ -2391,7 +2391,8 @@
     "more": "Más servicios",
     "ibanEnding": "IBAN terminado en {{last}}",
     "cardEnding": "Tarjeta terminada en {{last}}",
-    "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante."
+    "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante.",
+    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes."
   },
   "comida": {
     "all": "Todo",

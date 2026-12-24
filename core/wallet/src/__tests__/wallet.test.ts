@@ -707,8 +707,20 @@ describe('Transferencias a un IBAN (BAN-10)', () => {
       idempotencyKey: uuidv7(),
       ...change,
     });
+  const WEEK = 7 * 24 * 60 * MINUTE;
+
+  test('una cuenta recién abierta aún no transfiere a otros bancos, sí a cuentas de LUMEN (SEG-72)', async () => {
+    await topup(MARTA, 10_000);
+    await expect(send()).rejects.toMatchObject({ code: 'TRANSFER_WAIT' });
+    const laia = (await wallet().accounts.status(LAIA)).account!;
+    await send({ iban: laia.iban, beneficiary: 'Laia Giró' });
+    later(WEEK);
+    await send();
+    expect(await balance(MARTA)).toBe(2_000);
+  });
 
   test('sale del saldo una sola vez, con el beneficiario como texto, y el libro cuadra', async () => {
+    later(WEEK);
     await topup(MARTA, 10_000);
     const idempotencyKey = uuidv7();
     const sent = await send({ idempotencyKey });
@@ -746,6 +758,7 @@ describe('Transferencias a un IBAN (BAN-10)', () => {
       code: 'VALIDATION_FAILED',
     });
     await expect(send({ iban: mine.iban })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    later(WEEK);
     await expect(send()).rejects.toMatchObject({ code: 'INSUFFICIENT_FUNDS' });
     expect(await ledgerTotal()).toBe(0);
   });

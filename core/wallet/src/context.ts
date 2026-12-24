@@ -27,4 +27,6 @@ export interface WalletContext {
   clock: Clock;
   /** Topes de envío por día y por mes; sin ellos valen los de partida (`SPENDING_LIMITS`). */
   limits?: SpendingLimits;
+  /** Días de espera para transferir a otros bancos; sin él vale `EXTERIOR_WAIT_DAYS`. */
+  exteriorWaitDays?: number;
 }

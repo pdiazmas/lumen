@@ -2391,7 +2391,8 @@
     "more": "Més serveis",
     "ibanEnding": "IBAN acabat en {{last}}",
     "cardEnding": "Targeta acabada en {{last}}",
-    "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant."
+    "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant.",
+    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots."
   },
   "comida": {
     "all": "Tot",
