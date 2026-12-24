@@ -15,7 +15,7 @@ import {
   type VenueDetails,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gte, inArray, isNull, max } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, inArray, isNull, max, sum } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import { isOpen, type RestaurantRow } from './restaurants';
@@ -26,7 +26,8 @@ import { statusOf } from './timeline';
 
 /** Pedidos y reservas que caben en el panel. */
 const PANEL_ROWS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /**
  * El restaurante visto por quien lo gestiona (COM-28, EMP-03, EMP-05): darlo de alta, su carta, los
@@ -174,6 +175,26 @@ export class OwnerService {
     return rows.map(({ restaurantId: _restaurant, position: _position, ...dish }) => dish);
   }
 
+  /**
+   * Pedidos y ventas desde la medianoche del restaurante. Se cuentan aparte de la lista del panel,
+   * que solo trae los últimos: en un día con muchos pedidos las cifras no se quedan cortas (EST-51).
+   */
+  private async today(restaurantId: string, now: Date) {
+    const midnight = new Date(Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS);
+    midnight.setTime(midnight.getTime() - localNow(now).minutes * MINUTE_MS);
+    const [row] = await this.ctx.db
+      .select({ orders: count(), cents: sum(orders.subtotalCents) })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.restaurantId, restaurantId),
+          isNull(orders.cancelledAt),
+          gte(orders.createdAt, midnight),
+        ),
+      );
+    return { ordersToday: row?.orders ?? 0, salesTodayCents: Number(row?.cents ?? 0) };
+  }
+
   /** Pedidos del último día sin cancelar, del más reciente al más antiguo. */
   private async kitchen(restaurantId: string, now: Date): Promise<KitchenOrder[]> {
     const rows = await this.ctx.db
@@ -241,9 +262,10 @@ export class OwnerService {
   async panel(ownerId: string, restaurantId: string): Promise<RestaurantPanel> {
     const row = await this.owned(ownerId, restaurantId);
     const now = this.ctx.clock.now();
-    const [[restaurant], kitchen, tables, menu] = await Promise.all([
+    const [[restaurant], kitchen, today, tables, menu] = await Promise.all([
       this.cards([row]),
       this.kitchen(restaurantId, now),
+      this.today(restaurantId, now),
       this.bookings(restaurantId, localNow(now).day),
       this.menu(restaurantId),
     ]);
@@ -256,8 +278,7 @@ export class OwnerService {
       restaurant: restaurant!,
       details: { description: row.description, seats: row.seats },
       missing: PANEL_GAPS.filter((gap) => gaps[gap]),
-      ordersToday: kitchen.length,
-      salesTodayCents: kitchen.reduce((sum, order) => sum + order.subtotalCents, 0),
+      ...today,
       orders: kitchen,
       reservations: tables,
       dishes: menu,

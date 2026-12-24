@@ -37,6 +37,8 @@ export class PostService {
     input: PostCreate,
     lumenTag: LumenTag | null = null,
   ): Promise<Post> {
+    const published = await this.media.publishedIn(authorId, input.mediaIds);
+    if (published) return this.get(authorId, published);
     const items = await this.media.unused(authorId, input.mediaIds);
     const post = {
       id: uuidv7(),

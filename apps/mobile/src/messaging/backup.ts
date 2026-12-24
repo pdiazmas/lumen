@@ -23,6 +23,8 @@ interface BackupSettings {
    * comprobar todavía si no está.
    */
   owns?: boolean;
+  /** Fecha de la copia del servidor cuando se comprobó `owns`: si cambia, la ha subido otro móvil. */
+  ownedUpdatedAt?: string;
 }
 
 const settings = secureValue<BackupSettings>('lumen.messaging.backup');
@@ -63,13 +65,27 @@ export async function backupNow(runtime: MessagingRuntime): Promise<void> {
   const plain = utf8Encode(JSON.stringify({ v: 1, messages: await runtime.allMessages() }));
   const packed = packSealed(encrypt(fromHex(key), plain, context(runtime.accountId)));
   await backupApi.upload(utf8Encode(packed));
-  await settings.save({ ...(await loadBackupSettings()), owns: true });
+  await rememberOwned();
 }
 
-/** ¿Se abre la copia del servidor con la clave de este móvil? Se comprueba una vez y se recuerda. */
-async function ownsServerBackup(accountId: string): Promise<boolean> {
+const rememberOwned = async (extra: Partial<BackupSettings> = {}) => {
+  const info = await backupApi.info().catch(() => null);
+  await settings.save({
+    ...(await loadBackupSettings()),
+    ...extra,
+    owns: true,
+    ownedUpdatedAt: info?.updatedAt,
+  });
+};
+
+/**
+ * ¿Se abre la copia del servidor con la clave de este móvil? Se comprueba una vez por copia: si la
+ * del servidor ha cambiado desde entonces la ha subido otro móvil y se vuelve a mirar, para que
+ * dos móviles con claves distintas no se la pisen por turnos (ROB-36).
+ */
+async function ownsServerBackup(accountId: string, updatedAt: string): Promise<boolean> {
   const current = await loadBackupSettings();
-  if (current.owns !== undefined) return current.owns;
+  if (current.owns !== undefined && current.ownedUpdatedAt === updatedAt) return current.owns;
   // Un fallo de red al bajarla no dice nada de la clave: ni una respuesta vacía o cortada: se lanza y se comprueba otro día. Solo
   // se recuerda «no es mía» cuando la copia llega y esta clave no la abre.
   const sealed = unpackSealed(utf8Decode(await backupApi.download()));
@@ -79,7 +95,7 @@ async function ownsServerBackup(accountId: string): Promise<boolean> {
   } catch {
     owns = false;
   }
-  await settings.save({ ...current, owns });
+  await settings.save({ ...current, owns, ownedUpdatedAt: updatedAt });
   return owns;
 }
 
@@ -91,7 +107,7 @@ export async function backupIfDue(runtime: MessagingRuntime, now = Date.now()): 
   if (!info) return backupNow(runtime);
   // Una copia hecha con otra clave es de otro móvil (el anterior): la automática no la pisa con el
   // historial vacío de uno recién estrenado. Se sustituye al restaurarla o con «Hacer copia ahora».
-  if (!(await ownsServerBackup(runtime.accountId))) return;
+  if (!(await ownsServerBackup(runtime.accountId, info.updatedAt))) return;
   if (now - Date.parse(info.updatedAt) > DAY_MS) await backupNow(runtime);
 }
 
@@ -105,6 +121,6 @@ export async function restoreBackup(runtime: MessagingRuntime, code: string): Pr
   // Lo descifrado se valida igual: una copia manipulada no puede meter datos raros.
   const { messages } = BackupSchema.parse(JSON.parse(utf8Decode(plain)));
   await runtime.restore(messages);
-  await settings.save({ key, auto: (await settings.load())?.auto ?? true, owns: true });
+  await rememberOwned({ key, auto: (await settings.load())?.auto ?? true });
   return messages.length;
 }

@@ -148,6 +148,20 @@ export class MediaService {
     });
   }
 
+  /**
+   * La publicación propia que ya lleva exactamente esas fotos, si la hay: publicar otra vez lo
+   * mismo (la respuesta se perdió y la app reintenta) devuelve esa en vez de fallar (ROB-61).
+   */
+  async publishedIn(ownerId: string, ids: string[]): Promise<string | null> {
+    const rows = await this.ctx.db
+      .select({ postId: media.postId })
+      .from(media)
+      .where(and(eq(media.ownerId, ownerId), inArray(media.id, ids)));
+    const [postId] = new Set(rows.map((r) => r.postId));
+    const same = rows.length === ids.length && rows.every((r) => r.postId === postId);
+    return same && postId ? postId : null;
+  }
+
   /** Borra las fotos que nadie usa desde hace un día. Se llama cada hora desde el servidor. */
   async purgeOrphans(): Promise<number> {
     const before = new Date(this.ctx.clock.now().getTime() - ORPHAN_MS);

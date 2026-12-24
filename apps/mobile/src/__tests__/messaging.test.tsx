@@ -172,7 +172,7 @@ describe('Copia cifrada (MSG-28)', () => {
     const uploads: Uint8Array[] = [];
     let offline = false;
     let stored: Uint8Array = new Uint8Array();
-    const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+    let old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
     global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
       const path = new URL(url).pathname;
       if (path === '/v1/messaging/backup' && init?.method === 'PUT') {
@@ -205,6 +205,16 @@ describe('Copia cifrada (MSG-28)', () => {
     await backupNow(marta);
     await backupIfDue(marta);
     expect(uploads).toHaveLength(2);
+
+    // Otro móvil de la cuenta, con otra clave, sube la suya: este deja de darla por propia (ROB-36).
+    const mine = await SecureStore.getItemAsync('lumen.messaging.backup');
+    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+    await backupNow(marta);
+    await SecureStore.setItemAsync('lumen.messaging.backup', mine!);
+    old = new Date(Date.now() - 2 * 24 * 3600_000).toISOString();
+    uploads.length = 0;
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(0);
   });
 });
 
@@ -887,6 +897,19 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     await waitFor(() => expect(martaCalls.call).toBeNull());
     expect(laiaCalls.call).toBeNull();
     expect(await marta.calls()).toMatchObject([{ outcome: 'missed' }]);
+  });
+
+  test('en otra llamada, «ocupado» solo se le dice a un contacto (SEG-46)', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    await laiaCalls.start(TEST_ACCOUNT.id, 'social', false);
+    await marta.sync();
+    // Jordi no es contacto de Marta: su llamada queda como perdida y él sigue esperando.
+    await jordiCalls.start(TEST_ACCOUNT.id, 'social', false);
+    await marta.sync();
+    await jordi.sync();
+    expect(jordiCalls.call?.phase).toBe('calling');
+    expect(martaCalls.call?.peerId).toBe(LAIA);
+    expect(await marta.calls()).toHaveLength(2);
   });
 
   test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {
