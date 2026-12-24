@@ -172,7 +172,8 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
           ]}
           note="Cada modo tiene su perfil"
         />
-        <Chip label="Cerca" selected />
+        <Chip label="Cerca" selected onPress={() => undefined} />
+        <Chip label="Lleida" />
       </>,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
@@ -180,6 +181,9 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByRole('button', { name: 'Cerca' }).props.accessibilityState.selected).toBe(
       true,
     );
+    // Sin nada que pulsar es un dato: el lector no lo anuncia como botón.
+    expect(screen.queryByRole('button', { name: 'Lleida' })).toBeNull();
+    expect(screen.getByLabelText('Lleida')).toBeOnTheScreen();
   });
 
   test('ChatBubble y aviso de cifrado', async () => {
