@@ -41,11 +41,19 @@ let refreshing: Promise<SessionTokens> | null = null;
  * antes de dar la renovación por acabada: quien llegue un instante después ya ve los nuevos.
  */
 async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
-  refreshing ??= request('/v1/auth/refresh', {
-    method: 'POST',
-    body: { refreshToken },
-    schema: SessionTokensSchema,
-  })
+  const renew = () =>
+    request('/v1/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken },
+      schema: SessionTokensSchema,
+    });
+  // Si la respuesta se pierde por el camino, se repite enseguida: el servidor atiende la
+  // repetición durante un minuto; más tarde la tomaría por un robo y cerraría la sesión (ROB-20).
+  refreshing ??= renew()
+    .catch((error: unknown) => {
+      if (error instanceof ApiError && error.code === 'NETWORK') return renew();
+      throw error;
+    })
     .then(async (next) => {
       await tokenStorage.save(next);
       useSession.setState({ tokens: next });

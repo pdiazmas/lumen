@@ -41,7 +41,16 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
         throw new Error('file is not a database');
       });
     await openMessagingStore();
-    expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'DROP', 'PRAGMA', 'CREATE']);
+    expect(mockLog).toEqual([
+      'PRAGMA',
+      'CLOSE',
+      'DROP',
+      'PRAGMA',
+      'BEGIN',
+      'CREATE',
+      'PRAGMA',
+      'COMMIT',
+    ]);
   });
 
   test('si falla por otra cosa (disco lleno) el fichero no se borra (ROB-21)', async () => {
