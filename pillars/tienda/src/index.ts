@@ -6,10 +6,12 @@ import { TiendaModeration } from './moderation';
 import { ShopOrderService } from './orders';
 import { PhotoService } from './photos';
 import { ProductReviewService } from './reviews';
-import { reviews, saved } from './schema';
+import { photos as photoRows, reports, reviews, saved } from './schema';
 import { SellerService } from './seller';
 
 export * from './context';
+export type { AdsOfProducts } from './orders';
+export type { ReportedKind } from './moderation';
 export * as tiendaSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `tienda`. */
@@ -34,23 +36,51 @@ export function createTienda(ctx: TiendaContext) {
     center: tiendaCenterSource(ctx),
     /** Plazos, devoluciones e ingresos pendientes. Se llama cada hora desde el servidor. */
     settle: () => orders.settle(),
+    /** Pagos cortados antes de ser pedido. Se llama cada pocos minutos: es dinero de alguien. */
+    settleAttempts: () => orders.settleAttempts(),
     purgeUnusedPhotos: () => photos.purgeUnused(),
 
     /** Copia de los datos de la Tienda de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [history, own, written, liked] = await Promise.all([
-        orders.list(accountId),
+      const [history, own, sales, uploads, filed, written, liked] = await Promise.all([
+        orders.everyBought(accountId),
         seller.panel(accountId),
+        seller.everySold(accountId),
+        ctx.db.select().from(photoRows).where(eq(photoRows.ownerId, accountId)),
+        ctx.db.select().from(reports).where(eq(reports.reporterId, accountId)),
         ctx.db.select().from(reviews).where(eq(reviews.authorId, accountId)),
         ctx.db.select().from(saved).where(eq(saved.accountId, accountId)),
       ]);
-      if (!own.shop && ![history, written, liked].some((part) => part.length)) return null;
+      if (
+        !own.shop &&
+        ![history, sales, uploads, filed, written, liked].some((part) => part.length)
+      )
+        return null;
       return {
         orders: history,
         saved: liked.map((row) => row.productId),
-        reviews: written.map(({ productId, stars, text }) => ({ productId, stars, text })),
-        // Sin los pedidos recibidos: llevan datos de otras personas.
-        shop: own.shop && { ...own.shop, products: own.products },
+        reviews: written.map(({ productId, stars, text, updatedAt }) => ({
+          productId,
+          stars,
+          text,
+          updatedAt: updatedAt.toISOString(),
+        })),
+        reports: filed.map(({ productId, reviewId, shopId, reason, text, createdAt }) => ({
+          productId,
+          reviewId,
+          shopId,
+          reason,
+          text,
+          createdAt: createdAt.toISOString(),
+        })),
+        photos: uploads.map(({ id, createdAt }) => ({ id, createdAt: createdAt.toISOString() })),
+        shop: own.shop && {
+          ...own.shop,
+          returnAddress: own.returnAddress,
+          products: own.products,
+        },
+        // Sin quién compró ni a dónde se envió: son datos de otras personas.
+        sales,
       };
     },
 

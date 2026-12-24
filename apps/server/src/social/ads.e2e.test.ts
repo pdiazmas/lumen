@@ -92,6 +92,9 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
       .set(marta.auth)
       .send({ decisions: [{ purpose: 'ads', granted: true }] })
       .expect(200);
+    // Y solo se dice cuando de verdad han contado.
+    expect((await forMarta()).body.ads[0].personalized).toBe(false);
+    await http().post(`/v1/social/posts/${body.postId}/like`).set(marta.auth);
     expect((await forMarta()).body.ads[0].personalized).toBe(true);
 
     const [{ id }] = first.body.ads;

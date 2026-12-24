@@ -2,6 +2,7 @@
 import {
   DECISION_ACTIONS,
   DecisionRequestSchema,
+  REMOVABLE_TARGETS,
   STATEMENT_MAX,
   type DecisionAction,
   type DecisionGround,
@@ -12,13 +13,6 @@ import { Alert, Button } from '@/components/ui';
 import { api, firstIssue } from '@/lib/api';
 import { ACTION, GROUND } from '@/lib/text';
 
-const REMOVABLE = new Set<ModerationCase['target']>([
-  'perfil',
-  'publicacion',
-  'comentario',
-  'historia',
-  'producto',
-]);
 const ACCOUNT_ACTIONS = new Set<DecisionAction>(['restringir', 'cerrar']);
 
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
@@ -38,7 +32,7 @@ export function DecisionForm({
 
   const allowed = (a: DecisionAction) =>
     a === 'retirar'
-      ? REMOVABLE.has(item.target)
+      ? REMOVABLE_TARGETS.includes(item.target)
       : ACCOUNT_ACTIONS.has(a)
         ? item.accountId !== null
         : true;

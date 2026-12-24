@@ -78,6 +78,13 @@
       "when": 1798116641371,
       "tag": "0010_anuncios",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798141114032,
+      "tag": "0011_anuncios-auditoria",
+      "breakpoints": true
     }
   ]
 }

@@ -18,11 +18,23 @@ export interface TiendaWallet {
   payout(sellerId: string, payout: MerchantPayout): Promise<Paid>;
 }
 
+/** Lo que la Tienda pregunta a la identidad y a la Cartera sobre las personas. */
+export interface TiendaPeople {
+  /** De estas cuentas, las que pueden vender: activas, sin medidas y verificadas (NUC-06). */
+  sellers(accountIds: string[]): Promise<Set<string>>;
+  /** Con quién hay un bloqueo, en cualquiera de los dos sentidos (NUC-19). */
+  blockedIds(accountId: string): Promise<string[]>;
+  /** Si tiene cuenta de Banco donde cobrar lo que venda. */
+  canCollect(accountId: string): Promise<boolean>;
+}
+
 export interface TiendaContext {
   db: TiendaDb;
   wallet: TiendaWallet;
+  people: TiendaPeople;
   blobs: BlobStore;
-  /** Si es una persona adulta verificada (NUC-06): hace falta para vender. */
-  isVerified(accountId: string): Promise<boolean>;
   clock: { now(): Date };
 }
+
+/** Lo que cada persona pone de fuera de la Tienda. */
+export type TiendaPorts = Pick<TiendaContext, 'wallet' | 'people'>;

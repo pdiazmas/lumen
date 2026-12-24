@@ -23,11 +23,23 @@ export const MODERATION_TARGETS = [
   'comentario',
   'historia',
   'producto',
+  'opinion',
+  'tienda',
   'mensajes',
   'enlace',
 ] as const;
 export const ModerationTargetSchema = z.enum(MODERATION_TARGETS);
 export type ModerationTarget = z.infer<typeof ModerationTargetSchema>;
+/** Lo que se puede retirar; lo demás solo admite medidas sobre la cuenta. */
+export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
+  'perfil',
+  'publicacion',
+  'comentario',
+  'historia',
+  'producto',
+  'opinion',
+  'tienda',
+];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
 export const MODERATION_REASONS = [

@@ -60,6 +60,14 @@ export type AdCreate = z.infer<typeof AdCreateSchema>;
 export const AdUpdateSchema = z.object({ active: z.boolean() }).strict();
 export type AdUpdate = z.infer<typeof AdUpdateSchema>;
 
+/** Días desde que alguien abre el producto de un anuncio en los que comprarlo cuenta como venta suya. */
+export const AD_ATTRIBUTION_DAYS = 7;
+
+/** Si sale o por qué no: en pausa, con el producto fuera de venta o con el reel archivado o retirado. */
+export const VENUE_AD_STATES = ['activo', 'pausado', 'sin-producto', 'sin-reel'] as const;
+export const VenueAdStateSchema = z.enum(VENUE_AD_STATES);
+export type VenueAdState = z.infer<typeof VenueAdStateSchema>;
+
 /** Un anuncio visto por el negocio: solo recuentos, nunca quién lo ha visto. */
 export const VenueAdSchema = z
   .object({
@@ -68,8 +76,13 @@ export const VenueAdSchema = z
     /** Nulo si el producto ya no está a la venta: el anuncio no sale hasta que vuelva. */
     product: AdProductSchema.nullable(),
     active: z.boolean(),
+    state: VenueAdStateSchema,
     views: z.number().int(),
     opens: z.number().int(),
+    /** Unidades vendidas por el anuncio, lo cobrado por ellas y lo que se queda LUMEN; solo Tienda. */
+    sales: z.number().int(),
+    salesCents: z.number().int(),
+    commissionCents: z.number().int(),
   })
   .strict();
 export type VenueAd = z.infer<typeof VenueAdSchema>;

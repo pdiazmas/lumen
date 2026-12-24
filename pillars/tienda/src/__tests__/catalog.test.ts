@@ -3,6 +3,7 @@ import { ProductQuerySchema } from '@lumen/contracts';
 import { ANA, BLAI, CARLA, DANI, DAY, setupTienda, type TiendaEnv } from './harness';
 
 let env: TiendaEnv;
+let shopId: string;
 beforeEach(async () => {
   env = await setupTienda();
 });
@@ -71,6 +72,55 @@ describe('Catálogo de la Tienda', () => {
     await env.tienda.moderation.restore('producto', id);
     expect(await names()).toEqual(['Taza de barro']);
   });
+
+  test('se busca sin tildes, por palabras sueltas y en singular o plural', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    await env.sell(ANA, { name: 'Lámpara de mesa', description: 'Con luz cálida' });
+    await env.sell(ANA, { name: 'Taza' });
+    for (const q of ['lampara', 'mesa lámpara', 'LÁMPARAS', 'calida', 'barro lampara'])
+      expect(await names({ q })).toEqual(['Lámpara de mesa']);
+    expect(await names({ q: 'lampara azul' })).toEqual([]);
+  });
+
+  test('se filtra por precio y envío, y lo barato cuenta el envío', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    await env.openShop(BLAI, 'Moda Nord', 2_900);
+    await env.sell(ANA, { name: 'Taza', priceCents: 1_500 });
+    await env.sell(BLAI, { name: 'Gancho', priceCents: 100 });
+    expect(await names({ sort: 'barato' })).toEqual(['Taza', 'Gancho']);
+    expect(await names({ freeShipping: '1' })).toEqual(['Taza']);
+    expect(await names({ maxPriceCents: '1000' })).toEqual(['Gancho']);
+  });
+
+  test('lo agotado va al final y vuelve a su sitio al reponerlo', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const plate = await env.sell(ANA, { name: 'Plato' });
+    const cup = await env.sell(ANA, { name: 'Taza', variants: [{ name: '', stock: 1 }] });
+    const line = { variantId: cup.variants[0]!.id, quantity: 1 };
+    const [order] = await env.buy(env.order([line], 2_000));
+    expect(await names()).toEqual(['Plato', 'Taza']);
+    expect((await env.tienda.catalog.get(CARLA, cup.id)).soldOut).toBe(true);
+    await env.tienda.orders.cancel(CARLA, order!.id);
+    expect((await env.tienda.catalog.get(CARLA, cup.id)).soldOut).toBe(false);
+    expect((await env.tienda.catalog.get(CARLA, plate.id)).soldOut).toBe(false);
+  });
+
+  test.each([
+    ['con un bloqueo', () => env.people.blocks.set(CARLA, [ANA])],
+    ['de una cuenta con una medida', () => env.people.banned.add(ANA)],
+    ['retirada por moderación', () => env.tienda.moderation.remove('tienda', shopId)],
+  ])('la tienda %s no se ve ni se le compra', async (_why, hide) => {
+    shopId = (await env.openShop(ANA, 'Barro y Sal')).id;
+    const { id, variants } = await env.sell(ANA);
+    await hide();
+    const { catalog } = env.tienda;
+    expect(await names()).toEqual([]);
+    expect(await catalog.cart(CARLA, [variants[0]!.id])).toEqual([]);
+    await expect(catalog.get(CARLA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(catalog.shop(CARLA, shopId)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const line = { variantId: variants[0]!.id, quantity: 1 };
+    await expect(env.buy(env.order([line], 2_000))).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
 });
 
 describe('Vender', () => {
@@ -97,11 +147,14 @@ describe('Vender', () => {
     const other = await env.sell(ANA);
     const { photoIds, category, priceCents } = product;
     const change = (options: { id?: string; name: string; stock: number }[]) =>
-      env.tienda.seller.saveProduct(
-        ANA,
-        { name: 'Jersey', description: '', photoIds, category, priceCents, variants: options },
-        product.id,
-      );
+      env.tienda.seller.saveProduct(ANA, product.id, {
+        name: 'Jersey',
+        description: '',
+        photoIds,
+        category,
+        priceCents,
+        variants: options,
+      });
     const [small] = product.variants;
     await change([
       { name: 'L', stock: 4 },
@@ -116,6 +169,88 @@ describe('Vender', () => {
     await expect(
       change([{ id: other.variants[0]!.id, name: 'X', stock: 1 }]),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  test('guardar no pisa lo que se ha vendido mientras se editaba', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const cup = await env.sell(ANA);
+    const [variant] = cup.variants;
+    await env.buy(env.order([{ variantId: variant!.id, quantity: 2 }], 4_000));
+    const save = (stock: number) =>
+      env.tienda.seller.saveProduct(ANA, cup.id, {
+        ...{ name: cup.name, description: 'Otra', category: cup.category },
+        ...{ priceCents: cup.priceCents, photoIds: cup.photoIds },
+        variants: [{ id: variant!.id, name: '', stock, seenStock: 5 }],
+      });
+    const left = async () => (await env.tienda.catalog.get(CARLA, cup.id)).variants[0]!.stock;
+    await save(5);
+    expect(await left()).toBe(3);
+    // Al revés, añadir diez a las cinco que veía deja trece.
+    await env.tienda.seller.setActive(ANA, cup.id, true);
+    await save(3);
+    expect(await left()).toBe(1);
+  });
+
+  test('un producto que pasa a ser otro empieza sin opiniones', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const cup = await env.sell(ANA);
+    const [order] = await env.buy(
+      env.order([{ variantId: cup.variants[0]!.id, quantity: 1 }], 2_000),
+    );
+    await env.tienda.seller.ship(ANA, order!.id, '');
+    await env.tienda.orders.receive(CARLA, order!.id);
+    await env.tienda.reviews.save(CARLA, cup.id, { stars: 5, text: '' });
+    env.later(1_000);
+    const input = {
+      ...{ description: '', category: cup.category, priceCents: 90_000 },
+      variants: [{ id: cup.variants[0]!.id, name: '', stock: 1 }],
+    };
+    const save = (name: string, photoIds: string[]) =>
+      env.tienda.seller.saveProduct(ANA, cup.id, { ...input, name, photoIds });
+    // Corregir el nombre con las mismas fotos no lo cambia de producto.
+    expect(await save('Taza azul', cup.photoIds)).toEqual({ other: false });
+    expect((await env.tienda.catalog.get(CARLA, cup.id)).rating).toMatchObject({ count: 1 });
+    expect(await save('Portátil', [await env.photo(ANA)])).toEqual({ other: true });
+    expect((await env.tienda.catalog.get(CARLA, cup.id)).rating).toBeNull();
+    expect(await env.tienda.reviews.list(CARLA, cup.id)).toEqual({ canReview: false, reviews: [] });
+  });
+
+  test('sin cuenta donde cobrar no se vende, pero sí se puede parar de vender', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { id } = await env.sell(ANA);
+    env.people.noAccount.add(ANA);
+    await expect(env.sell(ANA)).rejects.toMatchObject({ code: 'ACCOUNT_NOT_FOUND' });
+    await env.tienda.seller.setActive(ANA, id, false);
+    await expect(env.tienda.seller.setActive(ANA, id, true)).rejects.toMatchObject({
+      code: 'ACCOUNT_NOT_FOUND',
+    });
+    expect((await env.tienda.seller.panel(ANA)).needs).toBe('cuenta');
+    expect((await env.tienda.seller.panel(DANI)).needs).toBe('identidad');
+  });
+
+  test('las fotos de un producto retirado no se vuelven a publicar', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const fake = await env.sell(ANA);
+    await env.tienda.moderation.remove('producto', fake.id);
+    await expect(env.sell(ANA, { photoIds: fake.photoIds })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(env.photo(CARLA)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  test('las fotos tienen una versión pequeña para las listas', async () => {
+    await env.openShop(ANA, 'Barro y Sal');
+    const { photoId } = await env.sell(ANA);
+    const small = await env.tienda.photos.open(CARLA, photoId, true);
+    expect(small.size).toBeGreaterThan(0);
+    // Una foto ya comprada sigue viéndose en el pedido cuando la tienda se da de baja.
+    const other = await env.sell(ANA);
+    await env.buy(env.order([{ variantId: other.variants[0]!.id, quantity: 1 }], 2_000));
+    await env.tienda.purgeAccount(ANA);
+    await env.tienda.photos.open(CARLA, other.photoId);
+    await expect(env.tienda.photos.open(CARLA, photoId)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
   });
 
   test('las fotos sin publicar solo las ve su dueño y se borran al día siguiente', async () => {
@@ -137,16 +272,24 @@ describe('Vender', () => {
     const { id } = await env.sell(ANA);
     const { moderation } = env.tienda;
     const report = { reason: 'fraude', text: 'Es una copia' } as const;
-    const filed = await moderation.report(CARLA, id, report);
-    expect(filed.sellerId).toBe(ANA);
+    const filed = await moderation.report(CARLA, 'producto', id, report);
+    expect(filed.accountId).toBe(ANA);
     expect(await moderation.evidence('producto', id, [filed.id])).toMatchObject({
       text: 'Taza de barro\n\nHecha a mano\n\nEs una copia',
     });
+    // Cambiarlo después no borra la prueba.
+    const { photoIds, category, priceCents } = await env.tienda.catalog.get(CARLA, id);
+    const fields = { photoIds, category, priceCents, description: '' };
+    const variants = [{ name: '', stock: 1 }];
+    await env.tienda.seller.saveProduct(ANA, id, { ...fields, name: 'Plato', variants });
+    expect((await moderation.evidence('producto', id, [filed.id])).text).toBe(
+      'Plato\n\nTaza de barro\n\nHecha a mano\n\nEs una copia',
+    );
     for (const [who, what] of [
       [ANA, id],
       [CARLA, uuidv7()],
     ] as const) {
-      await expect(moderation.report(who, what, report)).rejects.toMatchObject({
+      await expect(moderation.report(who, 'producto', what, report)).rejects.toMatchObject({
         code: 'NOT_FOUND',
       });
     }

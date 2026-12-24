@@ -5,23 +5,27 @@ import {
   TIENDA_MIGRATIONS,
   tiendaSchema,
   type Tienda,
-  type TiendaContext,
   type TiendaDb,
+  type TiendaPorts,
 } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
 import { comidaWalletPort } from '../comida/bootstrap';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 import { blobStore } from '../storage';
-import { trabajoIdentityPort } from '../trabajo/bootstrap';
 
-/** Lo que la Tienda ve del Núcleo: cobrar, devolver e ingresar, y si la persona está verificada. */
-export const tiendaPorts = (
-  identity: Identity,
-  wallet: Wallet,
-): Pick<TiendaContext, 'wallet' | 'isVerified'> => ({
+/** Lo que la Tienda ve del Núcleo: mover dinero, quién puede vender y quién ha bloqueado a quién. */
+export const tiendaPorts = (identity: Identity, wallet: Wallet): TiendaPorts => ({
   wallet: comidaWalletPort(wallet),
-  isVerified: trabajoIdentityPort(identity).isVerified,
+  people: {
+    // El directorio solo da cuentas activas y sin medidas de moderación.
+    sellers: async (accountIds) => {
+      const profiles = await identity.directory.profiles(accountIds);
+      return new Set(profiles.filter((one) => one.verified).map((one) => one.accountId));
+    },
+    blockedIds: (accountId) => identity.blocks.blockedIds(accountId),
+    canCollect: async (accountId) => !!(await wallet.accounts.find(accountId)),
+  },
 });
 
 /** La Tienda, si su base de datos está configurada. Necesita la Cartera para cobrar. */

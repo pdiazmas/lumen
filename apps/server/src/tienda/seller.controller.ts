@@ -1,18 +1,25 @@
 import {
+  OrderDisputeSchema,
+  OrderPageQuerySchema,
   ProductActiveSchema,
   ProductInputSchema,
   ShipmentSchema,
   ShopInputSchema,
+  type OrderDispute,
+  type OrderPageQuery,
   type ProductActive,
   type ProductInput,
   type ProductPhoto,
+  type SellerOrderPage,
   type SellerPanel,
   type Shipment,
   type Shop,
   type ShopInput,
 } from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import type { Social } from '@lumen/social';
 import type { Tienda } from '@lumen/tienda';
-import { Controller, Get, HttpCode, Inject, Post, Put, Req } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Optional, Post, Put, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import {
@@ -20,10 +27,12 @@ import {
   IdParam,
   PillarRoute,
   ZodBody,
+  ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
 import { ReportForwarder } from '../moderation/forwarder';
+import { SOCIAL } from '../social/tokens';
 import { TIENDA } from './tokens';
 
 const SHOP_THROTTLE = perHour(20);
@@ -39,6 +48,7 @@ export class TiendaSellerController {
   constructor(
     @Inject(TIENDA) private readonly tienda: Tienda,
     private readonly reports: ReportForwarder,
+    @Optional() @Inject(SOCIAL) private readonly social?: Social,
   ) {}
 
   @Get()
@@ -48,11 +58,25 @@ export class TiendaSellerController {
 
   @Put('shop')
   @Throttle(SHOP_THROTTLE)
-  saveShop(
+  async saveShop(
     @CurrentPrincipal() me: Principal,
     @ZodBody(ShopInputSchema) body: ShopInput,
   ): Promise<Shop> {
-    return this.tienda.seller.saveShop(me.accountId, body);
+    const shop = await this.tienda.seller.saveShop(me.accountId, body);
+    await this.reports.screen(
+      { origin: 'tienda', target: 'tienda', targetId: shop.id, accountId: me.accountId },
+      `${body.name}\n${body.description}`,
+    );
+    return shop;
+  }
+
+  /** Todas las ventas, por páginas: el panel solo lleva lo pendiente y las últimas. */
+  @Get('orders')
+  sales(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
+  ): Promise<SellerOrderPage> {
+    return this.tienda.seller.sales(me.accountId, page);
   }
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
@@ -69,9 +93,10 @@ export class TiendaSellerController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(ProductInputSchema) body: ProductInput,
   ): Promise<void> {
-    return this.saveProduct(me.accountId, body);
+    return this.saveProduct(me.accountId, uuidv7(), body);
   }
 
+  /** Crea o cambia: el móvil pone el identificador, y repetir un envío cortado no duplica nada. */
   @Put('products/:id')
   @HttpCode(204)
   @Throttle(PRODUCT_THROTTLE)
@@ -80,15 +105,18 @@ export class TiendaSellerController {
     @IdParam('id') id: string,
     @ZodBody(ProductInputSchema) body: ProductInput,
   ): Promise<void> {
-    return this.saveProduct(me.accountId, body, id);
+    return this.saveProduct(me.accountId, id, body);
   }
 
   /** Guarda y pasa el texto por la revisión automática, que solo abre caso (TRV-07). */
-  private async saveProduct(accountId: string, body: ProductInput, id?: string): Promise<void> {
-    const targetId = await this.tienda.seller.saveProduct(accountId, body, id);
+  private async saveProduct(accountId: string, id: string, body: ProductInput): Promise<void> {
+    const { other } = await this.tienda.seller.saveProduct(accountId, id, body);
+    // Pasa a ser otro producto: sus anuncios se paran hasta que quien vende los encienda.
+    if (other) await this.social?.ads.pauseProduct(id);
+    const options = body.variants.map((option) => option.name).join(' ');
     await this.reports.screen(
-      { origin: 'tienda', target: 'producto', targetId, accountId },
-      `${body.name}\n${body.description}`,
+      { origin: 'tienda', target: 'producto', targetId: id, accountId },
+      `${body.name}\n${body.description}\n${options}`,
     );
   }
 
@@ -121,10 +149,23 @@ export class TiendaSellerController {
     return this.tienda.seller.reject(me.accountId, id);
   }
 
+  /** Confirma una devolución recibida, o acepta que un pedido no llegó: se devuelve el dinero. */
   @Post('orders/:id/return')
   @HttpCode(204)
   @Throttle(ORDER_THROTTLE)
-  acceptReturn(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
-    return this.tienda.seller.acceptReturn(me.accountId, id);
+  refund(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.tienda.seller.refund(me.accountId, id);
+  }
+
+  /** No está de acuerdo con quien compró: lo decide el equipo de LUMEN. */
+  @Post('orders/:id/dispute')
+  @HttpCode(204)
+  @Throttle(ORDER_THROTTLE)
+  dispute(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(OrderDisputeSchema) body: OrderDispute,
+  ): Promise<void> {
+    return this.tienda.seller.dispute(me.accountId, id, body.text);
   }
 }

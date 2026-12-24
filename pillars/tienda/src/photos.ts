@@ -1,38 +1,87 @@
 import { LumenError, MAX_PHOTO_BYTES, type ProductPhoto } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { cleanPhoto, readLimited, type OpenedMedia } from '@lumen/media';
-import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
+import { cleanPhoto, readLimited, smallPhoto, type OpenedMedia } from '@lumen/media';
+import {
+  and,
+  arrayContains,
+  arrayOverlaps,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import type { TiendaContext } from './context';
-import { orderItems, photos, products } from './schema';
+import { orderItems, orders, photos, products, reports, shops } from './schema';
+import { DAY_MS } from './status';
 
-const DAY_MS = 86_400_000;
+/** Subidas que puede tener sin poner en ningún producto. */
+const LOOSE_MAX = 60;
+const smallKey = (objectKey: string) => `${objectKey}-s`;
+
+/** De quien ya no está: nadie puede tener este identificador. */
+const NOBODY = '00000000-0000-0000-0000-000000000000';
+/** Ni en un producto, ni en un pedido, ni como prueba de una denuncia. */
+const UNUSED = and(
+  sql`not exists (select 1 from ${products} where ${products.photoIds} @> array[${photos.id}])`,
+  sql`not exists (select 1 from ${orderItems} where ${orderItems.photoId} = ${photos.id})`,
+  sql`not exists (select 1 from ${reports} where ${reports.photoIds} @> array[${photos.id}])`,
+);
 
 /** Fotos de los productos, recodificadas sin metadatos (SEC-31). */
 export class PhotoService {
   constructor(private readonly ctx: TiendaContext) {}
 
   async upload(ownerId: string, body: Readable): Promise<ProductPhoto> {
+    await this.assertRoom(ownerId);
     const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
+    const small = await smallPhoto(data);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
     await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
-    await this.ctx.db
-      .insert(photos)
-      .values({ id, ownerId, objectKey, bytes: data.length, createdAt: this.ctx.clock.now() });
+    await this.ctx.blobs.put(smallKey(objectKey), Readable.from([small]), small.length);
+    await this.ctx.db.insert(photos).values({
+      id,
+      ownerId,
+      objectKey,
+      bytes: data.length,
+      smallBytes: small.length,
+      createdAt: this.ctx.clock.now(),
+    });
     return { id };
   }
 
-  /** La ve quien la subió y, puesta en un producto que no se ha retirado, cualquiera con cuenta. */
-  async open(viewerId: string, id: string): Promise<OpenedMedia> {
+  /** Solo sube fotos quien tiene su tienda abierta, y sin acumularlas: no es un almacén. */
+  private async assertRoom(ownerId: string): Promise<void> {
+    const [shop] = await this.ctx.db
+      .select({ id: shops.id })
+      .from(shops)
+      .where(eq(shops.ownerId, ownerId));
+    if (!shop) throw new LumenError('FORBIDDEN');
+    const loose = await this.ctx.db
+      .select({ id: photos.id })
+      .from(photos)
+      .where(and(eq(photos.ownerId, ownerId), UNUSED))
+      .limit(LOOSE_MAX);
+    if (loose.length >= LOOSE_MAX) throw new LumenError('RATE_LIMITED');
+  }
+
+  /**
+   * La ve quien la subió y, puesta en un producto que no se ha retirado, cualquiera con cuenta. Con
+   * `small`, la versión para listas, si la tiene.
+   */
+  async open(viewerId: string, id: string, small = false): Promise<OpenedMedia> {
     const [row] = await this.ctx.db.select().from(photos).where(eq(photos.id, id));
     if (!row || (row.ownerId !== viewerId && !(await this.published(id)))) {
       throw new LumenError('NOT_FOUND');
     }
+    const reduced = small && row.smallBytes;
     return {
-      stream: await this.ctx.blobs.get(row.objectKey),
+      stream: await this.ctx.blobs.get(reduced ? smallKey(row.objectKey) : row.objectKey),
       contentType: 'image/jpeg',
-      size: row.bytes,
+      size: reduced || row.bytes,
       range: null,
     };
   }
@@ -52,13 +101,25 @@ export class PhotoService {
     return !!ordered;
   }
 
-  /** Solo se publica con fotos propias. */
-  async requireOwn(ownerId: string, ids: string[]): Promise<void> {
+  /** Solo se publica con fotos propias, y no con las de un producto que ha retirado moderación. */
+  async requireOwn(ownerId: string, ids: string[], productId: string): Promise<void> {
     const rows = await this.ctx.db
       .select({ id: photos.id })
       .from(photos)
       .where(and(eq(photos.ownerId, ownerId), inArray(photos.id, ids)));
     if (rows.length !== new Set(ids).size) throw new LumenError('VALIDATION_FAILED');
+    const [banned] = await this.ctx.db
+      .select({ id: products.id })
+      .from(products)
+      .where(
+        and(
+          isNotNull(products.removedAt),
+          ne(products.id, productId),
+          arrayOverlaps(products.photoIds, ids),
+        ),
+      )
+      .limit(1);
+    if (banned) throw new LumenError('FORBIDDEN');
   }
 
   /** Subidas de hace más de un día que no se han puesto en ningún producto. */
@@ -68,26 +129,37 @@ export class PhotoService {
       await this.ctx.db
         .select()
         .from(photos)
-        .where(
-          and(
-            lt(photos.createdAt, before),
-            sql`not exists (select 1 from ${products} where ${products.photoIds} @> array[${photos.id}])`,
-            sql`not exists (select 1 from ${orderItems} where ${orderItems.photoId} = ${photos.id})`,
-          ),
-        ),
+        .where(and(lt(photos.createdAt, before), UNUSED)),
     );
   }
 
-  /** Baja: se borran todas sus fotos, también las de lo que vendió. */
+  /** Baja: se borran las suyas, menos las de lo que compraron otras personas y aún ven en su pedido. */
   async purge(ownerId: string): Promise<void> {
+    const sold = this.ctx.db
+      .select({ id: orderItems.photoId })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(eq(orders.sellerId, ownerId));
+    await this.ctx.db
+      .update(photos)
+      .set({ ownerId: NOBODY })
+      .where(and(eq(photos.ownerId, ownerId), inArray(photos.id, sold)));
     await this.drop(await this.ctx.db.select().from(photos).where(eq(photos.ownerId, ownerId)));
   }
 
+  /** Una que falle no deja sin borrar las demás: se queda apuntada y se repite en la siguiente vuelta. */
   private async drop(rows: (typeof photos.$inferSelect)[]): Promise<number> {
-    for (const row of rows) {
-      await this.ctx.blobs.delete(row.objectKey);
-      await this.ctx.db.delete(photos).where(eq(photos.id, row.id));
+    let dropped = 0;
+    for (const { id, objectKey, smallBytes } of rows) {
+      try {
+        await this.ctx.blobs.delete(objectKey);
+        if (smallBytes) await this.ctx.blobs.delete(smallKey(objectKey));
+        await this.ctx.db.delete(photos).where(eq(photos.id, id));
+        dropped += 1;
+      } catch {
+        await this.ctx.db.update(photos).set({ ownerId: NOBODY }).where(eq(photos.id, id));
+      }
     }
-    return rows.length;
+    return dropped;
   }
 }

@@ -57,7 +57,12 @@ export class SocialAdsController {
   private async ownVenue(me: Principal, id: string): Promise<AdVenue> {
     const { comida, tienda } = this.sellers();
     if ((await tienda?.seller.shop(me.accountId))?.id === id) {
-      return { id, kind: 'producto', products: await tienda!.catalog.promoted({ shopId: id }) };
+      return {
+        id,
+        kind: 'producto',
+        products: await tienda!.catalog.promoted({ shopId: id }),
+        salesOf: (adIds) => tienda!.orders.salesOfAds(adIds),
+      };
     }
     if (!comida) throw new LumenError('NOT_FOUND');
     await comida.owners.owned(me.accountId, id);

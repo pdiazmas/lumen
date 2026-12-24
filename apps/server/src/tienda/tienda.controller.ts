@@ -1,12 +1,15 @@
 import {
   CartQuerySchema,
+  OrderPageQuerySchema,
   ProductQuerySchema,
   ProductReportSchema,
   ProductReviewInputSchema,
   PurchaseCreateSchema,
   ReturnRequestSchema,
+  ShipmentSchema,
   type CartItems,
   type CartQuery,
+  type OrderPageQuery,
   type Product,
   type ProductList,
   type ProductQuery,
@@ -15,12 +18,14 @@ import {
   type ProductReviews,
   type PurchaseCreate,
   type ReturnRequest,
+  type Shipment,
   type Shop,
   type ShopOrder,
+  type ShopOrderPage,
   type ShopOrders,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
-import type { Tienda } from '@lumen/tienda';
+import type { ReportedKind, Tienda } from '@lumen/tienda';
 import {
   Controller,
   Delete,
@@ -31,6 +36,7 @@ import {
   Optional,
   Post,
   Put,
+  Query,
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -107,7 +113,21 @@ export class TiendaController {
     @IdParam('id') id: string,
     @ZodBody(ProductReviewInputSchema) body: ProductReviewInput,
   ): Promise<ProductReviews> {
-    await this.tienda.reviews.save(me.accountId, id, body);
+    const reviewId = await this.tienda.reviews.save(me.accountId, id, body);
+    await this.reports.screen(
+      { origin: 'tienda', target: 'opinion', targetId: reviewId, accountId: me.accountId },
+      body.text,
+    );
+    return this.tienda.reviews.list(me.accountId, id);
+  }
+
+  @Delete('products/:id/review')
+  @Throttle(REVIEW_THROTTLE)
+  async removeReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<ProductReviews> {
+    await this.tienda.reviews.remove(me.accountId, id);
     return this.tienda.reviews.list(me.accountId, id);
   }
 
@@ -115,20 +135,51 @@ export class TiendaController {
   @Post('products/:id/report')
   @HttpCode(204)
   @Throttle(REPORT_THROTTLE)
-  async report(
+  report(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodBody(ProductReportSchema) body: ProductReport,
   ): Promise<void> {
-    const report = await this.tienda.moderation.report(me.accountId, id, body);
+    return this.file(me.accountId, 'producto', id, body);
+  }
+
+  @Post('reviews/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ProductReportSchema) body: ProductReport,
+  ): Promise<void> {
+    return this.file(me.accountId, 'opinion', id, body);
+  }
+
+  @Post('shops/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportShop(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ProductReportSchema) body: ProductReport,
+  ): Promise<void> {
+    return this.file(me.accountId, 'tienda', id, body);
+  }
+
+  private async file(
+    reporterId: string,
+    kind: ReportedKind,
+    targetId: string,
+    body: ProductReport,
+  ): Promise<void> {
+    const report = await this.tienda.moderation.report(reporterId, kind, targetId, body);
     const target = {
       origin: 'tienda',
-      target: 'producto',
-      targetId: id,
-      accountId: report.sellerId,
+      target: kind,
+      targetId,
+      accountId: report.accountId,
     } as const;
     await this.reports.report(
-      reportFrom(me.accountId, target, body.reason, report.id, body.text || null),
+      reportFrom(reporterId, target, body.reason, report.id, body.text || null),
     );
   }
 
@@ -144,8 +195,10 @@ export class TiendaController {
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @Res({ passthrough: true }) res: Response,
+    /** `pequena` pide la versión para listas; cualquier otra cosa, la entera. */
+    @Query('v') version?: string,
   ) {
-    return sendMedia(await this.tienda.photos.open(me.accountId, id), res);
+    return sendMedia(await this.tienda.photos.open(me.accountId, id, version === 'pequena'), res);
   }
 
   /** El carrito vive en el móvil: esto le dice qué cuesta y qué queda ahora. */
@@ -165,14 +218,21 @@ export class TiendaController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PurchaseCreateSchema) body: PurchaseCreate,
   ): Promise<ShopOrders> {
-    const adIds = body.lines.flatMap((line) => line.adId ?? []);
-    const ads = await this.social?.ads.openedBy(me.accountId, adIds);
-    return { orders: await this.tienda.orders.purchase(me.accountId, body, ads ?? new Map()) };
+    const orders = await this.tienda.orders.purchase(
+      me.accountId,
+      body,
+      async (productIds) =>
+        (await this.social?.ads.openedFor(me.accountId, productIds)) ?? new Map(),
+    );
+    return { orders };
   }
 
   @Get('orders')
-  async orders(@CurrentPrincipal() me: Principal): Promise<ShopOrders> {
-    return { orders: await this.tienda.orders.list(me.accountId) };
+  orders(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderPageQuerySchema) { page }: OrderPageQuery,
+  ): Promise<ShopOrderPage> {
+    return this.tienda.orders.list(me.accountId, page);
   }
 
   @Get('orders/:id')
@@ -203,5 +263,36 @@ export class TiendaController {
     @ZodBody(ReturnRequestSchema) body: ReturnRequest,
   ): Promise<ShopOrder> {
     return this.tienda.orders.askReturn(me.accountId, id, body.text);
+  }
+
+  /** «No me ha llegado»: para el cobro de la tienda hasta que se aclare. */
+  @Post('orders/:id/claim')
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  claim(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReturnRequestSchema) body: ReturnRequest,
+  ): Promise<ShopOrder> {
+    return this.tienda.orders.claim(me.accountId, id, body.text);
+  }
+
+  /** Ya lo ha mandado de vuelta. */
+  @Post('orders/:id/return/shipment')
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  sendReturn(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ShipmentSchema) body: Shipment,
+  ): Promise<ShopOrder> {
+    return this.tienda.orders.sendReturn(me.accountId, id, body.tracking);
+  }
+
+  /** Al final se lo queda. */
+  @Delete('orders/:id/return')
+  @Throttle(ORDER_THROTTLE)
+  keep(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ShopOrder> {
+    return this.tienda.orders.keep(me.accountId, id);
   }
 }

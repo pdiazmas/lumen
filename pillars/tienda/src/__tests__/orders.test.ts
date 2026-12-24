@@ -9,10 +9,9 @@ beforeEach(async () => {
 afterEach(() => env.close());
 
 const START = 100_000;
-const line = (product: { variants: { id: string }[] }, quantity = 1, adId?: string) => ({
+const line = (product: { variants: { id: string }[] }, quantity = 1) => ({
   variantId: product.variants[0]!.id,
   quantity,
-  ...(adId && { adId }),
 });
 const stock = async (id: string) =>
   (await env.tienda.catalog.get(CARLA, id)).variants.map((variant) => variant.stock);
@@ -41,8 +40,8 @@ describe('Comprar', () => {
     // Repetir la misma compra no cobra ni pide otra vez.
     expect((await env.buy(input)).map((o) => o.id).sort()).toEqual(orders.map((o) => o.id).sort());
     expect(env.wallet.balance(CARLA)).toBe(START - 5_700);
-    expect(await env.tienda.orders.list(CARLA)).toHaveLength(2);
-    expect(await env.tienda.orders.list(DANI)).toEqual([]);
+    expect((await env.tienda.orders.list(CARLA)).orders).toHaveLength(2);
+    expect(await env.tienda.orders.list(DANI)).toEqual({ orders: [], nextPage: null });
   });
 
   test('no se compra con otro precio, sin existencias, lo propio ni lo ajeno a la venta', async () => {
@@ -112,7 +111,10 @@ describe('Pedidos', () => {
     expect(env.wallet.balance(CARLA)).toBe(START);
     expect(await stock(product.id)).toEqual([5]);
     expect((await env.tienda.catalog.get(CARLA, product.id)).sold).toBe(0);
-    await expect(env.tienda.orders.cancel(CARLA, order.id)).rejects.toMatchObject({
+    // Si la respuesta se perdió, repetirlo dice lo mismo y no devuelve dos veces.
+    expect(await env.tienda.orders.cancel(CARLA, order.id)).toEqual(cancelled);
+    expect(env.wallet.balance(CARLA)).toBe(START);
+    await expect(env.tienda.seller.ship(ANA, order.id, '')).rejects.toMatchObject({
       code: 'CONFLICT',
     });
   });
@@ -166,14 +168,17 @@ describe('Pedidos', () => {
   test('una venta de un anuncio lleva comisión aparte, solo en su producto', async () => {
     const cup = await env.sell(ANA);
     const plate = await env.sell(ANA, { name: 'Plato', priceCents: 1_000 });
-    const [ad, foreign] = [uuidv7(), uuidv7()];
-    const ads = new Map([
-      [ad, cup.id],
-      [foreign, cup.id],
-    ]);
-    await env.buy(env.order([line(cup, 1, ad), line(plate, 1, foreign)], 3_400), CARLA, ads);
+    const adId = uuidv7();
+    const input = env.order([line(cup), line(plate)], 3_400);
+    const [order] = await env.buy(input, CARLA, new Map([[cup.id, adId]]));
     // 10 % de 30 € más 5 % de los 20 € de la taza; el envío va entero a la tienda.
     expect(await sale()).toMatchObject({ adCommissionCents: 100, netCents: 3_400 - 300 - 100 });
+    expect(await env.tienda.orders.salesOfAds([adId])).toEqual(
+      new Map([[adId, { sales: 1, salesCents: 2_000, commissionCents: 100 }]]),
+    );
+    await env.tienda.orders.cancel(CARLA, order!.id);
+    expect((await env.tienda.orders.salesOfAds([adId])).size).toBe(0);
+    expect(await sale()).toMatchObject({ netCents: 0, cancelledBy: 'comprador' });
   });
 
   test('se devuelve en 14 días y el dinero vuelve cuando la tienda lo recibe', async () => {
@@ -187,29 +192,171 @@ describe('Pedidos', () => {
       returnUntil: null,
     });
     expect(await sale()).toMatchObject({ returnText: 'Llegó rota', status: 'devolucion' });
-    env.later(20 * DAY);
-    expect(await status(order.id)).toBe('devolucion');
-    await env.tienda.seller.acceptReturn(ANA, order.id);
-    expect(await status(order.id)).toBe('devuelto');
+    const sent = await env.tienda.orders.sendReturn(CARLA, order.id, 'VUELTA1');
+    expect(sent).toMatchObject({
+      returnTracking: 'VUELTA1',
+      returnAddress: 'Carrer Forn 3, Lleida',
+    });
+    await expect(env.tienda.orders.keep(CARLA, order.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await env.tienda.seller.refund(ANA, order.id);
+    await env.tienda.seller.refund(ANA, order.id);
+    expect(await env.tienda.orders.get(CARLA, order.id)).toMatchObject({
+      status: 'devuelto',
+      returnAddress: '',
+    });
     expect([env.wallet.balance(CARLA), env.wallet.balance(ANA)]).toEqual([START, START]);
     env.later(60 * DAY);
     await env.tienda.settle();
     expect(env.wallet.balance(ANA)).toBe(START);
   });
 
-  test('si la tienda no hace nada, el pedido se cancela y la devolución se da por buena', async () => {
+  /** Una taza comprada y enviada. */
+  const shipped = async () => {
     const { product, order } = await bought();
-    const [second] = await env.buy(env.order([line(product)], 2_400));
-    await env.tienda.seller.ship(ANA, second!.id, '');
-    await env.tienda.orders.receive(CARLA, second!.id);
-    await env.tienda.orders.askReturn(CARLA, second!.id, '');
+    await env.tienda.seller.ship(ANA, order.id, 'ES1');
+    return { product, id: order.id };
+  };
+  const returning = async () => {
+    const { id } = await shipped();
+    await env.tienda.orders.receive(CARLA, id);
+    await env.tienda.orders.askReturn(CARLA, id, '');
+    return id;
+  };
+  const balances = () => [env.wallet.balance(CARLA), env.wallet.balance(ANA)];
+
+  test('si la tienda no envía, el pedido se cancela solo', async () => {
+    const { order } = await bought();
     env.later(8 * DAY);
     await env.tienda.settle();
-    expect([await status(order.id), await status(second!.id)]).toEqual(['cancelado', 'devolucion']);
-    env.later(7 * DAY);
+    expect(await env.tienda.orders.get(CARLA, order.id)).toMatchObject({
+      status: 'cancelado',
+      cancelledBy: 'plazo',
+    });
+    expect(balances()).toEqual([START, START]);
+  });
+
+  test('una devolución mandada y sin contestar se da por buena', async () => {
+    const id = await returning();
+    await env.tienda.orders.sendReturn(CARLA, id, '');
+    env.later(13 * DAY);
     await env.tienda.settle();
-    expect(await status(second!.id)).toBe('devuelto');
-    expect(env.wallet.balance(CARLA)).toBe(START);
+    expect(await status(id)).toBe('devolucion');
+    env.later(2 * DAY);
+    await env.tienda.settle();
+    expect(await status(id)).toBe('devuelto');
+    expect(balances()).toEqual([START, START]);
+  });
+
+  test('pedir la devolución y no mandar nada no devuelve el dinero', async () => {
+    const id = await returning();
+    env.later(15 * DAY);
+    expect(await env.tienda.orders.get(CARLA, id)).toMatchObject({
+      status: 'entregado',
+      returnUntil: null,
+      canClaim: false,
+    });
+    await env.tienda.settle();
+    expect(balances()).toEqual([START - 2_400, START + 2_200]);
+  });
+
+  test('quien se arrepiente de devolver se lo queda y puede volver a pedirlo', async () => {
+    const id = await returning();
+    expect(await env.tienda.orders.keep(CARLA, id)).toMatchObject({ status: 'entregado' });
+    expect(await env.tienda.orders.askReturn(CARLA, id, 'Ahora sí')).toMatchObject({
+      status: 'devolucion',
+      returnText: 'Ahora sí',
+    });
+  });
+
+  test('«No me ha llegado» para el cobro, y sin respuesta de la tienda se devuelve', async () => {
+    const { id } = await shipped();
+    env.later(12 * DAY);
+    // Dado por entregado sin que nadie lo confirmara: aún se puede reclamar.
+    const claimed = await env.tienda.orders.claim(CARLA, id, 'No está');
+    expect(claimed).toMatchObject({ status: 'incidencia', claimText: 'No está' });
+    expect(await sale()).toMatchObject({ status: 'incidencia', payAt: null });
+    env.later(6 * DAY);
+    await env.tienda.settle();
+    expect(await status(id)).toBe('incidencia');
+    env.later(2 * DAY);
+    await env.tienda.settle();
+    expect(await status(id)).toBe('devuelto');
+    expect(balances()).toEqual([START, START]);
+  });
+
+  test('si al final llega, la reclamación se retira; confirmado, ya no se puede reclamar', async () => {
+    const { id } = await shipped();
+    await env.tienda.orders.claim(CARLA, id, '');
+    expect(await env.tienda.orders.receive(CARLA, id)).toMatchObject({
+      status: 'entregado',
+      claimText: '',
+    });
+    await expect(env.tienda.orders.claim(CARLA, id, '')).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+  });
+
+  test.each([
+    [true, 'devuelto', START, START],
+    [false, 'entregado', START - 2_400, START + 2_200],
+  ])('si no se ponen de acuerdo decide el equipo (devolver: %s)', async (refund, after, b, s) => {
+    const { id } = await shipped();
+    await env.tienda.orders.claim(CARLA, id, 'No está');
+    await expect(env.tienda.orders.decide(id, refund)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await env.tienda.seller.dispute(ANA, id, 'Consta entregado');
+    // Mientras decide no corre ningún plazo.
+    env.later(60 * DAY);
+    await env.tienda.settle();
+    expect(await env.tienda.orders.get(CARLA, id)).toMatchObject({
+      status: 'incidencia',
+      deadline: null,
+      disputeText: 'Consta entregado',
+    });
+    const [dispute] = await env.tienda.orders.disputes();
+    expect(dispute).toMatchObject({ orderId: id, kind: 'incidencia', buyerText: 'No está' });
+    expect(JSON.stringify(dispute)).not.toContain('Carrer Major');
+    expect(await env.tienda.orders.decide(id, refund)).toEqual({ buyerId: CARLA });
+    await env.tienda.settle();
+    expect(await status(id)).toBe(after);
+    expect(balances()).toEqual([b, s]);
+    expect(await env.tienda.orders.disputes()).toEqual([]);
+  });
+
+  test('una devolución solo se discute cuando la han mandado', async () => {
+    const id = await returning();
+    const dispute = () => env.tienda.seller.dispute(ANA, id, 'Ha venido vacía');
+    await expect(dispute()).rejects.toMatchObject({ code: 'CONFLICT' });
+    await env.tienda.orders.sendReturn(CARLA, id, '');
+    await dispute();
+    expect(await env.tienda.orders.disputes()).toMatchObject([{ kind: 'devolucion' }]);
+  });
+
+  test('comprar y cancelar sin parar se frena por un día', async () => {
+    const cup = await env.sell(ANA);
+    const buy = () => env.buy(env.order([line(cup)], 2_400));
+    for (let n = 0; n < 5; n += 1) {
+      const [order] = await buy();
+      await env.tienda.orders.cancel(CARLA, order!.id);
+    }
+    await expect(buy()).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    env.later(DAY + 1);
+    expect(await buy()).toHaveLength(1);
+  });
+
+  test('la dirección se borra a los 90 días de cerrarse', async () => {
+    const { order } = await bought();
+    await env.tienda.orders.cancel(CARLA, order.id);
+    env.later(89 * DAY);
+    await env.tienda.settle();
+    const address = async () => (await env.tienda.orders.get(CARLA, order.id)).address;
+    expect(await address()).toContain('Carrer Major');
+    env.later(2 * DAY);
+    await env.tienda.settle();
+    expect(await address()).toBe('');
   });
 
   test('avisa a cada parte de lo que le toca', async () => {
@@ -221,7 +368,58 @@ describe('Pedidos', () => {
     expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], ['tienda.shipped']]);
     await env.tienda.orders.receive(CARLA, order.id);
     await env.tienda.orders.askReturn(CARLA, order.id, '');
+    // Hasta que no lo manda, la tienda no tiene nada que hacer.
+    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], []]);
+    await env.tienda.orders.sendReturn(CARLA, order.id, '');
     expect([await kinds(ANA), await kinds(CARLA)]).toEqual([['tienda.return'], []]);
+    await env.tienda.seller.dispute(ANA, order.id, 'Está usado');
+    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], ['tienda.disputed']]);
+    await env.tienda.orders.decide(order.id, true);
+    expect([await kinds(ANA), await kinds(CARLA)]).toEqual([[], ['tienda.refunded']]);
+    const [next] = await env.buy(env.order([line(await env.sell(ANA))], 2_400));
+    await env.tienda.seller.reject(ANA, next!.id);
+    expect(await kinds(CARLA)).toContain('tienda.cancelled');
+  });
+});
+
+describe('Compras a medias', () => {
+  test('si cambia el precio antes de reintentar, lo cobrado vuelve en el acto', async () => {
+    const cup = await env.sell(ANA);
+    const input = env.order([line(cup)], 2_400);
+    env.wallet.fault = { on: 'charge', lost: true };
+    await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await env.tienda.seller.saveProduct(ANA, cup.id, {
+      ...{ name: cup.name, description: '', category: cup.category, photoIds: cup.photoIds },
+      ...{ priceCents: 3_000, variants: [{ id: cup.variants[0]!.id, name: '', stock: 5 }] },
+    });
+    await expect(env.buy(input)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(env.wallet.balance(CARLA)).toBe(START);
+  });
+
+  test('un cobro sin pedido se devuelve antes de cerrar la cuenta', async () => {
+    const cup = await env.sell(ANA);
+    env.wallet.fault = { on: 'charge', lost: true };
+    await expect(env.buy(env.order([line(cup)], 2_400))).rejects.toMatchObject({
+      code: 'INTERNAL',
+    });
+    env.wallet.fault = { on: 'refund', lost: false };
+    await expect(env.tienda.assertSettled(CARLA)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
+    await env.tienda.assertSettled(CARLA);
+    expect(env.wallet.balance(CARLA)).toBe(START);
+  });
+
+  test('si se agota y además falla la devolución, se dice que se agotó y se devuelve luego', async () => {
+    const cup = await env.sell(ANA, { variants: [{ name: '', stock: 1 }] });
+    env.wallet.fault = { on: 'refund', lost: false };
+    const results = await Promise.allSettled([
+      env.buy(env.order([line(cup)], 2_400)),
+      env.buy(env.order([line(cup)], 2_400), DANI),
+    ]);
+    const failed = results.find((result) => result.status === 'rejected');
+    expect(failed?.reason).toMatchObject({ code: 'CONFLICT' });
+    env.later(11 * 60_000);
+    expect(await env.tienda.settleAttempts()).toBe(0);
+    expect(env.wallet.balance(CARLA) + env.wallet.balance(DANI)).toBe(2 * START - 2_400);
   });
 });
 
@@ -242,6 +440,34 @@ describe('Opiniones y datos', () => {
       average: 5,
       count: 1,
     });
+  });
+
+  test('una opinión se borra, se denuncia y, si se devuelve el producto, no cuenta', async () => {
+    const { product, order } = await bought();
+    await env.tienda.seller.ship(ANA, order.id, '');
+    await env.tienda.orders.receive(CARLA, order.id);
+    const { reviews, moderation, catalog, orders } = env.tienda;
+    const save = () => reviews.save(CARLA, product.id, { stars: 5, text: 'Bonita' });
+    const rating = async () => (await catalog.get(DANI, product.id)).rating;
+    await save();
+    await reviews.remove(CARLA, product.id);
+    expect(await rating()).toBeNull();
+    const id = await save();
+    const report = { reason: 'otro', text: 'Es falsa' } as const;
+    expect(await moderation.report(ANA, 'opinion', id, report)).toMatchObject({
+      accountId: CARLA,
+    });
+    await moderation.remove('opinion', id);
+    // Retirada: ni borrarla y escribir otra la devuelve.
+    await reviews.remove(CARLA, product.id);
+    await save();
+    expect((await reviews.list(DANI, product.id)).reviews).toEqual([]);
+    await moderation.restore('opinion', id);
+    expect(await rating()).toEqual({ average: 5, count: 1 });
+    await orders.askReturn(CARLA, order.id, '');
+    await env.tienda.seller.refund(ANA, order.id);
+    expect(await rating()).toBeNull();
+    expect((await reviews.list(DANI, product.id)).reviews).toMatchObject([{ returned: true }]);
   });
 
   test('con dinero pendiente no se puede dar de baja ni quien compra ni quien vende (EST-45)', async () => {
@@ -270,6 +496,10 @@ describe('Opiniones y datos', () => {
       shop: null,
     });
     expect(JSON.stringify(await env.tienda.exportAccount(ANA))).not.toContain('Carrer Major');
+    expect(await env.tienda.exportAccount(ANA)).toMatchObject({
+      shop: { name: 'Barro y Sal' },
+      sales: [{ id: order.id }],
+    });
     expect(await env.tienda.exportAccount(DANI)).toBeNull();
     await env.tienda.purgeAccount(CARLA);
     expect(env.wallet.balance(CARLA)).toBe(START);

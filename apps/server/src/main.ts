@@ -17,6 +17,7 @@ import { startMetricsServer } from './observability/metrics';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
 const PURGE_EVERY_MS = 3_600_000;
+const ATTEMPTS_EVERY_MS = 5 * 60_000;
 /** Lo que se deja a las peticiones en curso para terminar antes de salir del todo. */
 const SHUTDOWN_GRACE_MS = 5_000;
 
@@ -95,6 +96,9 @@ async function main() {
     // Pagos programados que vencen hoy (BAN-40).
     void wallet?.scheduled.runDue().catch(() => undefined);
   };
+  // Lo cobrado que no llegó a ser pedido vuelve en minutos, no en una hora.
+  const often = () => void tienda?.settleAttempts().catch(() => undefined);
+  setInterval(often, ATTEMPTS_EVERY_MS).unref();
   // También al arrancar: un servidor que se duerme sin tráfico puede no llegar nunca a la hora.
   hourly();
   setInterval(hourly, PURGE_EVERY_MS).unref();

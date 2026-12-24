@@ -56,9 +56,19 @@ class LedgerDouble implements TiendaWallet {
 /** Una Tienda limpia por prueba, con dos personas que venden (Ana y Blai) y dos que compran. */
 export async function setupTienda() {
   const wallet = new LedgerDouble();
+  /** Cuentas con una medida, sin cuenta de Banco y bloqueos de cada persona. */
+  const people = {
+    banned: new Set<string>(),
+    noAccount: new Set<string>(),
+    blocks: new Map<string, string[]>(),
+  };
   const { tienda, clock, close } = await createTestTienda({
     wallet,
-    isVerified: async (id) => id !== DANI,
+    people: {
+      sellers: async (ids) => new Set(ids.filter((id) => id !== DANI && !people.banned.has(id))),
+      blockedIds: async (id) => people.blocks.get(id) ?? [],
+      canCollect: async (id) => !people.noAccount.has(id),
+    },
   });
   const image = await sharp({
     create: { width: 40, height: 40, channels: 3, background: '#888' },
@@ -67,12 +77,19 @@ export async function setupTienda() {
     .toBuffer();
 
   const openShop = (owner: string, name: string, shippingCents = 0) =>
-    tienda.seller.saveShop(owner, { name, description: '', shippingCents, dispatchDays: 2 });
+    tienda.seller.saveShop(owner, {
+      name,
+      description: '',
+      returnAddress: 'Carrer Forn 3, Lleida',
+      shippingCents,
+      dispatchDays: 2,
+    });
   const photo = async (owner: string) =>
     (await tienda.photos.upload(owner, Readable.from([image]))).id;
   /** Pone un producto a la venta y devuelve su ficha. */
   const sell = async (owner: string, input: Partial<ProductInput> = {}) => {
-    const id = await tienda.seller.saveProduct(owner, {
+    const id = uuidv7();
+    await tienda.seller.saveProduct(owner, id, {
       name: 'Taza de barro',
       description: 'Hecha a mano',
       category: 'hogar',
@@ -91,11 +108,11 @@ export async function setupTienda() {
     idempotencyKey: uuidv7(),
   });
   const buy = (input: PurchaseCreate, buyer = CARLA, ads = new Map<string, string>()) =>
-    tienda.orders.purchase(buyer, input, ads);
+    tienda.orders.purchase(buyer, input, async () => ads);
   const later = (ms: number) => {
     clock.offsetMs += ms;
   };
-  return { tienda, close, wallet, openShop, photo, sell, order, buy, later };
+  return { tienda, close, wallet, people, openShop, photo, sell, order, buy, later };
 }
 
 export type TiendaEnv = Awaited<ReturnType<typeof setupTienda>>;

@@ -1,19 +1,43 @@
 import {
   AD_COMMISSION_PERCENT,
   LumenError,
+  ORDERS_PAGE,
+  PRODUCT_STOCK_MAX,
+  SHIP_LIMIT_DAYS,
   SHOP_COMMISSION_PERCENT,
   type CartItem,
   type PurchaseCreate,
   type PurchaseLine,
   type ShopOrder,
   type ShopOrderItem,
+  type ShopOrderPage,
+  type StaffShopDispute,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { CatalogService } from './catalog';
 import type { TiendaContext, TiendaTx } from './context';
-import { orderItems, orders, products, purchases, variants } from './schema';
+import { orderItems, orders, products, purchases, reviews, shops, variants } from './schema';
 import {
+  canClaim,
+  DAY_MS,
+  deadlineOf,
+  deliveryOf,
   netOf,
   overdue,
   payable,
@@ -26,10 +50,28 @@ import {
 
 type PurchaseRow = typeof purchases.$inferSelect;
 type Line = PurchaseLine & { item: CartItem };
+/** Qué cambia en un pedido; nulo si ya estaba así, para que repetir una acción no falle. */
+type Next = (row: OrderRow, now: Date) => Partial<OrderRow> | null;
+/** El anuncio que trajo a quien compra hasta cada producto, por identificador del producto (EMP-06). */
+export type AdsOfProducts = (productIds: string[]) => Promise<Map<string, string>>;
 
 /** Un pago a medias más viejo que esto ya no lo está terminando nadie. */
 const INTENT_MS = 10 * 60_000;
-const LISTED = 100;
+/** Compras que una persona puede cancelar en un día antes de tener que esperar para hacer otra. */
+const CANCELLED_PER_DAY = 5;
+/** Días que se guardan la dirección y lo escrito en un pedido desde que se cierra. */
+const DELIVERY_DATA_DAYS = 90;
+const DISPUTES_SHOWN = 100;
+/** Lo personal de un pedido, que se borra al cabo de un tiempo o con la cuenta. */
+const NO_DELIVERY_DATA = {
+  recipient: '',
+  address: '',
+  claimText: '',
+  returnText: '',
+  returnTracking: '',
+};
+/** Sin unidades de ninguna opción. */
+export const SOLD_OUT = sql<boolean>`not exists (select 1 from ${variants} where ${variants.productId} = ${products.id} and ${variants.stock} > 0)`;
 const percent = (cents: number, rate: number) => Math.round((cents * rate) / 100);
 const amount = (lines: Line[]) =>
   lines.reduce((sum, line) => sum + line.item.priceCents * line.quantity, 0);
@@ -45,14 +87,9 @@ function byShop(lines: Line[]): Line[][] {
   return [...groups.values()];
 }
 
-/** Lo que cobra LUMEN de unos productos; el envío va entero a la tienda. */
-function commissions(lines: Line[], ads: Map<string, string>) {
-  const fromAds = lines.filter((line) => line.adId && ads.get(line.adId) === line.item.productId);
-  return {
-    commissionCents: percent(amount(lines), SHOP_COMMISSION_PERCENT),
-    adCommissionCents: percent(amount(fromAds), AD_COMMISSION_PERCENT),
-  };
-}
+/** Lo que cobra LUMEN por venir una línea de un anuncio; el envío va entero a la tienda. */
+const adCommission = ({ item, quantity }: Line, ads: Map<string, string>) =>
+  ads.has(item.productId) ? percent(item.priceCents * quantity, AD_COMMISSION_PERCENT) : 0;
 
 /**
  * Compras y pedidos. El dinero se mueve solo por la Cartera y siempre con la misma clave para el
@@ -64,21 +101,32 @@ export class ShopOrderService {
     private readonly catalog: CatalogService,
   ) {}
 
-  /** `ads`: qué producto vende cada anuncio de la compra que sigue en marcha (EMP-06). */
+  /** `adsOf` dice de qué anuncio viene cada producto: lo sabe Social, no el móvil. */
   async purchase(
     buyerId: string,
     input: PurchaseCreate,
-    ads: Map<string, string>,
+    adsOf: AdsOfProducts,
   ): Promise<ShopOrder[]> {
     const { idempotencyKey } = input;
     const known = await this.purchaseBy(buyerId, idempotencyKey);
     if (known?.voidedAt) throw new LumenError('CONFLICT');
     if (known?.paymentId) return this.ofPurchase(known.id);
+    // Un intento a medias que ya puede estar anulando el repaso no se retoma: se cierra.
+    if (known && this.isStale(known)) return this.giveUp(known, new LumenError('CONFLICT'));
 
-    const groups = byShop(await this.priced(buyerId, input.lines));
-    const shipping = groups.reduce((sum, [line]) => sum + line!.item.shop.shippingCents, 0);
-    const totalCents = groups.reduce((sum, lines) => sum + amount(lines), shipping);
-    if (totalCents !== input.expectedTotalCents) throw new LumenError('CONFLICT');
+    let groups: Line[][];
+    try {
+      groups = byShop(await this.priced(buyerId, input.lines));
+      if (this.totalOf(groups) !== input.expectedTotalCents) throw new LumenError('CONFLICT');
+      if (known && known.totalCents !== input.expectedTotalCents) throw new LumenError('CONFLICT');
+    } catch (error) {
+      // Quizá ya se cobró antes de caerse: si ahora no se puede servir, el dinero vuelve ya.
+      if (known) return this.giveUp(known, error);
+      throw error;
+    }
+    if (!known) await this.assertNotHoarding(buyerId);
+    const totalCents = input.expectedTotalCents;
+    const ads = await adsOf(groups.flat().map((line) => line.item.productId));
 
     await this.ctx.db
       .insert(purchases)
@@ -101,10 +149,43 @@ export class ShopOrderService {
       await this.ctx.db.transaction((tx) => this.place(tx, intent, payment.id, input, groups, ads));
     } catch (error) {
       // Se ha agotado mientras pagaba: la compra no existe y el dinero vuelve.
-      await this.void(intent);
-      throw error;
+      return this.giveUp(intent, error);
     }
     return this.ofPurchase(intent.id);
+  }
+
+  /** Lo que cuesta todo: los productos y un envío por tienda. */
+  private totalOf(groups: Line[][]): number {
+    return groups.reduce(
+      (sum, lines) => sum + amount(lines) + lines[0]!.item.shop.shippingCents,
+      0,
+    );
+  }
+
+  private isStale({ createdAt }: PurchaseRow): boolean {
+    return this.ctx.clock.now().getTime() - createdAt.getTime() >= INTENT_MS;
+  }
+
+  /** Cierra un intento y falla con su motivo. Si la devolución no sale, la repite el repaso. */
+  private async giveUp(purchase: PurchaseRow, reason: unknown): Promise<never> {
+    await this.void(purchase).catch(() => undefined);
+    throw reason;
+  }
+
+  /** Comprar y cancelar una y otra vez deja sin existencias a los demás: se frena por un día. */
+  private async assertNotHoarding(buyerId: string): Promise<void> {
+    const since = new Date(this.ctx.clock.now().getTime() - DAY_MS);
+    const [cancelled] = await this.ctx.db
+      .select({ value: countDistinct(orders.purchaseId) })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.buyerId, buyerId),
+          eq(orders.cancelledBy, 'comprador'),
+          gt(orders.cancelledAt, since),
+        ),
+      );
+    if (cancelled!.value >= CANCELLED_PER_DAY) throw new LumenError('RATE_LIMITED');
   }
 
   private async purchaseBy(buyerId: string, key: string): Promise<PurchaseRow | undefined> {
@@ -163,51 +244,66 @@ export class ShopOrderService {
         address,
         subtotalCents: amount(lines),
         shippingCents: shop.shippingCents,
-        ...commissions(lines, ads),
+        commissionCents: percent(amount(lines), SHOP_COMMISSION_PERCENT),
+        adCommissionCents: lines.reduce((sum, line) => sum + adCommission(line, ads), 0),
         createdAt,
       });
       await tx.insert(orderItems).values(
-        lines.map(({ item, quantity }) => ({
+        lines.map((line) => ({
           orderId: id,
-          variantId: item.variantId,
-          productId: item.productId,
-          name: item.productName,
-          variantName: item.variantName,
-          photoId: item.photoId,
-          quantity,
-          unitPriceCents: item.priceCents,
+          variantId: line.variantId,
+          productId: line.item.productId,
+          name: line.item.productName,
+          variantName: line.item.variantName,
+          photoId: line.item.photoId,
+          quantity: line.quantity,
+          unitPriceCents: line.item.priceCents,
+          adId: ads.get(line.item.productId) ?? null,
+          adCommissionCents: adCommission(line, ads),
         })),
       );
     }
   }
 
-  /** Aparta las unidades. Siempre en el mismo orden, para que dos compras no se bloqueen. */
+  /** Aparta las unidades, si todo sigue costando lo mismo y queda. */
   private async takeStock(tx: TiendaTx, lines: Line[]): Promise<void> {
-    const ordered = [...lines].sort((a, b) => a.variantId.localeCompare(b.variantId));
-    for (const { variantId, quantity } of ordered) {
+    const now = await this.lockProducts(
+      tx,
+      lines.map((line) => line.item.productId),
+    );
+    for (const { variantId, quantity, item } of lines) {
+      const product = now.get(item.productId);
+      if (!product?.active || product.removedAt || product.priceCents !== item.priceCents)
+        throw new LumenError('CONFLICT');
       const taken = await tx
         .update(variants)
         .set({ stock: sql`${variants.stock} - ${quantity}` })
         .where(and(eq(variants.id, variantId), gte(variants.stock, quantity)))
         .returning({ id: variants.id });
       if (!taken.length) throw new LumenError('CONFLICT');
+      await this.countSold(tx, item.productId, quantity);
     }
-    const sales = ordered.map(({ item, quantity }) => ({ productId: item.productId, quantity }));
-    await this.countSold(tx, sales, 1);
   }
 
-  private async countSold(
-    tx: TiendaTx,
-    items: { productId: string; quantity: number }[],
-    sign: 1 | -1,
-  ): Promise<void> {
-    const ordered = [...items].sort((a, b) => a.productId.localeCompare(b.productId));
-    for (const { productId, quantity } of ordered) {
-      await tx
-        .update(products)
-        .set({ sold: sql`greatest(0, ${products.sold} + ${sign * quantity})` })
-        .where(eq(products.id, productId));
-    }
+  /**
+   * Bloquea los productos antes de tocar sus unidades, siempre en el mismo orden. Vender, devolver
+   * existencias y editar la ficha pasan todos por aquí, así que nunca se esperan en círculo.
+   */
+  private async lockProducts(tx: TiendaTx, ids: string[]) {
+    const rows = await tx
+      .select()
+      .from(products)
+      .where(inArray(products.id, ids))
+      .orderBy(asc(products.id))
+      .for('update');
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  private async countSold(tx: TiendaTx, productId: string, units: number): Promise<void> {
+    await tx
+      .update(products)
+      .set({ sold: sql`greatest(0, ${products.sold} + ${units})`, soldOut: SOLD_OUT })
+      .where(eq(products.id, productId));
   }
 
   /** Anula un pago que no llegó a ser pedido y devuelve lo cobrado, si se cobró. */
@@ -215,12 +311,13 @@ export class ShopOrderService {
     const { id, buyerId, idempotencyKey } = purchase;
     const [voided] = await this.ctx.db
       .update(purchases)
-      .set({ voidedAt: this.ctx.clock.now() })
+      // Sin cerrar hasta comprobar que no se debe nada: el cobro puede llegar después de anularla.
+      .set({ voidedAt: this.ctx.clock.now(), settled: false })
       .where(and(eq(purchases.id, id), isNull(purchases.paymentId)))
       .returning();
     if (!voided) return;
     const charge = await this.ctx.wallet.findCharge(buyerId, idempotencyKey);
-    if (charge) {
+    if (charge?.amountCents === purchase.totalCents) {
       await this.ctx.wallet.refund(buyerId, {
         movementId: charge.id,
         amountCents: charge.amountCents,
@@ -253,16 +350,31 @@ export class ShopOrderService {
   }
 
   private async views(rows: OrderRow[]): Promise<ShopOrder[]> {
-    const items = await this.itemsOf(rows.map((row) => row.id));
     const now = this.ctx.clock.now();
+    const returning = rows.filter((row) => statusOf(row, now) === 'devolucion');
+    const [items, addresses] = await Promise.all([
+      this.itemsOf(rows.map((row) => row.id)),
+      this.returnAddresses(returning.map((row) => row.shopId)),
+    ]);
     return rows.map((row) => ({
       ...orderView(row, items.get(row.id)!, now),
+      canClaim: canClaim(row, now),
+      returnAddress: statusOf(row, now) === 'devolucion' ? (addresses.get(row.shopId) ?? '') : '',
       shopId: row.shopId,
       shopName: row.shopName,
       shipBy: shipBy(row).toISOString(),
-      returnUntil: returnUntil(row, now)?.toISOString() ?? null,
+      returnUntil: iso(returnUntil(row, now)),
       refundedCents: row.refundId ? totalOf(row) : 0,
     }));
+  }
+
+  private async returnAddresses(shopIds: string[]): Promise<Map<string, string>> {
+    if (!shopIds.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: shops.id, address: shops.returnAddress })
+      .from(shops)
+      .where(inArray(shops.id, shopIds));
+    return new Map(rows.map((row) => [row.id, row.address]));
   }
 
   private async ofPurchase(purchaseId: string): Promise<ShopOrder[]> {
@@ -271,14 +383,28 @@ export class ShopOrderService {
     );
   }
 
-  async list(buyerId: string): Promise<ShopOrder[]> {
+  async list(buyerId: string, page = 0): Promise<ShopOrderPage> {
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(eq(orders.buyerId, buyerId))
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(ORDERS_PAGE + 1)
+      .offset(page * ORDERS_PAGE);
+    return {
+      orders: await this.views(rows.slice(0, ORDERS_PAGE)),
+      nextPage: rows.length > ORDERS_PAGE ? page + 1 : null,
+    };
+  }
+
+  /** Todos los de una persona, sin cortar: para su copia de datos. */
+  async everyBought(buyerId: string): Promise<ShopOrder[]> {
     return this.views(
       await this.ctx.db
         .select()
         .from(orders)
         .where(eq(orders.buyerId, buyerId))
-        .orderBy(desc(orders.createdAt), desc(orders.id))
-        .limit(LISTED),
+        .orderBy(desc(orders.createdAt)),
     );
   }
 
@@ -294,15 +420,13 @@ export class ShopOrderService {
   /* ---------- Cambiar de estado ---------- */
 
   /** Cambia un pedido con su fila bloqueada: `next` ve lo último y dice qué cambia, o falla. */
-  async change(
-    id: string,
-    next: (row: OrderRow, now: Date) => Partial<OrderRow>,
-  ): Promise<OrderRow> {
+  async change(id: string, next: Next): Promise<OrderRow> {
     const changed = await this.ctx.db.transaction(async (tx) => {
       const [row] = await tx.select().from(orders).where(eq(orders.id, id)).for('update');
       if (!row) throw new LumenError('NOT_FOUND');
       const patch = next(row, this.ctx.clock.now());
-      if (patch.cancelledAt || patch.returnedAt) await this.giveBack(tx, id, !!patch.cancelledAt);
+      if (!patch) return row;
+      if (patch.cancelledAt || patch.returnedAt) await this.giveBack(tx, row, !!patch.cancelledAt);
       const [after] = await tx.update(orders).set(patch).where(eq(orders.id, id)).returning();
       return after!;
     });
@@ -311,17 +435,26 @@ export class ShopOrderService {
   }
 
   /** Deja de contar como venta; lo que no llegó a salir vuelve además a las existencias. */
-  private async giveBack(tx: TiendaTx, orderId: string, restock: boolean): Promise<void> {
-    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
-    if (restock) {
-      for (const item of [...items].sort((a, b) => a.variantId.localeCompare(b.variantId))) {
+  private async giveBack(tx: TiendaTx, order: OrderRow, restock: boolean): Promise<void> {
+    const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, order.id));
+    const productIds = items.map((item) => item.productId);
+    await this.lockProducts(tx, productIds);
+    for (const { variantId, productId, quantity } of items) {
+      if (restock) {
         await tx
           .update(variants)
-          .set({ stock: sql`${variants.stock} + ${item.quantity}` })
-          .where(eq(variants.id, item.variantId));
+          .set({ stock: sql`least(${PRODUCT_STOCK_MAX}, ${variants.stock} + ${quantity})` })
+          .where(eq(variants.id, variantId));
       }
+      await this.countSold(tx, productId, -quantity);
     }
-    await this.countSold(tx, items, -1);
+    // Lo que se devuelve ya no cuenta en la nota: si no, inflarla saldría gratis.
+    if (!restock) {
+      await tx
+        .update(reviews)
+        .set({ returned: true })
+        .where(and(eq(reviews.authorId, order.buyerId), inArray(reviews.productId, productIds)));
+    }
   }
 
   /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
@@ -339,15 +472,19 @@ export class ShopOrderService {
       })
       .catch(() => null);
     if (!paid) return false;
-    await this.ctx.db.update(orders).set({ refundId: paid.id }).where(eq(orders.id, row.id));
+    await this.close(row.id, { refundId: paid.id });
     return true;
   }
 
-  private async byBuyer(
-    buyerId: string,
-    id: string,
-    next: (row: OrderRow, now: Date) => Partial<OrderRow>,
-  ): Promise<ShopOrder> {
+  private async close(id: string, paid: { refundId: string } | { payoutId: string }) {
+    const settledAt = this.ctx.clock.now();
+    await this.ctx.db
+      .update(orders)
+      .set({ ...paid, settledAt })
+      .where(eq(orders.id, id));
+  }
+
+  private async byBuyer(buyerId: string, id: string, next: Next): Promise<ShopOrder> {
     await this.change(id, (row, now) => {
       if (row.buyerId !== buyerId) throw new LumenError('NOT_FOUND');
       return next(row, now);
@@ -357,24 +494,123 @@ export class ShopOrderService {
 
   cancel(buyerId: string, id: string): Promise<ShopOrder> {
     return this.byBuyer(buyerId, id, (row, now) => {
+      if (row.cancelledBy === 'comprador') return null;
       if (statusOf(row, now) !== 'preparando') throw new LumenError('CONFLICT');
-      return { cancelledAt: now };
+      return { cancelledAt: now, cancelledBy: 'comprador' };
     });
   }
 
+  /** Ha llegado; si se había reclamado, la reclamación se retira sola. */
   receive(buyerId: string, id: string): Promise<ShopOrder> {
     return this.byBuyer(buyerId, id, (row, now) => {
-      if (statusOf(row, now) !== 'enviado') throw new LumenError('CONFLICT');
-      return { deliveredAt: now };
+      const status = statusOf(row, now);
+      if (status === 'entregado' && row.deliveredAt) return null;
+      if (status !== 'enviado' && status !== 'incidencia') throw new LumenError('CONFLICT');
+      return {
+        deliveredAt: now,
+        claimedAt: null,
+        claimText: '',
+        disputedAt: null,
+        disputeText: '',
+      };
+    });
+  }
+
+  /** «No me ha llegado»: la tienda contesta o, si no dice nada a tiempo, se devuelve el dinero. */
+  claim(buyerId: string, id: string, claimText: string): Promise<ShopOrder> {
+    return this.byBuyer(buyerId, id, (row, now) => {
+      if (statusOf(row, now) === 'incidencia') return null;
+      if (!canClaim(row, now)) throw new LumenError('CONFLICT');
+      return { claimedAt: now, claimText };
     });
   }
 
   /** Desistimiento: 14 días desde la entrega, sin tener que dar motivos (CUM-09). */
   askReturn(buyerId: string, id: string, returnText: string): Promise<ShopOrder> {
     return this.byBuyer(buyerId, id, (row, now) => {
+      if (statusOf(row, now) === 'devolucion') return null;
       if (!returnUntil(row, now)) throw new LumenError('CONFLICT');
-      return { returnAskedAt: now, returnText };
+      // Dado por entregado: al devolverlo confirma que lo tiene.
+      return { returnAskedAt: now, returnText, deliveredAt: deliveryOf(row, now) };
     });
+  }
+
+  /** Lo ha mandado de vuelta: desde aquí corre el plazo de la tienda para confirmarlo. */
+  sendReturn(buyerId: string, id: string, returnTracking: string): Promise<ShopOrder> {
+    return this.byBuyer(buyerId, id, (row, now) => {
+      if (statusOf(row, now) !== 'devolucion') throw new LumenError('CONFLICT');
+      if (row.disputedAt) throw new LumenError('CONFLICT');
+      return { returnSentAt: row.returnSentAt ?? now, returnTracking };
+    });
+  }
+
+  /** Se lo queda: solo si aún no lo había mandado. */
+  keep(buyerId: string, id: string): Promise<ShopOrder> {
+    return this.byBuyer(buyerId, id, (row, now) => {
+      const status = statusOf(row, now);
+      if (status === 'entregado') return null;
+      if (status !== 'devolucion' || row.returnSentAt) throw new LumenError('CONFLICT');
+      return { returnAskedAt: null, returnText: '' };
+    });
+  }
+
+  /** Lo vendido por cada anuncio, sin lo cancelado ni lo devuelto. */
+  async salesOfAds(adIds: string[]) {
+    const rows = adIds.length
+      ? await this.ctx.db
+          .select({
+            adId: orderItems.adId,
+            sales: sql<number>`sum(${orderItems.quantity})::int`,
+            salesCents: sql<number>`sum(${orderItems.quantity} * ${orderItems.unitPriceCents})::int`,
+            commissionCents: sql<number>`sum(${orderItems.adCommissionCents})::int`,
+          })
+          .from(orderItems)
+          .innerJoin(orders, eq(orders.id, orderItems.orderId))
+          .where(
+            and(
+              inArray(orderItems.adId, adIds),
+              isNull(orders.cancelledAt),
+              isNull(orders.returnedAt),
+            ),
+          )
+          .groupBy(orderItems.adId)
+      : [];
+    return new Map(rows.map(({ adId, ...totals }) => [adId!, totals]));
+  }
+
+  /* ---------- Desacuerdos ---------- */
+
+  /** Los pedidos en los que las partes no se ponen de acuerdo, para el equipo de soporte. */
+  async disputes(): Promise<StaffShopDispute[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(isNotNull(orders.disputedAt), isNull(orders.upheldAt), isNull(orders.returnedAt)))
+      .orderBy(asc(orders.disputedAt))
+      .limit(DISPUTES_SHOWN);
+    const items = await this.itemsOf(rows.map((row) => row.id));
+    return rows.map((row) => ({
+      orderId: row.id,
+      shopName: row.shopName,
+      items: items.get(row.id)!.map(({ name, quantity }) => ({ name, quantity })),
+      totalCents: totalOf(row),
+      kind: row.claimedAt ? 'incidencia' : 'devolucion',
+      buyerText: row.claimedAt ? row.claimText : row.returnText,
+      shopText: row.disputeText,
+      tracking: row.tracking,
+      returnTracking: row.returnTracking,
+      disputedAt: row.disputedAt!.toISOString(),
+    }));
+  }
+
+  /** El equipo decide: devolver todo el dinero o dar la razón a la tienda. Dice de quién era. */
+  async decide(id: string, refund: boolean): Promise<{ buyerId: string }> {
+    const row = await this.change(id, (latest, now) => {
+      const waits = ['incidencia', 'devolucion'].includes(statusOf(latest, now));
+      if (!latest.disputedAt || !waits) throw new LumenError('NOT_FOUND');
+      return refund ? { returnedAt: now } : { upheldAt: now };
+    });
+    return { buyerId: row.buyerId };
   }
 
   /* ---------- Cada hora ---------- */
@@ -385,6 +621,32 @@ export class ShopOrderService {
    */
   async settle(): Promise<number> {
     const now = this.ctx.clock.now();
+    // Antes de vencer el plazo para enviar no hay nada que hacer con un pedido, salvo devolverlo.
+    const due = new Date(now.getTime() - SHIP_LIMIT_DAYS * DAY_MS);
+    const open = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          isNull(orders.refundId),
+          isNull(orders.payoutId),
+          or(
+            lt(orders.createdAt, due),
+            isNotNull(orders.cancelledAt),
+            isNotNull(orders.returnedAt),
+          ),
+        ),
+      );
+    return (
+      (await this.settleAttempts()) +
+      (await failures(open, (row) => this.settleOrder(row, now))) +
+      (await failures([now], (today) => this.forgetDelivery(today)))
+    );
+  }
+
+  /** Devuelve los pagos que se cortaron antes de ser pedido. Se llama cada pocos minutos. */
+  async settleAttempts(): Promise<number> {
+    const before = new Date(this.ctx.clock.now().getTime() - INTENT_MS);
     const stale = await this.ctx.db
       .select()
       .from(purchases)
@@ -392,20 +654,10 @@ export class ShopOrderService {
         and(
           isNull(purchases.paymentId),
           eq(purchases.settled, false),
-          lt(purchases.createdAt, new Date(now.getTime() - INTENT_MS)),
+          lt(purchases.createdAt, before),
         ),
       );
-    const open = await this.ctx.db
-      .select()
-      .from(orders)
-      .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
-    let failed = 0;
-    const attempt = async (work: Promise<boolean | void>) => {
-      if ((await work.catch(() => false)) === false) failed += 1;
-    };
-    for (const purchase of stale) await attempt(this.void(purchase));
-    for (const row of open) await attempt(this.settleOrder(row, now));
-    return failed;
+    return failures(stale, (purchase) => this.void(purchase));
   }
 
   private async settleOrder(row: OrderRow, now: Date): Promise<boolean> {
@@ -413,7 +665,7 @@ export class ShopOrderService {
     if (overdue(row, now)) {
       const closed = await this.change(row.id, (latest) => {
         const what = overdue(latest, now);
-        if (what === 'cancelar') return { cancelledAt: now };
+        if (what === 'cancelar') return { cancelledAt: now, cancelledBy: 'plazo' };
         if (what === 'devolver') return { returnedAt: now };
         throw new LumenError('CONFLICT');
       });
@@ -425,8 +677,17 @@ export class ShopOrderService {
       merchant: 'LUMEN Tienda',
       idempotencyKey: row.id,
     });
-    await this.ctx.db.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, row.id));
+    await this.close(row.id, { payoutId: paid.id });
     return true;
+  }
+
+  /** La dirección y lo escrito dejan de hacer falta un tiempo después de cerrarse el pedido. */
+  private async forgetDelivery(now: Date): Promise<void> {
+    const before = new Date(now.getTime() - DELIVERY_DATA_DAYS * DAY_MS);
+    await this.ctx.db
+      .update(orders)
+      .set(NO_DELIVERY_DATA)
+      .where(and(lt(orders.settledAt, before), ne(orders.address, '')));
   }
 
   /**
@@ -435,6 +696,22 @@ export class ShopOrderService {
    */
   async assertSettled(accountId: string): Promise<void> {
     const now = this.ctx.clock.now();
+    const attempts = await this.ctx.db
+      .select()
+      .from(purchases)
+      .where(
+        and(
+          eq(purchases.buyerId, accountId),
+          isNull(purchases.paymentId),
+          eq(purchases.settled, false),
+        ),
+      );
+    // Un cobro sin pedido: se devuelve antes de irse; si no se puede, la baja espera.
+    for (const attempt of attempts) {
+      await this.void(attempt).catch(() => {
+        throw new LumenError('ORDERS_OPEN');
+      });
+    }
     const open = await this.ctx.db
       .select()
       .from(orders)
@@ -449,7 +726,7 @@ export class ShopOrderService {
       const status = statusOf(row, now);
       const refunding = status === 'cancelado' || status === 'devuelto';
       if (row.sellerId === accountId) return !refunding;
-      return refunding || status === 'preparando' || status === 'devolucion';
+      return refunding || ['preparando', 'incidencia', 'devolucion'].includes(status);
     });
     if (owed) throw new LumenError('ORDERS_OPEN');
   }
@@ -460,15 +737,24 @@ export class ShopOrderService {
     const own = await this.ctx.db.select().from(orders).where(eq(orders.buyerId, accountId));
     const sold = await this.ctx.db.select().from(orders).where(eq(orders.sellerId, accountId));
     for (const row of [...own, ...sold]) {
-      if (statusOf(row, now) === 'preparando')
-        await this.change(row.id, () => ({ cancelledAt: now }));
+      if (statusOf(row, now) !== 'preparando') continue;
+      const cancelledBy = row.buyerId === accountId ? 'comprador' : 'tienda';
+      await this.change(row.id, () => ({ cancelledAt: now, cancelledBy }));
     }
-    await this.ctx.db
-      .update(orders)
-      .set({ recipient: '', address: '', returnText: '' })
-      .where(eq(orders.buyerId, accountId));
+    await this.ctx.db.update(orders).set(NO_DELIVERY_DATA).where(eq(orders.buyerId, accountId));
   }
 }
+
+/** Hace algo con cada fila y cuenta cuántas han fallado: una no frena a las demás. */
+async function failures<T>(rows: T[], work: (row: T) => Promise<boolean | void>): Promise<number> {
+  let failed = 0;
+  for (const row of rows) {
+    if ((await work(row).catch(() => false)) === false) failed += 1;
+  }
+  return failed;
+}
+
+const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 /** Lo que ven igual quien compra y quien vende. */
 export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => ({
@@ -482,4 +768,14 @@ export const orderView = (row: OrderRow, items: ShopOrderItem[], now: Date) => (
   totalCents: totalOf(row),
   tracking: row.tracking,
   createdAt: row.createdAt.toISOString(),
+  shippedAt: iso(row.shippedAt),
+  deliveredAt: iso(deliveryOf(row, now)),
+  cancelledBy: row.cancelledBy,
+  claimText: row.claimText,
+  returnText: row.returnText,
+  returnSentAt: iso(row.returnSentAt),
+  returnTracking: row.returnTracking,
+  disputeText: row.disputeText,
+  upheld: !!row.upheldAt,
+  deadline: iso(deadlineOf(row, now)),
 });

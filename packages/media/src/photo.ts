@@ -40,3 +40,13 @@ export async function cleanPhoto(input: Buffer, filter: Filter = 'normal') {
     throw error instanceof LumenError ? error : new LumenError('VALIDATION_FAILED');
   }
 }
+
+/** El lado mayor de la versión para listas: nítida en una tarjeta de media pantalla. */
+const SMALL_SIDE = 640;
+
+/** Una versión pequeña de una foto ya limpia: pesa unas seis veces menos en las listas. */
+export const smallPhoto = (clean: Buffer): Promise<Buffer> =>
+  sharp(clean)
+    .resize({ width: SMALL_SIDE, height: SMALL_SIDE, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 78, mozjpeg: true })
+    .toBuffer();

@@ -3,6 +3,7 @@ import {
   SupportWriteSchema,
   SUPPORT_TEXT_MAX,
   type StaffOrderClaim,
+  type StaffShopDispute,
   type StaffSupportCase,
   type StaffSupportThread,
 } from '@lumen/contracts';
@@ -140,6 +141,66 @@ function OrderClaims() {
   );
 }
 
+/** Pedidos de la Tienda en los que las partes no están de acuerdo: decide el equipo (TIE-06). */
+function ShopDisputes() {
+  const { data, error, reload } = useResource(
+    () => api<StaffShopDispute[]>('GET', 'support/shop-disputes'),
+    [],
+  );
+  const [issue, setIssue] = useState<string | null>(null);
+  const decide = async (orderId: string, refund: boolean) => {
+    setIssue(null);
+    try {
+      await api('POST', `support/shop-disputes/${orderId}`, { refund });
+      reload();
+    } catch {
+      setIssue('No se ha podido guardar.');
+    }
+  };
+  if (!data) return <Loading error={error} />;
+  if (!data.length) return null;
+  return (
+    <section aria-label="Desacuerdos de la Tienda">
+      <h2 className="t-title-sm">Desacuerdos de la Tienda</h2>
+      <Table head={['Tienda', 'Pedido', 'Quien compró dice', 'La tienda dice', 'Decisión']}>
+        {data.map((dispute) => (
+          <tr key={dispute.orderId}>
+            <td>{dispute.shopName}</td>
+            <td>
+              {dispute.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+              <p className="mut">
+                {formatEuros(dispute.totalCents)} · {formatDateTime(dispute.disputedAt)}
+              </p>
+            </td>
+            <td>
+              {dispute.kind === 'incidencia' ? 'No le ha llegado' : 'Lo ha devuelto'}
+              {dispute.buyerText ? <p className="quote">{dispute.buyerText}</p> : null}
+              {dispute.returnTracking ? (
+                <p className="mut">Seguimiento de vuelta: {dispute.returnTracking}</p>
+              ) : null}
+            </td>
+            <td>
+              <p className="quote">{dispute.shopText}</p>
+              <p className="mut">Seguimiento de ida: {dispute.tracking || 'no hay'}</p>
+            </td>
+            <td>
+              <div className="row">
+                <Button variant="solid" small onClick={() => decide(dispute.orderId, true)}>
+                  Devolver el dinero
+                </Button>
+                <Button variant="secondary" small onClick={() => decide(dispute.orderId, false)}>
+                  Dar la razón a la tienda
+                </Button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
+      {issue ? <p className="error">{issue}</p> : null}
+    </section>
+  );
+}
+
 /** Cola de soporte (d-adm-soporte): primero lo que más lleva esperando. */
 export default function Support() {
   const { data, error, reload } = useResource(
@@ -185,6 +246,7 @@ export default function Support() {
         </div>
       )}
       <OrderClaims />
+      <ShopDisputes />
     </Page>
   );
 }

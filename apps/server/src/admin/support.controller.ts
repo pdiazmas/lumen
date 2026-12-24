@@ -5,12 +5,14 @@ import {
   SupportWriteSchema,
   type ClaimAnswer,
   type StaffOrderClaim,
+  type StaffShopDispute,
   type StaffSupportCase,
   type StaffSupportThread,
   type SupportWrite,
 } from '@lumen/contracts';
 import type { StaffPrincipal } from '@lumen/staff';
 import type { Support } from '@lumen/support';
+import type { Tienda } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
 import { Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
@@ -18,6 +20,7 @@ import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
 import { SUPPORT } from '../moderation/tokens';
 import { ZodBody } from '../security/validation';
+import { TIENDA } from '../tienda/tokens';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
@@ -32,6 +35,7 @@ export class AdminSupportController {
     private readonly access: AdminAccess,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+    @Optional() @Inject(TIENDA) private readonly tienda?: Tienda,
   ) {}
 
   @Get('cases')
@@ -105,6 +109,28 @@ export class AdminSupportController {
     await this.comida.orders.answerClaim('soporte', id, body.refund);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, null, claim.customerId);
+  }
+
+  /** Pedidos de la Tienda en los que comprador y tienda no se ponen de acuerdo (TIE-06). */
+  @Get('shop-disputes')
+  async shopDisputes(): Promise<StaffShopDispute[]> {
+    return (await this.tienda?.orders.disputes()) ?? [];
+  }
+
+  /** Soporte decide: devolver todo el dinero o dar la razón a la tienda. Queda en el registro. */
+  @Post('shop-disputes/:id')
+  @HttpCode(204)
+  async decideShopDispute(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+  ): Promise<void> {
+    if (!this.tienda) throw new LumenError('NOT_FOUND');
+    const { buyerId } = await this.tienda.orders.decide(id, body.refund);
+    const action = body.refund
+      ? 'Desacuerdo de la Tienda devuelto'
+      : 'Desacuerdo a favor de la tienda';
+    await this.access.record(me, action, null, buyerId);
   }
 
   @Post('cases/:id/resolve')

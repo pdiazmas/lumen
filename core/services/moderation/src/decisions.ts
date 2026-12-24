@@ -1,11 +1,11 @@
 import {
   APPEAL_WINDOW_DAYS,
   LumenError,
+  REMOVABLE_TARGETS,
   type AppealRequest,
   type AppealResolution,
   type DecisionAction,
   type DecisionRequest,
-  type ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, eq } from 'drizzle-orm';
@@ -13,13 +13,6 @@ import { CaseService, openCaseOf } from './cases';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, reports } from './schema';
 
-const REMOVABLE: readonly ModerationTarget[] = [
-  'perfil',
-  'publicacion',
-  'comentario',
-  'historia',
-  'producto',
-];
 const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
 const DAY_MS = 86_400_000;
 
@@ -112,7 +105,7 @@ export class DecisionService {
   private async enforce(row: CaseRow, action: DecisionAction) {
     if (action === 'retirar') {
       const enforcer = this.ctx.enforcers[row.origin];
-      if (!REMOVABLE.includes(row.target) || !enforcer?.remove)
+      if (!REMOVABLE_TARGETS.includes(row.target) || !enforcer?.remove)
         throw new LumenError('VALIDATION_FAILED');
       await enforcer.remove(row.target, row.targetId);
     }

@@ -57,6 +57,8 @@ export const TARGET: Record<ModerationTarget, string> = {
   publicacion: 'Publicación',
   comentario: 'Comentario',
   historia: 'Historia',
+  opinion: 'Opinión de un producto',
+  tienda: 'Tienda',
   producto: 'Producto',
   mensajes: 'Mensajes',
   enlace: 'Enlace',

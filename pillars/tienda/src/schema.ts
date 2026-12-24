@@ -1,4 +1,4 @@
-import type { ProductReport, ShopCategory } from '@lumen/contracts';
+import type { OrderCanceller, ProductReport, ShopCategory } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -26,6 +26,11 @@ export const shops = tienda.table('shops', {
   description: text('description').notNull(),
   shippingCents: integer('shipping_cents').notNull(),
   dispatchDays: integer('dispatch_days').notNull(),
+  returnAddress: text('return_address').notNull().default(''),
+  /** El nombre en minúsculas y sin tildes, para buscar. */
+  search: text('search').notNull().default(''),
+  /** La ha retirado moderación: no se ve ni se compra nada suyo. */
+  removedAt: at('removed_at'),
   createdAt: at('created_at').notNull(),
 });
 
@@ -36,6 +41,8 @@ export const photos = tienda.table(
     ownerId: uuid('owner_id').notNull(),
     objectKey: text('object_key').notNull(),
     bytes: integer('bytes').notNull(),
+    /** Lo que ocupa su versión pequeña, para las listas; nulo en las subidas antes de tenerla. */
+    smallBytes: integer('small_bytes'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [index('photos_owner').on(t.ownerId)],
@@ -55,6 +62,12 @@ export const products = tienda.table(
     photoIds: uuid('photo_ids').array().notNull(),
     /** Unidades vendidas sin lo cancelado ni lo devuelto. */
     sold: integer('sold').notNull().default(0),
+    /** Sin unidades de ninguna opción: lo agotado va al final de las listas. */
+    soldOut: boolean('sold_out').notNull().default(false),
+    /** Nombre y descripción en minúsculas y sin tildes, para buscar. */
+    search: text('search').notNull().default(''),
+    /** Desde cuándo cuentan las opiniones: si pasa a ser otro producto, empiezan de cero. */
+    reviewedSince: at('reviewed_since'),
     /** Lo enciende y apaga quien vende. */
     active: boolean('active').notNull().default(true),
     /** Lo ha retirado moderación (TRV-07): quien vende no puede volver a ponerlo. */
@@ -65,6 +78,20 @@ export const products = tienda.table(
     index('products_shop').on(t.shopId),
     index('products_category').on(t.category, t.sold),
     index('products_photos').using('gin', t.photoIds),
+    index('products_popular')
+      .on(
+        t.soldOut,
+        t.sold.desc().nullsFirst(),
+        t.createdAt.desc().nullsFirst(),
+        t.id.desc().nullsFirst(),
+      )
+      .where(sql`${t.active} and ${t.removedAt} is null`),
+    index('products_new')
+      .on(t.createdAt, t.id)
+      .where(sql`${t.active} and ${t.removedAt} is null`),
+    index('products_cheap')
+      .on(t.priceCents, t.createdAt.desc().nullsFirst())
+      .where(sql`${t.active} and ${t.removedAt} is null`),
     check('products_price', sql`${t.priceCents} > 0`),
   ],
 );
@@ -112,7 +139,13 @@ export const purchases = tienda.table(
     settled: boolean('settled').notNull().default(false),
     createdAt: at('created_at').notNull(),
   },
-  (t) => [uniqueIndex('purchases_key').on(t.buyerId, t.idempotencyKey)],
+  (t) => [
+    uniqueIndex('purchases_key').on(t.buyerId, t.idempotencyKey),
+    uniqueIndex('purchases_payment').on(t.paymentId),
+    index('purchases_unsettled')
+      .on(t.createdAt)
+      .where(sql`${t.paymentId} is null and not ${t.settled}`),
+  ],
 );
 
 /** Lo que una compra lleva de cada tienda. El estado sale de las fechas. */
@@ -142,20 +175,47 @@ export const orders = tienda.table(
     shippedAt: at('shipped_at'),
     deliveredAt: at('delivered_at'),
     cancelledAt: at('cancelled_at'),
+    cancelledBy: text('cancelled_by').$type<OrderCanceller>(),
+    /** «No me ha llegado»: para el ingreso a la tienda hasta que se resuelva. */
+    claimedAt: at('claimed_at'),
+    claimText: text('claim_text').notNull().default(''),
     returnAskedAt: at('return_asked_at'),
     returnText: text('return_text').notNull().default(''),
+    returnSentAt: at('return_sent_at'),
+    returnTracking: text('return_tracking').notNull().default(''),
+    /** La tienda no está de acuerdo: decide el equipo de LUMEN. */
+    disputedAt: at('disputed_at'),
+    disputeText: text('dispute_text').notNull().default(''),
+    /** El equipo dio la razón a la tienda: se le ingresa y ya no se puede devolver. */
+    upheldAt: at('upheld_at'),
+    /** Se devolvió el dinero entero. */
     returnedAt: at('returned_at'),
     /** Movimientos de la Cartera: la devolución a quien compró y el ingreso a quien vende. */
     refundId: uuid('refund_id'),
     payoutId: uuid('payout_id'),
+    /** Cuándo se devolvió o se ingresó: pasado un tiempo se borran los datos de entrega. */
+    settledAt: at('settled_at'),
   },
   (t) => [
-    index('orders_buyer').on(t.buyerId),
-    index('orders_shop').on(t.shopId),
+    index('orders_buyer').on(t.buyerId, t.createdAt, t.id),
+    index('orders_shop').on(t.shopId, t.createdAt, t.id),
+    index('orders_seller').on(t.sellerId),
+    index('orders_purchase').on(t.purchaseId),
+    index('orders_settled').on(t.settledAt),
     // Lo que repasa el servidor cada hora: lo que aún no está ni devuelto ni ingresado.
     index('orders_open')
       .on(t.createdAt)
       .where(sql`${t.refundId} is null and ${t.payoutId} is null`),
+    index('orders_disputed')
+      .on(t.disputedAt)
+      .where(sql`${t.disputedAt} is not null`),
+    // Segunda barrera, como en el libro de Banco: un pedido imposible no se puede ni escribir.
+    check(
+      'orders_amounts',
+      sql`${t.subtotalCents} > 0 and ${t.shippingCents} >= 0 and ${t.commissionCents} >= 0 and ${t.adCommissionCents} >= 0 and ${t.commissionCents} + ${t.adCommissionCents} <= ${t.subtotalCents}`,
+    ),
+    check('orders_paid_once', sql`${t.refundId} is null or ${t.payoutId} is null`),
+    check('orders_cancelled', sql`${t.cancelledAt} is null or ${t.shippedAt} is null`),
   ],
 );
 
@@ -172,10 +232,18 @@ export const orderItems = tienda.table(
     photoId: uuid('photo_id').notNull(),
     quantity: integer('quantity').notNull(),
     unitPriceCents: integer('unit_price_cents').notNull(),
+    /** El anuncio de Reels del que salió la venta, y lo que cobró LUMEN por él (EMP-06). */
+    adId: uuid('ad_id'),
+    adCommissionCents: integer('ad_commission_cents').notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.orderId, t.variantId] }),
     index('order_items_product').on(t.productId),
+    index('order_items_photo').on(t.photoId),
+    index('order_items_ad')
+      .on(t.adId)
+      .where(sql`${t.adId} is not null`),
+    check('order_items_amounts', sql`${t.quantity} > 0 and ${t.unitPriceCents} > 0`),
   ],
 );
 
@@ -189,27 +257,44 @@ export const reviews = tienda.table(
     authorId: uuid('author_id').notNull(),
     stars: integer('stars').notNull(),
     text: text('text').notNull(),
+    /** Quien la escribió devolvió el producto: se lee, pero no cuenta en la nota. */
+    returned: boolean('returned').notNull().default(false),
+    removedAt: at('removed_at'),
     updatedAt: at('updated_at').notNull(),
   },
   (t) => [
     uniqueIndex('reviews_author').on(t.productId, t.authorId),
+    index('reviews_recent').on(t.productId, t.updatedAt),
+    index('reviews_by').on(t.authorId),
     check('reviews_stars', sql`${t.stars} between 1 and 5`),
   ],
 );
 
-/** Denuncias de productos: el caso lo lleva moderación; aquí queda lo que se contó. */
+/** Denuncias: el caso lo lleva moderación; aquí queda lo que se contó y cómo era lo denunciado. */
 export const reports = tienda.table(
   'reports',
   {
     id: uuid('id').primaryKey(),
-    productId: uuid('product_id')
-      .notNull()
-      .references(() => products.id),
+    /** Solo uno de los tres: un producto, una opinión o una tienda. */
+    productId: uuid('product_id').references(() => products.id),
+    reviewId: uuid('review_id'),
+    shopId: uuid('shop_id').references(() => shops.id),
     /** Nulo si quien denunció se ha dado de baja. */
     reporterId: uuid('reporter_id'),
     reason: text('reason').$type<ProductReport['reason']>().notNull(),
     text: text('text').notNull(),
+    /** El texto y las fotos de ese momento, por si después se cambian. */
+    snapshot: text('snapshot').notNull().default(''),
+    photoIds: uuid('photo_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     createdAt: at('created_at').notNull(),
   },
-  (t) => [uniqueIndex('reports_once').on(t.productId, t.reporterId)],
+  (t) => [
+    uniqueIndex('reports_once').on(t.productId, t.reporterId),
+    uniqueIndex('reports_review_once').on(t.reviewId, t.reporterId),
+    uniqueIndex('reports_shop_once').on(t.shopId, t.reporterId),
+    index('reports_photos').using('gin', t.photoIds),
+  ],
 );

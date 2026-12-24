@@ -23,21 +23,21 @@ export const INVISIBLE =
   /[\u200B\u2060\uFEFF\u2800\u115F\u1160\u3164\uFFA0\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 /** Algo que se lee: una letra, un número, un signo o un emoji. */
 const READABLE = /[\p{L}\p{N}\p{P}\p{S}]/u;
+const cleanText = z.string().transform((text) =>
+  text
+    .replace(INVISIBLE, '')
+    .replace(/[^\S\n]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim(),
+);
 /**
  * Texto corto de una persona: sin caracteres invisibles ni más de una línea en blanco seguida, y con
  * algo que leer.
  */
 export const visibleText = (max: number, min = 1) =>
-  z
-    .string()
-    .transform((text) =>
-      text
-        .replace(INVISIBLE, '')
-        .replace(/[^\S\n]+$/gm, '')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(),
-    )
-    .pipe(z.string().min(min).max(max).regex(READABLE));
+  cleanText.pipe(z.string().min(min).max(max).regex(READABLE));
+/** Lo mismo, pero se puede dejar vacío. */
+export const optionalText = (max: number) => cleanText.pipe(z.string().max(max));
 
 export const LocaleSchema = z.enum(['es', 'ca', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
