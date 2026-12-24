@@ -19,7 +19,12 @@ export function EditScreen({
   children,
 }: {
   title: string;
-  save: { run: () => Promise<void>; busy: boolean; error: string | null };
+  save: {
+    run: () => Promise<void>;
+    busy: boolean;
+    error: string | null;
+    errorCode?: string | null;
+  };
   canSave?: boolean;
   changed?: boolean;
   /** Si guardar es otra cosa («Publicar»), el botón lo dice. */
@@ -36,7 +41,12 @@ export function EditScreen({
       footer={
         changed || save.busy || save.error ? (
           <View style={{ gap: space[2] }}>
-            {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+            {save.error ? (
+              // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
+              <Text tone="danger">
+                {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
+              </Text>
+            ) : null}
             <Button
               label={saveLabel ?? t('common.save')}
               block

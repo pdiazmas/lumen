@@ -51,7 +51,10 @@ const plainWords = (name: string) =>
 export function assertDisplayName(name: string | null): void {
   if (name === null) return;
   const words = plainWords(name);
-  if (words.join('').includes('lumen') || words.some((word) => STAFF_WORDS.has(word)))
+  // «L U M E N» letra a letra también cuenta; «Illumenia» no.
+  const spelled = words.filter((word) => word.length === 1).join('');
+  const reserved = (word: string) => word === 'lumen' || STAFF_WORDS.has(word);
+  if (words.some(reserved) || spelled.includes('lumen'))
     throw new LumenError('VALIDATION_FAILED', undefined, [
       { path: 'displayName', message: 'Ese nombre está reservado.' },
     ]);

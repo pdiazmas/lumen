@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import * as Notifications from 'expo-notifications';
-import { backupNow } from '@/messaging/backup';
+import * as SecureStore from 'expo-secure-store';
+import { backupIfDue, backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import { isOffensive } from '@/messaging/offensive';
@@ -141,6 +142,36 @@ describe('Copia cifrada (MSG-28)', () => {
     await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
     expect(await screen.findByText('Recuperado 1 mensaje')).toBeTruthy();
+  });
+
+  test('la copia automática no pisa la de otro móvil, y sí renueva la propia (SEG-45)', async () => {
+    const uploads: Uint8Array[] = [];
+    // Móvil recién estrenado: aún no tiene clave de copia.
+    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+    let stored: Uint8Array = new TextEncoder().encode('copia-de-otro-movil');
+    const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+    global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
+      const path = new URL(url).pathname;
+      if (path === '/v1/messaging/backup' && init?.method === 'PUT') {
+        stored = init.body!;
+        uploads.push(stored);
+      }
+      const body =
+        path === '/v1/messaging/backup/info' ? { backup: { updatedAt: old, size: 1 } } : null;
+      return {
+        ok: true,
+        status: body ? 200 : 204,
+        json: async () => body,
+        arrayBuffer: async () => stored.buffer,
+      };
+    }) as unknown as typeof fetch;
+
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(0);
+    // Tras «Hacer copia ahora» la copia ya es de este móvil y la automática la renueva.
+    await backupNow(marta);
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(2);
   });
 });
 

@@ -44,6 +44,17 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'DROP', 'PRAGMA', 'CREATE']);
   });
 
+  test('si falla por otra cosa (disco lleno) el fichero no se borra (ROB-21)', async () => {
+    mockLog.length = 0;
+    mockDb.execAsync
+      .mockImplementationOnce(async () => void mockLog.push('PRAGMA'))
+      .mockImplementationOnce(async () => {
+        throw new Error('database or disk is full');
+      });
+    await expect(openMessagingStore()).rejects.toThrow('disk is full');
+    expect(mockLog).toEqual(['PRAGMA', 'CLOSE']);
+  });
+
   test('al salir se cierra la conexión antes de borrar el fichero', async () => {
     await openMessagingStore();
     mockLog.length = 0;

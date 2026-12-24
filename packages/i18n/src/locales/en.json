@@ -87,7 +87,8 @@
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again."
+    "loadFailedText": "Check your connection and try again.",
+    "invalidData": "Some of the details aren't valid. Check them and try again."
   },
   "settings": {
     "title": "Settings",

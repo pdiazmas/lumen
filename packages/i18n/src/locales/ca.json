@@ -87,7 +87,8 @@
     "offline": "Sense connexió",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
-    "loadFailedText": "Comprova la connexió i torna-ho a provar."
+    "loadFailedText": "Comprova la connexió i torna-ho a provar.",
+    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar."
   },
   "settings": {
     "title": "Configuració",

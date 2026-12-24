@@ -289,7 +289,16 @@ export const AddressInputSchema = z
   .strict();
 export type AddressInput = z.infer<typeof AddressInputSchema>;
 
-export const AddressSchema = AddressInputSchema.extend({ id: IdSchema }).strict();
+/** La respuesta no repite la limpieza de la entrada: una dirección ya guardada siempre se puede leer. */
+export const AddressSchema = z
+  .object({
+    id: IdSchema,
+    label: z.string(),
+    line: z.string(),
+    instructions: z.string(),
+    contactless: z.boolean(),
+  })
+  .strict();
 export type Address = z.infer<typeof AddressSchema>;
 
 export const AddressListSchema = z.object({ addresses: z.array(AddressSchema) }).strict();

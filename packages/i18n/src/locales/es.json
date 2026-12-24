@@ -87,7 +87,8 @@
     "offline": "Sin conexión",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
-    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo."
+    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
+    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo."
   },
   "settings": {
     "title": "Ajustes",

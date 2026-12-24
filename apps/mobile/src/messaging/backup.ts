@@ -18,6 +18,11 @@ interface BackupSettings {
   /** Clave de la copia en hexadecimal. Solo existe en el llavero y en el código que apunta el usuario. */
   key: string;
   auto: boolean;
+  /**
+   * La copia del servidor se abre con esta clave (la subió este móvil o se restauró aquí). Sin
+   * comprobar todavía si no está.
+   */
+  owns?: boolean;
 }
 
 const settings = secureValue<BackupSettings>('lumen.messaging.backup');
@@ -58,6 +63,22 @@ export async function backupNow(runtime: MessagingRuntime): Promise<void> {
   const plain = utf8Encode(JSON.stringify({ v: 1, messages: await runtime.allMessages() }));
   const packed = packSealed(encrypt(fromHex(key), plain, context(runtime.accountId)));
   await backupApi.upload(utf8Encode(packed));
+  await settings.save({ ...(await loadBackupSettings()), owns: true });
+}
+
+/** ¿Se abre la copia del servidor con la clave de este móvil? Se comprueba una vez y se recuerda. */
+async function ownsServerBackup(accountId: string): Promise<boolean> {
+  const current = await loadBackupSettings();
+  if (current.owns !== undefined) return current.owns;
+  let owns = true;
+  try {
+    const sealed = unpackSealed(utf8Decode(await backupApi.download()));
+    decrypt(fromHex(current.key), sealed, context(accountId));
+  } catch {
+    owns = false;
+  }
+  await settings.save({ ...current, owns });
+  return owns;
 }
 
 /** Copia automática diaria: se hace al abrir la app si la última tiene más de un día. */
@@ -65,7 +86,11 @@ export async function backupIfDue(runtime: MessagingRuntime, now = Date.now()): 
   const { auto } = await loadBackupSettings();
   if (!auto) return;
   const info = await backupApi.info();
-  if (!info || now - Date.parse(info.updatedAt) > DAY_MS) await backupNow(runtime);
+  if (!info) return backupNow(runtime);
+  // Una copia hecha con otra clave es de otro móvil (el anterior): la automática no la pisa con el
+  // historial vacío de uno recién estrenado. Se sustituye al restaurarla o con «Hacer copia ahora».
+  if (!(await ownsServerBackup(runtime.accountId))) return;
+  if (now - Date.parse(info.updatedAt) > DAY_MS) await backupNow(runtime);
 }
 
 /** Restaura con el código de recuperación en un móvil nuevo. Lanza si la clave no es la buena. */
@@ -78,6 +103,6 @@ export async function restoreBackup(runtime: MessagingRuntime, code: string): Pr
   // Lo descifrado se valida igual: una copia manipulada no puede meter datos raros.
   const { messages } = BackupSchema.parse(JSON.parse(utf8Decode(plain)));
   await runtime.restore(messages);
-  await settings.save({ key, auto: (await settings.load())?.auto ?? true });
+  await settings.save({ key, auto: (await settings.load())?.auto ?? true, owns: true });
   return messages.length;
 }

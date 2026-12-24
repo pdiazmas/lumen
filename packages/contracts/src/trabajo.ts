@@ -82,7 +82,8 @@ export const JOB_SKILLS_MAX = 8;
 export const ANSWER_MAX = 400;
 export const COVER_LETTER_MAX = 1200;
 
-const short = visibleText;
+/** Texto corto que también se devuelve en respuestas: sin transformaciones, para leer lo ya guardado. */
+const short = (max: number) => z.string().trim().min(1).max(max);
 const SkillSchema = z.string().trim().toLowerCase().min(2).max(30);
 
 /** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
@@ -487,10 +488,16 @@ export const COVER_LETTER_TITLE_MAX = 40;
 
 /** Una carta guardada para reutilizarla al inscribirse. */
 export const CoverLetterInputSchema = z
-  .object({ title: short(COVER_LETTER_TITLE_MAX), text: short(COVER_LETTER_MAX) })
+  .object({
+    title: visibleText(COVER_LETTER_TITLE_MAX),
+    text: visibleText(COVER_LETTER_MAX),
+  })
   .strict();
 export type CoverLetterInput = z.infer<typeof CoverLetterInputSchema>;
-export const CoverLetterSchema = CoverLetterInputSchema.extend({ id: IdSchema }).strict();
+/** La respuesta no repite la limpieza de la entrada: una carta ya guardada siempre se puede leer. */
+export const CoverLetterSchema = z
+  .object({ id: IdSchema, title: z.string(), text: z.string() })
+  .strict();
 export type CoverLetter = z.infer<typeof CoverLetterSchema>;
 export const CoverLetterListSchema = z.object({ letters: z.array(CoverLetterSchema) }).strict();
 export type CoverLetterList = z.infer<typeof CoverLetterListSchema>;

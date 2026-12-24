@@ -87,7 +87,7 @@ describe('nombre visible reservado (SEG-41)', () => {
     (name) => expect(() => assertDisplayName(name)).toThrow(),
   );
 
-  test.each(['Marta Soler', 'Lluís Menéndez', 'Paz', null])('«%s» sí', (name) =>
+  test.each(['Marta Soler', 'Lluís Menéndez', 'Illumenia', 'Paz', null])('«%s» sí', (name) =>
     expect(() => assertDisplayName(name)).not.toThrow(),
   );
 });

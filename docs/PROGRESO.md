@@ -898,6 +898,28 @@ variantes de enlace en vivo), SEG-30, SEG-27, EST-38, EST-39, EST-41, ROB-12, UX
 
 Sin tocar todavía: SEG-38, SEG-39, UX-15, UX-17, UX-19 a UX-21, ROB-16 y EST-62 a EST-78.
 
+Vuelta 5 (ffc9a44; acceso, seguridad de la cuenta y cliente de mensajería cifrada): 7 hallazgos de
+seguridad, 4 de UI/UX, 18 de robustez y 10 de estructura. De la vuelta 4 se confirman en vivo SEG-37,
+SEG-41, UX-16, UX-18 y ROB-15.
+
+| Id                                      | Gravedad | Qué pasa                                                                                                          | Estado    | Arreglo                                                                                                |
+| --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| SEG-04                                  | Media    | Varias peticiones a la vez probaban más contraseñas de dos pasos de las permitidas.                               | hecho     | `access.takePending` gasta el intento en una sola sentencia; reactivar la cuenta, 5 intentos por hora. |
+| SEG-05                                  | Media    | Al empezar una recuperación, el id de verificación delataba si la cuenta existía.                                 | hecho     | Se abre una verificación igual, que no se guarda.                                                      |
+| SEG-11, ROB-34                          | Media    | 11 renovaciones de sesión por minuto desde una red bloqueaban a todos.                                            | hecho     | `REFRESH_THROTTLE`: 120 por minuto e IP.                                                               |
+| SEG-45, ROB-19                          | Media    | Un móvil nuevo sustituía la copia de seguridad buena por una vacía.                                               | hecho     | `backupIfDue` no pisa una copia que no se abre con la clave de este móvil.                             |
+| ROB-21                                  | Alta     | Cualquier error al abrir la base local del chat la borraba, con la identidad.                                     | hecho     | Solo se borra si la clave no abre el fichero.                                                          |
+| ROB-22                                  | Alta     | Si el llavero fallaba al arrancar, la app se quedaba en la pantalla de inicio.                                    | hecho     | `restore` abre sin sesión.                                                                             |
+| UX-22                                   | Media    | Un dato rechazado por el servidor solo decía «No se ha podido guardar».                                           | hecho     | `errors.invalidData`; decir qué campo queda pendiente.                                                 |
+| ROB-15 (riesgo)                         | Media    | Las respuestas reutilizaban el esquema de entrada con limpieza de texto.                                          | hecho     | Carta y dirección tienen esquema de respuesta propio; `short` de Trabajo vuelve a ser texto simple.    |
+| SEG-41 (ajuste)                         | Baja     | «Illumenia» se rechazaba.                                                                                         | hecho     | Se mira palabra a palabra y letra a letra.                                                             |
+| SEG-44                                  | Alta     | Un dispositivo añadido a una cuenta se acepta sin aviso a sus contactos.                                          | pendiente | Cambia el modelo de confianza del chat (AUD-65): para decidir.                                         |
+| SEG-01, SEG-03, EST-60                  | Alta     | La recuperación entra sin dos pasos; borrar la cuenta o quitar factores solo piden el token.                      | pendiente | Decisión de producto: qué se exige a quien perdió el acceso y antes de un cambio delicado.             |
+| ROB-17, ROB-18, ROB-20, EST-79 a EST-81 | Alta     | El chat confirma antes de guardar, sin cola de envío, sin exclusión al cifrar y sin migraciones de la base local. | pendiente | Vuelta propia del cliente de mensajería.                                                               |
+
+Sin tocar todavía: SEG-06, SEG-08, SEG-09, SEG-46 a SEG-50, UX-23 a UX-25, ROB-23 a ROB-33 y EST-82 a
+EST-88.
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia
