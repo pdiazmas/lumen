@@ -715,6 +715,13 @@ export const TIENDA_ROUTES = routes([
     PurchaseCreateSchema,
     ShopOrdersSchema,
   ],
+  [
+    'get',
+    '/v1/tienda/purchases/{id}',
+    'Los pedidos de una compra, por su clave',
+    undefined,
+    ShopOrdersSchema,
+  ],
   ['get', '/v1/tienda/orders', 'Pedidos propios, por páginas', undefined, ShopOrderPageSchema],
   ['get', '/v1/tienda/orders/{id}', 'Seguimiento de un pedido propio', undefined, ShopOrderSchema],
   [

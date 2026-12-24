@@ -17,6 +17,8 @@ export interface PaymentSheetProps {
   loading?: boolean;
   /** Por qué no se ha podido pagar. */
   error?: string | null;
+  /** La salida de ese fallo: recargar, abrir la cuenta… */
+  errorAction?: { label: string; onPress: () => void };
   /** Aviso bajo los botones: precio final, desistimiento, próximo cobro… */
   note?: string;
 }
@@ -33,10 +35,13 @@ export function PaymentSheet({
   onClose,
   loading,
   error,
+  errorAction,
   note,
 }: PaymentSheetProps) {
+  // Mientras se cobra no se puede cerrar: al volver la respuesta ya no habría dónde enseñarla.
+  const close = loading ? () => undefined : onClose;
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet visible={visible} title={title} onClose={close}>
       <Text variant="amountXl" align="center">
         {amount}
       </Text>
@@ -50,9 +55,17 @@ export function PaymentSheet({
           {error}
         </Text>
       ) : null}
+      {errorAction ? (
+        <Button
+          label={errorAction.label}
+          variant="secondary"
+          block
+          onPress={errorAction.onPress}
+        />
+      ) : null}
       <View style={{ gap: space[2] }}>
         <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
-        <Button label={cancelLabel} variant="secondary" block onPress={onClose} />
+        <Button label={cancelLabel} variant="secondary" block onPress={loading ? undefined : close} />
       </View>
       {note ? (
         <Text variant="bodySm" tone="inkMuted" align="center">

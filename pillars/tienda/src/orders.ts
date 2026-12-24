@@ -154,6 +154,13 @@ export class ShopOrderService {
     return this.ofPurchase(intent.id);
   }
 
+  /** Qué pasó con una compra cuya respuesta se perdió por el camino: sus pedidos, si llegó a hacerse. */
+  async purchased(buyerId: string, idempotencyKey: string): Promise<ShopOrder[]> {
+    const known = await this.purchaseBy(buyerId, idempotencyKey);
+    if (!known?.paymentId) throw new LumenError('NOT_FOUND');
+    return this.ofPurchase(known.id);
+  }
+
   /** Lo que cuesta todo: los productos y un envío por tienda. */
   private totalOf(groups: Line[][]): number {
     return groups.reduce(

@@ -213,6 +213,8 @@ export function KeyValue({
   const { colors } = useTheme();
   return (
     <View
+      accessible
+      accessibilityLabel={`${label}: ${value}`}
       style={{
         flexDirection: 'row',
         justifyContent: 'space-between',

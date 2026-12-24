@@ -94,7 +94,7 @@ export function ListItem({
             {subtitle}
           </Text>
         ) : null}
-        {stacked && !trailingControl ? sideRow : null}
+        {stacked && !(trailingControl && onPress) ? sideRow : null}
       </View>
     </>
   );
@@ -121,7 +121,15 @@ export function ListItem({
     borderBottomWidth: last || skin ? 0 : 1,
     borderBottomColor: colors.border,
   };
-  if (!onPress) return <View style={style}>{content}</View>;
+  if (!onPress) {
+    // Con su propia etiqueta y sin controles dentro, la fila entera se lee de una vez.
+    const read = accessibilityLabel && !trailingControl ? { accessible: true, accessibilityLabel } : {};
+    return (
+      <View {...read} style={style}>
+        {content}
+      </View>
+    );
+  }
   const spoken = [title, subtitle, amount]
     .filter(Boolean)
     // Un texto que ya acaba en punto no suma otro: el lector no dice «punto punto».

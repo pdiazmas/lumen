@@ -227,6 +227,15 @@ export class TiendaController {
     return { orders };
   }
 
+  /** Si se pierde la respuesta al pagar, el móvil pregunta aquí con la clave antes de cobrar otra vez. */
+  @Get('purchases/:id')
+  async purchased(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') key: string,
+  ): Promise<ShopOrders> {
+    return { orders: await this.tienda.orders.purchased(me.accountId, key) };
+  }
+
   @Get('orders')
   orders(
     @CurrentPrincipal() me: Principal,

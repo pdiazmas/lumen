@@ -5,9 +5,12 @@ import {
   ProductReviewsSchema,
   ProductSchema,
   SellerPanelSchema,
+  SellerOrderPageSchema,
+  ShopOrderPageSchema,
   ShopOrderSchema,
   ShopOrdersSchema,
   ShopSchema,
+  type OrderDispute,
   type ProductInput,
   type ProductQuery,
   type ProductReport,
@@ -25,6 +28,18 @@ const at = (path: string, id: string, action = '') =>
 
 /** Foto de un producto; se pide con la sesión en la cabecera. */
 export const productPhotoUrl = (id: string) => `${API_URL}${at('media', id)}`;
+/** La misma foto en pequeño, para cuadrículas y filas. */
+export const productThumbUrl = (id: string) => `${productPhotoUrl(id)}?v=pequena`;
+
+/** Un paso de un pedido propio: el servidor contesta con el pedido ya cambiado. */
+const step = (id: string, action: string, body?: unknown, method: 'POST' | 'DELETE' = 'POST') =>
+  authedRequest(at('orders', id, action), { method, body, schema: ShopOrderSchema });
+/** Lo mismo desde el lado de quien vende, sin respuesta. */
+const sellerStep = (id: string, action: string, body?: unknown) =>
+  authedRequest(at('seller/orders', id, action), { method: 'POST', body });
+
+/** Lo que se puede denunciar en la Tienda, con el nombre de su ruta. */
+export type ReportedInShop = 'products' | 'reviews' | 'shops';
 
 /** Productos, opiniones, compras y pedidos de quien compra. */
 export const tiendaApi = {
@@ -41,8 +56,13 @@ export const tiendaApi = {
       body,
       schema: ProductReviewsSchema,
     }),
-  report: (id: string, body: ProductReport) =>
-    authedRequest(at('products', id, '/report'), { method: 'POST', body }),
+  removeReview: (id: string) =>
+    authedRequest(at('products', id, '/review'), {
+      method: 'DELETE',
+      schema: ProductReviewsSchema,
+    }),
+  report: (kind: ReportedInShop, id: string, body: ProductReport) =>
+    authedRequest(at(kind, id, '/report'), { method: 'POST', body }),
   shop: (id: string) => authedRequest(at('shops', id), { schema: ShopSchema }),
   cart: (variantIds: string[]) =>
     authedRequest(`${BASE}/cart`, {
@@ -52,12 +72,17 @@ export const tiendaApi = {
     }),
   buy: (body: PurchaseCreate) =>
     authedRequest(`${BASE}/purchases`, { method: 'POST', body, schema: ShopOrdersSchema }),
-  orders: () => authedRequest(`${BASE}/orders`, { schema: ShopOrdersSchema }),
+  /** Los pedidos de una compra cuya respuesta se perdió; NOT_FOUND si no llegó a hacerse. */
+  purchased: (key: string) => authedRequest(at('purchases', key), { schema: ShopOrdersSchema }),
+  orders: (page = 0) =>
+    authedRequest(`${BASE}/orders${toQuery({ page })}`, { schema: ShopOrderPageSchema }),
   order: (id: string) => authedRequest(at('orders', id), { schema: ShopOrderSchema }),
-  cancel: (id: string) => authedRequest(at('orders', id, '/cancellation'), { method: 'POST' }),
-  receive: (id: string) => authedRequest(at('orders', id, '/reception'), { method: 'POST' }),
-  askReturn: (id: string, text: string) =>
-    authedRequest(at('orders', id, '/return'), { method: 'POST', body: { text } }),
+  cancel: (id: string) => step(id, '/cancellation'),
+  receive: (id: string) => step(id, '/reception'),
+  claim: (id: string, text: string) => step(id, '/claim', { text }),
+  askReturn: (id: string, text: string) => step(id, '/return', { text }),
+  sendReturn: (id: string, tracking: string) => step(id, '/return/shipment', { tracking }),
+  keep: (id: string) => step(id, '/return', undefined, 'DELETE'),
 };
 
 /** Lo que hace quien vende: su tienda, sus productos y sus pedidos. */
@@ -67,15 +92,16 @@ export const sellerApi = {
     authedRequest(`${BASE}/seller/shop`, { method: 'PUT', body, schema: ShopSchema }),
   uploadPhoto: (raw: Blob) =>
     authedRequest(`${BASE}/seller/media/photo`, { method: 'PUT', raw, schema: ProductPhotoSchema }),
-  addProduct: (body: ProductInput) =>
-    authedRequest(`${BASE}/seller/products`, { method: 'POST', body }),
-  updateProduct: (id: string, body: ProductInput) =>
+  sales: (page: number) =>
+    authedRequest(`${BASE}/seller/orders${toQuery({ page })}`, { schema: SellerOrderPageSchema }),
+  /** Crea o cambia: el identificador lo pone el móvil, y repetir un envío cortado no duplica nada. */
+  saveProduct: (id: string, body: ProductInput) =>
     authedRequest(at('seller/products', id), { method: 'PUT', body }),
   setActive: (id: string, active: boolean) =>
     authedRequest(at('seller/products', id, '/active'), { method: 'PUT', body: { active } }),
-  ship: (id: string, tracking: string) =>
-    authedRequest(at('seller/orders', id, '/shipment'), { method: 'POST', body: { tracking } }),
-  reject: (id: string) => authedRequest(at('seller/orders', id, '/rejection'), { method: 'POST' }),
-  acceptReturn: (id: string) =>
-    authedRequest(at('seller/orders', id, '/return'), { method: 'POST' }),
+  ship: (id: string, tracking: string) => sellerStep(id, '/shipment', { tracking }),
+  reject: (id: string) => sellerStep(id, '/rejection'),
+  /** Confirma una devolución recibida o acepta que un pedido no llegó: devuelve el dinero. */
+  refund: (id: string) => sellerStep(id, '/return'),
+  dispute: (id: string, body: OrderDispute) => sellerStep(id, '/dispute', body),
 };
