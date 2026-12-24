@@ -2,11 +2,12 @@ import type { ReelAd, Restaurant, VenueAds } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { resetCart, useCart } from '@/pillars/comida/cartStore';
 import { NO_ADS, withAds } from '@/pillars/social/reelAds';
+import { CARD } from '@/testing/comidaFixtures';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { page, photo, post } from '@/testing/socialFixtures';
 
 const id = (tail: string) => `01900000-0000-7000-8000-0000000${tail}`;
-const VENUE_ID = id('00a01');
+const VENUE_ID = CARD.id;
 const reel = (tail: string) =>
   post({
     id: id(tail),
@@ -23,21 +24,7 @@ const PRODUCT = {
 };
 const AD: ReelAd = { id: id('00ad1'), post: reel('00c01'), product: PRODUCT, personalized: true };
 const RESTAURANT: Restaurant = {
-  id: VENUE_ID,
-  name: 'Can Segre',
-  cuisine: 'catalana',
-  priceLevel: 2,
-  prepMinutes: 20,
-  deliveryFeeCents: 190,
-  delivery: true,
-  pickup: true,
-  open: true,
-  closesAt: '23:30',
-  rating: { average: 4.5, count: 12 },
-  favorite: false,
-  reservable: true,
-  bookingDiscountPercent: 0,
-  recommended: false,
+  ...CARD,
   description: 'Cocina catalana de mercado.',
   address: 'Carrer Major 12, Lleida',
   sections: [
