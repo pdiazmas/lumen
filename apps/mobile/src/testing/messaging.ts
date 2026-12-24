@@ -23,8 +23,11 @@ interface FakeDevice extends RegisterDeviceRequest {
 export class FakeMessagingServer {
   /** El próximo envío llega, pero quien lo manda no recibe la respuesta. */
   loseNextSendReply = false;
+  /** El servidor rechaza los envíos a esta cuenta (bloqueo, cuenta cerrada). */
+  readonly refuses = new Set<string>();
   /** Sin red: el servidor no contesta a quien pregunta por su dispositivo. */
   offline = false;
+  now = () => new Date();
   private readonly devices = new Map<string, FakeDevice>();
   private readonly queues = new Map<string, IncomingEnvelope[]>();
   /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
@@ -34,6 +37,8 @@ export class FakeMessagingServer {
 
   files(): AttachmentFiles {
     return {
+      keep: async (uri) => uri,
+      release: async () => undefined,
       upload: async (uri) => {
         const plain = this.localFiles.get(uri);
         if (!plain) throw new Error('archivo desconocido');
@@ -95,7 +100,8 @@ export class FakeMessagingServer {
       },
       send: async ({ recipientId, envelopes }) => {
         if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
-        const serverTimestamp = new Date().toISOString();
+        if (this.refuses.has(recipientId)) throw new ApiError('NOT_FOUND', 'No existe', 404);
+        const serverTimestamp = this.now().toISOString();
         const incoming = envelopes.map(({ type, body }) => ({
           id: uuidv7(),
           senderId: accountId,
@@ -107,7 +113,7 @@ export class FakeMessagingServer {
         this.queues.set(recipientId, [...(this.queues.get(recipientId) ?? []), ...incoming]);
         if (this.loseNextSendReply) {
           this.loseNextSendReply = false;
-          throw new TypeError('Network request failed');
+          throw new ApiError('NETWORK', 'Sin respuesta');
         }
         return { serverTimestamp };
       },

@@ -3,9 +3,9 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { backupIfDue, backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
-import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import { isOffensive } from '@/messaging/offensive';
 import { usePreventScreenCapture } from 'expo-screen-capture';
+import { allowedChange, allowedCreation, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { forwardLimit, MemoryMessagingStore } from '@/messaging/store';
@@ -55,8 +55,10 @@ beforeEach(async () => {
 describe('Chat cifrado (MSG-01)', () => {
   test('repetir un envío cuya respuesta se perdió no duplica el mensaje (EST-80)', async () => {
     server.loseNextSendReply = true;
-    await expect(marta.sendText(LAIA, 'social', 'Llego en diez minutos')).rejects.toThrow();
     await marta.sendText(LAIA, 'social', 'Llego en diez minutos');
+    expect(await marta.pendingIn(LAIA)).toHaveLength(1);
+    await marta.flushPending();
+    expect(await marta.pendingIn(LAIA)).toEqual([]);
     await laia.sync();
     const texts = (await laia.thread('social', TEST_ACCOUNT.id)).filter(
       (m) => m.body.kind === 'text',
@@ -68,12 +70,12 @@ describe('Chat cifrado (MSG-01)', () => {
     const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
     const before = await server.runtime(JORDI, PROFILES, device);
     server.loseNextSendReply = true;
-    await expect(before.sendText(LAIA, 'social', 'Ya salgo')).rejects.toThrow();
+    await before.sendText(LAIA, 'social', 'Ya salgo');
     const after = await server.runtime(JORDI, PROFILES, device);
-    await after.sendText(LAIA, 'social', 'Ya salgo');
+    await after.flushPending();
     await laia.sync();
     expect(await laia.thread('social', JORDI)).toHaveLength(1);
-    expect((await device.store.loadPreferences()).unsent).toEqual([]);
+    expect(await device.store.listOutgoing()).toEqual([]);
   });
 
   test('un aviso que llega durante una descarga provoca otra al terminar (SYNC-01)', async () => {
@@ -121,7 +123,7 @@ describe('Chat cifrado (MSG-01)', () => {
     await reopened.sync();
     await reopened.flushPending();
     expect(await reopened.pendingIn(LAIA)).toEqual([]);
-    expect((await device.store.loadPreferences()).pending).toBeUndefined();
+    expect(await device.store.listOutgoing()).toEqual([]);
     await laia.sync();
     const texts = (await laia.thread('social', JORDI)).map((m) =>
       m.body.kind === 'text' ? m.body.text : '',
@@ -133,22 +135,22 @@ describe('Chat cifrado (MSG-01)', () => {
     server.offline = true;
     await marta.sendText(LAIA, 'social', 'luego');
     server.offline = false;
-    server.loseNextSendReply = true;
+    server.refuses.add(LAIA);
     await marta.flushPending();
     const [failed] = await marta.pendingIn(LAIA);
     expect(failed?.failed).toBe(true);
     await marta.flushPending();
     expect(await marta.pendingIn(LAIA)).toHaveLength(1);
-    await marta.retryPending(failed!.content.id);
+    server.refuses.clear();
+    await marta.retryPending(failed!.id);
     expect(await marta.pendingIn(LAIA)).toEqual([]);
     await laia.sync();
-    // La primera vez sí llegó al servidor: con el mismo id, Laia lo ve una sola vez.
     expect(await laia.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
 
     server.offline = true;
     await marta.sendText(LAIA, 'social', 'mejor no');
     const [unwanted] = await marta.pendingIn(LAIA);
-    await marta.discardPending(unwanted!.content.id);
+    await marta.discardPending(unwanted!.id);
     expect(await marta.pendingIn(LAIA)).toEqual([]);
     server.offline = false;
   });
@@ -338,6 +340,7 @@ describe('Reacciones, respuestas, edición y borrado (MSG-10)', () => {
     expect(edited.editedAt).toBeDefined();
 
     laiaClock = 16 * 60_000;
+    server.now = () => new Date(Date.now() + laiaClock);
     expect(laia.canEdit(target)).toBe(false);
     await laia.send(TEST_ACCOUNT.id, 'social', {
       kind: 'edit',
@@ -454,7 +457,8 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
 
     expect(await screen.findByText('Creaste el grupo')).toBeTruthy();
     await jordi.sync();
-    const [conversation] = await jordi.conversations('social');
+    // Jordi aún no conoce a Marta: el grupo le llega como solicitud (SEC-03).
+    const [conversation] = await jordi.requests('social');
     const group = await jordi.group(conversation!.peerId);
     expect(group).toMatchObject({ name: 'Piso Lleida', left: false });
     expect(group!.members).toEqual([
@@ -538,7 +542,7 @@ describe('Grupos, encuestas y eventos (MSG-02, MSG-03, MSG-13, MSG-14)', () => {
 
 describe('Reglas de los grupos', () => {
   const base = {
-    id: LAIA,
+    id: '01900000-0000-8000-8000-000000000009',
     name: 'Piso',
     revision: 1,
     members: [
@@ -964,8 +968,10 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     await expect(offline.start(TEST_ACCOUNT.id, 'social', false)).rejects.toThrow('sin red');
     expect(offline.call).toBeNull();
     await marta.sync();
+    await waitFor(async () =>
+      expect(await marta.calls()).toMatchObject([{ outcome: 'missed', endedAt: expect.any(String) }]),
+    );
     expect(martaCalls.call).toBeNull();
-    expect(await marta.calls()).toMatchObject([{ outcome: 'missed' }]);
   });
 
   test('una llamada que nadie contesta ni cuelga deja de sonar sola', async () => {
@@ -999,6 +1005,7 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
 
   test('en un grupo se invita a todos y la llamada sigue aunque alguien cuelgue', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
+    await jordi.accept(TEST_ACCOUNT.id);
     const id = await marta.createGroup('social', 'Piso Lleida', [LAIA, JORDI]);
     await laia.sync();
     await jordi.sync();
@@ -1018,8 +1025,8 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
   test('por enlace se entra sin clave y solo se recibe al ser admitido', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
     const room = await martaCalls.createLink('social');
-    await martaCalls.joinLink(room, 'social');
-    await jordiCalls.joinLink(room, 'social');
+    await martaCalls.joinLink(room, 'social', TEST_ACCOUNT.id);
+    await jordiCalls.joinLink(room, 'social', TEST_ACCOUNT.id);
     expect(jordiCalls.call?.phase).toBe('waiting');
     expect(media.keys(room)[JORDI]).toBeUndefined();
 

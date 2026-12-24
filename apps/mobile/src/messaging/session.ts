@@ -15,6 +15,8 @@ import { connectStream } from './stream';
 
 /** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
 const PURGE_MS = 60_000;
+/** Cada cuánto se reintenta lo que está por salir: un corte breve no llega a cerrar el canal (ROB-12). */
+const OUTBOX_RETRY_MS = 15_000;
 /** Cuánto se espera al canal de tiempo real antes de descargar sin él. */
 const FIRST_SYNC_WAIT_MS = 2_000;
 
@@ -27,7 +29,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     accountId,
     engine,
     api: messagingApi,
-    store: await openMessagingStore(),
+    store: await openMessagingStore(accountId),
     files: nativeAttachmentFiles,
     profiles: directoryApi.profile,
     rules: withModeSettings(pillarChatRules()),
@@ -55,15 +57,18 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
   const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
   void backupIfDue(runtime).catch(() => undefined);
   const purge = setInterval(() => void runtime.purgeExpired().catch(() => undefined), PURGE_MS);
+  const outbox = setInterval(() => void runtime.flushPending(), OUTBOX_RETRY_MS);
   // Al volver a primer plano: descargar lo pendiente y rehacer la conexión si el sistema la cortó.
   const foreground = AppState.addEventListener('change', (state) => {
     if (state === 'active') stream.wake();
   });
   const stop = () => {
     clearInterval(purge);
+    clearInterval(outbox);
     clearTimeout(fallback);
     foreground.remove();
     stream.close();
+    void calls.dispose().catch(() => undefined);
   };
   return { runtime, calls, stop };
 }

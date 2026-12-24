@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { openMessagingStore, wipeMessagingStore } from '@/messaging/sqliteStore';
 
+const ACCOUNT = '01900000-0000-7000-8000-000000000001';
+
 /** Conexión falsa de expo-sqlite: apunta qué se ejecuta y en qué orden. */
 const mockLog: string[] = [];
 const mockDb = {
@@ -31,7 +33,7 @@ jest.mock('expo-sqlite', () => ({
 
 describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
   test('las transacciones van por la conexión con la clave y una detrás de otra', async () => {
-    const store = await openMessagingStore();
+    const store = await openMessagingStore(ACCOUNT);
     expect(mockLog[0]).toBe('PRAGMA');
     mockLog.length = 0;
     await Promise.all([
@@ -42,7 +44,8 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
     expect(mockLog).toEqual(['BEGIN', 'INSERT', 'DELETE', 'COMMIT', 'BEGIN', 'DELETE', 'COMMIT']);
   });
 
-  const REOPENED = ['PRAGMA', 'BEGIN', 'CREATE', 'PRAGMA', 'COMMIT'];
+  const STEP = ['BEGIN', 'CREATE', 'PRAGMA', 'COMMIT'];
+  const REOPENED = ['PRAGMA', ...STEP, ...STEP, 'INSERT'];
 
   test('con la clave de siempre, un fichero que no abre está dañado: se aparta, no se borra (ROB-38)', async () => {
     mockLog.length = 0;
@@ -51,7 +54,7 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
       .mockImplementationOnce(async () => {
         throw new Error('file is not a database');
       });
-    await openMessagingStore();
+    await openMessagingStore(ACCOUNT);
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'MOVE→lumen-mensajes.danada.db', ...REOPENED]);
   });
 
@@ -64,7 +67,7 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
       .mockImplementationOnce(async () => {
         throw new Error('file is not a database');
       });
-    await openMessagingStore();
+    await openMessagingStore(ACCOUNT);
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE', 'DROP', ...REOPENED]);
   });
 
@@ -75,12 +78,12 @@ describe('Base local cifrada de los chats (MSG-01, SEC-16)', () => {
       .mockImplementationOnce(async () => {
         throw new Error('database or disk is full');
       });
-    await expect(openMessagingStore()).rejects.toThrow('disk is full');
+    await expect(openMessagingStore(ACCOUNT)).rejects.toThrow('disk is full');
     expect(mockLog).toEqual(['PRAGMA', 'CLOSE']);
   });
 
   test('al salir se cierra la conexión antes de borrar el fichero', async () => {
-    await openMessagingStore();
+    await openMessagingStore(ACCOUNT);
     mockLog.length = 0;
     await wipeMessagingStore();
     expect(mockLog).toEqual(['CLOSE', 'DROP']);

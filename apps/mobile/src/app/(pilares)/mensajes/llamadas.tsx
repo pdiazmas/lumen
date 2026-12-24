@@ -21,8 +21,9 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { dayOf, groupByDay } from '@/shell/days';
 
-const readCalls = (r: MessagingRuntime) => r.calls();
-const linkTo = (callId: string) => Linking.createURL(`llamada/${callId}`);
+/** El enlace dice de quién es: quien entra solo acepta la clave de esa cuenta. */
+const linkTo = (callId: string, mode: ModeKey, hostId: string) =>
+  Linking.createURL(`llamada/${callId}`, { queryParams: { de: hostId, modo: mode } });
 
 function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const { t } = useTranslation();
@@ -31,7 +32,7 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
-  const start = useStartCall();
+  const { start } = useStartCall();
   const minutes = call.endedAt
     ? Math.round((Date.parse(call.endedAt) - Date.parse(call.startedAt)) / 60_000)
     : 0;
@@ -54,11 +55,25 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
         <IconButton
           icon={call.video ? 'video' : 'telefono'}
           label={t('calls.callBack', { name })}
-          onPress={
-            start.busy ? undefined : () => void start.run(call.peerId, call.mode, call.video)
-          }
+          onPress={() => start(call.peerId, call.mode, call.video)}
         />
       }
+    />
+  );
+}
+
+/** Enlace propio: se vuelve a abrir para compartirlo o entrar. */
+function LinkRow({ call, last, onOpen }: { call: CallRecord; last: boolean; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const when = useFormatDate({ day: 'numeric', month: 'short' });
+  return (
+    <ListItem
+      icon="enlace"
+      title={t('calls.linkTitle')}
+      subtitle={when(call.startedAt)}
+      chevron
+      last={last}
+      onPress={onOpen}
     />
   );
 }
@@ -66,15 +81,17 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
 /** Enlace creado: se comparte por donde se quiera y se entra en la sala. */
 function LinkSheet({
   callId,
+  hostId,
   mode,
   onClose,
 }: {
   callId: string;
+  hostId: string;
   mode: ModeKey;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const link = linkTo(callId);
+  const link = linkTo(callId, mode, hostId);
   return (
     <Sheet visible title={t('calls.linkTitle')} onClose={onClose}>
       <Text variant="bodySm" selectable>
@@ -100,19 +117,18 @@ function LinkSheet({
         block
         onPress={() => {
           onClose();
-          router.push({ pathname: '/llamada/[id]', params: { id: callId, modo: mode } });
+          router.push({ pathname: '/llamada/[id]', params: { id: callId, de: hostId, modo: mode } });
         }}
       />
     </Sheet>
   );
 }
 
-function CallsList({ mode }: { mode: ModeKey }) {
+function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
   const { t } = useTranslation();
   const { calls } = useCall();
-  const history = (useMessagingData(useCallback(readCalls, [])) ?? []).filter(
-    (c) => c.outcome !== 'link',
-  );
+  const history =
+    useMessagingData(useCallback((r: MessagingRuntime) => r.callHistory(mode), [mode])) ?? [];
   const [link, setLink] = useState<string | null>(null);
   const create = useAction(async () => setLink((await calls!.createLink(mode)) ?? null));
   return (
@@ -142,16 +158,23 @@ function CallsList({ mode }: { mode: ModeKey }) {
         groupByDay(history, (c) => c.startedAt).map(({ day, list }) => (
           <ListSection key={day} title={t(`center.${day}`)}>
             <View>
-              {list.map((c, i) => (
-                <CallRow key={c.id} call={c} last={i === list.length - 1} />
-              ))}
+              {list.map((c, i) => {
+                const last = i === list.length - 1;
+                return c.outcome === 'link' ? (
+                  <LinkRow key={c.id} call={c} last={last} onOpen={() => setLink(c.id)} />
+                ) : (
+                  <CallRow key={c.id} call={c} last={last} />
+                );
+              })}
             </View>
           </ListSection>
         ))
       ) : (
         <EmptyState icon="telefono" title={t('calls.noCalls')} text={t('calls.noCallsText')} />
       )}
-      {link ? <LinkSheet callId={link} mode={mode} onClose={() => setLink(null)} /> : null}
+      {link ? (
+        <LinkSheet callId={link} hostId={accountId} mode={mode} onClose={() => setLink(null)} />
+      ) : null}
     </>
   );
 }
@@ -162,7 +185,7 @@ export default function Llamadas() {
   const { mode } = useChatParams();
   return (
     <Screen header={<ScreenHeader title={t('calls.calls')} leading={<BackButton />} />}>
-      <MessagingGate>{() => <CallsList mode={mode} />}</MessagingGate>
+      <MessagingGate>{(runtime) => <CallsList mode={mode} accountId={runtime.accountId} />}</MessagingGate>
     </Screen>
   );
 }
