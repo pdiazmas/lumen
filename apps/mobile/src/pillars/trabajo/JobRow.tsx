@@ -37,7 +37,11 @@ export function JobRow({ job }: { job: JobCard }) {
             ) : (
               <Badge label={t('trabajo.applicants', { count: job.applicants })} />
             )}
-            {job.open ? null : <Badge label={t('trabajo.closed')} />}
+            {job.underReview ? (
+              <Badge label={t('trabajo.underReview')} tone="warning" />
+            ) : job.open ? null : (
+              <Badge label={t('trabajo.closed')} />
+            )}
           </View>
         </View>
       </View>

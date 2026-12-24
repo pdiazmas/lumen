@@ -357,6 +357,15 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
 });
 
 describe('Alertas de empleo (TRA-13)', () => {
+  it('la misma búsqueda guardada dos veces es una sola alerta', async () => {
+    const first = await trabajo().alerts.add(MARTA, { category: 'hosteleria', province: 'lleida' });
+    const again = await trabajo().alerts.add(MARTA, { province: 'lleida', category: 'hosteleria' });
+    expect(again.id).toBe(first.id);
+    await trabajo().alerts.add(MARTA, { province: 'lleida' });
+    await trabajo().alerts.add(LAIA, { category: 'hosteleria', province: 'lleida' });
+    expect(await trabajo().alerts.list(MARTA)).toHaveLength(2);
+  });
+
   it('cuenta las ofertas nuevas de la búsqueda y se pone a cero al abrirla', async () => {
     const alert = await trabajo().alerts.add(MARTA, { category: 'hosteleria', province: 'lleida' });
     expect(alert.fresh).toBe(0);

@@ -6,7 +6,7 @@ import {
   type JobQuery,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { exclusively, type TrabajoContext } from './context';
 import type { JobService } from './jobs';
 import { alerts } from './schema';
@@ -38,16 +38,21 @@ export class AlertService {
   }
 
   async add(ownerId: string, query: JobQuery): Promise<JobAlert> {
-    const id = uuidv7();
-    await exclusively(this.ctx, `alerts:${ownerId}`, async (tx) => {
-      const [saved] = await tx
-        .select({ total: count() })
+    const seenAt = this.ctx.clock.now();
+    const row = await exclusively(this.ctx, `alerts:${ownerId}`, async (tx) => {
+      const saved = await tx
+        .select({ id: alerts.id, seenAt: alerts.seenAt, same: eq(alerts.query, query) })
         .from(alerts)
         .where(eq(alerts.ownerId, ownerId));
-      if (saved!.total >= JOB_ALERTS_MAX) throw new LumenError('LIMIT_REACHED');
-      await tx.insert(alerts).values({ id, ownerId, query, seenAt: this.ctx.clock.now() });
+      // La misma búsqueda no se guarda dos veces: contaría las mismas ofertas en dos alertas.
+      const twin = saved.find((alert) => alert.same);
+      if (twin) return twin;
+      if (saved.length >= JOB_ALERTS_MAX) throw new LumenError('LIMIT_REACHED');
+      const created = { id: uuidv7(), seenAt };
+      await tx.insert(alerts).values({ ...created, ownerId, query });
+      return created;
     });
-    return { id, query, fresh: 0 };
+    return { id: row.id, query, fresh: await this.jobs.freshCount(query, row.seenAt) };
   }
 
   /** Abre la alerta: devuelve sus ofertas y pone el contador de nuevas a cero. */

@@ -15,7 +15,9 @@ export function CardHeading({
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
       <View style={{ flex: 1, gap: space[1] }}>
-        <Text variant="titleMd">{title}</Text>
+        <Text variant="titleMd" accessibilityRole="header">
+          {title}
+        </Text>
         <Text variant="bodySm" tone="inkMuted">
           {subtitle}
         </Text>

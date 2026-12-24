@@ -38,6 +38,7 @@ export function RatingSheet({
           <Chip
             key={value}
             label={String(value)}
+            accessibilityLabel={t('common.rating.starsCount', { count: value })}
             icon="estrella"
             selected={stars === value}
             onPress={() => setStars(value)}

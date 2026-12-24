@@ -94,7 +94,9 @@
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
     "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
-    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo."
+    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
+    "limitReached": "Has llegado al máximo permitido.",
+    "contentRejected": "El texto pide dinero, datos bancarios o algo que no se puede pedir en LUMEN. Cámbialo y vuelve a intentarlo."
   },
   "settings": {
     "title": "Ajustes",
@@ -134,7 +136,9 @@
     "rating": {
       "stars": "Estrellas",
       "comment": "Comentario",
-      "send": "Enviar valoración"
+      "send": "Enviar valoración",
+      "starsCount_one": "{{count}} estrella",
+      "starsCount_other": "{{count}} estrellas"
     },
     "optional": "Opcional",
     "shareToSocial": "Compartir en Social",
@@ -415,7 +419,8 @@
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
-    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta."
+    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta.",
+    "shiftsUnpaid": "Tu empresa tiene turnos firmados sin pagar. Págalos antes de borrar la cuenta."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -1599,7 +1604,16 @@
       "shopOrder": "Has vendido algo",
       "shopOrderSub": "Prepáralo y márcalo como enviado",
       "shopReturn": "Quieren devolverte un pedido",
-      "shopReturnSub": "Mira qué ha pasado"
+      "shopReturnSub": "Mira qué ha pasado",
+      "jobContract": "Tienes un contrato por firmar",
+      "jobContractSub": "Léelo antes de aceptarlo",
+      "jobSigned": {
+        "firmado": "Han firmado tu contrato",
+        "rechazado": "Han rechazado tu contrato"
+      },
+      "jobInvitation": "{{company}} te invita a su equipo",
+      "jobApplicants_one": "Tienes una candidatura nueva",
+      "jobApplicants_other": "Tienes {{count}} candidaturas nuevas"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -2983,7 +2997,7 @@
     "skillsHelp": "Separadas por comas: sala, caja, inglés",
     "apply": "Inscribirme",
     "applyTo": "Inscribirme en {{title}}",
-    "applyText": "{{company}} verá tu perfil profesional y lo que contestes aquí.",
+    "applyText": "{{company}} verá tu perfil profesional y lo que contestes aquí. Si te selecciona, también verá tu usuario y podrá escribirte.",
     "coverLetter": "Carta de presentación",
     "needProfile": "Falta tu perfil profesional",
     "needProfileText": "Las candidaturas se envían con tu perfil. Créalo y vuelve a inscribirte.",
@@ -3005,7 +3019,7 @@
     "seeJobs": "Ver ofertas",
     "withdraw": "Retirar",
     "withdrawFrom": "Retirar la candidatura a {{title}}",
-    "withdrawText": "La empresa dejará de ver tu perfil. Podrás volver a inscribirte mientras la oferta siga abierta.",
+    "withdrawText": "La empresa dejará de ver tu perfil. Si te envió un contrato sin firmar, quedará rechazado. Podrás volver a inscribirte mientras la oferta siga abierta.",
     "alerts": "Alertas",
     "noAlerts": "Sin alertas",
     "noAlertsText": "Busca un empleo y toca «Crear alerta» junto a los resultados, o «Avisarme cuando haya ofertas» si no hay ninguno.",
@@ -3106,10 +3120,16 @@
       "miembro-anadido": "Añadido al equipo: {{subject}}",
       "miembro-quitado": "Quitado del equipo: {{subject}}",
       "miembro-invitado": "Invitado al equipo: {{subject}}",
-      "invitacion-rechazada": "Invitación rechazada: {{subject}}"
+      "invitacion-rechazada": "Invitación rechazada: {{subject}}",
+      "contrato-rechazado": "Contrato rechazado: {{subject}}",
+      "contrato-anulado": "Contrato anulado: {{subject}}",
+      "oferta-retirada": "Oferta retirada por denuncias: {{subject}}",
+      "propiedad-heredada": "Cambio de propietario: {{subject}}",
+      "restaurante-enlazado": "Restaurante enlazado",
+      "restaurante-desenlazado": "Restaurante desenlazado"
     },
     "rejected": "No se puede publicar",
-    "rejectedText": "La oferta parece pedir dinero o datos bancarios, o no tienes permiso para publicar en esta empresa.",
+    "rejectedText": "La oferta parece pedir dinero, datos bancarios o contactar fuera de LUMEN. Cambia el texto y vuelve a publicarla.",
     "jobTitle": "Puesto",
     "jobDescription": "Descripción",
     "jobDescriptionHelp": "Tareas, horario y qué ofreces",
@@ -3150,7 +3170,10 @@
       "state": {
         "pending": "Pendiente de firma",
         "signed": "Firmado",
-        "paid": "Pagado"
+        "paid": "Pagado",
+        "cancelled": "Anulado",
+        "refused": "Rechazado",
+        "paying": "Pago en curso"
       },
       "payShift": "Pagar turno · {{amount}}",
       "payTitle": "Pagar el turno",
@@ -3165,7 +3188,24 @@
       "sendTo": "Enviar contrato a {{name}}",
       "sendText": "El sueldo y el convenio son los de la oferta. Enviarlo cuenta como la firma de la empresa.",
       "terms": "Condiciones añadidas",
-      "sent": "Contrato enviado"
+      "sent": "Contrato enviado",
+      "view": "Ver contrato",
+      "viewFor": "Ver el contrato de {{title}} con {{name}}",
+      "refuse": "Rechazar contrato",
+      "refuseText": "La empresa lo verá como rechazado. Tu candidatura sigue en pie y podrá enviarte otro.",
+      "void": "Anular contrato",
+      "voidText": "{{name}} ya no podrá firmarlo. Después puedes enviarle otro.",
+      "companySigned": "Firma de la empresa",
+      "workerSigned": "Firma de {{name}}",
+      "unsigned": "Pendiente",
+      "worker": "Persona contratada",
+      "payFrom": "Se podrá pagar desde el {{day}}.",
+      "payTheShift": "Pagar {{amount}} a {{name}} por {{title}}",
+      "paymentPending": "Otra persona del equipo ya está haciendo este pago. Vuelve a mirarlo en unos minutos.",
+      "payeeUnavailable": "Esa persona aún no tiene cuenta en Banco o no puede recibir tu pago. Escríbele para que la abra.",
+      "payingText": "Estamos comprobando el pago. No hace falta repetirlo.",
+      "shiftDay": "Día del turno: {{day}}",
+      "startsError": "Elige un día de hoy a un año"
     },
     "rate": {
       "action": "Valorar",
@@ -3242,9 +3282,16 @@
       "notFound": "No se ha podido añadir",
       "notFoundText": "Ese usuario no existe o aún no ha creado su perfil profesional.",
       "already": "Ya está en el equipo o invitada",
-      "alreadyText": "Esa persona ya forma parte del equipo, o el equipo está completo.",
+      "alreadyText": "Esa persona ya forma parte del equipo o tiene la invitación pendiente.",
       "removeText": "Dejará de ver el panel, las ofertas y las candidaturas de la empresa.",
-      "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa."
+      "removeEmployeeText": "Dejará de figurar como parte del equipo de la empresa.",
+      "full": "El equipo está completo",
+      "fullText": "Quita a alguien o cancela una invitación antes de invitar a otra persona.",
+      "cancelInvite": "Cancelar",
+      "cancelInviteName": "Cancelar la invitación de {{name}}",
+      "cancelInviteText": "Ya no podrá aceptarla. Puedes volver a invitarle cuando quieras.",
+      "leave": "Salir de la empresa",
+      "leaveText": "Dejarás de ver su panel. Para volver tendrán que invitarte otra vez."
     },
     "recentSearches": "Búsquedas recientes",
     "clearSearches": "Borrar",
@@ -3255,7 +3302,30 @@
     "jobClosed": "Oferta cerrada",
     "openOffers": "Ofertas abiertas ({{count}})",
     "closedOffers": "Ofertas cerradas ({{count}})",
-    "openJob": "Abierta"
+    "openJob": "Abierta",
+    "applyClosed": "Esta oferta acaba de cerrarse y ya no admite candidaturas.",
+    "underReview": "En revisión",
+    "underReviewText": "Varias personas la han denunciado. No sale en la búsqueda ni admite candidaturas hasta que LUMEN la revise.",
+    "shiftDayError": "Elige un día de hoy en adelante",
+    "salaryFloor": "Como mínimo {{amount}}, el salario mínimo",
+    "salaryCeiling": "Como máximo {{amount}} por hora",
+    "salaryOrder": "Tiene que ser mayor que el primero",
+    "employeePanel": "Estás en el equipo como empleado: ves las ofertas de la empresa. Las candidaturas y los contratos los lleva quien la gestiona.",
+    "showProfile": "Ver perfil completo",
+    "showProfileOf": "Ver el perfil completo de {{name}}",
+    "hideProfile": "Ver menos",
+    "discardName": "Descartar a {{name}}",
+    "discardText": "Verá que su candidatura queda descartada. No se puede deshacer.",
+    "discardContractText": "Verá que su candidatura queda descartada y el contrato enviado se anulará. No se puede deshacer.",
+    "filters": "Filtros",
+    "filtersOn_one": "Filtros ({{count}})",
+    "filtersOn_other": "Filtros ({{count}})",
+    "clearFilters": "Quitar filtros",
+    "applyFilters": "Ver ofertas",
+    "any": "Cualquiera",
+    "salaryFrom": "Desde (€ brutos al año)",
+    "minSalary": "desde {{amount}}",
+    "contractsFailed": "No se han podido cargar los contratos."
   },
   "tienda": {
     "loading": "Cargando el producto…",

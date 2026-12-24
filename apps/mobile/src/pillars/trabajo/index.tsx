@@ -11,11 +11,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useDebounced } from '@/shell/useDebounced';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { dayFromToday, useDayLabel } from '@/shell/calendarDay';
 import { trabajoApi } from './api';
+import { JobFilters, type MoreFilters } from './JobFilters';
 import { JobRows } from './JobRow';
 import { restoreRecentSearches, useRecentSearches } from './recentSearches';
 
@@ -38,18 +40,23 @@ export default function TrabajoPillar() {
   const dayLabel = useDayLabel();
   // El día solo filtra turnos por horas (TRA-24): al quitar esa jornada deja de contar.
   const shiftDate = schedule === 'horas' ? day : null;
+  const [more, setMore] = useState<MoreFilters>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const moreCount = Object.keys(more).length;
   const [saved, setSaved] = useState(false);
   const term = text.trim();
-  const q = term.length >= QUERY_MIN ? term : '';
-  const filtering = Boolean(q || category || schedule);
+  const typed = term.length >= QUERY_MIN ? term : '';
+  const q = useDebounced(typed);
+  const filtering = Boolean(q || category || schedule || moreCount);
   const query = useCallback(
     () => ({
       ...(q ? { q } : {}),
       ...(category ? { category } : {}),
       ...(schedule ? { schedule } : {}),
       ...(shiftDate ? { shiftDate } : {}),
+      ...more,
     }),
-    [q, category, schedule, shiftDate],
+    [q, category, schedule, shiftDate, more],
   );
   // Al volver de una oferta, las tarjetas traen ya los inscritos y mi candidatura.
   const { data, failed, missing, reload } = useFocusedResource(
@@ -132,7 +139,7 @@ export default function TrabajoPillar() {
           autoCorrect={false}
           maxLength={40}
           returnKeyType="search"
-          onSubmitEditing={() => recent.remember(q)}
+          onSubmitEditing={() => recent.remember(typed)}
         />
         {!term && recent.terms.length ? (
           <ListSection
@@ -174,6 +181,12 @@ export default function TrabajoPillar() {
           ))}
         </HorizontalRow>
         <HorizontalRow>
+          <Chip
+            label={moreCount ? t('trabajo.filtersOn', { count: moreCount }) : t('trabajo.filters')}
+            icon="ajustes"
+            selected={moreCount > 0}
+            onPress={() => setFiltersOpen(true)}
+          />
           {JOB_SCHEDULES.map((item) => (
             <Chip
               key={item}
@@ -227,7 +240,11 @@ export default function TrabajoPillar() {
             <JobRows jobs={data.jobs} />
           </ListSection>
         ) : null}
-        {save.error ? <Text tone="danger">{save.error}</Text> : null}
+        {save.error ? (
+          <Text tone="danger" accessibilityLiveRegion="polite">
+            {save.error}
+          </Text>
+        ) : null}
         {data && !data.jobs.length ? (
           <EmptyState
             icon="buscar"
@@ -243,6 +260,16 @@ export default function TrabajoPillar() {
                 />
               ) : undefined
             }
+          />
+        ) : null}
+        {filtersOpen ? (
+          <JobFilters
+            value={more}
+            onApply={(filters) => {
+              change(setMore)(filters);
+              setFiltersOpen(false);
+            }}
+            onClose={() => setFiltersOpen(false)}
           />
         ) : null}
       </Screen>

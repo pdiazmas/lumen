@@ -1,15 +1,5 @@
 import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
-import {
-  Badge,
-  Button,
-  Chip,
-  EmptyState,
-  ListItem,
-  Sheet,
-  Text,
-  TextField,
-  space,
-} from '@lumen/ui';
+import { Badge, Button, EmptyState, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +7,7 @@ import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
-import { HorizontalRow } from '@/shell/HorizontalRow';
+import { Choice } from '@/shell/Choice';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
@@ -42,16 +32,13 @@ function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
         maxLength={COMPANY_NAME_MAX}
       />
       <TextField label={t('trabajo.city')} value={city} onChangeText={setCity} maxLength={60} />
-      <HorizontalRow>
-        {JOB_CATEGORIES.map((item) => (
-          <Chip
-            key={item}
-            label={t(`trabajo.category.${item}`)}
-            selected={sector === item}
-            onPress={() => setSector(item)}
-          />
-        ))}
-      </HorizontalRow>
+      <Choice
+        title={t('trabajo.categoryLabel')}
+        options={JOB_CATEGORIES}
+        value={sector}
+        label={(item) => t(`trabajo.category.${item}`)}
+        onChange={setSector}
+      />
       <TextField
         label={t('trabajo.companyAbout')}
         value={description}
@@ -62,8 +49,8 @@ function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
       {save.errorCode === 'PASSKEY_REQUIRED' ? (
         <PasskeyNeeded onGo={onClose} />
       ) : save.error ? (
-        <Text tone="danger">
-          {save.errorCode === 'CONFLICT' ? t('trabajo.companyLimit') : save.error}
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {save.errorCode === 'LIMIT_REACHED' ? t('trabajo.companyLimit') : save.error}
         </Text>
       ) : null}
       <Button

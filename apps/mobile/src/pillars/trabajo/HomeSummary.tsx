@@ -15,9 +15,10 @@ export default function TrabajoHomeSummary() {
   const applications = useFocusedResource(trabajoApi.applications);
   const recommended = useFocusedResource(trabajoApi.recommended);
   if (!applications.data || !recommended.data) return null;
-  const moving = applications.data.applications.find(
-    (application) => application.status === 'finalista' || application.status === 'en-proceso',
-  );
+  const inPlay = applications.data.applications.filter((application) => !application.hired);
+  const moving =
+    inPlay.find((application) => application.status === 'finalista') ??
+    inPlay.find((application) => application.status === 'en-proceso');
   const [pick] = recommended.data.jobs;
   if (!moving && !pick) return null;
   const title = moving ? moving.job.title : pick!.title;

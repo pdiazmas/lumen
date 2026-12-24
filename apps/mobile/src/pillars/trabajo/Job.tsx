@@ -28,6 +28,7 @@ import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { ReportReasons } from '@/shell/ReportReasons';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useDayLabel } from '@/shell/calendarDay';
 import { canShareToSocial, shareToSocial } from '@/shell/shareToSocial';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import { trabajoApi } from './api';
@@ -36,7 +37,6 @@ import { STATUS_TONE, useSalary } from './texts';
 
 type Reason = JobReport['reason'];
 
-/** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 /** Sin perfil profesional no hay candidatura: se dice y se lleva a crearlo. */
 function NeedProfile({ onGo }: { onGo: () => void }) {
   const { t } = useTranslation();
@@ -58,6 +58,7 @@ function NeedProfile({ onGo }: { onGo: () => void }) {
   );
 }
 
+/** Candidatura rápida (TRA-10): las preguntas de la oferta y una carta opcional (TRA-15). */
 function ApplySheet({
   job,
   onDone,
@@ -68,6 +69,7 @@ function ApplySheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const dayLabel = useDayLabel();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coverLetter, setCoverLetter] = useState('');
   const apply = useAction(async () => {
@@ -79,14 +81,21 @@ function ApplySheet({
   });
   const answer = (id: string, value: string) => setAnswers((all) => ({ ...all, [id]: value }));
   const ready = job.questions.every((q) => answers[q.id]?.trim());
-  // Sin perfil profesional el servidor responde CONFLICT: se ofrece crearlo.
-  const needsProfile = apply.errorCode === 'CONFLICT';
+  const needsProfile = apply.errorCode === 'PROFILE_REQUIRED';
   return (
     <Sheet visible title={t('trabajo.applyTo', { title: job.title })} onClose={onClose}>
       <Text tone="inkMuted">{t('trabajo.applyText', { company: job.company.name })}</Text>
+      {job.shiftDate ? (
+        <Text>{t('trabajo.deal.shiftDay', { day: dayLabel(job.shiftDate) })}</Text>
+      ) : null}
       {job.questions.map((question) =>
         question.options ? (
-          <View key={question.id} style={{ gap: space[2] }} accessibilityRole="radiogroup">
+          <View
+            key={question.id}
+            style={{ gap: space[2] }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={question.text}
+          >
             <Text variant="label">{question.text}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
               {question.options.map((option) => (
@@ -121,7 +130,9 @@ function ApplySheet({
       {needsProfile ? (
         <NeedProfile onGo={onClose} />
       ) : apply.error ? (
-        <Text tone="danger">{apply.error}</Text>
+        <Text tone="danger" accessibilityLiveRegion="polite">
+          {apply.error}
+        </Text>
       ) : null}
       <Button
         label={t('trabajo.sendApplication')}
@@ -182,6 +193,7 @@ export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const salary = useSalary();
   const ago = useTimeAgo();
+  const dayLabel = useDayLabel();
   const {
     data: job,
     failed,
@@ -274,16 +286,24 @@ export default function JobScreen() {
           <Badge label={t(`trabajo.province.${job.province}`)} icon="ubicacion" />
           <Badge label={t(`trabajo.schedule.${job.schedule}`)} />
           <Badge label={t(`trabajo.contract.${job.contract}`)} />
+          {job.shiftDate ? <Badge label={dayLabel(job.shiftDate)} icon="calendario" /> : null}
           {job.applied ? (
             <Badge label={t(`trabajo.status.${job.applied}`)} tone={STATUS_TONE[job.applied]} />
           ) : null}
-          {job.open ? null : <Badge label={t('trabajo.closed')} />}
+          {job.underReview ? (
+            <Badge label={t('trabajo.underReview')} tone="warning" />
+          ) : job.open ? null : (
+            <Badge label={t('trabajo.closed')} />
+          )}
         </View>
         <Text variant="bodySm" tone="inkMuted">
           {t('trabajo.publishedAgo', { ago: ago(job.publishedAt) })} ·{' '}
           {t('trabajo.applicants', { count: job.applicants })}
         </Text>
       </View>
+      {job.underReview ? (
+        <SecurityAlert title={t('trabajo.underReview')} text={t('trabajo.underReviewText')} />
+      ) : null}
       <ListItem
         icon="trabajo"
         title={company.name}

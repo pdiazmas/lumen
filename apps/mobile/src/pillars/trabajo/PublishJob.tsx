@@ -1,4 +1,5 @@
 import {
+  HOURLY_MAX_CENTS,
   JOB_CATEGORIES,
   JOB_CONTRACTS,
   JOB_DESCRIPTION_MAX,
@@ -8,6 +9,7 @@ import {
   JOB_SKILLS_MAX,
   JOB_TITLE_MAX,
   JobCreateSchema,
+  salaryFloorCents,
   type JobCategory,
   type JobContract,
   type JobProvince,
@@ -22,6 +24,8 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { EditScreen } from '@/shell/EditScreen';
 import { Choice } from '@/shell/Choice';
+import { useEuros } from '@/purchases/useEuros';
+import { dayFromToday } from '@/shell/calendarDay';
 import { euroCents } from '@/shell/euroCents';
 import { isoDay, maskDay } from '@/shell/masks';
 import { trabajoApi } from './api';
@@ -36,7 +40,10 @@ export default function PublishJob() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // Solo publica quien gestiona la empresa: con el enlace de otra no se enseña el formulario.
   const mine = useResource(trabajoApi.myCompanies);
-  const foreign = mine.data ? !mine.data.companies.some((own) => own.id === id) : mine.missing;
+  const foreign = mine.data
+    ? !mine.data.companies.some((own) => own.id === id && own.role !== 'empleado')
+    : mine.missing;
+  const euros = useEuros();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<JobCategory>('hosteleria');
@@ -49,21 +56,34 @@ export default function PublishJob() {
   const [skills, setSkills] = useState('');
   const [questions, setQuestions] = useState('');
   const [shiftDay, setShiftDay] = useState('');
+  const hourly = contract === 'turno';
   const minCents = euroCents(min);
+  const maxCents = max.trim() ? euroCents(max) : minCents;
+  const period = hourly ? 'hora' : 'anual';
+  const shiftDate = hourly ? isoDay(shiftDay) : '';
+  const pastShift = shiftDate !== '' && shiftDate < dayFromToday(0);
+  // Un turno suelto es siempre por horas; la jornada solo se elige en lo demás.
+  const hoursOf = hourly ? 'horas' : schedule;
+  const floor = salaryFloorCents({ schedule: hoursOf, period }, shiftDate || dayFromToday(0));
+  const tooLow = minCents !== null && minCents < floor;
+  const salaryError = {
+    min: tooLow ? t('trabajo.salaryFloor', { amount: euros(floor) }) : undefined,
+    max:
+      minCents !== null && maxCents !== null && maxCents < minCents
+        ? t('trabajo.salaryOrder')
+        : hourly && maxCents !== null && maxCents > HOURLY_MAX_CENTS
+          ? t('trabajo.salaryCeiling', { amount: euros(HOURLY_MAX_CENTS) })
+          : undefined,
+  };
   const body = JobCreateSchema.safeParse({
     title,
     description,
     category,
     province,
-    schedule,
+    schedule: hoursOf,
     contract,
-    shiftDate: contract === 'turno' && isoDay(shiftDay) ? isoDay(shiftDay) : null,
-    salary: {
-      minCents,
-      maxCents: max.trim() ? euroCents(max) : minCents,
-      period: contract === 'turno' ? 'hora' : 'anual',
-      agreement,
-    },
+    shiftDate: shiftDate || null,
+    salary: { minCents, maxCents, period, agreement },
     skills: skills
       .split(',')
       .map((skill) => skill.trim())
@@ -82,17 +102,16 @@ export default function PublishJob() {
     await trabajoApi.publish(id, body.data);
     router.back();
   });
-  const hourly = contract === 'turno';
   return (
     <EditScreen
       title={t('trabajo.publish')}
       save={save}
-      canSave={body.success}
+      canSave={body.success && !tooLow && !pastShift}
       saveLabel={t('trabajo.publish')}
       missing={foreign}
     >
       {save.errorCode === 'PASSKEY_REQUIRED' ? <PasskeyNeeded /> : null}
-      {save.errorCode === 'FORBIDDEN' ? (
+      {save.errorCode === 'CONTENT_REJECTED' ? (
         <SecurityAlert
           tone="danger"
           title={t('trabajo.rejected')}
@@ -129,6 +148,7 @@ export default function PublishJob() {
           onChangeText={(text) => setShiftDay(maskDay(text))}
           keyboardType="number-pad"
           maxLength={10}
+          error={pastShift ? t('trabajo.shiftDayError') : undefined}
         />
       ) : null}
       <View style={{ flexDirection: 'row', gap: space[3] }}>
@@ -139,6 +159,7 @@ export default function PublishJob() {
             onChangeText={setMin}
             keyboardType="decimal-pad"
             maxLength={10}
+            error={salaryError.min}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -149,6 +170,7 @@ export default function PublishJob() {
             onChangeText={setMax}
             keyboardType="decimal-pad"
             maxLength={10}
+            error={salaryError.max}
           />
         </View>
       </View>
@@ -174,13 +196,15 @@ export default function PublishJob() {
         label={(item) => t(`trabajo.province.${item}`)}
         onChange={setProvince}
       />
-      <Choice
-        title={t('trabajo.scheduleLabel')}
-        options={JOB_SCHEDULES}
-        value={schedule}
-        label={(item) => t(`trabajo.schedule.${item}`)}
-        onChange={setSchedule}
-      />
+      {hourly ? null : (
+        <Choice
+          title={t('trabajo.scheduleLabel')}
+          options={JOB_SCHEDULES}
+          value={schedule}
+          label={(item) => t(`trabajo.schedule.${item}`)}
+          onChange={setSchedule}
+        />
+      )}
       <TextField
         label={t('trabajo.skills')}
         autoCorrect={false}

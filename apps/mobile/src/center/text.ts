@@ -63,6 +63,22 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
         subtitle: topic,
       };
+    case 'trabajo.contract':
+      return { title: t('center.notice.jobContract'), subtitle: t('center.notice.jobContractSub') };
+    case 'trabajo.signed':
+      return {
+        title: t(
+          `center.notice.jobSigned.${notice.detail === 'rechazado' ? 'rechazado' : 'firmado'}`,
+        ),
+        subtitle: topic,
+      };
+    case 'trabajo.invitation':
+      return {
+        title: t('center.notice.jobInvitation', { company: notice.detail ?? '' }),
+        subtitle: topic,
+      };
+    case 'trabajo.applicants':
+      return { title: t('center.notice.jobApplicants', { count: notice.others }), subtitle: topic };
     case 'comida.table':
       return {
         title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
@@ -114,6 +130,18 @@ export function noticeTarget(notice: Notice): Href {
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : '/trabajo/candidaturas';
+    case 'trabajo.contract':
+      return '/trabajo/candidaturas';
+    case 'trabajo.invitation':
+      return '/trabajo/empresas';
+    case 'trabajo.signed':
+      return notice.ref
+        ? { pathname: '/trabajo/empresas/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
+    case 'trabajo.applicants':
+      return notice.ref
+        ? { pathname: '/trabajo/candidatos/[id]', params: { id: notice.ref } }
+        : '/trabajo/empresas';
     case 'comida.table':
       return '/comida/reservas';
     case 'tienda.shipped':

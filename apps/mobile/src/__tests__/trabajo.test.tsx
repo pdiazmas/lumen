@@ -41,6 +41,7 @@ const CARD: JobCard = {
   applied: null,
   open: true,
 };
+const TODAY = dayFromToday(0);
 const SHIFT: JobCard = {
   ...CARD,
   id: id('005b2'),
@@ -93,7 +94,7 @@ const contract = (change: Partial<WorkContract> = {}): WorkContract => ({
   agreement: 'Convenio de hostelería de Cataluña',
   hours: 5,
   totalCents: 5500,
-  startsOn: '2027-01-09',
+  startsOn: TODAY,
   terms: 'De 20:00 a 01:00.',
   companySignedAt: '2026-12-21T10:00:00.000Z',
   workerSignedAt: null,
@@ -331,7 +332,7 @@ describe('Contrato y valoración (TRA-26, TRA-28)', () => {
     expect(await screen.findByText('Firmado')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Valorar a Can Segre' }));
-    await fireEvent.press(screen.getByRole('button', { name: '4' }));
+    await fireEvent.press(screen.getByRole('button', { name: '4 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('Tu valoración: 4 estrellas')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/ratings'))?.body).toEqual({ stars: 4, comment: '' });
@@ -381,6 +382,11 @@ describe('Perfil profesional (TRA-01, TRA-03, NUC-06)', () => {
     expect(await screen.findByText('Verifica tu identidad')).toBeTruthy();
     expect(screen.queryByText('Mis empresas')).toBeNull();
   });
+});
+
+/** Mis empresas, con el rol que se pida en Can Segre. */
+const mine = (role: 'propietario' | 'gestor' | 'empleado') => ({
+  companies: [{ ...COMPANY, description: '', restaurantId: null, role }],
 });
 
 describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
@@ -454,6 +460,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
 
   test('el panel enseña ofertas con inscritos y el registro de actividad', async () => {
     mockServer({
+      '/v1/trabajo/employer/companies': [mine('propietario')],
       [`${PANEL}/jobs`]: [{ jobs: [CARD, { ...SHIFT, open: false }] }],
       [`${PANEL}/stats`]: [
         { openJobs: 1, applications: 4, contractsSigned: 1, paidCents: 5500, rating: null },
@@ -532,7 +539,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
         { applicants: [finalist] },
         { applicants: [{ ...finalist, contracted: true }] },
       ],
-      [`/v1/trabajo/jobs/${SHIFT.id}`]: [{ ...JOB, ...SHIFT }],
+      [`/v1/trabajo/jobs/${SHIFT.id}`]: [{ ...JOB, ...SHIFT, shiftDate: TODAY }],
       [`/v1/trabajo/employer/applications/${finalist.id}/contract`]: [
         contract({ side: 'empresa' }),
       ],
@@ -543,16 +550,19 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Enviar contrato a Marta Soler' }),
     );
-    await fireEvent.changeText(screen.getByLabelText('Empieza'), '09012027');
+    // El día es el de la oferta: no se pregunta.
+    expect(screen.getByText('Día del turno: Hoy')).toBeTruthy();
+    expect(screen.queryByLabelText('Empieza')).toBeNull();
     const send = () => screen.getByRole('button', { name: 'Enviar contrato' });
     // Sin las horas del turno no se envía.
     await fireEvent.press(send());
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.changeText(await screen.findByLabelText('Horas'), '5');
+    expect(screen.getByText(/^5 horas · 55,00\s€ brutos$/)).toBeTruthy();
     await fireEvent.press(send());
     expect(await screen.findByText('Contrato enviado')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({
-      startsOn: '2027-01-09',
+      startsOn: TODAY,
       hours: 5,
       terms: '',
     });
@@ -561,6 +571,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
   test('pagar el turno pasa por la hoja de pago con el importe y a quién va', async () => {
     const signed = contract({ side: 'empresa', workerSignedAt: '2026-12-22T10:00:00.000Z' });
     const calls = mockServer({
+      '/v1/trabajo/employer/companies': [mine('gestor')],
       [`${PANEL}/jobs`]: [{ jobs: [] }, { jobs: [] }],
       [`${PANEL}/activity`]: [{ activity: [] }, { activity: [] }],
       [`${PANEL}/contracts`]: [
@@ -570,7 +581,11 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
       [`/v1/trabajo/employer/contracts/${signed.id}/payment`]: [signed],
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}` });
-    await fireEvent.press(await screen.findByRole('button', { name: /^Pagar turno · 55,00\s€$/ }));
+    await fireEvent.press(
+      await screen.findByRole('button', {
+        name: /^Pagar 55,00\s€ a Marta Soler por Refuerzo de sala$/,
+      }),
+    );
     expect(await screen.findByText('Pagar el turno')).toBeTruthy();
     expect(screen.getByText(/^5 horas a 11,00\s€$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar' }));
