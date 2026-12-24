@@ -24,7 +24,7 @@ import { accounts as accountsTable } from './schema';
 
 export * from './context';
 export type { MerchantOrigin } from './merchants';
-export { isValidIban, SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
+export { SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
 export * as walletSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `wallet`. */

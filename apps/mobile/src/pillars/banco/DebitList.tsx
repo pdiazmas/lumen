@@ -1,6 +1,6 @@
 import type { DirectDebit } from '@lumen/contracts';
 import { Badge, Button, ListItem } from '@lumen/ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
@@ -25,8 +25,10 @@ export function DebitList({
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
   const [returning, setReturning] = useState<DirectDebit | null>(null);
+  // Una clave por devolución: si la red falla y se reintenta, no se repite.
+  const key = useRef(newOperationKey());
   const giveBack = async (debit: DirectDebit) => {
-    await bancoApi.returnDebit(debit.id, newOperationKey());
+    await bancoApi.returnDebit(debit.id, key.current);
     setReturning(null);
     await onReturned();
   };
@@ -39,7 +41,8 @@ export function DebitList({
         {debits.map((debit, i) => (
           <ListItem
             key={debit.id}
-            title={`${debit.creditor} · ${euros(debit.amountCents)}`}
+            title={debit.creditor}
+            amount={euros(debit.amountCents)}
             subtitle={date(debit.at)}
             trailing={
               debit.returnable ? (
@@ -48,7 +51,10 @@ export function DebitList({
                   variant="ghost"
                   small
                   accessibilityLabel={returnLabel(debit)}
-                  onPress={() => setReturning(debit)}
+                  onPress={() => {
+                    key.current = newOperationKey();
+                    setReturning(debit);
+                  }}
                 />
               ) : debit.returned ? (
                 <Badge label={t('banco.debits.returned')} tone="neutral" />
@@ -62,6 +68,7 @@ export function DebitList({
         <ConfirmSheet
           title={returnLabel(returning)}
           text={t('banco.debits.returnText')}
+          messages={{ CONFLICT: 'banco.debits.tooLate' }}
           onConfirm={() => giveBack(returning)}
           onClose={() => setReturning(null)}
         />

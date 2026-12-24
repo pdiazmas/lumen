@@ -5,7 +5,9 @@ import {
   IllegalContentNoticeSchema,
   LinkSchema,
   ErrorResponseSchema,
+  isValidIban,
   LumenError,
+  SepaTransferCreateSchema,
   MoneySchema,
   parsePillarList,
   PILLARS,
@@ -192,5 +194,28 @@ describe('Texto de un comentario (ROB-02, ROB-03)', () => {
   test('las líneas que solo llevan espacios cuentan como líneas en blanco', () => {
     const parsed = CommentCreateSchema.parse({ body: `a${'\n \n'.repeat(50)}b` });
     expect(parsed.body).toBe('a\n\nb');
+  });
+});
+
+describe('IBAN (BAN-10)', () => {
+  test.each([
+    ['ES91 2100 0418 4502 0005 1332', true],
+    ['gb82 west 1234 5698 7654 32', true],
+    // Una cifra cambiada, dos cifras cambiadas de sitio, corto y sin letras.
+    ['ES91 2100 0418 4502 0005 1333', false],
+    ['ES19 2100 0418 4502 0005 1332', false],
+    ['ES12', false],
+    ['1234567890123456', false],
+  ])('%s: %s', (iban, valid) => {
+    const parsed = SepaTransferCreateSchema.safeParse({
+      iban,
+      beneficiary: 'Fontanería Pons',
+      amountCents: 100,
+      concept: '',
+      instant: true,
+      idempotencyKey: '01900000-0000-7000-8000-000000000001',
+    });
+    expect(parsed.success).toBe(valid);
+    expect(isValidIban(iban.replace(/\s/g, '').toUpperCase())).toBe(valid);
   });
 });

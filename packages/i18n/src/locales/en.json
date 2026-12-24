@@ -2075,7 +2075,7 @@
   "banco": {
     "title": "Bank",
     "loadFailed": "Your account could not be loaded",
-    "noFunds": "You don't have enough balance.",
+    "noFunds": "You don’t have enough balance.",
     "sandboxTitle": "Test bank",
     "sandboxText": "All money in this version is made up. Nothing is really charged or paid.",
     "openTitle": "Open your account",
@@ -2094,7 +2094,6 @@
       "otro": "Other"
     },
     "custodyTitle": "Who holds your money",
-    "custodyText": "Funds are held by the licensed partner institution. Deposits guaranteed up to €100,000.",
     "acceptTerms": "I accept the account agreement and the fee schedule.",
     "openAccount": "Open account",
     "balance": "Available balance",
@@ -2108,7 +2107,6 @@
     "seeAll": "See all",
     "noMovements": "No transactions yet",
     "noMovementsText": "Top up your account to get started.",
-    "topupTitle": "Top-up",
     "topupFrom": {
       "tarjeta": "Card top-up",
       "monedero": "Mobile wallet top-up"
@@ -2138,7 +2136,8 @@
       "transferencia": "Transfer",
       "liquidacion": "Settlement",
       "nomina": "Payroll",
-      "cashback": "Cashback"
+      "cashback": "Cashback",
+      "recibo": "Direct debit"
     },
     "sendTitle": "Send money",
     "requestTitle": "Request money",
@@ -2151,7 +2150,6 @@
     "unverifiedPerson": "Not verified",
     "sendTo": "Send to {{name}}",
     "requestFrom": "Request from {{name}}",
-    "amount": "Amount",
     "amountHelp": "In euros, for example 12.50",
     "available": "Available: {{amount}}",
     "continue": "Continue",
@@ -2171,7 +2169,7 @@
     "done": "Done",
     "requestedTitle": "Request sent",
     "requestedHeadline": "You asked {{name}} for {{amount}}",
-    "requestedText": "We'll let them know. They decide whether to pay.",
+    "requestedText": "We’ll let them know. They decide whether to pay.",
     "sendRequest": "Send request",
     "topupAmount": "Top up {{amount}}",
     "topupSource": "From",
@@ -2196,7 +2194,6 @@
       "cancelada": "Withdrawn"
     },
     "asksYou": "{{name}} asks you for {{amount}}",
-    "youAsked": "You asked {{name}} for {{amount}}",
     "pendingRequests_one": "1 request is waiting for your answer",
     "pendingRequests_other": "{{count}} requests are waiting for your answer",
     "cards": "Cards",
@@ -2287,13 +2284,12 @@
     "inPot": "In the pot: {{amount}}",
     "add": "Add {{amount}}",
     "take": "Withdraw {{amount}}",
-    "askedYou": "{{name}} asked you for {{amount}}",
     "refundFrom": "Refund from {{name}}",
     "potMissing": "{{percent}}% · {{amount}} to go",
     "potReached": "Goal reached",
     "homeOpenTitle": "Open your Bank account",
     "homeOpenText": "With your own IBAN, in a couple of minutes.",
-    "declineText": "{{name}} will see you declined the request. This can't be undone.",
+    "declineText": "{{name}} will see you declined the request. This can’t be undone.",
     "withdrawText": "{{name}} will no longer see this request.",
     "transferTo": "Transfer to {{name}}",
     "transferTitle": "Transfer to an IBAN",
@@ -2326,10 +2322,10 @@
     "noSplitsText": "Split a dinner or a gift and see here who has paid.",
     "splitThis": "Split this expense",
     "insights": "Summary and budget",
-    "spent": "Spent this month",
+    "spent": "Spent",
     "received": "Received: {{amount}}",
     "spentOn": "Where it went",
-    "nothingSpent": "No spending this month.",
+    "nothingSpent": "Nothing spent in this month.",
     "statement": "Statement",
     "shareStatement": "Share statement",
     "opening": "Opening balance",
@@ -2390,7 +2386,10 @@
       "startsOn": "First payment",
       "startsHelp": "Day, month and year, from tomorrow on: 09/01/2027",
       "confirm": "Schedule payment to {{name}}",
-      "note": "The money leaves your account on the due day. If there is no balance that day, it is not charged and we tell you here."
+      "note": "The money leaves your account on the day. If there is not enough balance, we keep trying until the next day and let you know.",
+      "startsWrong": "Choose a day from tomorrow, within a year.",
+      "retrying": "It didn’t go out on {{date}}. We are trying again",
+      "tooMany": "You have reached the maximum number of scheduled payments. Cancel one first."
     },
     "subs": {
       "title": "Subscriptions",
@@ -2400,12 +2399,13 @@
       "count": "Subscriptions",
       "blocked": "Blocked",
       "block": "Block",
-      "help": "Blocking a merchant declines its next charges on your card. It does not cancel your contract with that merchant: unsubscribe there too."
+      "help": "Blocking a merchant declines its next charges on your card. It does not cancel your contract with that merchant: unsubscribe there too.",
+      "blockTo": "Block {{merchant}}"
     },
     "dispute": {
       "title": "Disputes",
       "none": "You have not disputed any charge",
-      "noneText": "If you do not recognise a card charge, open it in Movements and dispute it.",
+      "noneText": "If you don’t recognise a card charge, open it in Transactions and dispute it.",
       "open": "Dispute this charge",
       "text": "Tell us what is wrong with the charge from {{merchant}}. We review it with the card provider.",
       "details": "What happened",
@@ -2421,7 +2421,8 @@
         "abierta": "Under review",
         "aceptada": "Accepted",
         "rechazada": "Rejected"
-      }
+      },
+      "already": "You have already disputed this charge. See it in Disputes."
     },
     "cashback": {
       "title": "Cashback",
@@ -2430,7 +2431,7 @@
       "claim": "Move {{amount}} to my account",
       "none": "No cashback yet",
       "noneText": "Pay a Food order with your account and we give you 1% back.",
-      "help": "We give you back 1% of what you pay in LUMEN with your account. It shows up here three days after the payment, once it can no longer be refunded."
+      "help": "We give you back 1% of what you pay on LUMEN with your account. It shows up here once the payment can no longer be refunded: after 3 days in Food and 60 in the Shop."
     },
     "security": {
       "heldTitle": "We have paused your payments",
@@ -2446,7 +2447,9 @@
         "never": "LUMEN will never ask you over the phone for your access code, your passwords or to send money to a “safe account”.",
         "hangUp": "If in doubt, hang up and open this screen: when the team really calls you, you will see it here.",
         "report": "If you have already shared any details, freeze your cards in Bank and write to us from Help."
-      }
+      },
+      "unknownTitle": "We can’t check right now",
+      "unknownText": "There is no connection. If someone calls on behalf of LUMEN, hang up and check here again."
     },
     "debits": {
       "title": "Direct debits",
@@ -2467,15 +2470,32 @@
       "billFrom": "Direct debit from {{name}}",
       "sampleTitle": "Test bank",
       "sampleText": "Send a sample debit to see how it works. It is not real money.",
-      "sample": "Sample debit"
+      "sample": "Sample debit",
+      "tooLate": "This direct debit can no longer be returned.",
+      "notAllowed": "You removed this company’s permission. Allow its direct debits to try another one."
     },
-    "payeeNoBank": "Not using Banco yet",
-    "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
+    "payeeNoBank": "Not using Bank yet",
+    "payeeNoBankText": "You can’t send them money or ask them for it until they open their Bank account on LUMEN.",
     "more": "More services",
     "ibanEnding": "IBAN ending in {{last}}",
     "cardEnding": "Card ending in {{last}}",
-    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later.",
-    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work."
+    "limitReached": "You have reached today’s or this month’s sending limit. Try a smaller amount or try again later.",
+    "transferWait": "You can transfer to other banks a few days after opening the account. Transfers to LUMEN accounts already work.",
+    "hidden": "hidden",
+    "amountInEuros": "Amount in euros",
+    "amountRange": "Enter an amount between {{min}} and {{max}}",
+    "ibanWrong": "This IBAN is not correct. Check the digits.",
+    "payeeGone": "This person can no longer receive money on LUMEN.",
+    "transferSelf": "This can’t be sent. Check the IBAN is not your own account.",
+    "tooManyRequests": "They already have several requests from you. Wait for an answer.",
+    "tooManyPots": "You have reached the maximum number of pots. Close one to open another.",
+    "tooManyBlocks": "You have reached the maximum number of blocked merchants. Unblock one first.",
+    "requestGone": "This request is no longer pending.",
+    "requestsText": "Take a look and decide whether to pay.",
+    "payTo": "Pay {{amount}} to {{name}}",
+    "declineTo": "Decline the request from {{name}}",
+    "withdrawTo": "Withdraw the request to {{name}}",
+    "splitText": "Each person gets a notice and decides whether to pay their share."
   },
   "comida": {
     "all": "All",

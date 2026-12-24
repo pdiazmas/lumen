@@ -391,7 +391,7 @@ describe('Resumen, cashback y calendario de España', () => {
     await charge('comida');
     later(4 * DAY);
     expect((await wallet().cashback.summary(MARTA)).pendingCents).toBe(20);
-    later(42 * DAY);
+    later(57 * DAY);
     expect((await wallet().cashback.summary(MARTA)).pendingCents).toBe(40);
     const key = uuidv7();
     const [first, retry] = await Promise.all([
@@ -506,10 +506,11 @@ describe('Peticiones, recibos, nómina y baja', () => {
     expect(await wallet().exportAccount(JORDI)).toBeNull();
     await wallet().purgeAccount(MARTA);
     await wallet().purgeAccount(MARTA);
-    for (const table of ['requests', 'scheduled_payments']) {
-      const { rows } = await env.client.query(`select 1 from wallet.${table} where concept <> ''`);
-      expect(rows).toEqual([]);
-    }
+    const { rows } = await env.client.query(
+      `select concept from wallet.requests where concept <> ''
+       union all select concept from wallet.scheduled_payments where concept <> ''`,
+    );
+    expect(rows).toEqual([]);
     expect(await wallet().exportAccount(MARTA)).toBeNull();
     // Si la baja se corta en otro pilar, la persona puede volver a abrir su cuenta.
     expect(await wallet().accounts.open(MARTA, OPENING)).toMatchObject({ balanceCents: 0 });

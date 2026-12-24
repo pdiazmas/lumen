@@ -1,6 +1,7 @@
 import { PaymentSheet } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
+import { useBalance } from './useBalance';
 
 /**
  * Hoja de pago de una operación que sale de la cuenta (enviar, transferir): añade de dónde sale el
@@ -28,6 +29,7 @@ export function AccountPaymentSheet({
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const balance = useBalance();
   return (
     <PaymentSheet
       visible={visible}
@@ -35,7 +37,10 @@ export function AccountPaymentSheet({
       amount={amountCents ? euros(amountCents) : ''}
       details={[
         ...details,
-        { label: t('banco.from'), value: `${t('banco.account')} · ${euros(balanceCents)}` },
+        {
+          label: t('banco.from'),
+          value: `${t('banco.account')} · ${balance.spoken(balanceCents)}`,
+        },
         { label: t('banco.fee'), value: euros(0) },
       ]}
       confirmLabel={t('banco.confirm')}

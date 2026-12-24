@@ -87,7 +87,7 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
             tone="info"
             icon="candado"
             title={t('banco.custodyTitle')}
-            text={t('banco.custodyText')}
+            text={t('banco.fees.custodyText')}
           />
           <Checkbox label={t('banco.acceptTerms')} value={accepted} onChange={setAccepted} />
           {open.error ? <Text tone="danger">{open.error}</Text> : null}

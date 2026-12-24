@@ -417,7 +417,7 @@ describe('Archivos, contactos y notas de voz (MSG-04, MSG-09, MSG-36)', () => {
     await waitFor(() =>
       expect(calls.some((c) => c.path === `/v1/banco/payees/${LAIA}`)).toBe(true),
     );
-    expect(await screen.findByLabelText('Importe')).toBeTruthy();
+    expect(await screen.findByLabelText('Importe en euros')).toBeTruthy();
   });
 
   test('graba y envía una nota de voz', async () => {

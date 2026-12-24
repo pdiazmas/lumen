@@ -8,6 +8,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { euroText } from '@/shell/euroCents';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -18,7 +19,6 @@ import { monthsAgo, parseAmount } from './money';
 import { ProgressBar } from './ProgressBar';
 
 const MONTHS_SHOWN = 6;
-const MONTHS = Array.from({ length: MONTHS_SHOWN }, (_, i) => monthsAgo(i));
 
 /** «diciembre de 2026» para un mes `AAAA-MM`. */
 export function useMonthLabel() {
@@ -36,7 +36,7 @@ function BudgetSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [amount, setAmount] = useState(current ? String(current / 100) : '');
+  const [amount, setAmount] = useState(current ? euroText(current) : '');
   const cents = parseAmount(amount);
   const save = useAction(async (limitCents: number | null) => {
     await bancoApi.setBudget(limitCents);
@@ -83,7 +83,7 @@ function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void
   const ratio = spentCents / budgetCents;
   return (
     <View style={{ gap: space[2] }}>
-      <ProgressBar value={ratio} />
+      <ProgressBar value={ratio} label={t('banco.budgetTitle')} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text variant="bodySm" tone="inkMuted">
           {t('banco.budgetOf', { spent: euros(spentCents), limit: euros(budgetCents) })}
@@ -109,7 +109,8 @@ export default function Insights() {
   const { t } = useTranslation();
   const euros = useEuros();
   const monthLabel = useMonthLabel();
-  const [month, setMonth] = useState(MONTHS[0]!);
+  const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => monthsAgo(i));
+  const [month, setMonth] = useState(months[0]!);
   const [editing, setEditing] = useState(false);
   const { data, failed, reload } = useResource(useCallback(() => bancoApi.summary(month), [month]));
   return (
@@ -119,7 +120,7 @@ export default function Insights() {
       header={<ScreenHeader title={t('banco.insights')} leading={<BackButton />} />}
     >
       <HorizontalRow>
-        {MONTHS.map((item) => (
+        {months.map((item) => (
           <Chip
             key={item}
             label={monthLabel(item)}
@@ -141,7 +142,7 @@ export default function Insights() {
               {t('banco.received', { amount: euros(data.receivedCents) })}
             </Text>
           </View>
-          {month === MONTHS[0] ? <Budget summary={data} onEdit={() => setEditing(true)} /> : null}
+          {month === months[0] ? <Budget summary={data} onEdit={() => setEditing(true)} /> : null}
           {data.byKind.length ? (
             <ListSection title={t('banco.spentOn')}>
               <View style={{ gap: space[3] }}>
@@ -151,7 +152,10 @@ export default function Insights() {
                       <Text>{t(`banco.kind.${item.kind}`)}</Text>
                       <Text>{euros(item.cents)}</Text>
                     </View>
-                    <ProgressBar value={item.cents / data.spentCents} />
+                    <ProgressBar
+                      value={item.cents / data.spentCents}
+                      label={t(`banco.kind.${item.kind}`)}
+                    />
                   </View>
                 ))}
               </View>

@@ -16,6 +16,7 @@ import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
 import { newOperationKey, parseAmount } from './money';
+import { useBalance } from './useBalance';
 import { personName } from './useMovementText';
 
 /**
@@ -26,6 +27,7 @@ import { personName } from './useMovementText';
 export default function Amount() {
   const { t } = useTranslation();
   const euros = useEuros();
+  const { spoken } = useBalance();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const { para, modo } = useLocalSearchParams<{ para: string; modo?: string }>();
   const asking = modo === 'pedir';
@@ -43,11 +45,17 @@ export default function Amount() {
   const key = useRef(newOperationKey());
   const cents = parseAmount(amount);
   const body = { amountCents: cents ?? 0, concept: concept.trim() };
-  const pay = useAction(async () => {
-    setSent(await bancoApi.pay({ ...body, to: para, idempotencyKey: key.current }));
-    setConfirming(false);
+  const pay = useAction(
+    async () => {
+      setSent(await bancoApi.pay({ ...body, to: para, idempotencyKey: key.current }));
+      setConfirming(false);
+    },
+    { NOT_FOUND: 'banco.payeeGone' },
+  );
+  const ask = useAction(async () => setAsked(await bancoApi.ask({ ...body, from: para })), {
+    NOT_FOUND: 'banco.payeeGone',
+    RATE_LIMITED: 'banco.tooManyRequests',
   });
-  const ask = useAction(async () => setAsked(await bancoApi.ask({ ...body, from: para })));
 
   if (failed || !data) {
     return (
@@ -122,7 +130,7 @@ export default function Amount() {
         last
       />
       <AmountField
-        help={asking ? t('banco.amountHelp') : t('banco.available', { amount: euros(balance) })}
+        help={asking ? t('banco.amountHelp') : t('banco.available', { amount: spoken(balance) })}
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
         onChangeText={(text) => {

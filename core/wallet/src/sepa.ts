@@ -10,7 +10,6 @@ import type { AccountService } from './accounts';
 import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';
-import { isValidIban } from './sandbox';
 
 import { sepaTransfers } from './schema';
 
@@ -32,7 +31,6 @@ export class SepaService {
   ) {}
 
   async send(ownerId: string, input: SepaTransferCreate): Promise<Movement> {
-    if (!isValidIban(input.iban)) throw new LumenError('VALIDATION_FAILED');
     const from = await this.accounts.requireVerified(ownerId);
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');

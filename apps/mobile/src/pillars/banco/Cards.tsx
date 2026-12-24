@@ -68,6 +68,7 @@ export default function Cards() {
               trailing={
                 <Button
                   label={t('banco.create')}
+                  accessibilityLabel={`${t('banco.create')}: ${t('banco.createVirtual')}`}
                   small
                   loading={create.busy}
                   onPress={() => void create.run('virtual')}
@@ -84,7 +85,9 @@ export default function Cards() {
               trailing={
                 <Button
                   label={t('banco.create')}
+                  accessibilityLabel={`${t('banco.create')}: ${t('banco.createDisposable')}`}
                   small
+                  loading={create.busy}
                   variant="secondary"
                   onPress={() => void create.run('desechable')}
                 />

@@ -4,7 +4,6 @@ import {
   type Card,
   type CardControls,
   type CardDetails,
-  type CardUpdate,
 } from '@lumen/contracts';
 import { Button, Chip, EmptyState, SecurityAlert, Sheet, Switch, Text, space } from '@lumen/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -20,8 +19,9 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { CardFace } from './CardFace';
-import { Details } from './Details';
+import { CardSecrets } from './CardSecrets';
 import { SimulatedPurchase } from './SimulatedPurchase';
+import { useCardControls } from './useCardControls';
 
 const CHANNEL_CONTROLS = [
   { control: 'online', label: 'banco.controlOnline' },
@@ -30,14 +30,18 @@ const CHANNEL_CONTROLS = [
   { control: 'atm', label: 'banco.controlAtm' },
 ] as const satisfies { control: keyof CardControls; label: string }[];
 
-const PAN_GROUP = /(\d{4})(?=\d)/g;
-
 /** Controles de la tarjeta (BAN-06, BAN-42): cada cambio se guarda al momento. */
-function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate) => void }) {
+function Controls({
+  card,
+  controls,
+  onChange,
+}: {
+  card: Card;
+  controls: CardControls;
+  onChange: (change: Partial<CardControls>) => void;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { controls } = card;
-  const set = (change: Partial<CardControls>) => onChange({ controls: change });
   return (
     <>
       <ListSection title={t('banco.controls')}>
@@ -47,7 +51,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
               key={control}
               label={t(label)}
               value={controls[control]}
-              onChange={(value) => set({ [control]: value })}
+              onChange={(value) => onChange({ [control]: value })}
               last={i === CHANNEL_CONTROLS.length - 1}
             />
           ))}
@@ -61,7 +65,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
                 key={limit}
                 label={euros(limit)}
                 selected={controls.monthlyLimitCents === limit}
-                onPress={() => set({ monthlyLimitCents: limit })}
+                onPress={() => onChange({ monthlyLimitCents: limit })}
               />
             ))}
           </View>
@@ -81,7 +85,7 @@ function Controls({ card, onChange }: { card: Card; onChange: (body: CardUpdate)
               label={t(`banco.categories.${category}`)}
               value={controls.blockedCategories.includes(category)}
               onChange={(blocked) =>
-                set({
+                onChange({
                   blockedCategories: blocked
                     ? [...controls.blockedCategories, category]
                     : controls.blockedCategories.filter((c) => c !== category),
@@ -113,8 +117,9 @@ export default function CardDetail() {
   // El número completo no se queda en pantalla al salir de ella.
   useFocusEffect(useCallback(() => () => setDetails(null), []));
   const card = changed ?? data?.card;
-  const update = useAction(async (body: CardUpdate) =>
-    setChanged(await bancoApi.updateCard(id, body)),
+  const controls = useCardControls(id, setChanged);
+  const freeze = useAction(async (frozen: boolean) =>
+    setChanged(await bancoApi.updateCard(id, { frozen })),
   );
   // Ver el número completo pide confirmar la identidad (SEG-72).
   const reveal = useConfirmedAction(async () => setDetails(await bancoApi.cardDetails(id)));
@@ -123,7 +128,7 @@ export default function CardDetail() {
     await bancoApi.cancelCard(id);
     router.back();
   });
-  const error = update.error ?? reveal.error ?? activate.error;
+  const error = controls.error ?? freeze.error ?? reveal.error ?? activate.error;
   return (
     <Screen
       header={
@@ -170,23 +175,19 @@ export default function CardDetail() {
                   variant="secondary"
                   icon="candado"
                   block
-                  loading={update.busy}
-                  onPress={() => void update.run({ frozen: card.status !== 'congelada' })}
+                  loading={freeze.busy}
+                  onPress={() => void freeze.run(card.status !== 'congelada')}
                 />
               </View>
             </View>
           )}
-          {details ? (
-            <Details
-              rows={[
-                { label: t('banco.cardNumber'), value: details.pan.replace(PAN_GROUP, '$1 ') },
-                { label: t('banco.expiry'), value: details.expiry },
-                { label: t('banco.cvv'), value: details.cvv },
-              ]}
-            />
-          ) : null}
+          {details ? <CardSecrets details={details} onHide={() => setDetails(null)} /> : null}
           {error ? <Text tone="danger">{error}</Text> : null}
-          <Controls card={card} onChange={(body) => void update.run(body)} />
+          <Controls
+            card={card}
+            controls={controls.shown(card.controls)}
+            onChange={controls.change}
+          />
           {data?.sandbox && card.status !== 'pedida' ? (
             <SecurityAlert
               tone="info"

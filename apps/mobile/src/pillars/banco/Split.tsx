@@ -50,15 +50,18 @@ export default function Split() {
   }, [con]);
   const cents = parseAmount(amount);
   const shareCents = cents && chosen.length ? Math.floor(cents / (chosen.length + 1)) : 0;
-  const create = useAction(async () => {
-    setDone(
-      await bancoApi.split({
-        totalCents: cents!,
-        concept: concept.trim(),
-        people: chosen.map((person) => person.accountId),
-      }),
-    );
-  });
+  const create = useAction(
+    async () => {
+      setDone(
+        await bancoApi.split({
+          totalCents: cents!,
+          concept: concept.trim(),
+          people: chosen.map((person) => person.accountId),
+        }),
+      );
+    },
+    { RATE_LIMITED: 'banco.tooManyRequests', NOT_FOUND: 'banco.payeeGone' },
+  );
   if (done) {
     return (
       <Done
@@ -67,7 +70,7 @@ export default function Split() {
           amount: euros(done.shareCents),
           count: done.shares.length,
         })}
-        text={t('banco.requestedText')}
+        text={t('banco.splitText')}
       />
     );
   }

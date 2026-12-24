@@ -1,3 +1,4 @@
+import { DISPUTE_WINDOW_DAYS } from '@lumen/contracts';
 import { Badge, Button, EmptyState, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -6,12 +7,18 @@ import { View } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { DisputeSheet } from './DisputeSheet';
 import { useMovementText } from './useMovementText';
+
+const DAY_MS = 86_400_000;
+/** Pasado el plazo el servidor ya no admite la reclamación: el botón no se ofrece. */
+const inDisputeWindow = (at: string) =>
+  Date.now() - new Date(at).getTime() < DISPUTE_WINDOW_DAYS * DAY_MS;
 
 /** Detalle de un movimiento (m-ban-movimiento, BAN-02). */
 export default function MovementDetail() {
@@ -62,7 +69,7 @@ export default function MovementDetail() {
                 router.push({
                   pathname: '/banco/dividir',
                   params: {
-                    importe: String(-movement.amountCents / 100).replace('.', ','),
+                    importe: euroText(-movement.amountCents),
                     concepto: movement.kind === 'pago' ? movement.concept : shown.title,
                   },
                 })
@@ -90,14 +97,14 @@ export default function MovementDetail() {
               <Text tone="inkMuted" accessibilityLiveRegion="polite">
                 {t('banco.dispute.sent')}
               </Text>
-            ) : (
+            ) : inDisputeWindow(movement.at) ? (
               <Button
                 label={t('banco.dispute.open')}
                 variant="ghost"
                 block
                 onPress={() => setDisputing(true)}
               />
-            )
+            ) : null
           ) : null}
           {disputing ? (
             <DisputeSheet
@@ -114,6 +121,7 @@ export default function MovementDetail() {
             <ConfirmSheet
               title={t('banco.blockMerchant')}
               text={t('banco.blockMerchantText', { merchant: movement.concept })}
+              messages={{ CONFLICT: 'banco.tooManyBlocks' }}
               onConfirm={() => block(movement.concept)}
               onClose={() => setBlocking(false)}
             />

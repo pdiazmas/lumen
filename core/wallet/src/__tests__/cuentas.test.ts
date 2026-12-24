@@ -1,5 +1,6 @@
+import { isValidIban } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { isValidIban, sandboxIban } from '../index';
+import { sandboxIban } from '../index';
 import {
   balance,
   drain,

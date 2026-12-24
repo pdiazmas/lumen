@@ -3,7 +3,8 @@ import { Avatar, Badge, Button, EmptyState, ListItem, PaymentSheet, space } from
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
+import { ApiError } from '@/api/client';
+import { useAction, type ErrorMessages } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -13,6 +14,12 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
 import { newOperationKey } from './money';
 import { personName } from './useMovementText';
+
+/** La petición ya no espera respuesta. */
+const GONE: ErrorMessages = {
+  CONFLICT: 'banco.requestGone',
+  NOT_FOUND: 'banco.requestGone',
+};
 
 function RequestRow({
   request,
@@ -34,10 +41,8 @@ function RequestRow({
     <View style={{ gap: space[2], paddingBottom: pending ? space[3] : 0 }}>
       <ListItem
         leading={<Avatar name={name} verified={request.person.verified} />}
-        title={t(request.mine ? 'banco.youAsked' : pending ? 'banco.asksYou' : 'banco.askedYou', {
-          name,
-          amount,
-        })}
+        title={name}
+        amount={amount}
         subtitle={request.concept || undefined}
         trailing={
           pending ? undefined : <Badge label={t(`banco.requestStatus.${request.status}`)} />
@@ -46,9 +51,17 @@ function RequestRow({
       />
       {pending ? (
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          {request.mine ? null : <Button label={t('banco.pay')} small onPress={onPay} />}
+          {request.mine ? null : (
+            <Button
+              label={t('banco.pay')}
+              accessibilityLabel={t('banco.payTo', { name, amount })}
+              small
+              onPress={onPay}
+            />
+          )}
           <Button
             label={t(request.mine ? 'banco.withdraw' : 'banco.decline')}
+            accessibilityLabel={t(request.mine ? 'banco.withdrawTo' : 'banco.declineTo', { name })}
             small
             variant="secondary"
             onPress={onResolve}
@@ -69,16 +82,27 @@ export default function Requests() {
   const { data, failed, reload } = useFocusedResource(bancoApi.requests);
   const [paying, setPaying] = useState<MoneyRequest | null>(null);
   const key = useRef(newOperationKey());
+  // Si ya no está pendiente (la han retirado o se pagó en otro móvil), la lista se pone al día.
+  const reloadIfGone = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (error) {
+      if (error instanceof ApiError && error.code in GONE) void reload();
+      throw error;
+    }
+  };
   const pay = useAction(async () => {
     if (!paying) return;
-    await bancoApi.payRequest(paying.id, key.current);
+    await reloadIfGone(() => bancoApi.payRequest(paying.id, key.current));
     setPaying(null);
     await reload();
-  });
+  }, GONE);
   // Rechazar o retirar pide confirmación: no se puede deshacer y el otro lo ve.
   const [resolving, setResolving] = useState<MoneyRequest | null>(null);
   const resolve = async (request: MoneyRequest) => {
-    await (request.mine ? bancoApi.cancelRequest(request.id) : bancoApi.declineRequest(request.id));
+    await reloadIfGone(() =>
+      request.mine ? bancoApi.cancelRequest(request.id) : bancoApi.declineRequest(request.id),
+    );
     setResolving(null);
     await reload();
   };
@@ -145,6 +169,7 @@ export default function Requests() {
           text={t(resolving.mine ? 'banco.withdrawText' : 'banco.declineText', {
             name: personName(resolving.person),
           })}
+          messages={GONE}
           onConfirm={() => resolve(resolving)}
           onClose={() => setResolving(null)}
         />

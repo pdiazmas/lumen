@@ -26,10 +26,13 @@ export function DisputeSheet({
   const { t } = useTranslation();
   const [reason, setReason] = useState<DisputeReason | null>(null);
   const [details, setDetails] = useState('');
-  const send = useAction(async () => {
-    if (!reason) return;
-    onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
-  });
+  const send = useAction(
+    async () => {
+      if (!reason) return;
+      onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
+    },
+    { CONFLICT: 'banco.dispute.already' },
+  );
   return (
     <Sheet visible title={t('banco.dispute.open')} onClose={onClose}>
       <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>

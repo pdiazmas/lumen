@@ -1,5 +1,6 @@
 import {
   CONCEPT_MAX,
+  SCHEDULE_AHEAD_DAYS,
   SCHEDULE_PERIODS,
   ScheduledPaymentCreateSchema,
   type SchedulePeriod,
@@ -12,13 +13,22 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
+import { dayFromToday } from '@/shell/calendarDay';
 import { isoDay, maskDay } from '@/shell/masks';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { parseAmount } from './money';
 import { personName } from './useMovementText';
+
+/** El primer pago, de mañana en adelante y como mucho dentro de un año; un 31 de febrero no existe. */
+function canStartOn(day: string): boolean {
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return false;
+  return day > dayFromToday(0) && day <= dayFromToday(SCHEDULE_AHEAD_DAYS);
+}
 
 /**
  * Programar un pago a una persona (BAN-40): importe, cada cuánto y desde qué día. Se confirma en
@@ -33,6 +43,8 @@ export default function SchedulePayment() {
       [para],
     ),
   );
+  // En letra: «09/01» no se lee igual en todas partes.
+  const longDate = useFormatDate({ dateStyle: 'full', timeZone: 'UTC' });
   const [amount, setAmount] = useState('');
   const [concept, setConcept] = useState('');
   const [every, setEvery] = useState<SchedulePeriod>('mensual');
@@ -45,11 +57,17 @@ export default function SchedulePayment() {
     every,
     startsOn: isoDay(startsOn),
   });
-  const save = useAction(async () => {
-    if (!body.success) return;
-    await bancoApi.schedule(body.data);
-    router.dismissTo('/banco/programados');
-  });
+  const day = isoDay(startsOn);
+  const dayWrong = !!day && !canStartOn(day);
+  const ready = body.success && !dayWrong;
+  const save = useAction(
+    async () => {
+      if (!body.success) return;
+      await bancoApi.schedule(body.data);
+      router.dismissTo('/banco/programados');
+    },
+    { CONFLICT: 'banco.scheduled.tooMany', NOT_FOUND: 'banco.payeeGone' },
+  );
   const header = <ScreenHeader title={t('banco.scheduled.add')} leading={<BackButton />} />;
   if (failed || !data) {
     return (
@@ -67,7 +85,7 @@ export default function SchedulePayment() {
         <Button
           label={t('banco.continue')}
           block
-          onPress={body.success ? () => setConfirming(true) : undefined}
+          onPress={ready ? () => setConfirming(true) : undefined}
         />
       }
     >
@@ -88,6 +106,7 @@ export default function SchedulePayment() {
       <TextField
         label={t('banco.scheduled.startsOn')}
         help={t('banco.scheduled.startsHelp')}
+        error={dayWrong ? t('banco.scheduled.startsWrong') : undefined}
         value={startsOn}
         onChangeText={(text) => setStartsOn(maskDay(text))}
         keyboardType="number-pad"
@@ -107,7 +126,10 @@ export default function SchedulePayment() {
         details={[
           { label: t('banco.to'), value: name },
           { label: t('banco.scheduled.howOften'), value: t(`banco.scheduled.every.${every}`) },
-          { label: t('banco.scheduled.startsOn'), value: startsOn },
+          {
+            label: t('banco.scheduled.startsOn'),
+            value: ready ? longDate(`${day}T12:00:00Z`) : '',
+          },
         ]}
         note={t('banco.scheduled.note')}
         pay={save}

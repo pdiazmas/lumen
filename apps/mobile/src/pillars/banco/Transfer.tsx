@@ -1,6 +1,7 @@
 import {
   BENEFICIARY_NAME_MAX,
   CONCEPT_MAX,
+  IbanSchema,
   SepaTransferCreateSchema,
   type Movement,
 } from '@lumen/contracts';
@@ -20,6 +21,7 @@ import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
 import { formatIban, maskIban, newOperationKey, parseAmount } from './money';
+import { useBalance } from './useBalance';
 
 /**
  * Transferencia a un IBAN (m-ban-transferir, BAN-10): beneficiario, IBAN, importe y concepto. Pasa
@@ -28,6 +30,7 @@ import { formatIban, maskIban, newOperationKey, parseAmount } from './money';
 export default function Transfer() {
   const { t } = useTranslation();
   const euros = useEuros();
+  const { spoken } = useBalance();
   const load = useCallback(
     async () => ({
       saved: (await bancoApi.beneficiaries()).beneficiaries,
@@ -38,6 +41,8 @@ export default function Transfer() {
   const { data, failed, reload } = useResource(load);
   const [beneficiary, setBeneficiary] = useState('');
   const [iban, setIban] = useState('');
+  // El IBAN se corrige al salir del campo: mientras se escribe siempre estaría «mal».
+  const [ibanDone, setIbanDone] = useState(false);
   const [amount, setAmount] = useState('');
   const [concept, setConcept] = useState('');
   const [instant, setInstant] = useState(true);
@@ -52,6 +57,7 @@ export default function Transfer() {
   const cents = parseAmount(amount);
   const balance = data?.balance ?? 0;
   const short = cents !== null && cents > balance;
+  const ibanWrong = ibanDone && !!iban.trim() && !IbanSchema.safeParse(iban).success;
   const body = SepaTransferCreateSchema.safeParse({
     iban,
     beneficiary,
@@ -60,11 +66,14 @@ export default function Transfer() {
     instant,
     idempotencyKey: key.current,
   });
-  const send = useAction(async () => {
-    if (!body.success) return;
-    setSent(await bancoApi.transfer(body.data));
-    setConfirming(false);
-  });
+  const send = useAction(
+    async () => {
+      if (!body.success) return;
+      setSent(await bancoApi.transfer(body.data));
+      setConfirming(false);
+    },
+    { NOT_FOUND: 'banco.payeeGone', VALIDATION_FAILED: 'banco.transferSelf' },
+  );
   if (sent) {
     return (
       <Done
@@ -113,7 +122,7 @@ export default function Transfer() {
         </ListSection>
       ) : null}
       <AmountField
-        help={t('banco.available', { amount: euros(balance) })}
+        help={t('banco.available', { amount: spoken(balance) })}
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
         onChangeText={edit(setAmount)}
@@ -128,8 +137,13 @@ export default function Transfer() {
       <TextField
         label={t('banco.iban')}
         help={t('banco.ibanHelp')}
+        error={ibanWrong ? t('banco.ibanWrong') : undefined}
+        onBlur={() => setIbanDone(true)}
         value={iban}
-        onChangeText={edit(setIban)}
+        onChangeText={(text) => {
+          setIbanDone(false);
+          edit(setIban)(text);
+        }}
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={42}

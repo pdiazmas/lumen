@@ -14,6 +14,7 @@ import { bancoApi } from './api';
 import { newOperationKey, parseAmount } from './money';
 import { usePotProgress } from './Pots';
 import { ProgressBar } from './ProgressBar';
+import { useBalance } from './useBalance';
 
 type Direction = 'deposits' | 'withdrawals';
 
@@ -31,6 +32,7 @@ function MoveSheet({
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
+  const balance = useBalance();
   const [amount, setAmount] = useState('');
   // Una clave por operación: si la red falla y se reintenta, el dinero no se mueve dos veces.
   const key = useRef(newOperationKey());
@@ -51,7 +53,9 @@ function MoveSheet({
     <Sheet visible title={t(adding ? 'banco.addMoney' : 'banco.withdraw')} onClose={onClose}>
       <AmountField
         help={
-          adding ? t('banco.amountHelp') : t('banco.inPot', { amount: euros(pot.balanceCents) })
+          adding
+            ? t('banco.amountHelp')
+            : t('banco.inPot', { amount: balance.spoken(pot.balanceCents) })
         }
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
@@ -76,6 +80,7 @@ function MoveSheet({
 export default function PotDetail() {
   const { t } = useTranslation();
   const euros = useEuros();
+  const balance = useBalance();
   const progress = usePotProgress();
   const { id } = useLocalSearchParams<{ id: string }>();
   const load = useCallback(
@@ -129,14 +134,18 @@ export default function PotDetail() {
       {pot ? (
         <>
           <View style={{ alignItems: 'center', gap: space[2] }}>
-            <Text variant="amountXl" accessibilityRole="header">
-              {euros(pot.balanceCents)}
+            <Text
+              variant="amountXl"
+              accessibilityRole="header"
+              accessibilityLabel={balance.spoken(pot.balanceCents)}
+            >
+              {balance.shown(pot.balanceCents)}
             </Text>
             <Text tone="inkMuted">{progress(pot)}</Text>
           </View>
-          {pot.goalCents ? (
+          {pot.goalCents && !balance.hidden ? (
             <View style={{ gap: space[2] }}>
-              <ProgressBar value={pot.balanceCents / pot.goalCents} />
+              <ProgressBar value={pot.balanceCents / pot.goalCents} label={pot.name} />
               <Text variant="bodySm" tone="inkMuted" align="center">
                 {pot.balanceCents >= pot.goalCents
                   ? t('banco.potReached')

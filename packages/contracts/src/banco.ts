@@ -375,10 +375,23 @@ export interface MerchantRefund {
 
 /** Transferencia a un IBAN (BAN-10, m-ban-transferir). El IBAN viaja sin espacios y en mayúsculas. */
 export const BENEFICIARY_NAME_MAX = 70;
+const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/;
+/** Un IBAN español tiene siempre 24 caracteres. */
+const SPANISH_IBAN = /^ES\d{22}$/;
+
+/** Comprueba la forma y los dígitos de control de un IBAN sin espacios (módulo 97, ISO 13616). */
+export function isValidIban(iban: string): boolean {
+  if (!IBAN.test(iban) || (iban.startsWith('ES') && !SPANISH_IBAN.test(iban))) return false;
+  const digits = `${iban.slice(4)}${iban.slice(0, 4)}`.replace(/[A-Z]/g, (letter) =>
+    String(letter.charCodeAt(0) - 55),
+  );
+  return [...digits].reduce((rest, digit) => (rest * 10 + Number(digit)) % 97, 0) === 1;
+}
+
 export const IbanSchema = z
   .string()
   .transform((value) => value.replace(/\s+/g, '').toUpperCase())
-  .pipe(z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/));
+  .pipe(z.string().refine(isValidIban));
 export const SepaTransferCreateSchema = z
   .object({
     iban: IbanSchema,
@@ -559,7 +572,7 @@ export const CASHBACK_PERCENT = 1;
 /** Horas que espera un cobro de Comida antes de dar cashback: pasado ese plazo ya no se devuelve. */
 export const CASHBACK_MATURITY_HOURS = 72;
 /** Días que espera cualquier otro cobro: en la Tienda, envío, entrega y plazo de devolución. */
-export const CASHBACK_SHOP_MATURITY_DAYS = 45;
+export const CASHBACK_SHOP_MATURITY_DAYS = 60;
 export const CashbackSchema = z
   .object({ pendingCents: z.number().int(), earnedCents: z.number().int() })
   .strict();

@@ -7,11 +7,15 @@ import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { dayFromToday } from '@/shell/calendarDay';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { personName } from './useMovementText';
+
+/** Falló en su fecha y se vuelve a intentar: esa fecha ya ha pasado, no es la próxima. */
+const isRetrying = (item: ScheduledPayment) => item.lastFailed && item.nextOn <= dayFromToday(0);
 
 /**
  * Pagos programados (BAN-40): los que vienen, con su fecha, y cancelar. Uno que no se pudo cobrar
@@ -58,10 +62,13 @@ export default function Scheduled() {
           <ListItem
             key={item.id}
             leading={<Avatar name={name(item)} verified={item.person?.verified ?? false} />}
-            title={`${euros(item.amountCents)} · ${name(item)}`}
+            title={name(item)}
+            amount={euros(item.amountCents)}
             subtitle={[
               t(`banco.scheduled.every.${item.every}`),
-              t('banco.scheduled.next', { date: date(`${item.nextOn}T12:00:00Z`) }),
+              t(isRetrying(item) ? 'banco.scheduled.retrying' : 'banco.scheduled.next', {
+                date: date(`${item.nextOn}T12:00:00Z`),
+              }),
             ].join(' · ')}
             trailing={
               <View style={{ alignItems: 'flex-end' }}>
