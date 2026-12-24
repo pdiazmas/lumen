@@ -18,8 +18,8 @@ const bodies = async (v: string, p: string) =>
 test('devolver una publicación que su autora tenía archivada no la publica', async () => {
   const post = await publishPost(social(), MARTA);
   await social().posts.setArchived(MARTA, post.id, true);
-  await social().moderation.remove('publicación', post.id);
-  await social().moderation.restore('publicación', post.id);
+  await social().moderation.remove('publicacion', post.id);
+  await social().moderation.restore('publicacion', post.id);
   await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({
     code: 'NOT_FOUND',
   });
@@ -49,7 +49,7 @@ test('mención en publicación retirada', async () => {
   const post = await publishPost(social(), JORDI, {
     caption: 'Insulto a @martasoler',
   });
-  await social().moderation.remove('publicación', post.id);
+  await social().moderation.remove('publicacion', post.id);
   expect((await social().activity.get(MARTA)).items).toEqual([]);
 });
 test('mención en comentario retirado', async () => {
