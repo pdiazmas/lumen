@@ -27,6 +27,31 @@ export class WaitlistService {
 
   /** Las esperas de hoy en adelante, de la más cercana a la más lejana. */
   async list(ownerId: string): Promise<WaitlistEntry[]> {
+    return (await this.current(ownerId)).map(({ entry }) => entry);
+  }
+
+  /**
+   * Las que ya tienen sitio y desde cuándo. La fecha se apunta la primera vez que se ve libre y se
+   * olvida si se vuelve a llenar: el mismo hueco no avisa dos veces.
+   */
+  async openings(ownerId: string): Promise<{ entry: WaitlistEntry; since: Date }[]> {
+    const now = this.ctx.clock.now();
+    const entries = await this.current(ownerId);
+    const changed = entries.filter(({ entry, freeSince }) => entry.free !== (freeSince !== null));
+    await Promise.all(
+      changed.map(({ entry }) =>
+        this.ctx.db
+          .update(waitlist)
+          .set({ freeSince: entry.free ? now : null })
+          .where(eq(waitlist.id, entry.id)),
+      ),
+    );
+    return entries.flatMap(({ entry, freeSince }) =>
+      entry.free ? [{ entry, since: freeSince ?? now }] : [],
+    );
+  }
+
+  private async current(ownerId: string) {
     const { day } = localNow(this.ctx.clock.now());
     const rows = await this.ctx.db
       .select({ entry: waitlist, restaurantName: restaurants.name })
@@ -45,7 +70,18 @@ export class WaitlistService {
         // Una hora que ya no se puede pedir (ha pasado) no se enseña.
         return free === undefined
           ? []
-          : [{ id: entry.id, restaurantId: entry.restaurantId, restaurantName, ...when, free }];
+          : [
+              {
+                entry: {
+                  id: entry.id,
+                  restaurantId: entry.restaurantId,
+                  restaurantName,
+                  ...when,
+                  free,
+                },
+                freeSince: entry.freeSince,
+              },
+            ];
       }),
     );
     return entries.flat();

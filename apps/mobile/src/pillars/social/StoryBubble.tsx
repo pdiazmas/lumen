@@ -9,13 +9,14 @@ const BUBBLE_WIDTH = size.avatarLg;
 /** Medidas de la fila de historias de Órbita (Social). */
 const SKIN = { width: 68, avatar: 66, badge: 24 } as const;
 
-/** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
 /** Lado de la insignia «+» de «Tu historia» sin piel. */
 const ADD_BADGE = 22;
 
+/** Círculo con nombre debajo: fila de historias del feed y destacadas del perfil. */
 export function StoryBubble({
   name,
   label,
+  spoken = label,
   photo,
   ring,
   state,
@@ -24,6 +25,8 @@ export function StoryBubble({
 }: {
   name: string;
   label: string;
+  /** Lo que se oye, si el nombre de debajo no basta: que es una historia y si ya se ha visto. */
+  spoken?: string;
   /** Foto (id de Social) o `'nueva'` para el botón de añadir. */
   photo: string | null | 'nueva';
   ring?: boolean;
@@ -48,7 +51,7 @@ export function StoryBubble({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={spoken}
         onPress={onPress}
         style={{ alignItems: 'center', gap: 6, width: SKIN.width }}
       >
@@ -94,7 +97,7 @@ export function StoryBubble({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken}
       onPress={onPress}
       style={{ alignItems: 'center', gap: space[2], width: BUBBLE_WIDTH }}
     >

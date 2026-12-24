@@ -137,4 +137,41 @@ describe('inicio unificado (TRV-02)', () => {
     await center.home(viewer);
     expect(reads).toBe(1);
   });
+
+  test('lo que llega entre leer y marcar sigue sin ver', async () => {
+    const { center } = setup([social, citas]);
+    await center.markSeen(viewer.accountId, new Date('2026-12-21T10:00:00.000Z'));
+    expect((await center.notices(viewer)).unread).toBe(1);
+  });
+
+  test('una fecha futura del móvil no da por visto lo que todavía no ha llegado', async () => {
+    const { center, now } = setup([citas]);
+    now.value = new Date('2026-12-21T10:30:00Z');
+    await center.markSeen(viewer.accountId, new Date('2030-01-01T00:00:00Z'));
+    expect((await center.notices(viewer)).unread).toBe(1);
+  });
+
+  test('dice qué tema no ha contestado y enseña el resto', async () => {
+    const broken: CenterSource = {
+      topic: 'banco',
+      notices: () => Promise.reject(new Error('caído')),
+    };
+    const { center } = setup([broken, social]);
+    expect(await center.notices(viewer)).toMatchObject({ failed: ['banco'], unread: 1 });
+    expect(await setup([social]).center.notices(viewer)).not.toHaveProperty('failed');
+  });
+
+  test('cien avisos más nuevos no esconden los de seguridad', async () => {
+    const noisy: CenterSource = {
+      topic: 'social',
+      notices: async () =>
+        Array.from({ length: 105 }, (_, i) => ({
+          ...notice('social.comment', '2026-12-21T11:30:00.000Z'),
+          id: `social.comment:${i}`,
+        })),
+    };
+    const { notices } = await setup([noisy, security]).center.notices(viewer);
+    expect(notices).toHaveLength(100);
+    expect(notices.at(-1)?.kind).toBe('seguridad.session');
+  });
 });

@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { space } from '../tokens';
 import { Button } from './Button';
 import { KeyValue, Sheet } from './Sheet';
+import { StatusText } from './StatusText';
 import { Text } from './Text';
 
 export interface PaymentSheetProps {
@@ -50,11 +51,7 @@ export function PaymentSheet({
           <KeyValue key={d.label} label={d.label} value={d.value} last={i === details.length - 1} />
         ))}
       </View>
-      {error ? (
-        <Text tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText message={error} />
       {errorAction ? (
         <Button
           label={errorAction.label}

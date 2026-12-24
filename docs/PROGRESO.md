@@ -1208,3 +1208,11 @@ Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón q
 | TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                                               |
 | TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
 | TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |
+
+### Auditoría de la parte común: Inicio, menús, avisos y búsqueda (D-170)
+
+Pau, 24-12: diez rondas por ámbito, con lo encontrado arreglado.
+
+| Ronda | Estado   | Qué hay y qué falta                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | en curso | 93 hallazgos en accesibilidad, datos, privacidad, fallos de red y seguridad. Arreglados: avisos que se daban por vistos sin enseñarse, datos de una cuenta que quedaban al entrar otra, peticiones colgadas, pantallas en blanco al fallar, menús y mensajes que el lector de pantalla no oía, y ajustes del teléfono que no se respetaban. Falta: repetir interfaz, uso, rendimiento, código y pruebas. |

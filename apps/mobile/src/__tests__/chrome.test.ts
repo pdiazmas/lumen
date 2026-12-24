@@ -1,5 +1,6 @@
 import { Animated } from 'react-native';
 import { chromeScrollTracker, showChrome } from '@/shell/chrome';
+import { useSystemAccessibility } from '@/state/systemAccessibility';
 
 const VIEWPORT = 600;
 const CONTENT = 4000;
@@ -81,5 +82,24 @@ describe('Menús que se pliegan al desplazar', () => {
   test('con poco que desplazar no se esconden', () => {
     [100, 150, 200].forEach((y) => track(y, VIEWPORT, VIEWPORT + 300));
     expect(moves).toEqual([]);
+  });
+
+  test('volver arriba del todo mientras se pliegan los enseña: no llegará otro evento', () => {
+    scroll(100);
+    now += 200;
+    scroll(40, 0);
+    settle();
+    expect(moves).toEqual([0, 1]);
+  });
+
+  test('con lector de pantalla no se esconden, y al encenderlo vuelven (ACC-05)', () => {
+    scroll(100);
+    settle();
+    useSystemAccessibility.setState({ screenReader: true });
+    expect(moves).toEqual([0, 1]);
+    settle();
+    scroll(200, 400);
+    expect(moves).toEqual([0, 1]);
+    useSystemAccessibility.setState({ screenReader: false });
   });
 });

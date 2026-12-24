@@ -24,20 +24,27 @@ export class FraudGuard {
 
   private async hold(ownerId: string) {
     const [hold] = await this.ctx.db
-      .select({ until: paymentHolds.until, clearedAt: paymentHolds.clearedAt })
+      .select({
+        until: paymentHolds.until,
+        createdAt: paymentHolds.createdAt,
+        clearedAt: paymentHolds.clearedAt,
+      })
       .from(paymentHolds)
       .where(eq(paymentHolds.ownerId, ownerId));
     return hold;
   }
 
-  private async heldUntil(ownerId: string): Promise<Date | null> {
+  /** Los envíos parados ahora mismo: desde cuándo y hasta cuándo. */
+  async activeHold(ownerId: string): Promise<{ since: Date; until: Date } | null> {
     const hold = await this.hold(ownerId);
-    return hold && hold.until > this.ctx.clock.now() ? hold.until : null;
+    return hold && hold.until > this.ctx.clock.now()
+      ? { since: hold.createdAt, until: hold.until }
+      : null;
   }
 
   /** Con los envíos parados no sale dinero hacia otras personas ni hacia otros bancos. */
   async assertFree(ownerId: string): Promise<void> {
-    if (await this.heldUntil(ownerId)) throw new LumenError('PAYMENTS_HELD');
+    if (await this.activeHold(ownerId)) throw new LumenError('PAYMENTS_HELD');
   }
 
   /**
@@ -97,7 +104,7 @@ export class FraudGuard {
 
   async state(ownerId: string): Promise<BankSecurity> {
     const [held, [call]] = await Promise.all([
-      this.heldUntil(ownerId),
+      this.activeHold(ownerId),
       this.ctx.db
         .select({ startedAt: staffCalls.startedAt })
         .from(staffCalls)
@@ -106,7 +113,7 @@ export class FraudGuard {
         ),
     ]);
     return {
-      heldUntil: held?.toISOString() ?? null,
+      heldUntil: held?.until.toISOString() ?? null,
       staffCallSince: call?.startedAt.toISOString() ?? null,
     };
   }

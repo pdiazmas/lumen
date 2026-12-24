@@ -1,5 +1,5 @@
 import type { ConfirmationStart, Locale } from '@lumen/contracts';
-import { Button, OtpField, Sheet, Text, space } from '@lumen/ui';
+import { Button, OtpField, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -52,11 +52,7 @@ export function ConfirmIdentitySheet({
           onChange={setCode}
           autoFocus
         />
-        {error ? (
-          <Text variant="bodySm" tone="danger">
-            {error}
-          </Text>
-        ) : null}
+        <StatusText variant="bodySm" message={error} />
         <Button
           label={t('security.confirmButton')}
           variant="solid"

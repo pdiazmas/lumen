@@ -1,5 +1,6 @@
 import type { Filter, LumenTag, Music, SubtitleCue } from '@lumen/contracts';
 import { create } from 'zustand';
+import { onSignOut } from '@/state/session';
 import type { LocalPhoto, LocalVideo } from './photos';
 
 /** Lo que se edita de un vídeo antes de subirlo (m-soc-editor-video, SOC-06). */
@@ -20,13 +21,11 @@ interface Draft {
   tag: LumenTag | null;
 }
 
-/** Lo elegido entre crear, editar y publicar. Solo en memoria. */
-export const usePostDraft = create<Draft>(() => ({
-  photos: [],
-  video: null,
-  edit: null,
-  tag: null,
-}));
+const EMPTY: Draft = { photos: [], video: null, edit: null, tag: null };
+
+/** Lo elegido entre crear, editar y publicar. Solo en memoria, y de quien lo eligió. */
+export const usePostDraft = create<Draft>(() => EMPTY);
+onSignOut(() => usePostDraft.setState(EMPTY));
 
 export const setDraftTag = (tag: LumenTag | null) => usePostDraft.setState({ tag });
 

@@ -1,4 +1,11 @@
-import type { CenterSource, MyDecision, MyModeration, MyReport, Notice } from '@lumen/contracts';
+import {
+  APPEAL_WINDOW_DAYS,
+  type CenterSource,
+  type MyDecision,
+  type MyModeration,
+  type MyReport,
+  type Notice,
+} from '@lumen/contracts';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { toDecision } from './cases';
 import type { ModerationContext } from './context';
@@ -39,28 +46,45 @@ export class MineService {
     return { reports: myReports, decisions: myDecisions };
   }
 
-  /** Avisa en el centro de cada decisión nueva sobre lo suyo o sobre lo que denunció. */
+  /**
+   * Avisa en el centro de cada decisión sobre lo que denunció y de cada medida sobre lo suyo,
+   * mientras se puede reclamar.
+   */
   center(): CenterSource {
     return {
       topic: 'seguridad',
       notices: async ({ accountId }) => {
         const { reports: mine, decisions: onMe } = await this.get(accountId);
-        return [...mine, ...onMe].flatMap(({ caseId, decision }): Notice[] =>
-          decision
-            ? [
-                {
-                  id: `seguridad.decision:${caseId}:${decision.decidedAt}`,
-                  topic: 'seguridad',
-                  kind: 'seguridad.decision',
-                  actors: [],
-                  others: 0,
-                  ref: caseId,
-                  detail: decision.action,
-                  at: decision.decidedAt,
-                },
-              ]
-            : [],
-        );
+        const since = new Date(
+          this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000,
+        ).toISOString();
+        const toNotices =
+          (kind: 'seguridad.decision' | 'seguridad.measure') =>
+          ({ caseId, decision }: MyDecision): Notice[] =>
+            decision && decision.decidedAt > since
+              ? [
+                  {
+                    id: `${kind}:${caseId}:${decision.decidedAt}`,
+                    topic: 'seguridad',
+                    kind,
+                    actors: [],
+                    others: 0,
+                    ref: caseId,
+                    detail: decision.action,
+                    at: decision.decidedAt,
+                  },
+                ]
+              : [];
+        return [
+          ...mine.flatMap(toNotices('seguridad.decision')),
+          ...onMe.flatMap((mine) =>
+            toNotices(
+              mine.decision?.action === 'sin-infraccion'
+                ? 'seguridad.decision'
+                : 'seguridad.measure',
+            )(mine),
+          ),
+        ];
       },
     };
   }

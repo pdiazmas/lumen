@@ -1,4 +1,11 @@
-import type { CenterSource, Home, Notices, Pillar } from '@lumen/contracts';
+import {
+  NoticesSeenSchema,
+  type CenterSource,
+  type Home,
+  type Notices,
+  type NoticesSeen,
+  type Pillar,
+} from '@lumen/contracts';
 import { createCenter } from '@lumen/center';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
@@ -8,6 +15,7 @@ import { perHour } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { ADULT_PILLARS } from '../security/adult.guard';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ZodBody } from '../security/validation';
 
 /** Fuente del centro y el pilar al que pertenece (null para el Núcleo, que siempre está). */
 export interface PillarSource {
@@ -77,7 +85,11 @@ export class CenterController {
   @Post('notices/seen')
   @HttpCode(204)
   @Throttle(READ_THROTTLE)
-  async seen(@CurrentPrincipal() me: Principal): Promise<void> {
-    await (await this.center(undefined, me.accountId)).markSeen(me.accountId);
+  async seen(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(NoticesSeenSchema.optional()) body?: NoticesSeen,
+  ): Promise<void> {
+    const until = body?.until ? new Date(body.until) : undefined;
+    await (await this.center(undefined, me.accountId)).markSeen(me.accountId, until);
   }
 }
