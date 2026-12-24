@@ -855,8 +855,17 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     expect(await laia.calls()).toMatchObject([{ peerId: TEST_ACCOUNT.id, outcome: 'answered' }]);
   });
 
-  test('la llamada entrante abre su pantalla, avisa si no es un contacto y se puede rechazar', async () => {
+  test('la llamada de un desconocido no suena y queda como perdida (SEG-46)', async () => {
     const jordiCalls = callsOf(jordi, JORDI);
+    await jordiCalls.start(TEST_ACCOUNT.id, 'social', true);
+    await marta.sync();
+    expect(martaCalls.call).toBeNull();
+    expect(await marta.calls()).toMatchObject([{ outcome: 'missed', direction: 'incoming' }]);
+  });
+
+  test('la llamada entrante de un contacto abre su pantalla y se puede rechazar', async () => {
+    const jordiCalls = callsOf(jordi, JORDI);
+    await marta.accept(JORDI);
     await renderRouter(routes(), { initialUrl: '/mensajes' });
     await act(() => jordiCalls.start(TEST_ACCOUNT.id, 'social', true));
     await act(() => marta.sync());
@@ -864,7 +873,6 @@ describe('Llamadas de voz y vídeo (MSG-17, MSG-18)', () => {
     await waitFor(() => expect(screen).toHavePathname('/llamada/entrante'));
     expect(await screen.findByText('Videollamada entrante')).toBeTruthy();
     expect(screen.getByText('Jordi Puig')).toBeTruthy();
-    expect(screen.getByText('LUMEN nunca te llama para pedirte códigos.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Rechazar' }));
 
     await jordi.sync();

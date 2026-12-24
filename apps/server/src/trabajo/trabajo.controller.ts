@@ -276,6 +276,26 @@ export class TrabajoCompanyController {
     return { companies: await this.trabajo.companies.mine(me.accountId) };
   }
 
+  /** Empresas que me han invitado a su equipo y esperan respuesta (SEG-36). */
+  @Get('invitations')
+  async invitations(@CurrentPrincipal() me: Principal): Promise<MyCompanyList> {
+    return { companies: await this.trabajo.companies.invitations(me.accountId) };
+  }
+
+  @Post('invitations/:id')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  acceptInvitation(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.answerInvitation(me.accountId, id, true);
+  }
+
+  @Delete('invitations/:id')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  declineInvitation(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.answerInvitation(me.accountId, id, false);
+  }
+
   @Post('companies')
   @Throttle(PUBLISH_THROTTLE)
   create(

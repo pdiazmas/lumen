@@ -441,7 +441,7 @@ describe('Empresa (TRA-16, TRA-33, EMP-01, EMP-08)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/trabajo/empresas/${COMPANY.id}/equipo` });
     await fireEvent.changeText(await screen.findByLabelText('Usuario de LUMEN'), '@PolVidal');
-    await fireEvent.press(screen.getByRole('button', { name: 'Añadir al equipo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Invitar al equipo' }));
     expect(await screen.findByText('Pol Vidal')).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ username: 'polvidal', role: 'empleado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar a Pol Vidal del equipo' }));
@@ -595,7 +595,7 @@ describe('Empleo en restaurantes (TRA-29)', () => {
       initialUrl: `/trabajo/empresas?restaurante=${place}&nombre=Can%20Segre`,
     });
     expect(await screen.findByText(/Toca la empresa que es «Can Segre»/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /Can Segre/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: /Can Segre/ }));
     expect(await screen.findByText('Enlazada')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/restaurant'))?.body).toEqual({
       restaurantId: place,
@@ -668,6 +668,23 @@ describe('CV en PDF y cartas de presentación (TRA-02)', () => {
     );
     expect(calls.find((c) => c.path === '/v1/trabajo/profile/cv')?.query).toBe('?lang=es');
     expect(screen.getByText('Cartas de presentación')).toBeTruthy();
+  });
+});
+
+describe('Invitaciones a una empresa (SEG-36)', () => {
+  test('la invitación sale en Mis empresas y se acepta desde ahí', async () => {
+    const invited = { ...COMPANY, description: '', role: 'gestor', restaurantId: null };
+    const calls = mockServer({
+      '/v1/trabajo/employer/companies': [{ companies: [] }, { companies: [invited] }],
+      '/v1/trabajo/employer/invitations': [{ companies: [invited] }, { companies: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/trabajo/empresas' });
+    expect(await screen.findByText('Invitaciones')).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: `Aceptar la invitación de ${COMPANY.name}` }),
+    );
+    await waitFor(() => expect(screen.queryByText('Invitaciones')).toBeNull());
+    expect(calls.map((c) => c.path)).toContain(`/v1/trabajo/employer/invitations/${COMPANY.id}`);
   });
 });
 

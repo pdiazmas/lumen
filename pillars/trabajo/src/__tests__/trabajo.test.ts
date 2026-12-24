@@ -378,6 +378,26 @@ describe('Empresa: publicar y seleccionar (TRA-16, TRA-33, EMP-01, EMP-08)', () 
     await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
     await add();
     await expect(add()).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Hasta que acepta, la invitación no da acceso: para Marta la empresa no existe (SEG-36).
+    expect(await trabajo().companies.mine(MARTA)).toEqual([]);
+    await expect(trabajo().companies.team(MARTA, company.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect((await trabajo().companies.team(LAIA, company.id))[1]).toMatchObject({
+      accountId: MARTA,
+      pending: true,
+    });
+    expect(await trabajo().companies.invitations(MARTA)).toMatchObject([
+      { id: company.id, role: 'gestor' },
+    ]);
+    // Rechazarla la borra; invitada de nuevo, acepta y entra con el rol ofrecido.
+    await trabajo().companies.answerInvitation(MARTA, company.id, false);
+    expect(await trabajo().companies.invitations(MARTA)).toEqual([]);
+    await add();
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
+    await expect(
+      trabajo().companies.answerInvitation(MARTA, company.id, true),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect(await trabajo().companies.team(MARTA, company.id)).toEqual([
       { accountId: LAIA, name: 'Laia Soler', role: 'propietario' },
       { accountId: MARTA, name: 'Marta Soler', role: 'gestor' },
@@ -617,6 +637,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       username: 'martasoler',
       role: 'gestor',
     });
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
     expect(await trabajo().contracts.ofCompany(MARTA, company.id)).toEqual([]);
     expect(await trabajo().contracts.ofCompany(LAIA, company.id)).toHaveLength(1);
     // Firmado el contrato, la candidatura consta como contratación y ya no se retira.
@@ -636,6 +657,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
       username: 'martasoler',
       role: 'gestor',
     });
+    await trabajo().companies.answerInvitation(MARTA, company.id, true);
     await trabajo().purgeAccount(LAIA);
     expect(await trabajo().companies.role(MARTA, company.id)).toBe('propietario');
     expect((await trabajo().jobs.get(MARTA, job.id)).open).toBe(true);

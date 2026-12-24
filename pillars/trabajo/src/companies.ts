@@ -53,12 +53,17 @@ export class CompanyService {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  async mine(accountId: string): Promise<MyCompany[]> {
+  mine = (accountId: string): Promise<MyCompany[]> => this.memberships(accountId, false);
+
+  /** Empresas que han invitado a la cuenta y esperan su respuesta (SEG-36). */
+  invitations = (accountId: string): Promise<MyCompany[]> => this.memberships(accountId, true);
+
+  private async memberships(accountId: string, pending: boolean): Promise<MyCompany[]> {
     const rows = await this.ctx.db
       .select({ company: companies, role: members.role })
       .from(members)
       .innerJoin(companies, eq(companies.id, members.companyId))
-      .where(eq(members.accountId, accountId))
+      .where(and(eq(members.accountId, accountId), eq(members.pending, pending)))
       .orderBy(companies.id);
     return rows.map(({ company, role }) => ({
       ...companyCard(company),
@@ -99,7 +104,7 @@ export class CompanyService {
     const [member] = await this.ctx.db
       .select({ accountId: members.accountId })
       .from(members)
-      .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+      .where(and(...this.accepted(accountId, companyId)));
     return Boolean(member);
   }
 
@@ -108,10 +113,17 @@ export class CompanyService {
     const [member] = await this.ctx.db
       .select()
       .from(members)
-      .where(and(eq(members.companyId, companyId), eq(members.accountId, accountId)));
+      .where(and(...this.accepted(accountId, companyId)));
     if (!member) throw new LumenError('NOT_FOUND');
     return member.role;
   }
+
+  /** Una invitación sin aceptar no da ningún acceso: para todo lo demás no es del equipo. */
+  private accepted = (accountId: string, companyId: string) => [
+    eq(members.companyId, companyId),
+    eq(members.accountId, accountId),
+    eq(members.pending, false),
+  ];
 
   /**
    * Enlaza la empresa con un restaurante de Comida (TRA-29). Solo su propietario, y solo después
@@ -146,13 +158,15 @@ export class CompanyService {
         accountId: row.accountId,
         name: names.get(row.accountId)?.name ?? '',
         role: row.role,
+        ...(row.pending ? { pending: true as const } : {}),
       }))
       .sort((a, b) => COMPANY_ROLES.indexOf(a.role) - COMPANY_ROLES.indexOf(b.role));
   }
 
   /**
-   * Suma a alguien al equipo (EMP-01). Solo el propietario, y solo a quien ya tiene perfil
+   * Invita a alguien al equipo (EMP-01). Solo el propietario, y solo a quien ya tiene perfil
    * profesional: es su identidad verificada en Trabajo y de donde sale el nombre que se enseña.
+   * La persona no entra hasta que acepta: nadie figura en una empresa sin quererlo (SEG-36).
    */
   async addMember(ownerId: string, companyId: string, input: CompanyMemberAdd): Promise<void> {
     await this.assertOwner(ownerId, companyId);
@@ -162,8 +176,25 @@ export class CompanyService {
     const rows = await this.ctx.db.select().from(members).where(eq(members.companyId, companyId));
     if (rows.some((row) => row.accountId === accountId)) throw new LumenError('CONFLICT');
     if (rows.length >= COMPANY_MEMBERS_MAX) throw new LumenError('CONFLICT');
-    await this.ctx.db.insert(members).values({ companyId, accountId, role: input.role });
-    await this.log(companyId, ownerId, 'miembro-anadido', profile.name);
+    await this.ctx.db
+      .insert(members)
+      .values({ companyId, accountId, role: input.role, pending: true });
+    await this.log(companyId, ownerId, 'miembro-invitado', profile.name);
+  }
+
+  /** La persona invitada acepta, y entra con el rol ofrecido, o rechaza, y la invitación se borra. */
+  async answerInvitation(accountId: string, companyId: string, accept: boolean): Promise<void> {
+    const invited = and(
+      eq(members.companyId, companyId),
+      eq(members.accountId, accountId),
+      eq(members.pending, true),
+    );
+    const rows = accept
+      ? await this.ctx.db.update(members).set({ pending: false }).where(invited).returning()
+      : await this.ctx.db.delete(members).where(invited).returning();
+    if (!rows.length) throw new LumenError('NOT_FOUND');
+    const name = (await this.profiles.get(accountId))?.name ?? '';
+    await this.log(companyId, accountId, accept ? 'miembro-anadido' : 'invitacion-rechazada', name);
   }
 
   /** Quita a alguien del equipo. Al propietario no se le puede quitar. */
@@ -253,7 +284,7 @@ export class CompanyService {
     const [heir] = await this.ctx.db
       .select({ accountId: members.accountId })
       .from(members)
-      .where(eq(members.companyId, companyId))
+      .where(and(eq(members.companyId, companyId), eq(members.pending, false)))
       // Antes quien ya la gestiona que un empleado.
       .orderBy(desc(eq(members.role, 'gestor')), members.accountId)
       .limit(1);

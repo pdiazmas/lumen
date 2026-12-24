@@ -201,11 +201,14 @@ export class CallManager {
     if (!key) return;
     const base = { id: callId, peerId, video, direction: 'incoming' as const };
     const stale = Date.parse(this.now()) - Date.parse(sentAt) > RING_WINDOW_MS;
-    if (this.call || stale) {
-      // «Ocupado» solo se dice a quien ya es contacto: a un desconocido no se le cuenta que hay
-      // otra llamada en marcha (SEG-46).
-      const known = peerId === senderId && (await this.deps.runtime.chat(senderId)).accepted;
-      if (this.call && known) await this.signalTo(senderId, 'busy', callId, video);
+    // La llamada de un desconocido no suena: queda como perdida en Llamadas, igual que su primer
+    // mensaje queda en Solicitudes. Tampoco se le dice «ocupado», que contaría que hay otra
+    // llamada en marcha (SEG-46).
+    const known = peerId !== senderId || (await this.deps.runtime.knows(senderId, mode));
+    if (this.call || stale || !known) {
+      if (this.call && known && peerId === senderId) {
+        await this.signalTo(senderId, 'busy', callId, video);
+      }
       await this.deps.runtime.saveCall({
         ...base,
         mode,

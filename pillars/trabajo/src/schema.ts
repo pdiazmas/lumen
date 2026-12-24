@@ -61,6 +61,8 @@ export const members = trabajo.table(
       .references(() => companies.id),
     accountId: uuid('account_id').notNull(),
     role: text('role').$type<CompanyRole>().notNull(),
+    /** Invitación sin aceptar: hasta que la persona dice que sí no forma parte del equipo (SEG-36). */
+    pending: boolean('pending').notNull().default(false),
   },
   (t) => [
     primaryKey({ columns: [t.companyId, t.accountId] }),

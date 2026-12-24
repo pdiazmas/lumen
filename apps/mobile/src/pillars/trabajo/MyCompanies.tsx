@@ -1,13 +1,24 @@
 import { COMPANY_NAME_MAX, JOB_CATEGORIES, type JobCategory } from '@lumen/contracts';
-import { Badge, Button, Chip, EmptyState, ListItem, Sheet, Text, TextField } from '@lumen/ui';
+import {
+  Badge,
+  Button,
+  Chip,
+  EmptyState,
+  ListItem,
+  Sheet,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { HorizontalRow } from '@/shell/HorizontalRow';
+import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { trabajoApi } from './api';
 import { PasskeyNeeded } from './PasskeyNeeded';
@@ -68,7 +79,20 @@ function NewCompany({ onSaved, onClose }: { onSaved: () => void; onClose: () => 
 /** Mis empresas (m-emp-cuentas; EMP-01): las que gestiono, con mi rol, y crear una nueva. */
 export default function MyCompanies() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(trabajoApi.myCompanies);
+  const { data, failed, reload } = useFocusedResource(
+    useCallback(async () => {
+      const [{ companies }, invited] = await Promise.all([
+        trabajoApi.myCompanies(),
+        // Si las invitaciones no cargan, las empresas propias se ven igual.
+        trabajoApi.invitations().catch(() => null),
+      ]);
+      return { companies, invitations: invited?.companies ?? [] };
+    }, []),
+  );
+  const answer = useAction(async (companyId: string, accept: boolean) => {
+    await trabajoApi.answerInvitation(companyId, accept);
+    await reload();
+  });
   const [adding, setAdding] = useState(false);
   /** Llegando desde el panel de un restaurante, tocar una empresa la enlaza con él (TRA-29). */
   const venue = useLocalSearchParams<{ restaurante?: string; nombre?: string }>();
@@ -77,6 +101,7 @@ export default function MyCompanies() {
     await reload();
   });
   const companies = data?.companies ?? [];
+  const invitations = data?.invitations ?? [];
   return (
     <Screen
       onRefresh={reload}
@@ -97,7 +122,42 @@ export default function MyCompanies() {
         </Text>
       ) : null}
       {link.error ? <Text tone="danger">{t('trabajo.venue.failed')}</Text> : null}
-      {data && !companies.length ? (
+      {invitations.length ? (
+        // Nadie entra en el equipo de una empresa sin decir que sí (SEG-36).
+        <ListSection title={t('trabajo.invitations.title')}>
+          {answer.error ? <Text tone="danger">{t('trabajo.invitations.failed')}</Text> : null}
+          {invitations.map((company, i) => (
+            <ListItem
+              key={company.id}
+              icon="trabajo"
+              title={company.name}
+              subtitle={`${t(`trabajo.role.${company.role}`)} · ${company.city}`}
+              trailing={
+                <View style={{ flexDirection: 'row', gap: space[2] }}>
+                  <Button
+                    label={t('trabajo.invitations.decline')}
+                    accessibilityLabel={t('trabajo.invitations.declineName', {
+                      name: company.name,
+                    })}
+                    variant="ghost"
+                    small
+                    onPress={() => void answer.run(company.id, false)}
+                  />
+                  <Button
+                    label={t('trabajo.invitations.accept')}
+                    accessibilityLabel={t('trabajo.invitations.acceptName', { name: company.name })}
+                    variant="secondary"
+                    small
+                    onPress={() => void answer.run(company.id, true)}
+                  />
+                </View>
+              }
+              last={i === invitations.length - 1}
+            />
+          ))}
+        </ListSection>
+      ) : null}
+      {data && !companies.length && !invitations.length ? (
         <EmptyState
           icon="trabajo"
           title={t('trabajo.noCompanies')}
