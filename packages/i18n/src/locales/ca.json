@@ -55,8 +55,15 @@
         "jobs": "Ofertes",
         "applications": "Candidatures",
         "profile": "Perfil"
+      },
+      "tienda": {
+        "discover": "Descobrir",
+        "orders": "Comandes",
+        "cart": "Cistell",
+        "sell": "Vendre"
       }
     },
+    "tienda": "Botiga",
     "more": "Més de LUMEN"
   },
   "home": {
@@ -134,7 +141,18 @@
     "today": "Avui",
     "tomorrow": "Demà",
     "checked": "marcada",
-    "unchecked": "sense marcar"
+    "unchecked": "sense marcar",
+    "stepper": {
+      "less": "Treu-ne un de {{name}}",
+      "more": "Afegeix-ne un de {{name}}",
+      "quantity": "Quantitat: {{count}}"
+    },
+    "photos": {
+      "one": "Foto {{n}}",
+      "remove": "Treure la foto {{n}}",
+      "add": "Afegir foto",
+      "failed": "No s'ha pogut pujar. Torna-ho a provar."
+    }
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -385,7 +403,8 @@
       "dating": "Perfil i activitat de Cites",
       "movements": "Moviments i justificants",
       "applications": "Candidatures i CV",
-      "orders": "Comandes i reserves"
+      "orders": "Comandes i reserves",
+      "shop": "Compres i vendes de la Botiga"
     },
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
@@ -395,7 +414,8 @@
     "legalKeepSub": "Moviments bancaris, 10 anys",
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
-    "cancel": "Cancel·lar"
+    "cancel": "Cancel·lar",
+    "ordersOpen": "Tens compres o vendes de la Botiga amb diners pendents. Cancel·la-les o espera que es tanquin abans d'esborrar el compte."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -404,7 +424,8 @@
     "banco": "Compte, targeta i pagaments entre amics",
     "trabajo": "Ofertes, torns i candidatures",
     "citas": "Només persones verificades",
-    "comida": "Comandes i reserves de taula"
+    "comida": "Comandes i reserves de taula",
+    "tienda": "Compra i ven productes"
   },
   "safety": {
     "emergency": "Emergència",
@@ -1251,27 +1272,28 @@
       "settings": "Ajustar la publicitat",
       "title": "Anuncis als reels",
       "new": "Anunci nou",
-      "newText": "Sortirà entre els reels d'altres persones mentre el teu restaurant estigui obert, marcat com a publicitat.",
+      "newText": "Sortirà entre els reels d'altres persones mentre es pugui comprar, marcat com a publicitat.",
       "pickReel": "Tria el reel",
       "reelNumber": "Reel {{number}}",
       "pickProduct": "Tria què es compra",
       "publish": "Publicar l'anunci",
-      "repeated": "Ja tens un anunci amb aquest reel i aquest plat.",
+      "repeated": "Ja tens un anunci amb aquest reel i aquest producte.",
       "empty": "Encara no tens anuncis",
-      "emptyText": "Tria un reel teu i un plat: es podrà demanar sense sortir del vídeo.",
+      "emptyText": "Tria un reel teu i què es compra: es podrà demanar sense sortir del vídeo.",
       "noReels": "Primer publica un reel que etiqueti el teu restaurant.",
-      "noProducts": "Primer afegeix plats a la teva carta.",
+      "noProducts": "Primer afegeix alguna cosa per vendre.",
       "recordReel": "Crear un reel",
       "views_one": "{{count}} visualització",
       "views_other": "{{count}} visualitzacions",
       "opens_one": "{{count}} cop obert",
       "opens_other": "{{count}} cops obert",
-      "soldOut": "Plat fora de la carta",
+      "soldOut": "Ja no està a la venda",
       "remove": "Treure l'anunci",
       "removeOne": "Treure l'anunci {{name}}",
       "removeText": "Deixa de sortir i se'n perden les xifres. El reel continua al teu perfil.",
       "privateTitle": "El teu compte és privat",
-      "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent."
+      "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
+      "noShopReels": "Primer publica un reel on es vegi el que vens."
     }
   },
   "citas": {
@@ -1314,9 +1336,6 @@
     "city": "Ciutat",
     "photosHint": "Mínim 3 fotos on se't vegi la cara.",
     "photo": "Foto {{n}}",
-    "addPhoto": "Afegir foto",
-    "removePhoto": "Treure la foto {{n}}",
-    "uploadFailed": "No s'ha pogut pujar. Torna-ho a provar.",
     "answers": "Les teves respostes",
     "addAnswer": "Afegir una altra pregunta",
     "removeAnswer": "Treure la resposta",
@@ -1542,7 +1561,8 @@
       "citas": "Cites",
       "banco": "Banc",
       "trabajo": "Feina",
-      "comida": "Menjar"
+      "comida": "Menjar",
+      "tienda": "Botiga"
     },
     "notice": {
       "payment": "{{name}} t'ha enviat {{amount}}",
@@ -1574,7 +1594,12 @@
       "event": "{{name}} et convida a un esdeveniment",
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
       "tableFree": "Hi ha lloc a les {{time}}",
-      "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi."
+      "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi.",
+      "shopShipped": "La teva comanda va de camí",
+      "shopOrder": "Has venut alguna cosa",
+      "shopOrderSub": "Prepara-ho i marca-ho com a enviat",
+      "shopReturn": "Et volen tornar una comanda",
+      "shopReturnSub": "Mira què ha passat"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -1642,7 +1667,8 @@
       "comentario": "Comentari",
       "historia": "Història",
       "mensajes": "Missatges",
-      "enlace": "Enllaç"
+      "enlace": "Enllaç",
+      "producto": "Producte"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1651,7 +1677,8 @@
       "trabajo": "Feina",
       "citas": "Cites",
       "comida": "Menjar",
-      "empresas": "Empreses"
+      "empresas": "Empreses",
+      "tienda": "Botiga"
     },
     "item": "{{target}} a {{origin}}",
     "sub": "{{reason}} · {{date}}",
@@ -1718,7 +1745,8 @@
       "citas": "Cites i seguretat",
       "banco": "Banc i pagaments",
       "comida": "Menjar i comandes",
-      "trabajo": "Feina i candidatures"
+      "trabajo": "Feina i candidatures",
+      "tienda": "Botiga i enviaments"
     },
     "faq": {
       "nucleo": {
@@ -1807,6 +1835,20 @@
         "status": {
           "q": "Què volen dir els estats",
           "a": "Enviada: l’empresa encara no l’ha obert. Vista, En procés i Finalista indiquen que avança. Descartada és definitiva."
+        }
+      },
+      "tienda": {
+        "late": {
+          "q": "La meva comanda no arriba",
+          "a": "Obre la comanda a Comandes i mira si ja ha sortit. Si el venedor no l'envia a temps, es cancel·la sola i et tornem els diners."
+        },
+        "refund": {
+          "q": "Com tornar una cosa",
+          "a": "Tens 14 dies des que t'arriba. Obre la comanda i toca Tornar: no cal donar cap motiu."
+        },
+        "selling": {
+          "q": "Quan cobro el que venc",
+          "a": "Quan acaba el termini de devolució, al teu saldo de LUMEN i ja sense la comissió. A Vendre veus el que tens per cobrar."
         }
       }
     }
@@ -2455,9 +2497,6 @@
     "traces": "Pot contenir: {{list}}.",
     "kitchenNote": "Nota per a la cuina",
     "kitchenNoteHelp": "Per exemple, «sense ceba». Si tens una al·lèrgia, avisa també el restaurant.",
-    "less": "Treu-ne un de {{name}}",
-    "more": "Afegeix-ne un de {{name}}",
-    "quantity": "Quantitat: {{count}}",
     "add": "Afegeix · {{amount}}",
     "update": "Actualitza el cistell",
     "remove": "Treu del cistell",
@@ -3217,5 +3256,188 @@
     "openOffers": "Ofertes obertes ({{count}})",
     "closedOffers": "Ofertes tancades ({{count}})",
     "openJob": "Oberta"
+  },
+  "tienda": {
+    "loading": "Carregant el producte…",
+    "search": "Cercar productes",
+    "forYou": "Per a tu",
+    "results": "Resultats",
+    "saved": "Desats",
+    "all": "Tot",
+    "more": "Veure'n més",
+    "sortBy": "Ordre: {{by}}",
+    "sort": {
+      "recomendado": "recomanat",
+      "nuevo": "el més nou",
+      "barato": "més barat",
+      "caro": "més car"
+    },
+    "category": {
+      "moda": "Moda",
+      "belleza": "Bellesa",
+      "hogar": "Llar",
+      "electronica": "Electrònica",
+      "deporte": "Esport",
+      "infantil": "Infantil",
+      "mascotas": "Mascotes",
+      "artesania": "Artesania"
+    },
+    "noSaved": "Encara no has desat res",
+    "noSavedText": "Toca el marcador d'un producte per trobar-lo aquí.",
+    "noResults": "No hi ha productes",
+    "noResultsText": "Prova amb una altra paraula o una altra categoria.",
+    "sold_one": "{{count}} venut",
+    "sold_other": "{{count}} venuts",
+    "soldOut": "Esgotat",
+    "shippingCost": "Enviament: {{amount}}",
+    "freeShipping": "Enviament gratis",
+    "photo": "{{name}}, foto {{n}}",
+    "options": "Opcions",
+    "chooseOption": "Tria una opció",
+    "left_one": "En queda {{count}}",
+    "left_other": "En queden {{count}}",
+    "save": "Desar el producte",
+    "unsave": "Treure de desats",
+    "openCart_one": "Obrir el cistell, {{count}} producte",
+    "openCart_other": "Obrir el cistell, {{count}} productes",
+    "openCart_zero": "Obrir el cistell",
+    "add": "Al cistell",
+    "buy": "Comprar",
+    "isMine": "És un producte teu",
+    "seeProduct": "Veure el producte",
+    "seeProducts": "Veure productes",
+    "seeShop": "Veure la botiga",
+    "products": "Productes",
+    "dispatch_one": "Surt en {{count}} dia laborable",
+    "dispatch_other": "Surt en {{count}} dies laborables",
+    "returns": "Devolució",
+    "returnsShort": "14 dies",
+    "returnsText": "Tens 14 dies des que t'arriba per tornar-lo sense donar motius.",
+    "reviews": "Opinions",
+    "noReviews": "Encara no hi ha cap opinió.",
+    "writeReview": "Escriure una opinió",
+    "editReview": "Canviar la meva opinió",
+    "stars_one": "{{count}} estrella",
+    "stars_other": "{{count}} estrelles",
+    "report": "Denunciar el producte",
+    "reportDetails": "Explica'ns-en més",
+    "cart": "Cistell",
+    "emptyCart": "El teu cistell és buit",
+    "emptyCartText": "Afegeix productes i els veuràs aquí.",
+    "cartChanged": "Alguna cosa ha canviat: hi ha productes esgotats o amb menys unitats.",
+    "cartOutdated": "El preu o les existències han canviat. Revisa el cistell i torna-ho a provar.",
+    "needsAccount": "Per pagar necessites el teu compte de Banc. Obre'l a l'apartat Banc.",
+    "shipTo": "Enviar a",
+    "recipient": "Nom i cognoms",
+    "address": "Adreça",
+    "addressHelp": "Carrer, número, pis, codi postal i ciutat",
+    "addressNeeded": "Escriu el nom i l'adreça per poder pagar.",
+    "subtotal": "Productes",
+    "shipping": "Enviament",
+    "total": "Total",
+    "pay": "Pagar {{amount}}",
+    "confirm": "Confirmar la compra",
+    "confirmPay": "Confirmar i pagar",
+    "shops_one": "Botiga",
+    "shops_other": "Botigues",
+    "payment": "Pagament",
+    "wallet": "Saldo de LUMEN",
+    "payNote": "El venedor cobra quan acaba el termini de devolució. En aquesta versió de prova els diners són inventats.",
+    "order": "Comanda",
+    "orders": "Les meves comandes",
+    "ongoing": "En marxa",
+    "past": "Anteriors",
+    "noOrders": "Encara no has comprat res",
+    "noOrdersText": "Aquí seguiràs les teves comandes des que surten fins que arriben.",
+    "status": {
+      "preparando": "En preparació",
+      "enviado": "En camí",
+      "entregado": "Lliurat",
+      "cancelado": "Cancel·lat",
+      "devolucion": "Devolució demanada",
+      "devuelto": "Tornat"
+    },
+    "statusText": {
+      "preparando": "{{shop}} té fins al {{date}} per enviar-lo. Si no ho fa, et tornem {{amount}}.",
+      "enviado": "Ja ha sortit. Avisa'ns quan el tinguis.",
+      "entregado": "Esperem que t'agradi.",
+      "cancelado": "T'hem tornat {{amount}} al teu saldo.",
+      "devolucion": "Envia-l'hi a {{shop}}. Et tornem {{amount}} quan el rebi o, si no diu res, al cap de 14 dies.",
+      "devuelto": "T'hem tornat {{amount}} al teu saldo."
+    },
+    "received": "Ja el tinc",
+    "tracking": "Número de seguiment",
+    "cancel": "Cancel·lar la comanda",
+    "cancelText": "Encara no ha sortit: et tornem {{amount}} a l'instant.",
+    "return": "Tornar",
+    "returnUntil": "El pots tornar fins al {{date}}.",
+    "returnTitle": "Tornar la comanda",
+    "returnSteps": "Avisem {{shop}}. Quan el rebi, et tornem {{amount}} al teu saldo.",
+    "returnReason": "Què ha passat",
+    "returnSend": "Demanar la devolució",
+    "homeTitle": "Descobreix productes",
+    "homeText": "De botigues i persones de LUMEN",
+    "sell": {
+      "title": "Vendre",
+      "start": "Obre la teva botiga",
+      "startText": "Puja els teus productes i ven-los aquí i als teus reels. Obrir-la és gratis: LUMEN es queda el {{percent}} % de cada venda.",
+      "open": "Obrir la meva botiga",
+      "edit": "Dades de la botiga",
+      "needVerified": "Per vendre abans has de verificar la teva identitat.",
+      "shopName": "Nom de la botiga",
+      "about": "Què vens",
+      "shippingPrice": "Preu de l'enviament en euros",
+      "shippingHelp": "Posa-hi 0 si l'enviament és gratis",
+      "dispatchDays": "Quant trigues a enviar",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dies",
+      "pending": "Per atendre",
+      "toCollect": "Per cobrar",
+      "collected": "Cobrat",
+      "others": "Altres vendes",
+      "ads": "Anuncis als reels",
+      "adsText": "Només pagues si venen: un {{percent}} % més",
+      "preview": "Veure com la veuen els altres",
+      "howPaid": "Com cobres",
+      "howPaidText": "Els diners arriben al teu saldo quan acaba el termini de devolució, sense el {{percent}} % de LUMEN. Si la venda ve d'un anunci als reels, és un {{ads}} % més.",
+      "status": {
+        "preparando": "Per enviar",
+        "enviado": "En camí",
+        "entregado": "Lliurat",
+        "cancelado": "Cancel·lat",
+        "devolucion": "El volen tornar",
+        "devuelto": "Tornat"
+      },
+      "paidByBuyer": "Ha pagat",
+      "commission": "Comissió de LUMEN",
+      "adCommission": "Per venir d'un anunci",
+      "net": "Per a tu",
+      "shipBy": "Envia'l abans del {{date}} o es cancel·la sol.",
+      "ship": "Marcar com a enviat",
+      "reject": "No el puc enviar",
+      "returnText": "Quan t'arribi, accepta-la i tornem els diners. Si no dius res en 14 dies, es tornen sols.",
+      "acceptReturn": "Ja m'ha arribat, tornar els diners",
+      "noProducts": "Encara no tens productes. Afegeix el primer.",
+      "removed": "Retirat per LUMEN",
+      "paused": "Fora de venda",
+      "stock": "{{count}} en estoc",
+      "onSale": "A la venda",
+      "onSaleText": "Si l'apagues, deixa de veure's a la Botiga i als anuncis.",
+      "add": "Afegir un producte",
+      "editProduct": "Editar el producte",
+      "publish": "Posar a la venda",
+      "name": "Nom del producte",
+      "price": "Preu en euros",
+      "priceHelp": "Amb impostos inclosos. Mínim 1 €",
+      "category": "Categoria",
+      "description": "Descripció",
+      "units": "Unitats",
+      "inStock": "Quantes en tens",
+      "optionName": "Opció {{n}}",
+      "unitsOf": "Unitats {{n}}",
+      "addOption": "Afegir una opció",
+      "removeOption": "Treure l'opció {{n}}",
+      "optionsHelp": "Fes servir opcions si hi ha talles, colors o models diferents."
+    }
   }
 }

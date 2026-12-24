@@ -20,6 +20,7 @@ export const ORIGIN: Record<ModerationOrigin, string> = {
   trabajo: 'Trabajo',
   citas: 'Citas',
   comida: 'Comida',
+  tienda: 'Tienda',
   empresas: 'Empresas',
 };
 
@@ -56,6 +57,7 @@ export const TARGET: Record<ModerationTarget, string> = {
   publicacion: 'Publicación',
   comentario: 'Comentario',
   historia: 'Historia',
+  producto: 'Producto',
   mensajes: 'Mensajes',
   enlace: 'Enlace',
 };

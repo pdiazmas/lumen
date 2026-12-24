@@ -55,8 +55,15 @@
         "jobs": "Jobs",
         "applications": "Applications",
         "profile": "Profile"
+      },
+      "tienda": {
+        "discover": "Discover",
+        "orders": "Orders",
+        "cart": "Cart",
+        "sell": "Sell"
       }
     },
+    "tienda": "Shop",
     "more": "More from LUMEN"
   },
   "home": {
@@ -134,7 +141,18 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "checked": "checked",
-    "unchecked": "not checked"
+    "unchecked": "not checked",
+    "stepper": {
+      "less": "Remove one {{name}}",
+      "more": "Add one {{name}}",
+      "quantity": "Quantity: {{count}}"
+    },
+    "photos": {
+      "one": "Photo {{n}}",
+      "remove": "Remove photo {{n}}",
+      "add": "Add photo",
+      "failed": "Couldn't upload. Try again."
+    }
   },
   "auth": {
     "createTitle": "Create account",
@@ -385,7 +403,8 @@
       "dating": "Dating profile and activity",
       "movements": "Transactions and receipts",
       "applications": "Applications and CV",
-      "orders": "Orders and bookings"
+      "orders": "Orders and bookings",
+      "shop": "Shop purchases and sales"
     },
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
@@ -395,7 +414,8 @@
     "legalKeepSub": "Bank transactions, 10 years",
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -404,7 +424,8 @@
     "banco": "Account, card and payments with friends",
     "trabajo": "Jobs, shifts and applications",
     "citas": "Verified people only",
-    "comida": "Orders and table bookings"
+    "comida": "Orders and table bookings",
+    "tienda": "Buy and sell products"
   },
   "safety": {
     "emergency": "Emergency",
@@ -1251,27 +1272,28 @@
       "settings": "Ad settings",
       "title": "Ads in reels",
       "new": "New ad",
-      "newText": "It will appear between other people's reels while your restaurant is open, marked as an ad.",
+      "newText": "It will appear between other people's reels while it can be bought, marked as an ad.",
       "pickReel": "Choose the reel",
       "reelNumber": "Reel {{number}}",
       "pickProduct": "Choose what people buy",
       "publish": "Publish ad",
-      "repeated": "You already have an ad with this reel and this dish.",
+      "repeated": "You already have an ad with this reel and this product.",
       "empty": "You don't have any ads yet",
-      "emptyText": "Choose one of your reels and a dish: people can order it without leaving the video.",
+      "emptyText": "Choose one of your reels and what people buy: they can order without leaving the video.",
       "noReels": "First publish a reel that tags your restaurant.",
-      "noProducts": "First add dishes to your menu.",
+      "noProducts": "First add something to sell.",
       "recordReel": "Create a reel",
       "views_one": "{{count}} view",
       "views_other": "{{count}} views",
       "opens_one": "opened {{count}} time",
       "opens_other": "opened {{count}} times",
-      "soldOut": "Dish no longer on the menu",
+      "soldOut": "No longer on sale",
       "remove": "Remove ad",
       "removeOne": "Remove ad {{name}}",
       "removeText": "It stops appearing and its figures are lost. The reel stays on your profile.",
       "privateTitle": "Your account is private",
-      "privateText": "Only your followers will see these ads. Make it public to reach more people."
+      "privateText": "Only your followers will see these ads. Make it public to reach more people.",
+      "noShopReels": "First publish a reel that shows what you sell."
     }
   },
   "citas": {
@@ -1314,9 +1336,6 @@
     "city": "City",
     "photosHint": "At least 3 photos that show your face.",
     "photo": "Photo {{n}}",
-    "addPhoto": "Add photo",
-    "removePhoto": "Remove photo {{n}}",
-    "uploadFailed": "Couldn't upload. Try again.",
     "answers": "Your answers",
     "addAnswer": "Add another prompt",
     "removeAnswer": "Remove answer",
@@ -1542,7 +1561,8 @@
       "citas": "Dating",
       "banco": "Bank",
       "trabajo": "Work",
-      "comida": "Food"
+      "comida": "Food",
+      "tienda": "Shop"
     },
     "notice": {
       "payment": "{{name}} sent you {{amount}}",
@@ -1574,7 +1594,12 @@
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
       "tableFree": "A table is free at {{time}}",
-      "tableFreeSub": "You were on the waitlist. Book before it is taken."
+      "tableFreeSub": "You were on the waitlist. Book before it is taken.",
+      "shopShipped": "Your order is on its way",
+      "shopOrder": "You made a sale",
+      "shopOrderSub": "Get it ready and mark it as shipped",
+      "shopReturn": "A buyer wants to return an order",
+      "shopReturnSub": "See what happened"
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -1642,7 +1667,8 @@
       "comentario": "Comment",
       "historia": "Story",
       "mensajes": "Messages",
-      "enlace": "Link"
+      "enlace": "Link",
+      "producto": "Product"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1651,7 +1677,8 @@
       "trabajo": "Jobs",
       "citas": "Dating",
       "comida": "Food",
-      "empresas": "Business"
+      "empresas": "Business",
+      "tienda": "Shop"
     },
     "item": "{{target}} in {{origin}}",
     "sub": "{{reason}} · {{date}}",
@@ -1718,7 +1745,8 @@
       "citas": "Dating and safety",
       "banco": "Bank and payments",
       "comida": "Food and orders",
-      "trabajo": "Work and applications"
+      "trabajo": "Work and applications",
+      "tienda": "Shop and shipping"
     },
     "faq": {
       "nucleo": {
@@ -1807,6 +1835,20 @@
         "status": {
           "q": "What the statuses mean",
           "a": "Sent: the company has not opened it yet. Viewed, In progress and Shortlisted mean it is moving. Rejected is final."
+        }
+      },
+      "tienda": {
+        "late": {
+          "q": "My order hasn't arrived",
+          "a": "Open the order in Orders and check if it has shipped. If the seller doesn't ship in time, it cancels automatically and we refund you."
+        },
+        "refund": {
+          "q": "How to return something",
+          "a": "You have 14 days from delivery. Open the order and tap Return: you don't need to give a reason."
+        },
+        "selling": {
+          "q": "When do I get paid for sales",
+          "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you're due."
         }
       }
     }
@@ -2455,9 +2497,6 @@
     "traces": "May contain: {{list}}.",
     "kitchenNote": "Note for the kitchen",
     "kitchenNoteHelp": "For example, \"no onion\". If you have an allergy, tell the restaurant too.",
-    "less": "Remove one {{name}}",
-    "more": "Add one {{name}}",
-    "quantity": "Quantity: {{count}}",
     "add": "Add · {{amount}}",
     "update": "Update cart",
     "remove": "Remove from cart",
@@ -3217,5 +3256,188 @@
     "openOffers": "Open offers ({{count}})",
     "closedOffers": "Closed offers ({{count}})",
     "openJob": "Open"
+  },
+  "tienda": {
+    "loading": "Loading the product…",
+    "search": "Search products",
+    "forYou": "For you",
+    "results": "Results",
+    "saved": "Saved",
+    "all": "All",
+    "more": "See more",
+    "sortBy": "Sort: {{by}}",
+    "sort": {
+      "recomendado": "recommended",
+      "nuevo": "newest",
+      "barato": "cheapest",
+      "caro": "most expensive"
+    },
+    "category": {
+      "moda": "Fashion",
+      "belleza": "Beauty",
+      "hogar": "Home",
+      "electronica": "Electronics",
+      "deporte": "Sports",
+      "infantil": "Kids",
+      "mascotas": "Pets",
+      "artesania": "Handmade"
+    },
+    "noSaved": "Nothing saved yet",
+    "noSavedText": "Tap the bookmark on a product to find it here.",
+    "noResults": "No products",
+    "noResultsText": "Try another word or category.",
+    "sold_one": "{{count}} sold",
+    "sold_other": "{{count}} sold",
+    "soldOut": "Sold out",
+    "shippingCost": "Shipping: {{amount}}",
+    "freeShipping": "Free shipping",
+    "photo": "{{name}}, photo {{n}}",
+    "options": "Options",
+    "chooseOption": "Choose an option",
+    "left_one": "{{count}} left",
+    "left_other": "{{count}} left",
+    "save": "Save product",
+    "unsave": "Remove from saved",
+    "openCart_one": "Open cart, {{count}} product",
+    "openCart_other": "Open cart, {{count}} products",
+    "openCart_zero": "Open cart",
+    "add": "Add to cart",
+    "buy": "Buy",
+    "isMine": "This is your product",
+    "seeProduct": "See the product",
+    "seeProducts": "See products",
+    "seeShop": "See the shop",
+    "products": "Products",
+    "dispatch_one": "Ships in {{count}} working day",
+    "dispatch_other": "Ships in {{count}} working days",
+    "returns": "Returns",
+    "returnsShort": "14 days",
+    "returnsText": "You have 14 days from delivery to return it, no reason needed.",
+    "reviews": "Reviews",
+    "noReviews": "No reviews yet.",
+    "writeReview": "Write a review",
+    "editReview": "Edit my review",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "report": "Report product",
+    "reportDetails": "Tell us more",
+    "cart": "Cart",
+    "emptyCart": "Your cart is empty",
+    "emptyCartText": "Add products and you'll see them here.",
+    "cartChanged": "Something changed: some products are sold out or have fewer units.",
+    "cartOutdated": "Prices or stock have changed. Check your cart and try again.",
+    "needsAccount": "To pay you need your Bank account. Open it in the Bank section.",
+    "shipTo": "Ship to",
+    "recipient": "Full name",
+    "address": "Address",
+    "addressHelp": "Street, number, flat, postcode and city",
+    "addressNeeded": "Enter the name and address to pay.",
+    "subtotal": "Products",
+    "shipping": "Shipping",
+    "total": "Total",
+    "pay": "Pay {{amount}}",
+    "confirm": "Confirm purchase",
+    "confirmPay": "Confirm and pay",
+    "shops_one": "Shop",
+    "shops_other": "Shops",
+    "payment": "Payment",
+    "wallet": "LUMEN balance",
+    "payNote": "The seller is paid when the return period ends. In this test version the money is made up.",
+    "order": "Order",
+    "orders": "My orders",
+    "ongoing": "In progress",
+    "past": "Past",
+    "noOrders": "No purchases yet",
+    "noOrdersText": "Track your orders here from dispatch to delivery.",
+    "status": {
+      "preparando": "Being prepared",
+      "enviado": "On its way",
+      "entregado": "Delivered",
+      "cancelado": "Cancelled",
+      "devolucion": "Return requested",
+      "devuelto": "Returned"
+    },
+    "statusText": {
+      "preparando": "{{shop}} has until {{date}} to ship it. If they don't, we refund you {{amount}}.",
+      "enviado": "It has shipped. Let us know when you have it.",
+      "entregado": "We hope you like it.",
+      "cancelado": "We refunded {{amount}} to your balance.",
+      "devolucion": "Send it back to {{shop}}. We refund {{amount}} when they receive it or, if they don't reply, after 14 days.",
+      "devuelto": "We refunded {{amount}} to your balance."
+    },
+    "received": "I have it",
+    "tracking": "Tracking number",
+    "cancel": "Cancel order",
+    "cancelText": "It hasn't shipped yet: we refund {{amount}} right away.",
+    "return": "Return",
+    "returnUntil": "You can return it until {{date}}.",
+    "returnTitle": "Return order",
+    "returnSteps": "We let {{shop}} know. Once they receive it, we refund {{amount}} to your balance.",
+    "returnReason": "What happened",
+    "returnSend": "Request return",
+    "homeTitle": "Discover products",
+    "homeText": "From LUMEN shops and people",
+    "sell": {
+      "title": "Sell",
+      "start": "Open your shop",
+      "startText": "Upload your products and sell them here and in your reels. Opening is free: LUMEN keeps {{percent}}% of each sale.",
+      "open": "Open my shop",
+      "edit": "Shop details",
+      "needVerified": "To sell, you need to verify your identity first.",
+      "shopName": "Shop name",
+      "about": "What you sell",
+      "shippingPrice": "Shipping price in euros",
+      "shippingHelp": "Enter 0 for free shipping",
+      "dispatchDays": "How long you take to ship",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "pending": "To do",
+      "toCollect": "To be paid",
+      "collected": "Paid",
+      "others": "Other sales",
+      "ads": "Ads in reels",
+      "adsText": "You only pay if they sell: {{percent}}% extra",
+      "preview": "See it as others do",
+      "howPaid": "How you get paid",
+      "howPaidText": "The money reaches your balance when the return period ends, minus LUMEN's {{percent}}%. If the sale comes from an ad in reels, it's {{ads}}% extra.",
+      "status": {
+        "preparando": "To ship",
+        "enviado": "On its way",
+        "entregado": "Delivered",
+        "cancelado": "Cancelled",
+        "devolucion": "Return requested",
+        "devuelto": "Returned"
+      },
+      "paidByBuyer": "Buyer paid",
+      "commission": "LUMEN fee",
+      "adCommission": "Ad fee",
+      "net": "You get",
+      "shipBy": "Ship it by {{date}} or it cancels automatically.",
+      "ship": "Mark as shipped",
+      "reject": "I can't ship it",
+      "returnText": "Once it arrives, accept it and we refund the buyer. If you don't reply in 14 days, it's refunded automatically.",
+      "acceptReturn": "It arrived, refund the buyer",
+      "noProducts": "No products yet. Add your first one.",
+      "removed": "Removed by LUMEN",
+      "paused": "Not on sale",
+      "stock": "{{count}} in stock",
+      "onSale": "On sale",
+      "onSaleText": "Turn it off to hide it from the Shop and from ads.",
+      "add": "Add product",
+      "editProduct": "Edit product",
+      "publish": "Put on sale",
+      "name": "Product name",
+      "price": "Price in euros",
+      "priceHelp": "Taxes included. Minimum €1",
+      "category": "Category",
+      "description": "Description",
+      "units": "Units",
+      "inStock": "How many you have",
+      "optionName": "Option {{n}}",
+      "unitsOf": "Units {{n}}",
+      "addOption": "Add an option",
+      "removeOption": "Remove option {{n}}",
+      "optionsHelp": "Use options for sizes, colours or models."
+    }
   }
 }

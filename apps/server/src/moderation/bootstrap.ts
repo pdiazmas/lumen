@@ -19,6 +19,7 @@ import {
   type Staff,
   type StaffDb,
 } from '@lumen/staff';
+import type { Tienda } from '@lumen/tienda';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
@@ -33,6 +34,7 @@ interface Modules {
   messaging?: Messaging;
   social?: Social;
   citas?: Citas;
+  tienda?: Tienda;
 }
 
 const clock = { now: () => new Date() };
@@ -40,7 +42,7 @@ const clock = { now: () => new Date() };
 /** Moderación con lo que aporta cada módulo activo y, si se configura, el panel del personal. */
 export async function bootstrapModeration(
   config: AppConfig,
-  { identity, messaging, social, citas }: Modules,
+  { identity, messaging, social, citas, tienda }: Modules,
 ): Promise<ModerationRuntime> {
   if (!config.moderation || !identity) return {};
   const mod = await openDatabase(
@@ -57,6 +59,7 @@ export async function bootstrapModeration(
       ...(messaging ? { nucleo: messaging.reports } : {}),
       ...(social ? { social: social.moderation } : {}),
       ...(citas ? { citas: citas.moderation } : {}),
+      ...(tienda ? { tienda: tienda.moderation } : {}),
     },
   });
   if (!config.staff) return { moderation, close: mod.close };

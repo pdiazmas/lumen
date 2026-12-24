@@ -1,4 +1,4 @@
-import { ADDRESS_MAX, ORDER_NOTE_MAX, type Address } from '@lumen/contracts';
+import { ADDRESS_MAX, ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Address } from '@lumen/contracts';
 import {
   Button,
   Chip,
@@ -20,6 +20,7 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
+import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -36,7 +37,6 @@ import {
 } from './cartStore';
 import { GroupNotice } from './GroupNotice';
 import { ModeChips } from './ModeChips';
-import { Stepper } from './Stepper';
 
 const ADDRESS_MIN = 5;
 /** Fallos del pedido que tienen una salida concreta; el resto usa el texto general. */
@@ -169,7 +169,8 @@ export default function Cart() {
                 : euros(line.dish.priceCents * line.quantity)
             }
             trailing={
-              <Stepper
+              <QuantityStepper
+                max={ORDER_QUANTITY_MAX}
                 name={line.dish.name}
                 value={line.quantity}
                 onChange={(quantity) => setLine(restaurant.id, { ...line, quantity })}

@@ -35,6 +35,7 @@ export const DATABASES = [
   'lumen_analytics',
   'lumen_ledger',
   'lumen_comida',
+  'lumen_tienda',
   'lumen_trabajo',
 ];
 const SUFFIX = '.dump.enc';

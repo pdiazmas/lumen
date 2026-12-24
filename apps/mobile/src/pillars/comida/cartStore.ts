@@ -1,6 +1,5 @@
 import {
   ORDER_ITEMS_MAX,
-  ORDER_QUANTITY_MAX,
   type Dish,
   type GroupOrder,
   type Order,
@@ -8,6 +7,7 @@ import {
   type Restaurant,
 } from '@lumen/contracts';
 import { create } from 'zustand';
+import { onSignOut } from '@/state/session';
 
 export interface CartLine {
   dishId: string;
@@ -49,6 +49,7 @@ export const clearCart = () => useCart.setState({ restaurantId: null, lines: [],
 
 /** Deja el carrito como al abrir la app. */
 export const resetCart = () => useCart.setState(EMPTY);
+onSignOut(resetCart);
 
 export const setDelivery = (change: Partial<Delivery>) =>
   useCart.setState((cart) => ({ delivery: { ...cart.delivery, ...change } }));
@@ -90,9 +91,6 @@ export const canAddLine = (cart: Cart, restaurantId: string, dishId: string) =>
   cart.restaurantId !== restaurantId ||
   cart.lines.length < ORDER_ITEMS_MAX ||
   cart.lines.some((l) => l.dishId === dishId);
-
-export const clampQuantity = (quantity: number) =>
-  Math.min(Math.max(quantity, 0), ORDER_QUANTITY_MAX);
 
 /** Repetir un pedido: sus platos que siguen en la carta, con las mismas notas. */
 export function repeatOrder(order: Order) {

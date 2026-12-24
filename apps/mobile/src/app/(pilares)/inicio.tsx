@@ -20,6 +20,7 @@ import { centerApi } from '@/center/api';
 import { HomeCard } from '@/center/HomeCard';
 import BancoHomeSummary from '@/pillars/banco/HomeSummary';
 import ComidaHomeSummary from '@/pillars/comida/HomeSummary';
+import TiendaHomeSummary from '@/pillars/tienda/HomeSummary';
 import TrabajoHomeSummary from '@/pillars/trabajo/HomeSummary';
 import { pillarList, VERIFIED_PILLARS } from '@/pillars/names';
 import { compiledPillars, isCompiled, PILLAR_ICONS } from '@/pillars/registry';
@@ -140,11 +141,13 @@ export default function Inicio() {
     .map((item) => <HomeCard key={item.kind} item={item} />);
   const banco = isCompiled('banco');
   const comida = isCompiled('comida');
-  const summaries = banco || comida || cards.length > 0;
+  const tienda = isCompiled('tienda');
+  const summaries = banco || comida || tienda || cards.length > 0;
   const pillarCards = summaries ? (
     <View style={{ gap: space[3] }}>
       {banco ? <BancoHomeSummary /> : null}
       {comida ? <ComidaHomeSummary /> : null}
+      {tienda ? <TiendaHomeSummary /> : null}
       {isCompiled('trabajo') ? <TrabajoHomeSummary /> : null}
       {cards}
     </View>

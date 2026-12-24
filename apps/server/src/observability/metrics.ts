@@ -10,7 +10,7 @@ import { collectDefaultMetrics, Counter, Histogram, Registry } from '@prometheus
 export const metricsRegistry = new Registry();
 collectDefaultMetrics({ register: metricsRegistry });
 
-const PILLAR_PREFIXES = new Set(['social', 'citas', 'banco', 'trabajo', 'comida']);
+const PILLAR_PREFIXES = new Set(['social', 'citas', 'banco', 'trabajo', 'comida', 'tienda']);
 
 const duration = new Histogram({
   name: 'lumen_http_request_duration_seconds',

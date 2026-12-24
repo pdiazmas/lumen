@@ -454,6 +454,14 @@ export const iconData = {
       }
     }
   ],
+  "tienda": [
+    {
+      "type": "path",
+      "attrs": {
+        "d": "M5.5 8h13l1 11.5h-15zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"
+      }
+    }
+  ],
   "movil": [
     {
       "type": "rect",

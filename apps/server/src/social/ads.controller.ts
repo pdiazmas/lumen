@@ -13,12 +13,14 @@ import {
 } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
-import type { Social } from '@lumen/social';
+import type { AdVenue, ProductLookup, Social } from '@lumen/social';
+import type { Tienda } from '@lumen/tienda';
 import { Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { COMIDA } from '../comida/tokens';
 import { CurrentPrincipal, IdParam, perHour, ZodBody, type Principal } from '../http/pillar';
 import { IDENTITY } from '../identity/tokens';
+import { TIENDA } from '../tienda/tokens';
 import { SocialRoutes } from './routes';
 import { SOCIAL } from './tokens';
 
@@ -29,8 +31,8 @@ const EVENT_THROTTLE = perHour(1000);
 const MANAGE_THROTTLE = perHour(60);
 
 /**
- * Anuncios en Reels (EMP-06). Aquí se juntan los tres dueños de los datos: Social (el reel y los
- * gustos), Comida (el producto) y la identidad (el permiso de publicidad personalizada, NUC-24).
+ * Anuncios en Reels (EMP-06). Aquí se juntan los dueños de los datos: Social (el reel y los
+ * gustos), Comida y la Tienda (el producto) y la identidad (el permiso de publicidad personalizada, NUC-24).
  */
 @SocialRoutes()
 export class SocialAdsController {
@@ -39,29 +41,43 @@ export class SocialAdsController {
     @Inject(IDENTITY) private readonly identity: Identity,
     private readonly flags: FlagService,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+    @Optional() @Inject(TIENDA) private readonly tienda?: Tienda,
   ) {}
 
-  /** Comida si hay anuncios en esta versión; sin ella no hay nada que vender. */
-  private shop(): Comida | undefined {
-    const on = this.flags.isEnabled(REEL_ADS_FLAG) && this.flags.isPillarEnabled('comida');
-    return on ? this.comida : undefined;
+  /** Los pilares que venden y están encendidos; con los anuncios apagados, ninguno. */
+  private sellers(): { comida?: Comida; tienda?: Tienda } {
+    if (!this.flags.isEnabled(REEL_ADS_FLAG)) return {};
+    return {
+      comida: this.flags.isPillarEnabled('comida') ? this.comida : undefined,
+      tienda: this.flags.isPillarEnabled('tienda') ? this.tienda : undefined,
+    };
   }
 
-  /** La tienda de un restaurante de quien pregunta; lo ajeno responde como lo que no existe. */
-  private async ownShop(me: Principal, venueId: string): Promise<Comida> {
-    const shop = this.shop();
-    if (!shop) throw new LumenError('NOT_FOUND');
-    await shop.owners.owned(me.accountId, venueId);
-    return shop;
+  /** El negocio de quien pregunta y lo que vende; lo ajeno responde como lo que no existe. */
+  private async ownVenue(me: Principal, id: string): Promise<AdVenue> {
+    const { comida, tienda } = this.sellers();
+    if ((await tienda?.seller.shop(me.accountId))?.id === id) {
+      return { id, kind: 'producto', products: await tienda!.catalog.promoted({ shopId: id }) };
+    }
+    if (!comida) throw new LumenError('NOT_FOUND');
+    await comida.owners.owned(me.accountId, id);
+    return { id, kind: 'plato', products: await comida.restaurants.productsOf(id) };
   }
 
   @Get('reels/ads')
   async forReels(@CurrentPrincipal() me: Principal): Promise<ReelAds> {
-    const shop = this.shop();
-    if (!shop) return { ads: [], every: REELS_PER_AD };
+    const { comida, tienda } = this.sellers();
+    if (!comida && !tienda) return { ads: [], every: REELS_PER_AD };
+    const products: ProductLookup = async (ids) =>
+      (
+        await Promise.all([
+          comida?.restaurants.products(ids, { open: true }) ?? [],
+          tienda?.catalog.promoted({ ids }) ?? [],
+        ])
+      ).flat();
     return this.social.ads.forReels(me.accountId, {
       personalized: await this.identity.consents.isGranted(me.accountId, 'ads'),
-      products: (ids) => shop.restaurants.products(ids, { open: true }),
+      products,
     });
   }
 
@@ -78,8 +94,7 @@ export class SocialAdsController {
 
   @Get('venues/:id/ads')
   async ofVenue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<VenueAds> {
-    const shop = await this.ownShop(me, id);
-    return this.social.ads.ofVenue(me.accountId, id, await shop.restaurants.productsOf(id));
+    return this.social.ads.ofVenue(me.accountId, await this.ownVenue(me, id));
   }
 
   @Post('venues/:id/ads')
@@ -90,12 +105,7 @@ export class SocialAdsController {
     @IdParam('id') id: string,
     @ZodBody(AdCreateSchema) body: AdCreate,
   ): Promise<void> {
-    const shop = await this.ownShop(me, id);
-    const products = await shop.restaurants.productsOf(id);
-    if (!products.some((product) => product.id === body.productId)) {
-      throw new LumenError('NOT_FOUND');
-    }
-    await this.social.ads.create(me.accountId, id, body);
+    await this.social.ads.create(me.accountId, await this.ownVenue(me, id), body);
   }
 
   @Put('ads/:id')

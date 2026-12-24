@@ -140,6 +140,7 @@ export const EXPORT_SECTIONS = [
   'movements',
   'applications',
   'orders',
+  'shop',
 ] as const;
 export const ExportSectionSchema = z.enum(EXPORT_SECTIONS);
 export type ExportSection = z.infer<typeof ExportSectionSchema>;
@@ -150,6 +151,7 @@ export const EXPORT_SECTION_PILLAR: Record<ExportSection, Pillar | null> = {
   movements: 'banco',
   applications: 'trabajo',
   orders: 'comida',
+  shop: 'tienda',
 };
 
 export const DataExportRequestSchema = z

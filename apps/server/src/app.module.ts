@@ -66,6 +66,7 @@ import { ModerationController } from './moderation/moderation.controller';
 import { MODERATION, STAFF, SUPPORT } from './moderation/tokens';
 import type { Analytics } from '@lumen/analytics';
 import type { Comida } from '@lumen/comida';
+import type { Tienda } from '@lumen/tienda';
 import type { Trabajo } from '@lumen/trabajo';
 import type { Wallet } from '@lumen/wallet';
 import type { Support } from '@lumen/support';
@@ -82,6 +83,9 @@ import { ComidaController } from './comida/comida.controller';
 import { ComidaHomeController } from './comida/home.controller';
 import { ComidaOwnerController } from './comida/owner.controller';
 import { COMIDA } from './comida/tokens';
+import { TiendaSellerController } from './tienda/seller.controller';
+import { TiendaController } from './tienda/tienda.controller';
+import { TIENDA } from './tienda/tokens';
 import { TRABAJO } from './trabajo/tokens';
 import { TrabajoDocumentsController } from './trabajo/documents.controller';
 import { TrabajoCompanyController, TrabajoController } from './trabajo/trabajo.controller';
@@ -111,6 +115,8 @@ export interface AppModuleOptions {
   wallet?: Wallet;
   /** Pilar Comida (necesita la Cartera para cobrar). */
   comida?: Comida;
+  /** Pilar Tienda (necesita la Cartera para cobrar). */
+  tienda?: Tienda;
   /** Pilar Trabajo (necesita la identidad para la verificación de edad). */
   trabajo?: Trabajo;
   /** Buzón falso de SMS y emails (desarrollo y versión de prueba). */
@@ -135,6 +141,7 @@ export class AppModule {
     analytics,
     wallet,
     comida,
+    tienda,
     trabajo,
     devOutbox,
     extraControllers = [],
@@ -157,12 +164,15 @@ export class AppModule {
         ]
       : [];
     const purgers: AccountPurger[] = [
-      // Banco va primero: si queda dinero se niega la baja antes de borrar nada (EST-45).
+      // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
+      // dinero en Banco (EST-45).
+      ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),
     ];
@@ -176,6 +186,7 @@ export class AppModule {
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
       ...(wallet ? { movements: (id: string) => wallet.exportAccount(id) } : {}),
       ...(comida ? { orders: (id: string) => comida.exportAccount(id) } : {}),
+      ...(tienda ? { shop: (id: string) => tienda.exportAccount(id) } : {}),
       ...(trabajo ? { applications: (id: string) => trabajo.exportAccount(id) } : {}),
     };
     const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
@@ -188,6 +199,7 @@ export class AppModule {
       ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
       ...(trabajo ? [{ pillar: 'trabajo' as const, source: trabajo.center }] : []),
       ...(comida ? [{ pillar: 'comida' as const, source: comida.center }] : []),
+      ...(tienda ? [{ pillar: 'tienda' as const, source: tienda.center }] : []),
       ...(moderation ? [{ pillar: null, source: moderation.center }] : []),
       ...(support ? [{ pillar: null, source: support.center }] : []),
     ];
@@ -273,6 +285,7 @@ export class AppModule {
         ...(comida && identity
           ? [ComidaController, ComidaHomeController, ComidaOwnerController]
           : []),
+        ...(tienda && identity ? [TiendaController, TiendaSellerController] : []),
         ...(trabajo && identity
           ? [TrabajoController, TrabajoCompanyController, TrabajoDocumentsController]
           : []),
@@ -293,6 +306,7 @@ export class AppModule {
         ...citasProviders,
         ...bancoProviders,
         ...(comida ? [{ provide: COMIDA, useValue: comida }] : []),
+        ...(tienda ? [{ provide: TIENDA, useValue: tienda }] : []),
         ...(trabajo ? [{ provide: TRABAJO, useValue: trabajo }] : []),
         ...moderationProviders,
         ...(outboxEnabled ? [{ provide: DEV_OUTBOX, useValue: devOutbox }] : []),

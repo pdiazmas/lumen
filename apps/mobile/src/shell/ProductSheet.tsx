@@ -1,10 +1,22 @@
 import type { AdProduct } from '@lumen/contracts';
-import ShopSheet from '@/pillars/comida/ShopSheet';
+import DishShopSheet from '@/pillars/comida/ShopSheet';
 import { isCompiled } from '@/pillars/registry';
+import ProductShopSheet from '@/pillars/tienda/ShopSheet';
 
-/** Comprar un producto sin salir de donde se anuncia. Hoy todo lo que se vende es de Comida. */
-export function ProductSheet({ product, onClose }: { product: AdProduct; onClose: () => void }) {
-  return product.kind === 'plato' && isCompiled('comida') ? (
-    <ShopSheet product={product} onClose={onClose} />
+/** Comprar un producto sin salir del reel que lo anuncia: un plato de Comida o algo de la Tienda. */
+export function ProductSheet({
+  product,
+  adId,
+  onClose,
+}: {
+  product: AdProduct;
+  adId: string;
+  onClose: () => void;
+}) {
+  if (product.kind === 'plato') {
+    return isCompiled('comida') ? <DishShopSheet product={product} onClose={onClose} /> : null;
+  }
+  return isCompiled('tienda') ? (
+    <ProductShopSheet product={product} adId={adId} onClose={onClose} />
   ) : null;
 }

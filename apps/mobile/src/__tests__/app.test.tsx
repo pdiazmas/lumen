@@ -11,6 +11,7 @@ describe('Pilares compilados (TRV-18)', () => {
       'trabajo',
       'citas',
       'comida',
+      'tienda',
     ]);
     expect(parseCompiledPillars('citas,social')).toEqual(['social', 'citas']);
   });
@@ -40,7 +41,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
     // Solo las pestañas de la barra inferior: un pilar abierto añade las suyas arriba.
     const tabs = () =>
       screen.getAllByTestId(/^tab-(?!center)/).map((t) => t.props.accessibilityLabel);
-    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Banco']);
+    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Tienda']);
     expect(screen.getByRole('tab', { name: 'Inicio' }).props.accessibilityState.selected).toBe(
       true,
     );
@@ -54,7 +55,7 @@ describe('Esqueleto de la app (TRV-01)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
     expect(screen).toHavePathname('/citas');
     // Los huecos de la barra son fijos: abrir otro pilar desde «Más» no mueve ninguno.
-    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Banco']);
+    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Tienda']);
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {

@@ -34,6 +34,7 @@
     "@lumen/social": "workspace:*",
     "@lumen/staff": "workspace:*",
     "@lumen/support": "workspace:*",
+    "@lumen/tienda": "workspace:*",
     "@lumen/trabajo": "workspace:*",
     "@lumen/wallet": "workspace:*",
     "@nestjs/common": "12.7.4",

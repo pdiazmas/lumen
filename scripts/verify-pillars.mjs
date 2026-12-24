@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PUBLIC = ['social', 'citas'];
-const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida'];
+const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'];
 const platforms = (process.env.VERIFY_PLATFORMS ?? 'web,ios').split(',');
 const MB = 1024 * 1024;
 /**
