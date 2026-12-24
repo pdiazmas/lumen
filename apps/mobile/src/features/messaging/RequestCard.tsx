@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useAction } from '@/api/useAction';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
@@ -99,7 +99,7 @@ export function RequestCard({ runtime, peerId, mode }: RequestCardProps) {
           text={t('messages.blockConfirmText')}
           onClose={() => setBlocking(false)}
           onConfirm={async () => {
-            await safetyApi.block(profile.accountId);
+            await blockAccount(profile.accountId);
             await runtime.decline(peerId, mode);
             router.back();
           }}

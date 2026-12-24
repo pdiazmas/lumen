@@ -115,17 +115,17 @@ export function AppShell() {
           onSelect={go}
         />
         <View style={{ flex: 1 }}>
-          <CallBar />
-          {screens}
+          <CallBar>{screens}</CallBar>
         </View>
       </View>
     );
   }
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
-      <CallBar />
-      <View style={{ flex: 1 }}>{screens}</View>
-      <NoticeBanner />
+      <CallBar>
+        <View style={{ flex: 1 }}>{screens}</View>
+        <NoticeBanner />
+      </CallBar>
       {IMMERSIVE.some((r) => r.test(pathname)) ? null : (
         // La barra se pliega al bajar por una pantalla y vuelve al subir.
         <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>

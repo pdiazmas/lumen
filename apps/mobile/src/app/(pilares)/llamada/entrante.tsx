@@ -16,11 +16,21 @@ import { Screen } from '@/shell/Screen';
 function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   const { t } = useTranslation();
   const callerId = call.callerId ?? call.peerId;
-  const caller = usePeerName(callerId);
+  const callerName = usePeerName(callerId);
   const group = usePeerName(call.peerId);
-  const readChat = useCallback((r: MessagingRuntime) => r.chat(callerId), [callerId]);
-  const known = useMessagingData(readChat)?.accepted ?? true;
-  const answer = useAction((accept: boolean) => (accept ? calls.accept() : calls.decline()));
+  const who = useMessagingData(
+    useCallback(
+      async (r: MessagingRuntime) => ({
+        known: (await r.chat(callerId)).accepted,
+        hidden: await r.isHidden(call.peerId),
+      }),
+      [callerId, call.peerId],
+    ),
+  );
+  // De un chat oculto no se dice quién llama: el móvil puede estar a la vista de cualquiera.
+  const caller = who?.hidden ? t('calls.hiddenCaller') : callerName;
+  const answer = useAction((run: () => Promise<void>) => run());
+  const press = (run: () => Promise<void>) => (answer.busy ? undefined : () => void answer.run(run));
   return (
     <Screen
       header={null}
@@ -31,14 +41,23 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
             label={t('calls.decline')}
             caption={t('calls.decline')}
             tone="danger"
-            onPress={answer.busy ? undefined : () => void answer.run(false)}
+            onPress={press(() => calls.decline())}
           />
+          {call.video ? (
+            <CallButton
+              icon="telefono"
+              label={t('calls.answerVoice')}
+              caption={t('calls.short.voice')}
+              filled
+              onPress={press(() => calls.accept({ camera: false }))}
+            />
+          ) : null}
           <CallButton
             icon={call.video ? 'video' : 'telefono'}
             label={t('calls.answer')}
             caption={t('calls.answer')}
             tone="brand"
-            onPress={answer.busy ? undefined : () => void answer.run(true)}
+            onPress={press(() => calls.accept())}
           />
         </View>
       }
@@ -48,12 +67,15 @@ function Incoming({ calls, call }: { calls: CallManager; call: ActiveCall }) {
           {call.video ? t('calls.incomingVideo') : t('calls.incomingCall')}
         </Text>
         <Avatar name={caller} size={CALL_AVATAR} />
-        <Text variant="titleMd">{caller}</Text>
-        {call.peerId !== callerId ? <Text tone="inkMuted">{group}</Text> : null}
+        <Text variant="titleMd" align="center">
+          {caller}
+        </Text>
+        {call.mode === 'dating' ? <Text tone="inkMuted">{t('modes.dating')}</Text> : null}
+        {call.peerId !== callerId && !who?.hidden ? <Text tone="inkMuted">{group}</Text> : null}
       </View>
-      {known ? null : (
+      {who?.known === false ? (
         <SecurityAlert tone="warning" title={t('calls.notContact')} text={t('calls.neverCodes')} />
-      )}
+      ) : null}
     </Screen>
   );
 }

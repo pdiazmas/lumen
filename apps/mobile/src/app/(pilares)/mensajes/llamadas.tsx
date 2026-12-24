@@ -18,12 +18,16 @@ import type { CallRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { clock } from '@/shell/clock';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { dayOf, groupByDay } from '@/shell/days';
 
 /** El enlace dice de quién es: quien entra solo acepta la clave de esa cuenta. */
 const linkTo = (callId: string, mode: ModeKey, hostId: string) =>
   Linking.createURL(`llamada/${callId}`, { queryParams: { de: hostId, modo: mode } });
+
+/** Lo que dura la sala de un enlace en el servidor. */
+const LINK_TTL_MS = 24 * 60 * 60_000;
 
 function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const { t } = useTranslation();
@@ -33,9 +37,11 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const when = dayOf(call.startedAt, new Date()) === 'earlier' ? date : time;
   const name = usePeerName(call.peerId);
   const { start } = useStartCall();
-  const minutes = call.endedAt
-    ? Math.round((Date.parse(call.endedAt) - Date.parse(call.startedAt)) / 60_000)
-    : 0;
+  // El rato de timbre no cuenta; las llamadas anteriores a apuntarlo no dicen duración.
+  const talked =
+    call.connectedAt && call.endedAt
+      ? clock(Date.parse(call.endedAt) - Date.parse(call.connectedAt))
+      : undefined;
   const kind =
     call.outcome === 'answered'
       ? t(`calls.outcome.${call.direction}`)
@@ -43,7 +49,7 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
   const subtitle = [
     kind,
     when(call.startedAt),
-    call.outcome === 'answered' && minutes > 0 ? t('calls.duration', { min: minutes }) : undefined,
+    talked,
   ];
   return (
     <ListItem
@@ -67,14 +73,17 @@ function CallRow({ call, last }: { call: CallRecord; last: boolean }) {
 function LinkRow({ call, last, onOpen }: { call: CallRecord; last: boolean; onOpen: () => void }) {
   const { t } = useTranslation();
   const when = useFormatDate({ day: 'numeric', month: 'short' });
+  const [openedAt] = useState(Date.now);
+  const expired = openedAt - Date.parse(call.startedAt) > LINK_TTL_MS;
+  const date = when(call.startedAt);
   return (
     <ListItem
       icon="enlace"
       title={t('calls.linkTitle')}
-      subtitle={when(call.startedAt)}
-      chevron
+      subtitle={expired ? `${date} · ${t('calls.linkExpired')}` : date}
+      chevron={!expired}
       last={last}
-      onPress={onOpen}
+      onPress={expired ? undefined : onOpen}
     />
   );
 }
@@ -148,14 +157,17 @@ function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
             }
           />
         </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            label={t('calls.createLink')}
-            variant="secondary"
-            block
-            onPress={calls && !create.busy ? () => void create.run() : undefined}
-          />
-        </View>
+        {/* En Citas solo se habla con un match: un enlace dejaría pedir paso a cualquiera. */}
+        {mode === 'dating' ? null : (
+          <View style={{ flex: 1 }}>
+            <Button
+              label={t('calls.createLink')}
+              variant="secondary"
+              block
+              onPress={calls && !create.busy ? () => void create.run() : undefined}
+            />
+          </View>
+        )}
       </View>
       {create.error ? <Text tone="danger">{create.error}</Text> : null}
       {history.length ? (

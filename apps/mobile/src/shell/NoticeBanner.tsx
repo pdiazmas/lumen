@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Animated, AppState, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { centerApi } from '@/center/api';
+import { useMessaging } from '@/messaging/state';
 import { usePreferences } from '@/state/preferences';
 import { haptic } from './haptics';
 
@@ -88,7 +89,8 @@ export function NoticeBanner() {
   useNewNotices((fresh) => {
     setCount(fresh);
     haptic.success();
-    if (sounds) chime();
+    // Con una llamada en marcha solo vibra: en iOS, otro sonido le quitaría el audio.
+    if (sounds && !useMessaging.getState().calls?.call) chime();
   });
   useEffect(() => {
     if (!count) return undefined;

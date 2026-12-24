@@ -1,5 +1,14 @@
-import { registerGlobals, RNE2EEManager, RNKeyProvider, VideoView } from '@livekit/react-native';
-import { Room, RoomEvent, Track, type VideoTrack } from 'livekit-client';
+import {
+  AndroidAudioTypePresets,
+  AudioSession,
+  registerGlobals,
+  RNE2EEManager,
+  RNKeyProvider,
+  setupIOSAudioManagement,
+  VideoView,
+} from '@livekit/react-native';
+import { ConnectionState, Room, RoomEvent, Track, type VideoTrack } from 'livekit-client';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import {
   LOCAL_PARTICIPANT,
@@ -32,16 +41,49 @@ function cameraTrack(room: Room, participantId: string): VideoTrack | undefined 
   return track && !track.isMuted ? track : undefined;
 }
 
+/**
+ * Por dónde se oye la llamada: de voz, por el auricular; con vídeo, por el altavoz. Unos auriculares
+ * conectados van siempre primero. Devuelve cómo soltar el audio al acabar.
+ */
+async function routeAudio(video: boolean): Promise<() => Promise<void>> {
+  if (Platform.OS === 'ios') {
+    const release = setupIOSAudioManagement(video);
+    return async () => release();
+  }
+  await AudioSession.configureAudio({
+    android: {
+      preferredOutputList: [
+        'bluetooth',
+        'headset',
+        ...(video ? (['speaker', 'earpiece'] as const) : (['earpiece', 'speaker'] as const)),
+      ],
+      audioTypeOptions: AndroidAudioTypePresets.communication,
+    },
+  });
+  await AudioSession.startAudioSession();
+  return AudioSession.stopAudioSession;
+}
+
+/** El altavoz o lo que había antes de ponerlo: unos auriculares conectados o el auricular. */
+async function speakerOutput(on: boolean): Promise<string> {
+  if (Platform.OS === 'ios') return on ? 'force_speaker' : 'default';
+  if (on) return 'speaker';
+  const outputs = await AudioSession.getAudioOutputs();
+  return ['bluetooth', 'headset'].find((o) => outputs.includes(o)) ?? 'earpiece';
+}
+
 function ParticipantVideo({ participantId, style }: ParticipantVideoProps) {
   const room = useRoom((s) => s.room);
   useRoom((s) => s.version);
   const track = room ? cameraTrack(room, participantId) : undefined;
   if (!track) return null;
+  // Solo la cámara de delante se ve como en un espejo.
+  const front = track.mediaStreamTrack.getSettings().facingMode !== 'environment';
   return (
     <VideoView
       videoTrack={track}
       style={style}
-      mirror={participantId === LOCAL_PARTICIPANT}
+      mirror={participantId === LOCAL_PARTICIPANT && front}
       objectFit="cover"
     />
   );
@@ -54,34 +96,52 @@ function ParticipantVideo({ participantId, style }: ParticipantVideoProps) {
 export const liveKitEngine: CallEngine = {
   ParticipantVideo,
 
-  async connect({ url, token, key, wants, onParticipants, onDisconnected }) {
+  async connect({ url, token, video, key, wants, onParticipants, onReconnecting, onDisconnected }) {
     if (!globalsReady) {
-      registerGlobals();
+      registerGlobals({ autoConfigureAudioSession: false });
       globalsReady = true;
     }
     const keyProvider = new RNKeyProvider({});
     if (key) await keyProvider.setSharedKey(key);
     const room = new Room({ encryption: { e2eeManager: new RNE2EEManager(keyProvider) } });
     const others = () => [...room.remoteParticipants.values()].map((p) => p.identity);
+    // Al rehacer la conexión, la sala da por ida a la gente justo antes de decir que reconecta: se
+    // espera a saberlo para no contar esas bajas, que harían volver a pedir paso a todos.
+    const report = () =>
+      queueMicrotask(() => {
+        if (room.state === ConnectionState.Connected) onParticipants(others());
+      });
     room
-      .on(RoomEvent.ParticipantConnected, () => onParticipants(others()))
-      .on(RoomEvent.ParticipantDisconnected, () => onParticipants(others()))
+      .on(RoomEvent.ParticipantConnected, report)
+      .on(RoomEvent.ParticipantDisconnected, report)
+      .on(RoomEvent.Reconnecting, () => onReconnecting(true))
+      .on(RoomEvent.Reconnected, () => {
+        onReconnecting(false);
+        report();
+      })
       .on(RoomEvent.Disconnected, () => {
         useRoom.setState((s) => (s.room === room ? { room: null } : s));
         onDisconnected();
       });
     TRACK_EVENTS.forEach((event) => room.on(event, bump));
+    let releaseAudio: () => Promise<void> = async () => undefined;
     const leave = async () => {
       useRoom.setState((s) => (s.room === room ? { room: null } : s));
-      await room.disconnect();
-      keyProvider.dispose();
+      try {
+        await room.disconnect();
+      } finally {
+        keyProvider.dispose();
+        await releaseAudio();
+      }
     };
     try {
+      releaseAudio = await routeAudio(video);
       await room.connect(url, token);
       await room.setE2EEEnabled(true);
       const { microphone, camera } = wants();
       await room.localParticipant.setMicrophoneEnabled(microphone);
-      if (camera) await room.localParticipant.setCameraEnabled(true);
+      // Sin permiso de cámara se habla igual: la pantalla la enseña apagada.
+      if (camera) await room.localParticipant.setCameraEnabled(true).catch(() => undefined);
     } catch (error) {
       // Sin permiso o sin red no hay llamada: tampoco puede quedar la sala abierta por detrás.
       await leave().catch(() => undefined);
@@ -97,7 +157,9 @@ export const liveKitEngine: CallEngine = {
         const track = room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
         const facing = track?.mediaStreamTrack.getSettings().facingMode;
         await track?.restartTrack({ facingMode: facing === 'user' ? 'environment' : 'user' });
+        bump();
       },
+      setSpeaker: async (on) => AudioSession.selectAudioOutput(await speakerOutput(on)),
       setKey: (newKey) => keyProvider.setSharedKey(newKey),
       leave,
     };

@@ -582,6 +582,11 @@ export class MessagingRuntime {
     return this.revealed;
   }
 
+  /** ¿Está este chat tras el código ahora mismo? */
+  async isHidden(peerId: string): Promise<boolean> {
+    return !this.revealed && !!(await this.deps.store.getChat(peerId))?.hidden;
+  }
+
   /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
   async requests(mode: ModeKey): Promise<Conversation[]> {
     const { waiting } = await this.inbox(mode);
@@ -649,6 +654,14 @@ export class MessagingRuntime {
     if (allows && !group) return allows(peerId).catch(() => false);
     return (await this.deps.store.getChat(peerId))?.accepted ?? !!group;
   };
+
+  /** ¿Se le puede llamar? En un grupo, si se puede escribir; con una persona, si no es una solicitud. */
+  async canCall(peerId: string, mode: ModeKey): Promise<boolean> {
+    const group = await this.deps.store.getGroup(peerId);
+    if (group && !canSend(group, this.accountId)) return false;
+    if (this.rules(mode).allows && !group) return true;
+    return (await this.deps.store.getChat(peerId))?.accepted !== false;
+  }
 
   /**
    * Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. De un grupo,

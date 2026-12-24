@@ -8,17 +8,20 @@ import {
   Text,
   radius,
   space,
+  useAnnounce,
   useTheme,
 } from '@lumen/ui';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { LOCAL_PARTICIPANT, type CallEngine } from '@/calls/engine';
 import { useAction } from '@/api/useAction';
-import type { ActiveCall, CallManager } from '@/calls/manager';
+import type { ActiveCall, CallEnding, CallManager, CallState } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
-import { useLeaveCall } from '@/features/calls/useLeaveCall';
 import { CALL_AVATAR, CallControls } from '@/features/calls/CallControls';
+import { useLeaveCall } from '@/features/calls/useLeaveCall';
+import { useStartCall } from '@/features/calls/useStartCall';
 import { useNames } from '@/features/messaging/RichContent';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -37,6 +40,12 @@ function useElapsed(since: string | undefined) {
   }, [since]);
   if (!since) return null;
   return clock(now - Date.parse(since));
+}
+
+/** Con vídeo la pantalla no se apaga; de voz sí puede. */
+function KeepAwake() {
+  useKeepAwake();
+  return null;
 }
 
 function Tile({
@@ -79,8 +88,20 @@ function Tile({
         />
       ) : null}
       {solo ? null : (
-        <View style={{ position: 'absolute', left: space[2], bottom: space[2] }}>
-          <Text variant="caption">{name}</Text>
+        <View
+          style={{
+            position: 'absolute',
+            left: space[2],
+            bottom: space[2],
+            maxWidth: '90%',
+            paddingHorizontal: space[2],
+            borderRadius: radius.sm,
+            backgroundColor: colors.surface0,
+          }}
+        >
+          <Text variant="caption" numberOfLines={1}>
+            {name}
+          </Text>
         </View>
       )}
     </View>
@@ -142,15 +163,25 @@ function InCall({
     calling: t('calls.calling'),
     active: elapsed,
   }[call.phase];
+  // El contador no se anuncia: el lector hablaría cada segundo.
+  const talking = call.phase === 'active' ? t('calls.connected') : status;
+  useAnnounce(call.reconnecting ? t('calls.reconnecting') : talking);
+  const waitingNames = useNames(call.waiting);
+  useAnnounce(call.waiting.length ? t('calls.wantsToJoin', { name: waitingNames[0] ?? '' }) : null);
   return (
     <Screen
       header={<ScreenHeader title={call.video ? t('calls.videoCall') : t('calls.voiceCall')} />}
       footer={<CallControls calls={calls} call={call} />}
     >
       <View style={{ alignItems: 'center', gap: space[1] }}>
-        {call.peerId === call.id ? null : <Text variant="titleLg">{title}</Text>}
-        <Text tone="inkMuted">{status}</Text>
+        {call.peerId === call.id ? null : (
+          <Text variant="titleLg" align="center">
+            {title}
+          </Text>
+        )}
+        <Text tone="inkMuted">{call.reconnecting ? t('calls.reconnecting') : status}</Text>
       </View>
+      {call.video || call.cameraOn ? <KeepAwake /> : null}
       <Waiting calls={calls} call={call} />
       <E2eNotice label={t('messages.e2e')} />
       {solo ? (
@@ -172,10 +203,49 @@ function InCall({
   );
 }
 
+/** Cómo ha acabado una llamada que no llegó a hablarse, con quién era y cómo volver a llamar. */
+function Ended({
+  ending,
+  last,
+  onClose,
+}: {
+  ending: CallEnding;
+  last: CallState['last'];
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { start } = useStartCall();
+  const name = usePeerName(last?.peerId ?? '');
+  const title = t(`calls.ending.${ending}`);
+  useAnnounce(title);
+  // De un enlace no hay a quién llamar: solo se puede volver a abrir.
+  const again = last && ending !== 'linkEnded' && ending !== 'turnedAway' && !!name;
+  return (
+    <Screen header={<ScreenHeader title={t('calls.calls')} />}>
+      <EmptyState
+        icon="colgar"
+        title={title}
+        text={again ? name : undefined}
+        action={
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            {again ? (
+              <Button
+                label={t('calls.retry')}
+                variant="secondary"
+                onPress={() => start(last.peerId, last.mode, last.video, { replace: true })}
+              />
+            ) : null}
+            <Button label={t('common.close')} onPress={onClose} />
+          </View>
+        }
+      />
+    </Screen>
+  );
+}
+
 /** Llamada en curso (m-msg-llamada y m-msg-videollamada, MSG-17). Al colgar vuelve atrás. */
 export default function LlamadaActual() {
-  const { t } = useTranslation();
-  const { calls, call, ending } = useCall();
+  const { calls, call, ending, last } = useCall();
   const leave = useLeaveCall(!call && !ending);
   const close = useCallback(() => {
     calls?.forgetEnding();
@@ -183,13 +253,5 @@ export default function LlamadaActual() {
   }, [calls, leave]);
   if (calls && call) return <InCall calls={calls} call={call} engine={calls.engine} />;
   if (!ending) return null;
-  return (
-    <Screen header={<ScreenHeader title={t('calls.calls')} />}>
-      <EmptyState
-        icon="colgar"
-        title={t(`calls.ending.${ending}`)}
-        action={<Button label={t('common.close')} onPress={close} />}
-      />
-    </Screen>
-  );
+  return <Ended ending={ending} last={last} onClose={close} />;
 }

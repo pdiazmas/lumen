@@ -235,6 +235,8 @@ export const CallRecordSchema = z
     direction: z.enum(['incoming', 'outgoing']),
     outcome: z.enum(['answered', 'missed', 'declined', 'unanswered', 'link']),
     startedAt: IsoDateTimeSchema,
+    /** Cuándo se empezó a hablar: el timbre no cuenta. */
+    connectedAt: IsoDateTimeSchema.optional(),
     endedAt: IsoDateTimeSchema.optional(),
   })
   .strict();

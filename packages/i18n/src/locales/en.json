@@ -883,7 +883,6 @@
       "unanswered": "No answer",
       "link": "Link"
     },
-    "duration": "{{min}} min",
     "voiceCall": "Voice call",
     "calling": "Calling…",
     "waitingAdmit": "Waiting to be let in",
@@ -917,20 +916,33 @@
     "joinFrom": "{{name}} is inviting you",
     "joinOwn": "This link is yours. You join with your camera off and decide who to admit.",
     "badLink": "This link is incomplete. Ask for it to be sent again.",
-    "linkEnded": "Couldn't join. The link may no longer work: ask for a new one.",
     "ending": {
       "declined": "Declined the call",
       "busy": "On another call",
       "unanswered": "No answer",
       "lost": "Connection lost",
-      "failed": "Couldn't connect. Check your connection and the microphone permission."
+      "failed": "Couldn't connect. Check your connection and the microphone permission.",
+      "linkEnded": "Couldn’t join. The link may no longer work: ask for a new one.",
+      "turnedAway": "You weren’t let in"
     },
     "short": {
       "mute": "Mute",
       "unmute": "Unmute",
       "video": "Video",
-      "flip": "Flip"
-    }
+      "flip": "Flip",
+      "speaker": "Speaker",
+      "voice": "Voice only"
+    },
+    "reply": "Answer",
+    "speakerOn": "Turn on speaker",
+    "speakerOff": "Turn off speaker",
+    "answerVoice": "Answer with voice only",
+    "hiddenCaller": "Hidden chat",
+    "reconnecting": "Reconnecting…",
+    "connected": "Connected",
+    "retry": "Call again",
+    "linkExpired": "Expired",
+    "finishFirst": "End the call to play or record a voice note."
   },
   "social": {
     "posts": "Posts",

@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
 import { CallButtons } from '@/features/calls/CallButtons';
 import { ChatSettingsScreen, type ChatScope } from '@/features/messaging/ChatSettingsScreen';
 import { HiddenChatSwitch } from '@/features/messaging/HiddenChatSwitch';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
+import { blockAccount } from '@/messaging/blockAccount';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -88,7 +88,7 @@ function ContactInfo({ runtime, peerId, mode }: ChatScope) {
           text={t('messages.blockConfirmText')}
           onClose={() => setConfirming(null)}
           onConfirm={async () => {
-            await safetyApi.block(peerId);
+            await blockAccount(peerId);
             router.dismissTo('/mensajes');
           }}
         />

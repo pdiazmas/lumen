@@ -31,6 +31,10 @@ export interface ActiveCall {
   phase: CallPhase;
   muted: boolean;
   cameraOn: boolean;
+  /** Por el altavoz en vez de por el auricular. */
+  speakerOn: boolean;
+  /** Se ha cortado la red y se está volviendo a la sala. */
+  reconnecting: boolean;
   /** Cuentas conectadas, sin contar la propia. */
   participants: string[];
   /** Quien ha entrado por el enlace y espera a que se le admita. */
@@ -39,11 +43,21 @@ export interface ActiveCall {
 }
 
 /** Cómo acabó una llamada que no llegó a hablarse, para decirlo en su pantalla. */
-export type CallEnding = 'declined' | 'busy' | 'unanswered' | 'lost' | 'failed';
+export type CallEnding =
+  | 'declined'
+  | 'busy'
+  | 'unanswered'
+  | 'lost'
+  | 'failed'
+  /** En un enlace: no se ha podido entrar o quien lo creó no ha dejado pasar. */
+  | 'linkEnded'
+  | 'turnedAway';
 
 export interface CallState {
   call: ActiveCall | null;
   ending: CallEnding | null;
+  /** Con quién era la que acaba de terminar, para poder volver a llamar. */
+  last?: Pick<ActiveCall, 'peerId' | 'mode' | 'video'>;
 }
 
 interface CallDeps {
@@ -53,11 +67,15 @@ interface CallDeps {
   now?: () => Date;
 }
 
-type NewCall = Omit<ActiveCall, 'muted' | 'cameraOn' | 'participants' | 'waiting'> & {
-  cameraOn?: boolean;
-};
+type Settled = 'muted' | 'cameraOn' | 'speakerOn';
+type NewCall = Omit<ActiveCall, Settled | 'reconnecting' | 'participants' | 'waiting'> &
+  Partial<Pick<ActiveCall, Settled>>;
 
 const isLink = (call: ActiveCall) => call.peerId === call.id;
+/** Cuándo creó la sala el servidor (UUIDv7): no depende del reloj de ningún móvil. */
+const roomTime = (id: string) => parseInt(id.replace('-', '').slice(0, 12), 16);
+/** Dos llamadas cruzadas nacen casi a la vez; pasado esto, es que ha vuelto a llamar. */
+const CROSSED_MS = 5_000;
 
 /**
  * Llamadas de voz y vídeo (MSG-17, MSG-18). Los avisos (invitar, rechazar, colgar) y la clave de los
@@ -91,11 +109,21 @@ export class CallManager {
   /** Los avisos se atienden en orden: un «colgar» no puede adelantar a su invitación. */
   private signals: Promise<void> = Promise.resolve();
   private readonly unsubscribe: () => void;
+  /** Miembros del grupo de la llamada la última vez que se miró. */
+  private members: string[] = [];
 
   constructor(private readonly deps: CallDeps) {
-    this.unsubscribe = deps.runtime.onCallSignal((signal) => {
-      this.signals = this.signals.then(() => this.onSignal(signal)).catch(() => undefined);
-    });
+    const stops = [
+      deps.runtime.onCallSignal((signal) => this.inOrder(() => this.onSignal(signal))),
+      deps.runtime.subscribe(() => {
+        if (this.members.length) this.inOrder(() => this.checkMembers());
+      }),
+    ];
+    this.unsubscribe = () => stops.forEach((stop) => stop());
+  }
+
+  private inOrder(job: () => Promise<void>) {
+    this.signals = this.signals.then(job).catch(() => undefined);
   }
 
   get engine(): CallEngine {
@@ -173,33 +201,42 @@ export class CallManager {
    * Entra en una sala por su enlace, con la cámara apagada: con la clave si es propia; si no, espera
    * a que le admita quien lo creó (`hostId`), la única cuenta de la que se acepta la clave.
    */
-  async joinLink(callId: string, mode: ModeKey, hostId?: string): Promise<void> {
+  async joinLink(callId: string, mode: ModeKey, hostId: string): Promise<void> {
     if (this.call?.id === callId) return;
-    const own = await this.isOwnLink(callId);
     if (this.call) throw new Error('Ya hay una llamada');
-    if (!own && !hostId) throw new Error('El enlace no dice de quién es');
-    if (own && !this.keys.has(callId)) {
-      // La clave no se guarda en disco: al volver tras cerrar la app se estrena otra y se vuelve a
-      // admitir a quien siguiera dentro.
-      await initCrypto();
-      this.keys.set(callId, toBase64(generateKey()));
-    }
+    // La llamada consta desde el primer momento: se puede colgar aunque aún se esté entrando.
     const attempt = this.begin({
       id: callId,
       peerId: callId,
       mode,
       video: true,
       cameraOn: false,
-      direction: own ? 'outgoing' : 'incoming',
-      phase: own ? 'active' : 'waiting',
-      ...(own ? {} : { callerId: hostId }),
+      direction: 'incoming',
+      phase: 'connecting',
+      callerId: hostId,
     });
-    await this.connectOrFinish(attempt);
+    try {
+      const own = await this.isOwnLink(callId);
+      if (own && !this.keys.has(callId)) {
+        // La clave no se guarda en disco: al volver tras cerrar la app se estrena otra y se vuelve a
+        // admitir a quien siguiera dentro.
+        await initCrypto();
+        this.keys.set(callId, toBase64(generateKey()));
+      }
+      if (!this.isCurrent(attempt)) return;
+      this.update(own ? { direction: 'outgoing', phase: 'active' } : { phase: 'waiting' });
+      await this.connect(attempt);
+    } catch (error) {
+      await this.finish({ ending: 'linkEnded' }, attempt);
+      throw error;
+    }
   }
 
-  async accept(): Promise<void> {
+  /** Contesta. Una videollamada también, solo con voz, con `camera: false`. */
+  async accept({ camera }: { camera?: boolean } = {}): Promise<void> {
     const call = this.call;
     if (call?.phase !== 'ringing') return;
+    if (camera !== undefined) this.update({ cameraOn: camera });
     const attempt = this.attempt;
     this.stopTimers();
     this.update({ phase: 'connecting' });
@@ -213,9 +250,15 @@ export class CallManager {
       throw error;
     }
     if (!this.isCurrent(attempt)) return;
-    this.update({ phase: 'active', connectedAt: this.now() });
-    await this.record({ outcome: 'answered' });
+    await this.answered();
     this.watchAlone();
+  }
+
+  /** Desde aquí se cuenta lo que se habla. */
+  private async answered() {
+    const connectedAt = this.now();
+    this.update({ phase: 'active', connectedAt });
+    await this.record({ outcome: 'answered', connectedAt });
   }
 
   async decline(): Promise<void> {
@@ -260,24 +303,53 @@ export class CallManager {
   async turnAway(accountId: string): Promise<void> {
     const call = this.call;
     if (!call || !call.waiting.includes(accountId)) return;
-    this.turnedAway.add(accountId);
-    this.showParticipants();
-    await this.tell(accountId, call, 'decline');
+    await this.expel(call, accountId);
   }
 
   /** La pantalla y el micrófono van juntos: si no se puede cambiar, se queda como estaba y se dice. */
   async toggleMute(): Promise<void> {
     const call = this.call;
     if (!call) return;
+    const attempt = this.attempt;
     await this.session?.setMicrophone(call.muted);
-    this.update({ muted: !call.muted });
+    if (this.isCurrent(attempt)) this.update({ muted: !call.muted });
   }
 
   async toggleCamera(): Promise<void> {
     const call = this.call;
     if (!call) return;
+    const attempt = this.attempt;
     await this.session?.setCamera(!call.cameraOn);
-    this.update({ cameraOn: !call.cameraOn });
+    if (this.isCurrent(attempt)) this.update({ cameraOn: !call.cameraOn });
+  }
+
+  async toggleSpeaker(): Promise<void> {
+    const call = this.call;
+    if (!call || !this.session) return;
+    const attempt = this.attempt;
+    await this.session.setSpeaker(!call.speakerOn);
+    if (this.isCurrent(attempt)) this.update({ speakerOn: !call.speakerOn });
+  }
+
+  /** Se ha bloqueado a esta persona: si se está hablando con ella, se corta. */
+  async dropWith(accountId: string): Promise<void> {
+    const call = this.call;
+    if (!call) return;
+    if (call.peerId === accountId || (isLink(call) && call.callerId === accountId)) {
+      if (call.phase === 'ringing') await this.decline();
+      else await this.hangUp();
+    } else if (isLink(call) && this.present.includes(accountId)) {
+      await this.expel(call, accountId);
+    }
+  }
+
+  /** Le saca de una sala propia y estrena clave para los que siguen. */
+  private async expel(call: ActiveCall, accountId: string) {
+    const hadKey = this.admitted.delete(accountId);
+    this.turnedAway.add(accountId);
+    this.showParticipants();
+    await this.tell(accountId, call, 'decline');
+    if (hadKey) await this.renewKey(call);
   }
 
   switchCamera = async (): Promise<void> => this.session?.switchCamera();
@@ -289,11 +361,15 @@ export class CallManager {
     if (!call || call.id !== content.callId) return;
     switch (content.action) {
       case 'key':
-        // Solo vale la de quien creó el enlace: con la de otra persona se le estaría hablando a ella.
-        if (call.phase !== 'waiting' || !content.key || senderId !== call.callerId) return;
+        // En un enlace solo vale la de quien lo creó: con la de otra persona se le estaría hablando
+        // a ella. En un grupo, la de cualquier miembro, que ya tenía la anterior.
+        if (!content.key || !(await this.mayRekey(call, senderId, peerId))) return;
+        if (this.call?.id !== call.id) return;
         this.keys.set(call.id, content.key);
         await this.session?.setKey(content.key);
-        this.update({ phase: 'active', connectedAt: this.now() });
+        // Ya dentro es una clave nueva: alguien se ha ido o quien creó el enlace ha vuelto a entrar.
+        if (this.call?.phase === 'waiting')
+          this.update({ phase: 'active', connectedAt: this.now() });
         return this.showParticipants();
       case 'decline':
       case 'busy':
@@ -303,15 +379,20 @@ export class CallManager {
         if (call.phase === 'ringing') {
           if (senderId === call.callerId) await this.finish({ outcome: 'missed' });
         } else if (call.peerId === senderId && peerId === senderId) {
-          await this.finish();
+          await this.finish({ ending: call.phase === 'calling' ? 'lost' : null });
+        } else if (senderId === call.callerId && !this.present.length) {
+          // Grupo: quien llamaba colgó justo cuando se contestaba y no hay nadie más dentro.
+          await this.finish({ outcome: 'missed', ending: 'lost' });
         }
     }
   }
 
   /** Alguien no puede o no quiere. En un grupo, la llamada acaba cuando lo han dicho todos. */
   private async onRefused(call: ActiveCall, senderId: string, action: 'decline' | 'busy') {
-    if (call.phase === 'waiting' && senderId === call.callerId) {
-      return this.finish({ ending: 'declined' });
+    if (isLink(call)) {
+      // También a quien ya estaba dentro: «No admitir» le saca.
+      if (senderId === call.callerId) await this.finish({ ending: 'turnedAway' });
+      return;
     }
     if (call.direction !== 'outgoing' || call.phase !== 'calling') return;
     const group = await this.deps.runtime.group(call.peerId);
@@ -330,7 +411,8 @@ export class CallManager {
   private async onInvite({ senderId, peerId, content }: CallSignal) {
     const { callId, video, key, mode, sentAt } = content;
     // El id de una sala ya conocida no se puede reutilizar para cambiarle la clave (SEC-09).
-    if (!key || this.keys.has(callId) || (await this.isOwnLink(callId))) return;
+    if (!key || this.keys.has(callId)) return;
+    if ((await this.deps.runtime.calls()).some((c) => c.id === callId)) return;
     const base = { id: callId, peerId, video, mode, direction: 'incoming' as const };
     const stale = Date.parse(this.now()) - Date.parse(sentAt) > RING_WINDOW_MS;
     // La llamada de un desconocido no suena, tampoco si llega por un grupo en el que te ha metido:
@@ -339,24 +421,34 @@ export class CallManager {
     // Si no se puede comprobar (sin red), cuenta como desconocida.
     const known = await this.deps.runtime.knows(peerId, mode).catch(() => false);
     const call = this.call;
-    const samePerson = known && !stale && peerId === senderId && call?.peerId === senderId;
+    const sameTalk = known && !stale && call?.peerId === peerId;
+    const samePerson = sameTalk && peerId === senderId;
     // Los dos se están llamando a la vez: en los dos móviles gana la misma sala, y la otra se deja.
-    const crossed = samePerson && call?.phase === 'calling';
-    if (crossed && call.id && call.id < callId) return;
+    const crossed = sameTalk && call?.phase === 'calling';
+    // En un grupo, a los demás les suenan las dos: se quedan con la misma.
+    const other = sameTalk && !samePerson && call?.phase === 'ringing';
+    if ((crossed || other) && call.id && call.id < callId) return;
     // Se le cortó la llamada que teníamos y vuelve a llamar: la nueva sustituye a la vieja.
-    const redial = samePerson && call?.phase === 'active' && !this.present.includes(senderId);
-    if (crossed || redial) await this.finish();
+    const redial =
+      samePerson &&
+      (call.phase === 'ringing' ||
+        (call.phase === 'active' &&
+          (!this.present.includes(senderId) || roomTime(callId) - roomTime(call.id) > CROSSED_MS)));
+    if (crossed || other || redial) await this.finish();
     else if (call || stale || !known) {
       // La otra mitad de una llamada cruzada que ya se está hablando no es una perdida.
       if (samePerson) return;
       await this.deps.runtime.saveCall({ ...base, outcome: 'missed', startedAt: this.now() });
-      if (call && known && peerId === senderId) await this.tell(senderId, base, 'busy');
+      if (call && known && peerId === senderId) void this.tell(senderId, base, 'busy');
       return;
     }
     this.keys.set(callId, key);
-    const attempt = this.begin({ ...base, callerId: senderId, phase: 'ringing' });
+    // Al pasar a la sala de la otra persona se conserva lo que ya se había elegido.
+    const chosen = crossed ? { cameraOn: call.cameraOn, muted: call.muted } : {};
+    const attempt = this.begin({ ...base, ...chosen, callerId: senderId, phase: 'ringing' });
     await this.record({ outcome: 'missed' });
     if (crossed) {
+      if (!samePerson && call.id) void this.tell(peerId, call, 'end');
       void this.accept().catch(() => undefined);
       return;
     }
@@ -404,11 +496,21 @@ export class CallManager {
     this.turnedAway.clear();
     this.refused.clear();
     this.present = [];
+    this.members = [];
     this.attempt += 1;
     this.store.setState({
-      call: { cameraOn: call.video, ...call, muted: false, participants: [], waiting: [] },
+      call: {
+        cameraOn: call.video,
+        speakerOn: call.video,
+        muted: false,
+        reconnecting: false,
+        ...call,
+        participants: [],
+        waiting: [],
+      },
       ending: null,
     });
+    this.inOrder(() => this.checkMembers());
     return this.attempt;
   }
 
@@ -427,10 +529,14 @@ export class CallManager {
     const session = await this.deps.engine.connect({
       url,
       token,
+      video: call.video,
       key: this.keys.get(call.id),
       wants,
       onParticipants: (ids) => {
         if (this.isCurrent(attempt)) void this.onParticipants(ids).catch(() => undefined);
+      },
+      onReconnecting: (reconnecting) => {
+        if (this.isCurrent(attempt)) this.update({ reconnecting });
       },
       onDisconnected: () => {
         if (open) void this.finish({ ending: 'lost' }, attempt).catch(() => undefined);
@@ -441,35 +547,65 @@ export class CallManager {
     open = true;
     this.session = session;
     // Lo que se haya tocado mientras se abrían el micrófono y la cámara.
-    const { microphone, camera } = wants();
-    await session.setMicrophone(microphone);
-    if (camera !== call.cameraOn) await session.setCamera(camera);
-  }
-
-  private async connectOrFinish(attempt: number): Promise<void> {
-    try {
-      await this.connect(attempt);
-    } catch (error) {
-      await this.finish({ ending: 'failed' }, attempt);
-      throw error;
-    }
+    const key = this.keys.get(call.id);
+    if (key) await session.setKey(key); // puede haber llegado mientras se pedía el micrófono
+    await session.setMicrophone(wants().microphone);
+    await session.setCamera(wants().camera).catch(() => {
+      if (this.isCurrent(attempt)) this.update({ cameraOn: false });
+    });
   }
 
   private async onParticipants(ids: string[]) {
     const call = this.call!;
     // Quien ya fue admitido y se va pierde la clave: si vuelve, se le admite otra vez.
+    let left = false;
     for (const id of this.present.filter((p) => !ids.includes(p))) {
-      this.admitted.delete(id);
+      left = this.admitted.delete(id) || left;
       this.turnedAway.delete(id);
     }
     this.present = ids;
     this.showParticipants();
+    if (left) await this.renewKey(call);
     if (call.phase === 'calling' && ids.length > 0) {
       this.stopTimers();
-      this.update({ phase: 'active', connectedAt: this.now() });
-      await this.record({ outcome: 'answered' });
+      await this.answered();
     }
     this.watchAlone();
+  }
+
+  /** Quien se ha ido se queda con la clave: los que siguen dentro estrenan otra. */
+  private async renewKey(call: ActiveCall) {
+    const key = toBase64(generateKey());
+    this.keys.set(call.id, key);
+    await this.session?.setKey(key);
+    const others = isLink(call) ? [...this.admitted] : [call.peerId];
+    await Promise.all(others.map((id) => this.tell(id, call, 'key')));
+  }
+
+  /** ¿Puede esta cuenta cambiar la clave de la llamada? */
+  private async mayRekey(call: ActiveCall, senderId: string, peerId: string): Promise<boolean> {
+    if (isLink(call)) return senderId === call.callerId;
+    return peerId === call.peerId && !!(await this.deps.runtime.group(peerId));
+  }
+
+  /**
+   * En una llamada de grupo, a quien sacan del grupo le sacan también de la llamada: su móvil cuelga
+   * y los demás cambian la clave. La cambia uno solo, el de la cuenta menor de los que hablan.
+   */
+  private async checkMembers() {
+    const call = this.call;
+    if (!call || isLink(call)) return;
+    const group = await this.deps.runtime.group(call.peerId);
+    if (!group || this.call?.id !== call.id) return;
+    const me = this.deps.runtime.accountId;
+    const members = group.members.map((m) => m.accountId);
+    if (group.left || !members.includes(me)) return this.hangUp();
+    const gone = this.members.some((id) => !members.includes(id));
+    this.members = members;
+    if (!gone) return;
+    this.showParticipants();
+    const talking = [me, ...this.present.filter((id) => members.includes(id))].sort();
+    if (this.call.phase === 'active' && talking[0] === me) await this.renewKey(this.call);
   }
 
   /** Quien creó el enlace ve a quién espera; quien espera no ve quién hay dentro. */
@@ -481,7 +617,9 @@ export class CallManager {
       participants:
         call.phase === 'waiting'
           ? []
-          : this.present.filter((id) => !hosting || this.admitted.has(id)),
+          : this.present.filter((id) =>
+              hosting ? this.admitted.has(id) : !this.members.length || this.members.includes(id),
+            ),
       waiting: hosting
         ? this.present.filter((id) => !this.admitted.has(id) && !this.turnedAway.has(id))
         : [],
@@ -506,7 +644,11 @@ export class CallManager {
     const session = this.session;
     this.session = null;
     this.stopTimers();
-    this.store.setState({ call: null, ending });
+    // Quien sale de un enlace ajeno vuelve a esperar sin clave.
+    if (isLink(call) && call.direction === 'incoming') this.keys.delete(call.id);
+    this.members = [];
+    const { peerId, mode, video } = call;
+    this.store.setState({ call: null, ending, last: { peerId, mode, video } });
     // Sin esperar: con mala red, salir de la sala tarda y no debe retener el aviso siguiente.
     void session?.leave().catch(() => undefined);
     await this.record({ ...(outcome ? { outcome } : {}), endedAt: this.now() }, call);

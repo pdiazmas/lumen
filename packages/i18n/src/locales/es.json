@@ -883,7 +883,6 @@
       "unanswered": "Sin respuesta",
       "link": "Enlace"
     },
-    "duration": "{{min}} min",
     "voiceCall": "Llamada de voz",
     "calling": "Llamando…",
     "waitingAdmit": "Esperando a que te admitan",
@@ -917,20 +916,33 @@
     "joinFrom": "Te invita {{name}}",
     "joinOwn": "Este enlace es tuyo. Entras con la cámara apagada y decides a quién admites.",
     "badLink": "Este enlace no está completo. Pide que te lo envíen otra vez.",
-    "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
     "ending": {
       "declined": "Ha rechazado la llamada",
       "busy": "Está en otra llamada",
       "unanswered": "No contesta",
       "lost": "Se ha perdido la conexión",
-      "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono."
+      "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono.",
+      "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
+      "turnedAway": "No te han dejado entrar"
     },
     "short": {
       "mute": "Silenciar",
       "unmute": "Activar",
       "video": "Vídeo",
-      "flip": "Girar"
-    }
+      "flip": "Girar",
+      "speaker": "Altavoz",
+      "voice": "Solo voz"
+    },
+    "reply": "Responder",
+    "speakerOn": "Activar altavoz",
+    "speakerOff": "Quitar altavoz",
+    "answerVoice": "Contestar solo con voz",
+    "hiddenCaller": "Chat oculto",
+    "reconnecting": "Reconectando…",
+    "connected": "Conectada",
+    "retry": "Volver a llamar",
+    "linkExpired": "Caducado",
+    "finishFirst": "Termina la llamada para escuchar o grabar una nota de voz."
   },
   "social": {
     "posts": "Publicaciones",

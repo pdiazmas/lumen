@@ -637,3 +637,372 @@ test('un enlace propio se puede volver a encontrar en Llamadas', async () => {
   expect(screen.queryByText('Sin llamadas')).toBeNull();
   expect(room).toBeTruthy();
 });
+
+// Carreras entre llamar, contestar, colgar y perder la red (auditoría, ronda 2).
+
+/** Motor que apunta micro y cámara reales y las opciones recibidas. */
+function spy(gateAfterWants?: Promise<void>) {
+  const log = {
+    mic: false,
+    cam: false,
+    opts: [] as Parameters<CallEngine['connect']>[0][],
+    read: () => undefined as void,
+  };
+  const engine: CallEngine = {
+    ...media.engine,
+    connect: async (o) => {
+      log.opts.push(o);
+      const inner = await media.engine.connect(o);
+      const w = o.wants();
+      log.mic = w.microphone;
+      log.cam = w.camera;
+      log.read();
+      await gateAfterWants;
+      const s: CallSession = {
+        ...inner,
+        setMicrophone: async (on) => void (log.mic = on),
+        setCamera: async (on) => void (log.cam = on),
+        leave: async () => {
+          log.mic = false;
+          log.cam = false;
+          await inner.leave();
+        },
+      };
+      return s;
+    },
+  };
+  return { engine, log };
+}
+/** Marta y Laia hablando. */
+const talk = async () => {
+  await M.start(LAIA, 'social', false);
+  await laia.sync();
+  await tick();
+  await L.accept();
+  await tick();
+};
+
+test('quien vuelve por el enlace y no es admitido no tiene la clave', async () => {
+  const room = await roomWithJordi();
+  await J.hangUp();
+  await J.joinLink(room, 'social', ME);
+  await tick();
+  const waiting = {
+    fase: J.call?.phase,
+    espera: M.call?.waiting,
+    tieneClave: !!media.keys(room)[JORDI],
+    igual: media.keys(room)[JORDI] === media.keys(room)[ME],
+  };
+  await M.turnAway(JORDI);
+  await jordi.sync();
+  await tick();
+  expect({ ...waiting }).toEqual({
+    fase: 'waiting',
+    espera: [JORDI],
+    tieneClave: false,
+    igual: false,
+  });
+});
+test('anfitrión que cierra la app y vuelve: volver a admitir devuelve la misma clave a los dos', async () => {
+  const room = await roomWithJordi();
+  const again = mk(marta, ME);
+  await again.joinLink(room, 'social', ME);
+  await tick();
+  expect(again.call?.waiting).toEqual([JORDI]);
+  await again.admit(JORDI);
+  await jordi.sync();
+  await tick();
+  const k = media.keys(room);
+  expect(k[JORDI] === k[ME]).toBe(true);
+});
+test('llamadas cruzadas voz/vídeo: no enciende la cámara de quien llamó por voz ni abre el micro silenciado', async () => {
+  // Laia (vídeo) tiene el id menor: gana su sala.
+  await all.shift()!.dispose();
+  const s = spy();
+  const m = mk(marta, ME, s.engine);
+  await L.start(ME, 'social', true);
+  await tick(5);
+  await m.start(LAIA, 'social', false);
+  await m.toggleMute();
+  await marta.sync();
+  await tick(80);
+  expect({ fase: m.call?.phase, cam: s.log.cam, mic: s.log.mic, muted: m.call?.muted }).toEqual({
+    fase: 'active',
+    cam: false,
+    mic: false,
+    muted: true,
+  });
+});
+test('encender y apagar la cámara mientras conecta la deja apagada', async () => {
+  let go!: () => void;
+  const s = spy(new Promise<void>((r) => (go = r)));
+  let read!: () => void;
+  const opened = new Promise<void>((r) => (read = r));
+  s.log.read = () => read();
+  // aún sin conectar, la persona enciende la cámara
+  const api = media.api(ME);
+  let joined!: () => void;
+  const gate = new Promise<void>((r) => (joined = r));
+  const m = mk(marta, ME, s.engine, { ...api, join: (id) => gate.then(() => api.join(id)) });
+  const p = m.start(LAIA, 'social', false);
+  await tick();
+  await m.toggleCamera();
+  joined();
+  await opened; // la cámara se está abriendo
+  await m.toggleCamera();
+  go();
+  await p;
+  expect({ pantalla: m.call?.cameraOn, real: s.log.cam }).toEqual({ pantalla: false, real: false });
+});
+test('quien llama cuelga sin red y vuelve a llamar mientras aún suena: suena la nueva', async () => {
+  await L.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  const old = M.call?.id;
+  server.offline = true;
+  await L.hangUp();
+  server.offline = false;
+  await L.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  await M.accept();
+  await tick();
+  expect({
+    nueva: M.call?.id !== old,
+    juntas: M.call?.id === L.call?.id,
+    ella: L.call?.phase,
+  }).toEqual({ nueva: true, juntas: true, ella: 'active' });
+});
+test('se le cierra la app en plena llamada y vuelve a llamar enseguida', async () => {
+  await L.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  await M.accept();
+  await tick();
+  const crashed = L.call!.id;
+  // La app de Laia muere: LiveKit aún la da por presente unos segundos.
+  const L2 = mk(laia, LAIA);
+  await tick(5200);
+  await L2.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  const perdida = (await marta.calls()).some((c) => c.id === L2.call?.id);
+  expect({ suena: M.call?.phase === 'ringing' && M.call.id !== crashed, rastro: perdida }).toEqual({
+    suena: true,
+    rastro: true,
+  });
+});
+test('grupo: quien llama cuelga justo cuando contestas: no te quedas solo con el micro abierto', async () => {
+  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
+  await laia.sync();
+  await jordi.sync();
+  await laia.accept(g);
+  await M.start(g, 'social', false);
+  let go!: () => void;
+  const gate = new Promise<void>((r) => (go = r));
+  await all.splice(1, 1)[0]!.dispose();
+  const api = media.api(LAIA);
+  const l = mk(laia, LAIA, media.engine, { ...api, join: (id) => gate.then(() => api.join(id)) });
+  await laia.sync();
+  await tick();
+  const p = l.accept();
+  await M.hangUp();
+  await laia.sync();
+  await tick();
+  go();
+  await p;
+  await tick();
+  expect(l.call?.phase ?? null).toBeNull();
+});
+test('dos miembros llaman al grupo a la vez: acaban en la misma sala', async () => {
+  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
+  await laia.sync();
+  await jordi.sync();
+  await laia.accept(g);
+  await jordi.accept(g);
+  await Promise.all([M.start(g, 'social', false), L.start(g, 'social', false)]);
+  await syncAll();
+  await syncAll();
+  expect({ misma: M.call?.id === L.call?.id, m: M.call?.phase, l: L.call?.phase }).toEqual({
+    misma: true,
+    m: 'active',
+    l: 'active',
+  });
+});
+test('silenciar que termina tarde no marca como silenciada la llamada siguiente', async () => {
+  let free!: () => void;
+  const m = mk(marta, ME, {
+    ...media.engine,
+    connect: async (o) => {
+      const inner = await media.engine.connect(o);
+      let n = 0;
+      return {
+        ...inner,
+        setMicrophone: () => (n++ === 0 ? Promise.resolve() : new Promise<void>((r) => (free = r))),
+      };
+    },
+  });
+  await m.start(LAIA, 'social', false);
+  const t = m.toggleMute();
+  await m.hangUp();
+  await m.start(LAIA, 'social', false);
+  free();
+  await t;
+  expect(m.call?.muted).toBe(false);
+});
+test('la entrante de un chat oculto no enseña el nombre', async () => {
+  await marta.setSecretCode('1234');
+  await marta.setHidden(LAIA, true);
+  marta.hideAgain();
+  await renderRouter(routes(), { initialUrl: '/mensajes' });
+  await L.start(ME, 'social', false);
+  await act(async () => {
+    await marta.sync();
+    await tick(300);
+  });
+  expect(screen).toHavePathname('/llamada/entrante');
+  expect(screen.queryByText('Laia Giró')).toBeNull();
+});
+test('a quien contesta y no puede conectar: quien llamaba lee por qué termina', async () => {
+  const bad = mk(marta, ME, { ...media.engine, connect: () => Promise.reject(new Error('x')) });
+  await L.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  await bad.accept().catch(() => undefined);
+  await laia.sync();
+  await tick();
+  expect({ fin: L.call, motivo: L.store.getState().ending }).toEqual({
+    fin: null,
+    motivo: expect.any(String),
+  });
+});
+test('un «ocupado» que tarda no retiene el «colgar» de la llamada en curso', async () => {
+  await marta.accept(JORDI);
+  await L.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  await M.accept();
+  await tick();
+  const send = marta.send.bind(marta);
+  let free!: () => void;
+  marta.send = (p, mo, b) =>
+    b.kind === 'call' && b.action === 'busy'
+      ? new Promise<void>((r) => (free = r))
+      : send(p, mo, b);
+  await J.start(ME, 'social', false);
+  await marta.sync();
+  await tick();
+  await L.hangUp();
+  await marta.sync();
+  await tick(100);
+  const call = M.call;
+  free();
+  expect(call).toBeNull();
+});
+test('si te admiten mientras se abre el micrófono, la clave se aplica', async () => {
+  let go!: () => void;
+  const s = spy(new Promise<void>((r) => (go = r)));
+  const j = mk(jordi, JORDI, s.engine);
+  const room = await M.createLink('social');
+  await M.joinLink(room, 'social', ME);
+  const p = j.joinLink(room, 'social', ME);
+  await tick();
+  expect(M.call?.waiting).toEqual([JORDI]);
+  await M.admit(JORDI);
+  await jordi.sync();
+  await tick();
+  go();
+  await p;
+  await tick();
+  const k = media.keys(room);
+  expect({ fase: j.call?.phase, misma: k[JORDI] === k[ME] }).toEqual({
+    fase: 'active',
+    misma: true,
+  });
+});
+test('quien salió de un enlace no conserva la clave que usan los demás', async () => {
+  const room = await roomWithJordi();
+  await L.joinLink(room, 'social', ME);
+  await tick();
+  await M.admit(LAIA);
+  await laia.sync();
+  await tick();
+  const old = media.keys(room)[JORDI];
+  await J.hangUp();
+  await tick();
+  await laia.sync();
+  await tick();
+  const k = media.keys(room);
+  expect({ cambia: k[ME] !== old, laia: k[LAIA] === k[ME] }).toEqual({ cambia: true, laia: true });
+});
+
+test('bloquear a la otra persona en plena llamada la termina en los dos móviles', async () => {
+  await talk();
+  await M.dropWith(LAIA);
+  expect(M.call).toBeNull();
+  await laia.sync();
+  await tick();
+  expect(L.call).toBeNull();
+});
+
+test('a quien sacan del grupo le sacan de la llamada y los demás cambian la clave', async () => {
+  const g = await marta.createGroup('social', 'Piso', [LAIA, JORDI]);
+  for (const r of [laia, jordi]) {
+    await r.sync();
+    await r.accept(g);
+  }
+  await M.start(g, 'social', false);
+  const room = M.call!.id;
+  for (const [r, c] of [
+    [laia, L],
+    [jordi, J],
+  ] as const) {
+    await r.sync();
+    await tick();
+    await c.accept();
+  }
+  await tick();
+  const before = media.keys(room)[ME];
+  await marta.updateGroup(g, (group) => ({
+    ...group,
+    members: group.members.filter((m) => m.accountId !== JORDI),
+  }));
+  await tick();
+  await syncAll();
+  const keys = media.keys(room);
+  expect(J.call).toBeNull();
+  expect(keys[JORDI]).toBeUndefined();
+  expect(keys[ME]).not.toBe(before);
+  expect(keys[LAIA]).toBe(keys[ME]);
+});
+
+test('sin permiso de cámara se contesta solo con voz', async () => {
+  await L.start(ME, 'social', true);
+  await marta.sync();
+  await tick();
+  await M.accept({ camera: false });
+  expect(M.call).toMatchObject({ phase: 'active', cameraOn: false, video: true });
+});
+
+test('mientras se rehace la conexión se dice, y en Llamadas un enlace viejo sale caducado', async () => {
+  const { engine, log } = spy();
+  const m = mk(marta, ME, engine);
+  await m.start(LAIA, 'social', false);
+  log.opts[0]!.onReconnecting(true);
+  expect(m.call?.reconnecting).toBe(true);
+  log.opts[0]!.onReconnecting(false);
+  expect(m.call?.reconnecting).toBe(false);
+  const id = '01900000-0000-7000-8000-0000000000bb';
+  const startedAt = new Date(Date.now() - 3 * 86_400_000).toISOString();
+  await marta.saveCall({
+    id,
+    peerId: id,
+    mode: 'social',
+    video: true,
+    direction: 'outgoing',
+    outcome: 'link',
+    startedAt,
+  });
+  await renderRouter(routes(), { initialUrl: '/mensajes/llamadas?modo=social' });
+  expect(await screen.findByText(/Caducado/)).toBeTruthy();
+});

@@ -14,6 +14,7 @@ export function CallButton({
   caption,
   onPress,
   filled,
+  active,
   tone,
 }: {
   icon: IconName;
@@ -21,11 +22,20 @@ export function CallButton({
   caption: string;
   onPress?: () => void;
   filled?: boolean;
+  /** Encendido: el dibujo va relleno sobre el color contrario, para verlo de un vistazo. */
+  active?: boolean;
   tone?: 'brand' | 'danger';
 }) {
   return (
     <View style={{ alignItems: 'center', minWidth: 72, gap: space[1] }}>
-      <IconButton icon={icon} label={label} filled={filled} tone={tone} large onPress={onPress} />
+      <IconButton
+        icon={icon}
+        label={label}
+        filled={filled}
+        tone={active ? 'ink' : tone}
+        large
+        onPress={onPress}
+      />
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text variant="caption" tone="inkMuted">
           {caption}
@@ -43,12 +53,13 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
   return (
     <View style={{ gap: space[2] }}>
       {act.error ? <ErrorText align="center">{t('calls.controlFailed')}</ErrorText> : null}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}>
         <CallButton
           icon={call.muted ? 'silencio' : 'microfono'}
           label={call.muted ? t('calls.unmute') : t('calls.mute')}
           caption={call.muted ? t('calls.short.unmute') : t('calls.short.mute')}
           filled
+          active={call.muted}
           onPress={press(() => calls.toggleMute())}
         />
         <CallButton
@@ -56,6 +67,7 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
           label={call.cameraOn ? t('calls.cameraOff') : t('calls.cameraOn')}
           caption={t('calls.short.video')}
           filled
+          active={call.cameraOn}
           onPress={press(() => calls.toggleCamera())}
         />
         {call.cameraOn ? (
@@ -66,7 +78,16 @@ export function CallControls({ calls, call }: { calls: CallManager; call: Active
             filled
             onPress={press(() => calls.switchCamera())}
           />
-        ) : null}
+        ) : (
+          <CallButton
+            icon="altavoz"
+            label={call.speakerOn ? t('calls.speakerOff') : t('calls.speakerOn')}
+            caption={t('calls.short.speaker')}
+            filled
+            active={call.speakerOn}
+            onPress={press(() => calls.toggleSpeaker())}
+          />
+        )}
         {/* Colgar nunca espera a otro botón: la cámara puede estar pidiendo permiso. */}
         <CallButton
           icon="colgar"
