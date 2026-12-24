@@ -54,7 +54,7 @@ function ParticipantVideo({ participantId, style }: ParticipantVideoProps) {
 export const liveKitEngine: CallEngine = {
   ParticipantVideo,
 
-  async connect({ url, token, key, video, onParticipants, onDisconnected }) {
+  async connect({ url, token, key, wants, onParticipants, onDisconnected }) {
     if (!globalsReady) {
       registerGlobals();
       globalsReady = true;
@@ -67,14 +67,26 @@ export const liveKitEngine: CallEngine = {
       .on(RoomEvent.ParticipantConnected, () => onParticipants(others()))
       .on(RoomEvent.ParticipantDisconnected, () => onParticipants(others()))
       .on(RoomEvent.Disconnected, () => {
-        useRoom.setState({ room: null });
+        useRoom.setState((s) => (s.room === room ? { room: null } : s));
         onDisconnected();
       });
     TRACK_EVENTS.forEach((event) => room.on(event, bump));
-    await room.connect(url, token);
-    await room.setE2EEEnabled(true);
-    await room.localParticipant.setMicrophoneEnabled(true);
-    if (video) await room.localParticipant.setCameraEnabled(true);
+    const leave = async () => {
+      useRoom.setState((s) => (s.room === room ? { room: null } : s));
+      await room.disconnect();
+      keyProvider.dispose();
+    };
+    try {
+      await room.connect(url, token);
+      await room.setE2EEEnabled(true);
+      const { microphone, camera } = wants();
+      await room.localParticipant.setMicrophoneEnabled(microphone);
+      if (camera) await room.localParticipant.setCameraEnabled(true);
+    } catch (error) {
+      // Sin permiso o sin red no hay llamada: tampoco puede quedar la sala abierta por detrás.
+      await leave().catch(() => undefined);
+      throw error;
+    }
     useRoom.setState({ room });
     onParticipants(others());
 
@@ -87,11 +99,7 @@ export const liveKitEngine: CallEngine = {
         await track?.restartTrack({ facingMode: facing === 'user' ? 'environment' : 'user' });
       },
       setKey: (newKey) => keyProvider.setSharedKey(newKey),
-      leave: async () => {
-        useRoom.setState({ room: null });
-        await room.disconnect();
-        keyProvider.dispose();
-      },
+      leave,
     };
     return session;
   },

@@ -1,5 +1,16 @@
 import type { GroupSettings, GroupState } from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
 import type { GroupRecord, MessageBody } from './store';
+
+/**
+ * Los grupos llevan UUID de versión 8 y las cuentas de versión 7: con el id de una persona no se
+ * puede crear un grupo que ocupe su chat (SEC-02).
+ */
+export const newGroupId = (now?: number) => uuidv7(now).replace(/^(.{14})7/, '$18');
+const isGroupId = (id: string) => id[14] === '8';
+
+/** Un miembro que se ha perdido cambios se pone al día; uno que salta mucho más quiere bloquearlos. */
+const MAX_REVISION_STEP = 1000;
 
 /** Por defecto todos escriben y añaden; solo los administradores cambian el nombre. */
 export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
@@ -28,11 +39,14 @@ const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
  * Un administrador puede cambiarlo todo; los demás solo añadir personas o renombrar si se permite.
  */
 export function allowedChange(current: GroupState, next: GroupState, senderId: string): boolean {
-  if (next.id !== current.id || next.revision <= current.revision) return false;
+  const step = next.revision - current.revision;
+  if (next.id !== current.id || step <= 0 || step > MAX_REVISION_STEP) return false;
   if (!isMember(current, senderId) || !next.members.some((m) => m.role === 'admin')) return false;
   if (isAdmin(current, senderId)) return true;
   const kept = next.members.filter((m) => isMember(current, m.accountId));
   const added = next.members.filter((m) => !isMember(current, m.accountId));
+  // Subir la revisión sin cambiar nada solo sirve para tapar los cambios de los demás.
+  if (!added.length && next.name === current.name) return false;
   return (
     sameJson(next.settings, current.settings) &&
     sameJson(kept, current.members) &&
@@ -48,18 +62,18 @@ export function allowedChange(current: GroupState, next: GroupState, senderId: s
  * que deja añadir a cualquiera, uno de sus miembros.
  */
 export const allowedCreation = (next: GroupState, senderId: string, me: string) =>
+  isGroupId(next.id) &&
   isMember(next, me) &&
   (isAdmin(next, senderId) ||
     (next.revision > 0 && isMember(next, senderId) && !next.settings.onlyAdminsAdd));
 
 /**
- * Las etiquetas que ya conocemos ganan a las del estado recibido: cada miembro cambia la suya con
- * su propio mensaje, que puede ser más reciente.
+ * En un grupo conocido solo cuentan las etiquetas que cada miembro se ha puesto con su propio
+ * mensaje: las del estado recibido las escribe quien lo manda y podría inventarlas.
  */
 export const mergeLabels = (current: GroupState | null, next: GroupState) => {
   const ids = new Set(memberIds(next));
-  const known = Object.entries({ ...next.labels, ...(current?.labels ?? {}) });
-  return Object.fromEntries(known.filter(([id]) => ids.has(id)));
+  return Object.fromEntries(Object.entries((current ?? next).labels).filter(([id]) => ids.has(id)));
 };
 
 /** Quita a quien sale. Si no queda ningún administrador, pasa a serlo el miembro más antiguo. */

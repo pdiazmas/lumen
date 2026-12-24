@@ -855,7 +855,6 @@
     "admit": "Admitir",
     "mute": "Silenciar",
     "unmute": "Activar micrófono",
-    "camera": "Cámara",
     "cameraOn": "Activar vídeo",
     "flipCamera": "Girar cámara",
     "hangUp": "Colgar",
@@ -871,8 +870,32 @@
     "join": "Unirse",
     "copyLink": "Copiar enlace",
     "you": "Tú",
-    "callFailed": "No se ha podido conectar la llamada",
-    "callsUnavailable": "Las llamadas necesitan la app instalada en el móvil."
+    "callsUnavailable": "Las llamadas necesitan la app instalada en el móvil.",
+    "connecting": "Conectando…",
+    "cameraOff": "Apagar vídeo",
+    "turnAway": "No admitir",
+    "back": "Volver a la llamada",
+    "inProgress": "Llamada en curso",
+    "controlFailed": "No se ha podido cambiar. Revisa el permiso del micrófono y de la cámara.",
+    "alreadyInCall": "Ya estás en una llamada",
+    "joinText": "Entras con la cámara apagada y el micrófono encendido. Quien creó el enlace tiene que admitirte.",
+    "joinFrom": "Te invita {{name}}",
+    "joinOwn": "Este enlace es tuyo. Entras con la cámara apagada y decides a quién admites.",
+    "badLink": "Este enlace no está completo. Pide que te lo envíen otra vez.",
+    "linkEnded": "No se ha podido entrar. Puede que el enlace ya no sirva: pide uno nuevo.",
+    "ending": {
+      "declined": "Ha rechazado la llamada",
+      "busy": "Está en otra llamada",
+      "unanswered": "No contesta",
+      "lost": "Se ha perdido la conexión",
+      "failed": "No se ha podido conectar. Revisa la conexión y el permiso del micrófono."
+    },
+    "short": {
+      "mute": "Silenciar",
+      "unmute": "Activar",
+      "video": "Vídeo",
+      "flip": "Girar"
+    }
   },
   "social": {
     "posts": "Publicaciones",
