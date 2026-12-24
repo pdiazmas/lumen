@@ -2,11 +2,28 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Client, Pool } from 'pg';
 import { Logger } from '@nestjs/common';
+import { safeError } from './security/logging';
 
 const logger = new Logger('Base de datos');
 
 /** PostgreSQL responde esto al conectar con una base que no existe. */
 const MISSING_DATABASE = '3D000';
+/** Otro proceso ha creado la misma base entre la comprobación y la orden. */
+const ALREADY_CREATED = new Set(['42P04', '23505']);
+/** Cerrojo con el que un solo proceso a la vez aplica las migraciones de una base. */
+const MIGRATION_LOCK = 7_214_001;
+
+/**
+ * Límites de cada grupo de conexiones. Hay uno por módulo contra el mismo PostgreSQL: juntos no
+ * pueden pasar del máximo del servidor. Y nada espera para siempre: una consulta atascada o una base
+ * que no contesta acaba en error, en vez de dejar sin conexiones al módulo entero.
+ */
+const POOL_LIMITS = {
+  max: 8,
+  connectionTimeoutMillis: 10_000,
+  statement_timeout: 15_000,
+  idle_in_transaction_session_timeout: 15_000,
+};
 
 /**
  * Crea la base de un módulo nuevo la primera vez, para que añadir un pilar no exija entrar en el
@@ -26,19 +43,56 @@ async function ensureDatabase(connectionString: string): Promise<void> {
   const name = admin.pathname.slice(1);
   if (!/^lumen_[a-z]+$/.test(name)) throw new Error('La base de datos indicada no existe');
   admin.pathname = '/postgres';
-  const maintenance = new Client({ connectionString: admin.href });
-  await maintenance.connect();
-  try {
+  await withClient(admin.href, async (maintenance) => {
     // CREATE DATABASE no admite parámetros: la orden la escribe PostgreSQL, con el nombre escapado.
     const { rows } = await maintenance.query<{ statement: string }>(
       "SELECT format('CREATE DATABASE %I', $1::text) AS statement",
       [name],
     );
-    await maintenance.query(rows[0]!.statement);
-    logger.log(`Base ${name} creada`);
+    await maintenance.query(rows[0]!.statement).then(
+      () => logger.log(`Base ${name} creada`),
+      (error: { code?: string }) => {
+        if (!ALREADY_CREATED.has(error.code ?? '')) throw error;
+      },
+    );
+  });
+}
+
+async function withClient<T>(connectionString: string, use: (client: Client) => Promise<T>) {
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    return await use(client);
   } finally {
-    await maintenance.end();
+    await client.end();
   }
+}
+
+/**
+ * Aplica las migraciones que falten, una vez aunque arranquen dos procesos a la vez. Va por su propia
+ * conexión, sin los límites de tiempo del grupo: crear un índice puede tardar. El cerrojo se suelta
+ * solo al cerrar la transacción.
+ */
+async function applyMigrations(url: string, migrationsFolder: string): Promise<void> {
+  await withClient(url, async (lock) => {
+    await lock.query('BEGIN');
+    await lock.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
+    await withClient(url, (client) => migrate(drizzle({ client }), { migrationsFolder }));
+    await lock.query('COMMIT');
+  });
+}
+
+/**
+ * Grupo de conexiones de un módulo. Una base gestionada corta conexiones cuando quiere (al dormirse,
+ * al reiniciarse): si nadie escucha el error, Node termina el proceso y caen todos los pilares. El
+ * del grupo cubre las que están en reposo; el de cada conexión, las que están en uso.
+ */
+export function createPool(url: string, limits: Partial<typeof POOL_LIMITS> = {}): Pool {
+  const pool = new Pool({ connectionString: url, ...POOL_LIMITS, ...limits });
+  const warn = (error: Error) => logger.warn({ error: safeError(error) }, 'Conexión cortada');
+  pool.on('error', warn);
+  pool.on('connect', (client) => client.on('error', warn));
+  return pool;
 }
 
 /**
@@ -51,11 +105,7 @@ export async function openDatabase<S extends Record<string, unknown>>(
   migrationsFolder: string,
 ) {
   await ensureDatabase(url);
-  const pool = new Pool({ connectionString: url, max: 10 });
-  // Una base gestionada corta las conexiones en reposo al dormirse: el pool abre otra en la siguiente
-  // consulta. Sin este aviso, ese corte tumbaría el servidor.
-  pool.on('error', (error) => logger.warn({ err: error }, 'Conexión en reposo cortada'));
-  const db = drizzle({ client: pool, schema });
-  await migrate(db, { migrationsFolder });
-  return { db, close: () => pool.end() };
+  await applyMigrations(url, migrationsFolder);
+  const pool = createPool(url);
+  return { db: drizzle({ client: pool, schema }), close: () => pool.end() };
 }

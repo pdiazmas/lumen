@@ -1209,6 +1209,14 @@ Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón q
 | TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
 | TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |
 
+### Auditoría de Mensajes y llamadas (D-160)
+
+Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.
+
+| Ronda | Qué se ha arreglado                                                                                                                                                                                                                                                                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Servidor: el canal de avisos aguanta mensajes rotos. Chat: bandeja de salida, grupos que siguen funcionando si falla un miembro, solicitudes de grupo, copia completa y base atada a la cuenta. Llamadas: sin micrófono abierto al colgar, clave solo de quien creó el enlace, tono, franja para volver y motivo del final. |
+
 ### Auditoría de la parte común: Inicio, menús, avisos y búsqueda (D-170)
 
 Pau, 24-12: diez rondas por ámbito, con lo encontrado arreglado.

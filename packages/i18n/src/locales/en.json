@@ -856,7 +856,6 @@
     "admit": "Let in",
     "mute": "Mute",
     "unmute": "Unmute",
-    "camera": "Camera",
     "cameraOn": "Turn on video",
     "flipCamera": "Flip camera",
     "hangUp": "Hang up",
@@ -872,8 +871,32 @@
     "join": "Join",
     "copyLink": "Copy link",
     "you": "You",
-    "callFailed": "The call couldn't connect",
-    "callsUnavailable": "Calls need the app installed on your phone."
+    "callsUnavailable": "Calls need the app installed on your phone.",
+    "connecting": "Connecting…",
+    "cameraOff": "Turn off video",
+    "turnAway": "Don't admit",
+    "back": "Return to call",
+    "inProgress": "Call in progress",
+    "controlFailed": "That didn't work. Check the microphone and camera permissions.",
+    "alreadyInCall": "You're already in a call",
+    "joinText": "You join with your camera off and your microphone on. The person who created the link has to admit you.",
+    "joinFrom": "{{name}} is inviting you",
+    "joinOwn": "This link is yours. You join with your camera off and decide who to admit.",
+    "badLink": "This link is incomplete. Ask for it to be sent again.",
+    "linkEnded": "Couldn't join. The link may no longer work: ask for a new one.",
+    "ending": {
+      "declined": "Declined the call",
+      "busy": "On another call",
+      "unanswered": "No answer",
+      "lost": "Connection lost",
+      "failed": "Couldn't connect. Check your connection and the microphone permission."
+    },
+    "short": {
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "video": "Video",
+      "flip": "Flip"
+    }
   },
   "social": {
     "posts": "Posts",

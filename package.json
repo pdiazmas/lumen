@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "turbo run test",
     "test:latency": "pnpm --filter @lumen/server test:latency",
+    "test:postgres": "pnpm --filter @lumen/server test:postgres",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",
@@ -21,6 +22,7 @@
     "deps:pinned": "node scripts/check-pinned.mjs",
     "case:check": "node scripts/check-case.mjs",
     "design:check": "node scripts/check-design.mjs",
+    "migrations:check": "node scripts/check-migrations.mjs",
     "web:perf": "node scripts/measure-web.mjs"
   },
   "devDependencies": {

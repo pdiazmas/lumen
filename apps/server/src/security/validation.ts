@@ -2,12 +2,18 @@ import { Body, Injectable, PipeTransform, Query } from '@nestjs/common';
 import { LumenError } from '@lumen/contracts';
 import type { z } from 'zod';
 
-/** Postgres no guarda el carácter nulo en un texto: se rechaza al entrar en vez de fallar al guardar. */
-function hasNul(value: unknown): boolean {
+/** Ningún contrato anida tanto; más allá solo hay cuerpos hechos para agotar la pila. */
+const MAX_DEPTH = 64;
+
+/**
+ * Lo que no se admite en ningún cuerpo: el carácter nulo, que Postgres no guarda en un texto, y un
+ * anidamiento sin fin. Se rechaza al entrar en vez de fallar después.
+ */
+function isUnacceptable(value: unknown, depth = 0): boolean {
   if (typeof value === 'string') return value.includes('\u0000');
-  if (Array.isArray(value)) return value.some(hasNul);
-  if (value && typeof value === 'object') return Object.values(value).some(hasNul);
-  return false;
+  if (!value || typeof value !== 'object') return false;
+  if (depth === MAX_DEPTH) return true;
+  return Object.values(value).some((item) => isUnacceptable(item, depth + 1));
 }
 
 /** Valida con un esquema zod estricto y rechaza campos desconocidos (SEC-12). */
@@ -16,7 +22,7 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform {
   constructor(private readonly schema: T) {}
 
   transform(value: unknown): z.infer<T> {
-    if (hasNul(value)) throw new LumenError('VALIDATION_FAILED');
+    if (isUnacceptable(value)) throw new LumenError('VALIDATION_FAILED');
     const result = this.schema.safeParse(value ?? {});
     if (!result.success) {
       throw new LumenError(

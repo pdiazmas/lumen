@@ -13,6 +13,8 @@ import { randomUUID } from 'node:crypto';
 
 /** Espera que se pide a quien supera un límite, si el contador no dice otra. */
 const RETRY_AFTER_SECONDS = 60;
+/** Espera que se pide cuando la base o el almacén no contestan. */
+const UNAVAILABLE_RETRY_SECONDS = 5;
 
 const STATUS_TO_CODE: Record<number, ErrorCode> = {
   400: 'BAD_REQUEST',
@@ -24,6 +26,42 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = {
   413: 'PAYLOAD_TOO_LARGE',
   429: 'RATE_LIMITED',
 };
+
+/** Un rechazo a quien llama nunca es un fallo nuestro, aunque su código no esté en la tabla. */
+const codeOf = (status: number): ErrorCode =>
+  STATUS_TO_CODE[status] ?? (status >= 400 && status < 500 ? 'BAD_REQUEST' : 'INTERNAL');
+
+/** Fallos de conexión de Node y de PostgreSQL: la avería es pasajera y repetir tiene sentido. */
+const UNAVAILABLE_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EPIPE',
+  // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
+  '57014',
+  '55P03',
+  '57P01',
+  '57P02',
+  '57P03',
+  // Sin conexiones libres en el servidor y conexión perdida.
+  '53300',
+  '08000',
+  '08003',
+  '08006',
+]);
+/** `pg` no pone código a estos dos: solo el mensaje. */
+const UNAVAILABLE_MESSAGES = /^(timeout exceeded when trying to connect|Connection terminated)/;
+
+/** ¿Falla porque la base o el almacén no contestan? Mira también la causa que envuelve Drizzle. */
+export function isUnavailable(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const { code } = error as { code?: unknown };
+  return (
+    (typeof code === 'string' && UNAVAILABLE_CODES.has(code)) ||
+    UNAVAILABLE_MESSAGES.test(error.message) ||
+    isUnavailable(error.cause)
+  );
+}
 
 export function toErrorResponse(
   err: unknown,
@@ -37,7 +75,7 @@ export function toErrorResponse(
   } else if (err instanceof ThrottlerException) {
     code = 'RATE_LIMITED';
   } else if (err instanceof HttpException) {
-    code = STATUS_TO_CODE[err.getStatus()] ?? 'INTERNAL';
+    code = codeOf(err.getStatus());
   } else if (isBodyParserError(err)) {
     code = err.type === 'entity.too.large' ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST';
   }
@@ -50,7 +88,7 @@ export function toErrorResponse(
       ...(fields ? { fields } : {}),
     },
   };
-  return { status: ERROR_STATUS[code], body };
+  return { status: code === 'INTERNAL' && isUnavailable(err) ? 503 : ERROR_STATUS[code], body };
 }
 
 function isBodyParserError(err: unknown): err is { type: string } {
@@ -78,6 +116,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500)
       this.logger.error({ error: safeError(exception), requestId: req.id }, 'Error interno');
     // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
+    if (status === 503) res.setHeader('Retry-After', UNAVAILABLE_RETRY_SECONDS);
     if (status === 429 && !res.getHeader('Retry-After')) {
       res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
     }
