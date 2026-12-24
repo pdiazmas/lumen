@@ -13,7 +13,13 @@ export function secureValue<T>(key: string) {
     async load(): Promise<T | null> {
       if (!native) return memory;
       const raw = await SecureStore.getItemAsync(key);
-      return raw ? (JSON.parse(raw) as T) : null;
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        // Un valor a medio escribir no se puede leer: cuenta como si no hubiera nada guardado.
+        return null;
+      }
     },
     async save(value: T): Promise<void> {
       if (!native) {

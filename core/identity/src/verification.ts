@@ -17,6 +17,12 @@ export class VerificationService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async start(accountId: string): Promise<{ sessionId: string }> {
+    // Un resultado de menor de edad es definitivo: no se borra pidiendo otra verificación (SEG-47).
+    const [row] = await this.ctx.db
+      .select({ verification: accounts.verification })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+    if (row?.verification === 'underage') throw new LumenError('FORBIDDEN');
     const { sessionId } = await this.ctx.verifier.start(accountId);
     await this.ctx.db.insert(verifications).values({
       id: sessionId,
@@ -35,6 +41,9 @@ export class VerificationService {
       .from(verifications)
       .where(and(eq(verifications.id, sessionId), eq(verifications.accountId, accountId)));
     if (!session) throw new LumenError('NOT_FOUND');
+    // Ya decidida (por el proveedor o, en revisión manual, por el personal): no se vuelve a pedir.
+    if (session.status === 'approved' || session.status === 'rejected')
+      return { verification: toState({ status: session.status, isAdult: session.isAdult }) };
 
     const result = await this.ctx.verifier.result(sessionId);
     const now = this.ctx.clock.now();

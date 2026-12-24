@@ -3,7 +3,7 @@ import { compiledPillarsFromEnv, FlagService } from './index';
 describe('Interruptores por pilar (TRV-18)', () => {
   test('LUMEN_PILLARS decide qué pilares existen', () => {
     expect(compiledPillarsFromEnv({ LUMEN_PILLARS: 'social,citas' })).toEqual(['social', 'citas']);
-    expect(compiledPillarsFromEnv({})).toHaveLength(6);
+    expect(compiledPillarsFromEnv({})).toHaveLength(7);
   });
 
   test('un pilar no compilado no se puede encender en ejecución', () => {

@@ -1,6 +1,7 @@
 import { initCrypto, KEY_BYTES, randomBytes } from '@lumen/crypto';
 import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
+import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
 import {
@@ -12,14 +13,21 @@ import {
   type Preferences,
   type StoredMessage,
 } from './store';
+import { migrate } from './schemaVersion';
 
 const DB_NAME = 'lumen-mensajes.db';
+const DAMAGED_NAME = 'lumen-mensajes.danada.db';
 /** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
 const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
-const SCHEMA = `
+/**
+ * Pasos del esquema, en orden. El primero vale también para las bases creadas antes de llevar
+ * versión (todo es «si no existe»). Un cambio nuevo se añade al final; los publicados no se tocan.
+ */
+const SCHEMA_V1 = `
   CREATE TABLE IF NOT EXISTS device_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS signal_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  DROP TABLE IF EXISTS signal_records;
+  CREATE TABLE IF NOT EXISTS e2e_records (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY, peer_id TEXT NOT NULL, mode TEXT NOT NULL, sent_at TEXT NOT NULL, data TEXT NOT NULL
   );
@@ -29,6 +37,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, data TEXT NOT NULL);
 `;
+const SCHEMA_STEPS = [SCHEMA_V1] as const;
 
 const toMessage = (r: { data: string }) => JSON.parse(r.data) as StoredMessage;
 const SELECT = 'SELECT data FROM messages';
@@ -36,25 +45,77 @@ const SELECT = 'SELECT data FROM messages';
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-async function loadOrCreateKey(): Promise<string> {
+/** `created` dice si la clave es de ahora: solo entonces un fichero que no abre es de otra sesión. */
+async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {
   const existing = await dbKey.load();
-  if (existing) return existing;
+  if (existing) return { key: existing, created: false };
   await initCrypto();
   const key = toHex(randomBytes(KEY_BYTES));
   await dbKey.save(key);
-  return key;
+  return { key, created: true };
 }
 
 /**
- * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado Signal e historial.
- * Todas las consultas van parametrizadas.
+ * Con la clave de siempre, un fichero que no abre está dañado (ROB-38): no se borra, se aparta con
+ * otro nombre por si se puede recuperar, y la mensajería sigue con una base vacía y la misma clave.
+ */
+function setAside(): void {
+  for (const suffix of ['', '-wal', '-shm']) {
+    const file = new File(SQLite.defaultDatabaseDirectory as string, `${DB_NAME}${suffix}`);
+    if (!file.exists) continue;
+    const target = new File(SQLite.defaultDatabaseDirectory as string, `${DAMAGED_NAME}${suffix}`);
+    if (target.exists) target.delete();
+    file.move(target);
+  }
+}
+
+/** La conexión abierta, para cerrarla antes de borrar el fichero al salir. */
+let opened: SQLite.SQLiteDatabase | null = null;
+
+async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
+  const db = await SQLite.openDatabaseAsync(DB_NAME);
+  try {
+    // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay
+    // inyección posible. Si falla, la conexión también se cierra (ROB-39).
+    await db.execAsync(`PRAGMA key = "x'${key}'";`);
+    await migrate(db, SCHEMA_STEPS);
+    return db;
+  } catch (error) {
+    await db.closeAsync();
+    throw error;
+  }
+}
+
+/** SQLCipher dice «file is not a database» (código 26) cuando la clave no es la del fichero. */
+const isWrongKey = (error: unknown) =>
+  error instanceof Error && /not a database|NOTADB/i.test(error.message);
+
+/**
+ * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
+ * Todas las consultas van parametrizadas. Si el fichero no se abre con la clave del llavero (quedó
+ * de una sesión anterior), no se puede leer: se borra y se empieza de cero. Si la clave era la de
+ * siempre, el fichero está dañado: se aparta sin borrarlo.
  */
 export async function openMessagingStore(): Promise<MessagingStore> {
-  const key = await loadOrCreateKey();
-  const db = await SQLite.openDatabaseAsync(DB_NAME);
-  // La clave tiene que ser lo primero que recibe la base de datos. Es hexadecimal: no hay inyección posible.
-  await db.execAsync(`PRAGMA key = "x'${key}'";`);
-  await db.execAsync(SCHEMA);
+  const { key, created } = await loadOrCreateKey();
+  const db = await openWithKey(key).catch(async (error: unknown) => {
+    // Solo se borra si la clave no abre el fichero. Con cualquier otro fallo (disco lleno, fichero
+    // ocupado) se deja como está y la mensajería lo vuelve a intentar: borrar perdía el historial.
+    if (!isWrongKey(error)) throw error;
+    if (created) await SQLite.deleteDatabaseAsync(DB_NAME);
+    else setAside();
+    return openWithKey(key);
+  });
+  opened = db;
+
+  // withExclusiveTransactionAsync abre otra conexión, que no tiene la clave de SQLCipher y falla
+  // con «file is not a database». Las transacciones van en esta conexión, una detrás de otra.
+  let queue: Promise<unknown> = Promise.resolve();
+  const transaction = (run: (tx: SQLite.SQLiteDatabase) => Promise<void>): Promise<void> => {
+    const next = queue.then(() => db.withTransactionAsync(() => run(db)));
+    queue = next.catch(() => undefined);
+    return next;
+  };
 
   return {
     async loadState() {
@@ -71,17 +132,17 @@ export async function openMessagingStore(): Promise<MessagingStore> {
     },
     async loadRecords() {
       const rows = await db.getAllAsync<{ key: string; value: string }>(
-        'SELECT key, value FROM signal_records',
+        'SELECT key, value FROM e2e_records',
       );
       return Object.fromEntries(rows.map((r) => [r.key, r.value]));
     },
     async applyChanges(changes: RecordChanges) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const [k, v] of Object.entries(changes)) {
-          if (v === null) await tx.runAsync('DELETE FROM signal_records WHERE key = ?', k);
+          if (v === null) await tx.runAsync('DELETE FROM e2e_records WHERE key = ?', k);
           else
             await tx.runAsync(
-              'INSERT OR REPLACE INTO signal_records (key, value) VALUES (?, ?)',
+              'INSERT OR REPLACE INTO e2e_records (key, value) VALUES (?, ?)',
               k,
               v,
             );
@@ -89,7 +150,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       });
     },
     async saveMessages(messages) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const m of messages) {
           await tx.runAsync(
             'INSERT OR IGNORE INTO messages (id, peer_id, mode, sent_at, data) VALUES (?, ?, ?, ?, ?)',
@@ -123,7 +184,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return (await db.getAllAsync<{ data: string }>(`${SELECT} ORDER BY sent_at`)).map(toMessage);
     },
     async markRead(mode, peerId) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         const rows = await tx.getAllAsync<{ data: string }>(
           `${SELECT} WHERE mode = ? AND peer_id = ?`,
           mode,
@@ -153,7 +214,7 @@ export async function openMessagingStore(): Promise<MessagingStore> {
       return row ? (JSON.parse(row.data) as GroupRecord) : null;
     },
     async deleteMessages(ids) {
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await transaction(async (tx) => {
         for (const id of ids) await tx.runAsync('DELETE FROM messages WHERE id = ?', id);
       });
     },
@@ -206,6 +267,9 @@ export async function openMessagingStore(): Promise<MessagingStore> {
 
 /** Al cerrar sesión el dispositivo deja de existir para el servidor: se borra todo lo local. */
 export async function wipeMessagingStore(): Promise<void> {
+  // Con la conexión abierta, el fichero no se puede borrar.
+  await opened?.closeAsync();
+  opened = null;
   await SQLite.deleteDatabaseAsync(DB_NAME).catch(() => undefined);
   await dbKey.clear();
 }

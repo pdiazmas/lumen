@@ -1,16 +1,18 @@
 import {
+  FROM_REPORT_REASON,
   AckRequestSchema,
   IdSchema,
   RegisterDeviceRequestSchema,
   ReportRequestSchema,
   SendMessageRequestSchema,
-  UploadPreKeysRequestSchema,
+  UploadKeysRequestSchema,
   type AccountBundles,
+  type AccountDevices,
   type AckRequest,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
   type SendMessageRequest,
-  type UploadPreKeysRequest,
+  type UploadKeysRequest,
   type ReportRequest,
 } from '@lumen/contracts';
 import type { Messaging } from '@lumen/messaging';
@@ -23,6 +25,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   Req,
   StreamableFile,
 } from '@nestjs/common';
@@ -30,7 +33,9 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody, ZodPipe } from '../security/validation';
+import { z } from 'zod';
 import { MESSAGING } from './tokens';
+import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
@@ -39,9 +44,15 @@ const CALL_CREATE_THROTTLE = { default: { limit: 30, ttl: 3_600_000 } };
 const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
 
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
+/** `after`: el último sobre ya visto, para seguir por los que vienen detrás. */
+const InboxQuerySchema = z.object({ after: IdSchema.optional() }).strict();
+
 @Controller('v1/messaging')
 export class MessagingController {
-  constructor(@Inject(MESSAGING) private readonly messaging: Messaging) {}
+  constructor(
+    @Inject(MESSAGING) private readonly messaging: Messaging,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Put('device')
   async register(
@@ -51,18 +62,18 @@ export class MessagingController {
     return { deviceId: await this.messaging.devices.register(me, body) };
   }
 
-  @Post('prekeys')
+  @Post('one-time-keys')
   @HttpCode(204)
-  uploadPreKeys(
+  uploadKeys(
     @CurrentPrincipal() me: Principal,
-    @ZodBody(UploadPreKeysRequestSchema) body: UploadPreKeysRequest,
+    @ZodBody(UploadKeysRequestSchema) body: UploadKeysRequest,
   ) {
-    return this.messaging.devices.uploadPreKeys(me, body);
+    return this.messaging.devices.uploadKeys(me, body);
   }
 
-  @Get('prekeys')
-  preKeyCount(@CurrentPrincipal() me: Principal) {
-    return this.messaging.devices.preKeyCount(me);
+  @Get('one-time-keys')
+  keyCount(@CurrentPrincipal() me: Principal) {
+    return this.messaging.devices.keyCount(me);
   }
 
   @Get('keys/:accountId')
@@ -72,6 +83,16 @@ export class MessagingController {
     @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
   ): Promise<AccountBundles> {
     return this.messaging.devices.bundles(me, accountId);
+  }
+
+  /** A quién cifrar, sin gastar claves: la app lo pide en cada envío (EST-22). */
+  @Get('devices/:accountId')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  devices(
+    @CurrentPrincipal() me: Principal,
+    @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
+  ): Promise<AccountDevices> {
+    return this.messaging.devices.list(me, accountId);
   }
 
   @Post('messages')
@@ -85,8 +106,9 @@ export class MessagingController {
   @Get('messages')
   inbox(
     @CurrentPrincipal() me: Principal,
+    @Query(new ZodPipe(InboxQuerySchema)) query: { after?: string },
   ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
-    return this.messaging.messages.inbox(me);
+    return this.messaging.messages.inbox(me, query.after);
   }
 
   /** Denunciar desde el chat (MSG-40): pocas al día por cuenta para evitar abusos. */
@@ -97,7 +119,19 @@ export class MessagingController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(ReportRequestSchema) body: ReportRequest,
   ): Promise<{ id: string }> {
-    return { id: await this.messaging.reports.create(me.accountId, body) };
+    const id = await this.messaging.reports.create(me.accountId, body);
+    const { accountId } = body;
+    const target = {
+      origin: 'nucleo',
+      target: 'mensajes',
+      targetId: accountId,
+      accountId,
+    } as const;
+    const text = body.messages.map((m) => m.text).join('\n') || null;
+    await this.reports.report(
+      reportFrom(me.accountId, target, FROM_REPORT_REASON[body.reason], id, text),
+    );
+    return { id };
   }
 
   /** Crea una sala de llamada o un enlace para unirse (MSG-17, MSG-18). */

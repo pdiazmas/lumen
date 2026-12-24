@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { privacyApi } from '@/api/privacy';
 import { useResource } from '@/api/useResource';
+import { compiledCrossings } from '@/pillars/registry';
 import { ListSection } from '@/shell/ListSection';
 
 type Crossing = (typeof CROSSING_PURPOSES)[number];
@@ -14,6 +15,7 @@ type Crossing = (typeof CROSSING_PURPOSES)[number];
  */
 export function CrossingConsents() {
   const { t } = useTranslation();
+  const crossings = compiledCrossings();
   const load = useCallback(() => privacyApi.consents(), []);
   const { data, reload } = useResource<Consent[]>(load);
   const [asking, setAsking] = useState<Crossing | null>(null);
@@ -27,14 +29,14 @@ export function CrossingConsents() {
 
   return (
     <ListSection title={t('modes.crossings')}>
-      {CROSSING_PURPOSES.map((purpose, i) => (
+      {crossings.map((purpose, i) => (
         <Switch
           key={purpose}
           label={t(`modes.crossing.${purpose}.title`)}
           description={t(`modes.crossing.${purpose}.sub`)}
           value={granted(purpose)}
           disabled={!data}
-          last={i === CROSSING_PURPOSES.length - 1}
+          last={i === crossings.length - 1}
           onChange={(value) => (value ? setAsking(purpose) : void decide(purpose, false))}
         />
       ))}

@@ -1,6 +1,5 @@
 import {
   MODE_OPTIONS,
-  MODES,
   type ModeKey,
   type ModeSettings,
   type UpdateModeRequest,
@@ -13,9 +12,11 @@ import { privacyApi } from '@/api/privacy';
 import { useResource } from '@/api/useResource';
 import { CrossingConsents } from '@/features/privacy/CrossingConsents';
 import { OptionSheet } from '@/features/privacy/OptionSheet';
+import { rememberModes } from '@/messaging/modeRules';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { compiledModes } from '@/pillars/registry';
 
 type Choice = keyof (typeof MODE_OPTIONS)[ModeKey];
 const CHOICES: { key: Choice; icon: 'perfil' | 'chat' | 'ubicacion' }[] = [
@@ -27,7 +28,11 @@ const CHOICES: { key: Choice; icon: 'perfil' | 'chat' | 'ubicacion' }[] = [
 /** Modos y privacidad (m-nuc-privacidad-modos, NUC-09, NUC-10): qué ve cada modo y qué se cruza. */
 export default function ModosPrivacidad() {
   const { t } = useTranslation();
-  const load = useCallback(() => privacyApi.modes(), []);
+  const load = useCallback(async () => {
+    const modes = await privacyApi.modes();
+    rememberModes(modes);
+    return modes;
+  }, []);
   const { data, reload } = useResource<ModeSettings[]>(load);
   const [active, setActive] = useState<ModeKey>('social');
   const [editing, setEditing] = useState<Choice | null>(null);
@@ -43,7 +48,7 @@ export default function ModosPrivacidad() {
   return (
     <Screen header={<ScreenHeader title={t('modes.privacyTitle')} leading={<BackButton />} />}>
       <ModeSwitcher
-        modes={MODES.map((key) => ({ key, label: t(`modes.${key}`) }))}
+        modes={compiledModes().map((key) => ({ key, label: t(`modes.${key}`) }))}
         active={active}
         onChange={(key) => setActive(key as ModeKey)}
         note={t('modes.viewing', { mode: modeName })}

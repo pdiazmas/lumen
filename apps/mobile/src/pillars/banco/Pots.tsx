@@ -1,0 +1,117 @@
+import { POT_NAME_MAX, type Pot } from '@lumen/contracts';
+import { Button, EmptyState, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountGate } from './AccountGate';
+import { bancoApi } from './api';
+import { parseAmount } from './money';
+
+/** Texto bajo el nombre de una hucha: lo que lleva hacia su objetivo, si lo tiene. */
+export function usePotProgress() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  return (pot: Pot) =>
+    pot.goalCents
+      ? t('banco.potProgress', { saved: euros(pot.balanceCents), goal: euros(pot.goalCents) })
+      : t('banco.noGoal');
+}
+
+function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [goal, setGoal] = useState('');
+  const goalCents = parseAmount(goal);
+  const goalOk = !goal.trim() || goalCents !== null;
+  const create = useAction(async () =>
+    onCreated(await bancoApi.createPot({ name, goalCents: goal.trim() ? goalCents : null })),
+  );
+  return (
+    <Sheet visible title={t('banco.newPot')} onClose={onClose}>
+      <TextField
+        label={t('banco.potName')}
+        value={name}
+        onChangeText={setName}
+        maxLength={POT_NAME_MAX}
+      />
+      <TextField
+        label={t('banco.potGoal')}
+        help={t('banco.amountHelp')}
+        value={goal}
+        onChangeText={setGoal}
+        keyboardType="decimal-pad"
+        maxLength={8}
+      />
+      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <Button
+        label={t('banco.createPot')}
+        block
+        loading={create.busy}
+        onPress={name.trim() && goalOk ? () => void create.run() : undefined}
+      />
+    </Sheet>
+  );
+}
+
+/** Huchas (m-ban-huchas, BAN-13): lo ahorrado y cada hucha con su objetivo. */
+export default function Pots() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const progress = usePotProgress();
+  const { data, failed, missing, reload } = useFocusedResource(bancoApi.pots);
+  const [creating, setCreating] = useState(false);
+  const open = (pot: Pot) => router.push({ pathname: '/banco/hucha/[id]', params: { id: pot.id } });
+  if (missing) return <AccountGate onOpened={() => void reload()} />;
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('banco.pots')} leading={<BackButton />} />}
+      footer={
+        <Button label={t('banco.newPot')} icon="anadir" block onPress={() => setCreating(true)} />
+      }
+    >
+      {data ? (
+        <View style={{ gap: space[1] }}>
+          <Text variant="bodySm" tone="inkMuted">
+            {t('banco.saved')}
+          </Text>
+          <Text variant="amountXl" accessibilityRole="header">
+            {euros(data.totalCents)}
+          </Text>
+        </View>
+      ) : null}
+      {data && !data.pots.length ? (
+        <EmptyState icon="hucha" title={t('banco.noPots')} text={t('banco.noPotsText')} />
+      ) : null}
+      <View>
+        {data?.pots.map((pot, i) => (
+          <ListItem
+            key={pot.id}
+            icon="hucha"
+            title={pot.name}
+            subtitle={progress(pot)}
+            amount={euros(pot.balanceCents)}
+            last={i === data.pots.length - 1}
+            onPress={() => open(pot)}
+          />
+        ))}
+      </View>
+      {creating ? (
+        <NewPot
+          onClose={() => setCreating(false)}
+          onCreated={(pot) => {
+            setCreating(false);
+            open(pot);
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}

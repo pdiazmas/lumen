@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '@/shell/BackButton';
 import { ScreenHeader } from '@/shell/Screen';
-import { StepDots } from './StepDots';
+import { StepDots } from '@/shell/StepDots';
 
 export const KYC_STEPS = 3;
 

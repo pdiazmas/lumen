@@ -4,6 +4,7 @@ import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
 import type { ModeService } from './modes';
 import type { PasskeyService } from './passkeys';
+import type { PlusService } from './plus';
 import type { Principal, SessionService } from './sessions';
 import { accounts } from './schema';
 
@@ -15,6 +16,7 @@ export class PrivacyService {
     private readonly consents: ConsentService,
     private readonly sessions: SessionService,
     private readonly passkeys: PasskeyService,
+    private readonly plus: PlusService,
   ) {}
 
   /** Parte «Cuenta y ajustes» de la copia: todo lo que el módulo de identidad guarda del usuario. */
@@ -33,6 +35,7 @@ export class PrivacyService {
       consents: await this.consents.history(accountId),
       sessions: await this.sessions.list(principal),
       passkeys: await this.passkeys.list(accountId),
+      plus: await this.plus.status(accountId),
     };
   }
 

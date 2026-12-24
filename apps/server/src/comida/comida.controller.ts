@@ -1,0 +1,304 @@
+import type { Comida } from '@lumen/comida';
+import {
+  AddressInputSchema,
+  AvailabilityQuerySchema,
+  OrderCreateSchema,
+  OrderIssueInputSchema,
+  FoodListInputSchema,
+  FoodListSharingSchema,
+  ReservationCreateSchema,
+  ReservationUpdateSchema,
+  WaitlistJoinSchema,
+  RestaurantQuerySchema,
+  ReviewInputSchema,
+  type Availability,
+  type AvailabilityQuery,
+  type OrderIssueInput,
+  type FoodListDetail,
+  type FoodListInput,
+  type FoodLists,
+  type FoodListSharing,
+  type Reservation,
+  type ReservationCreate,
+  type ReservationList,
+  type ReservationUpdate,
+  type Waitlist,
+  type WaitlistJoin,
+  type ReviewInput,
+  type ReviewList,
+  type Address,
+  type AddressInput,
+  type AddressList,
+  type Order,
+  type OrderCreate,
+  type OrderList,
+  type Restaurant,
+  type RestaurantList,
+  type RestaurantQuery,
+} from '@lumen/contracts';
+import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  CurrentPrincipal,
+  IdParam,
+  PillarRoute,
+  ZodBody,
+  ZodQuery,
+  perHour,
+  type Principal,
+} from '../http/pillar';
+import { COMIDA } from './tokens';
+
+/** Pedir mueve dinero: un límite bajo frena pruebas automáticas y errores en bucle. */
+const ORDER_THROTTLE = perHour(30);
+const ADDRESS_THROTTLE = perHour(60);
+const RESERVATION_THROTTLE = perHour(30);
+const LIST_THROTTLE = perHour(120);
+/** Buscar y explorar locales: de sobra para una persona, corto para quien rastrea el catálogo. */
+const SEARCH_THROTTLE = perHour(900);
+const REVIEW_THROTTLE = perHour(20);
+/** Reclamar devuelve dinero: pocas por hora. */
+const ISSUE_THROTTLE = perHour(10);
+
+/**
+ * Restaurantes, carta, direcciones, pedidos, incidencias, favoritos, reseñas y reservas (COM-02, 04,
+ * 06, 07, 10 a 12, 18, 23, 24, 26, 31 a 33, 38).
+ */
+@Controller('v1/comida')
+@PillarRoute('comida')
+export class ComidaController {
+  constructor(@Inject(COMIDA) private readonly comida: Comida) {}
+
+  @Get('restaurants')
+  @Throttle(SEARCH_THROTTLE)
+  async restaurants(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(RestaurantQuerySchema) query: RestaurantQuery,
+  ): Promise<RestaurantList> {
+    return { restaurants: await this.comida.restaurants.list(query, me.accountId) };
+  }
+
+  @Get('favorites')
+  async favorites(@CurrentPrincipal() me: Principal): Promise<RestaurantList> {
+    return { restaurants: await this.comida.restaurants.favorites(me.accountId) };
+  }
+
+  @Get('restaurants/:id')
+  restaurant(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Restaurant> {
+    return this.comida.restaurants.get(id, me.accountId);
+  }
+
+  @Put('restaurants/:id/favorite')
+  @HttpCode(204)
+  favorite(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.restaurants.setFavorite(me.accountId, id, true);
+  }
+
+  @Delete('restaurants/:id/favorite')
+  @HttpCode(204)
+  unfavorite(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.restaurants.setFavorite(me.accountId, id, false);
+  }
+
+  @Get('restaurants/:id/reviews')
+  reviews(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<ReviewList> {
+    return this.comida.reviews.list(id, me.accountId);
+  }
+
+  @Put('restaurants/:id/review')
+  @Throttle(REVIEW_THROTTLE)
+  review(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewInputSchema) body: ReviewInput,
+  ): Promise<ReviewList> {
+    return this.comida.reviews.save(me.accountId, id, body);
+  }
+
+  @Delete('restaurants/:id/review')
+  @HttpCode(204)
+  removeReview(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.reviews.remove(me.accountId, id);
+  }
+
+  @Get('restaurants/:id/availability')
+  availability(
+    @IdParam('id') id: string,
+    @ZodQuery(AvailabilityQuerySchema) query: AvailabilityQuery,
+  ): Promise<Availability> {
+    return this.comida.reservations.availability(id, query.date, query.party);
+  }
+
+  @Get('reservations')
+  async reservations(@CurrentPrincipal() me: Principal): Promise<ReservationList> {
+    return { reservations: await this.comida.reservations.list(me.accountId) };
+  }
+
+  @Post('reservations')
+  @Throttle(RESERVATION_THROTTLE)
+  reserve(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ReservationCreateSchema) body: ReservationCreate,
+  ): Promise<Reservation> {
+    return this.comida.reservations.create(me.accountId, body);
+  }
+
+  @Put('reservations/:id')
+  @Throttle(RESERVATION_THROTTLE)
+  changeReservation(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReservationUpdateSchema) body: ReservationUpdate,
+  ): Promise<Reservation> {
+    return this.comida.reservations.update(me.accountId, id, body);
+  }
+
+  @Post('reservations/:id/cancellation')
+  @HttpCode(200)
+  @Throttle(RESERVATION_THROTTLE)
+  cancelReservation(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<Reservation> {
+    return this.comida.reservations.cancel(me.accountId, id);
+  }
+
+  /** Listas propias de restaurantes (COM-07). */
+  @Get('lists')
+  async lists(@CurrentPrincipal() me: Principal): Promise<FoodLists> {
+    return { lists: await this.comida.lists.list(me.accountId) };
+  }
+
+  @Post('lists')
+  @HttpCode(200)
+  @Throttle(LIST_THROTTLE)
+  async createList(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(FoodListInputSchema) body: FoodListInput,
+  ): Promise<FoodLists> {
+    return { lists: await this.comida.lists.create(me.accountId, body.name) };
+  }
+
+  /** La lista con sus locales: propia o, si está compartida, de quien pasó el enlace. */
+  @Get('lists/:id')
+  list(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<FoodListDetail> {
+    return this.comida.lists.get(me.accountId, id);
+  }
+
+  @Delete('lists/:id')
+  @HttpCode(204)
+  removeList(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.lists.remove(me.accountId, id);
+  }
+
+  @Put('lists/:id/sharing')
+  @HttpCode(204)
+  @Throttle(LIST_THROTTLE)
+  shareList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(FoodListSharingSchema) body: FoodListSharing,
+  ): Promise<void> {
+    return this.comida.lists.setShared(me.accountId, id, body.shared);
+  }
+
+  @Put('lists/:id/restaurants/:restaurantId')
+  @HttpCode(204)
+  @Throttle(LIST_THROTTLE)
+  addToList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('restaurantId') restaurantId: string,
+  ): Promise<void> {
+    return this.comida.lists.setItem(me.accountId, id, restaurantId, true);
+  }
+
+  @Delete('lists/:id/restaurants/:restaurantId')
+  @HttpCode(204)
+  removeFromList(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('restaurantId') restaurantId: string,
+  ): Promise<void> {
+    return this.comida.lists.setItem(me.accountId, id, restaurantId, false);
+  }
+
+  /** Lista de espera de horas llenas (COM-31). */
+  @Get('waitlist')
+  async waitlist(@CurrentPrincipal() me: Principal): Promise<Waitlist> {
+    return { entries: await this.comida.waitlist.list(me.accountId) };
+  }
+
+  @Post('waitlist')
+  @HttpCode(200)
+  @Throttle(RESERVATION_THROTTLE)
+  async joinWaitlist(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(WaitlistJoinSchema) body: WaitlistJoin,
+  ): Promise<Waitlist> {
+    return { entries: await this.comida.waitlist.join(me.accountId, body) };
+  }
+
+  @Delete('waitlist/:id')
+  @HttpCode(204)
+  leaveWaitlist(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.waitlist.leave(me.accountId, id);
+  }
+
+  @Get('addresses')
+  async addresses(@CurrentPrincipal() me: Principal): Promise<AddressList> {
+    return { addresses: await this.comida.addresses.list(me.accountId) };
+  }
+
+  @Post('addresses')
+  @Throttle(ADDRESS_THROTTLE)
+  addAddress(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(AddressInputSchema) body: AddressInput,
+  ): Promise<Address> {
+    return this.comida.addresses.add(me.accountId, body);
+  }
+
+  @Delete('addresses/:id')
+  @HttpCode(204)
+  removeAddress(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.addresses.remove(me.accountId, id);
+  }
+
+  @Get('orders')
+  async orders(@CurrentPrincipal() me: Principal): Promise<OrderList> {
+    return { orders: await this.comida.orders.list(me.accountId) };
+  }
+
+  @Post('orders')
+  @Throttle(ORDER_THROTTLE)
+  order(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(OrderCreateSchema) body: OrderCreate,
+  ): Promise<Order> {
+    return this.comida.orders.create(me.accountId, body);
+  }
+
+  @Get('orders/:id')
+  getOrder(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
+    return this.comida.orders.get(me.accountId, id);
+  }
+
+  @Post('orders/:id/cancellation')
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Order> {
+    return this.comida.orders.cancel(me.accountId, id);
+  }
+
+  @Post('orders/:id/issue')
+  @HttpCode(200)
+  @Throttle(ISSUE_THROTTLE)
+  report(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(OrderIssueInputSchema) body: OrderIssueInput,
+  ): Promise<Order> {
+    return this.comida.orders.report(me.accountId, id, body);
+  }
+}

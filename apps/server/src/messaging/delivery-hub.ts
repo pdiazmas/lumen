@@ -1,11 +1,13 @@
 import { StreamClientMessageSchema, type StreamServerMessage } from '@lumen/contracts';
 import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
 
 const AUTH_TIMEOUT_MS = 5_000;
 const MAX_MESSAGE_BYTES = 1_024;
+/** Cada cuánto se comprueba que el otro lado sigue ahí; también evita que un proxy corte por inactividad. */
+const HEARTBEAT_MS = 25_000;
 export const STREAM_PATH = '/v1/messaging/stream';
 
 /**
@@ -15,6 +17,8 @@ export const STREAM_PATH = '/v1/messaging/stream';
 export class DeliveryHub implements DeliveryNotifier {
   private readonly sockets = new Map<string, Set<WebSocket>>();
   private server: WebSocketServer | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | undefined;
+  private readonly silent = new WeakSet<WebSocket>();
 
   notify(accountId: string, deviceId: number): void {
     for (const socket of this.sockets.get(`${accountId}.${deviceId}`) ?? []) {
@@ -32,13 +36,34 @@ export class DeliveryHub implements DeliveryNotifier {
       server: http,
       path: STREAM_PATH,
       maxPayload: MAX_MESSAGE_BYTES,
-      // La app móvil no envía Origin; un navegador solo desde los orígenes permitidos.
-      verifyClient: ({ origin }: { origin?: string }) => !origin || allowedOrigins.includes(origin),
+      // Un navegador, solo desde los orígenes permitidos. La app de iOS manda como Origin el del
+      // propio servidor (o ninguno): ese no viene de otra web. El token va en el primer mensaje.
+      verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
+        !origin || allowedOrigins.includes(origin) || sameHost(origin, req.headers.host),
     });
-    this.server.on('connection', (socket) => this.accept(socket, verifier, messaging));
+    this.server.on('connection', (socket) => {
+      socket.on('pong', () => this.silent.delete(socket));
+      this.accept(socket, verifier, messaging);
+    });
+    this.heartbeat = setInterval(() => this.checkAlive(), HEARTBEAT_MS);
+    this.heartbeat.unref();
   }
 
+  /** Quien no contestó al ping anterior se da por caído: su app volverá a conectar y descargará. */
+  private checkAlive(): void {
+    for (const socket of this.server?.clients ?? []) {
+      if (this.silent.has(socket)) {
+        socket.terminate();
+        continue;
+      }
+      this.silent.add(socket);
+      socket.ping();
+    }
+  }
+
+  /** Corta todos los canales: quien estuviera conectado vuelve a conectar (con otro proceso, si este para). */
   close(): void {
+    clearInterval(this.heartbeat);
     this.server?.clients.forEach((s) => s.terminate());
     this.server?.close();
   }
@@ -73,5 +98,13 @@ export class DeliveryHub implements DeliveryNotifier {
 
   private sendTo(socket: WebSocket, message: StreamServerMessage) {
     if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  }
+}
+
+function sameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return host !== undefined && new URL(origin).host === host;
+  } catch {
+    return false;
   }
 }

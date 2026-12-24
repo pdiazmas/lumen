@@ -1,6 +1,8 @@
 import {
   AttachmentPointerSchema,
+  ChatContentSchema,
   EventSchema,
+  FREQUENTLY_FORWARDED,
   GroupStateSchema,
   MAX_POLL_OPTIONS,
   PollSchema,
@@ -144,12 +146,31 @@ export const defaultChatSettings = (peerId: string): ChatSettings => ({
   accepted: true,
 });
 
+export const UNSENT_MAX = 50;
+
+/** Un texto que espera a que vuelva la conexión. `failed`: el servidor lo rechazó y no se reintenta solo. */
+export const PendingMessageSchema = z
+  .object({ peerId: IdSchema, content: ChatContentSchema, failed: z.literal(true).optional() })
+  .strict();
+export type PendingMessage = z.infer<typeof PendingMessageSchema>;
+
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
 export const PreferencesSchema = z
   .object({
     readReceipts: z.boolean(),
     /** Hash Argon2id del código secreto, nunca el código. */
     secretCode: z.string().optional(),
+    /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
+    unreadableFrom: z.array(IdSchema).max(500).optional(),
+    /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
+    newDeviceOf: z.array(IdSchema).max(500).optional(),
+    /** El último envío fallido de cada chat: al repetirlo, también tras cerrar la app, va con el mismo id (EST-80). */
+    unsent: z
+      .array(z.object({ peerId: IdSchema, what: z.string(), content: ChatContentSchema }).strict())
+      .max(UNSENT_MAX)
+      .optional(),
+    /** Textos escritos sin conexión: se ven como pendientes y salen solos al volver, en orden. */
+    pending: z.array(PendingMessageSchema).max(UNSENT_MAX).optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;
@@ -299,3 +320,10 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore
       if (m.mode === mode && m.peerId === peerId) m.read = true;
   }
 }
+
+/** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
+export const forwardLimit = (m: StoredMessage) =>
+  (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
+/** Lo de una sola vez no se reenvía ni se copia (MSG-05). */
+export const isViewOnce = (m: StoredMessage) =>
+  m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);

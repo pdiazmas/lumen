@@ -5,10 +5,11 @@ import type {
   RegisterDeviceRequest,
 } from '@lumen/contracts';
 import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto';
-import { NodeSignalEngine } from '@lumen/crypto/signal';
+import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
+import { ApiError } from '@/api/client';
 import type { AttachmentFiles } from '@/messaging/attachments';
-import { MessagingRuntime } from '@/messaging/runtime';
+import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
 import { MemoryMessagingStore } from '@/messaging/store';
 
 interface FakeDevice extends RegisterDeviceRequest {
@@ -20,6 +21,10 @@ interface FakeDevice extends RegisterDeviceRequest {
  * opacos, igual que el real (core/messaging). Un dispositivo por cuenta.
  */
 export class FakeMessagingServer {
+  /** El próximo envío llega, pero quien lo manda no recibe la respuesta. */
+  loseNextSendReply = false;
+  /** Sin red: el servidor no contesta a quien pregunta por su dispositivo. */
+  offline = false;
   private readonly devices = new Map<string, FakeDevice>();
   private readonly queues = new Map<string, IncomingEnvelope[]>();
   /** Adjuntos tal como los guarda el servidor: solo bytes cifrados. */
@@ -57,34 +62,39 @@ export class FakeMessagingServer {
         this.devices.set(accountId, { ...req, deviceId: 1 });
         return { deviceId: 1 };
       },
-      uploadPreKeys: async ({ preKeys, kyberPreKeys }) => {
+      uploadKeys: async ({ oneTimeKeys, fallbackKey }) => {
         const d = this.devices.get(accountId)!;
-        d.preKeys.push(...preKeys);
-        d.kyberPreKeys.push(...kyberPreKeys);
+        d.oneTimeKeys.push(...oneTimeKeys);
+        if (fallbackKey) d.fallbackKey = fallbackKey;
       },
-      preKeyCount: async () => {
-        const d = this.devices.get(accountId)!;
-        return { preKeys: d.preKeys.length, kyberPreKeys: d.kyberPreKeys.length };
+      keyCount: async () => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
+        return { oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length };
+      },
+      devices: async (target) => {
+        const d = target === accountId ? undefined : this.devices.get(target);
+        const found = d ? [{ deviceId: d.deviceId, identityKey: d.identityKey }] : [];
+        return { accountId: target, devices: found };
       },
       bundles: async (target): Promise<AccountBundles> => {
         const d = target === accountId ? undefined : this.devices.get(target);
         if (!d) return { accountId: target, devices: [] };
-        const preKey = d.preKeys.shift();
+        const oneTimeKey = d.oneTimeKeys.shift();
         return {
           accountId: target,
           devices: [
             {
               deviceId: d.deviceId,
-              registrationId: d.registrationId,
               identityKey: d.identityKey,
-              signedPreKey: d.signedPreKey,
-              kyberPreKey: d.kyberPreKeys.shift() ?? d.lastResortKyberPreKey,
-              ...(preKey ? { preKey } : {}),
+              signingKey: d.signingKey,
+              fallbackKey: d.fallbackKey,
+              ...(oneTimeKey ? { oneTimeKey } : {}),
             },
           ],
         };
       },
       send: async ({ recipientId, envelopes }) => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
         const serverTimestamp = new Date().toISOString();
         const incoming = envelopes.map(({ type, body }) => ({
           id: uuidv7(),
@@ -95,9 +105,17 @@ export class FakeMessagingServer {
           serverTimestamp,
         }));
         this.queues.set(recipientId, [...(this.queues.get(recipientId) ?? []), ...incoming]);
+        if (this.loseNextSendReply) {
+          this.loseNextSendReply = false;
+          throw new TypeError('Network request failed');
+        }
         return { serverTimestamp };
       },
-      inbox: async () => ({ envelopes: queue().slice(0, 100), more: queue().length > 100 }),
+      inbox: async (after) => {
+        if (this.offline) throw new ApiError('NETWORK', 'Sin conexión');
+        const left = after ? queue().filter((e) => e.id > after) : queue();
+        return { envelopes: left.slice(0, 100), more: left.length > 100 };
+      },
       ack: async (ids) => {
         this.queues.set(
           accountId,
@@ -107,26 +125,29 @@ export class FakeMessagingServer {
     };
   }
 
-  /** Mensajería real (libsignal de Node) de una cuenta contra este servidor. */
+  /** Mensajería real (Olm en WebAssembly) de una cuenta contra este servidor. */
   async runtime(
     accountId: string,
     profiles: PublicProfile[],
-    now?: () => Date,
+    {
+      sync,
+      ...options
+    }: Partial<Pick<RuntimeDeps, 'now' | 'rules' | 'engine' | 'store'>> & { sync?: boolean } = {},
   ): Promise<MessagingRuntime> {
     const runtime = new MessagingRuntime({
       accountId,
-      engine: await NodeSignalEngine.create(),
       api: this.api(accountId),
-      store: new MemoryMessagingStore(),
       files: this.files(),
-      ...(now ? { now } : {}),
+      ...options,
+      engine: options.engine ?? createNodeOlmEngine(),
+      store: options.store ?? new MemoryMessagingStore(),
       profiles: async (id) => {
         const found = profiles.find((p) => p.accountId === id);
         if (!found) throw new Error('perfil desconocido');
         return found;
       },
     });
-    await runtime.start();
+    await runtime.start({ sync });
     return runtime;
   }
 }

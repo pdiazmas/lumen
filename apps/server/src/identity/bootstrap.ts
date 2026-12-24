@@ -1,4 +1,5 @@
-import type { MessageSender } from '@lumen/contracts';
+import { FakeStoreBilling } from '@lumen/contracts';
+import { initCrypto } from '@lumen/crypto';
 import {
   createIdentity,
   deriveIdentityKeys,
@@ -9,15 +10,16 @@ import {
   type Identity,
   type IdentityDb,
 } from '@lumen/identity';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Pool } from 'pg';
 import type { AppConfig } from '../config';
+import { openDatabase } from '../database';
 import { DevOutbox } from './dev-outbox';
+import { createMessageSender } from './message-delivery';
 
 /**
- * Prepara el módulo de identidad: conexión, migraciones y proveedores. Sin proveedores reales de
- * SMS, email y verificación solo arranca en desarrollo, con adaptadores falsos (falla cerrado).
+ * Prepara el módulo de identidad: conexión, migraciones y proveedores. La verificación de
+ * identidad y las compras aún son simuladas, así que solo arranca en desarrollo y en la versión de
+ * prueba alojada (falla cerrado). Los códigos salen por email y SMS si hay proveedor configurado; si
+ * no, van al buzón simulado.
  */
 export interface IdentityRuntime {
   identity?: Identity;
@@ -27,24 +29,27 @@ export interface IdentityRuntime {
 
 export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRuntime> {
   if (!config.identity) return {};
-  if (config.env !== 'development') {
+  if (!config.devOutbox) {
     throw new Error(
-      'No hay proveedor de SMS y email configurado: la identidad solo arranca en desarrollo.',
+      'La verificación de identidad es simulada: la identidad solo arranca en desarrollo o preview.',
     );
   }
-  const pool = new Pool({ connectionString: config.identity.databaseUrl, max: 10 });
-  const db = drizzle({ client: pool, schema: identitySchema });
-  await migrate(db, { migrationsFolder: IDENTITY_MIGRATIONS });
+  await initCrypto();
+  const { db, close } = await openDatabase(
+    config.identity.databaseUrl,
+    identitySchema,
+    IDENTITY_MIGRATIONS,
+  );
 
   const devOutbox = new DevOutbox();
-  const sender: MessageSender = devOutbox;
   const identity = await createIdentity({
     db: db as unknown as IdentityDb,
     keys: deriveIdentityKeys(config.identity.masterKey),
     clock: systemClock,
-    sender,
+    sender: createMessageSender(config, devOutbox),
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     webauthn: config.identity.webauthn,
+    billing: new FakeStoreBilling(),
   });
-  return { identity, devOutbox, close: () => pool.end() };
+  return { identity, devOutbox, close };
 }

@@ -2,6 +2,7 @@ import { Button } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
+import { ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { ConsentChoices, useConsentChoices } from '@/features/privacy/ConsentChoices';
 import { AuthScreen } from '@/shell/AuthScreen';
 
@@ -20,6 +21,7 @@ export default function Consentimientos() {
     <AuthScreen
       root
       title={t('privacy.consentsTitle')}
+      step={{ current: 4, total: ONBOARDING_STEPS }}
       footer={
         <>
           <Button
@@ -38,7 +40,7 @@ export default function Consentimientos() {
         </>
       }
     >
-      <ConsentChoices choices={consent.choices} set={consent.set} />
+      <ConsentChoices choices={consent.choices} set={consent.set} onboarding />
     </AuthScreen>
   );
 }

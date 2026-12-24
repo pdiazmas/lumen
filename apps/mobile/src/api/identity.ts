@@ -1,6 +1,8 @@
 import {
+  AccessMethodsSchema,
   AccountSchema,
   AuthResultSchema,
+  ConfirmationStartSchema,
   OtpStartResponseSchema,
   PasskeyOptionsResponseSchema,
   PasskeySchema,
@@ -10,6 +12,7 @@ import {
   VerificationStartResponseSchema,
   type DeviceInfo,
   type EnableSecondFactorRequest,
+  type Locale,
   type OtpStartRequest,
   type SetUsernameRequest,
 } from '@lumen/contracts';
@@ -31,6 +34,7 @@ export function currentDevice(): DeviceInfo {
 }
 
 export const authApi = {
+  methods: () => request('/v1/auth/methods', { schema: AccessMethodsSchema }),
   startCode: (body: OtpStartRequest) =>
     request('/v1/auth/otp/start', { method: 'POST', body, schema: OtpStartResponseSchema }),
   verifyCode: (challengeId: string, code: string) =>
@@ -79,6 +83,18 @@ export const accountApi = {
     }),
   removePasskey: (id: string) =>
     authedRequest(`/v1/account/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  /** Pide un código para confirmar la identidad antes de una acción delicada (EST-60). */
+  startConfirmation: (language: Locale) =>
+    authedRequest('/v1/account/confirmation', {
+      method: 'POST',
+      body: { language },
+      schema: ConfirmationStartSchema,
+    }),
+  confirmIdentity: (challengeId: string, code: string) =>
+    authedRequest('/v1/account/confirmation/verify', {
+      method: 'POST',
+      body: { challengeId, code },
+    }),
   sessions: () => authedRequest('/v1/account/sessions', { schema: z.array(SessionSchema) }),
   closeSession: (id: string) => authedRequest(`/v1/account/sessions/${id}`, { method: 'DELETE' }),
   closeOtherSessions: () => authedRequest('/v1/account/sessions', { method: 'DELETE' }),

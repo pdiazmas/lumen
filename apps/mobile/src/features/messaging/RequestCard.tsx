@@ -35,23 +35,32 @@ export function RequestCard({ runtime, peerId, mode }: RequestCardProps) {
   return (
     <Card title={t('messages.wantsToWrite', { name })} description={details.join(' · ')}>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
-        <Button
-          label={t('messages.acceptRequest')}
-          small
-          onPress={() => void runtime.accept(peerId)}
-        />
-        <Button
-          label={t('messages.decline')}
-          small
-          variant="secondary"
-          onPress={decline.busy ? undefined : () => void decline.run(false)}
-        />
-        <Button
-          label={t('messages.block')}
-          small
-          variant="secondary"
-          onPress={decline.busy ? undefined : () => void decline.run(true)}
-        />
+        <View style={{ flex: 1 }}>
+          <Button
+            block
+            label={t('messages.acceptRequest')}
+            small
+            onPress={() => void runtime.accept(peerId)}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            block
+            label={t('messages.decline')}
+            small
+            variant="secondary"
+            onPress={decline.busy ? undefined : () => void decline.run(false)}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button
+            block
+            label={t('messages.block')}
+            small
+            variant="secondary"
+            onPress={decline.busy ? undefined : () => void decline.run(true)}
+          />
+        </View>
       </View>
     </Card>
   );

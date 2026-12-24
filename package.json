@@ -11,12 +11,17 @@
     "typecheck": "turbo run typecheck",
     "lint": "eslint . --max-warnings=0",
     "test": "turbo run test",
+    "test:latency": "pnpm --filter @lumen/server test:latency",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "node scripts/check.mjs",
     "pillars:verify": "node scripts/verify-pillars.mjs",
     "openapi": "pnpm --filter @lumen/server openapi",
-    "duplicates": "jscpd"
+    "duplicates": "jscpd",
+    "deps:pinned": "node scripts/check-pinned.mjs",
+    "case:check": "node scripts/check-case.mjs",
+    "design:check": "node scripts/check-design.mjs",
+    "web:perf": "node scripts/measure-web.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -27,12 +32,13 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "jest": "30.5.2",
-    "jscpd": "^4.3.0",
+    "jscpd": "5.4.4",
+    "playwright": "1.63.0",
     "prettier": "3.10.3",
     "test-renderer": "1.3.3",
     "ts-jest": "29.4.15",
     "turbo": "2.11.17",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0"
+    "typescript-eslint": "8.77.0"
   }
 }

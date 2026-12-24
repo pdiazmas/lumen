@@ -5,6 +5,7 @@ import { completeSignIn } from '@/api/completeSignIn';
 import { authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
 import { useAction } from '@/api/useAction';
+import { BackButton } from '@/shell/BackButton';
 import { HeroScreen } from '@/shell/HeroScreen';
 
 /** Entrar (m-nuc-entrar): passkey primero; código como alternativa. */
@@ -18,6 +19,7 @@ export default function Entrar() {
 
   return (
     <HeroScreen
+      leading={<BackButton />}
       actions={
         <>
           {supported ? (

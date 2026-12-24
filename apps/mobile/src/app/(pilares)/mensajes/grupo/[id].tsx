@@ -16,6 +16,7 @@ import type { GroupRecord } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
 
 interface Props {
   runtime: MessagingRuntime;
@@ -67,6 +68,8 @@ function Members({ runtime, group }: Props) {
   const { t } = useTranslation();
   const ids = memberIds(group);
   const names = useNames(ids);
+  // En la lista se lee «Tú», pero el avatar lleva las iniciales del nombre propio.
+  const myName = useSession((s) => s.account?.displayName ?? s.account?.username);
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const add = useAction((accountId: string) =>
@@ -83,7 +86,9 @@ function Members({ runtime, group }: Props) {
           {ids.map((id, i) => (
             <ListItem
               key={id}
-              leading={<Avatar name={names[i] ?? ''} />}
+              leading={
+                <Avatar name={(id === runtime.accountId ? myName : names[i]) ?? names[i] ?? ''} />
+              }
               title={names[i] ?? ''}
               subtitle={group.labels[id]}
               trailing={isAdmin(group, id) ? <Badge label={t('messages.admin')} /> : undefined}
@@ -209,20 +214,10 @@ function GroupInfo({ runtime, group }: Props) {
     await runtime.leaveGroup(group.id);
     router.back();
   });
+  // Salir no se deshace: va al final, no fijo al pie, y se confirma.
+  const [confirmingLeave, setConfirmingLeave] = useState(false);
   return (
-    <Screen
-      header={<ScreenHeader title={t('messages.groupInfo')} leading={<BackButton />} />}
-      footer={
-        group.left ? undefined : (
-          <Button
-            label={t('messages.leaveGroup')}
-            variant="danger"
-            block
-            onPress={() => void leave.run()}
-          />
-        )
-      }
-    >
+    <Screen header={<ScreenHeader title={t('messages.groupInfo')} leading={<BackButton />} />}>
       <View style={{ alignItems: 'center', gap: space[1] }}>
         <Avatar name={group.name} large />
         <Text variant="titleMd">{group.name}</Text>
@@ -243,6 +238,34 @@ function GroupInfo({ runtime, group }: Props) {
         }
       />
       {group.left ? null : <Settings runtime={runtime} group={group} />}
+      {group.left ? null : (
+        <Button
+          label={t('messages.leaveGroup')}
+          variant="secondary"
+          block
+          onPress={() => setConfirmingLeave(true)}
+        />
+      )}
+      <Sheet
+        visible={confirmingLeave}
+        title={t('messages.leaveGroupConfirm')}
+        onClose={() => setConfirmingLeave(false)}
+      >
+        <Text tone="inkMuted">{t('messages.leaveGroupConfirmText')}</Text>
+        <Button
+          label={t('messages.leaveGroup')}
+          variant="danger"
+          block
+          loading={leave.busy}
+          onPress={() => void leave.run()}
+        />
+        <Button
+          label={t('common.cancel')}
+          variant="ghost"
+          block
+          onPress={() => setConfirmingLeave(false)}
+        />
+      </Sheet>
     </Screen>
   );
 }

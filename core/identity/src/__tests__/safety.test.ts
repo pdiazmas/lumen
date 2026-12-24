@@ -27,6 +27,8 @@ describe('bloqueo global (NUC-19)', () => {
     await env.identity.blocks.block(marta, adrian);
     expect(await env.identity.blocks.isBlockedBetween(adrian, marta)).toBe(true);
     expect(await env.identity.blocks.list(marta)).toHaveLength(1);
+    expect(await env.identity.blocks.blockedIds(adrian)).toEqual([marta]);
+    expect(await env.identity.blocks.blockedIds(marta)).toEqual([adrian]);
     await env.identity.blocks.unblock(marta, adrian);
     expect(await env.identity.blocks.isBlockedBetween(marta, adrian)).toBe(false);
   });
@@ -54,6 +56,9 @@ describe('bloqueo de emergencia (NUC-25)', () => {
     const { account, tokens } = await signUp(env);
     const other = await signUp(env, { name: 'MacBook', platform: 'desktop' });
     const me = await principalOf(tokens.accessToken);
+    // Sin passkey ni contraseña no habría forma de reactivar: no se congela (SEG-06).
+    await expect(env.identity.emergency.freeze(me)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await env.identity.secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
     await env.identity.emergency.freeze(me);
     expect((await principalOf(tokens.accessToken)).frozen).toBe(true);
     expect(await env.identity.sessions.authenticate(other.tokens.accessToken)).toBeNull();

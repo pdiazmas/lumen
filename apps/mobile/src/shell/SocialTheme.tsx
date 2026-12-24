@@ -1,0 +1,36 @@
+import { orbitaSkin, ThemeProvider } from '@lumen/ui';
+import type { ComponentType, ReactNode } from 'react';
+import { usePreferences } from '@/state/preferences';
+
+/**
+ * Social lleva el diseño de Órbita: su paleta (clara u oscura según el tema elegido), Inter y Space
+ * Grotesk, sus iconos y sus controles. El resto de LUMEN sigue con el sistema monocromo.
+ */
+export function SocialTheme({ children }: { children: ReactNode }) {
+  const theme = usePreferences((s) => s.theme);
+  const allowFontScaling = usePreferences((s) => s.systemTextSize);
+  const accessibility = usePreferences((s) => s.accessibility);
+  return (
+    <ThemeProvider
+      preference={theme}
+      skin={orbitaSkin}
+      allowFontScaling={allowFontScaling}
+      {...accessibility}
+    >
+      {children}
+    </ThemeProvider>
+  );
+}
+
+/** Una pantalla de Social: la misma, con el diseño de Órbita. */
+export function socialScreen<P extends object>(Screen: ComponentType<P>) {
+  function SocialScreen(props: P) {
+    return (
+      <SocialTheme>
+        <Screen {...props} />
+      </SocialTheme>
+    );
+  }
+  SocialScreen.displayName = `Social(${Screen.displayName ?? Screen.name})`;
+  return SocialScreen;
+}

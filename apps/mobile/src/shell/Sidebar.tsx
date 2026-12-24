@@ -1,4 +1,4 @@
-import { Icon, Logo, Text, radius, space, useTheme, type IconName } from '@lumen/ui';
+import { Icon, Logo, Text, fontFamily, radius, space, useTheme, type IconName } from '@lumen/ui';
 import { Pressable, View } from 'react-native';
 import { useState } from 'react';
 
@@ -54,7 +54,7 @@ function NavLink({
         variant="label"
         style={{
           color: active ? colors.ink : colors.inkMuted,
-          fontFamily: active ? 'Geist_600SemiBold' : 'Geist_500Medium',
+          fontFamily: fontFamily('sans', active ? '600' : '500'),
         }}
       >
         {item.label}
@@ -107,7 +107,7 @@ export function Sidebar({
           paddingHorizontal: space[3],
           paddingTop: space[6],
           paddingBottom: space[2],
-          fontFamily: 'Geist_600SemiBold',
+          fontFamily: fontFamily('sans', '600'),
         }}
       >
         {accountTitle}

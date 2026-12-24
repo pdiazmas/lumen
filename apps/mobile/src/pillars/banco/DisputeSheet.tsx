@@ -1,0 +1,65 @@
+import {
+  DISPUTE_DETAILS_MAX,
+  DISPUTE_REASONS,
+  type Dispute,
+  type DisputeReason,
+} from '@lumen/contracts';
+import { Button, ListItem, Sheet, Text, TextField } from '@lumen/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { bancoApi } from './api';
+
+/** Reclamar un cargo de tarjeta (BAN-33): el motivo y, si se quiere, qué pasó. */
+export function DisputeSheet({
+  movementId,
+  merchant,
+  onDone,
+  onClose,
+}: {
+  movementId: string;
+  merchant: string;
+  onDone: (dispute: Dispute) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState<DisputeReason | null>(null);
+  const [details, setDetails] = useState('');
+  const send = useAction(async () => {
+    if (!reason) return;
+    onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
+  });
+  return (
+    <Sheet visible title={t('banco.dispute.open')} onClose={onClose}>
+      <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>
+      <View accessibilityRole="radiogroup">
+        {DISPUTE_REASONS.map((item, i) => (
+          <ListItem
+            key={item}
+            title={t(`banco.dispute.reason.${item}`)}
+            selected={reason === item}
+            last={i === DISPUTE_REASONS.length - 1}
+            onPress={() => setReason(item)}
+          />
+        ))}
+      </View>
+      <TextField
+        label={t('banco.dispute.details')}
+        help={t('common.optional')}
+        value={details}
+        onChangeText={setDetails}
+        maxLength={DISPUTE_DETAILS_MAX}
+        multiline
+      />
+      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <Button
+        label={t('banco.dispute.send')}
+        variant="primary"
+        block
+        loading={send.busy}
+        onPress={reason ? () => void send.run() : undefined}
+      />
+    </Sheet>
+  );
+}

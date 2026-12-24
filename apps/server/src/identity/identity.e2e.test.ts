@@ -26,7 +26,7 @@ describe('rutas de identidad', () => {
     await env.close();
   });
 
-  async function signUp() {
+  async function signUpWithTokens() {
     const start = await request(app.getHttpServer())
       .post('/v1/auth/otp/start')
       .send({ contact, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true })
@@ -35,8 +35,9 @@ describe('rutas de identidad', () => {
       .post('/v1/auth/otp/verify')
       .send({ challengeId: start.body.challengeId, code: env.sender.lastCode(), device })
       .expect(200);
-    return verify.body.tokens.accessToken as string;
+    return verify.body.tokens as { accessToken: string; refreshToken: string };
   }
+  const signUp = async () => (await signUpWithTokens()).accessToken;
 
   test('registro, nombre de usuario y cuenta propia', async () => {
     const token = await signUp();
@@ -48,6 +49,11 @@ describe('rutas de identidad', () => {
       .expect(204);
     const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
     expect(me.body).toMatchObject({ username: 'marta.lleida', displayName: 'Marta' });
+  });
+
+  test('dice por dónde se pueden recibir los códigos, sin sesión', async () => {
+    const res = await request(app.getHttpServer()).get('/v1/auth/methods').expect(200);
+    expect(res.body).toEqual({ channels: ['phone', 'email'] });
   });
 
   test('las rutas de cuenta exigen sesión', async () => {
@@ -139,6 +145,22 @@ describe('rutas de identidad', () => {
     );
   });
 
+  test('el límite por hora de una ruta no se reinicia al renovar la sesión (SEG-37)', async () => {
+    const tokens = await signUpWithTokens();
+    const copy = (accessToken: string) =>
+      request(app.getHttpServer())
+        .post('/v1/privacy/export')
+        .set({ Authorization: `Bearer ${accessToken}` })
+        .send({ sections: ['account'] });
+    for (let i = 0; i < 3; i++) await copy(tokens.accessToken).expect(200);
+    await copy(tokens.accessToken).expect(429);
+    const renewed = await request(app.getHttpServer())
+      .post('/v1/auth/refresh')
+      .send({ refreshToken: tokens.refreshToken })
+      .expect(200);
+    await copy(renewed.body.accessToken ?? renewed.body.tokens.accessToken).expect(429);
+  });
+
   test('copia de datos y borrado de la cuenta (NUC-17)', async () => {
     const auth = { Authorization: `Bearer ${await signUp()}` };
     const copy = await request(app.getHttpServer())
@@ -158,7 +180,15 @@ describe('rutas de identidad', () => {
 
   test('bloqueo de emergencia: solo se puede ver el estado y reactivar (NUC-25)', async () => {
     const auth = { Authorization: `Bearer ${await signUp()}` };
-    await request(app.getHttpServer()).post('/v1/account/freeze').set(auth).expect(204);
+    const freeze = () => request(app.getHttpServer()).post('/v1/account/freeze').set(auth);
+    // Sin passkey ni contraseña no habría con qué reactivar (SEG-06).
+    await freeze().expect(409);
+    await request(app.getHttpServer())
+      .put('/v1/account/second-factor')
+      .set(auth)
+      .send({ password: 'castillo-gardeny-1' })
+      .expect(204);
+    await freeze().expect(204);
     const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
     expect(me.body.status).toBe('frozen');
     const blocked = await request(app.getHttpServer()).get('/v1/modes').set(auth).expect(423);

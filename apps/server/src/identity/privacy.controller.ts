@@ -8,7 +8,6 @@ import {
   type ConsentRecord,
   type DataExport,
   type DataExportRequest,
-  type ExportSection,
   type ModeKey,
   type ModeSettings,
   type UpdateConsentsRequest,
@@ -18,23 +17,25 @@ import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
-import { ACCOUNT_PURGERS, IDENTITY, type AccountPurger } from './tokens';
-
-type Exporter = (principal: Principal) => Promise<unknown>;
+import {
+  ACCOUNT_EXPORTERS,
+  ACCOUNT_PURGERS,
+  IDENTITY,
+  type AccountExporters,
+  type AccountPurger,
+} from './tokens';
 
 /** Modos, privacidad por modo y consentimientos de la cuenta propia (NUC-09, NUC-10, NUC-23, NUC-24). */
 @Controller('v1')
 export class PrivacyController {
-  /** Cada módulo aporta su parte de la copia; las de pilares aún sin datos no aparecen. */
-  private readonly exporters: Partial<Record<ExportSection, Exporter>>;
-
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
     @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
-  ) {
-    this.exporters = { account: (p) => identity.privacy.exportAccount(p) };
-  }
+    /** Cada módulo aporta su parte de la copia; las de pilares que no están no aparecen. */
+    @Inject(ACCOUNT_EXPORTERS) private readonly exporters: AccountExporters,
+  ) {}
 
   @Get('modes')
   async modes(@CurrentPrincipal() me: Principal): Promise<{ modes: ModeSettings[] }> {
@@ -77,13 +78,21 @@ export class PrivacyController {
   ): Promise<DataExport> {
     const sections: DataExport['sections'] = {};
     for (const section of new Set(body.sections)) {
-      const exporter = this.exporters[section];
-      if (exporter) sections[section] = await exporter(me);
+      if (section === 'account') {
+        sections.account = {
+          ...(await this.identity.privacy.exportAccount(me)),
+          ...(await this.exporters.account?.(me.accountId)),
+        };
+      } else {
+        const exporter = this.exporters[section];
+        if (exporter) sections[section] = await exporter(me.accountId);
+      }
     }
     return { generatedAt: new Date().toISOString(), sections };
   }
 
   @Delete('account')
+  @RecentlyConfirmed()
   @HttpCode(204)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
   async deleteAccount(

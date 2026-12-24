@@ -1,0 +1,219 @@
+import type { Reservation, WaitlistEntry } from '@lumen/contracts';
+import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
+import { CardHeading } from '@/shell/CardHeading';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { comidaApi } from './api';
+import { useDayLabel } from './texts';
+
+function ReservationCard({
+  reservation,
+  onCancel,
+}: {
+  reservation: Reservation;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const dayLabel = useDayLabel();
+  const upcoming = reservation.status === 'confirmada';
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <CardHeading
+          title={reservation.restaurantName}
+          subtitle={`${dayLabel(reservation.date)} · ${reservation.time} · ${t('comida.people', { count: reservation.partySize })}`}
+          trailing={
+            <Badge
+              label={t(`comida.reservation.${reservation.status}`)}
+              tone={upcoming ? 'success' : 'neutral'}
+            />
+          }
+        />
+        <Text variant="bodySm" tone="inkMuted">
+          {reservation.address}
+        </Text>
+        {reservation.discountPercent ? (
+          <Text variant="bodySm">
+            {t('comida.discountAtTable', { percent: reservation.discountPercent })}
+          </Text>
+        ) : null}
+        {reservation.occasion === 'ninguna' ? null : (
+          <Text variant="bodySm" tone="inkMuted">
+            {t(`comida.occasion.${reservation.occasion}`)}
+          </Text>
+        )}
+        {reservation.notes ? (
+          <Text variant="bodySm" tone="inkMuted">
+            {reservation.notes}
+          </Text>
+        ) : null}
+        {upcoming ? (
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button
+              label={t('comida.change')}
+              variant="secondary"
+              small
+              accessibilityLabel={t('comida.changeAt', { name: reservation.restaurantName })}
+              onPress={() =>
+                router.push({
+                  pathname: '/comida/reservar/[id]',
+                  params: { id: reservation.restaurantId, reserva: reservation.id },
+                })
+              }
+            />
+            <Button
+              label={t('common.cancel')}
+              variant="ghost"
+              small
+              accessibilityLabel={t('comida.cancelAt', { name: reservation.restaurantName })}
+              onPress={onCancel}
+            />
+          </View>
+        ) : (
+          <Button
+            label={t('comida.reserveAgain')}
+            variant="secondary"
+            small
+            accessibilityLabel={t('comida.reserveAgainAt', { name: reservation.restaurantName })}
+            onPress={() =>
+              router.push({
+                pathname: '/comida/reservar/[id]',
+                params: { id: reservation.restaurantId, personas: String(reservation.partySize) },
+              })
+            }
+          />
+        )}
+      </View>
+    </Card>
+  );
+}
+
+/** Una hora llena que se está esperando: avisa cuando queda sitio y lleva a reservar. */
+function WaitingCard({ entry, onLeave }: { entry: WaitlistEntry; onLeave: () => void }) {
+  const { t } = useTranslation();
+  const dayLabel = useDayLabel();
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <CardHeading
+          title={entry.restaurantName}
+          subtitle={`${dayLabel(entry.date)} · ${entry.time} · ${t('comida.people', { count: entry.partySize })}`}
+          trailing={
+            <Badge
+              label={t(entry.free ? 'comida.waitlist.free' : 'comida.waitlist.waiting')}
+              tone={entry.free ? 'success' : 'neutral'}
+            />
+          }
+        />
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          {entry.free ? (
+            <Button
+              label={t('comida.reserve')}
+              variant="secondary"
+              small
+              accessibilityLabel={t('comida.waitlist.reserveAt', { name: entry.restaurantName })}
+              onPress={() =>
+                router.push({
+                  pathname: '/comida/reservar/[id]',
+                  params: {
+                    id: entry.restaurantId,
+                    dia: entry.date,
+                    hora: entry.time,
+                    personas: String(entry.partySize),
+                  },
+                })
+              }
+            />
+          ) : null}
+          <Button
+            label={t('comida.waitlist.leave')}
+            variant="ghost"
+            small
+            accessibilityLabel={t('comida.waitlist.leaveAt', { name: entry.restaurantName })}
+            onPress={onLeave}
+          />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+/** Mis reservas de mesa (COM-31): las que vienen, con cambiar y cancelar, y las anteriores. */
+export default function Reservations() {
+  const { t } = useTranslation();
+  const { data, failed, reload } = useFocusedResource(
+    useCallback(async () => {
+      const [booked, waiting] = await Promise.all([comidaApi.reservations(), comidaApi.waitlist()]);
+      return { ...booked, ...waiting };
+    }, []),
+  );
+  const waiting = data?.entries ?? [];
+  const [cancelling, setCancelling] = useState<Reservation | null>(null);
+  const all = data?.reservations ?? [];
+  // Las que vienen, de la más cercana a la más lejana.
+  const upcoming = all.filter((item) => item.status === 'confirmada').reverse();
+  const past = all.filter((item) => item.status !== 'confirmada');
+  const cards = (list: Reservation[]) => (
+    <View style={{ gap: space[3] }}>
+      {list.map((item) => (
+        <ReservationCard key={item.id} reservation={item} onCancel={() => setCancelling(item)} />
+      ))}
+    </View>
+  );
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('comida.reservations')} leading={<BackButton />} />}
+    >
+      {upcoming.length ? (
+        <ListSection title={t('comida.upcoming')}>{cards(upcoming)}</ListSection>
+      ) : null}
+      {waiting.length ? (
+        <ListSection title={t('comida.waitlist.title')}>
+          <View style={{ gap: space[3] }}>
+            {waiting.map((entry) => (
+              <WaitingCard
+                key={entry.id}
+                entry={entry}
+                onLeave={async () => {
+                  await comidaApi.leaveWaitlist(entry.id);
+                  await reload();
+                }}
+              />
+            ))}
+          </View>
+        </ListSection>
+      ) : null}
+      {past.length ? (
+        <ListSection title={t('comida.pastReservations')}>{cards(past)}</ListSection>
+      ) : null}
+      {data && !all.length && !waiting.length ? (
+        <EmptyState
+          icon="calendario"
+          title={t('comida.noReservations')}
+          text={t('comida.noReservationsText')}
+        />
+      ) : null}
+      {cancelling ? (
+        <ConfirmSheet
+          title={t('comida.cancelReservation')}
+          text={t('comida.cancelReservationText', { name: cancelling.restaurantName })}
+          onConfirm={async () => {
+            await comidaApi.cancelReservation(cancelling.id);
+            setCancelling(null);
+            await reload();
+          }}
+          onClose={() => setCancelling(null)}
+        />
+      ) : null}
+    </Screen>
+  );
+}

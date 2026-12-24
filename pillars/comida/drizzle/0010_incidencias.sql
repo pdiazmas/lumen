@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."issues" ADD COLUMN "status" text DEFAULT 'devuelta' NOT NULL;

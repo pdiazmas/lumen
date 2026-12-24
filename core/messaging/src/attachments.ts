@@ -1,6 +1,11 @@
-import { ATTACHMENT_RETENTION_DAYS, LumenError, MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
+import {
+  ATTACHMENT_QUOTA_BYTES,
+  ATTACHMENT_RETENTION_DAYS,
+  LumenError,
+  MAX_ATTACHMENT_BYTES,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gt, inArray, lte, type SQL } from 'drizzle-orm';
+import { and, eq, gt, inArray, lte, sum, type SQL } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { attachments } from './schema';
@@ -12,12 +17,17 @@ const RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
  * los borra a los 30 días, como hace con los sobres entregados (SEC-18).
  */
 export class AttachmentService {
-  constructor(private readonly ctx: MessagingContext) {}
+  constructor(
+    private readonly ctx: MessagingContext,
+    private readonly quotaBytes = ATTACHMENT_QUOTA_BYTES,
+  ) {}
 
   async upload(accountId: string, body: Readable): Promise<string> {
     const id = uuidv7();
     const objectKey = `attachments/${id}`;
-    const size = await this.ctx.blobs.put(objectKey, body, MAX_ATTACHMENT_BYTES);
+    const room = this.quotaBytes - (await this.stored(accountId));
+    if (room <= 0) throw new LumenError('PAYLOAD_TOO_LARGE');
+    const size = await this.ctx.blobs.put(objectKey, body, Math.min(MAX_ATTACHMENT_BYTES, room));
     await this.ctx.db
       .insert(attachments)
       .values({ id, uploaderId: accountId, objectKey, size, createdAt: this.ctx.clock.now() });
@@ -41,6 +51,15 @@ export class AttachmentService {
   /** Al borrar una cuenta se borran sus adjuntos (NUC-24). */
   async removeOf(accountId: string): Promise<void> {
     await this.removeWhere(eq(attachments.uploaderId, accountId));
+  }
+
+  /** Bytes que la cuenta tiene subidos y aún sin caducar. */
+  private async stored(accountId: string): Promise<number> {
+    const [row] = await this.ctx.db
+      .select({ bytes: sum(attachments.size) })
+      .from(attachments)
+      .where(eq(attachments.uploaderId, accountId));
+    return Number(row?.bytes ?? 0);
   }
 
   private async removeWhere(condition: SQL): Promise<number> {

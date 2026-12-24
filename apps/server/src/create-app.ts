@@ -5,6 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule, type AppModuleOptions } from './app.module';
+import { metricsMiddleware } from './observability/metrics';
 import { expressErrorHandler } from './security/errors';
 
 const MESSAGING_BODY_LIMIT = '2mb';
@@ -18,7 +19,9 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   });
   app.useLogger(app.get(Logger));
   app.disable('x-powered-by');
-  app.set('trust proxy', config.env === 'production' ? 1 : false);
+  app.use(metricsMiddleware);
+  // En internet hay un proxy delante (HTTPS): la IP de cada cliente es la que él anota.
+  app.set('trust proxy', config.env === 'production' || config.env === 'preview' ? 1 : false);
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -41,8 +44,10 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     express.json({ limit: MESSAGING_BODY_LIMIT, strict: true, type: ['application/json'] }),
   );
   app.use(express.json({ limit: config.bodyLimit, strict: true, type: ['application/json'] }));
+  // El panel interno es una web aparte: sus orígenes se permiten solo si el panel está configurado.
+  const origins = [...config.corsOrigins, ...(config.staff?.webauthn.origins ?? [])];
   app.enableCors({
-    origin: config.corsOrigins.length ? config.corsOrigins : false,
+    origin: origins.length ? origins : false,
     credentials: false,
   });
   app.enableShutdownHooks();

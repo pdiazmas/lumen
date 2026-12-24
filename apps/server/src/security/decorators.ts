@@ -4,6 +4,8 @@ import type { Pillar } from '@lumen/contracts';
 export const IS_PUBLIC = 'lumen:public';
 export const PILLAR = 'lumen:pillar';
 export const ALLOW_FROZEN = 'lumen:allow-frozen';
+export const ALLOW_UNVERIFIED = 'lumen:allow-unverified';
+export const CONFIRMED = 'lumen:recently-confirmed';
 
 /**
  * Marca una ruta como pública. Todo lo demás exige autenticación (denegar por defecto, SEC-11).
@@ -19,3 +21,15 @@ export const PillarRoute = (pillar: Pillar) => SetMetadata(PILLAR, pillar);
  * Todo lo demás responde ACCOUNT_FROZEN.
  */
 export const AllowFrozen = () => SetMetadata(ALLOW_FROZEN, true);
+
+/**
+ * Rutas de Banco, Citas y Trabajo que funcionan sin la edad verificada (NUC-06): ver el estado
+ * propio, empezar el alta (que da su propio error) y retirar lo propio. Todo lo demás la exige.
+ */
+export const AllowUnverified = () => SetMetadata(ALLOW_UNVERIFIED, true);
+
+/**
+ * Acción delicada: pide haber confirmado la identidad hace poco (EST-60). Si no, responde
+ * CONFIRMATION_REQUIRED y la app pide el código antes de repetirla.
+ */
+export const RecentlyConfirmed = () => SetMetadata(CONFIRMED, true);

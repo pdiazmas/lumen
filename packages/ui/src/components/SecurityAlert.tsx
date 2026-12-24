@@ -27,7 +27,8 @@ export function SecurityAlert({
   const bg = {
     warning: colors.warningSoft,
     danger: colors.dangerSoft,
-    info: colors.infoSoft,
+    // Un aviso que solo informa no lleva color: el color se guarda para lo que pide atención.
+    info: colors.surface1,
     success: colors.successSoft,
   }[tone];
   const defaultIcon: Record<AlertTone, IconName> = {
@@ -50,7 +51,7 @@ export function SecurityAlert({
         backgroundColor: bg,
       }}
     >
-      <Icon name={icon ?? defaultIcon[tone]} tone={tone} />
+      <Icon name={icon ?? defaultIcon[tone]} tone={tone === 'info' ? 'ink' : tone} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="label">{title}</Text>
         <Text variant="bodySm">{text}</Text>

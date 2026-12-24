@@ -5,7 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDesktop } from './useLayout';
 
 /** Pantalla de presentación: contenido centrado y acciones al pie (Bienvenida, Entrar). */
-export function HeroScreen({ children, actions }: { children: ReactNode; actions: ReactNode }) {
+export function HeroScreen({
+  children,
+  actions,
+  leading,
+}: {
+  children: ReactNode;
+  actions: ReactNode;
+  /** Arriba a la izquierda, p. ej. el botón de volver. */
+  leading?: ReactNode;
+}) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const desktop = useIsDesktop();
@@ -19,6 +28,18 @@ export function HeroScreen({ children, actions }: { children: ReactNode; actions
         paddingBottom: insets.bottom + space[4],
       }}
     >
+      {leading ? (
+        <View
+          style={{
+            alignSelf: 'stretch',
+            paddingHorizontal: space[3],
+            minHeight: 56,
+            justifyContent: 'center',
+          }}
+        >
+          {leading}
+        </View>
+      ) : null}
       <View
         style={{
           flex: 1,

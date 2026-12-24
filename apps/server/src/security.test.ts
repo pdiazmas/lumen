@@ -5,9 +5,9 @@ import { z } from 'zod';
 import { loadConfig } from './config';
 import { createApp } from './create-app';
 import type { AuthVerifier } from './security/auth';
-import { PillarRoute } from './security/decorators';
+import { AllowUnverified, PillarRoute } from './security/decorators';
 import { ZodBody } from './security/validation';
-import { REDACT_PATHS } from './security/logging';
+import { REDACT_PATHS, safeError } from './security/logging';
 import { buildOpenApi } from './openapi';
 
 const NoteSchema = z.object({ text: z.string().min(1).max(500) }).strict();
@@ -33,6 +33,12 @@ class NotesController {
 class BancoController {
   @Get()
   get() {
+    return { ok: true };
+  }
+
+  @Get('estado')
+  @AllowUnverified()
+  status() {
     return { ok: true };
   }
 }
@@ -192,12 +198,46 @@ describe('Límite de peticiones (SEC-12)', () => {
     await app.close();
   });
 
-  test('con todos los pilares compilados, Banco responde', async () => {
+  test('cada sesión tiene su propio límite aunque compartan IP', async () => {
+    const app = await make({ RATE_LIMIT_PER_MINUTE: '2' });
+    const server = app.getHttpServer();
+    const notes = (token: string) =>
+      request(server).get('/v1/test/notes').set('Authorization', `Bearer ${token}`);
+    await notes(TOKEN).expect(200);
+    await notes(TOKEN).expect(200);
+    await notes(TOKEN).expect(429);
+    // Otra sesión desde la misma IP aún puede (el token no vale: llega al guardia de sesión).
+    await notes('otra-sesion-del-mismo-wifi').expect(401);
+    await app.close();
+  });
+
+  test('un carácter nulo en un texto se rechaza al entrar (AUD-95)', async () => {
     const app = await make({ RATE_LIMIT_PER_MINUTE: '100' });
-    await request(app.getHttpServer())
-      .get('/v1/banco/test')
+    const res = await request(app.getHttpServer())
+      .post('/v1/test/notes')
       .set('Authorization', `Bearer ${TOKEN}`)
-      .expect(200);
+      .send({ text: 'ab\u0000cd' })
+      .expect(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    await app.close();
+  });
+
+  test('de un error se registra el tipo y el código, nunca el mensaje con la consulta (AUD-96)', () => {
+    const cause = Object.assign(new Error('invalid byte sequence'), { code: '22021' });
+    const failed = new Error('Failed query: select … params: secreto', { cause });
+    const logged = safeError(failed);
+    expect(logged.code).toBe('22021');
+    expect(JSON.stringify(logged)).not.toContain('secreto');
+    expect(JSON.stringify(logged)).not.toContain('invalid byte');
+  });
+
+  test('con todos los pilares compilados, Banco responde, y solo el estado sin la edad verificada (NUC-06)', async () => {
+    const app = await make({ RATE_LIMIT_PER_MINUTE: '100' });
+    const get = (path: string) =>
+      request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${TOKEN}`);
+    await get('/v1/banco/test/estado').expect(200);
+    // Este servidor de prueba no tiene identidad que dé fe de la edad: el resto se deniega.
+    await get('/v1/banco/test').expect(403);
     await app.close();
   });
 });

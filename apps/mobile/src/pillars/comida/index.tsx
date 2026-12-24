@@ -1,6 +1,165 @@
-import { PillarPlaceholder } from '../PillarPlaceholder';
+import { CUISINES, type Cuisine } from '@lumen/contracts';
+import { Button, Card, Chip, EmptyState, IconButton, ListItem, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useResource } from '@/api/useResource';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { comidaApi } from './api';
+import { RestaurantRow } from './RestaurantRow';
+import { HomeModules } from './HomeModules';
+import { setMode, useCart } from './cartStore';
+import { ModeChips } from './ModeChips';
+import { nextSort, sortRestaurants, type Sort } from './sorting';
+import { isActive, useOrderStatus } from './texts';
+import { HorizontalRow } from '@/shell/HorizontalRow';
+import { ListSection } from '@/shell/ListSection';
 
-/** Pilar comida. Sus pantallas llegan en su fase del plan; este módulo solo se compila si está en LUMEN_PILLARS. */
+const QUERY_MIN = 2;
+
+/** El pedido que está en marcha, arriba del todo: es lo que la persona viene a mirar. */
+function ActiveOrder() {
+  const { t } = useTranslation();
+  const status = useOrderStatus();
+  const { data } = useFocusedResource(comidaApi.orders);
+  const order = data?.orders.find(isActive);
+  if (!order) return null;
+  return (
+    <Card
+      title={t('comida.yourOrder', { name: order.restaurantName })}
+      description={status(order)}
+      onPress={() => router.push({ pathname: '/comida/pedido/[id]', params: { id: order.id } })}
+    />
+  );
+}
+
+/**
+ * Portada de Comida (m-com-inicio; COM-02): a domicilio o para recoger, búsqueda, cocinas y los
+ * restaurantes con su valoración. «Guardados» enseña solo mis favoritos (COM-07).
+ */
 export default function ComidaPillar() {
-  return <PillarPlaceholder pillar="comida" testID="lumen-pillar-module:comida" />;
+  const { t } = useTranslation();
+  const mode = useCart((cart) => cart.mode);
+  const [query, setQuery] = useState('');
+  const [cuisine, setCuisine] = useState<Cuisine | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [sort, setSort] = useState<Sort>('recomendado');
+  const term = query.trim();
+  const q = term.length >= QUERY_MIN ? term : '';
+  const { data, failed, reload } = useResource(
+    useCallback(
+      () =>
+        saved
+          ? comidaApi.favorites()
+          : comidaApi.restaurants({ mode, ...(q ? { q } : {}), ...(cuisine ? { cuisine } : {}) }),
+      [saved, mode, q, cuisine],
+    ),
+  );
+  return (
+    <View testID="lumen-pillar-module:comida" style={{ flex: 1 }}>
+      <Screen
+        onRefresh={reload}
+        failed={failed && !data}
+        header={
+          <ScreenHeader
+            title={t('nav.comida')}
+            big
+            actions={
+              <>
+                <IconButton
+                  icon="guardar"
+                  label={t('comida.lists.title')}
+                  onPress={() => router.push('/comida/listas')}
+                />
+                <IconButton
+                  icon="calendario"
+                  label={t('comida.reservations')}
+                  onPress={() => router.push('/comida/reservas')}
+                />
+              </>
+            }
+          />
+        }
+      >
+        <ActiveOrder />
+        {saved || q || cuisine ? null : <HomeModules />}
+        <ModeChips mode={mode} onChange={setMode} />
+        <TextField
+          label={t('comida.search')}
+          search
+          value={query}
+          onChangeText={setQuery}
+          autoCorrect={false}
+          maxLength={40}
+        />
+        <HorizontalRow>
+          <Chip
+            label={t('comida.saved')}
+            icon="guardar"
+            selected={saved}
+            onPress={() => setSaved(!saved)}
+          />
+          <Chip
+            label={t('comida.all')}
+            selected={!saved && !cuisine}
+            onPress={() => {
+              setSaved(false);
+              setCuisine(null);
+            }}
+          />
+          {CUISINES.map((item) => (
+            <Chip
+              key={item}
+              label={t(`comida.cuisine.${item}`)}
+              selected={!saved && cuisine === item}
+              onPress={() => {
+                setSaved(false);
+                setCuisine(item);
+              }}
+            />
+          ))}
+        </HorizontalRow>
+        {data?.restaurants.length ? (
+          <ListSection
+            title={t(
+              saved ? 'comida.saved' : mode === 'domicilio' ? 'comida.nearYou' : 'comida.toPickUp',
+            )}
+            action={
+              <Button
+                label={t('comida.sortBy', { by: t(`comida.sort.${sort}`) })}
+                variant="ghost"
+                small
+                onPress={() => setSort(nextSort(sort))}
+              />
+            }
+          >
+            <View style={{ gap: space[3] }}>
+              {sortRestaurants(data.restaurants, sort).map((restaurant) => (
+                <RestaurantRow key={restaurant.id} restaurant={restaurant} mode={mode} />
+              ))}
+            </View>
+          </ListSection>
+        ) : null}
+        {data && !data.restaurants.length ? (
+          <EmptyState
+            icon={saved ? 'guardar' : 'buscar'}
+            title={t(saved ? 'comida.noSaved' : 'comida.noResults')}
+            text={t(saved ? 'comida.noSavedText' : 'comida.noResultsText')}
+          />
+        ) : null}
+        {data ? (
+          <ListItem
+            icon="comida"
+            title={t('comida.owner.manage')}
+            subtitle={t('comida.owner.manageText')}
+            chevron
+            last
+            onPress={() => router.push('/comida/mis-restaurantes')}
+          />
+        ) : null}
+      </Screen>
+    </View>
+  );
 }

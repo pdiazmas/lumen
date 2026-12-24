@@ -1,7 +1,9 @@
-import { Avatar, Chip, ListItem } from '@lumen/ui';
+import { Avatar, Badge, ListItem, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import type { Conversation } from '@/messaging/store';
+import { dayOf } from '@/shell/days';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useBodyText } from './bodyText';
 import { usePeerName } from './usePeerName';
@@ -10,22 +12,46 @@ import { usePeerName } from './usePeerName';
 export function ConversationRow({
   conversation,
   last,
+  query = '',
 }: {
   conversation: Conversation;
   last: boolean;
+  /** Buscador de la bandeja: la fila solo sale si el nombre o el último mensaje lo contienen. */
+  query?: string;
 }) {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
+  const date = useFormatDate({ day: 'numeric', month: 'short' });
   const name = usePeerName(conversation.peerId);
   const { last: message, unread } = conversation;
   const preview = useBodyText()(message.body);
+  // Hoy, la hora; de ayer hacia atrás, el día: una hora suelta de otro día confunde.
+  const day = dayOf(message.sentAt, new Date());
+  const when =
+    day === 'today'
+      ? time(message.sentAt)
+      : day === 'yesterday'
+        ? t('center.yesterday')
+        : date(message.sentAt);
+  const wanted = query.trim().toLowerCase();
+  if (wanted && !`${name} ${preview}`.toLowerCase().includes(wanted)) return null;
   return (
     <ListItem
-      leading={<Avatar name={name} story={unread > 0} />}
+      leading={
+        // El nombre ya lo dice el título: el avatar no lo repite al lector de pantalla.
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Avatar name={name} story={unread > 0} />
+        </View>
+      }
       title={name}
       subtitle={message.mine ? t('messages.you', { text: preview }) : preview}
       trailing={
-        <Chip label={unread > 0 ? String(unread) : time(message.sentAt)} selected={unread > 0} />
+        <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+          <Text variant="bodySm" tone="inkMuted">
+            {when}
+          </Text>
+          {unread > 0 ? <Badge label={String(unread)} /> : null}
+        </View>
       }
       last={last}
       onPress={() =>

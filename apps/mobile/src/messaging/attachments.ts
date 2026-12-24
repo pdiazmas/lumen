@@ -8,6 +8,7 @@ import {
   streamEncryptor,
   streamHeaderBytes,
   uuidv7,
+  type StreamDecryptor,
 } from '@lumen/crypto';
 import { fromBase64, toBase64 } from '@lumen/messaging/client';
 import { Directory, File, FileMode, Paths, UploadType, type FileHandle } from 'expo-file-system';
@@ -36,6 +37,18 @@ const unauthorized = (status: number) => {
   if (status >= 400) throw new ApiError('INTERNAL', 'No se ha podido enviar el archivo', status);
 };
 
+/**
+ * La bajada nativa solo da el código HTTP dentro del mensaje («response has status 401»). Un 401
+ * tiene que llegar como sesión caducada para que withSession renueve el token y lo intente otra vez.
+ */
+export function downloadError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  const status = /status:? (\d{3})/.exec(String(error))?.[1];
+  if (status === '401') return new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
+  if (status) return new ApiError('INTERNAL', 'No se ha podido bajar el archivo', Number(status));
+  return new ApiError('NETWORK', 'Sin conexión');
+}
+
 /** Lee un archivo entero por trozos. El último trozo se marca como final. */
 async function pipeChunks(
   source: FileHandle,
@@ -53,12 +66,47 @@ async function pipeChunks(
   }
 }
 
-/** Nombre de archivo seguro para la caché: nada de rutas ni caracteres raros. */
-const safeName = (name: string | undefined) =>
-  (name ?? 'archivo').replace(/[^\w.-]+/g, '_').slice(-80);
+/** Extensión por tipo: los reproductores de iOS no abren un archivo que no la tiene. */
+const EXTENSIONS: Record<string, string> = {
+  'audio/mp4': 'm4a',
+  'audio/mpeg': 'mp3',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/heic': 'heic',
+  'image/webp': 'webp',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'application/pdf': 'pdf',
+};
 
-const plainFile = (pointer: AttachmentPointer) =>
-  new File(cacheDir(), `${pointer.id}-${safeName(pointer.name)}`);
+/** Nombre que se ve al compartir un adjunto sin nombre propio. */
+const DEFAULT_NAMES: Record<AttachmentPointer['type'], string> = {
+  image: 'LUMEN foto',
+  video: 'LUMEN video',
+  voice: 'LUMEN nota de voz',
+  file: 'LUMEN archivo',
+};
+
+/**
+ * Nombre del archivo descifrado: legible (iOS lo usa de título al compartir), sin rutas ni
+ * caracteres raros y con extensión. Cada adjunto va en su carpeta, así que no hace falta el id.
+ */
+export function cacheName(pointer: Pick<AttachmentPointer, 'name' | 'mime' | 'type'>) {
+  // Sin puntos al principio: «..» o «.oculto» no pueden salir de la carpeta ni esconderse.
+  const clean = (pointer.name ?? '')
+    .replace(/[^\w .-]+/g, '_')
+    .replace(/^[. ]+/, '')
+    .slice(-80);
+  const name = clean || DEFAULT_NAMES[pointer.type];
+  const extension = EXTENSIONS[pointer.mime];
+  return /\.\w{1,5}$/.test(name) || !extension ? name : `${name}.${extension}`;
+}
+
+const plainFile = (pointer: AttachmentPointer) => {
+  const dir = new Directory(cacheDir(), pointer.id);
+  if (!dir.exists) dir.create();
+  return new File(dir, cacheName(pointer));
+};
 
 export const nativeAttachmentFiles: AttachmentFiles = {
   async upload(uri) {
@@ -68,8 +116,8 @@ export const nativeAttachmentFiles: AttachmentFiles = {
     sealed.create();
     const source = new File(uri).open(FileMode.ReadOnly);
     const target = sealed.open(FileMode.WriteOnly);
+    const enc = streamEncryptor(key);
     try {
-      const enc = streamEncryptor(key);
       await target.writeBytes(enc.header);
       await pipeChunks(source, STREAM_CHUNK_BYTES, (chunk, last) =>
         target.writeBytes(enc.push(chunk, last)),
@@ -86,6 +134,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       });
       return { id: result.id, key: toBase64(key), size };
     } finally {
+      enc.close();
       source.close();
       target.close();
       sealed.delete();
@@ -107,20 +156,22 @@ export const nativeAttachmentFiles: AttachmentFiles = {
         headers: { Authorization: `Bearer ${token}` },
         idempotent: true,
       }).catch((error: unknown) => {
-        throw error instanceof ApiError ? error : new ApiError('NETWORK', 'Sin conexión');
+        throw downloadError(error);
       }),
     );
     const source = sealed.open(FileMode.ReadOnly);
     plain.create();
     const target = plain.open(FileMode.WriteOnly);
+    let dec: StreamDecryptor | null = null;
     try {
-      const dec = streamDecryptor(
+      const opened = streamDecryptor(
         fromBase64(pointer.key),
         await source.readBytes(streamHeaderBytes()),
       );
+      dec = opened;
       let finished = false;
       await pipeChunks(source, streamCipherChunkBytes(), async (chunk, last) => {
-        const out = dec.pull(chunk);
+        const out = opened.pull(chunk);
         if (out.last !== last) throw new Error('Archivo dañado');
         finished = out.last;
         await target.writeBytes(out.data);
@@ -132,6 +183,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       plain.delete();
       throw error;
     } finally {
+      dec?.close();
       source.close();
       target.close();
       sealed.delete();

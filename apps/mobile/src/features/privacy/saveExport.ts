@@ -1,17 +1,15 @@
 import type { DataExport } from '@lumen/contracts';
-import { Platform, Share } from 'react-native';
+import { shareFile } from '@/shell/shareFile';
+import type { ExportedMessage } from './exportMessages';
 
-/** Entrega la copia de datos: descarga de un .json en la web y hoja de compartir en el móvil. */
-export async function saveExport(data: DataExport): Promise<void> {
-  const json = JSON.stringify(data, null, 2);
-  if (Platform.OS !== 'web') {
-    await Share.share({ title: 'lumen-datos.json', message: json });
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `lumen-datos-${data.generatedAt.slice(0, 10)}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+/** Copia de datos: lo del servidor y, si se piden, los mensajes que solo tiene este móvil. */
+export type DeviceExport = DataExport & { messages?: ExportedMessage[] };
+
+/** Entrega la copia como archivo .json: descarga en la web y hoja de compartir en el móvil. */
+export const saveExport = (data: DeviceExport): Promise<void> =>
+  shareFile({
+    name: `lumen-datos-${data.generatedAt.slice(0, 10)}.json`,
+    mimeType: 'application/json',
+    uti: 'public.json',
+    content: JSON.stringify(data, null, 2),
+  });

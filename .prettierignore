@@ -2,9 +2,15 @@ pnpm-lock.yaml
 AGENTS.md
 **/generated/**
 *.generated.ts
+*.generated.json
 packages/ui/design/
 docs/api/
 **/dist/
 **/dist-test/
 apps/mobile/.expo/
 core/*/drizzle/meta/
+core/services/*/drizzle/meta/
+**/.next/
+apps/admin/next-env.d.ts
+packages/crypto/rust/target/
+packages/crypto/wasm/

@@ -1,0 +1,61 @@
+import type { Media, Post } from '@lumen/contracts';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { postsApi } from './api';
+import { EditScreen } from '@/shell/EditScreen';
+import { MediaImage } from './MediaImage';
+import { PhotoOrder } from './PhotoOrder';
+import { PostForm, toBody, type PostFields } from './PostForm';
+
+const initialFields = (post: Post): PostFields => ({
+  caption: post.caption,
+  location: post.location ?? '',
+  hideLikes: post.hideLikes,
+  aiGenerated: post.aiGenerated,
+  music: post.music,
+});
+const snapshot = (media: Media[], fields: PostFields) =>
+  JSON.stringify([media.map((m) => m.id), fields]);
+
+function Form({ post }: { post: Post }) {
+  const { t } = useTranslation();
+  const [media, setMedia] = useState(post.media);
+  const [moving, setMoving] = useState<number | null>(null);
+  const [fields, setFields] = useState<PostFields>(() => initialFields(post));
+  // Lo que había al abrir, para apagar «Guardar» mientras no cambie nada.
+  const [opened] = useState(() => snapshot(post.media, initialFields(post)));
+  const save = useAction(async () => {
+    await postsApi.update(post.id, { mediaIds: media.map((m) => m.id), ...toBody(fields) });
+    router.back();
+  });
+  return (
+    <EditScreen
+      title={t('social.editPost')}
+      save={save}
+      changed={snapshot(media, fields) !== opened}
+    >
+      {media.length > 1 ? (
+        <PhotoOrder<Media>
+          items={media}
+          keyOf={(m) => m.id}
+          render={(m) => <MediaImage id={m.id} style={{ flex: 1 }} />}
+          moving={moving}
+          onMoving={setMoving}
+          onChange={setMedia}
+        />
+      ) : null}
+      <PostForm fields={fields} onChange={setFields} editing />
+    </EditScreen>
+  );
+}
+
+/** Editar tras publicar: texto, ubicación, recuento y orden del carrusel (SOC-04). */
+export default function EditPost() {
+  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const load = useCallback(() => postsApi.get(id), [id]);
+  const { data } = useResource(load);
+  return data ? <Form post={data} /> : null;
+}

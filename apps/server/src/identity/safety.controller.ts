@@ -11,15 +11,22 @@ import {
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowFrozen } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
-import { IDENTITY } from './tokens';
+import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
+
+/** Reactivar prueba una contraseña o una passkey: pocos intentos por hora. */
+const UNFREEZE_THROTTLE = { default: { limit: 5, ttl: 3_600_000 } };
 
 /** Bloqueos, avisos, bloqueo de emergencia y recuperaciones en curso de la cuenta propia. */
 @Controller('v1')
 export class SafetyController {
-  constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+  constructor(
+    @Inject(IDENTITY) private readonly identity: Identity,
+    @Inject(BLOCK_LISTENERS) private readonly blockListeners: BlockListener[],
+  ) {}
 
   @Get('blocks')
   async blocked(@CurrentPrincipal() me: Principal): Promise<{ blocked: BlockedAccount[] }> {
@@ -28,8 +35,9 @@ export class SafetyController {
 
   @Post('blocks')
   @HttpCode(204)
-  block(@CurrentPrincipal() me: Principal, @ZodBody(BlockRequestSchema) body: BlockRequest) {
-    return this.identity.blocks.block(me.accountId, body.accountId);
+  async block(@CurrentPrincipal() me: Principal, @ZodBody(BlockRequestSchema) body: BlockRequest) {
+    await this.identity.blocks.block(me.accountId, body.accountId);
+    for (const listener of this.blockListeners) await listener(me.accountId, body.accountId);
   }
 
   @Delete('blocks/:accountId')
@@ -61,6 +69,7 @@ export class SafetyController {
   }
 
   @Post('account/unfreeze')
+  @Throttle(UNFREEZE_THROTTLE)
   @HttpCode(204)
   @AllowFrozen()
   unfreeze(

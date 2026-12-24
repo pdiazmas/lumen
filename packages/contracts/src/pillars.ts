@@ -1,7 +1,15 @@
 import { z } from 'zod';
 
-/** Los cinco pilares más el Panel de empresas. El orden es el de la barra inferior (TRV-01). */
-export const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'] as const;
+/** Los seis pilares más el Panel de empresas. El orden es el de la barra inferior (TRV-01). */
+export const PILLARS = [
+  'social',
+  'banco',
+  'trabajo',
+  'citas',
+  'comida',
+  'tienda',
+  'empresas',
+] as const;
 export const PillarSchema = z.enum(PILLARS);
 export type Pillar = z.infer<typeof PillarSchema>;
 

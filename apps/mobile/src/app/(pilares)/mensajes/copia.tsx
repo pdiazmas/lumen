@@ -20,7 +20,8 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 
-const UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
+/** Símbolos de unidad, iguales en es, ca y en. Hermes no separa la unidad con `style: 'unit'`. */
+const UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 
 function useFormatBytes() {
   const { i18n } = useTranslation();
@@ -29,11 +30,10 @@ function useFormatBytes() {
       Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)),
       UNITS.length - 1,
     );
-    return new Intl.NumberFormat(i18n.language, {
-      style: 'unit',
-      unit: UNITS[exp],
-      maximumFractionDigits: 1,
-    }).format(bytes / 1024 ** exp);
+    const amount = new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(
+      bytes / 1024 ** exp,
+    );
+    return `${amount} ${UNITS[exp]}`;
   };
 }
 

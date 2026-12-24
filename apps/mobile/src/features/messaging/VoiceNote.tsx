@@ -1,18 +1,14 @@
 import { Button, IconButton, Text, space, type ColorToken } from '@lumen/ui';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
 import { transcribeOnDevice } from '@/messaging/transcribe';
-import { ProgressBar } from './ProgressBar';
-
-/** Duración en m:ss. */
-export const clock = (ms: number) => {
-  const s = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+import { clock } from '@/shell/clock';
+import { ProgressBar } from '@/shell/ProgressBar';
+import { usePreferences } from '@/state/preferences';
 
 interface VoiceNoteProps {
   runtime: MessagingRuntime;
@@ -20,7 +16,10 @@ interface VoiceNoteProps {
   tone: ColorToken;
 }
 
-/** Nota de voz (m-msg-voz, MSG-04): reproducir y transcribir solo en el móvil. */
+/**
+ * Nota de voz (m-msg-voz, MSG-04): reproducir y transcribir solo en el móvil. Con «Transcribir
+ * mensajes de voz» (TRV-10) la transcripción se hace sola al mostrarla.
+ */
 export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
   const { t, i18n } = useTranslation();
   const { attachment } = message.body;
@@ -37,6 +36,12 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
     if (!loaded) {
       player.replace({ uri: await local() });
       setLoaded(true);
+    } else if (
+      status.didJustFinish ||
+      (status.duration > 0 && status.currentTime >= status.duration)
+    ) {
+      // Al acabar se queda al final: volver a escuchar empieza desde el principio.
+      await player.seekTo(0);
     }
     player.play();
   }
@@ -46,6 +51,15 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
     if (text) await runtime.saveTranscript(message, text);
     else setNote(t('messages.transcriptUnavailable'));
   }
+  const startTranscribing = () => void transcribe().catch(() => setNote(t('messages.openFailed')));
+
+  const autoTranscribe = usePreferences((s) => s.accessibility.autoTranscribe);
+  const transcribeOnShow = useEffectEvent(() => {
+    if (!message.transcript) startTranscribing();
+  });
+  useEffect(() => {
+    if (autoTranscribe) transcribeOnShow();
+  }, [autoTranscribe, message.id]);
 
   return (
     <View style={{ gap: space[1], minWidth: 200 }}>
@@ -53,6 +67,8 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
         <IconButton
           icon={status.playing ? 'pausa' : 'reproducir'}
           label={status.playing ? t('messages.pause') : t('messages.play')}
+          // Con relleno se ve igual sobre la burbuja clara propia que sobre la oscura del otro.
+          filled
           onPress={() => void toggle().catch(() => setNote(t('messages.openFailed')))}
         />
         <View style={{ flex: 1, gap: space[1] }}>
@@ -77,7 +93,8 @@ export function VoiceNote({ runtime, message, tone }: VoiceNoteProps) {
           label={t('messages.transcribe')}
           variant="ghost"
           small
-          onPress={() => void transcribe().catch(() => setNote(t('messages.openFailed')))}
+          tone={tone}
+          onPress={startTranscribing}
         />
       )}
       {note ? (

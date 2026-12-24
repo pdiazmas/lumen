@@ -1,0 +1,61 @@
+import type { ContractSide, RatingSummary } from '@lumen/contracts';
+import { and, avg, count, eq, inArray, isNotNull } from 'drizzle-orm';
+import type { TrabajoContext } from './context';
+import { contracts, ratings } from './schema';
+
+/** Medias de las valoraciones mutuas (TRA-28): a la empresa la valora quien trabajó, y al revés. */
+export class RatingService {
+  constructor(private readonly ctx: TrabajoContext) {}
+
+  private async summaries(
+    column: typeof contracts.companyId | typeof contracts.workerId,
+    ids: string[],
+    ratedBy: ContractSide,
+  ): Promise<Map<string, RatingSummary>> {
+    if (!ids.length) return new Map();
+    const rows = await this.ctx.db
+      .select({ id: column, average: avg(ratings.stars), total: count() })
+      .from(ratings)
+      .innerJoin(contracts, eq(contracts.id, ratings.contractId))
+      .where(and(inArray(column, ids), eq(ratings.side, ratedBy)))
+      .groupBy(column);
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { average: Math.round(Number(row.average) * 10) / 10, count: row.total },
+      ]),
+    );
+  }
+
+  ofCompanies(companyIds: string[]) {
+    return this.summaries(contracts.companyId, companyIds, 'trabajador');
+  }
+
+  ofWorkers(workerIds: string[]) {
+    return this.summaries(contracts.workerId, workerIds, 'empresa');
+  }
+
+  private async withContract(applicationIds: string[], signedOnly: boolean): Promise<Set<string>> {
+    if (!applicationIds.length) return new Set();
+    const rows = await this.ctx.db
+      .select({ applicationId: contracts.applicationId })
+      .from(contracts)
+      .where(
+        and(
+          inArray(contracts.applicationId, applicationIds),
+          signedOnly ? isNotNull(contracts.workerSignedAt) : undefined,
+        ),
+      );
+    return new Set(rows.map((row) => row.applicationId));
+  }
+
+  /** Candidaturas que ya tienen contrato, para no ofrecer enviarlo dos veces. */
+  contracted(applicationIds: string[]): Promise<Set<string>> {
+    return this.withContract(applicationIds, false);
+  }
+
+  /** Candidaturas cuyo contrato ya firmó la persona: están contratadas. */
+  hired(applicationIds: string[]): Promise<Set<string>> {
+    return this.withContract(applicationIds, true);
+  }
+}

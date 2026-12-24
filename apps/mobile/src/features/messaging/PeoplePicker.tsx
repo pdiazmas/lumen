@@ -22,16 +22,20 @@ export function PeoplePicker({
 }: PeoplePickerProps) {
   return (
     <>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {people.map((p) => (
-          <Chip
-            key={p.accountId}
-            label={p.displayName ?? `@${p.username}`}
-            selected
-            onPress={() => onChange(people.filter((x) => x.accountId !== p.accountId))}
-          />
-        ))}
-      </View>
+      {people.length ? (
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], paddingBottom: space[3] }}
+        >
+          {people.map((p) => (
+            <Chip
+              key={p.accountId}
+              label={p.displayName ?? `@${p.username}`}
+              selected
+              onPress={() => onChange(people.filter((x) => x.accountId !== p.accountId))}
+            />
+          ))}
+        </View>
+      ) : null}
       {people.length < max ? (
         <PeopleSearch
           exclude={[...exclude, ...people.map((p) => p.accountId)]}

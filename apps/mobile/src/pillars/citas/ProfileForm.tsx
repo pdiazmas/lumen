@@ -1,0 +1,288 @@
+import {
+  ageOn,
+  BirthDateSchema,
+  DATING_AGE_MIN,
+  DATING_ANSWERS_MAX,
+  DATING_CITY_MAX,
+  DATING_JOB_MAX,
+  DATING_PHOTOS_MAX,
+  DATING_PHOTOS_MIN,
+  DatingProfileInputSchema,
+  GenderSchema,
+  IntentionSchema,
+  OPENER_MAX,
+  type AnswerInput,
+  type DatingAnswer,
+  type DatingPreferences,
+  type DatingStatus,
+  type Gender,
+  type Intention,
+} from '@lumen/contracts';
+import {
+  Button,
+  Checkbox,
+  Chip,
+  EmptyState,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { clock } from '@/shell/clock';
+import { ListSection } from '@/shell/ListSection';
+import { goBack } from '@/shell/navigation';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AnswerSheet } from './AnswerSheet';
+import { BirthDateField } from './BirthDateField';
+import { citasApi, citasMediaUrl } from './api';
+import { IntentionList } from './IntentionList';
+import { PhotoSlots } from '@/shell/PhotoSlots';
+import { PreferencesFields } from './PreferencesFields';
+
+const STEPS = 3;
+
+interface Draft {
+  intention: Intention;
+  birthDate: string;
+  gender: Gender | null;
+  job: string;
+  city: string;
+  photos: string[];
+  answers: DatingAnswer[];
+  opener: string;
+  preferences: DatingPreferences;
+}
+
+const toInput = (answer: DatingAnswer): AnswerInput =>
+  answer.kind === 'texto'
+    ? { prompt: answer.prompt, kind: 'texto', text: answer.text ?? '' }
+    : { prompt: answer.prompt, kind: answer.kind, mediaId: answer.media?.id ?? '' };
+
+const isAdult = (birthDate: string) =>
+  BirthDateSchema.safeParse(birthDate).success && ageOn(birthDate, new Date()) >= DATING_AGE_MIN;
+
+/** Paso 1: qué buscas, género, fecha de nacimiento, trabajo y ciudad. */
+function AboutStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+  const { t } = useTranslation();
+  const typed = draft.birthDate.length === 10;
+  return (
+    <View style={{ gap: space[6] }}>
+      <IntentionList value={draft.intention} onChange={(intention) => set({ intention })} />
+      <ListSection radiogroup title={t('citas.gender')}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {GenderSchema.options.map((gender) => (
+            <Chip
+              key={gender}
+              label={t(`citas.genders.${gender}`)}
+              selected={draft.gender === gender}
+              onPress={() => set({ gender })}
+            />
+          ))}
+        </View>
+      </ListSection>
+      <BirthDateField
+        value={draft.birthDate}
+        error={typed && !isAdult(draft.birthDate) ? t('citas.birthDateInvalid') : undefined}
+        onChange={(birthDate) => set({ birthDate })}
+      />
+      <TextField
+        label={t('citas.job')}
+        value={draft.job}
+        onChangeText={(job) => set({ job })}
+        maxLength={DATING_JOB_MAX}
+      />
+      <TextField
+        label={t('citas.city')}
+        value={draft.city}
+        onChangeText={(city) => set({ city })}
+        maxLength={DATING_CITY_MAX}
+      />
+    </View>
+  );
+}
+
+/** Paso 2 (m-cit-crear-perfil): fotos, respuestas en texto, foto o voz y la pregunta para empezar (CIT-11). */
+function PhotosStep({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+  const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
+  const detail = (answer: DatingAnswer) => {
+    if (answer.kind === 'texto') return answer.text ?? undefined;
+    if (answer.kind === 'foto') return t('citas.photoAnswer');
+    return `${t('citas.voiceAnswer')} · ${clock(answer.media?.durationMs ?? 0)}`;
+  };
+  return (
+    <View style={{ gap: space[6] }}>
+      <View style={{ gap: space[2] }}>
+        <Text variant="bodySm" tone="inkMuted">
+          {t('citas.photosHint')}
+        </Text>
+        <PhotoSlots
+          photos={draft.photos}
+          min={DATING_PHOTOS_MIN}
+          max={DATING_PHOTOS_MAX}
+          url={citasMediaUrl}
+          upload={citasApi.uploadPhoto}
+          onChange={(photos) => set({ photos })}
+        />
+      </View>
+      <ListSection title={t('citas.answers')}>
+        {draft.answers.map((answer) => (
+          <ListItem
+            key={answer.prompt}
+            title={t(`citas.prompts.${answer.prompt}`)}
+            subtitle={detail(answer)}
+            trailing={
+              <IconButton
+                icon="papelera"
+                label={t('citas.removeAnswer')}
+                onPress={() =>
+                  set({ answers: draft.answers.filter((a) => a.prompt !== answer.prompt) })
+                }
+              />
+            }
+          />
+        ))}
+        {draft.answers.length < DATING_ANSWERS_MAX ? (
+          <ListItem
+            icon="anadir"
+            title={t('citas.addAnswer')}
+            last
+            onPress={() => setAdding(true)}
+          />
+        ) : null}
+      </ListSection>
+      <TextField
+        label={t('citas.opener')}
+        help={t('citas.openerHelp')}
+        placeholder={t('citas.openerExample')}
+        value={draft.opener}
+        onChangeText={(opener) => set({ opener })}
+        maxLength={OPENER_MAX}
+      />
+      {adding ? (
+        <AnswerSheet
+          used={draft.answers.map((a) => a.prompt)}
+          onClose={() => setAdding(false)}
+          onAdd={(answer) => {
+            set({ answers: [...draft.answers, answer] });
+            setAdding(false);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Form({ status, intention }: { status: DatingStatus; intention: Intention }) {
+  const { t } = useTranslation();
+  const profile = status.profile;
+  const [step, setStep] = useState(1);
+  const [draft, setDraft] = useState<Draft>({
+    intention: profile?.intention ?? intention,
+    birthDate: profile?.birthDate ?? '',
+    gender: profile?.gender ?? null,
+    job: profile?.job ?? '',
+    city: profile?.city ?? '',
+    photos: profile?.photos ?? [],
+    answers: profile?.answers ?? [],
+    opener: profile?.opener ?? '',
+    preferences: status.preferences,
+  });
+  const creating = profile === null;
+  const [consent, setConsent] = useState(false);
+  const set = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }));
+  const parsed = DatingProfileInputSchema.safeParse({
+    birthDate: draft.birthDate,
+    gender: draft.gender,
+    intention: draft.intention,
+    job: draft.job,
+    city: draft.city,
+    photoIds: draft.photos,
+    answers: draft.answers.map(toInput),
+    opener: draft.opener.trim() || null,
+  });
+  const ready = [
+    isAdult(draft.birthDate) && draft.gender !== null,
+    parsed.success,
+    parsed.success && draft.preferences.interestedIn.length > 0 && (consent || !creating),
+  ][step - 1];
+  const save = useAction(async () => {
+    if (!parsed.success) return;
+    await citasApi.save(creating ? { ...parsed.data, sensitiveConsent: true } : parsed.data);
+    await citasApi.setPreferences(draft.preferences);
+    goBack('/citas');
+  });
+  const last = step === STEPS;
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          title={t('citas.profileTitle')}
+          leading={
+            <IconButton
+              icon="atras"
+              label={t('common.back')}
+              onPress={() => (step > 1 ? setStep(step - 1) : goBack('/citas'))}
+            />
+          }
+          actions={
+            <Text variant="bodySm" tone="inkMuted">
+              {t('citas.step', { current: step, total: STEPS })}
+            </Text>
+          }
+        />
+      }
+      footer={
+        <View style={{ gap: space[2] }}>
+          {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
+          {step === 2 && !ready ? (
+            <Text variant="bodySm" tone="inkMuted">
+              {t('citas.photosStepMissing', { photos: DATING_PHOTOS_MIN })}
+            </Text>
+          ) : null}
+          <Button
+            label={last ? t('common.save') : t('common.continue')}
+            block
+            loading={save.busy}
+            onPress={
+              ready && !save.busy ? () => (last ? void save.run() : setStep(step + 1)) : undefined
+            }
+          />
+        </View>
+      }
+    >
+      {step === 1 ? <AboutStep draft={draft} set={set} /> : null}
+      {step === 2 ? <PhotosStep draft={draft} set={set} /> : null}
+      {step === 3 ? (
+        <PreferencesFields
+          value={draft.preferences}
+          onChange={(preferences) => set({ preferences })}
+        />
+      ) : null}
+      {step === 3 && creating ? (
+        <Checkbox label={t('citas.sensitiveConsent')} value={consent} onChange={setConsent} />
+      ) : null}
+    </Screen>
+  );
+}
+
+/** Crear o editar el perfil de Citas en tres pasos (m-cit-crear-perfil, CIT-01, CIT-02, CIT-34). */
+export default function ProfileForm() {
+  const { t } = useTranslation();
+  const { intencion } = useLocalSearchParams<{ intencion?: string }>();
+  const intention = IntentionSchema.catch('pareja').parse(intencion);
+  const { data, failed } = useResource(citasApi.status);
+  if (data) return <Form status={data} intention={intention} />;
+  return (
+    <Screen>
+      {failed ? <EmptyState icon="sin-conexion" title={t('citas.loadFailed')} /> : null}
+    </Screen>
+  );
+}

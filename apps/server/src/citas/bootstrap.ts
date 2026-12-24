@@ -1,0 +1,46 @@
+import {
+  CITAS_MIGRATIONS,
+  citasSchema,
+  createCitas,
+  deriveCitasKeys,
+  type Citas,
+  type CitasDb,
+  type IdentityPort,
+} from '@lumen/citas';
+import { initCrypto } from '@lumen/crypto';
+import type { Identity } from '@lumen/identity';
+import type { AppConfig } from '../config';
+import { openDatabase } from '../database';
+import { blobStore } from '../storage';
+
+export interface CitasRuntime {
+  citas?: Citas;
+  close?: () => Promise<void>;
+}
+
+/** La identidad vista desde Citas: perfiles con su verificación y bloqueos. */
+export const citasIdentityPort = (identity: Identity): IdentityPort => ({
+  profiles: (ids) => identity.directory.profiles(ids),
+  isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
+  blockedIds: (id) => identity.blocks.blockedIds(id),
+  accountsByPhones: (phones) => identity.directory.byPhones(phones),
+  plusTiers: (ids) => identity.plus.tiers(ids),
+});
+
+export async function bootstrapCitas(
+  config: AppConfig,
+  identity?: Identity,
+): Promise<CitasRuntime> {
+  if (!config.citas || !identity) return {};
+  await initCrypto();
+  const { db, close } = await openDatabase(config.citas.databaseUrl, citasSchema, CITAS_MIGRATIONS);
+  const citas = createCitas({
+    db: db as unknown as CitasDb,
+    identity: citasIdentityPort(identity),
+    blobs: blobStore(config),
+    clock: { now: () => new Date() },
+    keys: deriveCitasKeys(config.citas.masterKey),
+    billing: identity.ctx.billing,
+  });
+  return { citas, close };
+}

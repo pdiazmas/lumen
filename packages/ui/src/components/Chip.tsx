@@ -5,24 +5,30 @@ import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
+/** Con el texto del sistema al máximo, la píldora crece hasta aquí y no se corta. */
+const MAX_SCALE = 1.5;
+
 export function Chip({
   label,
   selected = false,
   icon,
+  accessibilityLabel,
   onPress,
 }: {
   label: string;
+  /** Lo que lee el lector de pantalla cuando el texto solo no basta («2» → «2 personas»). */
+  accessibilityLabel?: string;
   selected?: boolean;
   icon?: IconName;
   onPress?: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   const fg = selected ? colors.inkInverse : colors.ink;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}
@@ -33,21 +39,30 @@ export function Chip({
           flexDirection: 'row',
           alignItems: 'center',
           gap: space[1],
-          minHeight: 36,
+          minHeight: skin ? 34 : 36,
           paddingHorizontal: space[4],
           borderRadius: radius.full,
           borderWidth: 1,
-          borderColor: selected ? colors.ink : colors.borderStrong,
-          backgroundColor: selected ? colors.ink : 'transparent',
+          borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
+          backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
         },
         focusStyle,
       ]}
     >
-      {icon ? <Icon name={icon} size={16} color={fg} /> : null}
+      {/* Elegido: además del relleno, una marca, para distinguirlo aunque estén todos elegidos. */}
+      {icon || (selected && !skin) ? (
+        <Icon name={icon ?? 'confirmar'} size={16} color={fg} />
+      ) : null}
       <Text
         variant="body"
-        style={{ fontFamily: 'Geist_500Medium', fontSize: 14, lineHeight: 18, color: fg }}
+        maxFontSizeMultiplier={MAX_SCALE}
+        style={{
+          fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
+          fontSize: 14,
+          lineHeight: 18,
+          color: fg,
+        }}
       >
         {label}
       </Text>

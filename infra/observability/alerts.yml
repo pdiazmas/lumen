@@ -1,0 +1,29 @@
+# Alertas por pilar (NFR-12) para Prometheus, sobre las métricas de apps/server/src/observability.
+# Herramientas gratuitas: Prometheus y Alertmanager. Se cargan con `rule_files` en prometheus.yml.
+groups:
+  - name: lumen-api
+    rules:
+      - alert: LatenciaAlta
+        # NFR-03: p95 por debajo de 300 ms.
+        expr: >
+          histogram_quantile(0.95,
+            sum by (area, le) (rate(lumen_http_request_duration_seconds_bucket[5m]))) > 0.3
+        for: 10m
+        labels: { severity: aviso }
+        annotations:
+          summary: 'p95 de {{ $labels.area }} por encima de 300 ms'
+      - alert: ErroresDelServidor
+        expr: >
+          sum by (area) (rate(lumen_http_server_errors_total[5m]))
+            / sum by (area) (rate(lumen_http_request_duration_seconds_count[5m])) > 0.01
+        for: 5m
+        labels: { severity: urgente }
+        annotations:
+          summary: 'Más del 1 % de errores 5xx en {{ $labels.area }}'
+      - alert: ServidorCaido
+        # NFR-02: 99,5 % mensual son unas 3,6 horas; se avisa al minuto.
+        expr: up{job="lumen-server"} == 0
+        for: 1m
+        labels: { severity: urgente }
+        annotations:
+          summary: 'El servidor de LUMEN no responde'

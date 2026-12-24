@@ -1,0 +1,15 @@
+# HTTPS con certificado automático. La API y las llamadas comparten dominio.
+{
+	admin off
+}
+
+{$LUMEN_DOMAIN} {
+	encode zstd gzip
+	# Señalización de las llamadas (LiveKit); el audio y el vídeo van aparte, cifrados en los móviles.
+	handle /rtc* {
+		reverse_proxy calls:7880
+	}
+	handle {
+		reverse_proxy server:3000
+	}
+}

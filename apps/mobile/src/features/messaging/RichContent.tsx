@@ -7,7 +7,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import type { MessageBody, WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@/shell/ProgressBar';
 import { systemKey } from './bodyText';
 
 /** Nombres de varias cuentas; la propia se muestra como «Tú». */
@@ -79,8 +79,10 @@ export function PollCard({
         return (
           <Pressable
             key={option}
-            accessibilityRole={multiple ? 'checkbox' : 'radio'}
-            accessibilityState={{ checked: mine.includes(i) }}
+            accessibilityRole="button"
+            accessibilityValue={{
+              text: t(mine.includes(i) ? 'common.checked' : 'common.unchecked'),
+            }}
             accessibilityLabel={t('messages.voteFor', { option, percent: Math.round(share * 100) })}
             onPress={() => choose(i)}
             style={{ gap: space[1] }}

@@ -1,0 +1,63 @@
+import { Badge, Button, EmptyState, ListItem } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { comidaApi } from './api';
+import { useRatingLabel } from './texts';
+
+/** Mis restaurantes (COM-28): los que gestiono, y dar de alta uno nuevo. */
+export default function MyRestaurants() {
+  const { t } = useTranslation();
+  const ratingLabel = useRatingLabel();
+  const { data, failed, reload } = useFocusedResource(comidaApi.myRestaurants);
+  const restaurants = data?.restaurants ?? [];
+  return (
+    <Screen
+      onRefresh={reload}
+      failed={failed && !data}
+      header={<ScreenHeader title={t('comida.owner.mine')} leading={<BackButton />} />}
+      footer={
+        <Button
+          label={t('comida.owner.open')}
+          icon="anadir"
+          block
+          onPress={() => router.push('/comida/abrir')}
+        />
+      }
+    >
+      {data && !restaurants.length ? (
+        <EmptyState
+          icon="comida"
+          title={t('comida.owner.none')}
+          text={t('comida.owner.noneText')}
+        />
+      ) : null}
+      <View>
+        {restaurants.map((restaurant, i) => (
+          <ListItem
+            key={restaurant.id}
+            icon="comida"
+            title={restaurant.name}
+            subtitle={
+              restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.owner.noRating')
+            }
+            trailing={
+              <Badge
+                label={t(restaurant.open ? 'comida.open' : 'comida.closed')}
+                tone={restaurant.open ? 'success' : 'neutral'}
+              />
+            }
+            chevron
+            last={i === restaurants.length - 1}
+            onPress={() =>
+              router.push({ pathname: '/comida/panel/[id]', params: { id: restaurant.id } })
+            }
+          />
+        ))}
+      </View>
+    </Screen>
+  );
+}

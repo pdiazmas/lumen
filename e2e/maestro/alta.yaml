@@ -1,0 +1,60 @@
+# Alta completa en el simulador con el servidor de desarrollo, con una captura por pantalla.
+appId: app.lumen.dev
+env:
+  API_URL: http://localhost:3000
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Crear cuenta'
+    timeout: 120000
+- takeScreenshot: 01-bienvenida
+- tapOn: 'Crear cuenta'
+- takeScreenshot: 02-registro
+- tapOn: 'Número de teléfono'
+- inputText: '+34600000101'
+- hideKeyboard
+- tapOn: 'Acepto los Términos.*'
+- tapOn: 'Confirmo que tengo 18 años o más.'
+- tapOn: 'Continuar'
+- extendedWaitUntil:
+    visible: 'Verificar'
+    timeout: 30000
+- runScript: scripts/codigo.js
+- tapOn: 'Código de verificación, 1 de 6'
+- inputText: ${output.code}
+- takeScreenshot: 03-codigo
+- tapOn: 'Verificar'
+- extendedWaitUntil:
+    visible: 'Nombre de usuario'
+    timeout: 30000
+- tapOn: 'Nombre de usuario'
+- inputText: 'marta_sim'
+- tapOn: 'Nombre visible'
+- inputText: 'Marta'
+- hideKeyboard
+- takeScreenshot: 04-usuario
+- tapOn: 'Continuar'
+- extendedWaitUntil:
+    visible: 'Ahora no'
+    timeout: 30000
+- takeScreenshot: 05-passkey
+- tapOn: 'Ahora no'
+- extendedWaitUntil:
+    visible: 'Continuar'
+    timeout: 30000
+- takeScreenshot: 06-pilares
+- tapOn: 'Continuar'
+- extendedWaitUntil:
+    visible: 'Entrar en LUMEN'
+    timeout: 30000
+- takeScreenshot: 07-modos
+- tapOn: 'Entrar en LUMEN'
+- extendedWaitUntil:
+    visible: 'Rechazar todo lo opcional'
+    timeout: 30000
+- takeScreenshot: 08-consentimientos
+- tapOn: 'Rechazar todo lo opcional'
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 09-inicio

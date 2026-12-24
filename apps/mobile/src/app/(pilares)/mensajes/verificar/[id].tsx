@@ -10,11 +10,12 @@ import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
 
-/** Las 60 cifras en bloques de cinco, seis por línea, como las muestra Signal. */
+/** Las 60 cifras en bloques de cinco, seis por línea. */
 const formatDigits = (digits: string) =>
   (digits.match(/.{1,30}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
 
@@ -28,7 +29,7 @@ function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
         <Button
           label={t('messages.allowCamera')}
           variant="secondary"
-          onPress={() => void request()}
+          onPress={() => void askPermission(request, permission)}
         />
       </View>
     );

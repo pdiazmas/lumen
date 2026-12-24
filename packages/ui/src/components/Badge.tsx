@@ -40,7 +40,8 @@ export function Badge({
         flexDirection: 'row',
         alignItems: 'center',
         gap: space[1],
-        height: 24,
+        // Altura mínima, no fija: con la letra del sistema muy grande la etiqueta crece.
+        minHeight: 24,
         paddingHorizontal: space[2],
         borderRadius: radius.sm,
         backgroundColor: bg,
