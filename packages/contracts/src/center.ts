@@ -36,6 +36,7 @@ export const NOTICE_KINDS = [
   'banco.charge',
   'banco.income',
   'banco.hold',
+  'banco.scheduledFailed',
   'trabajo.status',
   'comida.table',
   'tienda.shipped',

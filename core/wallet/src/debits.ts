@@ -11,6 +11,7 @@ import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
+import { nameKey } from './names';
 import { mandates, transfers } from './schema';
 
 const RETURN_MS = DEBIT_RETURN_DAYS * 24 * 3600_000;
@@ -83,21 +84,20 @@ export class DirectDebitService {
    */
   async collect(ownerId: string, input: SimulatedDebit): Promise<Movement> {
     const { account, exterior } = await this.accounts.withExterior(ownerId);
-    const row = await this.ctx.db.transaction(async (tx) => {
-      await tx
-        .insert(mandates)
-        .values({
+    const row = await this.ledger.run(async (tx) => {
+      await this.accounts.lock(tx, ownerId);
+      const permits = await tx.select().from(mandates).where(eq(mandates.ownerId, ownerId));
+      // La misma empresa con el nombre escrito de otra forma no estrena permiso.
+      const permit = permits.find((item) => nameKey(item.creditor) === nameKey(input.creditor));
+      if (permit && !permit.allowed) throw new LumenError('FORBIDDEN');
+      if (!permit) {
+        await tx.insert(mandates).values({
           id: uuidv7(),
           ownerId,
           creditor: input.creditor,
           createdAt: this.ctx.clock.now(),
-        })
-        .onConflictDoNothing();
-      const [permit] = await tx
-        .select({ allowed: mandates.allowed })
-        .from(mandates)
-        .where(and(eq(mandates.ownerId, ownerId), eq(mandates.creditor, input.creditor)));
-      if (!permit?.allowed) throw new LumenError('FORBIDDEN');
+        });
+      }
       return this.ledger.post(tx, {
         kind: 'recibo',
         initiatorId: ownerId,
@@ -125,7 +125,7 @@ export class DirectDebitService {
   /** Devuelve un recibo propio entero, una sola vez y dentro del plazo. */
   async giveBack(ownerId: string, movementId: string, idempotencyKey: string): Promise<Movement> {
     const { account, exterior } = await this.accounts.withExterior(ownerId);
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const row = await this.ledger.run(async (tx) => {
       // El recibo se bloquea para que dos devoluciones a la vez no lo devuelvan dos veces.
       const [charge] = await tx
         .select()

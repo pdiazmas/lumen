@@ -1591,6 +1591,8 @@
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
       "holdSub": "Open Bank and tell us if it was you",
+      "scheduledFailed": "Your scheduled payment of {{amount}} couldn't be made",
+      "scheduledFailedSub": "Check your balance and the payee in Scheduled payments",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
       "tableFree": "A table is free at {{time}}",

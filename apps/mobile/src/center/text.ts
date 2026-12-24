@@ -58,6 +58,11 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
     }
     case 'banco.hold':
       return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'banco.scheduledFailed':
+      return {
+        title: t('center.notice.scheduledFailed', { amount: euros(Number(notice.detail ?? 0)) }),
+        subtitle: t('center.notice.scheduledFailedSub'),
+      };
     case 'trabajo.status':
       return {
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
@@ -110,6 +115,8 @@ export function noticeTarget(notice: Notice): Href {
       return '/banco/peticiones';
     case 'banco.hold':
       return '/banco';
+    case 'banco.scheduledFailed':
+      return '/banco/programados';
     case 'trabajo.status':
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }

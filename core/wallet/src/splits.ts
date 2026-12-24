@@ -3,9 +3,10 @@ import { uuidv7 } from '@lumen/crypto';
 import { desc, eq, inArray } from 'drizzle-orm';
 import type { WalletContext } from './context';
 import type { PaymentService } from './payments';
+import type { RequestService } from './requests';
 import { requests, splits } from './schema';
 
-const SPLITS_SHOWN = 30;
+export const SPLITS_SHOWN = 30;
 
 /**
  * Dividir un gasto (BAN-12): se reparte a partes iguales y a cada persona le llega una petición de
@@ -15,6 +16,7 @@ export class SplitService {
   constructor(
     private readonly ctx: WalletContext,
     private readonly payments: PaymentService,
+    private readonly requests: RequestService,
   ) {}
 
   async create(ownerId: string, input: SplitCreate): Promise<Split> {
@@ -25,6 +27,7 @@ export class SplitService {
     const createdAt = this.ctx.clock.now();
     const id = uuidv7(createdAt.getTime());
     await this.ctx.db.transaction(async (tx) => {
+      await this.requests.assertRoom(tx, ownerId, input.people);
       await tx.insert(splits).values({
         id,
         ownerId,
@@ -50,14 +53,14 @@ export class SplitService {
     return split!;
   }
 
-  /** Mis gastos divididos, del último al primero, con el estado de cada parte. */
-  async list(ownerId: string, limit = SPLITS_SHOWN): Promise<Split[]> {
-    const rows = await this.ctx.db
+  /** Mis gastos divididos, del último al primero, con el estado de cada parte; sin tope, todos. */
+  async list(ownerId: string, limit?: number): Promise<Split[]> {
+    const mine = this.ctx.db
       .select()
       .from(splits)
       .where(eq(splits.ownerId, ownerId))
-      .orderBy(desc(splits.id))
-      .limit(limit);
+      .orderBy(desc(splits.id));
+    const rows = await (limit === undefined ? mine : mine.limit(limit));
     if (!rows.length) return [];
     const parts = await this.ctx.db
       .select()

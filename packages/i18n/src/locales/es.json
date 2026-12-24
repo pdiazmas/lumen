@@ -1591,6 +1591,8 @@
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
       "holdSub": "Entra en Banco y dinos si has sido tú",
+      "scheduledFailed": "El pago programado de {{amount}} no se ha podido hacer",
+      "scheduledFailedSub": "Revisa el saldo y la persona en Pagos programados",
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
       "tableFree": "Hay sitio a las {{time}}",

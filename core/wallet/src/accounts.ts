@@ -5,8 +5,8 @@ import {
   type BankStatus,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
-import type { WalletContext } from './context';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import type { WalletContext, WalletTx } from './context';
 import type { AccountRow, Ledger } from './ledger';
 import { accounts, type SystemAccount } from './schema';
 
@@ -40,6 +40,26 @@ export class AccountService {
     const row = await this.find(ownerId);
     if (!row) throw new LumenError('NOT_FOUND');
     return row;
+  }
+
+  /**
+   * Bloquea la cuenta abierta de una persona hasta que acabe la transacción. Con ella bloqueada se
+   * cuentan sus tarjetas, huchas o pagos programados sin que otra petición añada uno a la vez.
+   */
+  async lock(tx: WalletTx, ownerId: string): Promise<AccountRow> {
+    const [row] = await tx
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.ownerId, ownerId), isNull(accounts.closedAt)))
+      .for('no key update');
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  /** La cuenta de LUMEN con ese IBAN, también si ya está cerrada; `null` si es de otro banco. */
+  async byIban(iban: string): Promise<AccountRow | null> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, iban));
+    return row ?? null;
   }
 
   /**
@@ -115,7 +135,17 @@ export class AccountService {
         employment: input.employment,
         openedAt: this.ctx.clock.now(),
       })
-      .onConflictDoNothing()
+      // Quien se dio de baja y sigue en LUMEN (la baja se cortó a medias) vuelve a abrir la suya.
+      .onConflictDoUpdate({
+        target: accounts.ownerId,
+        set: {
+          closedAt: null,
+          address: input.address,
+          employment: input.employment,
+          openedAt: this.ctx.clock.now(),
+        },
+        setWhere: isNotNull(accounts.closedAt),
+      })
       .returning();
     // Dos altas a la vez: gana la primera y la segunda se entera.
     if (!row) throw new LumenError('CONFLICT');

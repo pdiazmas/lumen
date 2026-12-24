@@ -1591,6 +1591,8 @@
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
+      "scheduledFailed": "El pagament programat de {{amount}} no s'ha pogut fer",
+      "scheduledFailedSub": "Revisa el saldo i la persona a Pagaments programats",
       "event": "{{name}} et convida a un esdeveniment",
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
       "tableFree": "Hi ha lloc a les {{time}}",

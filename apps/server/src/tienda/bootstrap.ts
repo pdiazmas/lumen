@@ -9,7 +9,7 @@ import {
   type TiendaDb,
 } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
-import { comidaWalletPort } from '../comida/bootstrap';
+import { merchantWalletPort } from '../comida/bootstrap';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 import { blobStore } from '../storage';
@@ -20,7 +20,7 @@ export const tiendaPorts = (
   identity: Identity,
   wallet: Wallet,
 ): Pick<TiendaContext, 'wallet' | 'isVerified'> => ({
-  wallet: comidaWalletPort(wallet),
+  wallet: merchantWalletPort(wallet, 'tienda'),
   isVerified: trabajoIdentityPort(identity).isVerified,
 });
 

@@ -20,6 +20,7 @@ import {
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, ZodBody, ZodQuery, type Principal } from '../http/pillar';
+import { AllowUnverified } from '../security/decorators';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
@@ -29,6 +30,7 @@ import { BancoEndpoints, BancoRoutes } from './routes';
  */
 @BancoRoutes()
 export class BancoExtrasController extends BancoEndpoints {
+  @AllowUnverified()
   @Get('beneficiaries')
   async beneficiaries(@CurrentPrincipal() me: Principal): Promise<BeneficiaryList> {
     return { beneficiaries: await this.wallet.sepa.beneficiaries(me.accountId) };
@@ -43,6 +45,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.sepa.send(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get('blocked-merchants')
   async blockedMerchants(@CurrentPrincipal() me: Principal): Promise<BlockedMerchantList> {
     return { merchants: await this.wallet.merchantBlocks.list(me.accountId) };
@@ -67,6 +70,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.merchantBlocks.unblock(me.accountId, body.merchant);
   }
 
+  @AllowUnverified()
   @Get('splits')
   async splits(@CurrentPrincipal() me: Principal): Promise<SplitList> {
     return { splits: await this.wallet.splits.list(me.accountId) };
@@ -81,6 +85,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.splits.create(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get('summary')
   summary(
     @CurrentPrincipal() me: Principal,
@@ -89,6 +94,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.insights.summary(me.accountId, query.month);
   }
 
+  @AllowUnverified()
   @Get('statement')
   statement(
     @CurrentPrincipal() me: Principal,

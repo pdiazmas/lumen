@@ -55,6 +55,7 @@ export class BancoController extends BancoEndpoints {
     return this.wallet.accounts.open(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get('movements')
   movements(
     @CurrentPrincipal() me: Principal,
@@ -63,6 +64,7 @@ export class BancoController extends BancoEndpoints {
     return this.wallet.movements.list(me.accountId, query);
   }
 
+  @AllowUnverified()
   @Get('movements/:id')
   movement(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Movement> {
     return this.wallet.movements.get(me.accountId, id);
@@ -103,6 +105,7 @@ export class BancoController extends BancoEndpoints {
     return this.wallet.payments.pay(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get('requests')
   requests(@CurrentPrincipal() me: Principal): Promise<MoneyRequestList> {
     return this.wallet.requests.list(me.accountId);
@@ -127,12 +130,14 @@ export class BancoController extends BancoEndpoints {
     return this.wallet.requests.pay(me.accountId, id, body);
   }
 
+  @AllowUnverified()
   @Post('requests/:id/decline')
   @HttpCode(204)
   decline(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
     return this.wallet.requests.decline(me.accountId, id);
   }
 
+  @AllowUnverified()
   @Delete('requests/:id')
   @HttpCode(204)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {

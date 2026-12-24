@@ -7,12 +7,12 @@ import {
 } from '@lumen/contracts';
 import { desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import type { WalletContext } from './context';
-import type { FraudGuard } from './fraud';
-import type { Ledger } from './ledger';
+import type { WalletContext, WalletTx } from './context';
+import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';
 import { isValidIban } from './sandbox';
-import { accounts, sepaTransfers } from './schema';
+
+import { sepaTransfers } from './schema';
 
 const BENEFICIARIES_SHOWN = 10;
 const DAY_MS = 86_400_000;
@@ -29,20 +29,15 @@ export class SepaService {
     private readonly accounts: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
-    private readonly fraud: FraudGuard,
   ) {}
 
   async send(ownerId: string, input: SepaTransferCreate): Promise<Movement> {
     if (!isValidIban(input.iban)) throw new LumenError('VALIDATION_FAILED');
-    const from = await this.accounts.require(ownerId);
-    await this.fraud.assertFree(ownerId);
+    const from = await this.accounts.requireVerified(ownerId);
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
-    const [inside] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, input.iban));
-    const stays = inside && !inside.closedAt;
-    if (!stays) this.assertSeasoned(from.openedAt);
-    const to = stays ? inside : await this.accounts.exterior();
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const to = await this.destination(from, input.iban);
+    const row = await this.ledger.run(async (tx) => {
       const transfer = await this.ledger.post(tx, {
         kind: 'transferencia',
         initiatorId: ownerId,
@@ -50,23 +45,55 @@ export class SepaService {
         debit: from,
         credit: to,
         amountCents: input.amountCents,
-        concept: input.beneficiary,
+        // El nombre del beneficiario se puede borrar con la cuenta; el libro, no: vive en su tabla.
+        concept: '',
+        iban: to.system ? input.iban : undefined,
       });
-      await tx
+      const { iban, beneficiary, concept, instant } = input;
+      const details = { iban, beneficiary, concept, instant };
+      const [added] = await tx
         .insert(sepaTransfers)
-        .values({
-          transferId: transfer.id,
-          ownerId,
-          iban: input.iban,
-          beneficiary: input.beneficiary,
-          concept: input.concept,
-          instant: input.instant,
-        })
-        .onConflictDoNothing();
+        .values({ transferId: transfer.id, ownerId, ...details })
+        .onConflictDoNothing()
+        .returning();
+      if (!added) await this.assertSame(tx, transfer.id, details);
       return transfer;
     });
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
+  }
+
+  /** La cuenta de LUMEN de ese IBAN, con las reglas de cualquier pago a una persona, o el exterior. */
+  private async destination(from: AccountRow, iban: string): Promise<AccountRow> {
+    const inside = await this.accounts.byIban(iban);
+    if (!inside) {
+      this.assertSeasoned(from.openedAt);
+      return this.accounts.exterior();
+    }
+    const [[owner], blocked] = await Promise.all([
+      this.ctx.identity.profiles([inside.ownerId!]),
+      this.ctx.identity.isBlockedBetween(from.ownerId!, inside.ownerId!),
+    ]);
+    if (inside.closedAt || !owner || blocked) throw new LumenError('NOT_FOUND');
+    return inside;
+  }
+
+  /** La misma clave con otro IBAN, beneficiario o concepto no es un reintento. */
+  private async assertSame(
+    tx: WalletTx,
+    transferId: string,
+    details: Pick<SepaTransferCreate, 'iban' | 'beneficiary' | 'concept' | 'instant'>,
+  ): Promise<void> {
+    const [row] = await tx
+      .select()
+      .from(sepaTransfers)
+      .where(eq(sepaTransfers.transferId, transferId));
+    const same =
+      row?.iban === details.iban &&
+      row.beneficiary === details.beneficiary &&
+      row.concept === details.concept &&
+      row.instant === details.instant;
+    if (!same) throw new LumenError('CONFLICT');
   }
 
   /** Una cuenta recién abierta aún no transfiere a otros bancos (SEG-72). */
@@ -88,6 +115,21 @@ export class SepaService {
     const latest = new Map<string, Beneficiary>();
     for (const row of rows) if (!latest.has(row.iban)) latest.set(row.iban, row);
     return [...latest.values()].slice(0, BENEFICIARIES_SHOWN);
+  }
+
+  /** Todas las transferencias a un IBAN, para la copia de sus datos (NUC-13). */
+  async exportAll(ownerId: string) {
+    return this.ctx.db
+      .select({
+        movementId: sepaTransfers.transferId,
+        iban: sepaTransfers.iban,
+        beneficiary: sepaTransfers.beneficiary,
+        concept: sepaTransfers.concept,
+        instant: sepaTransfers.instant,
+      })
+      .from(sepaTransfers)
+      .where(eq(sepaTransfers.ownerId, ownerId))
+      .orderBy(desc(sepaTransfers.transferId));
   }
 
   /** Baja de la cuenta: los beneficiarios dejan de estar ligados a la persona. */

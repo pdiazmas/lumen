@@ -13686,6 +13686,7 @@
                               "banco.charge",
                               "banco.income",
                               "banco.hold",
+                              "banco.scheduledFailed",
                               "trabajo.status",
                               "comida.table",
                               "tienda.shipped",
@@ -84926,8 +84927,7 @@
                     "maximum": 1000000
                   },
                   "concept": {
-                    "type": "string",
-                    "maxLength": 140
+                    "type": "string"
                   },
                   "idempotencyKey": {
                     "type": "string",
@@ -85673,8 +85673,7 @@
                     "maximum": 1000000
                   },
                   "concept": {
-                    "type": "string",
-                    "maxLength": 140
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -87719,14 +87718,10 @@
                 "type": "object",
                 "properties": {
                   "nameOnCard": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 26
+                    "type": "string"
                   },
                   "address": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 200
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -89830,9 +89825,7 @@
                     "maximum": 1000000
                   },
                   "merchant": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "channel": {
                     "type": "string",
@@ -90562,9 +90555,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40
+                    "type": "string"
                   },
                   "goalCents": {
                     "type": [
@@ -92122,9 +92113,7 @@
                     "type": "string"
                   },
                   "beneficiary": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 70
+                    "type": "string"
                   },
                   "amountCents": {
                     "type": "integer",
@@ -92132,8 +92121,7 @@
                     "maximum": 1000000
                   },
                   "concept": {
-                    "type": "string",
-                    "maxLength": 140
+                    "type": "string"
                   },
                   "instant": {
                     "type": "boolean"
@@ -92823,9 +92811,7 @@
                 "type": "object",
                 "properties": {
                   "merchant": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -93110,9 +93096,7 @@
                 "type": "object",
                 "properties": {
                   "merchant": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -93758,8 +93742,7 @@
                     "maximum": 1000000
                   },
                   "concept": {
-                    "type": "string",
-                    "maxLength": 140
+                    "type": "string"
                   },
                   "every": {
                     "type": "string",
@@ -96990,9 +96973,7 @@
                 "type": "object",
                 "properties": {
                   "creditor": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "amountCents": {
                     "type": "integer",
@@ -98418,9 +98399,7 @@
                     "maximum": 1000000
                   },
                   "concept": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 140
+                    "type": "string"
                   },
                   "people": {
                     "type": "array",
@@ -98804,7 +98783,7 @@
                   "properties": {
                     "month": {
                       "type": "string",
-                      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                     },
                     "spentCents": {
                       "type": "integer"
@@ -99136,7 +99115,7 @@
                   "properties": {
                     "month": {
                       "type": "string",
-                      "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                      "pattern": "^20\\d{2}-(0[1-9]|1[0-2])$"
                     },
                     "iban": {
                       "type": "string"

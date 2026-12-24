@@ -17,7 +17,7 @@ import { Delete, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { RecentlyConfirmed } from '../security/decorators';
+import { AllowUnverified, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
@@ -29,6 +29,7 @@ const DETAILS_THROTTLE = perHour(10);
 /** Tarjetas y sus controles (BAN-03 a BAN-06, BAN-42, BAN-44). */
 @BancoRoutes('cards')
 export class CardsController extends BancoEndpoints {
+  @AllowUnverified()
   @Get()
   list(@CurrentPrincipal() me: Principal): Promise<CardList> {
     return this.wallet.cards.list(me.accountId);
@@ -52,11 +53,13 @@ export class CardsController extends BancoEndpoints {
     return this.wallet.cards.orderPhysical(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get(':id')
   card(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Card> {
     return this.wallet.cards.get(me.accountId, id);
   }
 
+  @AllowUnverified()
   @Put(':id')
   @Throttle(MONEY_THROTTLE)
   update(
@@ -73,6 +76,7 @@ export class CardsController extends BancoEndpoints {
     return this.wallet.cards.activate(me.accountId, id);
   }
 
+  @AllowUnverified()
   @Delete(':id')
   @HttpCode(204)
   cancel(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {

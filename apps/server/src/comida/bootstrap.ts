@@ -7,15 +7,18 @@ import {
   type WalletPort,
 } from '@lumen/comida';
 import { initCrypto } from '@lumen/crypto';
-import type { Wallet } from '@lumen/wallet';
+import type { MerchantOrigin, Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
-/** La Cartera vista desde Comida: solo cobrar, devolver y liquidar (AGENTS.md, reglas de Banco). */
-export const comidaWalletPort = (wallet: Wallet): WalletPort => ({
-  charge: (accountId, charge) => wallet.merchants.charge(accountId, charge),
+/**
+ * La Cartera vista desde un pilar que cobra: solo cobrar, devolver y liquidar (AGENTS.md, reglas de
+ * Banco). Cada cobro queda a nombre de su pilar: la clave de uno no vale como pagada en otro.
+ */
+export const merchantWalletPort = (wallet: Wallet, origin: MerchantOrigin): WalletPort => ({
+  charge: (accountId, charge) => wallet.merchants.charge(accountId, charge, origin),
   refund: (accountId, refund) => wallet.merchants.refund(accountId, refund),
-  findCharge: (accountId, key) => wallet.merchants.findCharge(accountId, key),
+  findCharge: (accountId, key) => wallet.merchants.findCharge(accountId, key, origin),
   payout: (accountId, payout) => wallet.merchants.payout(accountId, payout),
 });
 
@@ -32,7 +35,7 @@ export async function bootstrapComida(
   const { db } = await openDatabase(config.comida.databaseUrl, comidaSchema, COMIDA_MIGRATIONS);
   const comida = createComida({
     db: db as unknown as ComidaDb,
-    wallet: comidaWalletPort(wallet),
+    wallet: merchantWalletPort(wallet, 'comida'),
     clock: { now: () => new Date() },
   });
   if (config.env !== 'production') await comida.seedDemo();

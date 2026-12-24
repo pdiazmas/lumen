@@ -79,6 +79,11 @@ export const transfers = wallet.table(
     cardId: uuid('card_id'),
     /** Cobro que devuelve este asiento, en los reembolsos. */
     refundOf: uuid('refund_of'),
+    /**
+     * De qué sale la operación, puesto por el servidor (`comida`, `peticion:<id>`, `evento:<id>`…).
+     * Con la clave identifica el asiento: la misma clave desde otro sitio es otra operación.
+     */
+    origin: text('origin'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [
@@ -107,7 +112,7 @@ export const entries = wallet.table(
   },
   (t) => [
     primaryKey({ columns: [t.transferId, t.accountId] }),
-    index('entries_account_idx').on(t.accountId, t.createdAt),
+    index('entries_account_idx').on(t.accountId, t.createdAt, t.amountCents),
   ],
 );
 
@@ -253,13 +258,18 @@ export const scheduledPayments = wallet.table(
     nextOn: text('next_on').notNull(),
     /** Clave del próximo pago: si el proceso se corta tras pagar, el reintento no paga otra vez. */
     runKey: uuid('run_key').notNull(),
-    lastFailed: boolean('last_failed').notNull().default(false),
+    /** Día del mes en que se pidió: un pago del 31 vuelve al 31 después de febrero. */
+    anchorDay: integer('anchor_day').notNull(),
+    /** Cuándo falló el último intento; vacío si salió bien. */
+    failedAt: at('failed_at'),
     createdAt: at('created_at').notNull(),
     endedAt: at('ended_at'),
   },
   (t) => [
     index('scheduled_owner_idx').on(t.ownerId, t.id),
-    index('scheduled_due_idx').on(t.nextOn),
+    index('scheduled_due_idx')
+      .on(t.nextOn)
+      .where(sql`${t.endedAt} is null`),
     check('scheduled_amount_positive', sql`${t.amountCents} > 0`),
   ],
 );

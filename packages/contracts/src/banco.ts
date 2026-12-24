@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateSchema, IsoDateTimeSchema, lineText } from './common';
 import { PublicProfileSchema } from './identity';
 
 /**
@@ -29,7 +29,7 @@ export const CentsSchema = z.number().int().min(1).max(MONEY_MAX_CENTS);
 /** Clave única que el móvil genera una vez por operación y repite en los reintentos. */
 export const IdempotencyKeySchema = z.uuid();
 export const CONCEPT_MAX = 140;
-export const ConceptSchema = z.string().trim().max(CONCEPT_MAX);
+export const ConceptSchema = lineText(CONCEPT_MAX);
 
 export const EMPLOYMENT_STATUSES = [
   'empleado',
@@ -176,6 +176,8 @@ export const MONEY_REQUEST_STATUSES = ['pendiente', 'pagada', 'rechazada', 'canc
 export const MoneyRequestStatusSchema = z.enum(MONEY_REQUEST_STATUSES);
 export type MoneyRequestStatus = z.infer<typeof MoneyRequestStatusSchema>;
 
+/** Peticiones sin contestar que una persona puede tener a la vez con otra. */
+export const PENDING_REQUESTS_MAX = 5;
 /** Pedir dinero a alguien (BAN-09, m-ban-cobrar). */
 export const MoneyRequestCreateSchema = z
   .object({ from: IdSchema, amountCents: CentsSchema, concept: ConceptSchema })
@@ -208,7 +210,7 @@ export const POT_NAME_MAX = 40;
 export const POTS_MAX = 20;
 export const PotCreateSchema = z
   .object({
-    name: z.string().trim().min(1).max(POT_NAME_MAX),
+    name: lineText(POT_NAME_MAX, 1),
     /** Objetivo de ahorro, si lo hay. */
     goalCents: CentsSchema.nullable(),
   })
@@ -297,8 +299,8 @@ export const CARD_NAME_MAX = 26;
 /** Pedir la tarjeta física (BAN-04, m-ban-tarjeta-fisica). */
 export const PhysicalCardOrderSchema = z
   .object({
-    nameOnCard: z.string().trim().min(2).max(CARD_NAME_MAX),
-    address: z.string().trim().min(5).max(200),
+    nameOnCard: lineText(CARD_NAME_MAX, 2),
+    address: lineText(200, 5),
   })
   .strict();
 export type PhysicalCardOrder = z.infer<typeof PhysicalCardOrderSchema>;
@@ -319,7 +321,7 @@ export const CARD_CHANNELS = ['online', 'contactless', 'cajero'] as const;
 export const CardChannelSchema = z.enum(CARD_CHANNELS);
 export type CardChannel = z.infer<typeof CardChannelSchema>;
 
-const MerchantNameSchema = z.string().trim().min(1).max(60);
+const MerchantNameSchema = lineText(60, 1);
 
 /** Comercios bloqueados (BAN-07): sus cobros con tarjeta se rechazan. */
 export const MERCHANT_BLOCKS_MAX = 50;
@@ -380,7 +382,7 @@ export const IbanSchema = z
 export const SepaTransferCreateSchema = z
   .object({
     iban: IbanSchema,
-    beneficiary: z.string().trim().min(2).max(BENEFICIARY_NAME_MAX),
+    beneficiary: lineText(BENEFICIARY_NAME_MAX, 2),
     amountCents: CentsSchema,
     concept: ConceptSchema,
     /** Inmediata: llega en segundos. La ordinaria, el siguiente día hábil. */
@@ -403,7 +405,7 @@ export const SPLIT_PEOPLE_MAX = 10;
 export const SplitCreateSchema = z
   .object({
     totalCents: CentsSchema,
-    concept: ConceptSchema.min(1),
+    concept: lineText(CONCEPT_MAX, 1),
     /** Con quién se reparte, sin contar a quien lo crea. */
     people: z.array(IdSchema).min(1).max(SPLIT_PEOPLE_MAX),
   })
@@ -428,8 +430,8 @@ export type Split = z.infer<typeof SplitSchema>;
 export const SplitListSchema = z.object({ splits: z.array(SplitSchema) }).strict();
 export type SplitList = z.infer<typeof SplitListSchema>;
 
-/** Resumen de un mes (BAN-20, BAN-35): gastos por tipo, presupuesto y extracto. Mes `AAAA-MM`, en UTC. */
-export const MonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+/** Resumen de un mes (BAN-20, BAN-35): gastos por tipo, presupuesto y extracto. Mes `AAAA-MM` en hora de España. */
+export const MonthSchema = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
 export const MonthQuerySchema = z.object({ month: MonthSchema }).strict();
 export type MonthQuery = z.infer<typeof MonthQuerySchema>;
 
@@ -554,8 +556,10 @@ export type DisputeList = z.infer<typeof DisputeListSchema>;
 
 /** Cashback (BAN-21): un porcentaje de lo pagado en los pilares, cuando ya no admite devolución. */
 export const CASHBACK_PERCENT = 1;
-/** Horas que espera un cobro antes de dar cashback: pasado ese plazo ya no se devuelve. */
+/** Horas que espera un cobro de Comida antes de dar cashback: pasado ese plazo ya no se devuelve. */
 export const CASHBACK_MATURITY_HOURS = 72;
+/** Días que espera cualquier otro cobro: en la Tienda, envío, entrega y plazo de devolución. */
+export const CASHBACK_SHOP_MATURITY_DAYS = 45;
 export const CashbackSchema = z
   .object({ pendingCents: z.number().int(), earnedCents: z.number().int() })
   .strict();
@@ -590,7 +594,7 @@ export type BankSecurity = z.infer<typeof BankSecuritySchema>;
  * como en los adeudos SEPA básicos; a quien se le quita el permiso no vuelve a cobrar.
  */
 export const DEBIT_RETURN_DAYS = 56;
-const CreditorSchema = z.string().trim().min(2).max(60);
+const CreditorSchema = lineText(60, 2);
 
 /** Permiso dado a una empresa para pasar recibos a la cuenta. */
 export const MandateSchema = z

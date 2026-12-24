@@ -4,6 +4,7 @@ import type { WalletContext } from './context';
 import type { FraudGuard } from './fraud';
 import type { MovementService } from './movements';
 import type { RequestService } from './requests';
+import type { ScheduledPaymentService } from './scheduled';
 
 const RECENT_MS = 7 * 24 * 3600_000;
 const ACTORS_MAX = 3;
@@ -11,7 +12,13 @@ const ACTORS_MAX = 3;
 /** Cargos que se avisan: lo que sale de la cuenta sin que la persona lo acabe de teclear aquí. */
 const CHARGES: readonly MovementKind[] = ['tarjeta', 'compra', 'recibo'];
 /** Ingresos que no vienen de un pago entre personas (esos llevan su propio aviso, con quién). */
-const INCOMES: readonly MovementKind[] = ['nomina', 'liquidacion', 'reembolso', 'cashback'];
+const INCOMES: readonly MovementKind[] = [
+  'nomina',
+  'liquidacion',
+  'reembolso',
+  'cashback',
+  'transferencia',
+];
 
 /**
  * Lo que la Cartera aporta al centro del Núcleo (BAN-34, TRV-02, TRV-04): cada cargo e ingreso de
@@ -24,6 +31,7 @@ export function walletCenterSource(
   movements: MovementService,
   requests: RequestService,
   fraud: FraudGuard,
+  scheduled: ScheduledPaymentService,
 ): CenterSource {
   return {
     topic: 'banco',
@@ -31,10 +39,11 @@ export function walletCenterSource(
     async notices({ accountId }): Promise<Notice[]> {
       if (!(await accounts.find(accountId))) return [];
       const since = ctx.clock.now().getTime() - RECENT_MS;
-      const [{ movements: latest }, pending, { heldUntil }] = await Promise.all([
+      const [{ movements: latest }, pending, { heldUntil }, failures] = await Promise.all([
         movements.list(accountId, { filter: 'todo' }),
         requests.pendingFor(accountId),
         fraud.state(accountId),
+        scheduled.failures(accountId, new Date(since)),
       ]);
       const held: Notice[] = heldUntil
         ? [
@@ -83,7 +92,17 @@ export function walletCenterSource(
         detail: String(r.amountCents),
         at: r.at,
       }));
-      return [...held, ...payments, ...asked];
+      const failed: Notice[] = failures.map(({ id, amountCents, failedAt }) => ({
+        id: `banco.scheduledFailed:${id}:${failedAt.getTime()}`,
+        topic: 'banco',
+        kind: 'banco.scheduledFailed',
+        actors: [],
+        others: 0,
+        ref: id,
+        detail: String(amountCents),
+        at: failedAt.toISOString(),
+      }));
+      return [...held, ...failed, ...payments, ...asked];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {

@@ -1,5 +1,5 @@
 import { LumenError } from '@lumen/contracts';
-import { and, eq, isNull } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
 import { CashbackService } from './cashback';
@@ -23,35 +23,34 @@ import { SubscriptionService } from './subscriptions';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
+export type { MerchantOrigin } from './merchants';
 export { isValidIban, SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
 export * as walletSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `wallet`. */
 export const WALLET_MIGRATIONS = `${__dirname}/../drizzle`;
 
-/** Movimientos que entran en la copia de los datos de una cuenta (NUC-13). */
-const EXPORT_PAGES_MAX = 100;
-
 /**
  * Cartera del Núcleo (BAN): cuentas, libro contable y pagos. Todo el dinero pasa por aquí; los
  * pilares solo usan estas operaciones (AGENTS.md, regla 7 de Banco).
  */
 export function createWallet(ctx: WalletContext) {
-  const ledger = new Ledger(ctx);
+  const fraud = new FraudGuard(ctx);
+  const ledger = new Ledger(ctx, fraud);
   const accounts = new AccountService(ctx, ledger);
   const movements = new MovementService(ctx, accounts);
-  const fraud = new FraudGuard(ctx);
   const debits = new DirectDebitService(ctx, accounts, ledger, movements);
-  const payments = new PaymentService(ctx, accounts, ledger, movements, fraud);
-  const requests = new RequestService(ctx, payments, movements);
+  const payments = new PaymentService(ctx, accounts, ledger, movements);
+  const requests = new RequestService(ctx, accounts, ledger, payments, movements);
   const pots = new PotService(ctx, accounts, ledger);
   const merchantBlocks = new MerchantBlockService(ctx, accounts);
-  const cards = new CardService(ctx, accounts, ledger, movements, merchantBlocks);
-  const sepa = new SepaService(ctx, accounts, ledger, movements, fraud);
-  const splits = new SplitService(ctx, payments);
+  const cards = new CardService(ctx, accounts, ledger, movements, merchantBlocks, fraud);
+  const sepa = new SepaService(ctx, accounts, ledger, movements);
+  const splits = new SplitService(ctx, payments, requests);
   const insights = new InsightService(ctx, accounts, movements);
-  const scheduled = new ScheduledPaymentService(ctx, payments);
+  const scheduled = new ScheduledPaymentService(ctx, accounts, ledger, fraud, payments);
   const disputes = new DisputeService(ctx, accounts);
+  const cashback = new CashbackService(ctx, accounts, ledger, movements);
   return {
     ctx,
     ledger,
@@ -70,39 +69,39 @@ export function createWallet(ctx: WalletContext) {
     fraud,
     debits,
     subscriptions: new SubscriptionService(ctx, accounts, merchantBlocks),
-    cashback: new CashbackService(ctx, accounts, ledger, movements),
+    cashback,
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
     merchants: new MerchantService(ctx, accounts, ledger, movements),
-    center: walletCenterSource(ctx, accounts, movements, requests, fraud),
+    center: walletCenterSource(ctx, accounts, movements, requests, fraud, scheduled),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
 
-    /** Copia de los datos de Banco de una cuenta (NUC-13): cuenta, movimientos, peticiones, huchas y tarjetas. */
+    /** Copia de los datos de Banco de una cuenta (NUC-13): todo lo que la Cartera guarda de ella. */
     async exportAccount(accountId: string) {
       const row = await accounts.find(accountId);
       if (!row) return null;
-      const history = [];
-      let cursor: string | undefined;
-      for (let page = 0; page < EXPORT_PAGES_MAX; page++) {
-        const { movements: items, next } = await movements.list(accountId, {
-          filter: 'todo',
-          cursor,
-        });
-        history.push(...items);
-        if (!next) break;
-        cursor = next;
-      }
       return {
         account: {
           ...(await accounts.view(row)),
           address: row.address,
           employment: row.employment,
         },
-        movements: history,
-        requests: (await requests.list(accountId)).requests,
+        movements: await movements.all(accountId),
+        transfers: await sepa.exportAll(accountId),
+        requests: await requests.all(accountId),
+        splits: await splits.list(accountId),
+        scheduled: await scheduled.list(accountId),
         pots: (await pots.list(accountId)).pots,
+        closedPots: await pots.closed(accountId),
         cards: (await cards.list(accountId)).cards,
+        cardShipping: await cards.shipping(accountId),
+        blockedMerchants: await merchantBlocks.list(accountId),
+        directDebits: await debits.list(accountId),
+        disputes: await disputes.exportAll(accountId),
+        cashback: await cashback.summary(accountId),
+        monthlyBudgetCents: await insights.budget(accountId),
+        security: await fraud.state(accountId),
       };
     },
 
@@ -112,17 +111,22 @@ export function createWallet(ctx: WalletContext) {
      * prevención del blanqueo (docs/RETENCION.md).
      */
     async purgeAccount(accountId: string): Promise<void> {
-      // Con dinero en la cuenta o en una hucha no hay baja: cerrarla lo dejaría sin dueño (EST-45).
-      // Regla elegida el 24-12: saldo cero. Si se cambia por «enviar a un IBAN», es aquí.
-      const account = await accounts.find(accountId);
-      if (account) {
-        const [balanceCents, savedCents] = await Promise.all([
-          ledger.balance(account.id),
-          pots.savedCents(accountId),
-        ]);
-        if (balanceCents !== 0 || savedCents !== 0) throw new LumenError('BALANCE_REMAINING');
+      if (await accounts.find(accountId)) {
+        await ctx.db.transaction(async (tx) => {
+          // Con la cuenta bloqueada no entra ni sale dinero entre que se mira el saldo y se cierra.
+          const account = await accounts.lock(tx, accountId);
+          // Con dinero en la cuenta o en una hucha no hay baja: cerrarla lo dejaría sin dueño
+          // (EST-45). Regla elegida el 24-12: saldo cero. Si se cambia, es aquí.
+          const balanceCents = await ledger.balance(account.id, tx);
+          const savedCents = await pots.savedCents(accountId, tx);
+          if (balanceCents !== 0 || savedCents !== 0) throw new LumenError('BALANCE_REMAINING');
+          await tx
+            .update(accountsTable)
+            .set({ closedAt: ctx.clock.now(), address: null, employment: null })
+            .where(eq(accountsTable.id, account.id));
+        });
       }
-      await requests.cancelAll(accountId);
+      await requests.purge(accountId);
       await pots.purge(accountId);
       await cards.purge(accountId);
       await merchantBlocks.purge(accountId);
@@ -133,10 +137,6 @@ export function createWallet(ctx: WalletContext) {
       await disputes.purge(accountId);
       await fraud.purge(accountId);
       await debits.purge(accountId);
-      await ctx.db
-        .update(accountsTable)
-        .set({ closedAt: ctx.clock.now(), address: null, employment: null })
-        .where(and(eq(accountsTable.ownerId, accountId), isNull(accountsTable.closedAt)));
     },
   };
 }

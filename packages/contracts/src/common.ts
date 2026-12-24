@@ -39,6 +39,19 @@ export const visibleText = (max: number, min = 1) =>
     )
     .pipe(z.string().min(min).max(max).regex(READABLE));
 
+/** Texto de una sola línea: sin caracteres invisibles, saltos ni espacios de más. */
+export const lineText = (max: number, min = 0) =>
+  z
+    .string()
+    .transform((text) => text.replace(INVISIBLE, '').replace(/\s+/g, ' ').trim())
+    .pipe(
+      z
+        .string()
+        .min(min)
+        .max(max)
+        .refine((text) => !text || READABLE.test(text)),
+    );
+
 export const LocaleSchema = z.enum(['es', 'ca', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;
 

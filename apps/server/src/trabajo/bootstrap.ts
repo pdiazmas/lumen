@@ -35,7 +35,9 @@ export const trabajoIdentityPort = (identity: Identity, requirePasskey = false):
  * la cuenta de quien cobra consta como nómina (BAN-18).
  */
 export const trabajoWalletPort = (wallet: Wallet): WalletPort => ({
-  pay: (payerId, payment) => wallet.payments.payroll(payerId, payment),
+  // La clave es el identificador del contrato (EST-58): consta en el asiento como su origen.
+  pay: (payerId, payment) =>
+    wallet.payments.payroll(payerId, payment, `contrato:${payment.idempotencyKey}`),
 });
 
 /** Restaurantes de prueba que son también empresas de prueba: comparten nombre (TRA-29). */
