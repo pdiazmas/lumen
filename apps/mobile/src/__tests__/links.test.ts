@@ -26,6 +26,10 @@ describe('enlaces profundos (TRV-17)', () => {
     'lumen://%2562anco',
     'lumen://banco%2Fimporte',
     'lumen://%E0%A4%A',
+    'lumen://ban%09co/importe',
+    'lumen://ajustes/pl%0Dus',
+    'https://lumen.app/ci%0Atas/planes',
+    'lumen://social/.%09./banco',
   ])('tampoco con la ruta escrita de otra forma: %s (SEG-29)', (link) => {
     expect(resolveLink(link)).toBe('/inicio');
   });
@@ -35,6 +39,13 @@ describe('enlaces profundos (TRV-17)', () => {
       '/social/lugar?nombre=Gr%C3%A0cia',
     );
   });
+
+  test.each(['lumen://congelada', 'lumen://reactivar', 'lumen://_sitemap'])(
+    'ni una pantalla interna: %s (SEG-12)',
+    (link) => {
+      expect(resolveLink(link)).toBe('/inicio');
+    },
+  );
 
   test('no abre pasos sueltos del acceso o del alta', () => {
     expect(resolveLink('lumen://passkey')).toBe('/inicio');

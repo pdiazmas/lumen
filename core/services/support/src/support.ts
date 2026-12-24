@@ -9,7 +9,7 @@ import {
   type SupportOpen,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, isNotNull, min, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, max, min, ne } from 'drizzle-orm';
 import type { SupportAgent, SupportContext } from './context';
 import { cases, messages } from './schema';
 
@@ -176,8 +176,9 @@ export class SupportService {
       topic: 'seguridad',
       notices: async ({ accountId }) => {
         const since = new Date(this.ctx.clock.now().getTime() - NOTICE_DAYS * 86_400_000);
+        // Un aviso por caso, con la fecha de la última respuesta: tres mensajes no son tres avisos.
         const rows = await this.ctx.db
-          .select({ id: messages.id, caseId: messages.caseId, sentAt: messages.sentAt })
+          .select({ caseId: messages.caseId, sentAt: max(messages.sentAt) })
           .from(messages)
           .innerJoin(cases, eq(cases.id, messages.caseId))
           .where(
@@ -186,16 +187,17 @@ export class SupportService {
               isNotNull(messages.staffId),
               gt(messages.sentAt, since),
             ),
-          );
+          )
+          .groupBy(messages.caseId);
         return rows.map((r): Notice => ({
-          id: `seguridad.soporte:${r.id}`,
+          id: `seguridad.soporte:${r.caseId}`,
           topic: 'seguridad',
           kind: 'seguridad.soporte',
           actors: [],
           others: 0,
           ref: r.caseId,
           detail: null,
-          at: r.sentAt.toISOString(),
+          at: r.sentAt!.toISOString(),
         }));
       },
     };

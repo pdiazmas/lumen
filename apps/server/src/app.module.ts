@@ -196,7 +196,12 @@ export class AppModule {
       ...(identity ? [{ pillar: null, source: identity.center }] : []),
       ...(social ? [{ pillar: 'social' as const, source: social.center }] : []),
       ...(citas ? [{ pillar: 'citas' as const, source: citas.center }] : []),
-      ...(wallet ? [{ pillar: 'banco' as const, source: wallet.center }] : []),
+      ...(wallet
+        ? [wallet.center, wallet.securityCenter].map((source) => ({
+            pillar: 'banco' as const,
+            source,
+          }))
+        : []),
       ...(trabajo ? [{ pillar: 'trabajo' as const, source: trabajo.center }] : []),
       ...(comida ? [{ pillar: 'comida' as const, source: comida.center }] : []),
       ...(tienda ? [{ pillar: 'tienda' as const, source: tienda.center }] : []),

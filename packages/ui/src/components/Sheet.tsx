@@ -19,6 +19,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
 import { Text } from './Text';
@@ -81,6 +82,7 @@ function useKeyboardHeight(): number {
  */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
   const { colors, shadowSheet, reduceMotion, skin } = useTheme();
+  const { close } = useUiLabels();
   const safeBottom = useContext(SheetInsetContext);
   const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
@@ -160,6 +162,12 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
               arrastrarla cierra la hoja. Arrastrar el contenido también baja el teclado. */}
             <View {...pan.panHandlers} style={{ gap: space[4] }}>
               <View
+                accessible
+                accessibilityRole="button"
+                accessibilityLabel={close}
+                accessibilityActions={[{ name: 'activate' }]}
+                onAccessibilityAction={onClose}
+                hitSlop={space[4]}
                 style={{
                   alignSelf: 'center',
                   width: skin ? 40 : 36,

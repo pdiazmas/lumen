@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import {
   Avatar,
@@ -207,7 +207,19 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   });
 
   test('BalanceCard oculta el saldo', async () => {
-    await wrap(<BalanceCard label="Cartera" amount="248,60 €" delta="+32,00 € esta semana" />);
+    function Card() {
+      const [hidden, setHidden] = useState(false);
+      return (
+        <BalanceCard
+          label="Cartera"
+          amount="248,60 €"
+          delta="+32,00 € esta semana"
+          hidden={hidden}
+          onHiddenChange={setHidden}
+        />
+      );
+    }
+    await wrap(<Card />);
     expect(screen.getByText('248,60 €')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ocultar' }));
     expect(screen.queryByText('248,60 €')).toBeNull();

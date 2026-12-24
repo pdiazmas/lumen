@@ -4,6 +4,7 @@ export * from './theme';
 export { UiLabelsProvider, type UiLabels } from './labels';
 export { orbitaSkin, skinExtraIcons, type ActiveSkin, type Skin, type SkinIconName } from './skin';
 export { Text, type LmTextProps } from './components/Text';
+export { StatusText, useAnnouncement } from './components/StatusText';
 export {
   Icon,
   iconNames,

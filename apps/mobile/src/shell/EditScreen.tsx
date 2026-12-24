@@ -1,4 +1,4 @@
-import { Button, Text, space } from '@lumen/ui';
+import { Button, StatusText, space } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -41,12 +41,14 @@ export function EditScreen({
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>
-          {save.error ? (
-            // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
-            <Text tone="danger">
-              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
-            </Text>
-          ) : null}
+          {/* Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir. */}
+          <StatusText
+            message={
+              save.error && save.errorCode !== 'VALIDATION_FAILED'
+                ? t('common.saveFailed')
+                : save.error
+            }
+          />
           <Button
             label={saveLabel ?? t('common.save')}
             block

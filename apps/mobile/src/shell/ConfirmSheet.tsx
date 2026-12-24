@@ -1,4 +1,4 @@
-import { Button, Sheet, Text, space } from '@lumen/ui';
+import { Button, Sheet, StatusText, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -21,7 +21,7 @@ export function ConfirmSheet({
     <Sheet visible title={title} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{text}</Text>
-        {action.error ? <Text tone="danger">{action.error}</Text> : null}
+        <StatusText message={action.error} />
         <Button
           label={title}
           variant="solid"
