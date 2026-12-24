@@ -15,7 +15,7 @@ import {
   type Venue,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gte, inArray, isNull, max, sum } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, inArray, isNull, max, sum } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
 import { clockMinutes, clockText, localNow, startOfDay } from './localtime';
 import type { ReservationService } from './reservations';
@@ -30,6 +30,8 @@ const PANEL_ROWS = 200;
 /** De los pedidos que ya no hay que preparar, los últimos. */
 const FINISHED_SHOWN = 10;
 const DAY_MS = 24 * 3_600_000;
+/** Guardar lo mismo dos veces en este tiempo es un reintento, no otro igual. */
+const RETRY_MS = 2 * 60_000;
 
 /** Une las partes de un grupo sin dar su identificador, que es la llave de su enlace. */
 function groupTag(groupId: string): string {
@@ -110,20 +112,30 @@ export class OwnerService {
   }
 
   async create(ownerId: string, input: OwnedRestaurantInput): Promise<OwnedRestaurant> {
-    const id = uuidv7();
-    await this.ctx.db.transaction(async (tx) => {
+    const now = this.ctx.clock.now().getTime();
+    const id = await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
-      const mine = await tx.$count(
-        restaurants,
-        and(eq(restaurants.ownerId, ownerId), restaurants.active),
+      const mine = await tx
+        .select({ id: restaurants.id, name: restaurants.name, address: restaurants.address })
+        .from(restaurants)
+        .where(and(eq(restaurants.ownerId, ownerId), restaurants.active));
+      // El mismo local recién dado de alta: se perdió la respuesta y se ha vuelto a mandar.
+      const again = mine.find(
+        (venue) =>
+          venue.name === input.name &&
+          venue.address === input.address &&
+          venue.id > uuidv7(now - RETRY_MS),
       );
-      if (mine >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
+      if (again) return again.id;
+      if (mine.length >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
       const [{ last } = { last: 0 }] = await tx
         .select({ last: max(restaurants.position) })
         .from(restaurants);
+      const created = uuidv7(now);
       await tx
         .insert(restaurants)
-        .values({ ...venueColumns(input), id, ownerId, position: (last ?? 0) + 1 });
+        .values({ ...venueColumns(input), id: created, ownerId, position: (last ?? 0) + 1 });
+      return created;
     });
     return (await this.cards([await this.owned(ownerId, id)]))[0]!;
   }
@@ -171,18 +183,30 @@ export class OwnerService {
 
   /**
    * Cierra el local para siempre: deja de salir, se anulan las mesas que vienen y nadie sigue
-   * esperando sitio. Quien llama ya ha comprobado que no queda dinero por liquidar.
+   * esperando sitio. `check` mira que no quede dinero por liquidar con el local bloqueado: un pedido
+   * que se está pagando o ya ha entrado, o encuentra el local cerrado y se devuelve.
    */
-  async close(ownerId: string, restaurantId: string): Promise<void> {
+  async close(
+    ownerId: string,
+    restaurantId: string,
+    check: (tx: ComidaTx) => Promise<void>,
+  ): Promise<void> {
     await this.owned(ownerId, restaurantId);
-    await this.retire([restaurantId]);
+    await this.retire([restaurantId], check);
   }
 
-  private async retire(ids: string[]): Promise<void> {
-    await this.ctx.db
-      .update(restaurants)
-      .set({ active: false })
-      .where(inArray(restaurants.id, ids));
+  private async retire(ids: string[], check?: (tx: ComidaTx) => Promise<void>): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      const venues = inArray(restaurants.id, ids);
+      await tx
+        .select({ id: restaurants.id })
+        .from(restaurants)
+        .where(venues)
+        .orderBy(restaurants.id)
+        .for('update');
+      await check?.(tx);
+      await tx.update(restaurants).set({ active: false }).where(venues);
+    });
     await this.ctx.db.delete(waitlist).where(inArray(waitlist.restaurantId, ids));
     for (const id of ids) await this.reservationService.cancelByVenue(id);
   }
@@ -210,19 +234,36 @@ export class OwnerService {
 
   async addDish(ownerId: string, restaurantId: string, input: DishInput): Promise<OwnedDish> {
     await this.owned(ownerId, restaurantId);
+    const now = this.ctx.clock.now();
     const dish = await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
+      // El mismo plato recién añadido: se perdió la respuesta y se ha vuelto a guardar.
+      const [again] = await tx
+        .select()
+        .from(dishes)
+        .where(
+          and(
+            eq(dishes.restaurantId, restaurantId),
+            eq(dishes.name, input.name),
+            eq(dishes.section, input.section),
+            eq(dishes.priceCents, input.priceCents),
+            dishes.available,
+            gt(dishes.id, uuidv7(now.getTime() - RETRY_MS)),
+          ),
+        );
+      if (again) return { ...input, id: again.id };
       await this.assertRoom(tx, restaurantId);
       const [{ last } = { last: 0 }] = await tx
         .select({ last: max(dishes.position) })
         .from(dishes)
         .where(eq(dishes.restaurantId, restaurantId));
-      const row = { ...input, id: uuidv7(), restaurantId, position: (last ?? 0) + 1 };
-      await tx.insert(dishes).values(row);
-      return row;
+      const id = uuidv7(now.getTime());
+      await tx
+        .insert(dishes)
+        .values({ ...input, id, restaurantId, position: (last ?? 0) + 1 });
+      return { ...input, id };
     });
-    const { restaurantId: _restaurant, position: _position, ...view } = dish;
-    return { ...view, available: true };
+    return { ...dish, available: true };
   }
 
   /** El descuento por reservar vale para las reservas que se hagan desde ahora (COM-19). */

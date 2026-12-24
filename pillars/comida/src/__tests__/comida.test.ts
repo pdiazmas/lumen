@@ -287,8 +287,11 @@ describe('Direcciones, copia de datos y baja (COM-33, NUC-13, NUC-14)', () => {
     expect(await comida().addresses.list(LAIA)).toEqual([]);
     await comida().addresses.remove(LAIA, saved.id);
     expect(await comida().addresses.list(MARTA)).toHaveLength(1);
+    // Guardar la misma otra vez es un reintento.
+    expect((await comida().addresses.add(MARTA, home)).id).toBe(saved.id);
     await comida().addresses.remove(MARTA, saved.id);
-    for (let i = 0; i < 10; i++) await comida().addresses.add(MARTA, home);
+    const place = (i: number) => ({ ...home, label: `Casa ${i}` });
+    for (let i = 0; i < 10; i++) await comida().addresses.add(MARTA, place(i));
     await expect(comida().addresses.add(MARTA, home)).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
@@ -688,7 +691,7 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     traces: [],
     diets: [],
   };
-  const open = () => comida().owners.create(LAIA, HOUSE);
+  const open = (name = HOUSE.name) => comida().owners.create(LAIA, { ...HOUSE, name });
   /** Marta pide fricandó para recoger en el restaurante de Laia. */
   const orderStew = async (quantity: number) => {
     const house = await open();
@@ -726,7 +729,7 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
   });
 
   test('hay un máximo de restaurantes por cuenta', async () => {
-    for (let n = 0; n < 3; n += 1) await open();
+    for (let n = 0; n < 3; n += 1) await open(`Local ${n}`);
     await expect(open()).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 

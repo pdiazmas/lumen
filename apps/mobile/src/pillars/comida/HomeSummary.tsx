@@ -15,7 +15,7 @@ import { pillarPhotos } from '@/shell/photos';
 export default function ComidaHomeSummary() {
   const { t } = useTranslation();
   const status = useOrderStatus();
-  const { data } = useFocusedResource(comidaApi.orders);
+  const { data } = useFocusedResource(comidaApi.recentOrders);
   const { repeat, sheet } = useRepeatOrder();
   if (!data) return null;
   const active = data.orders.find(isActive);

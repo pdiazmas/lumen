@@ -1,4 +1,9 @@
-import type { DishInput, OrderCreate, OwnedRestaurantInput } from '@lumen/contracts';
+import {
+  DISH_PRICE_MAX_CENTS,
+  type DishInput,
+  type OrderCreate,
+  type OwnedRestaurantInput,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { setupComida } from '../testing';
 
@@ -125,6 +130,87 @@ describe('Cobros que no acaban en pedido (SEG-01)', () => {
   });
 });
 
+describe('Pagos de los que no llegó la respuesta (ROB-04)', () => {
+  /** Ejecuta `job` cuando el cobro ya ha salido y el pedido aún no se ha guardado. */
+  const afterCharge = (job: () => Promise<unknown>) => {
+    const charge = env.wallet.charge.bind(env.wallet);
+    env.wallet.charge = async (...args) => {
+      env.wallet.charge = charge;
+      const movement = await charge(...args);
+      await job();
+      return movement;
+    };
+  };
+
+  test('si el pedido se hizo, se recupera; si no, la clave se anula y no se cobra', async () => {
+    const paid = meal();
+    const { id } = await order(MARTA, paid);
+    expect(await comida().orders.abandon(MARTA, paid.idempotencyKey)).toMatchObject({ id });
+    // De otra persona no se sabe nada.
+    expect(await comida().orders.abandon(POL, paid.idempotencyKey)).toBeNull();
+
+    const lost = meal();
+    env.wallet.loseNextChargeReply = true;
+    await expect(order(MARTA, lost)).rejects.toMatchObject({ code: 'INTERNAL' });
+    expect(balance(MARTA)).toBe(10_000 - 2 * 1800);
+    expect(await comida().orders.abandon(MARTA, lost.idempotencyKey)).toBeNull();
+    await expect(order(MARTA, lost)).rejects.toMatchObject({ code: 'CONFLICT' });
+    later(11 * MINUTE);
+    expect(await comida().settleIntents()).toBe(1);
+    expect(balance(MARTA)).toBe(10_000 - 1800);
+  });
+
+  test('una clave anulada antes de llegar el cobro devuelve lo que se cobre después', async () => {
+    const input = meal();
+    afterCharge(() => comida().orders.abandon(MARTA, input.idempotencyKey));
+    await expect(order(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(balance(MARTA)).toBe(10_000);
+    expect(await comida().orders.list(MARTA)).toEqual([]);
+  });
+
+  test('la limpieza de cada hora en pleno cobro no deja a nadie sin pedido y sin dinero', async () => {
+    afterCharge(async () => {
+      later(11 * MINUTE);
+      await comida().settleIntents();
+    });
+    await expect(order()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(balance(MARTA)).toBe(10_000);
+    expect(await comida().settleIntents()).toBe(0);
+  });
+
+  test('un pedido cancelado no responde por el siguiente', async () => {
+    const input = meal();
+    const { id } = await order(MARTA, input);
+    await comida().orders.cancel(MARTA, id);
+    await expect(order(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await comida().orders.abandon(MARTA, input.idempotencyKey)).toBeNull();
+    expect(balance(MARTA)).toBe(10_000);
+  });
+
+  test('un cobro que llega cuando el local acaba de cerrar se devuelve', async () => {
+    env.wallet.balances.set(LAIA, 0);
+    afterCharge(() => comida().closeVenue(LAIA, venueId));
+    await expect(order()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(balance(MARTA)).toBe(10_000);
+    expect(await comida().orders.list(MARTA)).toEqual([]);
+  });
+
+  test('una devolución que falla no frena las demás, y se avisa', async () => {
+    const [first, second] = [await order(), await order(POL)];
+    for (const [who, { id }] of [
+      [MARTA, first],
+      [POL, second],
+    ] as const) {
+      env.wallet.failNextRefund = true;
+      await expect(comida().orders.cancel(who, id)).rejects.toMatchObject({ code: 'INTERNAL' });
+    }
+    env.wallet.failNextRefund = true;
+    await expect(comida().settleRefunds()).rejects.toThrow('1 de 2 fallan');
+    expect(await comida().settleRefunds()).toBe(1);
+    expect([balance(MARTA), balance(POL)]).toEqual([10_000, 10_000]);
+  });
+});
+
 describe('Reclamaciones con y sin revisión (SEG-03)', () => {
   test('una parte del pedido se devuelve al momento una vez; lo siguiente lo revisa el local', async () => {
     const [first, second] = [await order(), await order()];
@@ -158,6 +244,44 @@ describe('Reclamaciones con y sin revisión (SEG-03)', () => {
     await comida().orders.answerClaim('soporte', id, true);
     // El envío sí llegó: no vuelve.
     expect(balance(MARTA)).toBe(10_000 - 200);
+  });
+});
+
+describe('Devolver al momento, y cuándo no (SEG-03)', () => {
+  const flan = { reason: 'llego-mal' as const, items: [1], text: '' };
+  const claim = async () => {
+    const { id } = await order();
+    later(2 * HOUR);
+    return comida().orders.report(MARTA, id, flan);
+  };
+
+  test('el mes sin revisión empieza a contar en la última devolución', async () => {
+    expect((await claim()).refundedCents).toBe(400);
+    later(29 * 24 * HOUR);
+    expect((await claim()).refundedCents).toBe(0);
+    later(31 * 24 * HOUR);
+    expect((await claim()).refundedCents).toBe(400);
+  });
+
+  test('un plato repetido en la reclamación cuenta una vez', async () => {
+    const { id } = await order();
+    later(2 * HOUR);
+    const twice = comida().orders.report(MARTA, id, { ...flan, items: [1, 1] });
+    expect((await twice).refundedCents).toBe(400);
+  });
+
+  test('lo que ya se pagó al local lo decide soporte, aunque el local acepte', async () => {
+    env.wallet.balances.set(LAIA, 0);
+    const { id } = await order();
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, id, { reason: 'no-llego', items: [], text: '' });
+    // Liquidado con una versión anterior, que no esperaba a las disputas.
+    await env.client.query(`update comida.orders set settlement_id = gen_random_uuid()`);
+    await comida().owners.answerClaim(LAIA, id, true);
+    expect(balance(MARTA)).toBe(8200);
+    expect(await comida().orders.claims('soporte')).toMatchObject([{ orderId: id }]);
+    await comida().orders.answerClaim('soporte', id, true);
+    expect(balance(MARTA)).toBe(10_000);
   });
 });
 
@@ -220,7 +344,20 @@ describe('Lo que se ve antes de pagar (SEG-05, SEG-14)', () => {
     await order(MARTA, change);
     await comida().owners.updateDish(LAIA, stewId, { ...STEW, allergens: ['gluten', 'sulfitos'] });
     await expect(order(MARTA, change)).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Las trazas también: para quien tiene alergia es lo mismo.
+    await comida().owners.updateDish(LAIA, stewId, { ...STEW, traces: ['apio', 'soja'] });
+    await expect(order(MARTA, change)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(balance(MARTA)).toBe(8800);
+  });
+
+  test('un importe que no cabe en un cobro se rechaza antes de cobrar', async () => {
+    const gold = await comida().owners.addDish(LAIA, venueId, {
+      ...STEW,
+      name: 'Trufa',
+      priceCents: DISH_PRICE_MAX_CENTS,
+    });
+    const items = Array.from({ length: 30 }, () => ({ dishId: gold.id, quantity: 20, note: '' }));
+    await expect(order(MARTA, { items })).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
   test('quien lleva el local no se compra a sí mismo', async () => {

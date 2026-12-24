@@ -17,6 +17,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { haptic } from '@/shell/haptics';
+import { Choice } from '@/shell/Choice';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -134,20 +135,15 @@ function ReserveForm({
           text={t('comida.bookingDiscountText')}
         />
       ) : null}
-      <View style={{ gap: space[3] }}>
-        <SectionTitle>{t('comida.party')}</SectionTitle>
-        <HorizontalRow>
-          {PARTIES.map((size) => (
-            <Chip
-              key={size}
-              label={String(size)}
-              accessibilityLabel={t('comida.people', { count: size })}
-              selected={party === size}
-              onPress={() => setParty(size)}
-            />
-          ))}
-        </HorizontalRow>
-      </View>
+      <Choice
+        title={t('comida.party')}
+        options={PARTIES}
+        value={party}
+        label={String}
+        spoken={(size) => t('comida.people', { count: size })}
+        wrap
+        onChange={setParty}
+      />
       <View style={{ gap: space[3] }}>
         <SectionTitle>{t('comida.day')}</SectionTitle>
         <HorizontalRow>
@@ -206,19 +202,14 @@ function ReserveForm({
         ) : null}
         {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
       </View>
-      <View style={{ gap: space[3] }}>
-        <SectionTitle>{t('comida.occasion.title')}</SectionTitle>
-        <HorizontalRow>
-          {OCCASIONS.map((item) => (
-            <Chip
-              key={item}
-              label={t(`comida.occasion.${item}`)}
-              selected={occasion === item}
-              onPress={() => setOccasion(item)}
-            />
-          ))}
-        </HorizontalRow>
-      </View>
+      <Choice
+        title={t('comida.occasion.title')}
+        options={OCCASIONS}
+        value={occasion}
+        label={(item) => t(`comida.occasion.${item}`)}
+        wrap
+        onChange={setOccasion}
+      />
       <TextField
         label={t('comida.reservationNotes')}
         help={t('comida.reservationNotesHelp')}

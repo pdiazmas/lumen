@@ -2,6 +2,7 @@ import {
   CUISINES,
   DIETS,
   LumenError,
+  RESTAURANTS_SHOWN,
   type AdProduct,
   type Dish,
   type Restaurant,
@@ -22,7 +23,6 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
@@ -46,17 +46,12 @@ export const takesOrders = (
   now: Date,
 ): boolean => !row.paused && isOpen(row, now);
 
-/** Locales que caben en un listado. */
-const LIST_MAX = 100;
-
 /** Sin mayúsculas ni acentos, para que «cafe» encuentre «Café». */
 const plain = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{M}|·/gu, '')
     .toLowerCase();
-const plainSql = (column: AnyPgColumn) =>
-  sql`translate(lower(${column}), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')`;
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -130,10 +125,9 @@ export class RestaurantService {
       const pattern = `%${escapeLike(word)}%`;
       const cuisines = CUISINES.filter((cuisine) => cuisine.includes(word));
       return or(
-        like(plainSql(restaurants.name), pattern),
-        like(plainSql(restaurants.description), pattern),
+        like(restaurants.plain, pattern),
         cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
-        dishOf(or(like(plainSql(dishes.name), pattern), like(plainSql(dishes.section), pattern))),
+        dishOf(like(dishes.plain, pattern)),
       );
     };
     // «vegan» y «sin gluten» también encuentran los locales con platos de esa dieta.
@@ -159,11 +153,25 @@ export class RestaurantService {
       )
       .orderBy(asc(restaurants.position));
     const now = this.ctx.clock.now();
+    const ranked = await this.ranked(rows, query.sort);
     const shown = [
-      ...rows.filter((row) => takesOrders(row, now)),
-      ...rows.filter((row) => !takesOrders(row, now)),
-    ].slice(0, LIST_MAX);
+      ...ranked.filter((row) => takesOrders(row, now)),
+      ...ranked.filter((row) => !takesOrders(row, now)),
+    ].slice(0, RESTAURANTS_SHOWN);
     return this.cards(shown, viewerId);
+  }
+
+  /** Se ordena todo lo encontrado antes de cortar: el primero es de verdad el mejor o el más barato. */
+  private async ranked(rows: RestaurantRow[], sort: RestaurantQuery['sort']) {
+    if (sort === 'precio') return rows.sort((a, b) => a.priceLevel - b.priceLevel);
+    if (sort === 'rapidez') return rows.sort((a, b) => a.prepMinutes - b.prepMinutes);
+    if (sort !== 'valoracion') return rows;
+    const ratings = await this.reviews.summaries(rows.map((row) => row.id));
+    // Sin reseñas, al final; con la misma media, primero el que tiene más.
+    const score = ({ id }: RestaurantRow) => ratings.get(id) ?? { average: 0, count: 0 };
+    return rows.sort(
+      (a, b) => score(b).average - score(a).average || score(b).count - score(a).count,
+    );
   }
 
   /** Mis restaurantes guardados, el último primero (COM-07). */
@@ -173,7 +181,8 @@ export class RestaurantService {
       .from(favorites)
       .innerJoin(restaurants, eq(restaurants.id, favorites.restaurantId))
       .where(and(eq(favorites.ownerId, viewerId), restaurants.active))
-      .orderBy(desc(favorites.createdAt));
+      .orderBy(desc(favorites.createdAt))
+      .limit(RESTAURANTS_SHOWN);
     return this.cards(
       rows.map((row) => row.restaurant),
       viewerId,

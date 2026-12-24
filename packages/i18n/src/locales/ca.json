@@ -2623,8 +2623,6 @@
     "pickedUp": "Recollit",
     "rating_one": "{{average}} · {{count}} ressenya",
     "rating_other": "{{average}} · {{count}} ressenyes",
-    "today": "Avui",
-    "tomorrow": "Demà",
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrelles",
     "yourReview": "La teva ressenya",
@@ -2804,7 +2802,9 @@
       "cancelTableLabel": "Cancel·la la reserva: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. Avisem qui va reservar.",
       "replyTo": "Respon a la ressenya de {{stars}} del {{date}}",
-      "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}} del {{date}}"
+      "changeReplyTo": "Canvia la resposta a la ressenya de {{stars}} del {{date}}",
+      "finished": "Acabats",
+      "allTables": "Mostra totes les taules"
     },
     "settle": {
       "title": "Cobraments",
@@ -2895,7 +2895,6 @@
       "emptyText": "Quan demanis o segueixis gent que recomana restaurants, sortiran aquí.",
       "browse": "Veure restaurants"
     },
-    "addressNeeded": "Escriu l’adreça de lliurament per poder demanar.",
     "reservationsLimit": "Ja tens 5 reserves actives. Cancel·la’n alguna per reservar-ne una altra.",
     "slotFull": "No queda lloc a aquesta hora. Tria’n una altra.",
     "sortBy": "Ordena: {{by}}",
@@ -2984,7 +2983,13 @@
     },
     "addressesFull": "Has arribat al màxim de {{count}} adreces. Esborra’n una per afegir-ne una altra.",
     "keepReservation": "Mantén la reserva",
-    "cancelledByVenue": "L’ha cancel·lada el restaurant."
+    "cancelledByVenue": "L’ha cancel·lada el restaurant.",
+    "alreadyPaid": "El teu pagament anterior sí que va arribar i aquella comanda està feta. Si a més vols aquesta, torna a pagar.",
+    "seeOrder": "Veure la comanda",
+    "pickAddress": "Falta l’adreça de lliurament",
+    "cartClosed": "Tancat ara",
+    "readySince": "Des de les {{time}}",
+    "moreRestaurants": "Hi ha més locals. Cerca pel nom o filtra per veure’ls."
   },
   "trabajo": {
     "search": "Cerca feina",

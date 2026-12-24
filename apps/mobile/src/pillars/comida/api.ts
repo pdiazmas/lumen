@@ -5,6 +5,7 @@ import {
   AddressListSchema,
   AddressSchema,
   AvailabilitySchema,
+  OrderAttemptResultSchema,
   OrderListSchema,
   OrderSchema,
   ReservationListSchema,
@@ -25,6 +26,7 @@ import {
   type AddressInput,
   type DishInput,
   type OwnedRestaurantInput,
+  type OrderAttempt,
   type OrderCreate,
   type OrderIssueInput,
   type ReservationCreate,
@@ -51,6 +53,15 @@ export const comidaApi = {
   deleteAddress: (addressId: string) =>
     authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
   orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
+  /** Para las portadas: basta con lo último. */
+  recentOrders: () => authedRequest(`${BASE}/orders?limit=5`, { schema: OrderListSchema }),
+  /** Qué pasó con un pago sin respuesta: su pedido, o nada y ya no se cobrará. */
+  settleAttempt: (body: OrderAttempt) =>
+    authedRequest(`${BASE}/orders/attempts`, {
+      method: 'POST',
+      body,
+      schema: OrderAttemptResultSchema,
+    }),
   order: (orderId: string) =>
     authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
   createOrder: (body: OrderCreate) =>

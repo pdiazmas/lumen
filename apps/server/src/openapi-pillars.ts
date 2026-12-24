@@ -86,6 +86,8 @@ import {
   MovementSchema,
   MyCompanyListSchema,
   MyCompanySchema,
+  OrderAttemptResultSchema,
+  OrderAttemptSchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
   OrderListSchema,
@@ -657,6 +659,13 @@ export const COMIDA_ROUTES = routes([
     'Pedir y pagar con la Cartera (idempotente; el total lo calcula el servidor)',
     OrderCreateSchema,
     OrderSchema,
+  ],
+  [
+    'post',
+    '/v1/comida/orders/attempts',
+    'Qué pasó con un pago sin respuesta: su pedido, o nada y la clave queda anulada',
+    OrderAttemptSchema,
+    OrderAttemptResultSchema,
   ],
   ['get', '/v1/comida/orders/{id}', 'Seguimiento de un pedido propio', undefined, OrderSchema],
   [

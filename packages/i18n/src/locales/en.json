@@ -2623,8 +2623,6 @@
     "pickedUp": "Picked up",
     "rating_one": "{{average}} · {{count}} review",
     "rating_other": "{{average}} · {{count}} reviews",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
     "stars_one": "{{count}} star",
     "stars_other": "{{count}} stars",
     "yourReview": "Your review",
@@ -2804,7 +2802,9 @@
       "cancelTableLabel": "Cancel the booking: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. We’ll let the guest know.",
       "replyTo": "Reply to the {{stars}} review from {{date}}",
-      "changeReplyTo": "Change the reply to the {{stars}} review from {{date}}"
+      "changeReplyTo": "Change the reply to the {{stars}} review from {{date}}",
+      "finished": "Finished",
+      "allTables": "See all tables"
     },
     "settle": {
       "title": "Payouts",
@@ -2895,7 +2895,6 @@
       "emptyText": "Once you order or follow people who recommend restaurants, they will show here.",
       "browse": "See restaurants"
     },
-    "addressNeeded": "Enter the delivery address to order.",
     "reservationsLimit": "You already have 5 active bookings. Cancel one to book another.",
     "slotFull": "No room left at that time. Pick another.",
     "sortBy": "Sort: {{by}}",
@@ -2984,7 +2983,13 @@
     },
     "addressesFull": "You’ve reached the limit of {{count}} addresses. Delete one to add another.",
     "keepReservation": "Keep booking",
-    "cancelledByVenue": "The restaurant cancelled it."
+    "cancelledByVenue": "The restaurant cancelled it.",
+    "alreadyPaid": "Your earlier payment did go through and that order is placed. If you also want this one, pay again.",
+    "seeOrder": "See the order",
+    "pickAddress": "Delivery address missing",
+    "cartClosed": "Closed now",
+    "readySince": "Since {{time}}",
+    "moreRestaurants": "There are more places. Search by name or filter to see them."
   },
   "trabajo": {
     "search": "Search jobs",

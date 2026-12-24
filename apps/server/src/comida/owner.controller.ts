@@ -131,7 +131,7 @@ export class ComidaOwnerController {
     return this.comida.owners.rejectOrder(me.accountId, id);
   }
 
-  /** Respuesta a un «no llegó»: devolver el pedido o dejarlo en manos de soporte (SEG-28). */
+  /** Respuesta a una reclamación en revisión: devolver lo reclamado o dejarlo en manos de soporte (SEG-28). */
   @Post('orders/:id/claim')
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)

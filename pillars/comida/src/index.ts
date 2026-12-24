@@ -63,9 +63,9 @@ export function createComida(ctx: ComidaContext) {
 
     /** Cerrar un local propio, solo cuando ya no queda nada por cobrar de él (COM-28). */
     async closeVenue(ownerId: string, restaurantId: string): Promise<void> {
-      await owners.owned(ownerId, restaurantId);
-      if (await settlements.owes(ownerId, restaurantId)) throw new LumenError('ORDERS_OPEN');
-      await owners.close(ownerId, restaurantId);
+      await owners.close(ownerId, restaurantId, async (tx) => {
+        if (await settlements.owes(ownerId, restaurantId, tx)) throw new LumenError('ORDERS_OPEN');
+      });
     },
 
     /**

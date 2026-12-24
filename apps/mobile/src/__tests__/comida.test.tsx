@@ -359,6 +359,34 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     expect(useCart.getState().lines).toHaveLength(1);
   });
 
+  test('si se perdió la respuesta de un pago, no se cobra otro pedido sin saber qué fue de aquel', async () => {
+    withCart();
+    setMode('recoger');
+    const calls = await openCart({
+      [RESTAURANT_PATH]: [RESTAURANT, RESTAURANT],
+      '/v1/comida/orders': [serverFailure(500, 'INTERNAL'), order()],
+      '/v1/comida/orders/attempts': [{ order: order() }],
+      [ORDER_PATH]: twice(order()),
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 29,00 €' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar ahora' }));
+    expect(await screen.findByText('Algo ha ido mal. Inténtalo de nuevo.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+    // Cambia el pedido: ya no es el mismo cobro.
+    setLine(CARD.id, { dishId: FRICANDO.id, name: FRICANDO.name, quantity: 1, note: '' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 14,50 €' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pagar ahora' }));
+    expect(await screen.findByText(/^Tu pago anterior sí llegó/)).toBeTruthy();
+    const sent = calls.filter((c) => c.body);
+    expect(sent.map((c) => c.path)).toEqual(['/v1/comida/orders', '/v1/comida/orders/attempts']);
+    expect(sent[1]!.body).toEqual({
+      idempotencyKey: (sent[0]!.body as { idempotencyKey: string }).idempotencyKey,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver el pedido' }));
+    expect(await screen.findByText('Llega sobre las')).toBeTruthy();
+  });
+
   test('la cantidad se cambia desde el carrito', async () => {
     withCart();
     await openCart();
@@ -598,8 +626,9 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Tengo un problema con el pedido' }),
     );
-    expect(await screen.findByText(/^Son 0,00\s€\./)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: '2 × Fricandó amb moixernons' }));
+    // Sin nada marcado no se habla de dinero.
+    expect(screen.queryByText(/0,00/)).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: '2 × Fricandó amb moixernons' }));
     expect(
       screen.getByText(/^Pides que te devuelvan 29,00\s€\. Lo revisa el restaurante/),
     ).toBeTruthy();

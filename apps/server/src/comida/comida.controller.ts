@@ -2,8 +2,10 @@ import type { Comida } from '@lumen/comida';
 import {
   AddressInputSchema,
   AvailabilityQuerySchema,
+  OrderAttemptSchema,
   OrderCreateSchema,
   OrderIssueInputSchema,
+  OrderListQuerySchema,
   FoodListInputSchema,
   FoodListSharingSchema,
   ReservationCreateSchema,
@@ -30,8 +32,11 @@ import {
   type AddressInput,
   type AddressList,
   type Order,
+  type OrderAttempt,
+  type OrderAttemptResult,
   type OrderCreate,
   type OrderList,
+  type OrderListQuery,
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
@@ -269,8 +274,22 @@ export class ComidaController {
   }
 
   @Get('orders')
-  async orders(@CurrentPrincipal() me: Principal): Promise<OrderList> {
-    return { orders: await this.comida.orders.list(me.accountId) };
+  async orders(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(OrderListQuerySchema) { limit }: OrderListQuery,
+  ): Promise<OrderList> {
+    return { orders: await this.comida.orders.list(me.accountId, limit) };
+  }
+
+  /** Se perdió la respuesta de un pago y se va a pagar otra cosa: o aparece su pedido o se anula. */
+  @Post('orders/attempts')
+  @HttpCode(200)
+  @Throttle(ORDER_THROTTLE)
+  async attempt(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(OrderAttemptSchema) { idempotencyKey }: OrderAttempt,
+  ): Promise<OrderAttemptResult> {
+    return { order: await this.comida.orders.abandon(me.accountId, idempotencyKey) };
   }
 
   @Post('orders')

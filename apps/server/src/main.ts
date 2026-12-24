@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { createApp } from './create-app';
 import { loadConfig } from './config';
 import { bootstrapIdentity } from './identity/bootstrap';
@@ -71,6 +72,9 @@ async function main() {
   }
   // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas:
   // se borran cada hora.
+  /** Dinero que hay que devolver y no se ha podido: se repite en una hora, pero tiene que verse. */
+  const warn = (task: string) => (error: Error) =>
+    new Logger('Tareas').warn(`${task}: ${error.message}`);
   const hourly = () => {
     void messaging?.attachments.purgeExpired().catch(() => undefined);
     void messaging?.calls.purgeExpired().catch(() => undefined);
@@ -84,13 +88,13 @@ async function main() {
     void identity?.retention.purgeExpired().catch(() => undefined);
     void analytics?.purgeExpired().catch(() => undefined);
     // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
-    void comida?.settleRefunds().catch(() => undefined);
+    void comida?.settleRefunds().catch(warn('devoluciones de Comida'));
     // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
-    void comida?.settleIntents().catch(() => undefined);
+    void comida?.settleIntents().catch(warn('cobros de Comida sin pedido'));
     // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
     void tienda?.settle().catch(() => undefined);
     void tienda?.purgeUnusedPhotos().catch(() => undefined);
-    // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
+    // Incidencias sin respuesta del restaurante: pasan a soporte (SEG-28).
     void comida?.escalateClaims().catch(() => undefined);
     // Pagos programados que vencen hoy (BAN-40).
     void wallet?.scheduled.runDue().catch(() => undefined);

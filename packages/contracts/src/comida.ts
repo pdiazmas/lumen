@@ -111,12 +111,20 @@ export const RestaurantCardSchema = z
   .strict();
 export type RestaurantCard = z.infer<typeof RestaurantCardSchema>;
 
+/** Órdenes de la lista de locales (COM-04). `recomendado` es el del servidor. */
+export const RESTAURANT_SORTS = ['recomendado', 'valoracion', 'precio', 'rapidez'] as const;
+export type RestaurantSort = (typeof RESTAURANT_SORTS)[number];
+
+/** Locales que caben en un listado; para ver otros hay que buscar o filtrar. */
+export const RESTAURANTS_SHOWN = 100;
+
 export const RestaurantQuerySchema = z
   .object({
     q: z.string().trim().max(40).optional(),
     cuisine: CuisineSchema.optional(),
     diet: DietSchema.optional(),
     mode: OrderModeSchema.optional(),
+    sort: z.enum(RESTAURANT_SORTS).optional(),
   })
   .strict();
 export type RestaurantQuery = z.infer<typeof RestaurantQuerySchema>;
@@ -341,6 +349,19 @@ export const OrderSchema = z
   })
   .strict();
 export type Order = z.infer<typeof OrderSchema>;
+
+export const ORDERS_SHOWN = 50;
+/** `limit` es para las portadas, que solo miran el que está en marcha o el último. */
+export const OrderListQuerySchema = z
+  .object({ limit: z.coerce.number().int().min(1).max(ORDERS_SHOWN).optional() })
+  .strict();
+export type OrderListQuery = z.infer<typeof OrderListQuerySchema>;
+
+/** Qué pasó con un pago del que se perdió la respuesta: su pedido, o nada y la clave queda anulada. */
+export const OrderAttemptSchema = z.object({ idempotencyKey: IdSchema }).strict();
+export type OrderAttempt = z.infer<typeof OrderAttemptSchema>;
+export const OrderAttemptResultSchema = z.object({ order: OrderSchema.nullable() }).strict();
+export type OrderAttemptResult = z.infer<typeof OrderAttemptResultSchema>;
 
 export const OrderListSchema = z.object({ orders: z.array(OrderSchema) }).strict();
 export type OrderList = z.infer<typeof OrderListSchema>;

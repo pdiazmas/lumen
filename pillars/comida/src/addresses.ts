@@ -18,14 +18,28 @@ export class AddressService {
   }
 
   async add(ownerId: string, input: AddressInput): Promise<Address> {
-    const address = { id: uuidv7(), ...input };
-    await this.ctx.db.transaction(async (tx) => {
+    return this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
+      // La misma dirección otra vez es un reintento: no se guarda repetida.
+      const [same] = await tx
+        .select({ id: addresses.id })
+        .from(addresses)
+        .where(
+          and(
+            eq(addresses.ownerId, ownerId),
+            eq(addresses.label, input.label),
+            eq(addresses.line, input.line),
+            eq(addresses.instructions, input.instructions),
+            eq(addresses.contactless, input.contactless),
+          ),
+        );
+      if (same) return { id: same.id, ...input };
       const mine = await tx.$count(addresses, eq(addresses.ownerId, ownerId));
       if (mine >= ADDRESSES_MAX) throw new LumenError('CONFLICT');
+      const address = { id: uuidv7(), ...input };
       await tx.insert(addresses).values({ ...address, ownerId });
+      return address;
     });
-    return address;
   }
 
   /** Borrar una dirección ajena o que no existe no hace nada. */

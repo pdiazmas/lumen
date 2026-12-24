@@ -137,6 +137,7 @@ export function VenueForm({
         />
       ) : null}
       <Choice
+        wrap
         title={t('comida.owner.cuisine')}
         options={CUISINES}
         value={cuisine}

@@ -19,7 +19,7 @@ type SettlementRow = typeof settlements.$inferSelect;
 const HOUR_MS = 3_600_000;
 const SHOWN = 50;
 /** Pedidos que entran como mucho en una liquidación; el resto, en la siguiente. */
-const BATCH = 500;
+const BATCH = 5_000;
 
 /**
  * Lo que el restaurante gana con un pedido: sus platos, menos lo devuelto al cliente. El envío no
@@ -83,8 +83,8 @@ export class SettlementService {
     const rows = await db
       .select()
       .from(orders)
-      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, 500
-      // pedidos así taparían para siempre los que sí hay que liquidar.
+      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, un lote de
+      // pedidos así taparía para siempre los que sí hay que liquidar.
       // Lo que está en revisión espera: si se pagara y luego se devolviera, el dinero saldría dos veces.
       .where(
         and(
@@ -100,16 +100,20 @@ export class SettlementService {
   }
 
   /** Queda algo por cobrar en uno de sus locales: ventas sin liquidar o liquidaciones sin ingresar. */
-  async owes(ownerId: string, restaurantId?: string): Promise<boolean> {
+  async owes(
+    ownerId: string,
+    restaurantId?: string,
+    db: ComidaDb | ComidaTx = this.ctx.db,
+  ): Promise<boolean> {
     const venue = restaurantId ? eq(restaurants.id, restaurantId) : undefined;
-    const [unpaid] = await this.ctx.db
+    const [unpaid] = await db
       .select({ id: orders.id })
       .from(orders)
       .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
       .where(and(eq(restaurants.ownerId, ownerId), venue, isNull(orders.settlementId), EARNS))
       .limit(1);
     if (unpaid) return true;
-    const [stuck] = await this.ctx.db
+    const [stuck] = await db
       .select({ id: settlements.id })
       .from(settlements)
       .where(

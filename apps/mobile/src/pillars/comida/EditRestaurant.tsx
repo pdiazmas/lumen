@@ -43,6 +43,7 @@ function CloseVenue({ id, name }: { id: string; name: string }) {
         <ConfirmSheet
           title={t('comida.owner.closeVenue')}
           text={t('comida.owner.closeVenueText', { name })}
+          danger
           onConfirm={close}
           onClose={() => setClosing(false)}
         />

@@ -1,5 +1,5 @@
 {
-  "id": "7742cd5c-bbb0-4fa3-be40-25417282c25b",
+  "id": "582f964b-686d-4c5b-8bea-f92025b2e1e9",
   "prevId": "f578f18a-2873-48a4-b378-1d01116bf5aa",
   "version": "7",
   "dialect": "postgresql",
@@ -139,6 +139,16 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "plain": {
+          "name": "plain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "translate(lower(name || ' ' || section), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')",
+            "type": "stored"
+          }
         }
       },
       "indexes": {
@@ -170,8 +180,12 @@
           "tableFrom": "dishes",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -217,8 +231,12 @@
           "tableFrom": "favorites",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -226,7 +244,10 @@
       "compositePrimaryKeys": {
         "favorites_owner_id_restaurant_id_pk": {
           "name": "favorites_owner_id_restaurant_id_pk",
-          "columns": ["owner_id", "restaurant_id"]
+          "columns": [
+            "owner_id",
+            "restaurant_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -264,8 +285,12 @@
           "tableFrom": "food_list_items",
           "tableTo": "food_lists",
           "schemaTo": "comida",
-          "columnsFrom": ["list_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "list_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -274,8 +299,12 @@
           "tableFrom": "food_list_items",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -283,7 +312,10 @@
       "compositePrimaryKeys": {
         "food_list_items_list_id_restaurant_id_pk": {
           "name": "food_list_items_list_id_restaurant_id_pk",
-          "columns": ["list_id", "restaurant_id"]
+          "columns": [
+            "list_id",
+            "restaurant_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -411,8 +443,12 @@
           "tableFrom": "group_orders",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -485,8 +521,12 @@
           "tableFrom": "issues",
           "tableTo": "orders",
           "schemaTo": "comida",
-          "columnsFrom": ["order_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "order_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -622,8 +662,12 @@
           "tableFrom": "order_items",
           "tableTo": "orders",
           "schemaTo": "comida",
-          "columnsFrom": ["order_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "order_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -631,7 +675,10 @@
       "compositePrimaryKeys": {
         "order_items_order_id_position_pk": {
           "name": "order_items_order_id_position_pk",
-          "columns": ["order_id", "position"]
+          "columns": [
+            "order_id",
+            "position"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -845,6 +892,27 @@
               "nulls": "last"
             },
             {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "orders_unsettled_idx": {
+          "name": "orders_unsettled_idx",
+          "columns": [
+            {
+              "expression": "restaurant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
               "expression": "id",
               "isExpression": false,
               "asc": true,
@@ -852,6 +920,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"comida\".\"orders\".\"settlement_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -879,8 +948,12 @@
           "tableFrom": "orders",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -942,8 +1015,12 @@
           "tableFrom": "recommendations",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -951,7 +1028,10 @@
       "compositePrimaryKeys": {
         "recommendations_owner_id_restaurant_id_pk": {
           "name": "recommendations_owner_id_restaurant_id_pk",
-          "columns": ["owner_id", "restaurant_id"]
+          "columns": [
+            "owner_id",
+            "restaurant_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -1088,8 +1168,12 @@
           "tableFrom": "reservations",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1220,6 +1304,16 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "plain": {
+          "name": "plain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "as": "translate(lower(name || ' ' || description), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')",
+            "type": "stored"
+          }
         }
       },
       "indexes": {},
@@ -1306,8 +1400,12 @@
           "tableFrom": "reviews",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1411,8 +1509,12 @@
           "tableFrom": "settlements",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1511,8 +1613,12 @@
           "tableFrom": "waitlist",
           "tableTo": "restaurants",
           "schemaTo": "comida",
-          "columnsFrom": ["restaurant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "restaurant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

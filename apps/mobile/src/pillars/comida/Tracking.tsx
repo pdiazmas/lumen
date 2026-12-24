@@ -60,9 +60,9 @@ function stepsOf(order: Order) {
 }
 
 /** El paso en marcha se dice con palabras, no solo con la marca. */
-function stepText(i: number, current: number) {
-  if (i === current) return 'comida.stepNow';
-  return i < current ? 'comida.stepAt' : 'comida.stepAround';
+function stepText(i: number, current: number, active: boolean) {
+  if (i === current && active) return 'comida.stepNow';
+  return i <= current ? 'comida.stepAt' : 'comida.stepAround';
 }
 
 function Steps({ order }: { order: Order }) {
@@ -73,9 +73,11 @@ function Steps({ order }: { order: Order }) {
   const found = steps.findIndex((step) => step.status === order.status);
   // Un pedido ya recogido no tiene paso propio: todos están hechos.
   const current = found < 0 ? steps.length - 1 : found;
+  const active = isActive(order);
   return (
     <View style={{ gap: space[4] }}>
-      <ProgressBar value={(current + 1) / steps.length} tone="ink" />
+      {/* En reparto ya hay una barra, la de quien lo trae. */}
+      {order.courier ? null : <ProgressBar value={(current + 1) / steps.length} tone="ink" />}
       <View>
         {steps.map((step, i) => (
           <ListItem
@@ -84,7 +86,7 @@ function Steps({ order }: { order: Order }) {
               i <= current ? (
                 <Icon name="confirmar" />
               ) : (
-                <View style={{ width: size.avatarSm / 2, alignItems: 'center' }}>
+                <View style={{ width: size.icon, alignItems: 'center' }}>
                   <View
                     style={{
                       width: space[2],
@@ -97,7 +99,7 @@ function Steps({ order }: { order: Order }) {
               )
             }
             title={t(`comida.status.${step.status}`)}
-            subtitle={t(stepText(i, current), { time: time(step.at) })}
+            subtitle={t(stepText(i, current, active), { time: time(step.at) })}
             last={i === steps.length - 1}
           />
         ))}
@@ -163,7 +165,9 @@ function CancelSheet({
           last
         />
       </View>
-      {cancel.error ? <Text tone="danger">{t('comida.cancelFailed')}</Text> : null}
+      {cancel.error ? <Text tone="danger">
+          {cancel.errorCode === 'CONFLICT' ? t('comida.cancelFailed') : cancel.error}
+        </Text> : null}
       <View style={{ gap: space[2] }}>
         <Button
           label={t('comida.cancelOrder')}
@@ -213,6 +217,8 @@ export default function Tracking() {
     );
   }
   const delivery = order.mode === 'domicilio';
+  // Listo es ya, no «sobre las»: lo grande es que se puede ir a por él.
+  const waiting = active && order.status !== 'listo';
   return (
     <Screen
       header={
@@ -238,15 +244,19 @@ export default function Tracking() {
     >
       <View style={{ gap: space[1] }}>
         <Text variant="bodySm" tone="inkMuted">
-          {active
+          {waiting
             ? t(delivery ? 'comida.arrivesLabel' : 'comida.readyLabel')
             : t(`comida.mode.${order.mode}`)}
         </Text>
         <Text variant="displayXl" accessibilityRole="header">
-          {active ? time(order.etaAt) : t(statusKey(order))}
+          {waiting ? time(order.etaAt) : t(statusKey(order))}
         </Text>
         <Text variant="bodySm" tone="inkMuted">
-          {active ? t(statusKey(order)) : day(order.createdAt)}
+          {waiting
+            ? t(statusKey(order))
+            : active
+              ? t('comida.readySince', { time: time(order.readyAt) })
+              : day(order.createdAt)}
           {' · '}
           {t('comida.orderCode', { code: shortCode(order.id) })}
         </Text>
@@ -286,13 +296,14 @@ export default function Tracking() {
       {order.status === 'cancelado' ? null : <Steps order={order} />}
       <View>
         {order.items.map((item, i) => (
-          <ListItem
-            key={`${item.name}-${i}`}
-            title={`${item.quantity} × ${item.name}`}
-            subtitle={item.note || undefined}
-            amount={euros(item.unitPriceCents * item.quantity)}
-            last={i === order.items.length - 1}
-          />
+          <View key={`${item.name}-${i}`}>
+            <ListItem
+              title={`${item.quantity} × ${item.name}`}
+              amount={euros(item.unitPriceCents * item.quantity)}
+              last={!!item.note || i === order.items.length - 1}
+            />
+            {item.note ? <Text variant="bodySm">{item.note}</Text> : null}
+          </View>
         ))}
       </View>
       <View>

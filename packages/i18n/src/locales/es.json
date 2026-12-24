@@ -2623,8 +2623,6 @@
     "pickedUp": "Recogido",
     "rating_one": "{{average}} · {{count}} reseña",
     "rating_other": "{{average}} · {{count}} reseñas",
-    "today": "Hoy",
-    "tomorrow": "Mañana",
     "stars_one": "{{count}} estrella",
     "stars_other": "{{count}} estrellas",
     "yourReview": "Tu reseña",
@@ -2804,7 +2802,9 @@
       "cancelTableLabel": "Cancelar la reserva: {{when}}",
       "cancelTableText": "{{when}}, {{people}}. Avisamos a quien reservó.",
       "replyTo": "Responder a la reseña de {{stars}} del {{date}}",
-      "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}"
+      "changeReplyTo": "Cambiar la respuesta a la reseña de {{stars}} del {{date}}",
+      "finished": "Terminados",
+      "allTables": "Ver todas las mesas"
     },
     "settle": {
       "title": "Cobros",
@@ -2895,7 +2895,6 @@
       "emptyText": "Cuando pidas o sigas a gente que recomienda restaurantes, saldrán aquí.",
       "browse": "Ver restaurantes"
     },
-    "addressNeeded": "Escribe la dirección de entrega para poder pedir.",
     "reservationsLimit": "Ya tienes 5 reservas activas. Cancela alguna para reservar otra.",
     "slotFull": "No queda sitio a esa hora. Elige otra.",
     "sortBy": "Ordenar: {{by}}",
@@ -2984,7 +2983,13 @@
     },
     "addressesFull": "Has llegado al máximo de {{count}} direcciones. Borra una para añadir otra.",
     "keepReservation": "Mantener la reserva",
-    "cancelledByVenue": "La ha cancelado el restaurante."
+    "cancelledByVenue": "La ha cancelado el restaurante.",
+    "alreadyPaid": "Tu pago anterior sí llegó y ese pedido está hecho. Si además quieres este, vuelve a pagar.",
+    "seeOrder": "Ver el pedido",
+    "pickAddress": "Falta la dirección de entrega",
+    "cartClosed": "Cerrado ahora",
+    "readySince": "Desde las {{time}}",
+    "moreRestaurants": "Hay más locales. Busca por nombre o filtra para verlos."
   },
   "trabajo": {
     "search": "Buscar empleo",

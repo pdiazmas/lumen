@@ -8,6 +8,7 @@ export function ConfirmSheet({
   title,
   text,
   cancelLabel,
+  danger = false,
   onConfirm,
   onClose,
 }: {
@@ -15,6 +16,8 @@ export function ConfirmSheet({
   text: string;
   /** Si lo que se confirma ya es cancelar algo, «Cancelar» a secas se confunde. */
   cancelLabel?: string;
+  /** Lo que no tiene vuelta atrás se confirma en rojo. */
+  danger?: boolean;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -27,7 +30,7 @@ export function ConfirmSheet({
         {action.error ? <Text tone="danger">{action.error}</Text> : null}
         <Button
           label={title}
-          variant="solid"
+          variant={danger ? 'danger' : 'solid'}
           block
           loading={action.busy}
           onPress={() => void action.run()}

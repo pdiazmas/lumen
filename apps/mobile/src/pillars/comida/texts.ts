@@ -68,7 +68,7 @@ export function useOrderStatus() {
   const time = useClock();
   return (order: Order) => {
     const status = t(statusKey(order));
-    if (!isActive(order)) return status;
+    if (!isActive(order) || order.status === 'listo') return status;
     const key = order.mode === 'domicilio' ? 'comida.arrivesAt' : 'comida.readyAtTime';
     return `${status} · ${t(key, { time: time(order.etaAt) })}`;
   };

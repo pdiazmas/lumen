@@ -2,6 +2,7 @@ import type { Cuisine, Order } from '@lumen/contracts';
 import { Button, EmptyState, ListItem } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useResource } from '@/api/useResource';
 import { useEuros } from '@/purchases/useEuros';
@@ -54,29 +55,29 @@ function OrderRows({
       {orders.map((order, i) => {
         const active = isActive(order);
         return (
+          <View key={order.id}>
           <ListItem
-            key={order.id}
             leading={<Photo source={cuisinePhoto(cuisines.get(order.restaurantId))} thumb="sm" />}
             title={order.restaurantName}
             subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
             amount={euros(order.totalCents)}
-            trailingControl={!active}
-            trailing={
-              active ? undefined : (
-                <Button
-                  label={t('comida.repeat')}
-                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${date(order.createdAt)}`}
-                  variant="ghost"
-                  small
-                  onPress={() => onRepeat(order)}
-                />
-              )
-            }
-            last={i === orders.length - 1}
+            last={!active || i === orders.length - 1}
             onPress={() =>
               router.push({ pathname: '/comida/pedido/[id]', params: { id: order.id } })
             }
           />
+          {active ? null : (
+            <View style={{ alignItems: 'flex-end' }}>
+              <Button
+                label={t('comida.repeat')}
+                accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${date(order.createdAt)}`}
+                variant="ghost"
+                small
+                onPress={() => onRepeat(order)}
+              />
+            </View>
+          )}
+          </View>
         );
       })}
     </ListSection>

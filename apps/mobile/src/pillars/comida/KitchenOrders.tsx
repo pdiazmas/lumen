@@ -1,5 +1,5 @@
 import type { KitchenOrder } from '@lumen/contracts';
-import { Badge, Button, Card, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, ListItem, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -113,6 +113,27 @@ export function KitchenOrders({
           onClose={() => setRejecting(null)}
         />
       ) : null}
+    </ListSection>
+  );
+}
+
+/** Lo que cocina ya no tiene que mirar: una línea por pedido. */
+export function FinishedOrders({ orders }: { orders: KitchenOrder[] }) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const time = useClock();
+  if (!orders.length) return null;
+  return (
+    <ListSection title={t('comida.owner.finished')}>
+      {orders.map((order, i) => (
+        <ListItem
+          key={order.id}
+          title={t('comida.orderCode', { code: shortCode(order.id) })}
+          subtitle={`${t(statusKey(order))} · ${time(order.createdAt)}`}
+          amount={euros(order.subtotalCents)}
+          last={i === orders.length - 1}
+        />
+      ))}
     </ListSection>
   );
 }

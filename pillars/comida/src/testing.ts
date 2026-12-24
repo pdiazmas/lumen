@@ -64,12 +64,24 @@ export class FakeWallet implements WalletPort {
   }
 }
 
+/**
+ * La base ya migrada, una vez por archivo de pruebas: cada prueba parte de una copia, que tarda la
+ * quinta parte que crearla y migrarla de nuevo.
+ */
+let migrated: Promise<Blob | File> | undefined;
+async function migratedData() {
+  const client = new PGlite();
+  await migrate(drizzle({ client, schema }), { migrationsFolder: COMIDA_MIGRATIONS });
+  const data = await client.dumpDataDir('none');
+  await client.close();
+  return data;
+}
+
 /** Comida sobre PGlite con la cartera que se le pase (la real en las pruebas del servidor). */
 export async function createTestComida(wallet: WalletPort) {
   await initCrypto();
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await (migrated ??= migratedData()) });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: COMIDA_MIGRATIONS });
   // Mediodía en la hora local de los restaurantes: todos los de prueba están abiertos.
   const clock = {
     base: new Date('2026-12-21T13:00:00+01:00').getTime(),

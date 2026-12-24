@@ -1,6 +1,7 @@
 import { Checkbox, Sheet, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { comidaApi } from './api';
 import { NewList } from './NewList';
@@ -15,6 +16,13 @@ export function ListsSheet({
 }) {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(comidaApi.lists);
+  const mark = useAction(async (listId: string, on: boolean) => {
+    try {
+      await comidaApi.setInList(listId, restaurantId, on);
+    } finally {
+      await reload();
+    }
+  });
   return (
     <Sheet visible title={t('comida.lists.saveTo')} onClose={onClose}>
       {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
@@ -25,10 +33,7 @@ export function ListsSheet({
               key={list.id}
               label={list.name}
               value={list.restaurantIds.includes(restaurantId)}
-              onChange={async (on) => {
-                await comidaApi.setInList(list.id, restaurantId, on);
-                await reload();
-              }}
+              onChange={(on) => void mark.run(list.id, on)}
             />
           ))}
         </View>
@@ -36,6 +41,7 @@ export function ListsSheet({
       {data && !data.lists.length ? (
         <Text tone="inkMuted">{t('comida.lists.emptyText')}</Text>
       ) : null}
+      {mark.error ? <Text tone="danger">{mark.error}</Text> : null}
       <NewList onCreated={reload} />
     </Sheet>
   );

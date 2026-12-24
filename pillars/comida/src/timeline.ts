@@ -22,9 +22,9 @@ export interface OrderTimes {
 const plus = (date: Date, minutes: number) => new Date(date.getTime() + minutes * MINUTE_MS);
 
 /**
- * Los pasos de un pedido salen de su hora: aún no hay panel de restaurante (COM-28) ni reparto
- * propio (COM-30) que los marquen, así que el restaurante simulado acepta, cocina y entrega a su
- * ritmo. Cuando existan, estos tiempos pasarán a ser estimaciones y el estado, un dato guardado.
+ * Los pasos de un pedido salen de su hora: el restaurante puede rechazarlo, pero no marca cada paso,
+ * y aún no hay reparto propio (COM-30). Cuando se marquen, estos tiempos pasarán a ser estimaciones
+ * y el estado, un dato guardado.
  */
 export function timeline(order: OrderTimes) {
   const acceptedAt = plus(order.createdAt, ORDER_ACCEPT_MINUTES);

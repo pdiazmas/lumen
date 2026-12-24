@@ -168,6 +168,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         <ConfirmSheet
           title={t('comida.owner.removeDish')}
           text={t('comida.owner.removeDishText', { name: dish.name })}
+          danger
           onConfirm={async () => {
             await comidaApi.removeDish(dish.id);
             router.back();

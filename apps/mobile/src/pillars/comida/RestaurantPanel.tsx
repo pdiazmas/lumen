@@ -1,4 +1,4 @@
-import { BOOKING_DISCOUNTS, type RestaurantPanel as Panel } from '@lumen/contracts';
+import { BOOKING_DISCOUNTS, type KitchenOrder, type RestaurantPanel as Panel } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, SecurityAlert, Switch, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
@@ -17,7 +17,7 @@ import { StatGrid } from '@/shell/StatGrid';
 import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
 import { EditDishEntry } from './EditDishEntry';
-import { KitchenOrders } from './KitchenOrders';
+import { FinishedOrders, KitchenOrders } from './KitchenOrders';
 import { OrderClaims } from './OrderClaims';
 import { TableBookings } from './TableBookings';
 import { useRatingLabel } from './texts';
@@ -68,6 +68,8 @@ function Menu({ id, panel, reload }: { id: string; panel: Panel; reload: () => P
     </ListSection>
   );
 }
+
+const finished = ({ status }: KitchenOrder) => status === 'entregado' || status === 'cancelado';
 
 /** Lo que se cambia de vez en cuando: ficha, descuento, cobros, reseñas, anuncios y empleo. */
 function Management({
@@ -132,6 +134,7 @@ function Management({
       ) : null}
       <View style={{ paddingTop: space[4], gap: space[2] }}>
         <Choice
+          wrap
           title={t('comida.owner.bookingDiscount')}
           options={BOOKING_DISCOUNTS}
           value={bookingDiscountPercent as Discount}
@@ -210,8 +213,9 @@ export default function RestaurantPanel() {
             {pause.error ? <Text tone="danger">{pause.error}</Text> : null}
           </View>
           {data.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}
-          <KitchenOrders orders={data.orders} onChanged={reload} />
+          <KitchenOrders orders={data.orders.filter((o) => !finished(o))} onChanged={reload} />
           <TableBookings bookings={data.reservations} onChanged={reload} />
+          <FinishedOrders orders={data.orders.filter(finished)} />
           <Menu id={id} panel={data} reload={reload} />
           <Management id={id} panel={data} reload={reload} />
         </>

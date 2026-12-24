@@ -9,16 +9,18 @@ export function CardHeading({
   trailing,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   trailing: ReactNode;
 }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2] }}>
       <View style={{ flex: 1, gap: space[1] }}>
         <Text variant="titleMd">{title}</Text>
-        <Text variant="bodySm" tone="inkMuted">
-          {subtitle}
-        </Text>
+        {subtitle ? (
+          <Text variant="bodySm" tone="inkMuted">
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {trailing}
     </View>

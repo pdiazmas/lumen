@@ -61,8 +61,10 @@ export class FoodListService {
     const createdAt = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
-      const mine = await tx.$count(foodLists, eq(foodLists.ownerId, ownerId));
-      if (mine >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
+      const mine = eq(foodLists.ownerId, ownerId);
+      // Con el mismo nombre es la misma lista: un reintento no la repite.
+      if (await tx.$count(foodLists, and(mine, eq(foodLists.name, name)))) return;
+      if ((await tx.$count(foodLists, mine)) >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
       await tx
         .insert(foodLists)
         .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
@@ -89,15 +91,21 @@ export class FoodListService {
       return;
     }
     await this.restaurantService.row(restaurantId);
-    const current = await this.ctx.db
-      .select({ restaurantId: foodListItems.restaurantId })
-      .from(foodListItems)
-      .where(eq(foodListItems.listId, id));
-    if (current.length >= FOOD_LIST_ITEMS_MAX) throw new LumenError('CONFLICT');
-    await this.ctx.db
-      .insert(foodListItems)
-      .values({ listId: id, restaurantId, createdAt: this.ctx.clock.now() })
-      .onConflictDoNothing();
+    await this.ctx.db.transaction(async (tx) => {
+      // Bloqueada: si se borra a la vez, lo dice; y el tope vale aunque se añadan varios juntos.
+      const [list] = await tx
+        .select({ id: foodLists.id })
+        .from(foodLists)
+        .where(eq(foodLists.id, id))
+        .for('update');
+      if (!list) throw new LumenError('NOT_FOUND');
+      const count = await tx.$count(foodListItems, eq(foodListItems.listId, id));
+      if (count >= FOOD_LIST_ITEMS_MAX) throw new LumenError('CONFLICT');
+      await tx
+        .insert(foodListItems)
+        .values({ listId: id, restaurantId, createdAt: this.ctx.clock.now() })
+        .onConflictDoNothing();
+    });
   }
 
   /** La lista con sus locales: para quien la creó o, si está compartida, para quien tenga el enlace. */

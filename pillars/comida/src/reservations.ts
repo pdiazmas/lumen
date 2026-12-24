@@ -43,6 +43,9 @@ function slotsOf({ opensAt, closesAt }: RestaurantRow): number[] {
 const upcomingFrom = ({ day, minutes }: { day: string; minutes: number }) =>
   or(gt(reservations.day, day), and(eq(reservations.day, day), gte(reservations.minutes, minutes)));
 
+const isUpcoming = (row: Pick<Row, 'day' | 'minutes'>, now: { day: string; minutes: number }) =>
+  row.day > now.day || (row.day === now.day && row.minutes >= now.minutes);
+
 /** Reservas de mesa gratuitas, con confirmación inmediata según el aforo (COM-18, 31, 32). */
 export class ReservationService {
   constructor(
@@ -51,8 +54,7 @@ export class ReservationService {
   ) {}
 
   private view(row: Row, restaurant: { name: string; address: string }): Reservation {
-    const { day, minutes } = localNow(this.ctx.clock.now());
-    const past = row.day < day || (row.day === day && row.minutes < minutes);
+    const past = !isUpcoming(row, localNow(this.ctx.clock.now()));
     return {
       id: row.id,
       restaurantId: row.restaurantId,
@@ -266,17 +268,24 @@ export class ReservationService {
 
   /** Cambia día, hora, comensales o notas de una reserva que aún no ha pasado (COM-31). */
   async update(ownerId: string, id: string, input: ReservationUpdate): Promise<Reservation> {
-    const current = await this.one(ownerId, id);
-    if (current.status !== 'confirmada') throw new LumenError('CONFLICT');
-    const { restaurantId } = current;
-    // Cambiar solo las notas o venir menos gente no pide sitio nuevo: vale aunque el local haya
-    // cambiado el horario o las plazas desde que se reservó.
-    const fits =
-      input.date === current.date &&
-      input.time === current.time &&
-      input.partySize <= current.partySize;
     await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
+      // Se lee con la cuenta bloqueada: otro cambio a la vez puede haberla movido de hora.
+      const [current] = await tx
+        .select()
+        .from(reservations)
+        .where(and(eq(reservations.id, id), eq(reservations.ownerId, ownerId)))
+        .for('update');
+      if (!current) throw new LumenError('NOT_FOUND');
+      const past = !isUpcoming(current, localNow(this.ctx.clock.now()));
+      if (current.cancelledAt || past) throw new LumenError('CONFLICT');
+      const { restaurantId } = current;
+      // Cambiar solo las notas o venir menos gente no pide sitio nuevo: vale aunque el local haya
+      // cambiado el horario o las plazas desde que se reservó.
+      const fits =
+        input.date === current.day &&
+        clockMinutes(input.time) === current.minutes &&
+        input.partySize <= current.partySize;
       if (!fits) {
         const { minutes } = await this.hold(tx, restaurantId, input, id);
         await this.assertShare(tx, ownerId, { ...input, restaurantId, minutes }, id);

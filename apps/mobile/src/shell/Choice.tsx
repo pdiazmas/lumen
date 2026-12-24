@@ -1,4 +1,5 @@
 import { Chip, space } from '@lumen/ui';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
@@ -11,6 +12,10 @@ interface Options<T> {
   spoken?: (option: T) => string;
 }
 
+const Wrapped = ({ children }: { children: ReactNode }) => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>{children}</View>
+);
+
 /** Elegir una opción entre unas pocas, en una fila de pastillas; `null` si aún no hay ninguna. */
 export function Choice<T extends string | number>({
   title,
@@ -18,22 +23,27 @@ export function Choice<T extends string | number>({
   value,
   label,
   spoken,
+  wrap = false,
   onChange,
-}: Options<T> & { value: T | null; onChange: (option: T) => void }) {
+}: Options<T> & {
+  value: T | null;
+  /** En varias líneas, para que la elegida no quede fuera de la pantalla. */
+  wrap?: boolean;
+  onChange: (option: T) => void;
+}) {
+  const chips = options.map((option) => (
+    <Chip
+      key={option}
+      label={label(option)}
+      accessibilityLabel={spoken?.(option)}
+      selected={value === option}
+      onPress={() => onChange(option)}
+    />
+  ));
   return (
     <View style={{ gap: space[2] }} accessibilityRole="radiogroup" accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      <HorizontalRow>
-        {options.map((option) => (
-          <Chip
-            key={option}
-            label={label(option)}
-            accessibilityLabel={spoken?.(option)}
-            selected={value === option}
-            onPress={() => onChange(option)}
-          />
-        ))}
-      </HorizontalRow>
+      {wrap ? <Wrapped>{chips}</Wrapped> : <HorizontalRow>{chips}</HorizontalRow>}
     </View>
   );
 }
@@ -50,7 +60,7 @@ export function MultiChoice<T extends string>({
   return (
     <View style={{ gap: space[2] }} accessibilityLabel={title}>
       <SectionTitle>{title}</SectionTitle>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+      <Wrapped>
         {options.map((option) => (
           <Chip
             key={option}
@@ -66,7 +76,7 @@ export function MultiChoice<T extends string>({
             }
           />
         ))}
-      </View>
+      </Wrapped>
     </View>
   );
 }

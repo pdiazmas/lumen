@@ -42,6 +42,7 @@ import {
   setDelivery,
   setLine,
   setMode,
+  unansweredPayment,
   useCart,
 } from './cartStore';
 import { GroupNotice } from './GroupNotice';
@@ -144,7 +145,24 @@ export default function Cart() {
   });
   const pay = useAction(async () => {
     try {
-      const idempotencyKey = paymentKey(JSON.stringify(order), randomUUID);
+      const signature = JSON.stringify(order);
+      const unanswered = unansweredPayment(signature);
+      if (unanswered) {
+        const { order: placed } = await comidaApi.settleAttempt({ idempotencyKey: unanswered });
+        forgetPaymentKey();
+        if (placed) {
+          setConfirming(false);
+          setRefusal({
+            text: 'comida.alreadyPaid',
+            fix: {
+              label: 'comida.seeOrder',
+              href: { pathname: '/comida/pedido/[id]', params: { id: placed.id } },
+            },
+          });
+          return;
+        }
+      }
+      const idempotencyKey = paymentKey(signature, randomUUID);
       const placed = await comidaApi.createOrder({ ...order, idempotencyKey });
       setConfirming(false);
       clearCart();
@@ -196,6 +214,12 @@ export default function Cart() {
   const located = !delivery || order.address.length >= ADDRESS_MIN;
   // Sin saber cómo va el grupo no se sabe a dónde se entrega ni quién paga el envío.
   const ready = restaurant.open && located && (!groupId || group?.open === true);
+  // El botón dice qué falta: la explicación, más abajo, puede no verse.
+  const blocked = !restaurant.open
+    ? 'comida.cartClosed'
+    : located
+      ? 'comida.pay'
+      : 'comida.pickAddress';
   const confirm = () => {
     setRefusal(null);
     setConfirming(true);
@@ -205,7 +229,7 @@ export default function Cart() {
       header={header}
       footer={
         <Button
-          label={t('comida.pay', { amount: euros(priced.totalCents) })}
+          label={t(blocked, { amount: euros(priced.totalCents) })}
           block
           onPress={ready ? confirm : undefined}
         />
@@ -264,11 +288,7 @@ export default function Cart() {
           <View key={line.dishId} style={{ paddingBottom: space[3] }}>
             <ListItem
               title={line.dish.name}
-              subtitle={
-                line.note
-                  ? `${euros(line.dish.priceCents * line.quantity)} · ${line.note}`
-                  : euros(line.dish.priceCents * line.quantity)
-              }
+              subtitle={euros(line.dish.priceCents * line.quantity)}
               trailing={
                 <QuantityStepper
                   max={ORDER_QUANTITY_MAX}
@@ -279,6 +299,7 @@ export default function Cart() {
               }
               last
             />
+            {line.note ? <Text variant="bodySm">{line.note}</Text> : null}
             <Text variant="bodySm" tone="inkMuted">
               {allergenLine(line.dish)}
             </Text>
@@ -346,9 +367,6 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
-      {restaurant.open && !located ? (
-        <Text tone="inkMuted">{t('comida.addressNeeded')}</Text>
-      ) : null}
       {group ? null : (
         <Button
           label={t('comida.group.start')}
@@ -381,7 +399,8 @@ export default function Cart() {
         confirmLabel={t('comida.confirmPay')}
         cancelLabel={t('common.cancel')}
         onConfirm={() => void pay.run()}
-        onClose={() => setConfirming(false)}
+        // Con el cobro en marcha la hoja no se va: aún no se sabe si hay pedido.
+        onClose={() => (pay.busy ? undefined : setConfirming(false))}
         loading={pay.busy}
         error={pay.error}
         note={t('comida.consumerNote')}

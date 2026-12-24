@@ -9,6 +9,9 @@ import { ListSection } from '@/shell/ListSection';
 import { comidaApi } from './api';
 import { useDayLabel } from './texts';
 
+/** Días con mesas que se ven sin pedir más: los que hay que preparar. */
+const DAYS_SHOWN = 2;
+
 /** Las reservas de cada día, en el orden en que llegan (ya vienen por día y hora). */
 function byDay(bookings: TableBooking[]) {
   const days = new Map<string, TableBooking[]>();
@@ -32,10 +35,12 @@ export function TableBookings({
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
   const [cancelling, setCancelling] = useState<TableBooking | null>(null);
+  const [all, setAll] = useState(false);
+  const days = byDay(bookings);
   const when = (booking: TableBooking) => `${dayLabel(booking.date)}, ${booking.time}`;
   return (
     <>
-      {byDay(bookings).map(([day, tables]) => (
+      {(all ? days : days.slice(0, DAYS_SHOWN)).map(([day, tables]) => (
         <ListSection
           key={day}
           title={t('comida.owner.tablesOn', {
@@ -48,7 +53,6 @@ export function TableBookings({
               <Card key={booking.id}>
                 <CardHeading
                   title={`${booking.time} · ${t('comida.people', { count: booking.partySize })}`}
-                  subtitle={dayLabel(day)}
                   trailing={
                     booking.discountPercent ? (
                       <Badge label={`−${booking.discountPercent} %`} tone="success" />
@@ -73,6 +77,13 @@ export function TableBookings({
           </View>
         </ListSection>
       ))}
+      {all || days.length <= DAYS_SHOWN ? null : (
+        <Button
+          label={t('comida.owner.allTables')}
+          variant="secondary"
+          onPress={() => setAll(true)}
+        />
+      )}
       {cancelling ? (
         <ConfirmSheet
           title={t('comida.cancelReservation')}

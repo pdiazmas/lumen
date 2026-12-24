@@ -71,16 +71,22 @@ export class ReviewService {
   }
 
   async list(restaurantId: string, viewerId: string): Promise<ReviewList> {
-    const [rows, ratings, canReview] = await Promise.all([
+    const [latest, mine, ratings, canReview] = await Promise.all([
       this.ctx.db
         .select()
         .from(reviews)
         .where(eq(reviews.restaurantId, restaurantId))
         .orderBy(desc(reviews.updatedAt))
         .limit(REVIEWS_SHOWN),
+      // La propia va siempre: si no, la app ofrecería escribirla de cero y borraría la respuesta.
+      this.ctx.db
+        .select()
+        .from(reviews)
+        .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, viewerId))),
       this.summaries([restaurantId]),
       this.isCustomer(viewerId, restaurantId),
     ]);
+    const rows = [...latest, ...mine.filter(({ id }) => !latest.some((row) => row.id === id))];
     const view = (row: typeof reviews.$inferSelect): Review => ({
       id: row.id,
       stars: row.stars,

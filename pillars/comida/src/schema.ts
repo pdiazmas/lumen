@@ -22,6 +22,19 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
+/**
+ * El texto en el que se busca, ya sin mayúsculas ni acentos: calcularlo en cada búsqueda era casi
+ * todo lo que costaba. Tiene que quitar lo mismo que `plain` en `restaurants.ts`.
+ */
+const searchable = (columns: string) =>
+  text('plain')
+    .notNull()
+    .generatedAlwaysAs(
+      sql.raw(
+        `translate(lower(${columns}), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')`,
+      ),
+    );
+
 /** Esquema de Comida, en su propia base de datos (NFR-08). */
 export const comida = pgSchema('comida');
 
@@ -52,6 +65,7 @@ export const restaurants = comida.table('restaurants', {
   bookingDiscount: integer('booking_discount').notNull().default(0),
   /** En pausa no acepta pedidos, esté o no dentro de su horario. */
   paused: boolean('paused').notNull().default(false),
+  plain: searchable(`name || ' ' || description`),
 });
 
 export const dishes = comida.table(
@@ -71,6 +85,7 @@ export const dishes = comida.table(
     diets: text('diets').array().$type<Diet[]>().notNull(),
     position: integer('position').notNull(),
     available: boolean('available').notNull().default(true),
+    plain: searchable(`name || ' ' || section`),
   },
   (t) => [
     index('dishes_restaurant_idx').on(t.restaurantId, t.position),
@@ -106,7 +121,7 @@ export const orderIntents = comida.table(
     createdAt: at('created_at').notNull(),
     /** Este cobro ya no puede acabar en pedido: se devuelve. */
     voidedAt: at('voided_at'),
-    /** Ya se ha devuelto. */
+    /** Ya se ha devuelto, o no había nada que devolver. */
     settledAt: at('settled_at'),
   },
   (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
@@ -153,7 +168,10 @@ export const orders = comida.table(
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
     index('orders_owner_idx').on(t.ownerId, t.id),
     index('orders_group_idx').on(t.groupId),
-    index('orders_restaurant_idx').on(t.restaurantId, t.id),
+    index('orders_restaurant_idx').on(t.restaurantId, t.createdAt),
+    index('orders_unsettled_idx')
+      .on(t.restaurantId, t.id)
+      .where(sql`${t.settlementId} is null`),
     index('orders_refund_pending_idx')
       .on(t.id)
       .where(sql`${t.refundCents} > 0 and ${t.refundId} is null`),
