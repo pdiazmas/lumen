@@ -68,9 +68,7 @@
     "today": "Hoy",
     "todayEmpty": "Nada para hoy todavía.",
     "social": "En Social",
-    "openForYou": "Abrir Para ti",
-    "keepScrolling": "Sigue tirando hacia arriba para abrirlo",
-    "fromSocial": "De Social · @{{name}}"
+    "moreInSocial": "Ver más en Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} se está construyendo",
@@ -1239,7 +1237,8 @@
       "collab": "Coautorías"
     },
     "emptyInterest": "Aún no hay nada de {{name}}",
-    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti."
+    "emptyInterestText": "Prueba con otra categoría o vuelve a Para ti.",
+    "feedModes": "Qué ver en el feed"
   },
   "citas": {
     "welcomeTitle": "Empieza en Citas",

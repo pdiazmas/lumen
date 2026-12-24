@@ -68,9 +68,7 @@
     "today": "Avui",
     "todayEmpty": "Encara no hi ha res per a avui.",
     "social": "A Social",
-    "openForYou": "Obre Per a tu",
-    "keepScrolling": "Continua estirant cap amunt per obrir-lo",
-    "fromSocial": "De Social · @{{name}}"
+    "moreInSocial": "Veure'n més a Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} s'està construint",
@@ -1239,7 +1237,8 @@
       "collab": "Coautories"
     },
     "emptyInterest": "Encara no hi ha res de {{name}}",
-    "emptyInterestText": "Prova una altra categoria o torna a Per a tu."
+    "emptyInterestText": "Prova una altra categoria o torna a Per a tu.",
+    "feedModes": "Què veure al feed"
   },
   "citas": {
     "welcomeTitle": "Comença a Cites",

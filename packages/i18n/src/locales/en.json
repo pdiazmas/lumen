@@ -68,9 +68,7 @@
     "today": "Today",
     "todayEmpty": "Nothing for today yet.",
     "social": "On Social",
-    "openForYou": "Open For you",
-    "keepScrolling": "Keep pulling up to open it",
-    "fromSocial": "From Social · @{{name}}"
+    "moreInSocial": "See more in Social"
   },
   "pillar": {
     "soonTitle": "{{pillar}} is being built",
@@ -1239,7 +1237,8 @@
       "collab": "Collabs"
     },
     "emptyInterest": "Nothing in {{name}} yet",
-    "emptyInterestText": "Try another category or go back to For you."
+    "emptyInterestText": "Try another category or go back to For you.",
+    "feedModes": "What to see in the feed"
   },
   "citas": {
     "welcomeTitle": "Get started in Dating",
