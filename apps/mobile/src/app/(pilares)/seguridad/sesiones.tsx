@@ -19,7 +19,7 @@ const ICONS: Record<Session['platform'], 'movil' | 'ordenador'> = {
 /** Sesiones abiertas (m-nuc-sesiones, d-nuc-sesiones, NUC-13). */
 export default function Sesiones() {
   const { t } = useTranslation();
-  const { data, reload } = useResource(accountApi.sessions);
+  const { data, failed, reload } = useResource(accountApi.sessions);
   const close = useAction(async (id: string) => {
     await accountApi.closeSession(id);
     await reload();
@@ -33,6 +33,8 @@ export default function Sesiones() {
 
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('security.sessions')} leading={<BackButton />} />}
       footer={
         others > 0 ? (

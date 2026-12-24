@@ -7,7 +7,9 @@ import {
   ChatContentSchema,
   ONE_TIME_KEY_REFILL_THRESHOLD,
   type AccountBundles,
+  type AccountDevices,
   type ChatContent,
+  type DeviceBundleDto,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
   type UploadKeysRequest,
@@ -30,6 +32,8 @@ export interface MessagingApi {
   uploadKeys(req: UploadKeysRequest): Promise<void>;
   keyCount(): Promise<{ oneTimeKeys: number }>;
   bundles(accountId: string): Promise<AccountBundles>;
+  /** Dispositivos e identidades de una cuenta, sin gastar claves de un solo uso. */
+  devices(accountId: string): Promise<AccountDevices>;
   send(req: {
     recipientId: string;
     envelopes: {
@@ -238,32 +242,41 @@ export class MessagingClient {
   private async sendTo(recipientId: string, content: ChatContent, optional = false) {
     const plaintext = toBase64(pad(utf8Encode(JSON.stringify(content))));
     for (let attempt = 0; ; attempt++) {
-      const { devices } = await this.api.bundles(recipientId);
+      const { devices } = await this.api.devices(recipientId);
       if (!devices.length) {
         if (optional) return { serverTimestamp: content.sentAt };
         throw new E2eError('NO_DEVICES', 'El destinatario no tiene dispositivos.');
       }
       const envelopes = [];
-      for (const bundle of devices) {
-        const address = { name: recipientId, deviceId: bundle.deviceId };
+      let stale = false;
+      const bundles = await this.bundlesFor(recipientId, devices);
+      for (const device of devices) {
+        const address = { name: recipientId, deviceId: device.deviceId };
+        const bundle = bundles.get(device.deviceId);
         // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
         // (reinstalación), cifrar con la sesión vieja mandaba mensajes que nadie podía leer.
-        if (!(await this.engine.trusts(address, bundle.identityKey))) {
+        if (!(await this.engine.trusts(address, device.identityKey))) {
           // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
           if (recipientId === this.accountId) continue;
           throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
         }
         if (!(await this.engine.hasSession(address))) {
+          if (!bundle) {
+            stale = true;
+            continue;
+          }
           await this.noteNewDevice(address);
           await this.persist(this.engine.processBundle(address, bundle));
         }
         const envelope = await this.persist(this.engine.encrypt(address, plaintext));
         envelopes.push({
-          deviceId: bundle.deviceId,
-          identityKey: bundle.identityKey,
+          deviceId: device.deviceId,
+          identityKey: device.identityKey,
           ...envelope,
         });
       }
+      // Un dispositivo apareció después de pedir los paquetes: se empieza otra vez con la lista nueva.
+      if (stale && attempt < 2) continue;
       if (!envelopes.length) return { serverTimestamp: content.sentAt };
       try {
         return await this.api.send({ recipientId, envelopes });
@@ -272,6 +285,19 @@ export class MessagingClient {
         if ((error as { code?: string }).code !== 'DEVICES_CHANGED' || attempt >= 2) throw error;
       }
     }
+  }
+
+  /**
+   * Paquetes para abrir sesión, solo si falta alguna (EST-22): pedirlos gasta una clave de un solo
+   * uso de cada dispositivo, y en una conversación ya abierta no hacen falta.
+   */
+  private async bundlesFor(recipientId: string, devices: AccountDevices['devices']) {
+    const open = await Promise.all(
+      devices.map((d) => this.engine.hasSession({ name: recipientId, deviceId: d.deviceId })),
+    );
+    if (open.every(Boolean)) return new Map<number, DeviceBundleDto>();
+    const { devices: fresh } = await this.api.bundles(recipientId);
+    return new Map(fresh.map((bundle) => [bundle.deviceId, bundle]));
   }
 
   /** false si el sobre se queda sin abrir a la espera de que se acepte una identidad nueva. */

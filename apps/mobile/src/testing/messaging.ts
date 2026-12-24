@@ -63,6 +63,11 @@ export class FakeMessagingServer {
         if (fallbackKey) d.fallbackKey = fallbackKey;
       },
       keyCount: async () => ({ oneTimeKeys: this.devices.get(accountId)!.oneTimeKeys.length }),
+      devices: async (target) => {
+        const d = target === accountId ? undefined : this.devices.get(target);
+        const found = d ? [{ deviceId: d.deviceId, identityKey: d.identityKey }] : [];
+        return { accountId: target, devices: found };
+      },
       bundles: async (target): Promise<AccountBundles> => {
         const d = target === accountId ? undefined : this.devices.get(target);
         if (!d) return { accountId: target, devices: [] };

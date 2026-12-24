@@ -52,7 +52,15 @@ export class AdminSupportController {
     @IdParam('id') id: string,
     @ZodBody(SupportWriteSchema) body: SupportWrite,
   ): Promise<void> {
+    await this.audited(me, id, 'Respuesta de soporte');
     await this.support.cases.reply(me.member, id, body.text);
+  }
+
+  /** Escribir en un caso o cerrarlo pide el mismo acceso que leerlo, y deja rastro (EST-71). */
+  private async audited(me: StaffPrincipal, id: string, action: string): Promise<void> {
+    const { accountId, ref, status } = (await this.support.cases.detail(id)).case;
+    const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
+    await this.access.record(me, action, grant);
   }
 
   /**
@@ -71,7 +79,8 @@ export class AdminSupportController {
 
   @Post('cases/:id/resolve')
   @HttpCode(204)
-  async resolve(@IdParam('id') id: string): Promise<void> {
+  async resolve(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    await this.audited(me, id, 'Caso resuelto');
     await this.support.cases.resolve(id);
   }
 }

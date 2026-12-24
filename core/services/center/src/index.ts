@@ -10,6 +10,8 @@ import type {
 } from '@lumen/contracts';
 
 const NOTICES_MAX = 100;
+/** Lo que se espera a un pilar antes de seguir sin él (EST-61): uno lento no frena Inicio. */
+export const SOURCE_TIMEOUT_MS = 4000;
 
 /** Cuándo abrió cada persona el centro de avisos por última vez. */
 export interface SeenStore {
@@ -25,6 +27,9 @@ export interface CenterOptions {
   seen: SeenStore;
   topics: TopicPrefs;
   clock: { now(): Date };
+  /** Una fuente ha fallado o no ha contestado a tiempo: para dejar rastro, sin datos de nadie. */
+  onFailure?: (topic: NoticeTopic, error: unknown) => void;
+  timeoutMs?: number;
 }
 
 /** Los avisos de seguridad llegan siempre; los de cada pilar, si la persona no los ha apagado. */
@@ -38,23 +43,39 @@ const newestFirst = <T extends { at: string }>(items: T[]) =>
  * Junta lo que aporta cada fuente sin guardar nada de los pilares (D-93). Si una fuente falla, el
  * resto se sigue enseñando: un pilar caído no deja a nadie sin avisos de seguridad.
  */
-async function collect<T>(
-  sources: CenterSource[],
-  read: (source: CenterSource) => Promise<T[]> | undefined,
-): Promise<T[]> {
-  const results = await Promise.allSettled(sources.flatMap((s) => read(s) ?? []));
-  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('CENTER_SOURCE_TIMEOUT')), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
-export function createCenter({ sources, seen, topics, clock }: CenterOptions) {
+type Read<T> = (source: CenterSource) => Promise<T[]> | undefined;
+
+export function createCenter({ sources, seen, topics, clock, ...options }: CenterOptions) {
+  const timeoutMs = options.timeoutMs ?? SOURCE_TIMEOUT_MS;
+
   const active = async (accountId: string) => {
     const prefs = await topics(accountId);
     return sources.filter((s) => enabled(s.topic, prefs));
   };
 
-  async function notices(viewer: CenterViewer): Promise<Notices> {
+  async function collect<T>(from: CenterSource[], read: Read<T>): Promise<T[]> {
+    const one = async (source: CenterSource): Promise<T[]> => {
+      try {
+        return await withTimeout(read(source) ?? Promise.resolve([]), timeoutMs);
+      } catch (error) {
+        options.onFailure?.(source.topic, error);
+        return [];
+      }
+    };
+    return (await Promise.all(from.map(one))).flat();
+  }
+
+  async function noticesFrom(from: CenterSource[], viewer: CenterViewer): Promise<Notices> {
     const [list, seenAt] = await Promise.all([
-      active(viewer.accountId).then((from) => collect(from, (s) => s.notices?.(viewer))),
+      collect(from, (s) => s.notices?.(viewer)),
       seen.seenAt(viewer.accountId),
     ]);
     const shown: Notice[] = newestFirst(list).slice(0, NOTICES_MAX);
@@ -63,13 +84,15 @@ export function createCenter({ sources, seen, topics, clock }: CenterOptions) {
   }
 
   return {
-    notices,
+    notices: async (viewer: CenterViewer) => noticesFrom(await active(viewer.accountId), viewer),
 
     /** Inicio unificado (TRV-02): lo destacado de cada pilar y cuántos avisos quedan por ver. */
     async home(viewer: CenterViewer): Promise<Home> {
+      // Las preferencias se leen una vez para las dos mitades (EST-61).
+      const from = await active(viewer.accountId);
       const [items, { unread }] = await Promise.all([
-        active(viewer.accountId).then((from) => collect(from, (s) => s.homeItems?.(viewer))),
-        notices(viewer),
+        collect(from, (s) => s.homeItems?.(viewer)),
+        noticesFrom(from, viewer),
       ]);
       return { items: newestFirst<HomeItem>(items), unread };
     },

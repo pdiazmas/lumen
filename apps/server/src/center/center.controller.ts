@@ -2,7 +2,7 @@ import type { CenterSource, Home, Notices, Pillar } from '@lumen/contracts';
 import { createCenter } from '@lumen/center';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
-import { Controller, Get, Headers, HttpCode, Inject, Post } from '@nestjs/common';
+import { Controller, Get, Headers, HttpCode, Inject, Logger, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { perHour } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
@@ -24,6 +24,8 @@ const READ_THROTTLE = perHour(1200);
  */
 @Controller('v1')
 export class CenterController {
+  private readonly logger = new Logger('center');
+
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
     @Inject(CENTER_SOURCES) private readonly sources: PillarSource[],
@@ -49,6 +51,8 @@ export class CenterController {
       topics: async (accountId) => (await notificationPrefs.get(accountId)).topics,
       // Los avisos llevan la hora de cada pilar: se comparan con el reloj del servidor.
       clock: { now: () => new Date() },
+      onFailure: (topic, error) =>
+        this.logger.warn({ topic, error: error instanceof Error ? error.name : 'unknown' }),
     });
   }
 

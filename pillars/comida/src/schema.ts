@@ -93,6 +93,21 @@ export const addresses = comida.table(
  * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
  * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
  */
+/**
+ * Un cobro que se va a pedir a la Cartera (EST-40). Se escribe antes de cobrar y se borra con el
+ * pedido guardado: si el servidor se para entre las dos cosas, queda aquí para devolver el dinero.
+ */
+export const orderIntents = comida.table(
+  'order_intents',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
+);
+
 export const orders = comida.table(
   'orders',
   {

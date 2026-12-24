@@ -7,6 +7,7 @@ import {
   SendMessageRequestSchema,
   UploadKeysRequestSchema,
   type AccountBundles,
+  type AccountDevices,
   type AckRequest,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
@@ -77,6 +78,16 @@ export class MessagingController {
     @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
   ): Promise<AccountBundles> {
     return this.messaging.devices.bundles(me, accountId);
+  }
+
+  /** A quién cifrar, sin gastar claves: la app lo pide en cada envío (EST-22). */
+  @Get('devices/:accountId')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  devices(
+    @CurrentPrincipal() me: Principal,
+    @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
+  ): Promise<AccountDevices> {
+    return this.messaging.devices.list(me, accountId);
   }
 
   @Post('messages')

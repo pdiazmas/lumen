@@ -111,7 +111,7 @@ function ActivityRow({
  */
 export default function Activity() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(postsApi.activity);
+  const { data, failed, reload } = useFocusedResource(postsApi.activity);
   const [kind, setKind] = useState<Kind | null>(null);
   const all = data?.items ?? [];
   const kinds = KINDS.filter((k) => all.some((item) => item.kind === k));
@@ -123,7 +123,11 @@ export default function Activity() {
     await reload();
   };
   return (
-    <Screen header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('social.activity')} leading={<BackButton />} />}
+    >
       {kinds.length > 1 ? (
         <HorizontalRow>
           <Chip label={t('social.all')} selected={!kind} onPress={() => setKind(null)} />

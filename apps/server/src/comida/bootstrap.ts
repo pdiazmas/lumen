@@ -15,6 +15,7 @@ import { openDatabase } from '../database';
 export const comidaWalletPort = (wallet: Wallet): WalletPort => ({
   charge: (accountId, charge) => wallet.merchants.charge(accountId, charge),
   refund: (accountId, refund) => wallet.merchants.refund(accountId, refund),
+  findCharge: (accountId, key) => wallet.merchants.findCharge(accountId, key),
   payout: (accountId, payout) => wallet.merchants.payout(accountId, payout),
 });
 

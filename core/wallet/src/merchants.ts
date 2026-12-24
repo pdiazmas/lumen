@@ -45,6 +45,12 @@ export class MerchantService {
     return movement!;
   }
 
+  /** El cobro hecho con una clave, para quien necesita saber si llegó a cobrarse (EST-40). */
+  async findCharge(ownerId: string, idempotencyKey: string) {
+    const row = await this.ledger.find(ownerId, idempotencyKey);
+    return row?.kind === 'compra' ? { id: row.id, amountCents: row.amountCents } : null;
+  }
+
   /**
    * Liquida a la cuenta de quien gestiona un comercio lo que se cobró por él (COM-29). Sale de la
    * cuenta `comercios` y nunca más de lo que hay en ella: un cálculo equivocado no crea dinero.
@@ -54,21 +60,18 @@ export class MerchantService {
       this.accounts.requireVerified(payeeId),
       this.accounts.system('comercios'),
     ]);
-    const row = await this.ctx.db.transaction(async (tx) => {
-      const repeated = await this.ledger.find(payeeId, input.idempotencyKey, tx);
-      if (!repeated && (await this.ledger.balance(merchants.id, tx)) < input.amountCents) {
-        throw new LumenError('CONFLICT');
-      }
-      return this.ledger.post(tx, {
+    const row = await this.ctx.db.transaction((tx) =>
+      this.ledger.post(tx, {
         kind: 'liquidacion',
+        covered: true,
         initiatorId: payeeId,
         idempotencyKey: input.idempotencyKey,
         debit: merchants,
         credit: account,
         amountCents: input.amountCents,
         concept: input.merchant,
-      });
-    });
+      }),
+    );
     const [movement] = await this.movements.hydrate(account, [row]);
     return movement!;
   }

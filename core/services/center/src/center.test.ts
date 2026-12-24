@@ -5,7 +5,7 @@ import {
   type Notice,
   type NotificationTopic,
 } from '@lumen/contracts';
-import { createCenter, type SeenStore } from './index';
+import { createCenter, type CenterOptions, type SeenStore } from './index';
 
 const viewer = { accountId: '01900000-0000-7000-8000-000000000001', sessionId: 's1' };
 
@@ -28,7 +28,11 @@ const item = (kind: HomeItem['kind'], at: string): HomeItem => ({
   at,
 });
 
-function setup(sources: CenterSource[], topics = NOTIFICATION_DEFAULTS.topics) {
+function setup(
+  sources: CenterSource[],
+  topics = NOTIFICATION_DEFAULTS.topics,
+  extra: Partial<CenterOptions> = {},
+) {
   let seenAt: Date | null = null;
   const seen: SeenStore = {
     seenAt: async () => seenAt,
@@ -42,6 +46,7 @@ function setup(sources: CenterSource[], topics = NOTIFICATION_DEFAULTS.topics) {
     seen,
     topics: async () => topics,
     clock: { now: () => now.value },
+    ...extra,
   });
   return { center, now };
 }
@@ -107,5 +112,29 @@ describe('inicio unificado (TRV-02)', () => {
     const home = await center.home(viewer);
     expect(home.items.map((i) => i.kind)).toEqual(['citas.matches', 'social.posts']);
     expect(home.unread).toBe(3);
+  });
+
+  test('una fuente que no contesta a tiempo no frena al resto y deja rastro (EST-61)', async () => {
+    const failed: string[] = [];
+    const slow: CenterSource = { topic: 'trabajo', notices: () => new Promise(() => undefined) };
+    const { center } = setup([slow, security], undefined, {
+      timeoutMs: 20,
+      onFailure: (topic) => failed.push(topic),
+    });
+    const { notices } = await center.notices(viewer);
+    expect(notices.map((n) => n.kind)).toEqual(['seguridad.session']);
+    expect(failed).toEqual(['trabajo']);
+  });
+
+  test('Inicio lee las preferencias una sola vez (EST-61)', async () => {
+    let reads = 0;
+    const { center } = setup([social], undefined, {
+      topics: async () => {
+        reads += 1;
+        return NOTIFICATION_DEFAULTS.topics;
+      },
+    });
+    await center.home(viewer);
+    expect(reads).toBe(1);
   });
 });

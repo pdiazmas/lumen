@@ -37,7 +37,7 @@ export default function Plus() {
   const { t } = useTranslation();
   const euros = useEuros();
   const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
-  const { data, reload } = useFocusedResource(plusApi.status);
+  const { data, failed, reload } = useFocusedResource(plusApi.status);
   const [chosen, setChosen] = useState<PlusTier | null>(null);
   const [buying, setBuying] = useState(false);
   const tier = chosen ?? (data?.tier === 'gratis' ? 'plus' : (data?.tier ?? 'plus'));
@@ -74,6 +74,8 @@ export default function Plus() {
 
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('plus.title')} leading={<BackButton />} />}
       footer={footer}
     >

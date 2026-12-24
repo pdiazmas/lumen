@@ -174,9 +174,13 @@ const loadSettings = async () => {
 /** Ajustes de Citas (m-cit-ajustes): pausa e incógnito (CIT-28), ocultarse (CIT-36) y plan (CIT-30). */
 export default function Settings() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(loadSettings);
+  const { data, failed, reload } = useFocusedResource(loadSettings);
   return (
-    <Screen header={<ScreenHeader title={t('citas.settings')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('citas.settings')} leading={<BackButton />} />}
+    >
       {data ? <Options status={data.status} hidden={data.hidden} reload={reload} /> : null}
     </Screen>
   );

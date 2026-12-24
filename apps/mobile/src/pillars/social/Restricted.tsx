@@ -11,7 +11,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 /** Cuentas restringidas: sus comentarios solo los ven ellas (SOC-24). */
 export default function Restricted() {
   const { t } = useTranslation();
-  const { data, reload } = useFocusedResource(controlsApi.restricted);
+  const { data, failed, reload } = useFocusedResource(controlsApi.restricted);
   const accounts = data?.accounts ?? [];
   const lift = (accountId: string) =>
     void controlsApi
@@ -19,7 +19,11 @@ export default function Restricted() {
       .then(reload)
       .catch(() => undefined);
   return (
-    <Screen header={<ScreenHeader title={t('social.restricted')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('social.restricted')} leading={<BackButton />} />}
+    >
       <Text tone="inkMuted">{t('social.restrictedHelp')}</Text>
       {data && !accounts.length ? (
         <EmptyState icon="candado" title={t('social.noRestricted')} />

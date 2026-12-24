@@ -18,6 +18,9 @@ export class FakeWallet implements WalletPort {
   private readonly done = new Map<string, { id: string }>();
   /** Si se pone, la siguiente devolución falla una vez (cartera caída). */
   failNextRefund = false;
+  /** El cobro se hace, pero quien lo pidió no llega a saberlo: como si el servidor se parase. */
+  loseNextChargeReply = false;
+  private readonly charges = new Map<string, { id: string; amountCents: number }>();
 
   balance(accountId: string) {
     return this.balances.get(accountId) ?? 0;
@@ -33,7 +36,19 @@ export class FakeWallet implements WalletPort {
     return movement;
   }
   async charge(accountId: string, charge: MerchantCharge) {
-    return this.once(accountId, charge.idempotencyKey, -charge.amountCents);
+    const movement = this.once(accountId, charge.idempotencyKey, -charge.amountCents);
+    this.charges.set(`${accountId}:${charge.idempotencyKey}`, {
+      id: movement.id,
+      amountCents: charge.amountCents,
+    });
+    if (this.loseNextChargeReply) {
+      this.loseNextChargeReply = false;
+      throw new LumenError('INTERNAL');
+    }
+    return movement;
+  }
+  async findCharge(accountId: string, idempotencyKey: string) {
+    return this.charges.get(`${accountId}:${idempotencyKey}`) ?? null;
   }
   /** Sin cuenta de Banco no se puede ingresar: se da de alta poniéndole saldo. */
   async payout(accountId: string, payout: MerchantPayout) {

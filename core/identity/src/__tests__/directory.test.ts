@@ -14,6 +14,14 @@ async function user(username: string, phone: string, displayName = username) {
   return { id: account.id, tokens };
 }
 
+/** Congelar pide tener con qué reactivar: una contraseña de dos pasos. */
+async function freeze({ id, tokens }: Awaited<ReturnType<typeof user>>) {
+  await env.identity.secondFactor.enable(id, { password: 'castillo-gardeny-1' });
+  await env.identity.emergency.freeze(
+    (await env.identity.sessions.authenticate(tokens.accessToken))!,
+  );
+}
+
 describe('directorio de personas (NUC-02)', () => {
   test('busca por el principio del @usuario, sin uno mismo, congeladas ni bloqueos', async () => {
     const marta = await user('marta', '+34600000001');
@@ -29,9 +37,7 @@ describe('directorio de personas (NUC-02)', () => {
 
     await env.identity.blocks.block(lais.id, marta.id);
     expect(await names('laia')).toEqual(['laia.giro']);
-    await env.identity.emergency.freeze(
-      (await env.identity.sessions.authenticate(laia.tokens.accessToken))!,
-    );
+    await freeze(laia);
     expect(await names('laia')).toEqual([]);
     expect(await env.identity.directory.isActive(laia.id)).toBe(false);
     expect(await env.identity.directory.isActive(marta.id)).toBe(true);
@@ -55,9 +61,7 @@ describe('directorio de personas (NUC-02)', () => {
     expect(await env.identity.directory.byPhones(['+34600000002', '+34699999999'])).toEqual([
       laia.id,
     ]);
-    await env.identity.emergency.freeze(
-      (await env.identity.sessions.authenticate(laia.tokens.accessToken))!,
-    );
+    await freeze(laia);
     expect(await env.identity.directory.byPhones(['+34600000002'])).toEqual([]);
     expect(await env.identity.directory.byPhones([])).toEqual([]);
   });

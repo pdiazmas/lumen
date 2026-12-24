@@ -13,6 +13,11 @@ export type ComidaTx = Parameters<Parameters<ComidaDb['transaction']>[0]>[0];
 export interface WalletPort {
   charge(accountId: string, charge: MerchantCharge): Promise<{ id: string }>;
   refund(accountId: string, refund: MerchantRefund): Promise<{ id: string }>;
+  /** El cobro hecho con una clave, si llegó a hacerse (EST-40). */
+  findCharge(
+    accountId: string,
+    idempotencyKey: string,
+  ): Promise<{ id: string; amountCents: number } | null>;
   /** Ingresa al dueño de un restaurante lo vendido, ya sin la comisión (COM-29). */
   payout(accountId: string, payout: MerchantPayout): Promise<{ id: string }>;
 }

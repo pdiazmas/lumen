@@ -7,7 +7,8 @@ import {
   type JobQuestion,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, ne } from 'drizzle-orm';
+
 import type { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import type { JobService } from './jobs';
@@ -37,6 +38,12 @@ function assertAnswered(questions: JobQuestion[], answers: ApplicationCreate['an
 /** Candidaturas: inscribirse con el perfil, seguir su estado y gestionarlas (TRA-10, 12, 15). */
 /** Estados en los que la empresa puede escribir a la persona (TRA-14). */
 const CHAT_STATUSES: ApplicationStatus[] = ['en-proceso', 'finalista'];
+
+/** Una candidatura que ha cambiado de estado, sin nada de la oferta. */
+export type MovedApplication = Pick<
+  typeof applications.$inferSelect,
+  'id' | 'jobId' | 'status' | 'updatedAt'
+>;
 
 export class ApplicationService {
   constructor(
@@ -72,6 +79,30 @@ export class ApplicationService {
       .orderBy(desc(applications.id))
       .limit(APPLICATIONS_SHOWN);
     return this.views(candidateId, rows);
+  }
+
+  /**
+   * Las candidaturas propias que han cambiado de estado desde una fecha, sin oferta ni empresa:
+   * lo justo para el centro de avisos, que lo pide a menudo (EST-61).
+   */
+  movedSince(candidateId: string, since: Date): Promise<MovedApplication[]> {
+    return this.ctx.db
+      .select({
+        id: applications.id,
+        jobId: applications.jobId,
+        status: applications.status,
+        updatedAt: applications.updatedAt,
+      })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.candidateId, candidateId),
+          ne(applications.status, 'enviada'),
+          gte(applications.updatedAt, since),
+        ),
+      )
+      .orderBy(desc(applications.id))
+      .limit(APPLICATIONS_SHOWN);
   }
 
   /**

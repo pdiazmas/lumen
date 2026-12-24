@@ -63,7 +63,8 @@ export class StoryService {
   /** Fila del feed: tú primero y después lo que no has visto de quien sigues (m-soc-feed). */
   async tray(viewerId: string): Promise<StoryTray> {
     const followed = await this.follows.followingIds(viewerId, FOLLOWED_MAX);
-    const rows = await this.active(viewerId, [viewerId, ...followed]);
+    // A quien se sigue ya se le puede ver: no hace falta preguntarlo autora por autora (EST-21).
+    const rows = await this.active(viewerId, [viewerId, ...followed], false);
     const list = await this.hydrate(viewerId, rows);
     const byAuthor = new Map<string, Story[]>();
     for (const story of list) {
@@ -233,7 +234,7 @@ export class StoryService {
   }
 
   /** Activas de unas autoras que quien mira puede ver, sin bloqueos y respetando el público. */
-  private async active(viewerId: string, authorIds: string[]): Promise<StoryRow[]> {
+  private async active(viewerId: string, authorIds: string[], check = true): Promise<StoryRow[]> {
     const blocked = await this.ctx.identity.blockedIds(viewerId);
     const closeTo = this.ctx.db
       .select({ id: bestFriends.ownerId })
@@ -256,6 +257,7 @@ export class StoryService {
         ),
       )
       .orderBy(asc(stories.createdAt));
+    if (!check) return rows;
     const visible = await Promise.all(
       [...new Set(rows.map((r) => r.authorId))].map(
         async (id) => [id, await this.visibility.canSee(viewerId, id)] as const,

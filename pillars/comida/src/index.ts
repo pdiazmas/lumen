@@ -52,6 +52,7 @@ export function createComida(ctx: ComidaContext) {
     demoVenueId: (name: string) => demoVenueId(ctx, name),
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
+    settleIntents: () => orders.settleIntents(),
 
     /** Copia de los datos de Comida de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {

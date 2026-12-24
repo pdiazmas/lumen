@@ -1,6 +1,7 @@
 import {
   LumenError,
   type AccountBundles,
+  type AccountDevices,
   type DeviceBundleDto,
   type SignedKey,
   type RegisterDeviceRequest,
@@ -80,14 +81,31 @@ export class DeviceService {
    * de un solo uso por dispositivo; si se han agotado, el paquete lleva solo la de reserva.
    */
   async bundles(caller: Caller, accountId: string): Promise<AccountBundles> {
-    await this.assertCanContact(caller.accountId, accountId);
-    const list = await this.activeDevices(accountId);
     const result: DeviceBundleDto[] = [];
-    for (const device of list) {
-      if (accountId === caller.accountId && device.sessionId === caller.sessionId) continue;
+    for (const device of await this.reachable(caller, accountId)) {
       result.push(await this.takeBundle(device));
     }
     return { accountId, devices: result };
+  }
+
+  /**
+   * Dispositivos de una cuenta con su identidad, sin gastar ninguna clave (EST-22): quien ya tiene
+   * sesión con todos no necesita más para cifrar.
+   */
+  async list(caller: Caller, accountId: string): Promise<AccountDevices> {
+    const found = await this.reachable(caller, accountId);
+    return {
+      accountId,
+      devices: found.map((d) => ({ deviceId: d.deviceId, identityKey: b64(d.identityKey) })),
+    };
+  }
+
+  /** Los dispositivos a los que quien llama puede cifrar: todos menos el suyo propio. */
+  private async reachable(caller: Caller, accountId: string): Promise<DeviceRow[]> {
+    await this.assertCanContact(caller.accountId, accountId);
+    const mine = (d: DeviceRow) =>
+      accountId === caller.accountId && d.sessionId === caller.sessionId;
+    return (await this.activeDevices(accountId)).filter((d) => !mine(d));
   }
 
   /** El dispositivo de esta sesión; sin alta no se puede enviar ni recibir. */

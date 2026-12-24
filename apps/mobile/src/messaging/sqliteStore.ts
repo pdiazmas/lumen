@@ -1,6 +1,7 @@
 import { initCrypto, KEY_BYTES, randomBytes } from '@lumen/crypto';
 import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
+import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import { secureValue } from '@/state/secureValue';
 import {
@@ -15,6 +16,7 @@ import {
 import { migrate } from './schemaVersion';
 
 const DB_NAME = 'lumen-mensajes.db';
+const DAMAGED_NAME = 'lumen-mensajes.danada.db';
 /** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
 const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
@@ -43,13 +45,28 @@ const SELECT = 'SELECT data FROM messages';
 const toHex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 
-async function loadOrCreateKey(): Promise<string> {
+/** `created` dice si la clave es de ahora: solo entonces un fichero que no abre es de otra sesión. */
+async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {
   const existing = await dbKey.load();
-  if (existing) return existing;
+  if (existing) return { key: existing, created: false };
   await initCrypto();
   const key = toHex(randomBytes(KEY_BYTES));
   await dbKey.save(key);
-  return key;
+  return { key, created: true };
+}
+
+/**
+ * Con la clave de siempre, un fichero que no abre está dañado (ROB-38): no se borra, se aparta con
+ * otro nombre por si se puede recuperar, y la mensajería sigue con una base vacía y la misma clave.
+ */
+function setAside(): void {
+  for (const suffix of ['', '-wal', '-shm']) {
+    const file = new File(SQLite.defaultDatabaseDirectory as string, `${DB_NAME}${suffix}`);
+    if (!file.exists) continue;
+    const target = new File(SQLite.defaultDatabaseDirectory as string, `${DAMAGED_NAME}${suffix}`);
+    if (target.exists) target.delete();
+    file.move(target);
+  }
 }
 
 /** La conexión abierta, para cerrarla antes de borrar el fichero al salir. */
@@ -75,15 +92,17 @@ const isWrongKey = (error: unknown) =>
 /**
  * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
  * Todas las consultas van parametrizadas. Si el fichero no se abre con la clave del llavero (quedó
- * de una sesión anterior), no se puede leer: se borra y se empieza de cero.
+ * de una sesión anterior), no se puede leer: se borra y se empieza de cero. Si la clave era la de
+ * siempre, el fichero está dañado: se aparta sin borrarlo.
  */
 export async function openMessagingStore(): Promise<MessagingStore> {
-  const key = await loadOrCreateKey();
+  const { key, created } = await loadOrCreateKey();
   const db = await openWithKey(key).catch(async (error: unknown) => {
     // Solo se borra si la clave no abre el fichero. Con cualquier otro fallo (disco lleno, fichero
     // ocupado) se deja como está y la mensajería lo vuelve a intentar: borrar perdía el historial.
     if (!isWrongKey(error)) throw error;
-    await SQLite.deleteDatabaseAsync(DB_NAME);
+    if (created) await SQLite.deleteDatabaseAsync(DB_NAME);
+    else setAside();
     return openWithKey(key);
   });
   opened = db;
