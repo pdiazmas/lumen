@@ -1,0 +1,43 @@
+# Respuesta a incidentes (SEC-23)
+
+Este plan sirve para cualquier incidente que afecte a la seguridad o a los datos de las personas:
+acceso indebido, fuga, robo de cuentas en masa, caída por ataque o una vulnerabilidad explotada.
+
+## 1. Detectar y declarar (minutos)
+
+- Cualquier persona del equipo que vea algo raro lo declara en el canal de incidentes con hora,
+  qué ha visto y dónde. Ante la duda, se declara.
+- Quien está de guardia asume la coordinación y abre el registro del incidente: hora a hora, qué se
+  sabe y qué se hace.
+
+## 2. Contener (la primera hora)
+
+- Apagar la función afectada con su interruptor (TRV-18): `@lumen/flags`, sin desplegar.
+- Bloqueo de emergencia de las cuentas afectadas (NUC-25) y cierre de sus sesiones.
+- Revocar y rotar las claves o secretos implicados (SEC-16). Un secreto filtrado se rota siempre.
+- Guardar pruebas antes de tocar nada: logs, registro del personal, instantánea de la base.
+
+## 3. Valorar y notificar
+
+- Si hay datos personales afectados, avisar al DPO en el momento. Él decide y notifica a la Agencia
+  Española de Protección de Datos en un máximo de **72 horas** desde que se supo (RGPD, art. 33).
+- Si el riesgo para las personas es alto, avisarlas sin demora con qué ha pasado, qué datos y qué
+  pueden hacer (art. 34), por la app y por su contacto.
+- El CISO informa a dirección y decide si hay que avisar a otras autoridades o socios.
+
+## 4. Erradicar y recuperar
+
+- Corregir la causa con el proceso normal de PR (puertas de la sección 2 de AGENTS.md), con
+  revisión de AppSec.
+- Restaurar desde copias si hace falta (SEC-24) y comprobar que todo funciona antes de reabrir.
+
+## 5. Aprender (en dos semanas)
+
+- Informe posterior sin culpables: cronología, causa, qué funcionó, qué no y acciones con
+  responsable y fecha. Se guarda en `security/reviews/`.
+- Actualizar el modelo de amenazas afectado y, si falta, añadir una prueba que lo habría detectado.
+
+## Simulacros
+
+Un simulacro cada trimestre con un caso distinto (fuga de un secreto, robo de cuentas, caída). El
+primero, antes del lanzamiento.

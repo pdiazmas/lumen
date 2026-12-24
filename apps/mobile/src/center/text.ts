@@ -1,0 +1,176 @@
+import type { HomeItem, Notice, PublicProfile } from '@lumen/contracts';
+import type { IconName } from '@lumen/ui';
+import type { Href } from 'expo-router';
+import type { TFunction } from 'i18next';
+import { joinList } from '@/shell/joinList';
+
+const nameOf = (p: PublicProfile) => p.displayName?.split(' ')[0] ?? `@${p.username}`;
+
+/** «Laia y Carla», con la conjunción de cada idioma. */
+const listOf = (people: PublicProfile[], t: TFunction) => joinList(people.map(nameOf), t);
+
+export const TOPIC_ICONS: Record<Notice['topic'], IconName> = {
+  seguridad: 'candado',
+  social: 'social',
+  citas: 'citas',
+  banco: 'banco',
+  trabajo: 'trabajo',
+  comida: 'comida',
+  tienda: 'tienda',
+};
+
+type SocialKind = 'comment' | 'mention' | 'follow' | 'collab' | 'event';
+
+/** Título y subtítulo de un aviso en el idioma del móvil. El servidor no manda textos (D-93). */
+export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) => string) {
+  const [first] = notice.actors;
+  const name = first ? nameOf(first) : '';
+  const more = notice.actors.length - 1 + notice.others;
+  const topic = t(`center.topic.${notice.topic}`);
+  switch (notice.kind) {
+    case 'seguridad.session':
+      return {
+        title: t('center.notice.session', { device: notice.detail ?? '' }),
+        subtitle: t('center.notice.sessionSub'),
+      };
+    case 'seguridad.decision':
+      return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
+    case 'seguridad.soporte':
+      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+    case 'citas.match':
+      return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
+    case 'citas.like':
+      return first
+        ? { title: t('center.notice.datingLikeBy', { name, count: more }), subtitle: topic }
+        : { title: t('center.notice.datingLike', { count: notice.others }), subtitle: topic };
+    case 'banco.payment':
+    case 'banco.request': {
+      // El importe llega en céntimos en `detail`; el concepto no sale de Banco.
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.payment' ? 'payment' : 'moneyRequest';
+      return { title: t(`center.notice.${key}`, { name, amount }), subtitle: topic };
+    }
+    case 'banco.charge':
+    case 'banco.income': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind === 'banco.charge' ? 'charge' : 'income';
+      return { title: t(`center.notice.${key}`, { amount }), subtitle: topic };
+    }
+    case 'banco.hold':
+      return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'trabajo.status':
+      return {
+        title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
+        subtitle: topic,
+      };
+    case 'comida.table':
+      return {
+        title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
+        subtitle: t('center.notice.tableFreeSub'),
+      };
+    case 'tienda.shipped':
+      return { title: t('center.notice.shopShipped'), subtitle: topic };
+    case 'tienda.order':
+      return { title: t('center.notice.shopOrder'), subtitle: t('center.notice.shopOrderSub') };
+    case 'tienda.return':
+      return { title: t('center.notice.shopReturn'), subtitle: t('center.notice.shopReturnSub') };
+    case 'social.like':
+      return { title: t('center.notice.like', { name, count: more }), subtitle: topic };
+    default:
+      return {
+        title: t(`center.notice.${notice.kind.slice('social.'.length) as SocialKind}`, { name }),
+        subtitle: topic,
+      };
+  }
+}
+
+/** A dónde lleva tocar un aviso. */
+export function noticeTarget(notice: Notice): Href {
+  const [first] = notice.actors;
+  switch (notice.kind) {
+    case 'seguridad.session':
+      return '/seguridad/sesiones';
+    case 'seguridad.decision':
+      return '/seguridad/denuncias';
+    case 'seguridad.soporte':
+      return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
+    case 'citas.match':
+      return notice.ref
+        ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
+        : '/citas/matches';
+    case 'citas.like':
+      return '/citas/likes';
+    case 'banco.payment':
+    case 'banco.charge':
+    case 'banco.income':
+      return notice.ref
+        ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
+        : '/banco/movimientos';
+    case 'banco.request':
+      return '/banco/peticiones';
+    case 'banco.hold':
+      return '/banco';
+    case 'trabajo.status':
+      return notice.ref
+        ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
+        : '/trabajo/candidaturas';
+    case 'comida.table':
+      return '/comida/reservas';
+    case 'tienda.shipped':
+      return notice.ref
+        ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }
+        : '/tienda/pedidos';
+    case 'tienda.order':
+    case 'tienda.return':
+      return '/tienda/vender';
+    case 'social.follow':
+      return first
+        ? { pathname: '/social/perfil/[usuario]', params: { usuario: first.username } }
+        : '/social/actividad';
+    case 'social.event':
+      return notice.ref
+        ? { pathname: '/social/eventos/[id]', params: { id: notice.ref } }
+        : '/social/eventos';
+    case 'social.comment':
+      return notice.ref
+        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref, comentarios: '1' } }
+        : '/social/actividad';
+    default:
+      return notice.ref
+        ? { pathname: '/social/publicacion/[id]', params: { id: notice.ref } }
+        : '/social/actividad';
+  }
+}
+
+/** Una fila de «Para ti» en Inicio (m-trv-inicio). */
+export function homeItemText(item: HomeItem, t: TFunction) {
+  const names = listOf(item.actors, t);
+  switch (item.kind) {
+    case 'citas.matches':
+      return {
+        title: t('center.home.matches', { count: item.count }),
+        subtitle: t('center.home.matchesSub', { names, count: item.actors.length }),
+        href: '/citas/matches' as Href,
+      };
+    case 'citas.likes':
+      return {
+        title: t('center.home.likes', { count: item.count }),
+        subtitle: t('center.home.likesSub'),
+        href: '/citas/likes' as Href,
+      };
+    case 'banco.requests':
+      return {
+        title: t('center.home.moneyRequests', { count: item.count }),
+        subtitle: t('center.home.moneyRequestsSub', { names, count: item.actors.length }),
+        href: '/banco/peticiones' as Href,
+      };
+    case 'social.posts': {
+      const extra = item.count - item.actors.length;
+      return {
+        title: t('center.home.posts', { names, count: item.actors.length }),
+        subtitle: extra ? t('center.home.postsMore', { count: extra }) : t('center.topic.social'),
+        href: '/social' as Href,
+      };
+    }
+  }
+}

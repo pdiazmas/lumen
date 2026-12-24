@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, INVISIBLE, IsoDateTimeSchema, LocaleSchema } from './common';
 
 /** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
 export const CURRENT_TERMS_VERSION = '2026-12';
@@ -12,7 +12,11 @@ export const UsernameSchema = z
   .toLowerCase()
   .regex(USERNAME_PATTERN, 'De 3 a 35 caracteres: letras, números, punto o guion bajo.');
 
-export const DisplayNameSchema = z.string().trim().min(1).max(50);
+/** Nombre visible: sin caracteres invisibles ni de sentido de lectura, y con algo que leer. */
+export const DisplayNameSchema = z
+  .string()
+  .transform((name) => name.replace(INVISIBLE, '').trim())
+  .pipe(z.string().min(1).max(50));
 
 /** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, con letras y números (NUC-04). */
 export const SecondFactorPasswordSchema = z
@@ -33,6 +37,12 @@ export const DestinationSchema = z.discriminatedUnion('channel', [
 ]);
 export type Destination = z.infer<typeof DestinationSchema>;
 
+/** Por dónde puede enviar códigos este servidor: la app solo ofrece lo que de verdad llega. */
+export const AccessMethodsSchema = z
+  .object({ channels: z.array(z.enum(['phone', 'email'])) })
+  .strict();
+export type AccessMethods = z.infer<typeof AccessMethodsSchema>;
+
 export const DeviceInfoSchema = z
   .object({
     name: z.string().trim().min(1).max(60),
@@ -47,6 +57,8 @@ export const OtpStartRequestSchema = z
     contact: DestinationSchema,
     termsVersion: z.string().max(20).optional(),
     adultConfirmed: z.boolean().optional(),
+    /** Idioma del mensaje con el código. */
+    language: LocaleSchema.optional(),
   })
   .strict();
 export type OtpStartRequest = z.infer<typeof OtpStartRequestSchema>;
@@ -59,6 +71,19 @@ export const OtpStartResponseSchema = z
   })
   .strict();
 export type OtpStartResponse = z.infer<typeof OtpStartResponseSchema>;
+
+/** Confirmar la identidad dentro de una sesión, antes de una acción delicada (EST-60). */
+export const ConfirmationStartRequestSchema = z
+  .object({ language: LocaleSchema.optional() })
+  .strict();
+export const ConfirmationStartSchema = OtpStartResponseSchema.extend({
+  channel: z.enum(['phone', 'email']),
+}).strict();
+export type ConfirmationStart = z.infer<typeof ConfirmationStartSchema>;
+export const ConfirmationRequestSchema = z
+  .object({ challengeId: z.string().min(16).max(64), code: z.string().regex(/^\d{6}$/) })
+  .strict();
+export type ConfirmationRequest = z.infer<typeof ConfirmationRequestSchema>;
 
 export const OtpVerifyRequestSchema = z
   .object({

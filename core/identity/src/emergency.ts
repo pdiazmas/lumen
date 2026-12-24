@@ -19,7 +19,16 @@ export class EmergencyService {
     private readonly secondFactor: SecondFactorService,
   ) {}
 
+  /**
+   * Reactivar pide passkey o contraseña: sin ninguna de las dos, congelar dejaría la cuenta sin
+   * vuelta (SEG-06), así que no se congela.
+   */
   async freeze(principal: Principal): Promise<void> {
+    const [passkeys, hasPassword] = await Promise.all([
+      this.passkeys.list(principal.accountId),
+      this.secondFactor.isEnabled(principal.accountId),
+    ]);
+    if (!passkeys.length && !hasPassword) throw new LumenError('CONFLICT');
     await this.ctx.db
       .update(accounts)
       .set({ status: 'frozen', frozenAt: this.ctx.clock.now() })

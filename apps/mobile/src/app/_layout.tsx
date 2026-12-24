@@ -1,34 +1,70 @@
-import {
-  Geist_400Regular,
-  Geist_500Medium,
-  Geist_600SemiBold,
-  Geist_700Bold,
-  useFonts,
-} from '@expo-google-fonts/geist';
-import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono';
-import { ThemeProvider, useTheme } from '@lumen/ui';
+// Antes que nada que cifre: el generador de números aleatorios seguro en Hermes.
+import '@/shell/secureRandom';
+// Enseguida: marca el inicio de la carga para medir el arranque (NFR-04).
+import { reportStartup } from '@/analytics/startup';
+// Un import por peso: el índice del paquete arrastraría al binario los 36 archivos de Geist (NFR-17).
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
+import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
+import { GeistMono_500Medium } from '@expo-google-fonts/geist-mono/500Medium';
+// La letra de Social (diseño de Órbita).
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
+import { SheetInsetContext, ThemeProvider, UiLabelsProvider, useTheme } from '@lumen/ui';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { enableAppSwitcherProtectionAsync } from 'expo-screen-capture';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { I18nextProvider } from 'react-i18next';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { I18nextProvider, useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { accountApi } from '@/api/identity';
+import { useRetryWhile } from '@/api/useRetryWhile';
+import { acceptPendingInvite } from '@/features/plus/pendingInvite';
 import { i18n } from '@/shell/i18n';
-import { usePreferences } from '@/state/preferences';
+import { restorePreferences, usePreferences } from '@/state/preferences';
 import { useSession } from '@/state/session';
 
 void SplashScreen.preventAutoHideAsync();
+// En la vista de apps de iOS, LUMEN sale borroso: ni chats ni perfiles a la vista (SEC-05).
+if (Platform.OS === 'ios') void enableAppSwitcherProtectionAsync().catch(() => undefined);
+
+/** Los componentes de @lumen/ui no llevan textos: lo que dicen al lector de pantalla va en el idioma de la app. */
+function Labelled({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const labels = useMemo(
+    () => ({
+      verified: t('kyc.verified').toLowerCase(),
+      checked: t('common.checked'),
+      unchecked: t('common.unchecked'),
+    }),
+    [t],
+  );
+  return <UiLabelsProvider labels={labels}>{children}</UiLabelsProvider>;
+}
 
 function Themed() {
-  const { name, colors } = useTheme();
+  const { name, colors, reduceMotion } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <>
+    // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
+    <SheetInsetContext.Provider value={insets.bottom}>
       <StatusBar style={name === 'dark' ? 'light' : 'dark'} />
       <Stack
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface0 } }}
+        screenOptions={{
+          headerShown: false,
+          statusBarStyle: name === 'dark' ? 'light' : 'dark',
+          contentStyle: { backgroundColor: colors.surface0 },
+          animation: reduceMotion ? 'none' : 'default',
+        }}
       />
-    </>
+    </SheetInsetContext.Provider>
   );
 }
 
@@ -39,33 +75,64 @@ export default function RootLayout() {
     Geist_600SemiBold,
     Geist_700Bold,
     GeistMono_500Medium,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    SpaceGrotesk_700Bold,
   });
   const theme = usePreferences((s) => s.theme);
   const systemTextSize = usePreferences((s) => s.systemTextSize);
+  const { highContrast, boldText, reduceMotion } = usePreferences((s) => s.accessibility);
 
   const sessionStatus = useSession((s) => s.status);
-  const hasAccount = useSession((s) => s.account !== null);
+  const accountFresh = useSession((s) => s.accountFresh);
 
   useEffect(() => {
     void useSession.getState().restore();
+    void restorePreferences();
   }, []);
-  useEffect(() => {
-    if (sessionStatus === 'signedIn' && !hasAccount)
+  // Una cuenta restaurada del móvil vale para abrir, pero se pide la del servidor igualmente.
+  const needsAccount = sessionStatus === 'signedIn' && !accountFresh;
+  const loadAccount = useCallback(
+    () =>
       accountApi
         .me()
         .then(useSession.getState().setAccount)
-        .catch(() => undefined);
-  }, [sessionStatus, hasAccount]);
+        .catch(() => undefined),
+    [],
+  );
   useEffect(() => {
-    if (loaded && sessionStatus !== 'loading') void SplashScreen.hideAsync();
-  }, [loaded, sessionStatus]);
+    if (needsAccount) void loadAccount();
+  }, [needsAccount, loadAccount]);
+  // Abierta sin conexión, la cuenta se vuelve a pedir sola hasta que llega.
+  useRetryWhile(needsAccount, loadAccount);
+  useEffect(() => {
+    if (sessionStatus === 'signedIn') void acceptPendingInvite();
+  }, [sessionStatus]);
+  // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
+  // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio.
+  const ready = (loaded || Platform.OS === 'web') && sessionStatus !== 'loading';
+  useEffect(() => {
+    if (!ready) return;
+    void SplashScreen.hideAsync();
+    reportStartup();
+  }, [ready]);
 
-  if (!loaded || sessionStatus === 'loading') return null;
+  if (!ready) return null;
   return (
     <SafeAreaProvider>
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider preference={theme} allowFontScaling={systemTextSize}>
-          <Themed />
+        <ThemeProvider
+          preference={theme}
+          allowFontScaling={systemTextSize}
+          highContrast={highContrast}
+          boldText={boldText}
+          reduceMotion={reduceMotion}
+        >
+          <Labelled>
+            <Themed />
+          </Labelled>
         </ThemeProvider>
       </I18nextProvider>
     </SafeAreaProvider>

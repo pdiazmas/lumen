@@ -133,15 +133,25 @@ export const ConsentHistoryResponseSchema = z
   .strict();
 
 /** Partes de la copia de datos (NUC-17). Cada una existe si su pilar está compilado. */
-export const EXPORT_SECTIONS = ['account', 'posts', 'movements', 'applications', 'orders'] as const;
+export const EXPORT_SECTIONS = [
+  'account',
+  'posts',
+  'dating',
+  'movements',
+  'applications',
+  'orders',
+  'shop',
+] as const;
 export const ExportSectionSchema = z.enum(EXPORT_SECTIONS);
 export type ExportSection = z.infer<typeof ExportSectionSchema>;
 export const EXPORT_SECTION_PILLAR: Record<ExportSection, Pillar | null> = {
   account: null,
   posts: 'social',
+  dating: 'citas',
   movements: 'banco',
   applications: 'trabajo',
   orders: 'comida',
+  shop: 'tienda',
 };
 
 export const DataExportRequestSchema = z
@@ -155,6 +165,28 @@ export const DataExportSchema = z
   })
   .strict();
 export type DataExport = z.infer<typeof DataExportSchema>;
+
+type ExportRow = Record<string, unknown>;
+
+/**
+ * Junta las partes de un módulo para la copia de datos: lanza cada consulta y quita los bytes
+ * (archivos y campos sellados), que no van en el .json.
+ */
+export async function collectExport<T>(
+  parts: Record<string, T>,
+  load: (part: T) => Promise<ExportRow[]>,
+): Promise<Record<string, ExportRow[]>> {
+  const entries = await Promise.all(
+    Object.entries(parts).map(async ([key, part]) => {
+      const rows = await load(part);
+      const clean = rows.map((row) =>
+        Object.fromEntries(Object.entries(row).filter(([, v]) => !(v instanceof Uint8Array))),
+      );
+      return [key, clean] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
 
 /** Borrar la cuenta exige confirmarlo de forma explícita en la propia petición. */
 export const DeleteAccountRequestSchema = z.object({ confirm: z.literal(true) }).strict();

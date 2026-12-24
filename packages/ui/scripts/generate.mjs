@@ -70,8 +70,14 @@ const parseSvg = (svg) => {
 };
 // Iconos que usan las pantallas de claude/PANTALLAS.md y no están en recursos.json.
 const extra = {
+  descargar: '<svg><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+  tienda: '<svg><path d="M5.5 8h13l1 11.5h-15zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+  movil: '<svg><rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M11 17.5h2"/></svg>',
+  ordenador:
+    '<svg><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M9 19.5h6M12 16v3.5"/></svg>',
   siguiente: '<svg><path d="M9 5l7 7-7 7"/></svg>',
   luna: '<svg><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>',
+  sol: '<svg><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>',
   microfono:
     '<svg><rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg>',
   responder: '<svg><path d="M8 8h7a4.5 4.5 0 0 1 0 9H7M8 8l3-3M8 8l3 3"/></svg>',
@@ -100,6 +106,19 @@ const extra = {
     '<svg><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
   girar:
     '<svg><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
+  mas: '<svg><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+  compartir: '<svg><path d="M12 15V4M8 8l4-4 4 4M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>',
+  'me-gusta':
+    '<svg><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
+  guardar: '<svg><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>',
+  menos: '<svg><path d="M5 12h14"/></svg>',
+  hucha:
+    '<svg><path d="M5 11a6.5 5.5 0 0 1 13 .5l2 1v3l-2 .5a6.5 5.5 0 0 1-2 2V20h-3v-1.5h-2V20H8v-2.2a5.5 5.5 0 0 1-3-4.3H3.5V11z"/><path d="M10 8.5h3.5"/></svg>',
+  reloj: '<svg><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  recibo:
+    '<svg><path d="M6.5 3.5h11v17l-2.75-1.5L12 20.5 9.25 19 6.5 20.5z"/><path d="M9.5 8h5M9.5 12h5"/></svg>',
+  estrella:
+    '<svg><path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></svg>',
 };
 const icons = Object.fromEntries(
   Object.entries({ ...recursos.iconos, ...extra }).map(([k, v]) => [k, parseSvg(v)]),

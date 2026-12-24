@@ -35,8 +35,10 @@ export class RecoveryService {
       .select({ id: accounts.id, verification: accounts.verification })
       .from(accounts)
       .where(eq(accounts.username, username.toLowerCase()));
+    // Sin cuenta que recuperar se abre igualmente una verificación, que no se guarda: la respuesta
+    // tiene la misma forma y no dice si el nombre de usuario existe.
     if (account?.verification !== 'approved')
-      return { recoveryId, sessionId: `none_${randomToken(16)}` };
+      return { recoveryId, ...(await this.ctx.verifier.start(randomToken(16))) };
 
     const { sessionId } = await this.ctx.verifier.start(account.id);
     await this.ctx.db.insert(recoveries).values({

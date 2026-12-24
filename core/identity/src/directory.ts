@@ -1,23 +1,30 @@
 import { LumenError, type PublicProfile } from '@lumen/contracts';
-import { and, eq, inArray, like, notExists, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, inArray, isNotNull, like, notExists, or, sql } from 'drizzle-orm';
 import type { IdentityContext } from './context';
-import { accounts, blocks } from './schema';
+import { contactDigest } from './otp';
+import { accounts, blocks, contacts } from './schema';
 
 const SEARCH_LIMIT = 20;
 
-/** Búsqueda de personas por @usuario para escribirles. Sin congeladas ni bloqueos (NUC-19). */
+/** Cuentas que los demás pueden ver: activas y sin medida de moderación. */
+const visible = and(eq(accounts.status, 'active'), eq(accounts.moderation, 'none'));
+
+/** Búsqueda de personas por @usuario o por nombre para escribirles. Sin congeladas, moderadas ni bloqueos (NUC-19). */
 export class DirectoryService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async search(viewerId: string, query: string): Promise<PublicProfile[]> {
-    const prefix = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    const byHandle = query.startsWith('@');
+    const term = query.replace(/^@/, '').replace(/[\\%_]/g, (c) => `\\${c}`);
+    const handle = like(accounts.username, `${term.toLowerCase()}%`);
     const rows = await this.ctx.db
       .select()
       .from(accounts)
       .where(
         and(
-          like(accounts.username, `${prefix}%`),
-          eq(accounts.status, 'active'),
+          isNotNull(accounts.username),
+          byHandle ? handle : or(handle, ilike(accounts.displayName, `%${term}%`)),
+          visible,
           sql`${accounts.id} <> ${viewerId}`,
           notExists(
             this.ctx.db
@@ -43,22 +50,45 @@ export class DirectoryService {
     const rows = await this.ctx.db
       .select()
       .from(accounts)
-      .where(and(inArray(accounts.id, ids), eq(accounts.status, 'active')));
+      .where(and(inArray(accounts.id, ids), visible));
     return rows.filter((r) => r.username).map(toProfile);
+  }
+
+  /** Cuentas activas con alguno de estos teléfonos. Se buscan por su huella con clave (SEC-15). */
+  async byPhones(phones: string[]): Promise<string[]> {
+    if (!phones.length) return [];
+    const digests = phones.map((destination) =>
+      contactDigest(this.ctx, { channel: 'phone', destination }),
+    );
+    const rows = await this.ctx.db
+      .selectDistinct({ id: contacts.accountId })
+      .from(contacts)
+      .innerJoin(accounts, eq(accounts.id, contacts.accountId))
+      .where(and(inArray(contacts.digest, digests), visible));
+    return rows.map((r) => r.id);
   }
 
   async isActive(accountId: string): Promise<boolean> {
     const [row] = await this.ctx.db
-      .select({ status: accounts.status })
+      .select({ id: accounts.id })
       .from(accounts)
-      .where(eq(accounts.id, accountId));
-    return row?.status === 'active';
+      .where(and(eq(accounts.id, accountId), visible));
+    return row !== undefined;
   }
 
   async profile(accountId: string): Promise<PublicProfile> {
     const [profile] = await this.profiles([accountId]);
     if (!profile) throw new LumenError('NOT_FOUND');
     return profile;
+  }
+
+  /** Cuenta activa por @usuario (perfil social, SOC-01). */
+  async byUsername(username: string): Promise<PublicProfile | null> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.username, username), visible));
+    return row ? toProfile(row) : null;
   }
 }
 

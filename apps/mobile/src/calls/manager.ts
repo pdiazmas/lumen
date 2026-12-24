@@ -7,7 +7,10 @@ import type { CallRecord } from '@/messaging/store';
 import type { CallsApi } from './api';
 import type { CallEngine, CallSession } from './engine';
 
-/** Una invitación que llega más tarde (el móvil estaba sin conexión) ya no suena. */
+/**
+ * Lo que suena una llamada como mucho. Una invitación que llega más tarde (el móvil estaba sin
+ * conexión) ya no suena, y si en ese tiempo nadie contesta ni cuelga, se da por perdida.
+ */
 export const RING_WINDOW_MS = 60_000;
 
 export type CallPhase = 'ringing' | 'calling' | 'waiting' | 'active';
@@ -53,6 +56,7 @@ export class CallManager {
   /** Claves de las llamadas propias y de las aceptadas, por sala. */
   private readonly keys = new Map<string, string>();
   private readonly admitted = new Set<string>();
+  private ringTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly deps: CallDeps) {
     deps.runtime.onCallSignal((signal) => void this.onSignal(signal).catch(() => undefined));
@@ -72,8 +76,19 @@ export class CallManager {
     const id = await this.createRoom();
     this.begin({ id, peerId, mode, video, direction: 'outgoing', phase: 'calling' });
     await this.record({ outcome: 'unanswered' });
-    await this.signal(peerId, 'invite');
-    await this.connect();
+    try {
+      await this.signal(peerId, 'invite');
+      await this.connect();
+    } catch (error) {
+      // Si no se llega a conectar, el otro móvil no debe quedarse sonando. El aviso sale aunque el
+      // motor ya haya cerrado la llamada por su cuenta al fallar.
+      await this.deps.runtime
+        .send(peerId, mode, this.body('end', id, video))
+        .catch(() => undefined);
+      await this.finish();
+      throw error;
+    }
+    this.stopRingingAfterWindow(id, () => this.hangUp());
   }
 
   /** Crea un enlace para unirse (MSG-18). Devuelve la sala. */
@@ -186,8 +201,14 @@ export class CallManager {
     if (!key) return;
     const base = { id: callId, peerId, video, direction: 'incoming' as const };
     const stale = Date.parse(this.now()) - Date.parse(sentAt) > RING_WINDOW_MS;
-    if (this.call || stale) {
-      if (this.call && peerId === senderId) await this.signalTo(senderId, 'busy', callId, video);
+    // La llamada de un desconocido no suena: queda como perdida en Llamadas, igual que su primer
+    // mensaje queda en Solicitudes. Tampoco se le dice «ocupado», que contaría que hay otra
+    // llamada en marcha (SEG-46).
+    const known = peerId !== senderId || (await this.deps.runtime.knows(senderId, mode));
+    if (this.call || stale || !known) {
+      if (this.call && known && peerId === senderId) {
+        await this.signalTo(senderId, 'busy', callId, video);
+      }
       await this.deps.runtime.saveCall({
         ...base,
         mode,
@@ -199,6 +220,16 @@ export class CallManager {
     this.keys.set(callId, key);
     this.begin({ ...base, mode, callerId: senderId, phase: 'ringing' });
     await this.record({ outcome: 'missed' });
+    this.stopRingingAfterWindow(callId, () => this.finish('missed'));
+  }
+
+  /** Si la llamada sigue sin contestar al acabar la ventana, deja de sonar aunque no llegue el aviso. */
+  private stopRingingAfterWindow(callId: string, stop: () => Promise<void>) {
+    this.ringTimer = setTimeout(() => {
+      const call = this.call;
+      const unanswered = call?.phase === 'ringing' || call?.phase === 'calling';
+      if (call?.id === callId && unanswered) void stop().catch(() => undefined);
+    }, RING_WINDOW_MS);
   }
 
   private async createRoom(): Promise<string> {
@@ -248,6 +279,8 @@ export class CallManager {
     const call = this.call;
     if (!call) return;
     this.store.setState({ call: null });
+    if (this.ringTimer) clearTimeout(this.ringTimer);
+    this.ringTimer = null;
     const session = this.session;
     this.session = null;
     await session?.leave();

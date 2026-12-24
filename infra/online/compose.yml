@@ -1,0 +1,73 @@
+# LUMEN alojado en una máquina propia, sin el Mac (docs/ALOJAMIENTO.md). Se suma al entorno local:
+#   docker compose -f docker-compose.yml -f infra/online/compose.yml up -d
+# De cara a internet solo quedan Caddy (80 y 443) y los medios de las llamadas (7881 y 7882); la base de
+# datos, el almacén y el servidor solo se alcanzan desde dentro.
+services:
+  postgres: { ports: !reset [] }
+  redis: { ports: !reset [] }
+  storage:
+    ports: !reset []
+    environment: { RUSTFS_CONSOLE_ENABLE: 'false' }
+
+  server:
+    build: { target: server }
+    ports: !reset []
+    environment:
+      NODE_ENV: preview
+      DEV_OUTBOX_KEY: ${DEV_OUTBOX_KEY:?Lo genera infra/online/instalar.sh}
+      LIVEKIT_URL: wss://${LUMEN_DOMAIN:?Dominio público de esta máquina}
+      WEBAUTHN_RP_ID: ${LUMEN_DOMAIN}
+      WEBAUTHN_ORIGINS: https://${LUMEN_DOMAIN}
+      CORS_ORIGINS: ''
+      S3_BUCKET: lumen
+
+  calls:
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: false
+          node_ip: ${LUMEN_IP:?IP pública de esta máquina}
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:7880']
+      interval: 10s
+      retries: 5
+    ports: !override ['7881:7881', '7882:7882/udp']
+
+  proxy:
+    image: caddy:2.11.9-alpine
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment: { LUMEN_DOMAIN: '${LUMEN_DOMAIN}' }
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./infra/online/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy-data:/data
+      - proxy-config:/config
+    depends_on:
+      server: { condition: service_healthy }
+
+  # La lanza cada noche lumen-copia.timer; no queda encendida.
+  backup:
+    image: lumen-backup
+    build: { context: ., dockerfile: infra/docker/server.Dockerfile, target: backup }
+    profiles: [backup]
+    security_opt: ['no-new-privileges:true']
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      BACKUP_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432
+      BACKUP_KEY: ${BACKUP_KEY:?Lo genera infra/online/instalar.sh}
+      BACKUP_DIR: /copias
+    volumes: ['${LUMEN_BACKUPS:-/var/backups/lumen}:/copias']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  proxy-data:
+  proxy-config:

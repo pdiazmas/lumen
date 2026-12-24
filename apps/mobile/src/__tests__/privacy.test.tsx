@@ -1,8 +1,9 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { mockServer, routes, signedIn } from '@/testing/router';
-
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import * as Sharing from 'expo-sharing';
+import { compiledModes, isCompiled } from '@/pillars/registry';
+import { useSession } from '@/state/session';
 
 const modes = { modes: MODES.map((mode) => ({ mode, ...MODE_DEFAULTS[mode] })) };
 const consents = (granted = false) => ({
@@ -20,15 +21,19 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   test('al empezar se eligen los modos y se guardan todos', async () => {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/modos' });
+    expect(!!screen.queryByRole('switch', { name: 'Trabajo' })).toBe(isCompiled('trabajo'));
     await fireEvent.press(screen.getByRole('switch', { name: 'Citas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar en LUMEN' }));
     await waitFor(() => expect(screen).toHavePathname('/consentimientos'));
     const modeCalls = calls.filter((c) => c.path.startsWith('/v1/modes'));
-    expect(modeCalls.map((c) => [c.path, c.body])).toEqual([
+    const all = [
       ['/v1/modes/social', { enabled: true }],
       ['/v1/modes/dating', { enabled: true }],
       ['/v1/modes/work', { enabled: false }],
-    ]);
+    ];
+    // En test y main no hay Trabajo: su modo ni se ofrece ni se guarda (TRV-18).
+    const compiled = all.filter(([path]) => compiledModes().some((m) => path === `/v1/modes/${m}`));
+    expect(modeCalls.map((c) => [c.path, c.body])).toEqual(compiled);
   });
 
   test('en Citas el perfil solo lo ven personas verificadas y no se puede cambiar', async () => {
@@ -44,8 +49,8 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   test('cambiar quién te escribe en Social abre las opciones y guarda la elegida', async () => {
     const calls = mockServer({ '/v1/modes': [modes, modes], '/v1/consents': [consents()] });
     await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Quién puede escribirte' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Nadie' }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Quién puede escribirte/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nadie' }));
     await waitFor(() =>
       expect(calls).toContainEqual({ path: '/v1/modes/social', body: { messages: 'nobody' } }),
     );
@@ -86,7 +91,7 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     ).toMatchObject({ checked: true, disabled: true });
     await fireEvent.press(screen.getByRole('button', { name: 'Rechazar todo lo opcional' }));
     await waitFor(() => expect(screen).toHavePathname('/inicio'));
-    expect(calls.at(-1)).toEqual({
+    expect(calls.filter((c) => c.path === '/v1/consents').at(-1)).toEqual({
       path: '/v1/consents',
       body: {
         decisions: [
@@ -133,5 +138,74 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     await fireEvent.press(del());
     await waitFor(() => expect(screen).toHavePathname('/'));
     expect(calls).toEqual([{ path: '/v1/account', body: { confirm: true } }]);
+  });
+
+  test('si el servidor pide confirmar la identidad, se escribe el código y el borrado se repite (EST-60)', async () => {
+    const calls = mockServer({
+      '/v1/account': [serverFailure(403, 'CONFIRMATION_REQUIRED')],
+      '/v1/account/confirmation': [
+        {
+          challengeId: 'c'.repeat(32),
+          expiresAt: '2026-12-24T10:10:00.000Z',
+          resendAfterSeconds: 45,
+          channel: 'email',
+        },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/borrar' });
+    await fireEvent.changeText(screen.getByLabelText('Escribe BORRAR para confirmar'), 'BORRAR');
+    await fireEvent.press(screen.getByRole('button', { name: 'Borrar mi cuenta' }));
+    expect(await screen.findByText(/código al correo de tu cuenta/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+    expect(calls.map((c) => c.path)).toEqual([
+      '/v1/account',
+      '/v1/account/confirmation',
+      '/v1/account/confirmation/verify',
+      '/v1/account',
+    ]);
+    expect(calls[2]?.body).toEqual({ challengeId: 'c'.repeat(32), code: '123456' });
+  });
+
+  test('la copia de datos se entrega como archivo .json con las partes elegidas', async () => {
+    const calls = mockServer({
+      '/v1/privacy/export': [
+        { generatedAt: '2026-12-21T18:00:00.000Z', sections: { account: {} } },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/descargar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pedir mi archivo' }));
+    expect(await screen.findByText('Tu archivo está listo.')).toBeTruthy();
+    expect(calls[0]?.body).toEqual({ sections: expect.arrayContaining(['account']) });
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      expect.stringMatching(/lumen-datos-2026-12-21\.json$/),
+      expect.objectContaining({ mimeType: 'application/json' }),
+    );
+  });
+});
+
+describe('Cerrar sesión (AUD-53)', () => {
+  beforeEach(signedIn);
+
+  test('desde Ajustes cierra la sesión en el servidor y en el móvil', async () => {
+    const session = {
+      id: '0192f0c0-0000-7000-8000-000000000001',
+      deviceName: 'iPhone',
+      platform: 'ios',
+      createdAt: '2026-12-01T10:00:00.000Z',
+      lastSeenAt: '2026-12-23T10:00:00.000Z',
+      current: true,
+    };
+    const calls = mockServer({
+      '/v1/account/sessions': [[session]],
+      [`/v1/account/sessions/${session.id}`]: [null],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cerrar sesión' }));
+    const confirm = await screen.findAllByRole('button', { name: 'Cerrar sesión' });
+    await fireEvent.press(confirm.at(-1)!);
+    await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
+    expect(calls.map((c) => c.path)).toContain(`/v1/account/sessions/${session.id}`);
   });
 });

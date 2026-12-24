@@ -1,0 +1,237 @@
+import {
+  EVENTS_OPEN_MAX,
+  LumenError,
+  type EventAnswer,
+  type EventCreate,
+  type SocialEvent,
+} from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, asc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
+import type { SocialContext } from './context';
+import type { FollowService } from './follows';
+import { eventContributions, eventGuests, events } from './schema';
+
+type EventRow = typeof events.$inferSelect;
+
+/**
+ * Eventos con invitados y bote común (SOC-22). Solo los ven quien organiza y a quien se invita.
+ * El bote es dinero que los invitados envían por la Cartera a quien organiza: aquí solo se anota
+ * cuánto ha puesto cada cual, con el identificador del pago.
+ */
+export class EventService {
+  constructor(
+    private readonly ctx: SocialContext,
+    private readonly follows: FollowService,
+  ) {}
+
+  /** Crear un evento. Solo se invita a quien te sigue: nadie recibe invitaciones de desconocidos. */
+  async create(hostId: string, input: EventCreate): Promise<SocialEvent> {
+    const now = this.ctx.clock.now();
+    const startsAt = new Date(input.startsAt);
+    if (startsAt <= now) throw new LumenError('VALIDATION_FAILED');
+    const guests = [...new Set(input.guests)];
+    for (const guestId of guests) {
+      if (guestId === hostId) throw new LumenError('VALIDATION_FAILED');
+      await this.follows.visible(hostId, guestId);
+      if ((await this.follows.state(guestId, hostId)) !== 'following') {
+        throw new LumenError('FORBIDDEN');
+      }
+    }
+    const open = await this.ctx.db.$count(
+      events,
+      and(eq(events.hostId, hostId), isNull(events.cancelledAt), gt(events.startsAt, now)),
+    );
+    if (open >= EVENTS_OPEN_MAX) throw new LumenError('CONFLICT');
+    const id = uuidv7(now.getTime());
+    const { title, place, description, pot } = input;
+    await this.ctx.db.transaction(async (tx) => {
+      await tx
+        .insert(events)
+        .values({ id, hostId, title, place, description, startsAt, pot, createdAt: now });
+      await tx.insert(eventGuests).values(guests.map((accountId) => ({ eventId: id, accountId })));
+    });
+    return this.get(hostId, id);
+  }
+
+  /** El evento, si quien mira organiza o está invitado; para el resto no existe. */
+  private async visible(viewerId: string, eventId: string): Promise<EventRow> {
+    const [row] = await this.ctx.db.select().from(events).where(eq(events.id, eventId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    if (row.hostId === viewerId) return row;
+    const invited = await this.ctx.db.$count(
+      eventGuests,
+      and(eq(eventGuests.eventId, eventId), eq(eventGuests.accountId, viewerId)),
+    );
+    if (!invited) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  async get(viewerId: string, eventId: string): Promise<SocialEvent> {
+    const [event] = await this.hydrate(viewerId, [await this.visible(viewerId, eventId)]);
+    return event!;
+  }
+
+  /** Mis eventos por venir, los que organizo y a los que me invitan, del más cercano al más lejano. */
+  async upcoming(viewerId: string): Promise<SocialEvent[]> {
+    const invitedTo = this.ctx.db
+      .select({ id: eventGuests.eventId })
+      .from(eventGuests)
+      .where(eq(eventGuests.accountId, viewerId));
+    const rows = await this.ctx.db
+      .select()
+      .from(events)
+      .where(
+        and(
+          gt(events.startsAt, this.ctx.clock.now()),
+          or(eq(events.hostId, viewerId), inArray(events.id, invitedTo)),
+        ),
+      )
+      .orderBy(asc(events.startsAt));
+    return this.hydrate(viewerId, rows);
+  }
+
+  private async hydrate(viewerId: string, rows: EventRow[]): Promise<SocialEvent[]> {
+    if (!rows.length) return [];
+    const ids = rows.map((row) => row.id);
+    const [guests, totals] = await Promise.all([
+      this.ctx.db.select().from(eventGuests).where(inArray(eventGuests.eventId, ids)),
+      this.ctx.db
+        .select({
+          eventId: eventContributions.eventId,
+          totalCents: sql<number>`sum(${eventContributions.amountCents})::int`,
+          mineCents: sql<number>`coalesce(sum(${eventContributions.amountCents}) filter (where ${eventContributions.accountId} = ${viewerId}), 0)::int`,
+        })
+        .from(eventContributions)
+        .where(inArray(eventContributions.eventId, ids))
+        .groupBy(eventContributions.eventId),
+    ]);
+    const profiles = new Map(
+      (
+        await this.ctx.identity.profiles([
+          ...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)]),
+        ])
+      ).map((profile) => [profile.accountId, profile]),
+    );
+    const potOf = new Map(totals.map(({ eventId, ...pot }) => [eventId, pot]));
+    // Un evento cuya anfitriona ya no tiene cuenta activa no se enseña.
+    return rows.flatMap((row) => {
+      const host = profiles.get(row.hostId);
+      if (!host) return [];
+      const invited = guests.filter((guest) => guest.eventId === row.id);
+      return [
+        {
+          id: row.id,
+          title: row.title,
+          place: row.place,
+          startsAt: row.startsAt.toISOString(),
+          description: row.description,
+          host,
+          hosting: row.hostId === viewerId,
+          answer: invited.find((guest) => guest.accountId === viewerId)?.answer ?? null,
+          guests: invited.flatMap((guest) => {
+            const profile = profiles.get(guest.accountId);
+            return profile ? [{ profile, answer: guest.answer }] : [];
+          }),
+          cancelled: row.cancelledAt !== null,
+          pot: row.pot ? (potOf.get(row.id) ?? { totalCents: 0, mineCents: 0 }) : null,
+        },
+      ];
+    });
+  }
+
+  /** Invitaciones a eventos por venir que la persona aún no ha contestado, para el centro de avisos. */
+  pendingInvitations(guestId: string): Promise<{ eventId: string; hostId: string; at: Date }[]> {
+    return this.ctx.db
+      .select({ eventId: events.id, hostId: events.hostId, at: events.createdAt })
+      .from(eventGuests)
+      .innerJoin(events, eq(events.id, eventGuests.eventId))
+      .where(
+        and(
+          eq(eventGuests.accountId, guestId),
+          isNull(eventGuests.answer),
+          isNull(events.cancelledAt),
+          gt(events.startsAt, this.ctx.clock.now()),
+        ),
+      );
+  }
+
+  /** Un evento al que aún se puede responder o aportar: ni cancelado ni pasado. */
+  private async open(viewerId: string, eventId: string): Promise<EventRow> {
+    const row = await this.visible(viewerId, eventId);
+    if (row.cancelledAt || row.startsAt <= this.ctx.clock.now()) throw new LumenError('CONFLICT');
+    return row;
+  }
+
+  /** Responder a la invitación; se puede cambiar hasta que empiece. */
+  async reply(guestId: string, eventId: string, answer: EventAnswer): Promise<SocialEvent> {
+    const row = await this.open(guestId, eventId);
+    if (row.hostId === guestId) throw new LumenError('CONFLICT');
+    await this.ctx.db
+      .update(eventGuests)
+      .set({ answer, answeredAt: this.ctx.clock.now() })
+      .where(and(eq(eventGuests.eventId, eventId), eq(eventGuests.accountId, guestId)));
+    return this.get(guestId, eventId);
+  }
+
+  /** Solo quien organiza cancela. Lo ya puesto en el bote lo devuelve ella desde su Cartera. */
+  async cancel(hostId: string, eventId: string): Promise<void> {
+    const row = await this.visible(hostId, eventId);
+    if (row.hostId !== hostId) throw new LumenError('FORBIDDEN');
+    await this.ctx.db
+      .update(events)
+      .set({ cancelledAt: this.ctx.clock.now() })
+      .where(and(eq(events.id, eventId), isNull(events.cancelledAt)));
+  }
+
+  /**
+   * A quién va una aportación al bote y con qué concepto. Solo aporta quien está invitado, a un
+   * evento abierto y con bote. El pago lo hace la Cartera, fuera de Social.
+   */
+  async potTarget(guestId: string, eventId: string): Promise<{ hostId: string; title: string }> {
+    const row = await this.open(guestId, eventId);
+    if (!row.pot || row.hostId === guestId) throw new LumenError('CONFLICT');
+    return { hostId: row.hostId, title: row.title };
+  }
+
+  /** Anota una aportación ya pagada. Repetir el mismo pago no la cuenta dos veces. */
+  async recordContribution(
+    guestId: string,
+    eventId: string,
+    payment: { id: string; amountCents: number },
+  ): Promise<SocialEvent> {
+    await this.ctx.db
+      .insert(eventContributions)
+      .values({
+        paymentId: payment.id,
+        eventId,
+        accountId: guestId,
+        amountCents: payment.amountCents,
+        createdAt: this.ctx.clock.now(),
+      })
+      .onConflictDoNothing();
+    return this.get(guestId, eventId);
+  }
+
+  /** Al bloquearse dos cuentas, dejan de estar invitadas a los eventos de la otra (NUC-19). */
+  async removeBetween(a: string, b: string): Promise<void> {
+    for (const [hostId, guestId] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const hosted = this.ctx.db
+        .select({ id: events.id })
+        .from(events)
+        .where(eq(events.hostId, hostId));
+      await this.ctx.db
+        .delete(eventGuests)
+        .where(and(eq(eventGuests.accountId, guestId), inArray(eventGuests.eventId, hosted)));
+    }
+  }
+
+  /** Baja de la cuenta (NUC-24): fuera sus eventos, sus invitaciones y sus aportaciones anotadas. */
+  async purge(accountId: string): Promise<void> {
+    await this.ctx.db.delete(eventContributions).where(eq(eventContributions.accountId, accountId));
+    await this.ctx.db.delete(eventGuests).where(eq(eventGuests.accountId, accountId));
+    await this.ctx.db.delete(events).where(eq(events.hostId, accountId));
+  }
+}

@@ -1,0 +1,80 @@
+import { enrollMember } from '@lumen/staff/testing';
+import { citasAppHarness } from '../testing/citas-app';
+
+describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
+  const { start, http, user, staff, verify } = citasAppHarness();
+
+  test('la persona abre un caso, soporte contesta desde el panel y le llega el aviso', async () => {
+    await start('', { moderation: true, support: true, banco: true });
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    const opened = await http()
+      .post('/v1/support/cases')
+      .set(marta.auth)
+      .send({ topic: 'nucleo', subject: 'No me llega el código', text: 'Lo he pedido tres veces.' })
+      .expect(201);
+    expect(opened.body).toMatchObject({ ref: 'S-1', awaiting: 'equipo' });
+    await http().get(`/v1/support/cases/${opened.body.id}`).set(laia.auth).expect(404);
+
+    const boss = await enrollMember(staff(), await staff().keys.bootstrapInvite('Rosa F.'));
+    const agent = await enrollMember(
+      staff(),
+      await staff().keys.invite(boss.memberId, { name: 'Núria Vidal', role: 'soporte' }),
+    );
+    const bossAuth = { Authorization: `Bearer ${boss.token}` };
+    const auth = { Authorization: `Bearer ${agent.token}` };
+    await http().get('/v1/admin/support/cases').set(bossAuth).expect(403);
+    const queue = await http().get('/v1/admin/support/cases').set(auth).expect(200);
+    // La cola de pedidos que no llegaron es también solo de soporte (SEG-28).
+    await http().get('/v1/admin/support/order-claims').set(bossAuth).expect(403);
+    const claims = await http().get('/v1/admin/support/order-claims').set(auth).expect(200);
+    expect(claims.body).toEqual([]);
+    await http()
+      .post(`/v1/admin/support/order-claims/${opened.body.id}`)
+      .set(auth)
+      .send({ refund: true })
+      .expect(404);
+    expect(queue.body).toMatchObject([{ id: opened.body.id, accountId: marta.accountId }]);
+    await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth).expect(200);
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/messages`)
+      .set(auth)
+      .send({ text: 'Hola, Marta. Te lo reenvío ahora.' })
+      .expect(204);
+
+    const thread = await http()
+      .get(`/v1/support/cases/${opened.body.id}`)
+      .set(marta.auth)
+      .expect(200);
+    expect(thread.body.messages.at(-1)).toMatchObject({ from: 'equipo', staffName: 'Núria' });
+
+    // Antes de llamarla por teléfono, el equipo lo anuncia y su app lo confirma (BAN-31).
+    await verify(marta.auth);
+    const before = await http().get('/v1/banco/security').set(marta.auth).expect(200);
+    expect(before.body).toEqual({ heldUntil: null, staffCallSince: null });
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(bossAuth).expect(403);
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(204);
+    const during = await http().get('/v1/banco/security').set(marta.auth).expect(200);
+    expect(during.body.staffCallSince).toEqual(expect.any(String));
+    const notices = await http().get('/v1/notices').set(marta.auth).expect(200);
+    expect(notices.body.notices).toMatchObject([
+      { kind: 'seguridad.soporte', ref: opened.body.id },
+    ]);
+
+    // La copia de datos lleva sus casos con la conversación, y sus denuncias (vacías aquí).
+    const copy = await http()
+      .post('/v1/privacy/export')
+      .set(marta.auth)
+      .send({ sections: ['account'] })
+      .expect(200);
+    expect(copy.body.sections.account.support).toMatchObject([
+      { case: { ref: 'S-1' }, messages: [{ from: 'persona' }, { from: 'equipo' }] },
+    ]);
+    expect(copy.body.sections.account.moderation).toEqual({ reports: [], decisions: [] });
+
+    const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
+    expect(audit.body.entries.map((e: { action: string }) => e.action)).toContain(
+      'Caso de soporte',
+    );
+  });
+});

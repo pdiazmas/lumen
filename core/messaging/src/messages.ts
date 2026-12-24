@@ -1,14 +1,21 @@
 import {
+  ATTACHMENT_RETENTION_DAYS,
   INBOX_PAGE_SIZE,
   LumenError,
   type IncomingEnvelope,
   type SendMessageRequest,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt } from 'drizzle-orm';
 import type { Caller, MessagingContext } from './context';
 import type { DeviceService } from './devices';
 import { envelopes } from './schema';
+
+/**
+ * Un sobre que nadie recoge se borra a los 30 días (SEC-32): como sus adjuntos, ya no se podría
+ * abrir entero.
+ */
+const ENVELOPE_RETENTION_MS = ATTACHMENT_RETENTION_DAYS * 24 * 3600_000;
 
 /**
  * Cola de sobres cifrados (MSG-01). El servidor reparte un sobre por dispositivo y lo borra en
@@ -45,7 +52,14 @@ export class MessageService {
     return now;
   }
 
-  async inbox(caller: Caller): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
+  /**
+   * Sobres pendientes, del más antiguo al más nuevo. Con `after` siguen a ese sobre: así quien
+   * tiene sobres retenidos sin confirmar puede leer los que vienen detrás (ROB-27).
+   */
+  async inbox(
+    caller: Caller,
+    after?: string,
+  ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
     const device = await this.devices.requireOwn(caller);
     const rows = await this.ctx.db
       .select()
@@ -54,6 +68,7 @@ export class MessageService {
         and(
           eq(envelopes.recipientId, device.accountId),
           eq(envelopes.recipientDeviceId, device.deviceId),
+          after ? gt(envelopes.id, after) : undefined,
         ),
       )
       .orderBy(envelopes.id)
@@ -71,6 +86,12 @@ export class MessageService {
     };
   }
 
+  /** Borra los sobres que ningún dispositivo ha recogido en su plazo. */
+  async purgeUndelivered(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - ENVELOPE_RETENTION_MS);
+    await this.ctx.db.delete(envelopes).where(lt(envelopes.createdAt, before));
+  }
+
   /** Borra los sobres recibidos. Solo los de este dispositivo, aunque lleguen otros ids. */
   async ack(caller: Caller, ids: string[]): Promise<void> {
     const device = await this.devices.requireOwn(caller);
@@ -86,19 +107,21 @@ export class MessageService {
   }
 
   /**
-   * Un sobre por dispositivo, con el número de registro vigente. Si no cuadra, el remitente tiene
+   * Un sobre por dispositivo, cifrado para su identidad vigente. Si no cuadra, el remitente tiene
    * una lista vieja y debe pedir los paquetes otra vez.
    */
   private assertCoversExactly(
-    targets: { deviceId: number; registrationId: number }[],
+    targets: { deviceId: number; identityKey: Uint8Array }[],
     req: SendMessageRequest,
   ) {
-    const expected = new Map(targets.map((d) => [d.deviceId, d.registrationId]));
+    const expected = new Map(
+      targets.map((d) => [d.deviceId, Buffer.from(d.identityKey).toString('base64')]),
+    );
     const given = new Set(req.envelopes.map((e) => e.deviceId));
     const matches =
       given.size === req.envelopes.length &&
       given.size === expected.size &&
-      req.envelopes.every((e) => expected.get(e.deviceId) === e.registrationId);
+      req.envelopes.every((e) => expected.get(e.deviceId) === e.identityKey);
     if (!matches) throw new LumenError('DEVICES_CHANGED');
   }
 }

@@ -8,6 +8,11 @@ import {
   type ErrorResponse,
 } from '@lumen/contracts';
 import type { NextFunction, Request, Response } from 'express';
+import { safeError } from './logging';
+import { randomUUID } from 'node:crypto';
+
+/** Espera que se pide a quien supera un límite, si el contador no dice otra. */
+const RETRY_AFTER_SECONDS = 60;
 
 const STATUS_TO_CODE: Record<number, ErrorCode> = {
   400: 'BAD_REQUEST',
@@ -54,6 +59,13 @@ function isBodyParserError(err: unknown): err is { type: string } {
   );
 }
 
+/** Un cuerpo roto falla antes de que la petición tenga identificador: se le da uno aquí. */
+function requestIdOf(req: Request & { id?: string }, res: Response): string {
+  const requestId = req.id ? String(req.id) : randomUUID();
+  if (!res.getHeader('X-Request-Id')) res.setHeader('X-Request-Id', requestId);
+  return requestId;
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
@@ -62,8 +74,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const req = ctx.getRequest<Request & { id?: string }>();
     const res = ctx.getResponse<Response>();
-    const { status, body } = toErrorResponse(exception, req.id ? String(req.id) : undefined);
-    if (status >= 500) this.logger.error({ err: exception, requestId: req.id }, 'Error interno');
+    const { status, body } = toErrorResponse(exception, requestIdOf(req, res));
+    if (status >= 500)
+      this.logger.error({ error: safeError(exception), requestId: req.id }, 'Error interno');
+    // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
+    if (status === 429 && !res.getHeader('Retry-After')) {
+      res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
+    }
     res.status(status).json(body);
   }
 }
@@ -76,6 +93,6 @@ export function expressErrorHandler(
   next: NextFunction,
 ) {
   if (res.headersSent) return next(err);
-  const { status, body } = toErrorResponse(err, req.id ? String(req.id) : undefined);
+  const { status, body } = toErrorResponse(err, requestIdOf(req, res));
   res.status(status).json(body);
 }

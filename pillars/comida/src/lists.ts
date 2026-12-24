@@ -1,0 +1,126 @@
+import {
+  FOOD_LIST_ITEMS_MAX,
+  FOOD_LISTS_MAX,
+  LumenError,
+  type FoodList,
+  type FoodListDetail,
+} from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import type { ComidaContext } from './context';
+import type { RestaurantService } from './restaurants';
+import { foodListItems, foodLists, restaurants } from './schema';
+
+type ListRow = typeof foodLists.$inferSelect;
+
+/**
+ * Listas propias de restaurantes (COM-07). Una lista compartida se abre con su enlace, que lleva un
+ * identificador imposible de adivinar, y no dice de quién es.
+ */
+export class FoodListService {
+  constructor(
+    private readonly ctx: ComidaContext,
+    private readonly restaurantService: RestaurantService,
+  ) {}
+
+  private async owned(ownerId: string, id: string): Promise<ListRow> {
+    const [row] = await this.ctx.db
+      .select()
+      .from(foodLists)
+      .where(and(eq(foodLists.id, id), eq(foodLists.ownerId, ownerId)));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
+  async list(ownerId: string): Promise<FoodList[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(foodLists)
+      .where(eq(foodLists.ownerId, ownerId))
+      .orderBy(asc(foodLists.id));
+    const items = rows.length
+      ? await this.ctx.db
+          .select()
+          .from(foodListItems)
+          .where(
+            inArray(
+              foodListItems.listId,
+              rows.map((row) => row.id),
+            ),
+          )
+      : [];
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      shared: row.shared,
+      restaurantIds: items.filter((item) => item.listId === row.id).map((i) => i.restaurantId),
+    }));
+  }
+
+  async create(ownerId: string, name: string): Promise<FoodList[]> {
+    if ((await this.list(ownerId)).length >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
+    const createdAt = this.ctx.clock.now();
+    await this.ctx.db
+      .insert(foodLists)
+      .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
+    return this.list(ownerId);
+  }
+
+  async remove(ownerId: string, id: string): Promise<void> {
+    await this.owned(ownerId, id);
+    await this.ctx.db.delete(foodLists).where(eq(foodLists.id, id));
+  }
+
+  async setShared(ownerId: string, id: string, shared: boolean): Promise<void> {
+    await this.owned(ownerId, id);
+    await this.ctx.db.update(foodLists).set({ shared }).where(eq(foodLists.id, id));
+  }
+
+  /** Mete o saca un restaurante de una lista propia. */
+  async setItem(ownerId: string, id: string, restaurantId: string, on: boolean): Promise<void> {
+    await this.owned(ownerId, id);
+    const item = and(eq(foodListItems.listId, id), eq(foodListItems.restaurantId, restaurantId));
+    if (!on) {
+      await this.ctx.db.delete(foodListItems).where(item);
+      return;
+    }
+    await this.restaurantService.row(restaurantId);
+    const current = await this.ctx.db
+      .select({ restaurantId: foodListItems.restaurantId })
+      .from(foodListItems)
+      .where(eq(foodListItems.listId, id));
+    if (current.length >= FOOD_LIST_ITEMS_MAX) throw new LumenError('CONFLICT');
+    await this.ctx.db
+      .insert(foodListItems)
+      .values({ listId: id, restaurantId, createdAt: this.ctx.clock.now() })
+      .onConflictDoNothing();
+  }
+
+  /** La lista con sus locales: para quien la creó o, si está compartida, para quien tenga el enlace. */
+  async get(viewerId: string, id: string): Promise<FoodListDetail> {
+    const [row] = await this.ctx.db.select().from(foodLists).where(eq(foodLists.id, id));
+    const mine = row?.ownerId === viewerId;
+    if (!row || !(mine || row.shared)) throw new LumenError('NOT_FOUND');
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants })
+      .from(foodListItems)
+      .innerJoin(restaurants, eq(restaurants.id, foodListItems.restaurantId))
+      .where(and(eq(foodListItems.listId, id), restaurants.active))
+      .orderBy(desc(foodListItems.createdAt));
+    return {
+      id: row.id,
+      name: row.name,
+      shared: row.shared,
+      mine,
+      restaurants: await this.restaurantService.cards(
+        rows.map((r) => r.restaurant),
+        viewerId,
+      ),
+    };
+  }
+
+  /** Baja de la cuenta: fuera sus listas (y, en cascada, lo que tenían dentro). */
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db.delete(foodLists).where(eq(foodLists.ownerId, ownerId));
+  }
+}

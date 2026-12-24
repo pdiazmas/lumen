@@ -11,10 +11,12 @@ import {
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
-import { isViewOnce, type MessagingRuntime } from '@/messaging/runtime';
+import { Image, Pressable, View } from 'react-native';
+import { isOffensive } from '@/messaging/offensive';
+import type { MessagingRuntime } from '@/messaging/runtime';
+import { isViewOnce } from '@/messaging/store';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { formatBytes, REACTION_KEYS, useBodyText } from './bodyText';
@@ -50,6 +52,43 @@ function Quote({ quoted, tone }: { quoted: StoredMessage; tone: ColorToken }) {
   );
 }
 
+const PREVIEW_WIDTH = 240;
+
+/** Foto descifrada dentro de la burbuja, con su proporción. Si no se puede bajar, queda la fila. */
+function PhotoPreview({
+  runtime,
+  message,
+}: {
+  runtime: MessagingRuntime;
+  message: AttachmentMessage;
+}) {
+  const { attachment } = message.body;
+  const [uri, setUri] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    runtime
+      .openAttachment(attachment)
+      .then((u) => active && setUri(u))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [runtime, attachment]);
+  if (!uri) return null;
+  const ratio = attachment.width && attachment.height ? attachment.width / attachment.height : 1;
+  return (
+    <Image
+      source={{ uri }}
+      accessibilityIgnoresInvertColors
+      style={{
+        width: PREVIEW_WIDTH,
+        height: PREVIEW_WIDTH / Math.max(0.5, Math.min(2, ratio)),
+        borderRadius: radius.md,
+      }}
+    />
+  );
+}
+
 /** Foto, vídeo o documento: se baja, se descifra y se abre con las apps del móvil. */
 function FileRow({
   runtime,
@@ -68,28 +107,26 @@ function FileRow({
   const open = async () => {
     setFailed(false);
     const uri = await runtime.openAttachment(attachment);
-    await Sharing.shareAsync(uri, { mimeType: attachment.mime });
+    await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: label });
   };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('messages.open', { name: label })}
       onPress={() => void open().catch(() => setFailed(true))}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space[2],
-        paddingVertical: space[1],
-      }}
+      style={{ gap: space[2], paddingVertical: space[1] }}
     >
-      <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
-      <View style={{ flexShrink: 1 }}>
-        <Text variant="bodySm" tone={tone} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text variant="caption" tone={tone}>
-          {failed ? t('messages.openFailed') : formatBytes(attachment.size)}
-        </Text>
+      {attachment.type === 'image' ? <PhotoPreview runtime={runtime} message={message} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <Icon name={attachment.type === 'file' ? 'documento' : 'galeria'} tone={tone} />
+        <View style={{ flexShrink: 1 }}>
+          <Text variant="bodySm" tone={tone} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text variant="caption" tone={tone}>
+            {failed ? t('messages.openFailed') : formatBytes(attachment.size)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -200,6 +237,58 @@ interface MessageContentProps {
   onLongPress?: () => void;
 }
 
+/** Contenido oculto por las reglas del modo: se ve al tocarlo y se denuncia manteniéndolo pulsado. */
+function HiddenRow({
+  label,
+  tone,
+  onReveal,
+  onLongPress,
+}: {
+  label: string;
+  tone: ColorToken;
+  onReveal: () => void;
+  onLongPress?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={t('messages.hiddenHint')}
+      onPress={onReveal}
+      onLongPress={onLongPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space[2],
+        paddingVertical: space[1],
+      }}
+    >
+      <Icon name="ocultar" tone={tone} />
+      <Text variant="bodySm" tone={tone} style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Lo que las reglas del modo ocultan de un mensaje recibido: textos que parecen ofensivos (CIT-21)
+ * y fotos o vídeos (CIT-22), hasta que se tocan.
+ */
+function useHidden(runtime: MessagingRuntime, message: StoredMessage) {
+  const [revealed, setRevealed] = useState(false);
+  const rules = runtime.rules(message.mode);
+  const { body } = message;
+  if (revealed || message.mine) return { kind: null, reveal: () => undefined };
+  const reveal = () => setRevealed(true);
+  if (rules.screenOffensive && body.kind === 'text' && isOffensive(body.text)) {
+    return { kind: 'offensive' as const, reveal };
+  }
+  const media = body.kind === 'attachment' && ['image', 'video'].includes(body.attachment.type);
+  return { kind: rules.hideMedia && media ? ('media' as const) : null, reveal };
+}
+
 /** Un mensaje del chat con su cita, adjunto, marca de reenviado o editado y reacciones (MSG-10). */
 export function MessageContent({
   runtime,
@@ -213,14 +302,16 @@ export function MessageContent({
   const bodyText = useBodyText();
   const tone: ColorToken = message.mine ? 'inkInverse' : 'ink';
   const { body } = message;
+  const hidden = useHidden(runtime, message);
   if (body.kind === 'system') return <SystemNotice body={body} />;
   const forwarded = message.forwarded
     ? t(message.forwarded >= FREQUENTLY_FORWARDED ? 'messages.forwardedMany' : 'messages.forwarded')
     : undefined;
   const label = [author, forwarded].filter(Boolean).join(' · ');
   const viewOnce = isViewOnce(message);
-  const text =
-    body.kind === 'text' || body.kind === 'deleted'
+  const text = hidden.kind
+    ? undefined
+    : body.kind === 'text' || body.kind === 'deleted'
       ? bodyText(body)
       : body.kind === 'attachment' && !viewOnce
         ? body.caption
@@ -236,12 +327,23 @@ export function MessageContent({
         text={text}
         time={status.filter(Boolean).join(' · ')}
         mine={message.mine}
+        speaker={message.mine ? t('messages.youName') : (author ?? t('messages.message'))}
+        actionsLabel={t('messages.moreActions')}
+        deleted={body.kind === 'deleted'}
         label={label || undefined}
         onLongPress={body.kind === 'deleted' ? undefined : onLongPress}
       >
-        {quoted ? <Quote quoted={quoted} tone={tone} /> : null}
+        {quoted && body.kind !== 'deleted' ? <Quote quoted={quoted} tone={tone} /> : null}
+        {hidden.kind ? (
+          <HiddenRow
+            label={t(hidden.kind === 'media' ? 'messages.hiddenMedia' : 'messages.hiddenOffensive')}
+            tone={tone}
+            onReveal={hidden.reveal}
+            onLongPress={onLongPress}
+          />
+        ) : null}
         {viewOnce ? <ViewOnceRow message={message} tone={tone} /> : null}
-        {hasBody(message, 'attachment') && !viewOnce ? (
+        {hasBody(message, 'attachment') && !viewOnce && !hidden.kind ? (
           message.body.attachment.type === 'voice' ? (
             <VoiceNote runtime={runtime} message={message} tone={tone} />
           ) : (

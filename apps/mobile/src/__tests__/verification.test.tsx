@@ -1,8 +1,7 @@
-import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
-
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
 
 const SESSION_ID = 'sesion-kyc-0123456789';
 
@@ -40,14 +39,29 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
   });
 
   test('un menor de edad no queda verificado', async () => {
-    await renderRouter(routes(), { initialUrl: '/verificacion/estado?verification=underage' });
+    useSession.getState().setAccount({ ...TEST_ACCOUNT, verification: 'underage' });
+    await renderRouter(routes(), { initialUrl: '/verificacion/estado' });
     expect(screen.getByText('Menor de 18 años')).toBeTruthy();
     expect(screen.getByText('LUMEN es solo para adultos.')).toBeTruthy();
   });
 
   test('si se rechaza, ofrece repetir', async () => {
-    await renderRouter(routes(), { initialUrl: '/verificacion/estado?verification=rejected' });
+    useSession.getState().setAccount({ ...TEST_ACCOUNT, verification: 'rejected' });
+    await renderRouter(routes(), { initialUrl: '/verificacion/estado' });
     await fireEvent.press(screen.getByRole('button', { name: 'Repetir' }));
     await waitFor(() => expect(screen.getByText('Qué hacemos con tus datos')).toBeTruthy());
+  });
+
+  test('el resultado sale de la cuenta, no del enlace', async () => {
+    await renderRouter(routes(), { initialUrl: '/verificacion/estado?verification=approved' });
+    expect(screen.queryByText('Identidad verificada')).toBeNull();
+    expect(await screen.findByText('Qué hacemos con tus datos')).toBeTruthy();
+  });
+
+  test('al terminar vuelve a la pantalla que la pidió, solo si es de la app', () => {
+    expect(verificationExit('/citas')).toBe('/citas');
+    expect(verificationExit(undefined)).toBe('/inicio');
+    expect(verificationExit('https://ejemplo.com')).toBe('/inicio');
+    expect(verificationExit('//ejemplo.com')).toBe('/inicio');
   });
 });

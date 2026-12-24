@@ -2,7 +2,7 @@ import { Button, ListItem, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { StepDots } from '@/features/kyc/StepDots';
+import { ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
 import { AuthScreen } from '@/shell/AuthScreen';
 
@@ -14,11 +14,11 @@ export default function Pilares() {
     <AuthScreen
       root
       title={t('onboarding.title')}
+      step={{ current: 2, total: ONBOARDING_STEPS }}
       footer={
         <Button label={t('common.continue')} block onPress={() => router.replace('/modos')} />
       }
     >
-      <StepDots current={1} total={3} />
       <Text tone="inkMuted">{t('onboarding.intro')}</Text>
       <View>
         {pillars.map((p, i) => (

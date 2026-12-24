@@ -1,17 +1,23 @@
 import {
+  ConfirmationRequestSchema,
+  ConfirmationStartRequestSchema,
   EnableSecondFactorRequestSchema,
   IdSchema,
   PasskeyRegisterRequestSchema,
   SetUsernameRequestSchema,
   type Account,
+  type ConfirmationRequest,
+  type ConfirmationStart,
   type Passkey,
   type Session,
 } from '@lumen/contracts';
 import { describeAccount, type Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
+import { perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen } from '../security/decorators';
+import { AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { IDENTITY } from './tokens';
 
@@ -52,6 +58,7 @@ export class AccountController {
   }
 
   @Delete('second-factor')
+  @RecentlyConfirmed()
   @HttpCode(204)
   disableSecondFactor(@CurrentPrincipal() me: Principal) {
     return this.identity.secondFactor.disable(me.accountId);
@@ -82,12 +89,34 @@ export class AccountController {
   }
 
   @Delete('passkeys/:id')
+  @RecentlyConfirmed()
   @HttpCode(204)
   removePasskey(
     @CurrentPrincipal() me: Principal,
     @Param('id', new ZodPipe(PasskeyIdSchema)) id: string,
   ) {
     return this.identity.passkeys.remove(me.accountId, id);
+  }
+
+  /** Envía un código al correo o al teléfono de la cuenta para confirmar una acción delicada. */
+  @Post('confirmation')
+  @HttpCode(200)
+  @Throttle(perHour(5))
+  startConfirmation(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ConfirmationStartRequestSchema) body: z.infer<typeof ConfirmationStartRequestSchema>,
+  ): Promise<ConfirmationStart> {
+    return this.identity.confirmation.start(me, body.language);
+  }
+
+  @Post('confirmation/verify')
+  @HttpCode(204)
+  @Throttle(perHour(20))
+  confirm(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(ConfirmationRequestSchema) body: ConfirmationRequest,
+  ): Promise<void> {
+    return this.identity.confirmation.confirm(me, body.challengeId, body.code);
   }
 
   @Get('sessions')

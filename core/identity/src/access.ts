@@ -6,7 +6,7 @@ import {
   type OtpVerifyRequest,
 } from '@lumen/contracts';
 import { randomToken, uuidv7 } from '@lumen/crypto';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import { assertActive, describeAccount, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { OtpService, type VerifiedChallenge } from './otp';
@@ -32,7 +32,12 @@ export class AccessService {
   async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
     const verified = await this.otp.verify(req.challengeId, req.code);
     const accountId = await this.accountFor(verified.contactDigest);
-    if (!accountId) return this.register(verified, req.device);
+    if (!accountId) {
+      // Quien entra con un contacto sin cuenta ya ha demostrado que es suyo: se le dice que la
+      // cree. Un reto de inicio de sesión no lleva los Términos aceptados, así que no sirve.
+      if (verified.termsVersion === null) throw new LumenError('ACCOUNT_NOT_FOUND');
+      return this.register(verified, req.device);
+    }
 
     assertActive(await findAccount(this.ctx, accountId));
     if (await this.secondFactor.isEnabled(accountId))
@@ -42,15 +47,7 @@ export class AccessService {
 
   async completeSecondFactor(pendingId: string, password: string): Promise<AuthResult> {
     const pending = await this.takePending(pendingId);
-    try {
-      await this.secondFactor.check(pending.accountId, password);
-    } catch (error) {
-      await this.ctx.db
-        .update(pendingLogins)
-        .set({ attempts: sql`${pendingLogins.attempts} + 1` })
-        .where(eq(pendingLogins.id, pendingId));
-      throw error;
-    }
+    await this.secondFactor.check(pending.accountId, password);
     await this.ctx.db.delete(pendingLogins).where(eq(pendingLogins.id, pendingId));
     return this.signIn(
       pending.accountId,
@@ -133,13 +130,17 @@ export class AccessService {
     };
   }
 
+  /**
+   * Gasta un intento antes de comprobar nada, en una sola sentencia: varias peticiones a la vez no
+   * pueden probar más contraseñas de las permitidas.
+   */
   private async takePending(pendingId: string) {
     const [pending] = await this.ctx.db
-      .select()
-      .from(pendingLogins)
-      .where(eq(pendingLogins.id, pendingId));
-    if (!pending || pending.attempts >= PENDING_MAX_ATTEMPTS)
-      throw new LumenError('INVALID_CREDENTIALS');
+      .update(pendingLogins)
+      .set({ attempts: sql`${pendingLogins.attempts} + 1` })
+      .where(and(eq(pendingLogins.id, pendingId), lt(pendingLogins.attempts, PENDING_MAX_ATTEMPTS)))
+      .returning();
+    if (!pending) throw new LumenError('INVALID_CREDENTIALS');
     if (pending.expiresAt <= this.ctx.clock.now()) throw new LumenError('CHALLENGE_EXPIRED');
     return pending;
   }

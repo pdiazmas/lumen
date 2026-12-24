@@ -51,7 +51,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
   test('Button: variantes secundarias sin ámbar y desactivado anunciado', async () => {
     await wrap(
       <>
-        <Button label="Uno" variant="solid" />
+        <Button label="Uno" variant="solid" onPress={() => {}} />
         <Button label="Dos" variant="secondary" disabled />
       </>,
     );
@@ -113,6 +113,7 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
       <TabBar
         active="inicio"
         onSelect={onSelect}
+        label="Pilares"
         items={[
           { key: 'inicio', label: 'Inicio', icon: 'inicio' },
           { key: 'social', label: 'Social', icon: 'social' },
@@ -133,11 +134,29 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <Checkbox label="Confirmo que tengo 18 años o más." value={false} onChange={onChange} />,
     );
-    const box = screen.getByRole('checkbox', { name: 'Confirmo que tengo 18 años o más.' });
-    expect(box.props.accessibilityState.checked).toBe(false);
+    const box = screen.getByRole('button', { name: 'Confirmo que tengo 18 años o más.' });
+    expect(box.props.accessibilityValue.text).toBe('sin marcar');
     expect(flat(box).minHeight).toBeGreaterThanOrEqual(44);
     await fireEvent.press(box);
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  test('ListItem con un botón a la derecha deja llegar a la fila y al botón', async () => {
+    const open = jest.fn();
+    const close = jest.fn();
+    await wrap(
+      <ListItem
+        title="Camarera"
+        subtitle="3 candidaturas"
+        onPress={open}
+        trailingControl
+        trailing={<Button label="Cerrar" small onPress={close} />}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Camarera. 3 candidaturas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   test('ModeSwitcher y Chip anuncian la selección', async () => {
@@ -168,9 +187,16 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <>
         <E2eNotice />
-        <ChatBubble text="¿Cenamos el viernes?" time="20:14" mine />
-        <ChatBubble amount="12,50 €" text="Pizza" time="20:15" />
-        <ChatBubble text="Hola" time="20:16" label="Reenviado" onLongPress={onLongPress} />
+        <ChatBubble speaker="Tú" text="¿Cenamos el viernes?" time="20:14" mine />
+        <ChatBubble speaker="Mensaje" amount="12,50 €" text="Pizza" time="20:15" />
+        <ChatBubble
+          speaker="Mensaje"
+          actionsLabel="Acciones"
+          text="Hola"
+          time="20:16"
+          label="Reenviado"
+          onLongPress={onLongPress}
+        />
       </>,
     );
     await fireEvent(screen.getByLabelText('Mensaje: Reenviado. Hola, 20:16'), 'longPress');
@@ -256,10 +282,10 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(onAction).toHaveBeenCalled();
   });
 
-  test('OtpField acepta pegar el código entero', async () => {
+  test('OtpField acepta pegar el código entero y descarta lo que no son cifras', async () => {
     const onChange = jest.fn();
     await wrap(<OtpField label="Código" value="" onChange={onChange} />);
-    await fireEvent.changeText(screen.getByLabelText('Código, 1 de 6'), '123456');
+    await fireEvent.changeText(screen.getByLabelText('Código'), ' 123-456 7');
     expect(onChange).toHaveBeenCalledWith('123456');
   });
 
@@ -274,11 +300,11 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(screen.getByText('Aún no hay nada')).toBeTruthy();
     expect(screen.getByLabelText('lumen')).toBeTruthy();
     expect(screen.getByLabelText('Cifrado')).toBeTruthy();
-    expect(iconNames).toHaveLength(49);
+    expect(iconNames).toHaveLength(63);
   });
 
   test('El tema claro cambia los colores sin cambiar la jerarquía', async () => {
-    await wrap(<Button label="Entrar" variant="solid" />, 'light');
+    await wrap(<Button label="Entrar" variant="solid" onPress={() => {}} />, 'light');
     expect(flat(screen.getByRole('button', { name: 'Entrar' })).backgroundColor).toBe(
       colors.light.ink,
     );
@@ -290,5 +316,9 @@ describe('IconButton', () => {
     await wrap(<IconButton icon="buscar" label="Buscar" />);
     const b = screen.getByRole('button', { name: 'Buscar' });
     expect(flat(b).width).toBe(44);
+  });
+  test('como interruptor anuncia si está activo', async () => {
+    await wrap(<IconButton icon="me-gusta" label="Me gusta" active />);
+    expect(screen.getByRole('button', { name: 'Me gusta', selected: true })).toBeTruthy();
   });
 });

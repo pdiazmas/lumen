@@ -1,8 +1,6 @@
-import { CURRENT_TERMS_VERSION, type ChatContent } from '@lumen/contracts';
+import type { ChatContent } from '@lumen/contracts';
 import { decryptStream, encryptStream, generateKey, initCrypto, uuidv7 } from '@lumen/crypto';
-import { NodeSignalEngine } from '@lumen/crypto/signal';
 import { setupIdentity } from '@lumen/identity/testing';
-import { MemoryDeviceStore, MessagingClient, type MessagingApi } from '@lumen/messaging/client';
 import { createTestMessaging } from '@lumen/messaging/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { AddressInfo } from 'node:net';
@@ -13,8 +11,9 @@ import { createApp } from '../create-app';
 import { SessionVerifier } from '../identity/verifier';
 import { identityPort } from './bootstrap';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
+import { signUpUser } from '../testing/e2e';
+import { messagingPhone } from '../testing/phone';
 
-const device = { name: 'iPhone', platform: 'ios' };
 const header = () => ({
   v: 1 as const,
   id: uuidv7(),
@@ -28,7 +27,6 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let messagingEnv: Awaited<ReturnType<typeof createTestMessaging>>;
   let hub: DeliveryHub;
-  let phoneNumber = 0;
 
   beforeAll(() => initCrypto());
   beforeEach(async () => {
@@ -75,57 +73,12 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     return res.body as Buffer;
   };
 
-  async function signUp(username: string) {
-    const start = await http()
-      .post('/v1/auth/otp/start')
-      .send({
-        contact: {
-          channel: 'phone',
-          destination: `+3461200${String(++phoneNumber).padStart(4, '0')}`,
-        },
-        termsVersion: CURRENT_TERMS_VERSION,
-        adultConfirmed: true,
-      })
-      .expect(200);
-    const verify = await http()
-      .post('/v1/auth/otp/verify')
-      .send({ challengeId: start.body.challengeId, code: identityEnv.sender.lastCode(), device })
-      .expect(200);
-    const token = verify.body.tokens.accessToken as string;
-    const auth = { Authorization: `Bearer ${token}` };
-    await http()
-      .put('/v1/account/username')
-      .set(auth)
-      .send({ username, displayName: username })
-      .expect(204);
-    return { accountId: verify.body.account.id as string, token, auth };
-  }
+  const signUp = (username: string) => signUpUser(app, identityEnv, username);
 
-  /** El cliente real de la app con libsignal de Node, hablando HTTP con el servidor. */
+  /** El cliente real de la app con Olm en WebAssembly, hablando HTTP con el servidor. */
   async function phone(username: string) {
     const user = await signUp(username);
-    const call = async (method: 'get' | 'put' | 'post', path: string, body?: object) => {
-      const res = await http()[method](`/v1/messaging${path}`).set(user.auth).send(body);
-      if (res.status >= 400) throw Object.assign(new Error(res.body.error.code), res.body.error);
-      return res.body;
-    };
-    const api: MessagingApi = {
-      register: (req) => call('put', '/device', req),
-      uploadPreKeys: (req) => call('post', '/prekeys', req),
-      preKeyCount: () => call('get', '/prekeys'),
-      bundles: (id) => call('get', `/keys/${id}`),
-      send: (req) => call('post', '/messages', req),
-      inbox: () => call('get', '/messages'),
-      ack: (ids) => call('post', '/messages/ack', { ids }),
-    };
-    const client = new MessagingClient(
-      user.accountId,
-      await NodeSignalEngine.create(),
-      api,
-      new MemoryDeviceStore(),
-    );
-    await client.start();
-    return { ...user, client };
+    return { ...user, client: await messagingPhone(app.getHttpServer(), user) };
   }
 
   test('dos móviles se escriben por la API y el servidor no ve el texto', async () => {
@@ -171,6 +124,16 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
       intruder.on('close', (c) => resolve(c));
     });
     expect(code).toBe(4401);
+
+    // La app de iOS manda como Origin el del propio servidor; otra web no puede conectar.
+    const handshake = (origin: string) =>
+      new Promise<string>((resolve) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${port}${STREAM_PATH}`, { origin });
+        ws.on('open', () => (ws.close(), resolve('abierto')));
+        ws.on('unexpected-response', (_req, res) => resolve(String(res.statusCode)));
+      });
+    expect(await handshake(`http://127.0.0.1:${port}`)).toBe('abierto');
+    expect(await handshake('https://otra-web.example')).toBe('401');
   });
 
   test('sin bloqueo no hay paquetes; con bloqueo, 404 igual que si no existiera', async () => {

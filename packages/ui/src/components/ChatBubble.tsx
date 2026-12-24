@@ -17,6 +17,12 @@ export interface ChatBubbleProps {
   children?: ReactNode;
   /** Mantener pulsado abre las acciones del mensaje (MSG-10). */
   onLongPress?: () => void;
+  /** Quién lo dice, para el lector de pantalla («Tú», el nombre…), en el idioma de la app. */
+  speaker: string;
+  /** Nombre de la acción de mantener pulsado para el lector de pantalla. */
+  actionsLabel?: string;
+  /** Mensaje borrado: burbuja sin relleno y texto atenuado en cursiva. */
+  deleted?: boolean;
 }
 
 export function ChatBubble({
@@ -27,17 +33,29 @@ export function ChatBubble({
   label,
   children,
   onLongPress,
+  speaker,
+  actionsLabel,
+  deleted,
 }: ChatBubbleProps) {
   const { colors } = useTheme();
   const isPay = amount !== undefined;
-  const bg = isPay ? colors.surface1 : mine ? colors.ink : colors.surface1;
-  const fg = isPay ? colors.ink : mine ? colors.inkInverse : colors.ink;
+  const outlined = isPay || deleted;
+  const bg = deleted
+    ? 'transparent'
+    : isPay
+      ? colors.surface1
+      : mine
+        ? colors.ink
+        : colors.surface1;
+  const fg = deleted ? colors.inkMuted : isPay ? colors.ink : mine ? colors.inkInverse : colors.ink;
   return (
     <Pressable
       accessible={!children}
-      accessibilityLabel={`${mine ? 'Tú' : 'Mensaje'}: ${label ? `${label}. ` : ''}${amount ? `${amount}. ` : ''}${text ?? ''}, ${time}`}
+      accessibilityLabel={`${speaker}: ${label ? `${label}. ` : ''}${amount ? `${amount}. ` : ''}${text ?? ''}, ${time}`}
       onLongPress={onLongPress}
-      accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Acciones' }] : undefined}
+      accessibilityActions={
+        onLongPress && actionsLabel ? [{ name: 'longpress', label: actionsLabel }] : undefined
+      }
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onLongPress?.()}
       style={{
         maxWidth: '78%',
@@ -46,8 +64,8 @@ export function ChatBubble({
         paddingHorizontal: space[3],
         borderRadius: radius.lg,
         backgroundColor: bg,
-        borderWidth: isPay ? 1 : 0,
-        borderColor: colors.borderStrong,
+        borderWidth: outlined ? 1 : 0,
+        borderColor: deleted ? colors.border : colors.borderStrong,
         gap: 2,
       }}
     >
@@ -63,7 +81,7 @@ export function ChatBubble({
         </Text>
       ) : null}
       {text ? (
-        <Text variant="body" style={{ color: fg }}>
+        <Text variant="body" style={{ color: fg, fontStyle: deleted ? 'italic' : 'normal' }}>
           {text}
         </Text>
       ) : null}

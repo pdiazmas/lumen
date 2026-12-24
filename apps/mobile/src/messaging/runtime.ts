@@ -1,6 +1,6 @@
+import { E2eError } from '@lumen/crypto/engine';
 import {
   EDIT_WINDOW_MS,
-  FREQUENTLY_FORWARDED,
   MAX_FORWARD_SCORE,
   type DisappearingTimer,
   type AttachmentPointer,
@@ -13,7 +13,7 @@ import {
   type Rsvp,
 } from '@lumen/contracts';
 import { hashPassword, initCrypto, uuidv7, verifyPassword } from '@lumen/crypto';
-import type { SignalEngine } from '@lumen/crypto/engine';
+import type { OlmEngine } from '@lumen/crypto/engine';
 import { MessagingClient, type MessagingApi } from '@lumen/messaging/client';
 import type { AttachmentFiles } from './attachments';
 import {
@@ -31,6 +31,7 @@ import {
 } from './groups';
 import {
   defaultChatSettings,
+  isViewOnce,
   summarize,
   type CallRecord,
   type ChatSettings,
@@ -40,20 +41,23 @@ import {
   type MessagingStore,
   type Preferences,
   type StoredMessage,
+  UNSENT_MAX,
+  type PendingMessage,
 } from './store';
+
+/** El envío no ha llegado al servidor porque no hay conexión (lo dice la capa de red). */
+const isOffline = (error: unknown) => (error as { code?: unknown } | null)?.code === 'NETWORK';
 
 type Content<K extends ChatContent['kind']> = Extract<ChatContent, { kind: K }>;
 /** Lo que se ve en el chat; lo demás (reacciones, votos, cambios del grupo) modifica lo existente. */
+/** Avisos por contacto que se guardan en el móvil hasta que se leen. */
+export const PEER_NOTICES = ['unreadableFrom', 'newDeviceOf'] as const;
+export type PeerNotice = (typeof PEER_NOTICES)[number];
+
 const VISIBLE = new Set<ChatContent['kind']>(['text', 'attachment', 'contact', 'poll', 'event']);
 
 /** Un aviso de llamada que no es una invitación (la clave de un enlace, colgar) no abre chat. */
 const opensChat = (content: ChatContent) => content.kind !== 'call' || content.action === 'invite';
-/** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
-export const forwardLimit = (m: StoredMessage) =>
-  (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;
-/** Lo de una sola vez no se reenvía ni se copia (MSG-05). */
-export const isViewOnce = (m: StoredMessage) =>
-  m.body.kind === 'opened' || (m.body.kind === 'attachment' && !!m.body.viewOnce);
 type VisibleExtra = Pick<StoredMessage, 'replyTo' | 'forwarded' | 'expiresAt'>;
 
 /** Aviso de llamada recibido por el chat cifrado: invitación, clave, rechazo o fin (MSG-17). */
@@ -64,13 +68,36 @@ export interface CallSignal {
   content: Content<'call'>;
 }
 
+/**
+ * Reglas de chat de un modo, que aporta el pilar dueño del modo (Citas). El Núcleo las aplica sin
+ * conocer la lógica del pilar.
+ */
+export interface ModeRules {
+  /**
+   * Quién puede tener un chat 1:1 contigo (Citas: solo sus matches). Si no puede comprobarlo (sin
+   * conexión), lanza y el chat llega como solicitud.
+   */
+  allows?: (peerId: string) => Promise<boolean>;
+  /**
+   * false si has elegido que nadie te escriba en este modo (NUC-10): quien no tiene ya un chat
+   * contigo no puede abrir uno ni meterte en un grupo.
+   */
+  open?: () => Promise<boolean>;
+  /** Avisa antes de enviar lenguaje ofensivo y lo oculta al recibirlo. */
+  screenOffensive?: boolean;
+  /** Las fotos y los vídeos recibidos llegan ocultos hasta tocarlos. */
+  hideMedia?: boolean;
+}
+export type ModeRulesByMode = Partial<Record<ModeKey, ModeRules>>;
+
 export interface RuntimeDeps {
   accountId: string;
-  engine: SignalEngine;
+  engine: OlmEngine;
   api: MessagingApi;
   store: MessagingStore;
   files: AttachmentFiles;
   profiles: (accountId: string) => Promise<PublicProfile>;
+  rules?: ModeRulesByMode;
   now?: () => Date;
 }
 
@@ -97,10 +124,21 @@ export class MessagingRuntime {
   private readonly callListeners = new Set<(signal: CallSignal) => void>();
   private readonly profileCache = new Map<string, Promise<PublicProfile>>();
   private syncing: Promise<void> | null = null;
+  /** Han pedido otra descarga con una en marcha: se repite al terminar. */
+  private syncAgain = false;
+  /** El último envío fallido de cada chat, para repetirlo con el mismo id. */
+  private readonly unsent = new Map<string, { what: string; content: ChatContent }>();
+  /** Textos que no han salido por falta de conexión, en el orden en que se escribieron. */
+  private pending: PendingMessage[] = [];
+  private flushing: Promise<void> | null = null;
   /** Sube con cada cambio: las pantallas lo usan para saber cuándo releer. */
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
   readonly identityChanges = new Set<string>();
+  /** Contactos de quienes ha llegado un mensaje que no se ha podido descifrar, hasta que se lee el aviso. */
+  readonly unreadableFrom = new Set<string>();
+  /** Contactos que han añadido un dispositivo y aún no se ha dicho (SEG-44). */
+  readonly newDeviceOf = new Set<string>();
   /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
   private revealed = false;
 
@@ -109,10 +147,15 @@ export class MessagingRuntime {
     this.client = new MessagingClient(deps.accountId, deps.engine, deps.api, deps.store);
   }
 
-  async start(): Promise<void> {
+  /** `sync: false` si quien arranca va a pedir la primera descarga por su cuenta. */
+  async start({ sync = true }: { sync?: boolean } = {}): Promise<void> {
     await initCrypto();
     await this.client.start();
-    await this.sync();
+    const saved = await this.preferences();
+    for (const kind of PEER_NOTICES) for (const id of saved[kind] ?? []) this[kind].add(id);
+    for (const { peerId, ...failed } of saved.unsent ?? []) this.unsent.set(peerId, failed);
+    this.pending = saved.pending ?? [];
+    if (sync) await this.sync();
   }
 
   /** Borra del móvil los mensajes temporales caducados y sus archivos (MSG-06). */
@@ -145,12 +188,28 @@ export class MessagingRuntime {
 
   calls = (): Promise<CallRecord[]> => this.deps.store.listCalls();
 
-  /** Descarga lo pendiente. Si ya hay una descarga en marcha, espera a esa. */
+  /**
+   * Descarga lo pendiente. Si ya hay una descarga en marcha se espera a esa, y al acabar se hace
+   * otra: lo que llegó al servidor mientras tanto no se queda hasta el siguiente aviso (SYNC-01).
+   */
   sync(): Promise<void> {
-    this.syncing ??= this.fetchAll().finally(() => {
+    if (this.syncing) {
+      this.syncAgain = true;
+      return this.syncing;
+    }
+    this.syncing = this.fetchUntilQuiet().finally(() => {
       this.syncing = null;
     });
     return this.syncing;
+  }
+
+  private async fetchUntilQuiet(): Promise<void> {
+    do {
+      this.syncAgain = false;
+      await this.fetchAll();
+    } while (this.syncAgain);
+    // Si se ha podido descargar hay conexión: sale lo que se escribió sin ella.
+    void this.flushPending();
   }
 
   /**
@@ -162,15 +221,106 @@ export class MessagingRuntime {
     if (group && !this.mayPost(group, this.accountId, body.kind)) {
       throw new Error('Sin permiso en el grupo');
     }
+    if (!group && (await this.allowedIn(mode, peerId)) === false) {
+      throw new Error('El modo no permite este chat');
+    }
     const { timer } = await this.chat(peerId);
     const timed = timer && VISIBLE.has(body.kind) ? { ...body, expiresIn: timer } : body;
-    const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    // Un envío que falla se repite con el mismo id: si la primera vez sí llegó (se perdió solo la
+    // respuesta) o llegó a parte del grupo, quien ya lo tiene no lo ve dos veces (EST-80).
+    const what = JSON.stringify(timed);
+    const failed = this.unsent.get(peerId);
+    const content =
+      failed?.what === what
+        ? failed.content
+        : this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
+    // Detrás de un texto pendiente del mismo chat va el siguiente, para que lleguen en orden.
+    if (body.kind === 'text' && this.pending.some((p) => p.peerId === peerId)) {
+      await this.setAside(peerId, content);
+      return this.flushPending();
+    }
+    this.unsent.set(peerId, { what, content });
+    if (failed?.what !== what) await this.saveUnsent();
+    try {
+      await this.deliver(peerId, content);
+    } catch (error) {
+      // Un texto escrito sin conexión no se pierde ni hay que repetirlo: queda pendiente.
+      if (body.kind !== 'text' || !isOffline(error)) throw error;
+      return this.setAside(peerId, content);
+    }
+    this.unsent.delete(peerId);
+    await this.saveUnsent();
+  }
+
+  /** Cifra y manda un contenido ya montado, y lo aplica en local como si hubiera llegado. */
+  private async deliver(peerId: string, content: ChatContent): Promise<void> {
+    const group = await this.deps.store.getGroup(peerId);
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
-      await this.client.send(peerId, content);
-      if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
+      await this.client.send(peerId, content).catch((error: unknown) => {
+        // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
+        if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
+          this.identityChanges.add(peerId);
+          this.notify();
+        }
+        throw error;
+      });
+      if (await this.noteNewDevices()) this.notify();
+      if (VISIBLE.has(content.kind)) await this.updateChat(peerId, { accepted: true });
     }
     await this.apply(this.accountId, peerId, content);
+  }
+
+  private async setAside(peerId: string, content: ChatContent): Promise<void> {
+    this.unsent.delete(peerId);
+    this.pending = [...this.pending, { peerId, content }].slice(-UNSENT_MAX);
+    await this.saveUnsent();
+    this.notify();
+  }
+
+  /** Los textos de un chat que esperan a salir, para pintarlos como pendientes. */
+  pendingIn = async (peerId: string): Promise<PendingMessage[]> =>
+    this.pending.filter((p) => p.peerId === peerId);
+
+  /** Manda lo pendiente, en orden. Se llama sola al volver la conexión; una sola a la vez. */
+  flushPending(): Promise<void> {
+    this.flushing ??= this.drainPending()
+      .catch(() => undefined)
+      .finally(() => {
+        this.flushing = null;
+      });
+    return this.flushing;
+  }
+
+  private async drainPending(): Promise<void> {
+    for (const next of this.pending.filter((p) => !p.failed)) {
+      try {
+        await this.deliver(next.peerId, next.content);
+        this.pending = this.pending.filter((p) => p !== next);
+      } catch (error) {
+        // Sigue sin conexión: se queda todo como está hasta la próxima vez.
+        if (isOffline(error)) return;
+        // Otro fallo (identidad nueva, bloqueo): no se insiste solo; la persona decide.
+        this.pending = this.pending.map((p) => (p === next ? { ...p, failed: true as const } : p));
+      }
+      await this.saveUnsent();
+      this.notify();
+    }
+  }
+
+  /** Reintenta un pendiente que falló, o lo descarta. */
+  async retryPending(id: string): Promise<void> {
+    this.pending = this.pending.map((p) =>
+      p.content.id === id ? { peerId: p.peerId, content: p.content } : p,
+    );
+    this.notify();
+    await this.flushPending();
+  }
+
+  async discardPending(id: string): Promise<void> {
+    this.pending = this.pending.filter((p) => p.content.id !== id);
+    await this.saveUnsent();
+    this.notify();
   }
 
   chat = async (peerId: string): Promise<ChatSettings> =>
@@ -222,6 +372,7 @@ export class MessagingRuntime {
 
   /** Solicitudes de desconocidos: no saben si las has leído hasta que las aceptas (MSG-33). */
   async requests(mode: ModeKey): Promise<Conversation[]> {
+    if (this.rules(mode).allows) return [];
     const pending = new Set(
       (await this.deps.store.listChats()).filter((c) => !c.accepted).map((c) => c.peerId),
     );
@@ -230,12 +381,42 @@ export class MessagingRuntime {
 
   accept = (peerId: string) => this.updateChat(peerId, { accepted: true });
 
+  /** ¿Es alguien con quien ya se habla? En los modos con regla propia (un match) siempre lo es. */
+  knows = async (peerId: string, mode: ModeKey): Promise<boolean> =>
+    !!this.rules(mode).allows || (await this.chat(peerId)).accepted;
+
   /** Borra la solicitud y sus mensajes; si vuelve a escribir, llega otra solicitud. */
   async decline(peerId: string, mode: ModeKey): Promise<void> {
+    await this.forget(mode, peerId);
+    await this.updateChat(peerId, { accepted: true });
+  }
+
+  /** Borra de este móvil una conversación de un modo con sus archivos (deshacer un match). */
+  async forget(mode: ModeKey, peerId: string): Promise<void> {
     const messages = await this.deps.store.listMessages(mode, peerId);
+    if (!messages.length) return;
     await Promise.all(messages.map((m) => this.removeFile(m)));
     await this.deps.store.deleteMessages(messages.map((m) => m.id));
-    await this.updateChat(peerId, { accepted: true });
+    this.notify();
+  }
+
+  /** Reglas de chat del modo (las aporta su pilar); sin pilar, ninguna. */
+  rules(mode: ModeKey): ModeRules {
+    return this.deps.rules?.[mode] ?? {};
+  }
+
+  /** Borra los chats 1:1 que la política de su modo ya no permite (un match deshecho por la otra persona). */
+  async enforcePolicies(): Promise<void> {
+    for (const [mode, { allows }] of Object.entries(this.deps.rules ?? {}) as [
+      ModeKey,
+      ModeRules,
+    ][]) {
+      if (!allows) continue;
+      for (const { peerId } of summarize(await this.deps.store.listMessages(mode))) {
+        if (await this.deps.store.getGroup(peerId)) continue;
+        if ((await allows(peerId).catch(() => true)) === false) await this.forget(mode, peerId);
+      }
+    }
   }
 
   /** Últimos mensajes de texto de alguien en un chat: lo que se adjunta a una denuncia (MSG-40). */
@@ -375,12 +556,16 @@ export class MessagingRuntime {
     m.body.kind === 'text' &&
     this.now().getTime() - Date.parse(m.sentAt) <= EDIT_WINDOW_MS;
 
-  /** Bandeja: sin solicitudes y sin los chats ocultos, salvo tras escribir el código. */
+  /**
+   * Bandeja: sin solicitudes y sin los chats ocultos, salvo tras escribir el código. En un modo con
+   * política, todo lo que queda ya está permitido.
+   */
   async conversations(mode: ModeKey): Promise<Conversation[]> {
     const chats = new Map((await this.deps.store.listChats()).map((c) => [c.peerId, c]));
     return summarize(await this.deps.store.listMessages(mode)).filter((c) => {
       const chat = chats.get(c.peerId);
-      return !chat || (chat.accepted && (!chat.hidden || this.revealed));
+      const accepted = !!this.rules(mode).allows || !!chat?.accepted;
+      return !chat || (accepted && (!chat.hidden || this.revealed));
     });
   }
 
@@ -438,10 +623,52 @@ export class MessagingRuntime {
   safetyNumber = (peerId: string) => this.client.safetyNumber(peerId);
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
+  /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
+  async dismissNotice(kind: PeerNotice, peerId: string): Promise<void> {
+    this[kind].delete(peerId);
+    this.notify();
+    await this.saveNotices();
+  }
+
+  /** Los avisos se guardan en el móvil: cerrar la app antes de verlos no los pierde (ROB-65). */
+  private async saveNotices(): Promise<void> {
+    await this.deps.store.savePreferences({
+      ...(await this.preferences()),
+      unreadableFrom: [...this.unreadableFrom],
+      newDeviceOf: [...this.newDeviceOf],
+    });
+  }
+
+  /**
+   * El envío en curso de cada chat se apunta antes de salir: si la app se cierra a medias o falla,
+   * repetirlo después usa el mismo id y quien ya lo recibió no lo ve dos veces (EST-80).
+   */
+  private async saveUnsent(): Promise<void> {
+    const unsent = [...this.unsent]
+      .slice(-UNSENT_MAX)
+      .map(([peerId, failed]) => ({ peerId, ...failed }));
+    const { pending: _old, ...saved } = await this.preferences();
+    await this.deps.store.savePreferences({
+      ...saved,
+      unsent,
+      ...(this.pending.length ? { pending: this.pending } : {}),
+    });
+  }
+
+  /** Recoge del cliente los contactos con dispositivo nuevo; true si hay alguno. */
+  private async noteNewDevices(): Promise<boolean> {
+    const peers = this.client.drainNewDevices();
+    peers.forEach((id) => this.newDeviceOf.add(id));
+    if (peers.length) await this.saveNotices();
+    return peers.length > 0;
+  }
+
   async acceptIdentity(peerId: string): Promise<void> {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
     this.notify();
+    // Lo que esa persona envió con su identidad nueva estaba retenido: ahora sí se puede abrir.
+    await this.sync();
   }
 
   private envelope(body: ChatBody, mode: ModeKey, groupId?: string): ChatContent {
@@ -479,16 +706,46 @@ export class MessagingRuntime {
   }
 
   private async fetchAll() {
-    const { messages, identityChanges } = await this.client.fetch();
+    const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
+    unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
+    if (unreadableFrom.length) await this.saveNotices();
+    const added = await this.noteNewDevices();
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
       await this.apply(senderId, peerId, content);
     }
-    if (identityChanges.length) this.notify();
+    // Ya están guardados en el móvil: dejan de estar pendientes en el cliente.
+    await this.client.settle(messages.map((message) => message.id));
+    if (identityChanges.length || unreadableFrom.length || added) this.notify();
     await this.purgeExpired();
+    await this.enforcePolicies();
+  }
+
+  /** true o false según la política del modo; null si el modo no tiene o no se puede comprobar. */
+  private async allowedIn(mode: ModeKey, peerId: string): Promise<boolean | null> {
+    const { allows } = this.rules(mode);
+    return allows ? allows(peerId).catch(() => null) : null;
+  }
+
+  /** true si en este modo has elegido que nadie nuevo te escriba. Si no se sabe, no se cierra. */
+  private async closedTo(mode: ModeKey): Promise<boolean> {
+    const { open } = this.rules(mode);
+    return open ? !(await open().catch(() => true)) : false;
+  }
+
+  /**
+   * Un grupo nuevo creado por otra persona sigue las reglas del modo que dice traer: en un modo
+   * con política solo vale de quien podría escribirte, y en uno cerrado solo de quien ya tiene
+   * chat contigo.
+   */
+  private async mayInvite(senderId: string, mode: ModeKey): Promise<boolean> {
+    if (senderId === this.accountId) return true;
+    if ((await this.allowedIn(mode, senderId)) === false) return false;
+    if (await this.deps.store.getChat(senderId)) return true;
+    return !(await this.closedTo(mode));
   }
 
   /** Aplica un contenido, propio o ajeno, al historial local. */
@@ -496,12 +753,12 @@ export class MessagingRuntime {
     if (content.kind === 'group') return this.applyGroup(senderId, content);
     const group = content.groupId ? await this.deps.store.getGroup(content.groupId) : null;
     if (content.groupId && (!group || !this.mayPost(group, senderId, content.kind))) return;
-    if (
-      !group &&
-      senderId !== this.accountId &&
-      opensChat(content) &&
-      !(await this.deps.store.getChat(peerId))
-    ) {
+    const direct = !group && senderId !== this.accountId;
+    const allowed = direct ? await this.allowedIn(content.mode, peerId) : null;
+    if (allowed === false) return;
+    const first = direct && !(await this.deps.store.getChat(peerId));
+    if (first && (await this.closedTo(content.mode))) return;
+    if (allowed === null && first && opensChat(content)) {
       await this.updateChat(peerId, { accepted: false });
     }
     switch (content.kind) {
@@ -641,6 +898,7 @@ export class MessagingRuntime {
       ? allowedChange(current, next, senderId)
       : allowedCreation(next, senderId, this.accountId);
     if (!accepted) return;
+    if (!current && !(await this.mayInvite(senderId, content.mode))) return;
     await this.deps.store.saveGroup({
       ...next,
       labels: mergeLabels(current, next),

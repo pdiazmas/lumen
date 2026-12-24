@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { colors, contrastRatio, type ThemeName } from './index';
+import { colors, contrastRatio, initials, type ThemeName } from './index';
 
 const themes: ThemeName[] = ['dark', 'light'];
 const surfaces = ['surface0', 'surface1', 'surface2'] as const;
@@ -42,5 +42,13 @@ describe('Consistencia con el sistema de diseño (NFR-21)', () => {
       const src = readFileSync(join(dir, f), 'utf8');
       expect({ f, hex: src.match(/#[0-9a-fA-F]{3,8}\b/g) }).toEqual({ f, hex: null });
     }
+  });
+});
+
+describe('iniciales del avatar', () => {
+  test('toman la primera letra de cada palabra, no los signos', () => {
+    expect(initials('Marta (agente)')).toBe('MA');
+    expect(initials('@laiagiro')).toBe('L');
+    expect(initials('¡Òscar Vila!')).toBe('ÒV');
   });
 });

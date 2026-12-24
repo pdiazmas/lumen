@@ -1,9 +1,7 @@
 import { colors } from '@lumen/ui';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
-
-jest.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'es-ES' }] }));
 
 describe('Pilares compilados (TRV-18)', () => {
   test('sin LUMEN_PILLARS están todos; con lista, solo los listados', () => {
@@ -13,6 +11,7 @@ describe('Pilares compilados (TRV-18)', () => {
       'trabajo',
       'citas',
       'comida',
+      'tienda',
     ]);
     expect(parseCompiledPillars('citas,social')).toEqual(['social', 'citas']);
   });
@@ -37,16 +36,26 @@ describe('Esqueleto de la app (TRV-01)', () => {
     expect(screen).toHavePathname('/registro');
   });
 
-  test('barra de pilares con Inicio y los cinco pilares en alpha', async () => {
+  test('la barra enseña cuatro pilares alrededor del botón central; el resto se abre desde él', async () => {
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    const tabs = screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
-    expect(tabs).toEqual(['Inicio', 'Social', 'Banco', 'Trabajo', 'Citas', 'Comida']);
+    // Solo las pestañas de la barra inferior: un pilar abierto añade las suyas arriba.
+    const tabs = () =>
+      screen.getAllByTestId(/^tab-(?!center)/).map((t) => t.props.accessibilityLabel);
+    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Tienda']);
     expect(screen.getByRole('tab', { name: 'Inicio' }).props.accessibilityState.selected).toBe(
       true,
     );
-    await fireEvent.press(screen.getByRole('tab', { name: 'Citas' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Comida' }));
+    expect(screen).toHavePathname('/comida');
+    expect(screen.getByRole('button', { name: 'A domicilio' })).toBeTruthy();
+    // Lo que no cabe está en «Más», junto con lo de la cuenta.
+    await fireEvent.press(screen.getByRole('button', { name: 'Más de LUMEN' }));
+    expect(screen.getByRole('button', { name: 'Trabajo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ajustes' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Citas' }));
     expect(screen).toHavePathname('/citas');
-    expect(screen.getByText('Citas se está construyendo')).toBeTruthy();
+    // Los huecos de la barra son fijos: abrir otro pilar desde «Más» no mueve ninguno.
+    expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Tienda']);
   });
 
   test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {
@@ -58,11 +67,11 @@ describe('Esqueleto de la app (TRV-01)', () => {
 
   test('tema claro y cambio de idioma desde Idioma y apariencia', async () => {
     await renderRouter(routes(), { initialUrl: '/ajustes/idioma' });
-    await fireEvent.press(screen.getByRole('radio', { name: 'Claro' }));
-    expect(screen.getByRole('radio', { name: 'Claro' }).props.accessibilityState.checked).toBe(
+    await fireEvent.press(screen.getByRole('button', { name: 'Claro' }));
+    expect(screen.getByRole('button', { name: 'Claro' }).props.accessibilityState.selected).toBe(
       true,
     );
-    await fireEvent.press(screen.getByRole('radio', { name: 'Català' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Català' }));
     expect(screen.getByText('Idioma i aparença')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Inici' })).toBeTruthy();
   });

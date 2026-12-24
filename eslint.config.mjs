@@ -5,12 +5,12 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'empresas'];
+const PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda', 'empresas'];
 
 const CRYPTO_PATHS = [
   { name: 'libsodium-wrappers-sumo', message: 'Usa @lumen/crypto.' },
   { name: 'libsodium-wrappers', message: 'Usa @lumen/crypto.' },
-  { name: '@signalapp/libsignal-client', message: 'Usa @lumen/crypto/signal.' },
+  { name: 'vodozemac', message: 'Usa @lumen/crypto/engine.' },
   { name: 'crypto-js', message: 'Prohibido: usa @lumen/crypto.' },
   { name: 'md5', message: 'Prohibido.' },
 ];
@@ -47,8 +47,12 @@ export default tseslint.config(
       '**/.expo/**',
       '**/web-build/**',
       '**/*.generated.ts',
+      'packages/crypto/wasm/**',
+      'packages/crypto/rust/target/**',
       'apps/mobile/expo-env.d.ts',
       '**/.turbo/**',
+      '**/.next/**',
+      'apps/admin/next-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -68,7 +72,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/mobile/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
+    files: ['apps/mobile/**/*.{ts,tsx}', 'apps/admin/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
   },

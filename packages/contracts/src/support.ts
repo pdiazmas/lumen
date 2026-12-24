@@ -1,0 +1,74 @@
+import { z } from 'zod';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
+import { ModerationOriginSchema } from './moderation';
+
+/** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
+export const SupportTopicSchema = ModerationOriginSchema;
+export type SupportTopic = z.infer<typeof SupportTopicSchema>;
+
+export const SupportStatusSchema = z.enum(['abierto', 'en-revision', 'resuelto']);
+export type SupportStatus = z.infer<typeof SupportStatusSchema>;
+
+export const SUPPORT_TEXT_MAX = 2000;
+/** Casos sin resolver a la vez por persona, para que la cola no se llene de duplicados. */
+export const SUPPORT_OPEN_MAX = 5;
+
+const SupportTextSchema = visibleText(SUPPORT_TEXT_MAX);
+
+export const SupportCaseSchema = z
+  .object({
+    id: IdSchema,
+    /** Número corto para hablar del caso: S-<n>. */
+    ref: z.string(),
+    topic: SupportTopicSchema,
+    subject: z.string(),
+    status: SupportStatusSchema,
+    /** De quién es el turno: el equipo tiene que contestar o la persona. */
+    awaiting: z.enum(['equipo', 'persona']),
+    openedAt: IsoDateTimeSchema,
+    updatedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type SupportCase = z.infer<typeof SupportCaseSchema>;
+
+export const SupportMessageSchema = z
+  .object({
+    id: IdSchema,
+    from: z.enum(['persona', 'equipo']),
+    /** Nombre de pila de quien contesta del equipo. */
+    staffName: z.string().nullable(),
+    text: z.string(),
+    sentAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type SupportMessage = z.infer<typeof SupportMessageSchema>;
+
+export const SupportThreadSchema = z
+  .object({ case: SupportCaseSchema, messages: z.array(SupportMessageSchema) })
+  .strict();
+export type SupportThread = z.infer<typeof SupportThreadSchema>;
+
+export const SupportOpenSchema = z
+  .object({
+    topic: SupportTopicSchema,
+    subject: visibleText(120, 3),
+    text: SupportTextSchema,
+  })
+  .strict();
+export type SupportOpen = z.infer<typeof SupportOpenSchema>;
+
+export const SupportWriteSchema = z.object({ text: SupportTextSchema }).strict();
+export type SupportWrite = z.infer<typeof SupportWriteSchema>;
+
+/** Caso en la cola del panel: sin nombre ni contacto de la persona (SEC-21). */
+export const StaffSupportCaseSchema = SupportCaseSchema.extend({
+  accountId: IdSchema,
+  /** Minutos que lleva esperando respuesta del equipo; `null` si espera a la persona. */
+  waitingMinutes: z.number().int().min(0).nullable(),
+});
+export type StaffSupportCase = z.infer<typeof StaffSupportCaseSchema>;
+
+export const StaffSupportThreadSchema = z
+  .object({ case: StaffSupportCaseSchema, messages: z.array(SupportMessageSchema) })
+  .strict();
+export type StaffSupportThread = z.infer<typeof StaffSupportThreadSchema>;

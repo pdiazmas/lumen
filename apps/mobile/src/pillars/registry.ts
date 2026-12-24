@@ -1,7 +1,8 @@
+import { CROSSING_PURPOSES, MODES, type ModeKey } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 
 /** Pilares de la app (sin el Panel de empresas, que es web). Orden de la barra inferior (TRV-01). */
-export const APP_PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida'] as const;
+export const APP_PILLARS = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'] as const;
 export type AppPillar = (typeof APP_PILLARS)[number];
 
 export const PILLAR_ICONS: Record<AppPillar, IconName> = {
@@ -10,6 +11,7 @@ export const PILLAR_ICONS: Record<AppPillar, IconName> = {
   trabajo: 'trabajo',
   citas: 'citas',
   comida: 'comida',
+  tienda: 'tienda',
 };
 
 /**
@@ -24,4 +26,31 @@ export function parseCompiledPillars(raw: string | undefined): AppPillar[] {
 
 export function compiledPillars(): AppPillar[] {
   return parseCompiledPillars(process.env.EXPO_PUBLIC_LUMEN_PILLARS);
+}
+
+export function isCompiled(pillar: AppPillar): boolean {
+  return compiledPillars().includes(pillar);
+}
+
+type Crossing = (typeof CROSSING_PURPOSES)[number];
+
+/** Pilares que necesita cada modo (NUC-09) y cada cruce entre modos (NUC-10). */
+const MODE_PILLARS: Record<ModeKey, AppPillar[]> = {
+  social: ['social'],
+  dating: ['citas'],
+  work: ['trabajo'],
+};
+const CROSSING_PILLARS: Record<Crossing, AppPillar[]> = {
+  cross_contacts_dating: ['citas'],
+  cross_reviews_work: ['trabajo', 'comida'],
+  cross_orders_food: ['comida'],
+};
+
+/** Modos de los pilares de este binario: en test y main no se ofrece el de Trabajo (TRV-18). */
+export function compiledModes(): ModeKey[] {
+  return MODES.filter((mode) => MODE_PILLARS[mode].every(isCompiled));
+}
+
+export function compiledCrossings(): Crossing[] {
+  return CROSSING_PURPOSES.filter((purpose) => CROSSING_PILLARS[purpose].every(isCompiled));
 }

@@ -8,27 +8,27 @@ import { ModeKeySchema } from './privacy';
  */
 
 const base64 = (maxChars: number) => z.base64().min(1).max(maxChars);
-const KeyIdSchema = z.number().int().min(1).max(0xffffff);
+/** Clave pública Curve25519 o Ed25519: 32 bytes. */
+const PublicKeySchema = z.base64().length(44);
+/** Identificador que da vodozemac a cada clave publicada. */
+const KeyIdSchema = z.string().regex(/^[A-Za-z0-9+/]{1,16}$/);
 
-export const PreKeySchema = z.object({ keyId: KeyIdSchema, publicKey: base64(64) }).strict();
-export const SignedPreKeySchema = PreKeySchema.extend({ signature: base64(128) }).strict();
-/** Clave poscuántica (ML-KEM 1024): unos 1570 bytes. */
-export const KyberPreKeySchema = z
-  .object({ keyId: KeyIdSchema, publicKey: base64(2200), signature: base64(128) })
+/** Clave de un solo uso o de reserva, firmada con la clave Ed25519 del dispositivo. */
+export const SignedKeySchema = z
+  .object({ keyId: KeyIdSchema, publicKey: PublicKeySchema, signature: z.base64().length(88) })
   .strict();
+export type SignedKey = z.infer<typeof SignedKeySchema>;
 
-export const MAX_PREKEYS_PER_UPLOAD = 100;
-/** Por debajo de este número de prekeys el cliente sube más. */
-export const PREKEY_REFILL_THRESHOLD = 20;
+export const MAX_ONE_TIME_KEYS_PER_UPLOAD = 100;
+/** Por debajo de este número de claves de un solo uso el cliente sube más. */
+export const ONE_TIME_KEY_REFILL_THRESHOLD = 20;
 
 export const RegisterDeviceRequestSchema = z
   .object({
-    registrationId: z.number().int().min(1).max(16380),
-    identityKey: base64(64),
-    signedPreKey: SignedPreKeySchema,
-    lastResortKyberPreKey: KyberPreKeySchema,
-    preKeys: z.array(PreKeySchema).max(MAX_PREKEYS_PER_UPLOAD),
-    kyberPreKeys: z.array(KyberPreKeySchema).max(MAX_PREKEYS_PER_UPLOAD),
+    identityKey: PublicKeySchema,
+    signingKey: PublicKeySchema,
+    fallbackKey: SignedKeySchema,
+    oneTimeKeys: z.array(SignedKeySchema).max(MAX_ONE_TIME_KEYS_PER_UPLOAD),
   })
   .strict();
 export type RegisterDeviceRequest = z.infer<typeof RegisterDeviceRequestSchema>;
@@ -36,26 +36,22 @@ export const RegisterDeviceResponseSchema = z
   .object({ deviceId: z.number().int().min(1) })
   .strict();
 
-export const UploadPreKeysRequestSchema = z
+export const UploadKeysRequestSchema = z
   .object({
-    signedPreKey: SignedPreKeySchema.optional(),
-    preKeys: z.array(PreKeySchema).max(MAX_PREKEYS_PER_UPLOAD),
-    kyberPreKeys: z.array(KyberPreKeySchema).max(MAX_PREKEYS_PER_UPLOAD),
+    fallbackKey: SignedKeySchema.optional(),
+    oneTimeKeys: z.array(SignedKeySchema).max(MAX_ONE_TIME_KEYS_PER_UPLOAD),
   })
   .strict();
-export type UploadPreKeysRequest = z.infer<typeof UploadPreKeysRequestSchema>;
-export const PreKeyCountResponseSchema = z
-  .object({ preKeys: z.number().int(), kyberPreKeys: z.number().int() })
-  .strict();
+export type UploadKeysRequest = z.infer<typeof UploadKeysRequestSchema>;
+export const KeyCountResponseSchema = z.object({ oneTimeKeys: z.number().int() }).strict();
 
 export const DeviceBundleSchema = z
   .object({
     deviceId: z.number().int().min(1),
-    registrationId: z.number().int(),
-    identityKey: base64(64),
-    signedPreKey: SignedPreKeySchema,
-    kyberPreKey: KyberPreKeySchema,
-    preKey: PreKeySchema.optional(),
+    identityKey: PublicKeySchema,
+    signingKey: PublicKeySchema,
+    fallbackKey: SignedKeySchema,
+    oneTimeKey: SignedKeySchema.optional(),
   })
   .strict();
 export type DeviceBundleDto = z.infer<typeof DeviceBundleSchema>;
@@ -64,13 +60,24 @@ export const AccountBundlesResponseSchema = z
   .strict();
 export type AccountBundles = z.infer<typeof AccountBundlesResponseSchema>;
 
+/** Dispositivos de una cuenta y su identidad, sin gastar claves: para saber a quién cifrar (EST-22). */
+export const AccountDevicesResponseSchema = z
+  .object({
+    accountId: IdSchema,
+    devices: z.array(DeviceBundleSchema.pick({ deviceId: true, identityKey: true }).strict()),
+  })
+  .strict();
+export type AccountDevices = z.infer<typeof AccountDevicesResponseSchema>;
+
 /** Un mensaje cifrado cabe en 64 KiB; los archivos van aparte (MSG-09). */
 export const MAX_ENVELOPE_CHARS = 90_000;
-export const EnvelopeTypeSchema = z.enum(['prekey', 'whisper']);
+/** `prekey` abre la sesión (lleva las claves para el receptor); `message` va por una ya abierta. */
+export const EnvelopeTypeSchema = z.enum(['prekey', 'message']);
 export const OutgoingEnvelopeSchema = z
   .object({
     deviceId: z.number().int().min(1),
-    registrationId: z.number().int(),
+    /** Identidad del dispositivo para la que se cifró: si ha cambiado, el sobre no le sirve. */
+    identityKey: PublicKeySchema,
     type: EnvelopeTypeSchema,
     body: base64(MAX_ENVELOPE_CHARS),
   })
@@ -125,6 +132,8 @@ export const BackupInfoResponseSchema = z.object({ backup: BackupInfoSchema.null
 /** Archivos cifrados en el móvil (MSG-09): el servidor guarda bytes opacos y los borra a los 30 días. */
 export const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024 * 1024;
 export const ATTACHMENT_RETENTION_DAYS = 30;
+/** Lo que una cuenta puede tener subido a la vez; se libera al caducar cada adjunto. */
+export const ATTACHMENT_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
 export const AttachmentUploadResponseSchema = z.object({ id: IdSchema }).strict();
 export type AttachmentUploadResponse = z.infer<typeof AttachmentUploadResponseSchema>;
 

@@ -1,0 +1,172 @@
+import {
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type {
+  DatingPlan,
+  DatingReport,
+  DatingReportReason,
+  Gender,
+  Intention,
+  LikedItem,
+  Prompt,
+} from '@lumen/contracts';
+
+/** Esquema del pilar Citas. Nombre, usuario y verificación viven en la identidad (regla global 2). */
+export const citas = pgSchema('citas');
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** Respuesta guardada: texto, o el id de una foto o nota de voz propia. */
+export interface StoredAnswer {
+  prompt: Prompt;
+  kind: 'texto' | 'foto' | 'voz';
+  text: string | null;
+  mediaId: string | null;
+}
+
+/** Lo que se guarda cifrado de cada perfil. */
+export interface SensitiveProfile {
+  gender: Gender;
+  intention: Intention;
+}
+
+/** Lo que se guarda cifrado de cada preferencia. */
+export interface SensitivePreferences {
+  interestedIn: Gender[];
+  intentions: Intention[];
+}
+
+/** Lo que se guarda cifrado de cada denuncia: el detalle y los mensajes que se decidió adjuntar. */
+export type ReportEvidence = Pick<DatingReport, 'details' | 'messages'>;
+
+/** Perfil de Citas, independiente del de Social y del de Trabajo (CIT-01, CIT-02). */
+export const profiles = citas.table('profiles', {
+  accountId: uuid('account_id').primaryKey(),
+  birthDate: date('birth_date', { mode: 'string' }).notNull(),
+  /** Género e intención, cifrados a nivel de campo (SEC-15): ver `SensitiveProfile`. */
+  sensitive: text('sensitive').notNull(),
+  job: text('job').notNull().default(''),
+  city: text('city').notNull().default(''),
+  /** Fotos en el orden en que se muestran. */
+  photoIds: jsonb('photo_ids').$type<string[]>().notNull(),
+  answers: jsonb('answers').$type<StoredAnswer[]>().notNull(),
+  /** Pregunta para empezar que responde cada match (CIT-11). */
+  opener: text('opener'),
+  /** Ubicación redondeada a unos 1 km, solo para calcular distancias (CIT-05, CIT-34). */
+  lat: doublePrecision('lat'),
+  lon: doublePrecision('lon'),
+  /** Pausado: no sale en Descubrir, pero conserva sus matches (CIT-28). */
+  paused: boolean('paused').notNull().default(false),
+  /** Incógnito: en Descubrir solo lo ve quien le ha dado like (CIT-28). */
+  incognito: boolean('incognito').notNull().default(false),
+  /** Retirado por moderación (TRV-07): nadie más lo ve hasta que se revoque la decisión. */
+  removedAt: ts('removed_at'),
+  /** Cuándo dio el consentimiento explícito para los datos sensibles (RGPD art. 9.2.a). */
+  consentedAt: ts('consented_at').notNull(),
+  /** Versión del texto que aceptó (NUC-23). */
+  consentVersion: text('consent_version').notNull(),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Fotos y notas de voz subidas, ya sin metadatos (SEC-31). */
+export const media = citas.table(
+  'media',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    kind: text('kind', { enum: ['foto', 'voz'] }).notNull(),
+    objectKey: text('object_key').notNull(),
+    bytes: integer('bytes').notNull(),
+    durationMs: integer('duration_ms'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('media_owner').on(t.ownerId)],
+);
+
+/** A quién quiere ver cada persona (CIT-34). Sin fila, valores por defecto según su edad. */
+export const preferences = citas.table('preferences', {
+  accountId: uuid('account_id').primaryKey(),
+  /** A quién quiere ver e intenciones, cifrados a nivel de campo (SEC-15): ver `SensitivePreferences`. */
+  sensitive: text('sensitive').notNull(),
+  ageMin: integer('age_min').notNull(),
+  ageMax: integer('age_max').notNull(),
+  maxDistanceKm: integer('max_distance_km').notNull(),
+  expandRange: boolean('expand_range').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Likes, con la foto o respuesta que gustó y un comentario opcional (CIT-06), y destacados (CIT-07). */
+export const likes = citas.table(
+  'likes',
+  {
+    likerId: uuid('liker_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    item: jsonb('item').$type<LikedItem>(),
+    comment: text('comment'),
+    superlike: boolean('superlike').notNull().default(false),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.likerId, t.targetId] }),
+    index('likes_target').on(t.targetId, t.createdAt),
+  ],
+);
+
+/** Perfiles descartados: no vuelven a salir en Descubrir (CIT-05). */
+export const passes = citas.table(
+  'passes',
+  {
+    passerId: uuid('passer_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.passerId, t.targetId] })],
+);
+
+/** Denuncias de perfiles de Citas (CIT-24), para la cola de moderación (TRV-22). */
+export const reports = citas.table(
+  'reports',
+  {
+    id: uuid('id').primaryKey(),
+    reporterId: uuid('reporter_id').notNull(),
+    targetId: uuid('target_id').notNull(),
+    reason: text('reason').$type<DatingReportReason>().notNull(),
+    /** Detalle y mensajes adjuntos, cifrados a nivel de campo: ver `ReportEvidence`. */
+    evidence: text('evidence').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('reports_target').on(t.targetId, t.createdAt)],
+);
+
+/** A quién se oculta cada persona: contactos de su agenda o personas concretas (CIT-36). */
+export const hidden = citas.table(
+  'hidden',
+  {
+    ownerId: uuid('owner_id').notNull(),
+    hiddenId: uuid('hidden_id').notNull(),
+    source: text('source', { enum: ['contacto', 'persona'] }).notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.hiddenId, t.source] }),
+    index('hidden_hidden').on(t.hiddenId),
+  ],
+);
+
+/** Plan de pago simulado de cada persona (CIT-30); sin fila, gratis. */
+export const plans = citas.table('plans', {
+  accountId: uuid('account_id').primaryKey(),
+  plan: text('plan').$type<Exclude<DatingPlan, 'gratis'>>().notNull(),
+  since: ts('since').notNull(),
+});

@@ -38,10 +38,25 @@ const ROUTES = [
   '(congelada)/reactivar',
   '(pilares)/_layout',
   '(pilares)/inicio',
+  '(pilares)/notificaciones',
+  '(pilares)/buscar',
   '(pilares)/ajustes/index',
   '(pilares)/ajustes/idioma',
   '(pilares)/ajustes/modos',
   '(pilares)/ajustes/notificaciones',
+  '(pilares)/ajustes/accesibilidad',
+  '(pilares)/ajustes/plus',
+  '(pilares)/ajustes/invitar',
+  'i/[codigo]',
+  '(pilares)/ayuda/index',
+  '(pilares)/ayuda/nuevo',
+  '(pilares)/ayuda/caso/[id]',
+  '(pilares)/ayuda/guia/[tema]',
+  'legal/index',
+  'legal/[doc]',
+  'legal/aviso',
+  'legal/licencias/index',
+  'legal/licencias/[id]',
   '(pilares)/seguridad/emergencia',
   '(pilares)/privacidad/bloqueados',
   '(pilares)/privacidad/index',
@@ -49,15 +64,122 @@ const ROUTES = [
   '(pilares)/privacidad/permisos',
   '(pilares)/privacidad/descargar',
   '(pilares)/privacidad/borrar',
-  '(pilares)/social',
-  '(pilares)/banco',
-  '(pilares)/trabajo',
-  '(pilares)/citas',
-  '(pilares)/comida',
+  '(pilares)/social/index',
+  '(pilares)/social/editar',
+  '(pilares)/social/mejores-amigos',
+  '(pilares)/social/perfil/[usuario]',
+  '(pilares)/social/personas/[id]',
+  '(pilares)/social/perfil/index',
+  '(pilares)/social/publicacion/[id]',
+  '(pilares)/social/editar-publicacion/[id]',
+  '(pilares)/social/etiqueta/[tag]',
+  '(pilares)/social/crear',
+  '(pilares)/social/publicar',
+  '(pilares)/social/guardados',
+  '(pilares)/social/actividad',
+  '(pilares)/social/historias',
+  '(pilares)/social/nueva-historia',
+  '(pilares)/social/destacada',
+  '(pilares)/social/camara',
+  '(pilares)/social/editor-video',
+  '(pilares)/social/reels',
+  '(pilares)/social/para-ti',
+  '(pilares)/social/explorar',
+  '(pilares)/social/lugar',
+  '(pilares)/social/etiquetado',
+  '(pilares)/social/anuncios/[id]',
+  '(pilares)/social/archivo',
+  '(pilares)/social/seguridad',
+  '(pilares)/social/restringidos',
+  '(pilares)/banco/index',
+  '(pilares)/banco/comercios',
+  '(pilares)/banco/programados',
+  '(pilares)/banco/programar',
+  '(pilares)/banco/suscripciones',
+  '(pilares)/banco/reclamaciones',
+  '(pilares)/banco/cashback',
+  '(pilares)/banco/llamada',
+  '(pilares)/banco/recibos',
+  '(pilares)/banco/movimientos',
+  '(pilares)/banco/movimiento/[id]',
+  '(pilares)/banco/recargar',
+  '(pilares)/banco/enviar',
+  '(pilares)/banco/importe',
+  '(pilares)/banco/peticiones',
+  '(pilares)/banco/tarjetas',
+  '(pilares)/banco/tarjeta/[id]',
+  '(pilares)/banco/tarjeta-fisica',
+  '(pilares)/banco/huchas',
+  '(pilares)/banco/transferir',
+  '(pilares)/banco/dividir',
+  '(pilares)/banco/divididos',
+  '(pilares)/banco/resumen',
+  '(pilares)/banco/extracto',
+  '(pilares)/banco/comisiones',
+  '(pilares)/banco/hucha/[id]',
+  '(pilares)/trabajo/index',
+  '(pilares)/trabajo/oferta/[id]',
+  '(pilares)/trabajo/candidaturas',
+  '(pilares)/comida/plan',
+  '(pilares)/social/eventos/index',
+  '(pilares)/social/eventos/nuevo',
+  '(pilares)/social/eventos/[id]',
+  '(pilares)/trabajo/alertas',
+  '(pilares)/trabajo/cartas',
+  '(pilares)/trabajo/alerta/[id]',
+  '(pilares)/trabajo/perfil',
+  '(pilares)/trabajo/empresa/[id]',
+  '(pilares)/trabajo/empresas/index',
+  '(pilares)/trabajo/empresas/[id]/index',
+  '(pilares)/trabajo/empresas/[id]/publicar',
+  '(pilares)/trabajo/empresas/[id]/equipo',
+  '(pilares)/trabajo/candidatos/[id]',
+  '(pilares)/citas/ajustes',
+  '(pilares)/citas/cita/[id]',
+  '(pilares)/citas/cita-en-curso',
+  '(pilares)/citas/consejos',
+  '(pilares)/citas/index',
+  '(pilares)/citas/likes',
+  '(pilares)/citas/match/[id]',
+  '(pilares)/citas/matches',
+  '(pilares)/citas/mi-perfil',
+  '(pilares)/citas/ocultos',
+  '(pilares)/citas/perfil',
+  '(pilares)/citas/planes',
+  '(pilares)/citas/preferencias',
+  '(pilares)/comida/grupo/[id]',
+  '(pilares)/comida/index',
+  '(pilares)/comida/restaurante/[id]',
+  '(pilares)/comida/carrito',
+  '(pilares)/comida/pedido/[id]',
+  '(pilares)/comida/pedidos',
+  '(pilares)/comida/direcciones',
+  '(pilares)/comida/reservas',
+  '(pilares)/comida/listas',
+  '(pilares)/comida/lista/[id]',
+  '(pilares)/comida/reservar/[id]',
+  '(pilares)/comida/resenas/[id]',
+  '(pilares)/comida/mis-restaurantes',
+  '(pilares)/comida/abrir',
+  '(pilares)/comida/liquidaciones/[id]',
+  '(pilares)/comida/panel/[id]',
+  '(pilares)/comida/plato/[id]',
+  '(pilares)/tienda/index',
+  '(pilares)/tienda/pedidos',
+  '(pilares)/tienda/carrito',
+  '(pilares)/tienda/vender',
+  '(pilares)/tienda/producto/[id]',
+  '(pilares)/tienda/tiendas/[id]',
+  '(pilares)/tienda/pedido/[id]',
+  '(pilares)/tienda/mi-tienda',
+  '(pilares)/tienda/editar/[id]',
+  '(pilares)/trabajo/restaurante/[id]',
   '(pilares)/seguridad/index',
   '(pilares)/seguridad/sesiones',
   '(pilares)/seguridad/passkeys',
   '(pilares)/seguridad/dos-pasos',
+  '(pilares)/seguridad/denuncias',
+  '(pilares)/seguridad/denunciar/[cuenta]',
   '(pilares)/verificacion/index',
   '(pilares)/verificacion/captura',
   '(pilares)/verificacion/estado',
@@ -117,22 +239,44 @@ export const TEST_TOKENS = {
 
 export function signedIn() {
   const { useSession } = require('@/state/session');
-  useSession.setState({ status: 'signedIn', tokens: TEST_TOKENS, account: TEST_ACCOUNT });
+  useSession.setState({
+    status: 'signedIn',
+    tokens: TEST_TOKENS,
+    account: TEST_ACCOUNT,
+    accountFresh: true,
+  });
 }
 
 export function signedOut() {
   const { useSession } = require('@/state/session');
+  const { useAccessFlow } = require('@/state/accessFlow');
   useSession.setState({ status: 'signedOut', tokens: null, account: null });
+  useAccessFlow.getState().reset();
 }
+
+class ServerFailure {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {}
+}
+/** Respuesta de error del servidor para `mockServer`, con el código del contrato. */
+export const serverFailure = (status: number, code: string) => new ServerFailure(status, code);
 
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */
 export function mockServer(responses: Record<string, unknown[]>) {
-  const calls: { path: string; body: unknown }[] = [];
-  global.fetch = jest.fn(async (url: string, init?: { body?: string }) => {
-    const path = new URL(url).pathname;
-    calls.push({ path, body: init?.body ? JSON.parse(init.body) : undefined });
+  /** `query` solo aparece si la URL lleva parámetros. */
+  const calls: { path: string; query?: string; body: unknown }[] = [];
+  global.fetch = jest.fn(async (url: string, init?: { body?: unknown }) => {
+    const { pathname: path, search: query } = new URL(url);
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
+    calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
+    if (next instanceof ServerFailure) {
+      const error = { code: next.code, message: '' };
+      return { ok: false, status: next.status, json: async () => ({ error }) };
+    }
     return { ok: true, status: 200, json: async () => next };
   }) as unknown as typeof fetch;
   return calls;

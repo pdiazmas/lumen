@@ -1,0 +1,221 @@
+import { createDatingProfile } from '@lumen/citas/testing';
+import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
+import { citasAppHarness } from '../testing/citas-app';
+
+describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)', () => {
+  const { start, http, user, verify, citas, staff } = citasAppHarness();
+
+  /** Dos personas en Citas; Marta denuncia a Laia por perfil falso. */
+  async function reportedCase() {
+    await start('', { moderation: true });
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    await verify(marta.auth);
+    await verify(laia.auth);
+    await createDatingProfile(citas(), marta.accountId);
+    await createDatingProfile(citas(), laia.accountId);
+    await http()
+      .post('/v1/citas/reports')
+      .set(marta.auth)
+      .send({
+        targetId: laia.accountId,
+        reason: 'perfil-falso',
+        details: 'Usa las fotos de una amiga mía',
+        messages: [],
+      })
+      .expect(201);
+    return { marta, laia };
+  }
+
+  /** Seguridad arranca e invita por la API a una moderadora, que entra con su llave. */
+  async function team() {
+    const boss = await enrollMember(staff(), await staff().keys.bootstrapInvite('Rosa F.'));
+    const bossAuth = { Authorization: `Bearer ${boss.token}` };
+    const { invite } = (
+      await http()
+        .post('/v1/admin/invites')
+        .set(bossAuth)
+        .send({ name: 'Núria V.', role: 'moderacion' })
+        .expect(201)
+    ).body;
+    const key = new VirtualSecurityKey();
+    const enroll = (await http().post('/v1/admin/enroll/options').send({ invite }).expect(200))
+      .body;
+    await http()
+      .post('/v1/admin/enroll')
+      .send({
+        invite,
+        challengeId: enroll.challengeId,
+        response: await key.register(enroll.options),
+      })
+      .expect(204);
+    const login = (await http().post('/v1/admin/session/options').expect(200)).body;
+    const session = await http()
+      .post('/v1/admin/session')
+      .send({ challengeId: login.challengeId, response: await key.sign(login.options) })
+      .expect(201);
+    expect(session.body.session.member).toMatchObject({ name: 'Núria V.', role: 'moderacion' });
+    return { bossAuth, modAuth: { Authorization: `Bearer ${session.body.token}` } };
+  }
+
+  test('seguridad ve el personal y da de baja a un miembro, que pierde la sesión (SEG-52)', async () => {
+    await start('', { moderation: true });
+    const { modAuth, bossAuth } = await team();
+    await http().get('/v1/admin/staff').set(modAuth).expect(403);
+    const before = await http().get('/v1/admin/staff').set(bossAuth).expect(200);
+    expect(before.body.members).toMatchObject([
+      { name: 'Rosa F.', role: 'seguridad', active: true },
+      { name: 'Núria V.', role: 'moderacion', active: true },
+    ]);
+    expect(before.body.invites).toEqual([]);
+    const [rosa, nuria] = before.body.members;
+    await http().post(`/v1/admin/staff/${nuria.id}/disable`).set(modAuth).expect(403);
+    await http().post(`/v1/admin/staff/${rosa.id}/disable`).set(bossAuth).expect(403);
+    await http().post(`/v1/admin/staff/${nuria.id}/disable`).set(bossAuth).expect(204);
+    await http().get('/v1/admin/session').set(modAuth).expect(401);
+    // Una invitación propia no se aprueba a sí misma.
+    const created = await http()
+      .post('/v1/admin/invites')
+      .set(bossAuth)
+      .send({ name: 'Marc T.', role: 'seguridad' })
+      .expect(201);
+    expect(created.body).toMatchObject({ needsApproval: false });
+    await http().post(`/v1/admin/invites/${created.body.id}/approve`).set(bossAuth).expect(403);
+  });
+
+  test('la denuncia llega a la cola; decidir retira el perfil y la persona puede reclamar', async () => {
+    const { laia, marta } = await reportedCase();
+    const { modAuth, bossAuth } = await team();
+
+    await http().get('/v1/admin/moderation/cases').set(marta.auth).expect(401);
+    const queue = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
+    expect(queue.body).toMatchObject([
+      { origin: 'citas', target: 'perfil', reason: 'suplantacion', reports: 1 },
+    ]);
+    const caseId = queue.body[0].id as string;
+    const detail = await http()
+      .get(`/v1/admin/moderation/cases/${caseId}`)
+      .set(modAuth)
+      .expect(200);
+    expect(detail.body.evidence.text).toBe('Usa las fotos de una amiga mía');
+    expect(JSON.stringify(detail.body)).not.toContain(marta.accountId);
+
+    await http()
+      .post(`/v1/admin/moderation/cases/${caseId}/decision`)
+      .set(modAuth)
+      .send({
+        action: 'retirar',
+        ground: 'condiciones',
+        statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
+      })
+      .expect(204);
+    await http().get(`/v1/citas/profiles/${laia.accountId}`).set(marta.auth).expect(404);
+
+    const mine = await http().get('/v1/moderation').set(laia.auth).expect(200);
+    expect(mine.body.decisions[0]).toMatchObject({
+      caseId,
+      decision: { action: 'retirar', automatedDetection: false },
+    });
+    await http()
+      .post(`/v1/moderation/${caseId}/appeals`)
+      .set(laia.auth)
+      .send({ text: 'Las fotos son mías, puedo enseñar mi documento.' })
+      .expect(201);
+    const reporter = await http().get('/v1/moderation').set(marta.auth).expect(200);
+    expect(reporter.body.reports[0].decision.action).toBe('retirar');
+
+    await http().get('/v1/admin/platform/audit').set(modAuth).expect(403);
+    const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
+    expect(audit.body.intact).toBe(true);
+    expect(audit.body.entries.map((e: { action: string }) => e.action)).toEqual(
+      expect.arrayContaining(['Caso de moderación', 'Decisión: retirar', 'Acceso a un caso']),
+    );
+  });
+
+  test('la ficha exige acceso; el contacto, la aprobación de seguridad', async () => {
+    const { laia } = await reportedCase();
+    const { modAuth, bossAuth } = await team();
+    const people = await http()
+      .get('/v1/admin/people/accounts?q=laia&filter=todos')
+      .set(modAuth)
+      .expect(200);
+    expect(people.body).toMatchObject([{ username: 'laiagiro', reports: 1, status: 'activa' }]);
+    expect(people.body[0]).not.toHaveProperty('phone');
+    await http().get(`/v1/admin/people/accounts/${laia.accountId}`).set(modAuth).expect(403);
+
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(modAuth)).body;
+    const justification = 'Comprobar si la denunciada usa fotos de otra persona.';
+    await http()
+      .post('/v1/admin/people/access')
+      .set(modAuth)
+      .send({ accountId: laia.accountId, scope: 'caso', caseRef: 'M-999', justification })
+      .expect(403);
+    await http()
+      .post('/v1/admin/people/access')
+      .set(modAuth)
+      .send({ accountId: laia.accountId, scope: 'caso', caseRef: item.ref, justification })
+      .expect(201);
+    const ficha = await http()
+      .get(`/v1/admin/people/accounts/${laia.accountId}`)
+      .set(modAuth)
+      .expect(200);
+    expect(ficha.body).toMatchObject({ contact: null, account: { username: 'laiagiro' } });
+
+    const asked = await http()
+      .post('/v1/admin/people/access')
+      .set(modAuth)
+      .send({ accountId: laia.accountId, scope: 'contacto', caseRef: item.ref, justification })
+      .expect(201);
+    const pendingFor = async (auth: Record<string, string>) =>
+      (await http().get('/v1/admin/people/access').set(auth).expect(200)).body.pending;
+    expect(await pendingFor(modAuth)).toEqual([]);
+    expect(await pendingFor(bossAuth)).toMatchObject([{ id: asked.body.id, status: 'pendiente' }]);
+    await http()
+      .post(`/v1/admin/people/access/${asked.body.id}`)
+      .set(modAuth)
+      .send({ approve: true })
+      .expect(403);
+    await http()
+      .post(`/v1/admin/people/access/${asked.body.id}`)
+      .set(bossAuth)
+      .send({ approve: true })
+      .expect(201);
+    const withContact = await http()
+      .get(`/v1/admin/people/accounts/${laia.accountId}`)
+      .set(modAuth)
+      .expect(200);
+    expect(withContact.body.contact.phone).toMatch(/^\+34/);
+  });
+
+  test('denunciar una cuenta y bloquearla, y avisos de contenido ilegal sin cuenta', async () => {
+    const { marta, laia } = await reportedCase();
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: laia.accountId, reason: 'acoso', block: true })
+      .expect(201);
+    const blocks = await http().get('/v1/blocks').set(marta.auth).expect(200);
+    expect(blocks.body.blocked).toHaveLength(1);
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: marta.accountId, reason: 'acoso', block: false })
+      .expect(400);
+    await http()
+      .post('/v1/illegal-content')
+      .send({
+        url: 'https://lumen.example/social/p/1',
+        explanation: 'Vende entradas falsas para un concierto que no existe.',
+        childAbuse: false,
+        name: 'Rosa Ferrer',
+        email: 'rosa@example.com',
+        goodFaith: true,
+      })
+      .expect(201);
+    const { modAuth } = await team();
+    const summary = await http().get('/v1/admin/platform/summary').set(modAuth).expect(200);
+    expect(summary.body).toContainEqual(
+      expect.objectContaining({ queue: 'moderation', pending: 3, available: true }),
+    );
+  });
+});

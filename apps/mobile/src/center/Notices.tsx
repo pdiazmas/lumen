@@ -1,0 +1,107 @@
+import type { Notice, NoticeTopic } from '@lumen/contracts';
+import { Avatar, Chip, EmptyState, IconButton, ListItem, Text } from '@lumen/ui';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { centerApi } from './api';
+import { noticeTarget, noticeText, TOPIC_ICONS } from './text';
+import { dayOf, groupByDay } from '@/shell/days';
+import { HorizontalRow } from '@/shell/HorizontalRow';
+
+function NoticeRow({ notice, last }: { notice: Notice; last: boolean }) {
+  const { t } = useTranslation();
+  const time = useFormatDate({ timeStyle: 'short' });
+  const date = useFormatDate({ day: 'numeric', month: 'short' });
+  const { title, subtitle } = noticeText(notice, t, useEuros());
+  const [actor] = notice.actors;
+  const when = dayOf(notice.at, new Date()) === 'earlier' ? date(notice.at) : time(notice.at);
+  return (
+    <ListItem
+      title={title}
+      subtitle={subtitle}
+      icon={actor ? undefined : TOPIC_ICONS[notice.topic]}
+      leading={
+        actor ? (
+          <Avatar name={actor.displayName ?? actor.username} verified={actor.verified} />
+        ) : undefined
+      }
+      trailing={
+        <Text variant="bodySm" tone="inkMuted">
+          {when}
+        </Text>
+      }
+      last={last}
+      onPress={() => router.push(noticeTarget(notice))}
+    />
+  );
+}
+
+/**
+ * Centro de avisos (m-trv-notificaciones, TRV-04): avisos de todos los pilares por día, con filtro
+ * por pilar. Al abrirlo quedan vistos.
+ */
+export function Notices() {
+  const { t } = useTranslation();
+  const [topic, setTopic] = useState<NoticeTopic | null>(null);
+  const load = useCallback(async () => {
+    const found = await centerApi.notices();
+    if (found.unread) await centerApi.markSeen();
+    return found.notices;
+  }, []);
+  const { data, failed } = useFocusedResource(load);
+  const topics = [...new Set(data?.map((n) => n.topic))];
+  const shown = data?.filter((n) => !topic || n.topic === topic) ?? [];
+  const days = groupByDay(shown, (n) => n.at);
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          big
+          title={t('nav.notificaciones')}
+          leading={<BackButton />}
+          actions={
+            <IconButton
+              icon="ajustes"
+              label={t('center.settings')}
+              onPress={() => router.push('/ajustes/notificaciones')}
+            />
+          }
+        />
+      }
+    >
+      {topics.length > 1 ? (
+        <HorizontalRow>
+          <Chip label={t('center.all')} selected={!topic} onPress={() => setTopic(null)} />
+          {topics.map((k) => (
+            <Chip
+              key={k}
+              label={t(`center.topic.${k}`)}
+              selected={topic === k}
+              onPress={() => setTopic(k)}
+            />
+          ))}
+        </HorizontalRow>
+      ) : null}
+      {failed ? <EmptyState icon="sin-conexion" title={t('center.loadFailed')} /> : null}
+      {data && !shown.length ? (
+        <EmptyState icon="notificacion" title={t('center.empty')} text={t('center.emptyText')} />
+      ) : null}
+      {days.map(({ day, list }) => (
+        <ListSection key={day} title={t(`center.${day}`)}>
+          <View>
+            {list.map((n, i) => (
+              <NoticeRow key={n.id} notice={n} last={i === list.length - 1} />
+            ))}
+          </View>
+        </ListSection>
+      ))}
+    </Screen>
+  );
+}

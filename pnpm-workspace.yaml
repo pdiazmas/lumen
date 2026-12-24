@@ -4,17 +4,16 @@ packages:
   - 'core/services/*'
   - 'pillars/*'
   - 'packages/*'
+  - 'e2e/journeys'
 nodeLinker: hoisted
 # SEC-04: solo versiones fijadas; ningún script de instalación salvo los aprobados.
 savePrefix: ''
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild
-  - '@signalapp/libsignal-client'
 
 # Parches de seguridad en dependencias transitivas (ver docs/DECISIONES.md, D-15).
 overrides:
-  '@signalapp/types>zod': '4.6.7'
-  '@signalapp/types>uuid': '13.0.1'
-  '@signalapp/types>semver': '7.8.6'
   '@esbuild-kit/core-utils>esbuild': '0.25.12'
+  parse5: '8.1.1'
+  plist: '5.2.2'

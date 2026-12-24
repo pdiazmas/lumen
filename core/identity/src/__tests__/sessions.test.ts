@@ -1,4 +1,4 @@
-import { ACCESS_TTL_SECONDS } from '../sessions';
+import { ACCESS_TTL_SECONDS, REFRESH_RETRY_SECONDS } from '../sessions';
 import { setupIdentity, signUp } from '../testing';
 
 type Env = Awaited<ReturnType<typeof setupIdentity>>;
@@ -25,6 +25,7 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
   test('reutilizar un refresco ya usado revoca la sesión entera', async () => {
     const { tokens } = await signUp(env);
     const next = await env.identity.sessions.refresh(tokens.refreshToken);
+    env.clock.advance(REFRESH_RETRY_SECONDS + 1);
     await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
@@ -32,6 +33,31 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
     await expect(env.identity.sessions.refresh(next.refreshToken)).rejects.toMatchObject({
       code: 'UNAUTHENTICATED',
     });
+  });
+
+  test('repetir enseguida un refresco cuya respuesta se perdió da tokens nuevos y anula los primeros (ROB-20)', async () => {
+    const { tokens } = await signUp(env);
+    const lost = await env.identity.sessions.refresh(tokens.refreshToken);
+    const again = await env.identity.sessions.refresh(tokens.refreshToken);
+    expect(await env.identity.sessions.authenticate(lost.accessToken)).toBeNull();
+    expect(await env.identity.sessions.authenticate(again.accessToken)).not.toBeNull();
+    // Solo queda una cadena viva: usar la anulada, aunque sea enseguida, cuenta como robo (ROB-20b).
+    await expect(env.identity.sessions.refresh(lost.refreshToken)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    expect(await env.identity.sessions.authenticate(again.accessToken)).toBeNull();
+  });
+
+  test('dos refrescos a la vez con el mismo token: solo vale lo que recibe el último (SEC-10)', async () => {
+    const { tokens } = await signUp(env);
+    const results = await Promise.all([
+      env.identity.sessions.refresh(tokens.refreshToken),
+      env.identity.sessions.refresh(tokens.refreshToken),
+    ]);
+    const alive = await Promise.all(
+      results.map((r) => env.identity.sessions.authenticate(r.accessToken)),
+    );
+    expect(alive.filter(Boolean)).toHaveLength(1);
   });
 
   test('lista los dispositivos y cierra otro', async () => {
@@ -65,5 +91,27 @@ describe('sesiones (SEC-09, NUC-11, NUC-13)', () => {
         principal.sessionId,
       ),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('avisos de seguridad para el centro (TRV-04)', () => {
+  test('avisa de las sesiones nuevas en otros aparatos, no de la que se está usando', async () => {
+    const phone = await signUp(env);
+    await signUp(env, { name: 'MacBook Air', platform: 'desktop' });
+    const principal = (await env.identity.sessions.authenticate(phone.tokens.accessToken))!;
+    const notices = await env.identity.center.notices!(principal);
+    expect(notices.map((n) => [n.kind, n.detail])).toEqual([['seguridad.session', 'MacBook Air']]);
+    await env.identity.sessions.closeOthers(principal);
+    expect(await env.identity.center.notices!(principal)).toEqual([]);
+  });
+
+  test('recuerda cuándo se vio el centro sin tocar las preferencias', async () => {
+    const { tokens } = await signUp(env);
+    const { accountId } = (await env.identity.sessions.authenticate(tokens.accessToken))!;
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toBeNull();
+    const at = new Date('2026-12-21T10:00:00Z');
+    await env.identity.notificationPrefs.markSeen(accountId, at);
+    expect(await env.identity.notificationPrefs.seenAt(accountId)).toEqual(at);
+    expect((await env.identity.notificationPrefs.get(accountId)).topics.social).toBe(true);
   });
 });

@@ -2,7 +2,7 @@
   "name": "@lumen/crypto",
   "version": "0.0.0",
   "private": true,
-  "description": "Única librería criptográfica permitida en LUMEN: envoltorio de libsodium y del protocolo Signal (libsignal)",
+  "description": "Única librería criptográfica permitida en LUMEN: núcleo propio en Rust (Olm de vodozemac y primitivas compatibles con libsodium) y libsodium donde hay WebAssembly",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "react-native": "src/index.ts",
@@ -10,28 +10,34 @@
     ".": {
       "types": "./dist/index.d.ts",
       "react-native": "./src/index.ts",
+      "browser": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./signal": {
-      "types": "./dist/signal/index.d.ts",
-      "default": "./dist/signal/index.js"
-    },
     "./engine": {
-      "types": "./dist/signal/engine.d.ts",
-      "react-native": "./src/signal/engine.ts",
-      "default": "./dist/signal/engine.js"
+      "types": "./dist/olm/engine.d.ts",
+      "react-native": "./src/olm/engine.ts",
+      "default": "./dist/olm/engine.js"
+    },
+    "./webauthn": {
+      "types": "./dist/webauthn.d.ts",
+      "default": "./dist/webauthn.js"
+    },
+    "./olm": {
+      "types": "./dist/olm/node.d.ts",
+      "default": "./dist/olm/node.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/build-wasm.mjs && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test \"dist-test/**/*.test.js\""
+    "test": "cargo test --locked --manifest-path rust/Cargo.toml && tsc -p tsconfig.test.json && node --test \"dist-test/**/*.test.js\""
   },
   "dependencies": {
     "libsodium-wrappers-sumo": "0.8.4",
-    "@signalapp/libsignal-client": "0.110.0"
+    "@simplewebauthn/server": "14.2.1"
   },
   "files": [
-    "dist"
+    "dist",
+    "wasm"
   ]
 }

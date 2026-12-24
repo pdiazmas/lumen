@@ -1,13 +1,13 @@
-import { MAX_REPORT_MESSAGES, ReportReasonSchema, type ReportReason } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Switch, Text } from '@lumen/ui';
+import { MAX_REPORT_MESSAGES, type ReportReason } from '@lumen/contracts';
+import { Button, Sheet, Switch, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
 import { reportApi } from '@/messaging/api';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import type { StoredMessage } from '@/messaging/store';
+import { ReportReasons } from '@/shell/ReportReasons';
 import { usePeerName } from './usePeerName';
 
 interface ReportSheetProps {
@@ -36,18 +36,7 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
   });
   return (
     <Sheet visible title={t('messages.reportTitle', { name })} onClose={onClose}>
-      <Text variant="label">{t('messages.reportReason')}</Text>
-      <View>
-        {ReportReasonSchema.options.map((r, i, all) => (
-          <ListItem
-            key={r}
-            title={t(`messages.reasons.${r}`)}
-            selected={reason === r}
-            last={i === all.length - 1}
-            onPress={() => setReason(r)}
-          />
-        ))}
-      </View>
+      <ReportReasons value={reason} onChange={setReason} />
       <Switch label={t('messages.reportAndBlock')} value={block} onChange={setBlock} last />
       <Text variant="bodySm" tone="inkMuted">
         {t('messages.reportEvidence', { count: MAX_REPORT_MESSAGES })}

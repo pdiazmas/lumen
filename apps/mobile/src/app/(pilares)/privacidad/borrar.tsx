@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { privacyApi } from '@/api/privacy';
-import { useAction } from '@/api/useAction';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useSession } from '@/state/session';
 
 /** Borrar mi cuenta (m-nuc-borrar-cuenta, NUC-17): hay que escribir la palabra de confirmación. */
@@ -15,7 +15,7 @@ export default function BorrarCuenta() {
   const { t } = useTranslation();
   const word = t('privacy.confirmWord');
   const [typed, setTyped] = useState('');
-  const { run, busy, error } = useAction(async () => {
+  const { run, busy, error, sheet } = useConfirmedAction(async () => {
     await privacyApi.deleteAccount();
     await useSession.getState().signOut();
     router.replace('/');
@@ -68,6 +68,7 @@ export default function BorrarCuenta() {
         autoCorrect={false}
         error={error ?? undefined}
       />
+      {sheet}
     </Screen>
   );
 }

@@ -1,0 +1,190 @@
+import {
+  ComidaHomeSchema,
+  GroupOrderSchema,
+  type GroupOrderCreate,
+  type OpeningHours,
+  type VenueDetails,
+  AddressListSchema,
+  AddressSchema,
+  AvailabilitySchema,
+  OrderListSchema,
+  OrderSchema,
+  ReservationListSchema,
+  FoodListDetailSchema,
+  FoodListsSchema,
+  ReservationSchema,
+  WaitlistSchema,
+  RestaurantListSchema,
+  RestaurantSchema,
+  ReviewListSchema,
+  OwnedDishSchema,
+  OwnedRestaurantListSchema,
+  OwnedRestaurantSchema,
+  RestaurantPanelSchema,
+  SettlementListSchema,
+  SettlementSchema,
+  type AddressInput,
+  type DishInput,
+  type OwnedRestaurantInput,
+  type OrderCreate,
+  type OrderIssueInput,
+  type ReservationCreate,
+  type ReservationUpdate,
+  type WaitlistJoin,
+  type RestaurantQuery,
+  type ReviewInput,
+} from '@lumen/contracts';
+import { toQuery } from '@/api/query';
+import { authedRequest } from '@/state/session';
+
+const BASE = '/v1/comida';
+const id = encodeURIComponent;
+
+/** Restaurantes con su carta, reseñas y reservas, direcciones guardadas y pedidos. */
+export const comidaApi = {
+  restaurants: (query: RestaurantQuery) =>
+    authedRequest(`${BASE}/restaurants${toQuery(query)}`, { schema: RestaurantListSchema }),
+  restaurant: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}`, { schema: RestaurantSchema }),
+  addresses: () => authedRequest(`${BASE}/addresses`, { schema: AddressListSchema }),
+  saveAddress: (body: AddressInput) =>
+    authedRequest(`${BASE}/addresses`, { method: 'POST', body, schema: AddressSchema }),
+  deleteAddress: (addressId: string) =>
+    authedRequest(`${BASE}/addresses/${id(addressId)}`, { method: 'DELETE' }),
+  orders: () => authedRequest(`${BASE}/orders`, { schema: OrderListSchema }),
+  order: (orderId: string) =>
+    authedRequest(`${BASE}/orders/${id(orderId)}`, { schema: OrderSchema }),
+  createOrder: (body: OrderCreate) =>
+    authedRequest(`${BASE}/orders`, { method: 'POST', body, schema: OrderSchema }),
+  cancelOrder: (orderId: string) =>
+    authedRequest(`${BASE}/orders/${id(orderId)}/cancellation`, {
+      method: 'POST',
+      schema: OrderSchema,
+    }),
+  reportOrder: (orderId: string, body: OrderIssueInput) =>
+    authedRequest(`${BASE}/orders/${id(orderId)}/issue`, {
+      method: 'POST',
+      body,
+      schema: OrderSchema,
+    }),
+  home: () => authedRequest(`${BASE}/home`, { schema: ComidaHomeSchema }),
+  setRecommended: (restaurantId: string, recommended: boolean) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/recommendation`, {
+      method: recommended ? 'PUT' : 'DELETE',
+    }),
+  setHours: (restaurantId: string, hours: OpeningHours) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/hours`, {
+      method: 'PUT',
+      body: hours,
+    }),
+  setDetails: (restaurantId: string, details: VenueDetails) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/details`, {
+      method: 'PUT',
+      body: details,
+    }),
+  setBookingDiscount: (restaurantId: string, percent: number) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/discount`, {
+      method: 'PUT',
+      body: { percent },
+    }),
+  openGroup: (body: GroupOrderCreate) =>
+    authedRequest(`${BASE}/groups`, { method: 'POST', body, schema: GroupOrderSchema }),
+  group: (groupId: string) =>
+    authedRequest(`${BASE}/groups/${id(groupId)}`, { schema: GroupOrderSchema }),
+  closeGroup: (groupId: string) =>
+    authedRequest(`${BASE}/groups/${id(groupId)}/close`, { method: 'POST' }),
+  favorites: () => authedRequest(`${BASE}/favorites`, { schema: RestaurantListSchema }),
+  setFavorite: (restaurantId: string, favorite: boolean) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/favorite`, {
+      method: favorite ? 'PUT' : 'DELETE',
+    }),
+  reviews: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/reviews`, { schema: ReviewListSchema }),
+  saveReview: (restaurantId: string, body: ReviewInput) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/review`, {
+      method: 'PUT',
+      body,
+      schema: ReviewListSchema,
+    }),
+  availability: (restaurantId: string, date: string, party: number) =>
+    authedRequest(
+      `${BASE}/restaurants/${id(restaurantId)}/availability${toQuery({ date, party: String(party) })}`,
+      { schema: AvailabilitySchema },
+    ),
+  reservations: () => authedRequest(`${BASE}/reservations`, { schema: ReservationListSchema }),
+  reserve: (body: ReservationCreate) =>
+    authedRequest(`${BASE}/reservations`, { method: 'POST', body, schema: ReservationSchema }),
+  changeReservation: (reservationId: string, body: ReservationUpdate) =>
+    authedRequest(`${BASE}/reservations/${id(reservationId)}`, {
+      method: 'PUT',
+      body,
+      schema: ReservationSchema,
+    }),
+  lists: () => authedRequest(`${BASE}/lists`, { schema: FoodListsSchema }),
+  createList: (name: string) =>
+    authedRequest(`${BASE}/lists`, { method: 'POST', body: { name }, schema: FoodListsSchema }),
+  list: (listId: string) =>
+    authedRequest(`${BASE}/lists/${id(listId)}`, { schema: FoodListDetailSchema }),
+  removeList: (listId: string) =>
+    authedRequest(`${BASE}/lists/${id(listId)}`, { method: 'DELETE' }),
+  shareList: (listId: string, shared: boolean) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/sharing`, { method: 'PUT', body: { shared } }),
+  setInList: (listId: string, restaurantId: string, on: boolean) =>
+    authedRequest(`${BASE}/lists/${id(listId)}/restaurants/${id(restaurantId)}`, {
+      method: on ? 'PUT' : 'DELETE',
+    }),
+  waitlist: () => authedRequest(`${BASE}/waitlist`, { schema: WaitlistSchema }),
+  joinWaitlist: (body: WaitlistJoin) =>
+    authedRequest(`${BASE}/waitlist`, { method: 'POST', body, schema: WaitlistSchema }),
+  leaveWaitlist: (entryId: string) =>
+    authedRequest(`${BASE}/waitlist/${id(entryId)}`, { method: 'DELETE' }),
+  cancelReservation: (reservationId: string) =>
+    authedRequest(`${BASE}/reservations/${id(reservationId)}/cancellation`, {
+      method: 'POST',
+      schema: ReservationSchema,
+    }),
+  /* Lado de quien gestiona un restaurante (COM-28, EMP-05). */
+  myRestaurants: () =>
+    authedRequest(`${BASE}/owner/restaurants`, { schema: OwnedRestaurantListSchema }),
+  openRestaurant: (body: OwnedRestaurantInput) =>
+    authedRequest(`${BASE}/owner/restaurants`, {
+      method: 'POST',
+      body,
+      schema: OwnedRestaurantSchema,
+    }),
+  panel: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {
+      schema: RestaurantPanelSchema,
+    }),
+  settlements: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
+      schema: SettlementListSchema,
+    }),
+  settle: (restaurantId: string) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/settlements`, {
+      method: 'POST',
+      schema: SettlementSchema,
+    }),
+  addDish: (restaurantId: string, body: DishInput) =>
+    authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}/dishes`, {
+      method: 'POST',
+      body,
+      schema: OwnedDishSchema,
+    }),
+  updateDish: (dishId: string, body: DishInput) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}`, { method: 'PUT', body }),
+  setDishAvailable: (dishId: string, available: boolean) =>
+    authedRequest(`${BASE}/owner/dishes/${id(dishId)}/availability`, {
+      method: 'PUT',
+      body: { available },
+    }),
+  rejectOrder: (orderId: string) =>
+    authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
+  answerClaim: (orderId: string, refund: boolean) =>
+    authedRequest(`${BASE}/owner/orders/${id(orderId)}/claim`, {
+      method: 'POST',
+      body: { refund },
+    }),
+  replyReview: (reviewId: string, text: string) =>
+    authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
+};

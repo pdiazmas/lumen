@@ -20,6 +20,9 @@ const config: ExpoConfig = {
     bundleIdentifier: 'app.lumen.dev',
     supportsTablet: false,
     config: { usesNonExemptEncryption: true },
+    // Los idiomas de la app: sin esto iOS la trata como solo en inglés y VoiceOver lee en inglés
+    // los rasgos de los controles («radio button») aunque el teléfono esté en castellano.
+    infoPlist: { CFBundleDevelopmentRegion: 'es', CFBundleLocalizations: ['es', 'ca', 'en'] },
   },
   android: {
     package: 'app.lumen.dev',
@@ -46,12 +49,28 @@ const config: ExpoConfig = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'LUMEN abre tus fotos solo para enviar las que elijas en un chat.',
+        photosPermission:
+          'LUMEN abre tus fotos solo para usar las que elijas: publicarlas o enviarlas en un chat.',
         cameraPermission: CAMERA_TEXT,
         microphonePermission: MICROPHONE_TEXT,
       },
     ],
     ['expo-audio', { microphonePermission: MICROPHONE_TEXT }],
+    // Citas solo guarda una ubicación aproximada (unos 1 km) para mostrar distancias (CIT-05).
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas.',
+      },
+    ],
+    [
+      'expo-contacts',
+      {
+        contactsPermission:
+          'LUMEN usa los teléfonos de tu agenda solo para ocultarte de esas personas en Citas. No se guardan.',
+      },
+    ],
     // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.
     [
       'expo-speech-recognition',

@@ -1,0 +1,87 @@
+import {
+  LumenError,
+  ROLE_PERMISSIONS,
+  type StaffMember,
+  type StaffPermission,
+  type StaffSession,
+} from '@lumen/contracts';
+import { keyedDigest, randomToken } from '@lumen/crypto';
+import { and, eq, gt, isNull } from 'drizzle-orm';
+import { toMember, type AuditService } from './audit';
+import { addMinutes, type StaffContext } from './context';
+import { members, sessions } from './schema';
+
+const SESSION_MINUTES = 8 * 60;
+const IDLE_MINUTES = 30;
+
+export interface StaffPrincipal {
+  member: StaffMember;
+  permissions: readonly StaffPermission[];
+  expiresAt: Date;
+}
+
+/** Sesiones del panel: tokens opacos, solo su huella en la base de datos. */
+export class StaffSessionService {
+  constructor(
+    private readonly ctx: StaffContext,
+    private readonly audit: AuditService,
+  ) {}
+
+  async open(memberId: string): Promise<{ token: string; session: StaffSession }> {
+    const token = randomToken(32);
+    const now = this.ctx.clock.now();
+    const expiresAt = addMinutes(now, SESSION_MINUTES);
+    await this.ctx.db.insert(sessions).values({
+      digest: this.digest(token),
+      memberId,
+      createdAt: now,
+      expiresAt,
+      lastSeenAt: now,
+    });
+    const [member] = await this.ctx.db.select().from(members).where(eq(members.id, memberId));
+    await this.audit.record({ memberId, action: 'Entrada al panel' });
+    return { token, session: { member: toMember(member!), expiresAt: expiresAt.toISOString() } };
+  }
+
+  /** Sesión vigente, sin cerrar, usada en los últimos 30 minutos y de un miembro activo. */
+  async authenticate(token: string): Promise<StaffPrincipal | null> {
+    const now = this.ctx.clock.now();
+    const digest = this.digest(token);
+    const [found] = await this.ctx.db
+      .select({ session: sessions, member: members })
+      .from(sessions)
+      .innerJoin(members, eq(members.id, sessions.memberId))
+      .where(
+        and(
+          eq(sessions.digest, digest),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, now),
+          gt(sessions.lastSeenAt, addMinutes(now, -IDLE_MINUTES)),
+          eq(members.active, true),
+        ),
+      );
+    if (!found) return null;
+    await this.ctx.db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.digest, digest));
+    return {
+      member: toMember(found.member),
+      permissions: ROLE_PERMISSIONS[found.member.role],
+      expiresAt: found.session.expiresAt,
+    };
+  }
+
+  async close(token: string): Promise<void> {
+    await this.ctx.db
+      .update(sessions)
+      .set({ revokedAt: this.ctx.clock.now() })
+      .where(eq(sessions.digest, this.digest(token)));
+  }
+
+  private digest(token: string) {
+    return keyedDigest(token, this.ctx.keys.tokens);
+  }
+}
+
+/** Corta la petición si la función del miembro no incluye el permiso. */
+export function assertPermission(principal: StaffPrincipal, permission: StaffPermission): void {
+  if (!principal.permissions.includes(permission)) throw new LumenError('FORBIDDEN');
+}

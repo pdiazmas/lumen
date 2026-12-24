@@ -1,0 +1,135 @@
+import { Button, IconButton, ListItem, Sheet, TextField, space } from '@lumen/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { ListSection } from '@/shell/ListSection';
+
+/** Una etapa con años: sirve igual para experiencia (puesto, empresa) y formación (título, centro). */
+export interface PeriodEntry {
+  what: string;
+  where: string;
+  fromYear: number;
+  toYear: number | null;
+}
+
+const YEAR = /^(19[5-9]\d|20\d\d)$/;
+
+function EntrySheet({
+  title,
+  labels,
+  onAdd,
+  onClose,
+}: {
+  title: string;
+  labels: { what: string; where: string };
+  onAdd: (entry: PeriodEntry) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [what, setWhat] = useState('');
+  const [where, setWhere] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const ordered = !to || Number(to) >= Number(from);
+  const ready = what.trim() && where.trim() && YEAR.test(from) && (!to || YEAR.test(to)) && ordered;
+  return (
+    <Sheet visible title={title} onClose={onClose}>
+      <TextField label={labels.what} value={what} onChangeText={setWhat} maxLength={80} />
+      <TextField label={labels.where} value={where} onChangeText={setWhere} maxLength={60} />
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('trabajo.fromYear')}
+            value={from}
+            onChangeText={setFrom}
+            keyboardType="number-pad"
+            maxLength={4}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('trabajo.toYear')}
+            help={t('trabajo.toYearHelp')}
+            value={to}
+            onChangeText={setTo}
+            keyboardType="number-pad"
+            maxLength={4}
+            error={ordered ? undefined : t('trabajo.yearsOrder')}
+          />
+        </View>
+      </View>
+      <Button
+        label={t('common.add')}
+        block
+        onPress={
+          ready
+            ? () =>
+                onAdd({
+                  what: what.trim(),
+                  where: where.trim(),
+                  fromYear: Number(from),
+                  toYear: to ? Number(to) : null,
+                })
+            : undefined
+        }
+      />
+    </Sheet>
+  );
+}
+
+/** Lista editable de etapas, con su hoja para añadir (TRA-01). */
+export function PeriodEntries({
+  title,
+  addLabel,
+  labels,
+  entries,
+  max,
+  onChange,
+}: {
+  title: string;
+  addLabel: string;
+  labels: { what: string; where: string };
+  entries: PeriodEntry[];
+  max: number;
+  onChange: (entries: PeriodEntry[]) => void;
+}) {
+  const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
+  return (
+    <ListSection title={title}>
+      {entries.map((entry, index) => (
+        <ListItem
+          // Dos etapas pueden coincidir en todo; el índice las distingue.
+          key={`${index}:${entry.what}`}
+          title={entry.what}
+          subtitle={`${entry.where} · ${entry.fromYear} – ${entry.toYear ?? t('trabajo.present')}`}
+          trailing={
+            <IconButton
+              icon="papelera"
+              label={t('trabajo.removeEntry', { name: entry.what })}
+              onPress={() => onChange(entries.filter((_, i) => i !== index))}
+            />
+          }
+        />
+      ))}
+      <Button
+        label={addLabel}
+        variant="secondary"
+        icon="anadir"
+        small
+        onPress={entries.length < max ? () => setAdding(true) : undefined}
+      />
+      {adding ? (
+        <EntrySheet
+          title={addLabel}
+          labels={labels}
+          onClose={() => setAdding(false)}
+          onAdd={(entry) => {
+            onChange([...entries, entry]);
+            setAdding(false);
+          }}
+        />
+      ) : null}
+    </ListSection>
+  );
+}

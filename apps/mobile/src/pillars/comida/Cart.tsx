@@ -1,0 +1,279 @@
+import { ADDRESS_MAX, ORDER_NOTE_MAX, ORDER_QUANTITY_MAX, type Address } from '@lumen/contracts';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  KeyValue,
+  ListItem,
+  PaymentSheet,
+  Switch,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
+import { randomUUID } from 'expo-crypto';
+import { router } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useResource } from '@/api/useResource';
+import { useEuros } from '@/purchases/useEuros';
+import { QuantityStepper } from '@/shell/QuantityStepper';
+import { haptic } from '@/shell/haptics';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { comidaApi } from './api';
+import {
+  clearCart,
+  joinGroup,
+  leaveGroup,
+  priceCart,
+  setDelivery,
+  setLine,
+  setMode,
+  useCart,
+} from './cartStore';
+import { GroupNotice } from './GroupNotice';
+import { ModeChips } from './ModeChips';
+
+const ADDRESS_MIN = 5;
+/** Fallos del pedido que tienen una salida concreta; el resto usa el texto general. */
+const ORDER_ERRORS: Record<string, string> = {
+  CONFLICT: 'comida.cartOutdated',
+  INSUFFICIENT_FUNDS: 'comida.noFunds',
+  NOT_FOUND: 'comida.needsAccount',
+};
+
+/**
+ * Carrito y pago (m-com-carrito, m-com-pago; COM-10, 11, 24, 33). Los precios salen de la carta de
+ * ahora y el pago pasa por la hoja de pago: el servidor cobra con la Cartera lo mismo que se ve.
+ */
+export default function Cart() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const cart = useCart();
+  const { restaurantId } = cart;
+  const { data: restaurant, failed } = useResource(
+    useCallback(
+      async () => (restaurantId ? comidaApi.restaurant(restaurantId) : null),
+      [restaurantId],
+    ),
+  );
+  const { data: saved } = useFocusedResource(comidaApi.addresses);
+  const { address, instructions, contactless } = cart.delivery;
+  const [confirming, setConfirming] = useState(false);
+  // Una clave por pedido: si la red falla y se reintenta lo mismo, no se cobra dos veces.
+  const key = useRef({ signature: '', value: '' });
+  const { groupId } = cart;
+  const { data: group } = useResource(
+    useCallback(async () => (groupId ? comidaApi.group(groupId) : null), [groupId]),
+  );
+  const priced = restaurant ? priceCart(cart, restaurant, group) : null;
+  const delivery = priced?.mode === 'domicilio';
+  const order = {
+    restaurantId: restaurantId ?? '',
+    mode: priced?.mode ?? cart.mode,
+    items: priced?.lines.map(({ dishId, quantity, note }) => ({ dishId, quantity, note })) ?? [],
+    address: delivery ? (group?.address ?? address.trim()) : '',
+    instructions: delivery ? instructions.trim() : '',
+    contactless: delivery && contactless,
+    expectedTotalCents: priced?.totalCents ?? 0,
+    ...(groupId ? { groupId } : {}),
+  };
+  const openGroup = useAction(async () => {
+    const opened = await comidaApi.openGroup({
+      restaurantId: order.restaurantId,
+      mode: order.mode,
+      address: order.address,
+    });
+    joinGroup(opened);
+    router.push({ pathname: '/comida/grupo/[id]', params: { id: opened.id } });
+  });
+  const pay = useAction(async () => {
+    const placed = await comidaApi.createOrder({ ...order, idempotencyKey: key.current.value });
+    setConfirming(false);
+    clearCart();
+    haptic.success();
+    router.replace({ pathname: '/comida/pedido/[id]', params: { id: placed.id } });
+  });
+  const header = <ScreenHeader title={t('comida.cart')} leading={<BackButton />} />;
+
+  if (!restaurant || !priced?.lines.length) {
+    const waiting = restaurantId && !restaurant && !failed;
+    return (
+      <Screen header={header}>
+        {waiting ? null : (
+          <EmptyState
+            icon={failed ? 'sin-conexion' : 'carrito'}
+            title={t(failed ? 'comida.loadFailed' : 'comida.emptyCart')}
+            text={failed ? undefined : t('comida.emptyCartText')}
+            action={
+              <Button
+                label={t('comida.seeRestaurants')}
+                variant="secondary"
+                onPress={() => router.dismissTo('/comida')}
+              />
+            }
+          />
+        )}
+      </Screen>
+    );
+  }
+  const use = (item: Address) =>
+    setDelivery({
+      address: item.line,
+      instructions: item.instructions,
+      contactless: item.contactless,
+    });
+  const ready = restaurant.open && (!delivery || order.address.length >= ADDRESS_MIN);
+  const confirm = () => {
+    const signature = JSON.stringify(order);
+    if (key.current.signature !== signature) key.current = { signature, value: randomUUID() };
+    setConfirming(true);
+  };
+  const failure = pay.errorCode ? ORDER_ERRORS[pay.errorCode] : undefined;
+  return (
+    <Screen
+      header={header}
+      footer={
+        <Button
+          label={t('comida.pay', { amount: euros(priced.totalCents) })}
+          block
+          onPress={ready ? confirm : undefined}
+        />
+      }
+    >
+      <View style={{ gap: space[3] }}>
+        <Text variant="titleLg" accessibilityRole="header">
+          {restaurant.name}
+        </Text>
+        {group ? (
+          <GroupNotice group={group} onLeave={leaveGroup} />
+        ) : restaurant.delivery && restaurant.pickup ? (
+          <ModeChips mode={priced.mode} onChange={setMode} />
+        ) : (
+          <Text tone="inkMuted">{t(`comida.only.${priced.mode}`)}</Text>
+        )}
+        {restaurant.open ? null : <Text tone="danger">{t('comida.closedNow')}</Text>}
+      </View>
+      <View>
+        {priced.lines.map((line, i) => (
+          <ListItem
+            key={line.dishId}
+            title={line.dish.name}
+            subtitle={
+              line.note
+                ? `${euros(line.dish.priceCents * line.quantity)} · ${line.note}`
+                : euros(line.dish.priceCents * line.quantity)
+            }
+            trailing={
+              <QuantityStepper
+                max={ORDER_QUANTITY_MAX}
+                name={line.dish.name}
+                value={line.quantity}
+                onChange={(quantity) => setLine(restaurant.id, { ...line, quantity })}
+              />
+            }
+            last={i === priced.lines.length - 1}
+          />
+        ))}
+      </View>
+      {group ? (
+        <KeyValue
+          label={t(delivery ? 'comida.delivery' : 'comida.pickupAt')}
+          value={delivery ? group.address : restaurant.address}
+          last
+        />
+      ) : delivery ? (
+        <View style={{ gap: space[3] }}>
+          <Text variant="titleSm" accessibilityRole="header">
+            {t('comida.delivery')}
+          </Text>
+          {saved?.addresses.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+              {saved.addresses.map((item) => (
+                <Chip
+                  key={item.id}
+                  label={item.label}
+                  icon="ubicacion"
+                  selected={item.line === address}
+                  onPress={() => use(item)}
+                />
+              ))}
+            </View>
+          ) : null}
+          <TextField
+            label={t('comida.address')}
+            value={address}
+            onChangeText={(text) => setDelivery({ address: text })}
+            maxLength={ADDRESS_MAX}
+            autoComplete="street-address"
+          />
+          <TextField
+            label={t('comida.instructions')}
+            help={t('comida.instructionsHelp')}
+            value={instructions}
+            onChangeText={(text) => setDelivery({ instructions: text })}
+            maxLength={ORDER_NOTE_MAX}
+          />
+          <Switch
+            label={t('comida.contactless')}
+            description={t('comida.contactlessText')}
+            value={contactless}
+            onChange={(value) => setDelivery({ contactless: value })}
+            last
+          />
+          <Button
+            label={t('comida.manageAddresses')}
+            variant="ghost"
+            onPress={() => router.push('/comida/direcciones')}
+          />
+        </View>
+      ) : (
+        <KeyValue label={t('comida.pickupAt')} value={restaurant.address} last />
+      )}
+      <View>
+        <KeyValue label={t('comida.subtotal')} value={euros(priced.subtotalCents)} />
+        {delivery ? (
+          <KeyValue label={t('comida.shipping')} value={euros(priced.deliveryFeeCents)} />
+        ) : null}
+        <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
+      </View>
+      {restaurant.open && !ready ? <Text tone="inkMuted">{t('comida.addressNeeded')}</Text> : null}
+      {group ? null : (
+        <Button
+          label={t('comida.group.start')}
+          icon="perfil"
+          variant="ghost"
+          loading={openGroup.busy}
+          accessibilityHint={t('comida.group.startHint')}
+          onPress={ready ? () => void openGroup.run() : undefined}
+        />
+      )}
+      {openGroup.error ? <Text tone="danger">{openGroup.error}</Text> : null}
+      <PaymentSheet
+        visible={confirming}
+        title={t('comida.confirmOrder')}
+        amount={euros(priced.totalCents)}
+        details={[
+          { label: t('comida.restaurant'), value: restaurant.name },
+          { label: t('comida.payment'), value: t('comida.wallet') },
+          {
+            label: t(delivery ? 'comida.delivery' : 'comida.pickupAt'),
+            value: delivery ? order.address : restaurant.address,
+          },
+          { label: t('comida.cancellation'), value: t('comida.cancellationFree') },
+        ]}
+        confirmLabel={t('comida.confirmPay')}
+        cancelLabel={t('common.cancel')}
+        onConfirm={() => void pay.run()}
+        onClose={() => setConfirming(false)}
+        loading={pay.busy}
+        error={failure ? t(failure) : pay.error}
+        note={t('comida.consumerNote')}
+      />
+    </Screen>
+  );
+}

@@ -1,0 +1,6 @@
+# Versión fija de Rust para el núcleo (SEC-04). rustup la instala sola al compilar aquí.
+[toolchain]
+channel = "1.97.0"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { afterUsername, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useSession } from '@/state/session';
 
@@ -43,7 +44,7 @@ export default function Usuario() {
       displayName: displayName.trim(),
     });
     useSession.getState().setAccount(await accountApi.me());
-    router.replace('/passkey');
+    router.replace(afterUsername());
   });
 
   const feedback: Record<Availability, { help?: string; error?: string }> = {
@@ -58,6 +59,7 @@ export default function Usuario() {
     <AuthScreen
       root
       title={t('auth.usernameTitle')}
+      step={{ current: 1, total: ONBOARDING_STEPS }}
       footer={
         <Button
           label={t('common.continue')}

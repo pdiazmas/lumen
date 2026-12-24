@@ -1,0 +1,172 @@
+import { IconButton, ListItem, Sheet, Text, Button, EmptyState } from '@lumen/ui';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { safetyApi } from '@/api/safety';
+import { useAction } from '@/api/useAction';
+import { BackButton } from '@/shell/BackButton';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { controlsApi, socialApi } from './api';
+import { FollowButton } from './FollowButton';
+import { Highlights } from './Highlights';
+import { ProfileHeader, ProfileTabs } from './ProfileHeader';
+import { nameOf } from './profileName';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSession } from '@/state/session';
+
+function MoreSheet({
+  accountId,
+  name,
+  onClose,
+}: {
+  accountId: string;
+  name: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const block = useAction(async () => {
+    await safetyApi.block(accountId);
+    onClose();
+    router.back();
+  });
+  const restrict = useAction(async () => {
+    await controlsApi.restrict(accountId, true);
+    onClose();
+  });
+  const error = block.error ?? restrict.error;
+  // Bloquear deja de seguiros y no se recupera al desbloquear: se confirma.
+  const [confirmingBlock, setConfirmingBlock] = useState(false);
+  if (confirmingBlock) {
+    return (
+      <Sheet visible title={t('messages.blockName', { name })} onClose={onClose}>
+        <Text tone="inkMuted">{t('messages.blockConfirmText')}</Text>
+        {error ? <Text tone="danger">{error}</Text> : null}
+        <Button
+          label={t('messages.block')}
+          variant="danger"
+          block
+          loading={block.busy}
+          onPress={() => void block.run()}
+        />
+        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+      </Sheet>
+    );
+  }
+  return (
+    <Sheet visible title={name} onClose={onClose}>
+      <View>
+        <ListItem
+          icon="candado"
+          title={t('social.restrictName', { name })}
+          subtitle={t('social.restrictedText')}
+          onPress={restrict.busy ? undefined : () => void restrict.run()}
+        />
+        <ListItem
+          icon="escudo-alerta"
+          title={t('social.report.cuenta')}
+          onPress={() => {
+            onClose();
+            router.push({
+              pathname: '/seguridad/denunciar/[cuenta]',
+              params: { cuenta: accountId },
+            });
+          }}
+        />
+        <ListItem
+          icon="cerrar"
+          title={t('messages.blockName', { name })}
+          last
+          onPress={() => setConfirmingBlock(true)}
+        />
+      </View>
+      {error ? <Text tone="danger">{error}</Text> : null}
+    </Sheet>
+  );
+}
+
+/** Perfil de otra persona (m-soc-perfil-ajeno, SOC-01, SOC-02); el propio se abre en su vista, con Editar en vez de Seguir. */
+export default function OtherProfile() {
+  const username = useLocalSearchParams<{ usuario?: string }>().usuario ?? '';
+  const mine = useSession((s) => s.account?.username);
+  if (mine && username.toLowerCase() === mine) return <Redirect href="/social/perfil" />;
+  return <Profile username={username} />;
+}
+
+function Profile({ username }: { username: string }) {
+  const { t } = useTranslation();
+  const load = useCallback(() => socialApi.profile(username), [username]);
+  const { data: profile, failed, reload } = useFocusedResource(load);
+  const [more, setMore] = useState(false);
+  const name = profile ? nameOf(profile) : '';
+  const mutuals = profile?.mutuals;
+  const mutualsText =
+    mutuals?.names[0] &&
+    (mutuals.names.length + mutuals.others > 1
+      ? t('social.mutualsMany', {
+          name: mutuals.names[0],
+          count: mutuals.names.length + mutuals.others - 1,
+        })
+      : t('social.mutualsOne', { name: mutuals.names[0] }));
+  return (
+    <Screen
+      header={
+        <ScreenHeader
+          title={username}
+          plain
+          leading={<BackButton />}
+          actions={
+            profile ? (
+              <IconButton icon="mas" label={t('social.more')} onPress={() => setMore(true)} />
+            ) : null
+          }
+        />
+      }
+    >
+      {failed && !profile ? <EmptyState icon="perfil" title={t('social.notFound')} /> : null}
+      {profile ? (
+        <>
+          <ProfileHeader profile={profile}>
+            {mutualsText ? (
+              <Text variant="bodySm" tone="inkMuted">
+                {mutualsText}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <View style={{ flex: 1 }}>
+                <FollowButton
+                  accountId={profile.accountId}
+                  state={profile.relation.following}
+                  followsYou={profile.relation.followsYou}
+                  primary
+                  small
+                  block
+                  onChange={() => void reload()}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t('social.message')}
+                  variant="secondary"
+                  small
+                  block
+                  onPress={() =>
+                    router.push({
+                      pathname: '/mensajes/[id]',
+                      params: { id: profile.accountId, modo: 'social' },
+                    })
+                  }
+                />
+              </View>
+            </View>
+          </ProfileHeader>
+          {profile.locked ? null : <Highlights accountId={profile.accountId} />}
+          <ProfileTabs profile={profile} />
+          {more ? (
+            <MoreSheet accountId={profile.accountId} name={name} onClose={() => setMore(false)} />
+          ) : null}
+        </>
+      ) : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,333 @@
+import type {
+  Allergen,
+  Cuisine,
+  Diet,
+  IssueReason,
+  IssueStatus,
+  Occasion,
+  OrderMode,
+  PriceLevel,
+} from '@lumen/contracts';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+/** Esquema de Comida, en su propia base de datos (NFR-08). */
+export const comida = pgSchema('comida');
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+
+export const restaurants = comida.table('restaurants', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+  cuisine: text('cuisine').$type<Cuisine>().notNull(),
+  priceLevel: integer('price_level').$type<PriceLevel>().notNull(),
+  description: text('description').notNull(),
+  address: text('address').notNull(),
+  /** Minutos de cocina de un pedido normal. */
+  prepMinutes: integer('prep_minutes').notNull(),
+  deliveryFeeCents: integer('delivery_fee_cents').notNull(),
+  delivery: boolean('delivery').notNull(),
+  pickup: boolean('pickup').notNull(),
+  /** Horario en minutos desde medianoche, hora local. Si cierra antes de abrir, pasa de medianoche. */
+  opensAt: integer('opens_at').notNull(),
+  closesAt: integer('closes_at').notNull(),
+  position: integer('position').notNull(),
+  active: boolean('active').notNull().default(true),
+  /** Plazas del comedor que se pueden reservar a la vez; 0 si no admite reservas (COM-18). */
+  seats: integer('seats').notNull().default(0),
+  /** Cuenta que lo dio de alta y lo gestiona (COM-28); los de prueba no tienen. */
+  ownerId: uuid('owner_id'),
+  /** Descuento en la carta por reservar, en tanto por ciento; 0 si no ofrece (COM-19). */
+  bookingDiscount: integer('booking_discount').notNull().default(0),
+});
+
+export const dishes = comida.table(
+  'dishes',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    section: text('section').notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull(),
+    priceCents: integer('price_cents').notNull(),
+    /** Declaración obligatoria: sin alérgenos se guarda la lista vacía, nunca un nulo (COM-23). */
+    allergens: text('allergens').array().$type<Allergen[]>().notNull(),
+    traces: text('traces').array().$type<Allergen[]>().notNull(),
+    diets: text('diets').array().$type<Diet[]>().notNull(),
+    position: integer('position').notNull(),
+    available: boolean('available').notNull().default(true),
+  },
+  (t) => [
+    index('dishes_restaurant_idx').on(t.restaurantId, t.position),
+    check('dishes_price_positive', sql`${t.priceCents} > 0`),
+  ],
+);
+
+/** Direcciones guardadas de una persona (COM-33). */
+export const addresses = comida.table(
+  'addresses',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    label: text('label').notNull(),
+    line: text('line').notNull(),
+    instructions: text('instructions').notNull(),
+    contactless: boolean('contactless').notNull(),
+  },
+  (t) => [index('addresses_owner_idx').on(t.ownerId)],
+);
+
+/**
+ * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
+ * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
+ */
+/**
+ * Un cobro que se va a pedir a la Cartera (EST-40). Se escribe antes de cobrar y se borra con el
+ * pedido guardado: si el servidor se para entre las dos cosas, queda aquí para devolver el dinero.
+ */
+export const orderIntents = comida.table(
+  'order_intents',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
+);
+
+export const orders = comida.table(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    restaurantName: text('restaurant_name').notNull(),
+    mode: text('mode').$type<OrderMode>().notNull(),
+    address: text('address').notNull(),
+    instructions: text('instructions').notNull(),
+    contactless: boolean('contactless').notNull(),
+    subtotalCents: integer('subtotal_cents').notNull(),
+    deliveryFeeCents: integer('delivery_fee_cents').notNull(),
+    totalCents: integer('total_cents').notNull(),
+    prepMinutes: integer('prep_minutes').notNull(),
+    /** Movimiento de la Cartera con el que se pagó. */
+    paymentId: uuid('payment_id').notNull(),
+    /** Clave de la operación: repetirla devuelve el mismo pedido. */
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdAt: at('created_at').notNull(),
+    cancelledAt: at('cancelled_at'),
+    /** Lo que toca devolver por la cancelación y el movimiento con el que se devolvió. */
+    refundCents: integer('refund_cents').notNull().default(0),
+    refundId: uuid('refund_id'),
+    /** Liquidación en la que se pagó al restaurante (COM-29). */
+    settlementId: uuid('settlement_id'),
+    /** Lo canceló el restaurante, no quien pidió (COM-28). */
+    rejected: boolean('rejected').notNull().default(false),
+    /** Pedido de grupo del que es una parte (COM-14). */
+    groupId: uuid('group_id'),
+  },
+  (t) => [
+    uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
+    index('orders_owner_idx').on(t.ownerId, t.id),
+    index('orders_group_idx').on(t.groupId),
+    check('orders_total_positive', sql`${t.totalCents} > 0`),
+  ],
+);
+
+export const orderItems = comida.table(
+  'order_items',
+  {
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id),
+    position: integer('position').notNull(),
+    dishId: uuid('dish_id').notNull(),
+    name: text('name').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    quantity: integer('quantity').notNull(),
+    note: text('note').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orderId, t.position] }),
+    check('order_items_quantity_positive', sql`${t.quantity} > 0`),
+  ],
+);
+
+/** Incidencia de un pedido entregado (COM-26): una por pedido. Lo devuelto queda en el pedido. */
+export const issues = comida.table('issues', {
+  orderId: uuid('order_id')
+    .primaryKey()
+    .references(() => orders.id),
+  reason: text('reason').$type<IssueReason>().notNull(),
+  text: text('text').notNull(),
+  /** Posiciones de los platos afectados. */
+  positions: integer('positions').array().notNull(),
+  createdAt: at('created_at').notNull(),
+  /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
+  status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+});
+
+/** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
+export const settlements = comida.table(
+  'settlements',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    payeeId: uuid('payee_id').notNull(),
+    orders: integer('orders').notNull(),
+    grossCents: integer('gross_cents').notNull(),
+    commissionCents: integer('commission_cents').notNull(),
+    netCents: integer('net_cents').notNull(),
+    createdAt: at('created_at').notNull(),
+    /** Movimiento de la Cartera con el que se ingresó; vacío si aún está por ingresar. */
+    payoutId: uuid('payout_id'),
+  },
+  (t) => [index('settlements_restaurant_idx').on(t.restaurantId, t.id)],
+);
+
+/** La marca de una persona sobre un restaurante: guardado o recomendado. */
+const markColumns = () => ({
+  ownerId: uuid('owner_id').notNull(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  createdAt: at('created_at').notNull(),
+});
+
+/** Restaurantes guardados (COM-07). */
+export const favorites = comida.table('favorites', markColumns(), (t) => [
+  primaryKey({ columns: [t.ownerId, t.restaurantId] }),
+]);
+
+/** Listas propias de restaurantes (COM-07); `shared` las abre a quien tenga el enlace. */
+export const foodLists = comida.table(
+  'food_lists',
+  {
+    id: uuid('id').primaryKey(),
+    ownerId: uuid('owner_id').notNull(),
+    name: text('name').notNull(),
+    shared: boolean('shared').notNull().default(false),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [index('food_lists_owner_idx').on(t.ownerId, t.id)],
+);
+
+export const foodListItems = comida.table(
+  'food_list_items',
+  {
+    listId: uuid('list_id')
+      .notNull()
+      .references(() => foodLists.id, { onDelete: 'cascade' }),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.restaurantId] })],
+);
+
+/** Reseñas verificadas (COM-06): una por persona y restaurante, que se puede cambiar. */
+export const reviews = comida.table(
+  'reviews',
+  {
+    id: uuid('id').primaryKey(),
+    restaurantId: uuid('restaurant_id')
+      .notNull()
+      .references(() => restaurants.id),
+    authorId: uuid('author_id').notNull(),
+    stars: integer('stars').notNull(),
+    text: text('text').notNull(),
+    /** Respuesta pública del restaurante (EMP-05). */
+    reply: text('reply'),
+    updatedAt: at('updated_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),
+    check('reviews_stars_range', sql`${t.stars} between 1 and 5`),
+  ],
+);
+
+/**
+ * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
+ * quien reserva: así no hay cambios de hora que mover.
+ */
+/** Quién pide mesa, dónde, qué día, a qué hora y para cuántos: lo comparten reservas y esperas. */
+const tableSlot = () => ({
+  ownerId: uuid('owner_id').notNull(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  day: text('day').notNull(),
+  minutes: integer('minutes').notNull(),
+  partySize: integer('party_size').notNull(),
+});
+
+export const reservations = comida.table(
+  'reservations',
+  {
+    id: uuid('id').primaryKey(),
+    ...tableSlot(),
+    occasion: text('occasion').$type<Occasion>().notNull(),
+    notes: text('notes').notNull(),
+    /** Descuento que ofrecía el restaurante al reservar: el que vale para esta mesa (COM-19). */
+    discountPercent: integer('discount_percent').notNull().default(0),
+    createdAt: at('created_at').notNull(),
+    cancelledAt: at('cancelled_at'),
+  },
+  (t) => [
+    index('reservations_restaurant_idx').on(t.restaurantId, t.day),
+    index('reservations_owner_idx').on(t.ownerId, t.day),
+    check('reservations_party_positive', sql`${t.partySize} > 0`),
+  ],
+);
+
+/** Quien espera a que quede sitio en una hora llena (COM-31). No guarda notas ni ocasión. */
+export const waitlist = comida.table(
+  'waitlist',
+  {
+    id: uuid('id').primaryKey(),
+    ...tableSlot(),
+    createdAt: at('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('waitlist_owner_slot_idx').on(t.ownerId, t.restaurantId, t.day, t.minutes),
+    check('waitlist_party_positive', sql`${t.partySize} > 0`),
+  ],
+);
+
+/** Restaurantes que una persona recomienda a quienes la siguen (COM-08). Es público a propósito. */
+export const recommendations = comida.table('recommendations', markColumns(), (t) => [
+  primaryKey({ columns: [t.ownerId, t.restaurantId] }),
+  index('recommendations_restaurant_idx').on(t.restaurantId),
+]);
+
+/** Pedidos de grupo (COM-14): quien lo abre fija restaurante, forma de entrega y dirección. */
+export const groupOrders = comida.table('group_orders', {
+  id: uuid('id').primaryKey(),
+  restaurantId: uuid('restaurant_id')
+    .notNull()
+    .references(() => restaurants.id),
+  hostId: uuid('host_id').notNull(),
+  mode: text('mode').$type<OrderMode>().notNull(),
+  address: text('address').notNull(),
+  createdAt: at('created_at').notNull(),
+  closedAt: at('closed_at'),
+});

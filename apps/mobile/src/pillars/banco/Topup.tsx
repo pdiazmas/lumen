@@ -1,0 +1,117 @@
+import { TOPUP_SOURCES, type Movement, type TopupSource } from '@lumen/contracts';
+import { Button, Chip, ListItem, PaymentSheet, Text, type IconName } from '@lumen/ui';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useEuros } from '@/purchases/useEuros';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AmountField } from './AmountField';
+import { bancoApi } from './api';
+import { Done } from './Done';
+import { newOperationKey, parseAmount } from './money';
+import { HorizontalRow } from '@/shell/HorizontalRow';
+
+const QUICK_EUROS = [20, 50, 100, 200];
+const SOURCE_ICONS: Record<TopupSource, IconName> = { tarjeta: 'tarjeta', monedero: 'movil' };
+
+/**
+ * Recargar la cuenta (m-ban-recargar, BAN-11). En el banco de pruebas la recarga es simulada: no se
+ * cobra a ninguna tarjeta. La hoja de pago pide confirmar antes de mover nada.
+ */
+export default function Topup() {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const [amount, setAmount] = useState('50');
+  const [source, setSource] = useState<TopupSource>('tarjeta');
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState<Movement | null>(null);
+  // Una clave por operación: si la red falla y se reintenta, no se recarga dos veces.
+  const key = useRef(newOperationKey());
+  const cents = parseAmount(amount);
+  const topup = useAction(async () => {
+    if (!cents) return;
+    setDone(await bancoApi.topup({ amountCents: cents, source, idempotencyKey: key.current }));
+    setConfirming(false);
+  });
+  if (done) {
+    return (
+      <Done
+        title={t('banco.topupDone')}
+        headline={t('banco.topupDone')}
+        text={t('banco.topupDoneText', { amount: euros(done.amountCents) })}
+      />
+    );
+  }
+  return (
+    <Screen
+      header={<ScreenHeader title={t('banco.topup')} leading={<BackButton />} />}
+      footer={
+        <Button
+          label={cents ? t('banco.topupAmount', { amount: euros(cents) }) : t('banco.topup')}
+          block
+          onPress={cents ? () => setConfirming(true) : undefined}
+        />
+      }
+    >
+      <AmountField
+        help={t('banco.amountHelp')}
+        value={amount}
+        onChangeText={(text) => {
+          setAmount(text);
+          key.current = newOperationKey();
+        }}
+      />
+      {/* Los importes rápidos en una sola fila, sin partirse en dos líneas. */}
+      <HorizontalRow>
+        {QUICK_EUROS.map((value) => (
+          <Chip
+            key={value}
+            label={euros(value * 100)}
+            selected={cents === value * 100}
+            onPress={() => {
+              setAmount(String(value));
+              key.current = newOperationKey();
+            }}
+          />
+        ))}
+      </HorizontalRow>
+      <ListSection title={t('banco.topupSource')} radiogroup>
+        <View>
+          {TOPUP_SOURCES.map((option, i) => (
+            <ListItem
+              key={option}
+              icon={SOURCE_ICONS[option]}
+              title={t(`banco.sources.${option}`)}
+              selected={source === option}
+              last={i === TOPUP_SOURCES.length - 1}
+              onPress={() => setSource(option)}
+            />
+          ))}
+        </View>
+      </ListSection>
+      <Text variant="bodySm" tone="inkMuted">
+        {t('banco.sandboxText')}
+      </Text>
+      <PaymentSheet
+        visible={confirming}
+        title={t('banco.confirmTopup')}
+        amount={cents ? euros(cents) : ''}
+        details={[
+          { label: t('banco.from'), value: t(`banco.sources.${source}`) },
+          { label: t('banco.to'), value: t('banco.account') },
+          { label: t('banco.fee'), value: euros(0) },
+        ]}
+        confirmLabel={t('banco.confirm')}
+        cancelLabel={t('banco.cancel')}
+        onConfirm={() => void topup.run()}
+        onClose={() => setConfirming(false)}
+        loading={topup.busy}
+        error={topup.error}
+        note={t('banco.sandboxText')}
+      />
+    </Screen>
+  );
+}

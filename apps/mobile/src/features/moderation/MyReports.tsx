@@ -1,0 +1,190 @@
+import { AppealRequestSchema, type MyDecision, type MyReport } from '@lumen/contracts';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ListItem,
+  Sheet,
+  Text,
+  TextField,
+  space,
+  type BadgeTone,
+} from '@lumen/ui';
+import type { TFunction } from 'i18next';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
+import { BackButton } from '@/shell/BackButton';
+import { ListSection } from '@/shell/ListSection';
+import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { moderationApi } from './api';
+
+/** Una denuncia propia o una decisión sobre algo tuyo: las dos se pueden reclamar. */
+type Entry = (MyReport & { mine: true }) | (MyDecision & { mine: false; reportedAt?: undefined });
+
+const itemTitle = (e: Entry, t: TFunction) =>
+  t('moderation.item', {
+    target: t(`moderation.target.${e.target}`),
+    origin: t(`moderation.origin.${e.origin}`),
+  });
+
+function status(e: Entry): { key: 'review' | 'resolved' | 'appealed'; tone: BadgeTone } {
+  if (e.appeal === 'abierta') return { key: 'appealed', tone: 'warning' };
+  return e.decision ? { key: 'resolved', tone: 'success' } : { key: 'review', tone: 'neutral' };
+}
+
+const appealable = (e: Entry, now: number) =>
+  !!e.decision && e.appeal === null && new Date(e.decision.appealUntil).getTime() > now;
+
+/** Lo que leemos de una decisión: a quien denunció, el resultado; a la persona afectada, los motivos. */
+function Outcome({ entry }: { entry: Entry }) {
+  const { t } = useTranslation();
+  if (!entry.decision) return null;
+  const { decision } = entry;
+  return (
+    <View style={{ gap: space[2] }} accessibilityRole="summary">
+      <Text variant="titleSm">
+        {entry.mine
+          ? t('moderation.whatWeDid', { item: itemTitle(entry, t) })
+          : t('moderation.onYouTitle', {
+              target: t(`moderation.target.${entry.target}`).toLowerCase(),
+            })}
+      </Text>
+      <Text tone="inkMuted">
+        {entry.mine
+          ? `${t(`moderation.outcome.${decision.action}`)} ${t('moderation.thanks')}`
+          : decision.statement}
+      </Text>
+      {!entry.mine && decision.automatedDetection ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('moderation.automated')}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const [sent, setSent] = useState(false);
+  const send = useAction(async () => {
+    await moderationApi.appeal(entry.caseId, { text: text.trim() });
+    setSent(true);
+  });
+  const valid = AppealRequestSchema.safeParse({ text: text.trim() }).success;
+  return (
+    <Sheet visible title={t('moderation.appeal')} onClose={onClose}>
+      {sent ? (
+        <>
+          <Text accessibilityLiveRegion="polite">{t('moderation.appealSent')}</Text>
+          <Button label={t('moderation.done')} variant="secondary" block onPress={onClose} />
+        </>
+      ) : (
+        <>
+          <Text variant="label">{itemTitle(entry, t)}</Text>
+          <TextField
+            label={t('moderation.appealLabel')}
+            value={text}
+            onChangeText={setText}
+            multiline
+          />
+          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <Button
+            label={t('moderation.appealSend')}
+            block
+            loading={send.busy}
+            onPress={valid ? () => void send.run() : undefined}
+          />
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** Tus denuncias y las decisiones sobre tu cuenta, con su reclamación (m-trv-mis-denuncias). */
+export default function MyReports() {
+  const { t } = useTranslation();
+  const { data, failed, reload } = useResource(moderationApi.mine);
+  const date = useFormatDate({ day: 'numeric', month: 'short' });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [appealing, setAppealing] = useState(false);
+  const now = Date.now();
+  const entries: Entry[] = [
+    ...(data?.decisions ?? []).map((d) => ({ ...d, mine: false as const })),
+    ...(data?.reports ?? []).map((r) => ({ ...r, mine: true as const })),
+  ];
+  const current = entries.find((e) => e.caseId === selected) ?? entries.find((e) => e.decision);
+
+  const row = (e: Entry, i: number, all: Entry[]) => {
+    const { key, tone } = status(e);
+    const when = e.reportedAt ?? e.decision?.decidedAt;
+    return (
+      <ListItem
+        key={`${e.mine}-${e.caseId}`}
+        icon={e.mine ? 'escudo-alerta' : 'candado'}
+        title={itemTitle(e, t)}
+        subtitle={t('moderation.sub', {
+          reason: t(`moderation.reason.${e.reason}`),
+          date: when ? date(when) : '',
+        })}
+        trailing={<Badge label={t(`moderation.status.${key}`)} tone={tone} />}
+        selected={current === e}
+        last={i === all.length - 1}
+        onPress={() => setSelected(e.caseId)}
+      />
+    );
+  };
+  const decisions = entries.filter((e) => !e.mine);
+  const reports = entries.filter((e) => e.mine);
+
+  return (
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('moderation.mine')} leading={<BackButton />} />}
+      footer={
+        current && appealable(current, now) ? (
+          <Button
+            label={t('moderation.appeal')}
+            variant="secondary"
+            block
+            onPress={() => setAppealing(true)}
+          />
+        ) : undefined
+      }
+    >
+      {data && entries.length === 0 ? (
+        <EmptyState
+          icon="escudo-alerta"
+          title={t('moderation.empty')}
+          text={t('moderation.emptyText')}
+        />
+      ) : null}
+      {decisions.length > 0 ? (
+        <ListSection title={t('moderation.onYou')}>{decisions.map(row)}</ListSection>
+      ) : null}
+      {reports.length > 0 ? (
+        <ListSection title={t('moderation.sentByYou')}>{reports.map(row)}</ListSection>
+      ) : null}
+      {current ? <Outcome entry={current} /> : null}
+      {entries.length > 0 ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('moderation.appealHint')}
+        </Text>
+      ) : null}
+      {appealing && current ? (
+        <AppealSheet
+          entry={current}
+          onClose={() => {
+            setAppealing(false);
+            void reload();
+          }}
+        />
+      ) : null}
+    </Screen>
+  );
+}

@@ -1,0 +1,391 @@
+import {
+  ApplicationCreateSchema,
+  ApplicationStatusUpdateSchema,
+  CompanyCreateSchema,
+  CompanyMemberAddSchema,
+  CompanyVenueSchema,
+  ContractOfferSchema,
+  JobCreateSchema,
+  JobQuerySchema,
+  JobReportSchema,
+  LumenError,
+  ShiftPaymentSchema,
+  WorkProfileInputSchema,
+  WorkRatingSchema,
+  type Applicant,
+  type ApplicantList,
+  type Application,
+  type ApplicationCreate,
+  type ApplicationList,
+  type ApplicationStatusUpdate,
+  type Company,
+  type CompanyActivityList,
+  type CompanyCreate,
+  type CompanyStats,
+  type CompanyMemberAdd,
+  type CompanyMemberList,
+  type CompanyVenue,
+  type ContractOffer,
+  type Job,
+  type JobAlert,
+  type JobAlertList,
+  type JobCreate,
+  type JobList,
+  type JobQuery,
+  type JobReport,
+  type MyCompany,
+  type MyCompanyList,
+  type ShiftPayment,
+  type WorkContract,
+  type WorkContractList,
+  type WorkProfile,
+  type WorkProfileInput,
+  type WorkProfileState,
+  type WorkRating,
+} from '@lumen/contracts';
+import type { Comida } from '@lumen/comida';
+import type { Trabajo } from '@lumen/trabajo';
+import { Controller, Delete, Get, HttpCode, Inject, Optional, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import {
+  CurrentPrincipal,
+  IdParam,
+  AllowUnverified,
+  PillarRoute,
+  ZodBody,
+  ZodQuery,
+  perHour,
+  type Principal,
+} from '../http/pillar';
+import { COMIDA } from '../comida/tokens';
+import { TRABAJO } from './tokens';
+
+/** Inscribirse en masa es la señal típica de un bot: límite bajo por hora. */
+const APPLY_THROTTLE = perHour(40);
+const WRITE_THROTTLE = perHour(60);
+/** Buscar ofertas: de sobra para una persona, corto para quien rastrea el catálogo. */
+const SEARCH_THROTTLE = perHour(900);
+/** Publicar y denunciar son lo que más se abusa (TRA-36). */
+const PUBLISH_THROTTLE = perHour(20);
+const REPORT_THROTTLE = perHour(20);
+/** Pagar un turno mueve dinero: el mismo límite bajo que pedir en Comida. */
+const PAY_THROTTLE = perHour(30);
+
+/** Lado de quien busca empleo: perfil, ofertas, candidaturas y alertas (TRA-01 a 15, 20, 22, 36). */
+@Controller('v1/trabajo')
+@PillarRoute('trabajo')
+export class TrabajoController {
+  constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
+
+  @AllowUnverified()
+  @Get('profile')
+  async profile(@CurrentPrincipal() me: Principal): Promise<WorkProfileState> {
+    return { profile: await this.trabajo.profiles.get(me.accountId) };
+  }
+
+  @AllowUnverified()
+  @Put('profile')
+  @Throttle(WRITE_THROTTLE)
+  saveProfile(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(WorkProfileInputSchema) body: WorkProfileInput,
+  ): Promise<WorkProfile> {
+    return this.trabajo.profiles.save(me.accountId, body);
+  }
+
+  @Get('jobs')
+  @Throttle(SEARCH_THROTTLE)
+  async jobs(
+    @CurrentPrincipal() me: Principal,
+    @ZodQuery(JobQuerySchema) query: JobQuery,
+  ): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.search(me.accountId, query) };
+  }
+
+  @Get('jobs/recommended')
+  async recommended(@CurrentPrincipal() me: Principal): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.recommended(me.accountId) };
+  }
+
+  @Get('jobs/:id')
+  job(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Job> {
+    return this.trabajo.jobs.get(me.accountId, id);
+  }
+
+  @Post('jobs/:id/applications')
+  @Throttle(APPLY_THROTTLE)
+  apply(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ApplicationCreateSchema) body: ApplicationCreate,
+  ): Promise<Application> {
+    return this.trabajo.applications.apply(me.accountId, id, body);
+  }
+
+  @Post('jobs/:id/reports')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  report(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobReportSchema) body: JobReport,
+  ): Promise<void> {
+    return this.trabajo.jobs.report(me.accountId, id, body);
+  }
+
+  @Get('applications')
+  async applications(@CurrentPrincipal() me: Principal): Promise<ApplicationList> {
+    return { applications: await this.trabajo.applications.list(me.accountId) };
+  }
+
+  @Delete('applications/:id')
+  @HttpCode(204)
+  withdraw(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.applications.withdraw(me.accountId, id);
+  }
+
+  @Get('alerts')
+  async alerts(@CurrentPrincipal() me: Principal): Promise<JobAlertList> {
+    return { alerts: await this.trabajo.alerts.list(me.accountId) };
+  }
+
+  @Post('alerts')
+  @Throttle(WRITE_THROTTLE)
+  addAlert(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(JobQuerySchema) body: JobQuery,
+  ): Promise<JobAlert> {
+    return this.trabajo.alerts.add(me.accountId, body);
+  }
+
+  /** Abre la alerta: sus ofertas, y el contador de nuevas vuelve a cero. */
+  @Post('alerts/:id/opening')
+  @HttpCode(200)
+  async openAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
+    return { jobs: await this.trabajo.alerts.open(me.accountId, id) };
+  }
+
+  @Delete('alerts/:id')
+  @HttpCode(204)
+  removeAlert(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.alerts.remove(me.accountId, id);
+  }
+
+  @Get('companies/:id')
+  company(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Company> {
+    return this.trabajo.jobs.company(me.accountId, id);
+  }
+
+  /** Ofertas abiertas de un restaurante de Comida, para su ficha (TRA-29). */
+  @Get('restaurants/:id/jobs')
+  async restaurantJobs(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.ofRestaurant(me.accountId, id) };
+  }
+
+  @Get('contracts')
+  async contracts(@CurrentPrincipal() me: Principal): Promise<WorkContractList> {
+    return { contracts: await this.trabajo.contracts.listMine(me.accountId) };
+  }
+
+  @Post('contracts/:id/signature')
+  @HttpCode(200)
+  @Throttle(WRITE_THROTTLE)
+  sign(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<WorkContract> {
+    return this.trabajo.contracts.sign(me.accountId, id);
+  }
+
+  /** Valora a la otra parte: la persona a la empresa o quien gestiona la empresa a la persona. */
+  @Post('contracts/:id/ratings')
+  @HttpCode(200)
+  @Throttle(WRITE_THROTTLE)
+  rate(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(WorkRatingSchema) body: WorkRating,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.rate(me.accountId, id, body);
+  }
+}
+
+/**
+ * Lado de la empresa: publicar con salario obligatorio, ver candidatos y mover su estado, y el
+ * registro de actividad (TRA-16, TRA-33, EMP-01, EMP-08). Cada ruta comprueba el rol en el pilar.
+ */
+@Controller('v1/trabajo/employer')
+@PillarRoute('trabajo')
+export class TrabajoCompanyController {
+  constructor(
+    @Inject(TRABAJO) private readonly trabajo: Trabajo,
+    @Optional() @Inject(COMIDA) private readonly comida?: Comida,
+  ) {}
+
+  /**
+   * Enlaza la empresa con un restaurante de Comida (TRA-29). El restaurante tiene que ser de la
+   * misma cuenta: se pregunta a Comida aquí, porque los pilares no se conocen entre sí.
+   */
+  @Put('companies/:id/restaurant')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  async setRestaurant(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyVenueSchema) { restaurantId }: CompanyVenue,
+  ): Promise<void> {
+    const mine =
+      restaurantId === null || (await this.comida?.owners.owns(me.accountId, restaurantId));
+    if (!mine) throw new LumenError('NOT_FOUND');
+    await this.trabajo.companies.setRestaurant(me.accountId, id, restaurantId);
+  }
+
+  /** El equipo de la empresa (EMP-01): lo ve quien gestiona y solo lo cambia el propietario. */
+  @Get('companies/:id/members')
+  async members(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<CompanyMemberList> {
+    return { members: await this.trabajo.companies.team(me.accountId, id) };
+  }
+
+  @Post('companies/:id/members')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  addMember(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(CompanyMemberAddSchema) body: CompanyMemberAdd,
+  ): Promise<void> {
+    return this.trabajo.companies.addMember(me.accountId, id, body);
+  }
+
+  @Delete('companies/:id/members/:accountId')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  removeMember(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @IdParam('accountId') accountId: string,
+  ): Promise<void> {
+    return this.trabajo.companies.removeMember(me.accountId, id, accountId);
+  }
+
+  @Get('companies')
+  async mine(@CurrentPrincipal() me: Principal): Promise<MyCompanyList> {
+    return { companies: await this.trabajo.companies.mine(me.accountId) };
+  }
+
+  /** Empresas que me han invitado a su equipo y esperan respuesta (SEG-36). */
+  @Get('invitations')
+  async invitations(@CurrentPrincipal() me: Principal): Promise<MyCompanyList> {
+    return { companies: await this.trabajo.companies.invitations(me.accountId) };
+  }
+
+  @Post('invitations/:id')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  acceptInvitation(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.answerInvitation(me.accountId, id, true);
+  }
+
+  @Delete('invitations/:id')
+  @HttpCode(204)
+  @Throttle(PUBLISH_THROTTLE)
+  declineInvitation(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.companies.answerInvitation(me.accountId, id, false);
+  }
+
+  @Post('companies')
+  @Throttle(PUBLISH_THROTTLE)
+  create(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(CompanyCreateSchema) body: CompanyCreate,
+  ): Promise<MyCompany> {
+    return this.trabajo.companies.create(me.accountId, body);
+  }
+
+  @Get('companies/:id/jobs')
+  async jobs(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<JobList> {
+    return { jobs: await this.trabajo.jobs.ofCompany(me.accountId, id) };
+  }
+
+  @Post('companies/:id/jobs')
+  @Throttle(PUBLISH_THROTTLE)
+  publish(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(JobCreateSchema) body: JobCreate,
+  ): Promise<Job> {
+    return this.trabajo.jobs.publish(me.accountId, id, body);
+  }
+
+  @Get('companies/:id/stats')
+  stats(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<CompanyStats> {
+    return this.trabajo.stats.ofCompany(me.accountId, id);
+  }
+
+  @Get('companies/:id/activity')
+  async activity(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<CompanyActivityList> {
+    return { activity: await this.trabajo.companies.activity(me.accountId, id) };
+  }
+
+  @Post('jobs/:id/closing')
+  @HttpCode(204)
+  close(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.trabajo.jobs.close(me.accountId, id);
+  }
+
+  @Get('jobs/:id/applicants')
+  async applicants(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<ApplicantList> {
+    const applicants: Applicant[] = await this.trabajo.applications.applicants(me.accountId, id);
+    return { applicants };
+  }
+
+  @Put('applications/:id/status')
+  @HttpCode(204)
+  @Throttle(WRITE_THROTTLE)
+  setStatus(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ApplicationStatusUpdateSchema) body: ApplicationStatusUpdate,
+  ): Promise<void> {
+    return this.trabajo.applications.setStatus(me.accountId, id, body.status);
+  }
+
+  @Post('applications/:id/contract')
+  @Throttle(PUBLISH_THROTTLE)
+  offer(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ContractOfferSchema) body: ContractOffer,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.offer(me.accountId, id, body);
+  }
+
+  @Get('companies/:id/contracts')
+  async contracts(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+  ): Promise<WorkContractList> {
+    return { contracts: await this.trabajo.contracts.ofCompany(me.accountId, id) };
+  }
+
+  @Post('contracts/:id/payment')
+  @HttpCode(200)
+  @Throttle(PAY_THROTTLE)
+  pay(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    // La app sigue mandando su clave; la operación se identifica por el contrato.
+    @ZodBody(ShiftPaymentSchema) _body: ShiftPayment,
+  ): Promise<WorkContract> {
+    return this.trabajo.contracts.pay(me.accountId, id);
+  }
+}

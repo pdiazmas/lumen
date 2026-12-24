@@ -1,0 +1,9 @@
+{
+  "extends": "../../apps/server/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "paths": { "@lumen/server/testing": ["../../apps/server/src/testing/index.ts"] }
+  },
+  "include": ["*.ts"]
+}

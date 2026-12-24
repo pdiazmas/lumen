@@ -1,0 +1,518 @@
+import { z } from 'zod';
+import { IdempotencyKeySchema } from './banco';
+import {
+  IdSchema,
+  IsoDateSchema,
+  IsoDateTimeSchema,
+  LocaleSchema,
+  RatingSummarySchema,
+  visibleText,
+} from './common';
+import { UsernameSchema } from './identity';
+
+/**
+ * Trabajo (TRA): perfil profesional, ofertas con salario visible, candidaturas y empresas.
+ * El perfil profesional es propio de este modo: no enseña nada de Social ni de Citas (NUC-09).
+ */
+
+export const JOB_CATEGORIES = [
+  'hosteleria',
+  'comercio',
+  'tecnologia',
+  'logistica',
+  'salud',
+  'administracion',
+  'educacion',
+  'eventos',
+] as const;
+export const JobCategorySchema = z.enum(JOB_CATEGORIES);
+export type JobCategory = z.infer<typeof JobCategorySchema>;
+
+export const JOB_SCHEDULES = ['completa', 'parcial', 'horas'] as const;
+export const JobScheduleSchema = z.enum(JOB_SCHEDULES);
+export type JobSchedule = z.infer<typeof JobScheduleSchema>;
+
+/** Ofertas fijas, temporales o turnos sueltos por horas (TRA-16, TRA-24). */
+export const JOB_CONTRACTS = ['indefinido', 'temporal', 'turno'] as const;
+export const JobContractSchema = z.enum(JOB_CONTRACTS);
+export type JobContract = z.infer<typeof JobContractSchema>;
+
+/** Provincias donde hay ofertas de prueba; «remoto» no depende del lugar. */
+export const JOB_PROVINCES = [
+  'barcelona',
+  'girona',
+  'lleida',
+  'tarragona',
+  'madrid',
+  'valencia',
+  'remoto',
+] as const;
+export const JobProvinceSchema = z.enum(JOB_PROVINCES);
+export type JobProvince = z.infer<typeof JobProvinceSchema>;
+
+export const SALARY_PERIODS = ['anual', 'hora'] as const;
+export const SalaryPeriodSchema = z.enum(SALARY_PERIODS);
+export type SalaryPeriod = z.infer<typeof SalaryPeriodSchema>;
+
+/**
+ * Retribución de la oferta, obligatoria para publicar (TRA-33, CUM-08): banda en céntimos brutos
+ * y convenio aplicable. Una cifra única se expresa con el mismo mínimo y máximo.
+ */
+/** Tope de una retribución: un millón de euros. No es dinero que se mueva: solo se enseña. */
+export const SALARY_MAX_CENTS = 100_000_000;
+const SalaryCentsSchema = z.number().int().min(1).max(SALARY_MAX_CENTS);
+
+export const SalarySchema = z
+  .object({
+    minCents: SalaryCentsSchema,
+    maxCents: SalaryCentsSchema,
+    period: SalaryPeriodSchema,
+    agreement: z.string().trim().min(3).max(120),
+  })
+  .strict()
+  .refine((salary) => salary.maxCents >= salary.minCents, { path: ['maxCents'] });
+export type Salary = z.infer<typeof SalarySchema>;
+
+export const COMPANY_NAME_MAX = 60;
+export const JOB_TITLE_MAX = 80;
+export const JOB_DESCRIPTION_MAX = 2000;
+export const JOB_QUESTIONS_MAX = 5;
+export const JOB_OPTIONS_MAX = 5;
+export const JOB_SKILLS_MAX = 8;
+export const ANSWER_MAX = 400;
+export const COVER_LETTER_MAX = 1200;
+
+/**
+ * Texto corto de Trabajo: tiene que haber algo que leer (un nombre o un titular hecho solo de
+ * caracteres invisibles se rechaza). Los esquemas de respuesta lo comparten: lo guardado ya pasó
+ * por aquí, así que se vuelve a leer igual.
+ */
+const short = (max: number) => visibleText(max);
+const SkillSchema = z.string().trim().toLowerCase().min(2).max(30);
+
+/** Empresa que publica: la insignia y el tiempo de respuesta se ven en cada oferta (TRA-20). */
+export const CompanyCardSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string(),
+    sector: JobCategorySchema,
+    city: z.string(),
+    verified: z.boolean(),
+    /** Horas que suele tardar en contestar a una candidatura; `null` si aún no hay datos. */
+    responseHours: z.number().int().nullable(),
+  })
+  .strict();
+export type CompanyCard = z.infer<typeof CompanyCardSchema>;
+
+/** Pregunta de selección: con opciones es de elegir una; sin ellas, de respuesta libre (TRA-15). */
+export const JobQuestionInputSchema = z
+  .object({
+    text: short(160),
+    options: z.array(short(60)).min(2).max(JOB_OPTIONS_MAX).nullable(),
+  })
+  .strict();
+export const JobQuestionSchema = JobQuestionInputSchema.extend({ id: IdSchema }).strict();
+export type JobQuestion = z.infer<typeof JobQuestionSchema>;
+
+export const APPLICATION_STATUSES = [
+  'enviada',
+  'vista',
+  'en-proceso',
+  'finalista',
+  'descartada',
+] as const;
+export const ApplicationStatusSchema = z.enum(APPLICATION_STATUSES);
+export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
+
+export const JobCardSchema = z
+  .object({
+    id: IdSchema,
+    title: z.string(),
+    company: CompanyCardSchema,
+    category: JobCategorySchema,
+    province: JobProvinceSchema,
+    schedule: JobScheduleSchema,
+    contract: JobContractSchema,
+    /** Día en que se trabaja un turno suelto (TRA-24); `null` en el resto de ofertas. */
+    shiftDate: IsoDateSchema.nullable(),
+    salary: SalarySchema,
+    publishedAt: IsoDateTimeSchema,
+    /** Personas ya inscritas (TRA-11). */
+    applicants: z.number().int(),
+    /** Estado de mi candidatura, si me he inscrito. */
+    applied: ApplicationStatusSchema.nullable(),
+    open: z.boolean(),
+  })
+  .strict();
+export type JobCard = z.infer<typeof JobCardSchema>;
+
+export const JobSchema = JobCardSchema.extend({
+  description: z.string(),
+  skills: z.array(z.string()),
+  questions: z.array(JobQuestionSchema),
+}).strict();
+export type Job = z.infer<typeof JobSchema>;
+
+export const JobListSchema = z.object({ jobs: z.array(JobCardSchema) }).strict();
+export type JobList = z.infer<typeof JobListSchema>;
+
+/** Filtros de búsqueda (TRA-05). `minSalaryCents` compara con el máximo de la banda anual. */
+export const JobQuerySchema = z
+  .object({
+    q: z.string().trim().max(40).optional(),
+    category: JobCategorySchema.optional(),
+    province: JobProvinceSchema.optional(),
+    schedule: JobScheduleSchema.optional(),
+    contract: JobContractSchema.optional(),
+    /** Turnos sueltos de ese día (TRA-24). */
+    shiftDate: IsoDateSchema.optional(),
+    minSalaryCents: z.coerce.number().int().min(0).max(SALARY_MAX_CENTS).optional(),
+    company: IdSchema.optional(),
+  })
+  .strict();
+export type JobQuery = z.infer<typeof JobQuerySchema>;
+
+export const JobCreateSchema = z
+  .object({
+    title: short(JOB_TITLE_MAX),
+    description: short(JOB_DESCRIPTION_MAX),
+    category: JobCategorySchema,
+    province: JobProvinceSchema,
+    schedule: JobScheduleSchema,
+    contract: JobContractSchema,
+    /** Solo cuenta en un turno suelto; en el resto se ignora. */
+    shiftDate: IsoDateSchema.nullable().optional(),
+    salary: SalarySchema,
+    skills: z.array(SkillSchema).max(JOB_SKILLS_MAX),
+    questions: z.array(JobQuestionInputSchema).max(JOB_QUESTIONS_MAX),
+  })
+  .strict();
+export type JobCreate = z.infer<typeof JobCreateSchema>;
+
+/* ---------- Perfil profesional (TRA-01, TRA-03) ---------- */
+
+export const PROFILE_ITEMS_MAX = 10;
+export const PROFILE_SKILLS_MAX = 20;
+export const LANGUAGE_LEVELS = ['basico', 'intermedio', 'avanzado', 'nativo'] as const;
+export const AVAILABILITIES = ['inmediata', 'quince-dias', 'un-mes', 'no-disponible'] as const;
+
+const YearSchema = z.number().int().min(1950).max(2100);
+const PeriodFields = { fromYear: YearSchema, toYear: YearSchema.nullable() };
+
+export const ExperienceSchema = z
+  .object({ role: short(80), company: short(COMPANY_NAME_MAX), ...PeriodFields })
+  .strict();
+export const EducationSchema = z
+  .object({ title: short(80), school: short(80), ...PeriodFields })
+  .strict();
+export const LanguageSchema = z
+  .object({ name: short(30), level: z.enum(LANGUAGE_LEVELS) })
+  .strict();
+
+export const WorkProfileInputSchema = z
+  .object({
+    name: short(60),
+    headline: short(100),
+    about: z.string().trim().max(600),
+    province: JobProvinceSchema,
+    experience: z.array(ExperienceSchema).max(PROFILE_ITEMS_MAX),
+    education: z.array(EducationSchema).max(PROFILE_ITEMS_MAX),
+    skills: z.array(SkillSchema).max(PROFILE_SKILLS_MAX),
+    languages: z.array(LanguageSchema).max(PROFILE_ITEMS_MAX),
+    availability: z.enum(AVAILABILITIES),
+    /** Señal visible para las empresas de que buscas empleo (TRA-03). */
+    openToWork: z.boolean(),
+  })
+  .strict();
+export type WorkProfileInput = z.infer<typeof WorkProfileInputSchema>;
+export const WorkProfileSchema = WorkProfileInputSchema;
+export type WorkProfile = WorkProfileInput;
+export type Experience = z.infer<typeof ExperienceSchema>;
+export type Education = z.infer<typeof EducationSchema>;
+export type Language = z.infer<typeof LanguageSchema>;
+
+/** `profile` es `null` hasta que la persona lo crea. */
+export const WorkProfileStateSchema = z.object({ profile: WorkProfileSchema.nullable() }).strict();
+export type WorkProfileState = z.infer<typeof WorkProfileStateSchema>;
+
+/* ---------- Candidaturas (TRA-10, TRA-12, TRA-15) ---------- */
+
+export const ApplicationAnswerSchema = z
+  .object({ questionId: IdSchema, answer: short(ANSWER_MAX) })
+  .strict();
+
+export const ApplicationCreateSchema = z
+  .object({
+    coverLetter: z.string().trim().max(COVER_LETTER_MAX),
+    answers: z.array(ApplicationAnswerSchema).max(JOB_QUESTIONS_MAX),
+  })
+  .strict();
+export type ApplicationCreate = z.infer<typeof ApplicationCreateSchema>;
+
+export const ApplicationSchema = z
+  .object({
+    id: IdSchema,
+    job: JobCardSchema,
+    status: ApplicationStatusSchema,
+    /** Ya hay contrato firmado por las dos partes: la candidatura acabó en contratación. */
+    hired: z.boolean(),
+    createdAt: IsoDateTimeSchema,
+    updatedAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Application = z.infer<typeof ApplicationSchema>;
+export const ApplicationListSchema = z
+  .object({ applications: z.array(ApplicationSchema) })
+  .strict();
+export type ApplicationList = z.infer<typeof ApplicationListSchema>;
+
+/* ---------- Alertas (TRA-13) ---------- */
+
+export const JOB_ALERTS_MAX = 10;
+export const JobAlertSchema = z
+  .object({
+    id: IdSchema,
+    query: JobQuerySchema,
+    /** Ofertas publicadas desde la última vez que se abrió la alerta. */
+    fresh: z.number().int(),
+  })
+  .strict();
+export type JobAlert = z.infer<typeof JobAlertSchema>;
+export const JobAlertListSchema = z.object({ alerts: z.array(JobAlertSchema) }).strict();
+export type JobAlertList = z.infer<typeof JobAlertListSchema>;
+
+/* ---------- Ofertas fraudulentas (TRA-36) ---------- */
+
+export const JOB_REPORT_REASONS = [
+  'pide-dinero',
+  'pide-datos',
+  'falsa',
+  'discriminatoria',
+] as const;
+export const JobReportSchema = z.object({ reason: z.enum(JOB_REPORT_REASONS) }).strict();
+export type JobReport = z.infer<typeof JobReportSchema>;
+/** Denuncias distintas que retiran una oferta hasta que alguien de LUMEN la revise. */
+export const JOB_REPORTS_TO_HIDE = 3;
+
+/* ---------- Empresa (TRA-16, TRA-22, EMP-01, EMP-08) ---------- */
+
+export const COMPANY_ROLES = ['propietario', 'gestor', 'empleado'] as const;
+export const CompanyRoleSchema = z.enum(COMPANY_ROLES);
+export type CompanyRole = z.infer<typeof CompanyRoleSchema>;
+
+export const CompanyCreateSchema = z
+  .object({
+    name: short(COMPANY_NAME_MAX),
+    sector: JobCategorySchema,
+    city: short(60),
+    description: z.string().trim().max(600),
+  })
+  .strict();
+export type CompanyCreate = z.infer<typeof CompanyCreateSchema>;
+
+/** Enlaza la empresa con un restaurante propio de Comida, o lo desenlaza con `null` (TRA-29). */
+export const CompanyVenueSchema = z.object({ restaurantId: IdSchema.nullable() }).strict();
+export type CompanyVenue = z.infer<typeof CompanyVenueSchema>;
+
+export const CompanySchema = CompanyCardSchema.extend({
+  description: z.string(),
+  /** Media de las valoraciones de quienes han trabajado allí (TRA-28). */
+  rating: RatingSummarySchema.nullable(),
+  jobs: z.array(JobCardSchema),
+}).strict();
+export type Company = z.infer<typeof CompanySchema>;
+
+/** Mi empresa, con mi rol en ella. */
+export const MyCompanySchema = CompanyCardSchema.extend({
+  description: z.string(),
+  /** Restaurante de Comida enlazado: sus ofertas salen en su ficha (TRA-29). */
+  restaurantId: IdSchema.nullable(),
+  role: CompanyRoleSchema,
+}).strict();
+export type MyCompany = z.infer<typeof MyCompanySchema>;
+export const MyCompanyListSchema = z.object({ companies: z.array(MyCompanySchema) }).strict();
+export type MyCompanyList = z.infer<typeof MyCompanyListSchema>;
+
+/** Candidatura vista por la empresa: el perfil profesional y lo que contestó. */
+export const ApplicantSchema = z
+  .object({
+    id: IdSchema,
+    status: ApplicationStatusSchema,
+    createdAt: IsoDateTimeSchema,
+    profile: WorkProfileSchema,
+    coverLetter: z.string(),
+    answers: z.array(z.object({ question: z.string(), answer: z.string() }).strict()),
+    /** Media de las valoraciones que le han puesto otras empresas (TRA-28). */
+    rating: RatingSummarySchema.nullable(),
+    /**
+     * Cuenta con la que abrir el chat en modo Trabajo (TRA-14). Solo si la empresa ya la ha pasado
+     * a «en proceso» o «finalista»: a quien no se ha seleccionado no se le puede escribir.
+     */
+    chatWith: IdSchema.nullable(),
+    /** `true` si ya se le ha enviado contrato por esta candidatura. */
+    contracted: z.boolean(),
+  })
+  .strict();
+export type Applicant = z.infer<typeof ApplicantSchema>;
+export const ApplicantListSchema = z.object({ applicants: z.array(ApplicantSchema) }).strict();
+export type ApplicantList = z.infer<typeof ApplicantListSchema>;
+
+/** La empresa no puede devolver una candidatura a «enviada». */
+export const ApplicationStatusUpdateSchema = z
+  .object({ status: ApplicationStatusSchema.exclude(['enviada']) })
+  .strict();
+export type ApplicationStatusUpdate = z.infer<typeof ApplicationStatusUpdateSchema>;
+
+/** Personas que pueden actuar por una empresa, además de quien la creó (EMP-01). */
+export const COMPANY_MEMBERS_MAX = 20;
+/** Roles que el propietario puede dar; el de propietario no se da ni se quita. */
+export const INVITABLE_ROLES = ['gestor', 'empleado'] as const;
+export const CompanyMemberSchema = z
+  .object({
+    accountId: IdSchema,
+    /** El nombre de su perfil profesional: de la persona no se enseña nada más. */
+    name: z.string(),
+    role: CompanyRoleSchema,
+    /** Solo en las invitaciones que la persona aún no ha aceptado. */
+    pending: z.literal(true).optional(),
+  })
+  .strict();
+export type CompanyMember = z.infer<typeof CompanyMemberSchema>;
+export const CompanyMemberListSchema = z.object({ members: z.array(CompanyMemberSchema) }).strict();
+export type CompanyMemberList = z.infer<typeof CompanyMemberListSchema>;
+export const CompanyMemberAddSchema = z
+  .object({ username: UsernameSchema, role: z.enum(INVITABLE_ROLES) })
+  .strict();
+export type CompanyMemberAdd = z.infer<typeof CompanyMemberAddSchema>;
+
+/** Registro de quién hizo qué en la empresa (EMP-08). No guarda datos de candidatos. */
+export const COMPANY_ACTIONS = [
+  'empresa-creada',
+  'oferta-publicada',
+  'oferta-cerrada',
+  'candidatura-actualizada',
+  'contrato-enviado',
+  'contrato-firmado',
+  'turno-pagado',
+  'miembro-invitado',
+  'invitacion-rechazada',
+  'miembro-anadido',
+  'miembro-quitado',
+] as const;
+export const CompanyActivitySchema = z
+  .object({
+    id: IdSchema,
+    action: z.enum(COMPANY_ACTIONS),
+    actorName: z.string(),
+    subject: z.string(),
+    at: IsoDateTimeSchema,
+  })
+  .strict();
+export type CompanyActivity = z.infer<typeof CompanyActivitySchema>;
+export const CompanyActivityListSchema = z
+  .object({ activity: z.array(CompanyActivitySchema) })
+  .strict();
+export type CompanyActivityList = z.infer<typeof CompanyActivityListSchema>;
+
+/** Analítica de una empresa (EMP-03): totales, nunca datos de una candidatura concreta. */
+export const CompanyStatsSchema = z
+  .object({
+    openJobs: z.number().int().nonnegative(),
+    applications: z.number().int().nonnegative(),
+    contractsSigned: z.number().int().nonnegative(),
+    /** Lo pagado por turnos a través de la Cartera. */
+    paidCents: z.number().int().nonnegative(),
+    rating: RatingSummarySchema.nullable(),
+  })
+  .strict();
+export type CompanyStats = z.infer<typeof CompanyStatsSchema>;
+
+/* ---------- Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28) ---------- */
+
+export const CONTRACT_TERMS_MAX = 1000;
+export const SHIFT_HOURS_MAX = 12;
+export const RATING_COMMENT_MAX = 300;
+
+const DaySchema = z.iso.date();
+
+/** Lo que la empresa propone a una persona finalista. En un turno suelto, las horas son obligatorias. */
+export const ContractOfferSchema = z
+  .object({
+    startsOn: DaySchema,
+    hours: z.number().int().min(1).max(SHIFT_HOURS_MAX).nullable(),
+    terms: z.string().trim().max(CONTRACT_TERMS_MAX),
+  })
+  .strict();
+export type ContractOffer = z.infer<typeof ContractOfferSchema>;
+
+export const CONTRACT_SIDES = ['trabajador', 'empresa'] as const;
+export const ContractSideSchema = z.enum(CONTRACT_SIDES);
+export type ContractSide = z.infer<typeof ContractSideSchema>;
+
+export const WorkContractSchema = z
+  .object({
+    id: IdSchema,
+    /** Desde qué lado lo ve quien pregunta. */
+    side: ContractSideSchema,
+    jobTitle: z.string(),
+    companyId: IdSchema,
+    companyName: z.string(),
+    workerName: z.string(),
+    /** Retribución acordada: la cifra baja de la banda de la oferta, bruta. */
+    payCents: z.number().int(),
+    period: SalaryPeriodSchema,
+    agreement: z.string(),
+    hours: z.number().int().nullable(),
+    /** Lo que se paga por el turno entero; `null` si no es un turno suelto. */
+    totalCents: z.number().int().nullable(),
+    startsOn: DaySchema,
+    terms: z.string(),
+    companySignedAt: IsoDateTimeSchema,
+    workerSignedAt: IsoDateTimeSchema.nullable(),
+    paidAt: IsoDateTimeSchema.nullable(),
+    /** Estrellas que he puesto yo a la otra parte, si ya he valorado. */
+    myRating: z.number().int().nullable(),
+  })
+  .strict();
+export type WorkContract = z.infer<typeof WorkContractSchema>;
+export const WorkContractListSchema = z.object({ contracts: z.array(WorkContractSchema) }).strict();
+export type WorkContractList = z.infer<typeof WorkContractListSchema>;
+
+export const ShiftPaymentSchema = z.object({ idempotencyKey: IdempotencyKeySchema }).strict();
+export type ShiftPayment = z.infer<typeof ShiftPaymentSchema>;
+
+export const WorkRatingSchema = z
+  .object({
+    stars: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(RATING_COMMENT_MAX),
+  })
+  .strict();
+export type WorkRating = z.infer<typeof WorkRatingSchema>;
+
+/* ---------- CV y cartas de presentación (TRA-02) ---------- */
+
+export const COVER_LETTERS_MAX = 5;
+export const COVER_LETTER_TITLE_MAX = 40;
+
+/** Una carta guardada para reutilizarla al inscribirse. */
+export const CoverLetterInputSchema = z
+  .object({
+    title: visibleText(COVER_LETTER_TITLE_MAX),
+    text: visibleText(COVER_LETTER_MAX),
+  })
+  .strict();
+export type CoverLetterInput = z.infer<typeof CoverLetterInputSchema>;
+/** La respuesta no repite la limpieza de la entrada: una carta ya guardada siempre se puede leer. */
+export const CoverLetterSchema = z
+  .object({ id: IdSchema, title: z.string(), text: z.string() })
+  .strict();
+export type CoverLetter = z.infer<typeof CoverLetterSchema>;
+export const CoverLetterListSchema = z.object({ letters: z.array(CoverLetterSchema) }).strict();
+export type CoverLetterList = z.infer<typeof CoverLetterListSchema>;
+
+export const CvQuerySchema = z.object({ lang: LocaleSchema.default('es') }).strict();
+export type CvQuery = z.infer<typeof CvQuerySchema>;
+
+/** El CV en PDF hecho por el servidor a partir del perfil, listo para guardar o compartir. */
+export const CvDocumentSchema = z.object({ fileName: z.string(), base64: z.string() }).strict();
+export type CvDocument = z.infer<typeof CvDocumentSchema>;
