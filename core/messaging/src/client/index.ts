@@ -436,10 +436,15 @@ export class MessagingClient {
   /** Sube más claves de un solo uso cuando quedan pocas, para no depender de la de reserva. */
   private async refillOneTimeKeys() {
     const { oneTimeKeys: left } = await this.api.keyCount();
-    if (left >= ONE_TIME_KEY_REFILL_THRESHOLD) return;
+    const waiting = (await this.store.loadRecords())[UNPUBLISHED_KEYS];
+    if (left >= ONE_TIME_KEY_REFILL_THRESHOLD) {
+      // Hay de sobra: si quedaba un lote apuntado es que sí llegó y solo se perdió la respuesta.
+      // Se olvida, para no volver a publicar más adelante claves ya repartidas (ROB-28b).
+      if (waiting) await this.store.applyChanges({ [UNPUBLISHED_KEYS]: null });
+      return;
+    }
     // Las claves quedan apuntadas antes de subirlas: si la subida falla, la próxima vez se suben
     // esas mismas en vez de crear otras cincuenta (ROB-28).
-    const waiting = (await this.store.loadRecords())[UNPUBLISHED_KEYS];
     const oneTimeKeys = waiting
       ? (JSON.parse(waiting) as UploadKeysRequest['oneTimeKeys'])
       : await this.persist(this.engine.generateOneTimeKeys(ONE_TIME_KEY_BATCH));
