@@ -12,6 +12,9 @@ export const POST_MEDIA_MAX = 10;
 export const LOCATION_MAX = 60;
 export const COLLECTION_NAME_MAX = 40;
 export const HASHTAG_MAX = 50;
+/** Menciones y etiquetas que cuentan en un texto; las que pasen de ahí se quedan en texto (EST-20). */
+export const MENTIONS_MAX = 20;
+export const HASHTAGS_MAX = 30;
 /** Una foto original antes de que el servidor la vuelva a codificar sin metadatos (SEC-31). */
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
@@ -42,7 +45,7 @@ export function splitRichText(text: string): RichSegment[] {
   return segments;
 }
 
-/** Etiquetas (en minúsculas) y @usuarios de un texto, sin repetir. */
+/** Etiquetas (en minúsculas) y @usuarios de un texto, sin repetir y con tope. */
 export function extractTags(text: string): { hashtags: string[]; mentions: string[] } {
   const hashtags = new Set<string>();
   const mentions = new Set<string>();
@@ -50,7 +53,10 @@ export function extractTags(text: string): { hashtags: string[]; mentions: strin
     if (segment.kind === 'hashtag') hashtags.add(segment.value.toLowerCase());
     if (segment.kind === 'mention') mentions.add(segment.value);
   }
-  return { hashtags: [...hashtags], mentions: [...mentions] };
+  return {
+    hashtags: [...hashtags].slice(0, HASHTAGS_MAX),
+    mentions: [...mentions].slice(0, MENTIONS_MAX),
+  };
 }
 
 export const HashtagSchema = z

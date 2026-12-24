@@ -180,7 +180,15 @@ describe('rutas de identidad', () => {
 
   test('bloqueo de emergencia: solo se puede ver el estado y reactivar (NUC-25)', async () => {
     const auth = { Authorization: `Bearer ${await signUp()}` };
-    await request(app.getHttpServer()).post('/v1/account/freeze').set(auth).expect(204);
+    const freeze = () => request(app.getHttpServer()).post('/v1/account/freeze').set(auth);
+    // Sin passkey ni contraseña no habría con qué reactivar (SEG-06).
+    await freeze().expect(409);
+    await request(app.getHttpServer())
+      .put('/v1/account/second-factor')
+      .set(auth)
+      .send({ password: 'castillo-gardeny-1' })
+      .expect(204);
+    await freeze().expect(204);
     const me = await request(app.getHttpServer()).get('/v1/account').set(auth).expect(200);
     expect(me.body.status).toBe('frozen');
     const blocked = await request(app.getHttpServer()).get('/v1/modes').set(auth).expect(423);

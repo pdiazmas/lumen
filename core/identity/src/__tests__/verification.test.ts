@@ -28,6 +28,10 @@ describe('verificación de identidad y edad (NUC-05, NUC-06, NUC-07)', () => {
     await expect(env.identity.verification.assertVerified(account.id)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
+    // El resultado es definitivo: no se borra pidiendo otra verificación (SEG-47).
+    await expect(env.identity.verification.start(account.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
   });
 
   test.each([

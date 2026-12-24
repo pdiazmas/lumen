@@ -33,6 +33,7 @@ export default function Emergencia() {
             label={t('safety.freezeNow')}
             variant="danger"
             block
+            disabled={!canReactivate}
             onPress={() => setConfirming(true)}
           />
           <Text variant="bodySm" tone="inkMuted" align="center">
@@ -76,11 +77,6 @@ export default function Emergencia() {
           last
         />
       </ListSection>
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
       <Sheet
         visible={confirming}
         title={t('safety.freezeConfirm')}
@@ -89,6 +85,11 @@ export default function Emergencia() {
         <Text tone="inkMuted">
           {t(canReactivate ? 'safety.freezeNote' : 'safety.freezeNoteNoFactor')}
         </Text>
+        {error ? (
+          <Text variant="bodySm" tone="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
         <Button
           label={t('safety.freezeNow')}
           variant="danger"

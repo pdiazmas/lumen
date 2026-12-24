@@ -1083,6 +1083,31 @@ Siguen abiertos de los altos: el cruce de dos primeros mensajes simultáneos (el
 dispositivo), EST-20, EST-21, EST-22, EST-40, EST-42, EST-61, EST-80, EST-81, ROB-38 y SEG-01 (recuperación,
 requisito de lanzamiento).
 
+### Altos de rendimiento y chat, y medios de seguridad e interfaz (24-12)
+
+Encargo del coordinador tras el PR 33: cerrar los altos que quedaban y seguir con los medios que
+afectan a interfaz, seguridad o uso.
+
+| Hallazgo                      | Qué se ha hecho                                                                                                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EST-20                        | `MENTIONS_MAX` 20 y `HASHTAGS_MAX` 30 en `extractTags`: un texto no dispara cientos de búsquedas.                                                                             |
+| EST-21                        | La bandeja de historias ya no consulta la visibilidad autora por autora.                                                                                                      |
+| EST-22                        | `GET /v1/messaging/devices/:accountId` da dispositivos e identidades sin gastar claves; el cliente solo pide paquetes cuando le falta alguna sesión.                          |
+| EST-40                        | Comida apunta el cobro (`order_intents`, migración `0009_intentos`) antes de cobrar; `settleIntents` devuelve cada hora los cobros que se quedaron sin pedido.                |
+| EST-42                        | La liquidación comprueba el saldo de `comercios` con la cuenta ya bloqueada (`covered`); las cuentas de sistema se leen una vez. Los saldos materializados quedan pendientes. |
+| EST-61                        | El centro lee las preferencias una vez, espera como mucho 4 s a cada pilar y deja aviso en el registro si uno falla; Trabajo usa una consulta corta (`movedSince`).           |
+| ROB-38                        | Una base local que no abre con una clave que ya existía se aparta (`lumen-mensajes.danada.db`) en vez de borrarse.                                                            |
+| SEG-06                        | No se congela una cuenta sin passkey ni contraseña de dos pasos (409).                                                                                                        |
+| SEG-47                        | Un resultado de menor de edad es definitivo: no se puede pedir otra verificación.                                                                                             |
+| SEG-53                        | Fotos de hasta 24 MP y ffmpeg/ffprobe solo leen archivos locales. Falta el límite de trabajos a la vez.                                                                       |
+| EST-71                        | Responder o cerrar un caso de soporte pide el mismo acceso que leerlo y queda en la auditoría.                                                                                |
+| ROB-51, ROB-54, UX-28 (parte) | Error con «Reintentar» y tirar para actualizar en Actividad, Sesiones, Seguridad, Passkeys, Tus denuncias, Restringidos, Mejores amigos, Planes y ajustes de Citas y Plus.    |
+| UX-23                         | Sin autocorrector en puesto, convenio y habilidades al publicar una oferta.                                                                                                   |
+
+Siguen abiertos: EST-80 (cola de salida del chat), EST-81 (resto), cruce de dos primeros mensajes,
+saldos materializados de EST-42, SEG-01 (requisito de lanzamiento) y el resto de la lista de medios
+(`serie5-medios-abiertos.md` en el Mac).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

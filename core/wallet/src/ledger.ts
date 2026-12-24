@@ -25,6 +25,8 @@ export interface Posting {
   cardId?: string;
   /** Cobro que se devuelve, en los reembolsos. */
   refundOf?: string;
+  /** Una cuenta del sistema que aquí no puede quedar en negativo (liquidaciones). */
+  covered?: boolean;
 }
 
 const sameOperation = (row: TransferRow, p: Posting) =>
@@ -119,6 +121,10 @@ export class Ledger {
       throw new LumenError('INSUFFICIENT_FUNDS');
     }
     if (!overdraftAllowed) await this.assertWithinLimits(tx, posting);
+    // Con la cuenta ya bloqueada: dos liquidaciones a la vez no sacan lo mismo (EST-42).
+    if (posting.covered && (await this.balance(posting.debit.id, tx)) < posting.amountCents) {
+      throw new LumenError('CONFLICT');
+    }
     const { transferRef } = await this.ctx.bank.transfer({
       fromRef: posting.debit.providerRef,
       toRef: posting.credit.providerRef,

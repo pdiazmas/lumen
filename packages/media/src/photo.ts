@@ -2,7 +2,8 @@ import { LumenError, type Filter } from '@lumen/contracts';
 import sharp from 'sharp';
 
 const MAX_SIDE = 2048;
-const MAX_INPUT_PIXELS = 50_000_000;
+/** 24 MP: de sobra para una foto de móvil y lejos de una imagen hecha para agotar memoria (SEG-53). */
+const MAX_INPUT_PIXELS = 24_000_000;
 const ACCEPTED = new Set(['jpeg', 'png', 'webp']);
 
 /** Filtros de foto con sharp (m-soc-camara). */

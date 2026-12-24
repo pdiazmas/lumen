@@ -31,7 +31,7 @@ const identityStatus = (account: Account, t: TFunction) => {
 /** Seguridad (m-nuc-seguridad): acceso, dispositivos y emergencia. */
 export default function Seguridad() {
   const { t } = useTranslation();
-  const { data, reload } = useResource(loadSecurity);
+  const { data, failed, reload } = useResource(loadSecurity);
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const cancelRecovery = useAction(async () => {
     await safetyApi.cancelRecovery();
@@ -41,7 +41,11 @@ export default function Seguridad() {
   const passkeys = passkeysSupported();
   const strong = !!data && data.account.secondFactor && (!passkeys || data.account.passkeys > 0);
   return (
-    <Screen header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}
+    >
       {data?.recovery.pending ? (
         <SecurityAlert
           tone="danger"

@@ -1,5 +1,6 @@
 import {
   AccountBundlesResponseSchema,
+  AccountDevicesResponseSchema,
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
   InboxResponseSchema,
@@ -25,6 +26,10 @@ export const messagingApi: MessagingApi = {
   bundles: (accountId) =>
     authedRequest(`${BASE}/keys/${encodeURIComponent(accountId)}`, {
       schema: AccountBundlesResponseSchema,
+    }),
+  devices: (accountId) =>
+    authedRequest(`${BASE}/devices/${encodeURIComponent(accountId)}`, {
+      schema: AccountDevicesResponseSchema,
     }),
   send: (body) =>
     authedRequest(`${BASE}/messages`, { method: 'POST', body, schema: SendMessageResponseSchema }),

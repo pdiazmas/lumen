@@ -14,9 +14,16 @@ export const NO_METADATA = [
   ...['-map_chapters', '-1'],
 ];
 
+/**
+ * Cada entrada se lee solo del disco (SEG-53): un archivo que apunte a una dirección de red o a
+ * otro archivo no hace que ffmpeg vaya a buscarlo.
+ */
+const localOnly = (args: string[]) =>
+  args.flatMap((arg) => (arg === '-i' ? ['-protocol_whitelist', 'file', '-i'] : [arg]));
+
 /** ffmpeg y ffprobe se llaman sin shell y con los argumentos por separado. */
 export const ffmpeg = (args: string[]) =>
-  exec('ffmpeg', ['-v', 'error', '-nostdin', ...args], { timeout: TIMEOUT_MS });
+  exec('ffmpeg', ['-v', 'error', '-nostdin', ...localOnly(args)], { timeout: TIMEOUT_MS });
 
 export interface Probe {
   format?: { format_name?: string; duration?: string };
@@ -26,7 +33,10 @@ export interface Probe {
 export async function probe(path: string): Promise<Probe> {
   const { stdout } = await exec(
     'ffprobe',
-    ['-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', path],
+    [
+      ...['-v', 'error', '-protocol_whitelist', 'file'],
+      ...['-print_format', 'json', '-show_format', '-show_streams', path],
+    ],
     { timeout: TIMEOUT_MS },
   );
   return JSON.parse(stdout) as Probe;

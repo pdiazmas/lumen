@@ -21,6 +21,7 @@ export async function messagingPhone(
     uploadKeys: (req) => call('post', '/one-time-keys', req),
     keyCount: () => call('get', '/one-time-keys'),
     bundles: (id) => call('get', `/keys/${id}`),
+    devices: (id) => call('get', `/devices/${id}`),
     send: (req) => call('post', '/messages', req),
     inbox: () => call('get', '/messages'),
     ack: (ids) => call('post', '/messages/ack', { ids }),

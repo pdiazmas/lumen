@@ -60,6 +60,15 @@ export const AccountBundlesResponseSchema = z
   .strict();
 export type AccountBundles = z.infer<typeof AccountBundlesResponseSchema>;
 
+/** Dispositivos de una cuenta y su identidad, sin gastar claves: para saber a quién cifrar (EST-22). */
+export const AccountDevicesResponseSchema = z
+  .object({
+    accountId: IdSchema,
+    devices: z.array(DeviceBundleSchema.pick({ deviceId: true, identityKey: true }).strict()),
+  })
+  .strict();
+export type AccountDevices = z.infer<typeof AccountDevicesResponseSchema>;
+
 /** Un mensaje cifrado cabe en 64 KiB; los archivos van aparte (MSG-09). */
 export const MAX_ENVELOPE_CHARS = 90_000;
 /** `prekey` abre la sesión (lleva las claves para el receptor); `message` va por una ya abierta. */

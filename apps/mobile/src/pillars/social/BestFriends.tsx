@@ -55,7 +55,7 @@ function People({
 /** Mejores amigos (m-soc-mejores-amigos, SOC-03): solo su dueño ve la lista. */
 export default function BestFriends() {
   const { t } = useTranslation();
-  const { data } = useResource(socialApi.bestFriends);
+  const { data, failed, reload } = useResource(socialApi.bestFriends);
   const [list, setList] = useState<PublicProfile[]>([]);
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -79,6 +79,8 @@ export default function BestFriends() {
   const suggestions = known.filter((p) => !selected.has(p.accountId) && matches(p));
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('social.bestFriends')} leading={<BackButton />} />}
       footer={
         <View style={{ gap: space[2] }}>

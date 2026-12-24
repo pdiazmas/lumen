@@ -75,7 +75,7 @@ const inAMonth = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
 export default function Plans() {
   const { t } = useTranslation();
   const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
-  const { data, reload } = useFocusedResource(citasApi.status);
+  const { data, failed, reload } = useFocusedResource(citasApi.status);
   const [buying, setBuying] = useState<Exclude<DatingPlan, 'gratis'> | null>(null);
   const choose = useAction(async (plan: DatingPlan) => {
     if (plan !== 'gratis') return setBuying(plan);
@@ -83,7 +83,11 @@ export default function Plans() {
     await reload();
   });
   return (
-    <Screen header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('citas.plans')} leading={<BackButton />} />}
+    >
       <View style={{ gap: space[4] }}>
         <SecurityAlert
           tone="info"

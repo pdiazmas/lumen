@@ -14,6 +14,8 @@ const WEEK_MS = 7 * 24 * 3600_000;
 
 /** Cuentas de pago (BAN-01): una por persona, abierta tras verificar la identidad. */
 export class AccountService {
+  private readonly systems = new Map<SystemAccount, AccountRow>();
+
   constructor(
     private readonly ctx: WalletContext,
     private readonly ledger: Ledger,
@@ -56,6 +58,9 @@ export class AccountService {
 
   /** Una cuenta del sistema, que se crea la primera vez que hace falta. */
   async system(name: SystemAccount): Promise<AccountRow> {
+    // Una cuenta del sistema no cambia: se busca una vez, no en cada operación de dinero.
+    const known = this.systems.get(name);
+    if (known) return known;
     await this.ctx.db
       .insert(accounts)
       .values({
@@ -66,6 +71,7 @@ export class AccountService {
       })
       .onConflictDoNothing();
     const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.system, name));
+    this.systems.set(name, row!);
     return row!;
   }
 

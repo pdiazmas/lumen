@@ -8,11 +8,11 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
-import { dishes, issues, orderItems, orders } from './schema';
+import { dishes, issues, orderIntents, orderItems, orders } from './schema';
 import { cancellationOf, courierProgress, statusOf, timeline } from './timeline';
 
 type OrderRow = typeof orders.$inferSelect;
@@ -21,6 +21,8 @@ type ItemRow = typeof orderItems.$inferSelect;
 /** Pedidos que se enseñan en la lista: los últimos. */
 const ORDERS_SHOWN = 50;
 const HOUR_MS = 3_600_000;
+/** Un cobro sin pedido se da por huérfano pasado este rato: antes puede estar aún en marcha. */
+const INTENT_GRACE_MS = 10 * 60_000;
 
 /** Se puede reclamar un pedido entregado mientras dure el plazo (COM-26). */
 function reportable(row: OrderRow, now: Date): boolean {
@@ -180,15 +182,27 @@ export class OrderService {
     // La carta ha cambiado desde que la persona vio el total: no se cobra otro importe.
     if (totalCents !== input.expectedTotalCents) throw new LumenError('CONFLICT');
 
+    const createdAt = this.ctx.clock.now();
+    const id = uuidv7(createdAt.getTime());
+    const intent = and(
+      eq(orderIntents.ownerId, ownerId),
+      eq(orderIntents.idempotencyKey, input.idempotencyKey),
+    );
+    // Queda escrito que se va a cobrar antes de cobrar (EST-40).
+    await this.ctx.db
+      .insert(orderIntents)
+      .values({ id, ownerId, idempotencyKey: input.idempotencyKey, createdAt })
+      .onConflictDoNothing();
+    // Si el cobro falla, el intento se queda: puede haberse cobrado sin llegar la respuesta, y
+    // `settleIntents` lo comprueba después.
     const payment = await this.ctx.wallet.charge(ownerId, {
       amountCents: totalCents,
       merchant: restaurant.name,
       idempotencyKey: input.idempotencyKey,
     });
-    const createdAt = this.ctx.clock.now();
-    const id = uuidv7(createdAt.getTime());
     try {
       await this.ctx.db.transaction(async (tx) => {
+        await tx.delete(orderIntents).where(intent);
         if (group) await this.groups.hold(tx, group.id, group.paysFee);
         await tx.insert(orders).values({
           id,
@@ -230,9 +244,46 @@ export class OrderService {
         amountCents: totalCents,
         idempotencyKey: id,
       });
+      await this.ctx.db.delete(orderIntents).where(intent);
       throw error;
     }
     return this.get(ownerId, id);
+  }
+
+  /**
+   * Devuelve los cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
+   * Se llama cada hora. La clave de la devolución es la del intento: nunca se devuelve dos veces.
+   */
+  async settleIntents(): Promise<number> {
+    const before = new Date(this.ctx.clock.now().getTime() - INTENT_GRACE_MS);
+    const stale = await this.ctx.db
+      .select()
+      .from(orderIntents)
+      .where(lt(orderIntents.createdAt, before));
+    let refunded = 0;
+    for (const row of stale) {
+      await this.settleIntent(row).then(
+        (done) => (refunded += done ? 1 : 0),
+        () => undefined,
+      );
+    }
+    return refunded;
+  }
+
+  private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<boolean> {
+    const ordered = await this.byKey(row.ownerId, row.idempotencyKey);
+    const charge = ordered
+      ? null
+      : await this.ctx.wallet.findCharge(row.ownerId, row.idempotencyKey);
+    if (charge) {
+      await this.ctx.wallet.refund(row.ownerId, {
+        movementId: charge.id,
+        amountCents: charge.amountCents,
+        idempotencyKey: row.id,
+      });
+    }
+    await this.ctx.db.delete(orderIntents).where(eq(orderIntents.id, row.id));
+    return charge !== null;
   }
 
   /**

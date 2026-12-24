@@ -17,6 +17,12 @@ export class VerificationService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async start(accountId: string): Promise<{ sessionId: string }> {
+    // Un resultado de menor de edad es definitivo: no se borra pidiendo otra verificación (SEG-47).
+    const [row] = await this.ctx.db
+      .select({ verification: accounts.verification })
+      .from(accounts)
+      .where(eq(accounts.id, accountId));
+    if (row?.verification === 'underage') throw new LumenError('FORBIDDEN');
     const { sessionId } = await this.ctx.verifier.start(accountId);
     await this.ctx.db.insert(verifications).values({
       id: sessionId,

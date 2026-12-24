@@ -108,7 +108,7 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
 /** Tus denuncias y las decisiones sobre tu cuenta, con su reclamación (m-trv-mis-denuncias). */
 export default function MyReports() {
   const { t } = useTranslation();
-  const { data, reload } = useResource(moderationApi.mine);
+  const { data, failed, reload } = useResource(moderationApi.mine);
   const date = useFormatDate({ day: 'numeric', month: 'short' });
   const [selected, setSelected] = useState<string | null>(null);
   const [appealing, setAppealing] = useState(false);
@@ -143,6 +143,8 @@ export default function MyReports() {
 
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('moderation.mine')} leading={<BackButton />} />}
       footer={
         current && appealable(current, now) ? (

@@ -17,6 +17,7 @@ async function phone(env: Env, accountId = uuidv7(), store = new MemoryDeviceSto
     uploadKeys: (req) => devices.uploadKeys(caller, req),
     keyCount: () => devices.keyCount(caller),
     bundles: (id) => devices.bundles(caller, id),
+    devices: (id) => devices.list(caller, id),
     send: async (req) => ({ serverTimestamp: (await messages.send(caller, req)).toISOString() }),
     inbox: () => messages.inbox(caller),
     ack: (ids) => messages.ack(caller, ids),
@@ -260,6 +261,17 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await send(tablet, laia, 'desde la tableta');
     expect(await receive(laia)).toEqual(['desde la tableta']);
     expect(laia.client.drainNewDevices()).toEqual([jordi.accountId]);
+  });
+
+  test('con la sesión abierta, escribir no gasta claves de un solo uso del otro (EST-22)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'uno');
+    const after = (await env.messaging.devices.keyCount(jordi.caller)).oneTimeKeys;
+    await send(marta, jordi, 'dos');
+    await send(marta, jordi, 'tres');
+    expect((await env.messaging.devices.keyCount(jordi.caller)).oneTimeKeys).toBe(after);
+    expect(await receive(jordi)).toEqual(['uno', 'dos', 'tres']);
   });
 
   test('lo descifrado sale otra vez hasta que la app confirma que lo guardó (ROB-17)', async () => {

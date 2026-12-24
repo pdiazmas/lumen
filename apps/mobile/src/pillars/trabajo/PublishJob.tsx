@@ -101,6 +101,7 @@ export default function PublishJob() {
       ) : null}
       <TextField
         label={t('trabajo.jobTitle')}
+        autoCorrect={false}
         value={title}
         onChangeText={setTitle}
         maxLength={JOB_TITLE_MAX}
@@ -153,6 +154,7 @@ export default function PublishJob() {
       </View>
       <TextField
         label={t('trabajo.agreement')}
+        autoCorrect={false}
         help={t('trabajo.agreementHelp')}
         value={agreement}
         onChangeText={setAgreement}
@@ -181,6 +183,7 @@ export default function PublishJob() {
       />
       <TextField
         label={t('trabajo.skills')}
+        autoCorrect={false}
         help={t('trabajo.skillsHelp')}
         value={skills}
         onChangeText={setSkills}

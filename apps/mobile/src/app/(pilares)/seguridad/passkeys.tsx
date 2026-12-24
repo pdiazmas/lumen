@@ -14,7 +14,7 @@ import { useFormatDate } from '@/shell/useFormatDate';
 /** Passkeys de la cuenta (m-nuc-passkeys): varias por cuenta, se eliminan si se pierde un dispositivo. */
 export default function Passkeys() {
   const { t } = useTranslation();
-  const { data, reload } = useResource(accountApi.passkeys);
+  const { data, failed, reload } = useResource(accountApi.passkeys);
   const add = useAction(async () => {
     await addPasskeyHere();
     await reload();
@@ -27,6 +27,8 @@ export default function Passkeys() {
 
   return (
     <Screen
+      failed={failed && !data}
+      onRefresh={reload}
       header={<ScreenHeader title={t('security.passkeys')} leading={<BackButton />} />}
       footer={
         passkeysSupported() ? (

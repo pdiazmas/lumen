@@ -357,6 +357,31 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     expect((await comida().orders.get(MARTA, old.id)).canReport).toBe(false);
   });
 
+  test('un cobro que se queda sin pedido se devuelve solo, una vez (EST-40)', async () => {
+    env.wallet.loseNextChargeReply = true;
+    await expect(comida().orders.create(MARTA, await twoRices())).rejects.toMatchObject({
+      code: 'INTERNAL',
+    });
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
+    // Recién cobrado puede estar aún en marcha: no se toca.
+    expect(await comida().settleIntents()).toBe(0);
+    later(11 * MINUTE);
+    expect(await comida().settleIntents()).toBe(1);
+    expect(await comida().settleIntents()).toBe(0);
+    expect(env.wallet.balance(MARTA)).toBe(10_000);
+  });
+
+  test('repetir un pedido cuyo cobro se quedó a medias lo termina sin cobrar otra vez (EST-40)', async () => {
+    const input = await twoRices();
+    env.wallet.loseNextChargeReply = true;
+    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    const order = await comida().orders.create(MARTA, input);
+    expect(order.totalCents).toBe(3090);
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
+    later(11 * MINUTE);
+    expect(await comida().settleIntents()).toBe(0);
+  });
+
   test('si la cartera falla, el reembolso de la incidencia se reintenta', async () => {
     const order = await comida().orders.create(MARTA, await twoRices());
     later(2 * HOUR);

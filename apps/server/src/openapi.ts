@@ -32,6 +32,7 @@ import {
   MatchesSchema,
   PassRequestSchema,
   AccountBundlesResponseSchema,
+  AccountDevicesResponseSchema,
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
   CollaboratorsRequestSchema,
@@ -808,6 +809,13 @@ const MESSAGING_ROUTES: Route[] = [
     path: '/v1/messaging/keys/{accountId}',
     summary: 'Paquetes de claves de una cuenta',
     response: AccountBundlesResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'get',
+    path: '/v1/messaging/devices/{accountId}',
+    summary: 'Dispositivos e identidades de una cuenta, sin gastar claves',
+    response: AccountDevicesResponseSchema,
     auth: true,
   },
   {
