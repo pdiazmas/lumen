@@ -1,11 +1,22 @@
-import { Avatar, Button, E2eNotice, ListItem, Text, radius, space, useTheme } from '@lumen/ui';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import {
+  Avatar,
+  Button,
+  E2eNotice,
+  EmptyState,
+  ListItem,
+  Text,
+  radius,
+  space,
+  useTheme,
+} from '@lumen/ui';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { LOCAL_PARTICIPANT, type CallEngine } from '@/calls/engine';
+import { useAction } from '@/api/useAction';
 import type { ActiveCall, CallManager } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
+import { useLeaveCall } from '@/features/calls/useLeaveCall';
 import { CallControls } from '@/features/calls/CallControls';
 import { useNames } from '@/features/messaging/RichContent';
 import { usePeerName } from '@/features/messaging/usePeerName';
@@ -53,20 +64,32 @@ function Tile({ engine, id, name }: { engine: CallEngine; id: string; name: stri
   );
 }
 
-/** Quien entró por el enlace espera aquí a que se le admita (MSG-18). */
+/** Quien entró por el enlace espera aquí a que se le admita, o a que no (MSG-18). */
 function Waiting({ calls, call }: { calls: CallManager; call: ActiveCall }) {
   const { t } = useTranslation();
   const names = useNames(call.waiting);
+  const admit = useAction((id: string) => calls.admit(id));
   return (
     <View>
       {call.waiting.map((id, i) => (
-        <ListItem
-          key={id}
-          title={t('calls.wantsToJoin', { name: names[i] ?? '' })}
-          last={i === call.waiting.length - 1}
-          trailing={<Button label={t('calls.admit')} small onPress={() => void calls.admit(id)} />}
-        />
+        <View key={id} style={{ gap: space[2], paddingBottom: space[3] }}>
+          <ListItem title={t('calls.wantsToJoin', { name: names[i] ?? '' })} last />
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button
+              label={t('calls.admit')}
+              small
+              onPress={admit.busy ? undefined : () => void admit.run(id)}
+            />
+            <Button
+              label={t('calls.turnAway')}
+              small
+              variant="secondary"
+              onPress={() => void calls.turnAway(id)}
+            />
+          </View>
+        </View>
       ))}
+      {admit.error ? <Text tone="danger">{admit.error}</Text> : null}
     </View>
   );
 }
@@ -84,12 +107,13 @@ function InCall({
   const title = usePeerName(call.peerId);
   const names = useNames(call.participants);
   const elapsed = useElapsed(call.connectedAt);
-  const status =
-    call.phase === 'waiting'
-      ? t('calls.waitingAdmit')
-      : call.phase === 'calling'
-        ? t('calls.calling')
-        : [elapsed, t('calls.callEncrypted')].filter(Boolean).join(' · ');
+  const status = {
+    ringing: t('calls.connecting'),
+    connecting: t('calls.connecting'),
+    waiting: t('calls.waitingAdmit'),
+    calling: t('calls.calling'),
+    active: [elapsed, t('calls.callEncrypted')].filter(Boolean).join(' · '),
+  }[call.phase];
   return (
     <Screen
       header={<ScreenHeader title={call.video ? t('calls.videoCall') : t('calls.voiceCall')} />}
@@ -113,11 +137,22 @@ function InCall({
 
 /** Llamada en curso (m-msg-llamada y m-msg-videollamada, MSG-17). Al colgar vuelve atrás. */
 export default function LlamadaActual() {
-  const { calls, call } = useCall();
-  const ended = !call;
-  useEffect(() => {
-    if (ended && router.canGoBack()) router.back();
-  }, [ended]);
-  if (!calls || !call) return null;
-  return <InCall calls={calls} call={call} engine={calls.engine} />;
+  const { t } = useTranslation();
+  const { calls, call, ending } = useCall();
+  const leave = useLeaveCall(!call && !ending);
+  const close = useCallback(() => {
+    calls?.forgetEnding();
+    leave();
+  }, [calls, leave]);
+  if (calls && call) return <InCall calls={calls} call={call} engine={calls.engine} />;
+  if (!ending) return null;
+  return (
+    <Screen header={<ScreenHeader title={t('calls.calls')} />}>
+      <EmptyState
+        icon="colgar"
+        title={t(`calls.ending.${ending}`)}
+        action={<Button label={t('common.close')} onPress={close} />}
+      />
+    </Screen>
+  );
 }

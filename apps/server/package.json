@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "test:latency": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.latency.config.js",
+    "test:postgres": "NODE_OPTIONS=--experimental-vm-modules jest --config jest.postgres.config.js",
     "openapi": "tsc -p tsconfig.build.json && node dist/openapi.js",
     "staff:invite": "tsc -p tsconfig.build.json && node dist/staff-invite.js",
     "backup": "tsc -p tsconfig.build.json && node dist/ops/backup.js copia",
