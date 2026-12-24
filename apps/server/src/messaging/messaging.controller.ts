@@ -37,6 +37,8 @@ import { z } from 'zod';
 import { MESSAGING } from './tokens';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
+/** Un mensaje de grupo es una consulta y un envío por miembro: el límite general lo cortaba (ROB-04). */
+const PER_MEMBER_THROTTLE = { default: { limit: 600, ttl: 60_000 } };
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
 const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
@@ -87,7 +89,7 @@ export class MessagingController {
 
   /** A quién cifrar, sin gastar claves: la app lo pide en cada envío (EST-22). */
   @Get('devices/:accountId')
-  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @Throttle(PER_MEMBER_THROTTLE)
   devices(
     @CurrentPrincipal() me: Principal,
     @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
@@ -95,6 +97,7 @@ export class MessagingController {
     return this.messaging.devices.list(me, accountId);
   }
 
+  @Throttle(PER_MEMBER_THROTTLE)
   @Post('messages')
   async send(
     @CurrentPrincipal() me: Principal,
