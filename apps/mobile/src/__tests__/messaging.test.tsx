@@ -89,6 +89,21 @@ describe('Chat cifrado (MSG-01)', () => {
     expect(texts).toHaveLength(2);
   });
 
+  test('sin conexión el chat arranca y enseña el historial guardado (ROB-23)', async () => {
+    const device = { engine: createNodeOlmEngine(), store: new MemoryMessagingStore() };
+    const before = await server.runtime(JORDI, PROFILES, device);
+    await before.sendText(LAIA, 'social', 'Guardado en el móvil');
+    server.offline = true;
+    const after = await server.runtime(JORDI, PROFILES, { ...device, sync: false });
+    expect(await after.thread('social', LAIA)).toHaveLength(1);
+    // Al volver la red sigue siendo el mismo dispositivo: Laia no ve un cambio de identidad.
+    server.offline = false;
+    await after.sendText(LAIA, 'social', 'Ya hay red');
+    await laia.sync();
+    expect(await laia.thread('social', JORDI)).toHaveLength(2);
+    expect(laia.identityChanges.size).toBe(0);
+  });
+
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();

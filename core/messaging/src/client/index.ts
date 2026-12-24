@@ -93,10 +93,18 @@ const INBOX = 'inbox:';
 /** Claves de un solo uso ya creadas que aún no se han podido publicar. */
 const UNPUBLISHED_KEYS = 'upload:one-time-keys';
 
+/** Un fallo de red no dice si el dispositivo sigue dado de alta: null. Cualquier otro error sigue. */
+const unknownIfOffline = (error: unknown): null => {
+  if ((error as { code?: unknown }).code === 'NETWORK') return null;
+  throw error;
+};
+
 export class MessagingClient {
   private state: DeviceState | null = null;
   /** Enviar, recibir y aceptar identidades avanzan las mismas sesiones: van de una en una. */
   private readonly newDevices = new Set<string>();
+  /** Arrancó sin red: falta comprobar con el servidor que este dispositivo sigue dado de alta. */
+  private unconfirmed = false;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
@@ -117,20 +125,39 @@ export class MessagingClient {
    */
   async start(): Promise<void> {
     const saved = await this.store.loadState();
-    this.state =
-      saved && (await this.isRegistered()) ? saved : await this.registerDevice(saved !== null);
-    await this.engine.open({
-      identity: this.state.identity,
-      address: { name: this.accountId, deviceId: this.state.deviceId },
-      records: await this.engineRecords(),
-    });
+    // Sin red no se puede preguntar al servidor: con estado guardado se arranca igual, para leer el
+    // historial del móvil, y la comprobación queda para la primera operación con red (ROB-23).
+    const registered = saved ? await this.isRegistered().catch(unknownIfOffline) : false;
+    this.unconfirmed = registered === null;
+    this.state = saved && registered !== false ? saved : await this.registerDevice(saved !== null);
+    await this.openEngine(this.state);
     // Sin claves nuevas el chat funciona igual con la de reserva: un fallo aquí no impide arrancar
     // (ROB-28) y se reintenta en el próximo arranque.
+    if (!this.unconfirmed) await this.refillOneTimeKeys().catch(() => undefined);
+  }
+
+  private async openEngine(state: DeviceState): Promise<void> {
+    await this.engine.open({
+      identity: state.identity,
+      address: { name: this.accountId, deviceId: state.deviceId },
+      records: await this.engineRecords(),
+    });
+  }
+
+  /** Lo que el arranque sin red dejó pendiente: comprobar el alta y reponer claves. */
+  private async confirmRegistration(): Promise<void> {
+    if (!this.unconfirmed) return;
+    if (!(await this.isRegistered())) {
+      this.state = await this.registerDevice(true);
+      await this.openEngine(this.state);
+    }
+    this.unconfirmed = false;
     await this.refillOneTimeKeys().catch(() => undefined);
   }
 
   private exclusive<T>(run: () => Promise<T>): Promise<T> {
-    const next = this.queue.then(run, run);
+    const confirmed = () => this.confirmRegistration().then(run);
+    const next = this.queue.then(confirmed, confirmed);
     this.queue = next.catch(() => undefined);
     return next;
   }

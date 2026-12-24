@@ -223,6 +223,21 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
   });
 
+  test('sin red el chat arranca con lo guardado y comprueba el alta al volver (ROB-23)', async () => {
+    const jordi = await phone(env);
+    const other = await phone(env);
+    const keyCount = jordi.api.keyCount;
+    jordi.api.keyCount = async () => {
+      throw Object.assign(new Error('sin red'), { code: 'NETWORK' });
+    };
+    await jordi.client.start();
+    // Sin red no se puede recibir, pero el arranque no falla ni cambia de identidad.
+    await expect(receive(jordi)).rejects.toThrow('sin red');
+    jordi.api.keyCount = keyCount;
+    await send(other, jordi, 'ya hay red');
+    expect(await receive(jordi)).toEqual(['ya hay red']);
+  });
+
   test('si falla la subida de claves el chat arranca igual y no se crean claves de más (ROB-28)', async () => {
     const jordi = await phone(env);
     const other = await phone(env);
