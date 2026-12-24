@@ -34,6 +34,9 @@ export class SepaService {
     if (!isValidIban(input.iban)) throw new LumenError('VALIDATION_FAILED');
     const from = await this.accounts.require(ownerId);
     await this.fraud.assertFree(ownerId);
+    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) {
+      await this.fraud.assertWithinLimits(from, input.amountCents);
+    }
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
     const [inside] = await this.ctx.db.select().from(accounts).where(eq(accounts.iban, input.iban));

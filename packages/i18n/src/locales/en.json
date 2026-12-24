@@ -2382,7 +2382,8 @@
     "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
     "more": "More services",
     "ibanEnding": "IBAN ending in {{last}}",
-    "cardEnding": "Card ending in {{last}}"
+    "cardEnding": "Card ending in {{last}}",
+    "limitReached": "You have reached today's or this month's sending limit. Try a smaller amount or try again later."
   },
   "comida": {
     "all": "All",

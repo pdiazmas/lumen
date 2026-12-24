@@ -1037,6 +1037,17 @@ Abiertos técnicos grandes, cada uno para un trabajo propio:
 - Letra grande en botones y chips (UX-27) y estados sin conexión iguales en todas las pantallas
   (UX-28, UX-33, ROB-49 a ROB-57).
 
+### Altos abiertos tras la quinta serie (primera tanda)
+
+| Hallazgo | Qué se ha hecho                                                                                                                                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROB-17   | El cliente de mensajería guarda cada mensaje descifrado junto con el avance de la sesión (`inbox:<id>`) y lo vuelve a entregar hasta que la app confirma con `settle` que lo guardó.                                                     |
+| ROB-18   | `send`, `sendToMany`, `fetch` y `acceptIdentity` pasan por una cola: nunca se pisan los cambios de sesión. Sigue abierto el cruce de dos primeros mensajes simultáneos (el motor guarda una sesión por dispositivo).                     |
+| SEG-72   | Topes de envío por cuenta: 3.000 € en 24 h y 10.000 € en 30 días (`SPENDING_LIMITS`), en pagos entre personas y SEPA, no en nóminas. Se cambian con `BANK_DAILY_LIMIT_CENTS` y `BANK_MONTHLY_LIMIT_CENTS`. Error `SPENDING_LIMIT` (409). |
+| SEG-63   | `RemovedProfileGuard` en todas las rutas de Citas: un perfil retirado por moderación solo llega a su estado y a su propio perfil.                                                                                                        |
+| EST-90   | Matches y likes recibidos se resuelven con `visibleMany` y `presentMany`: cuatro consultas en total, antes varias por persona.                                                                                                           |
+| EST-89   | Descubrir mira los perfiles por tandas de 300 (hasta 10) hasta llenar la página, y presenta las tarjetas con una sola consulta de fotos.                                                                                                 |
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

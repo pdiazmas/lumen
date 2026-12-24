@@ -74,6 +74,17 @@ describe('Cuenta con IBAN (BAN-01)', () => {
     await expect(topup(JORDI, 1000)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  test('los envíos tienen tope por día y por mes; pasado el día vuelve a haber margen (SEG-72)', async () => {
+    await topup(MARTA, 900_000);
+    await pay(MARTA, LAIA, 200_000);
+    await expect(pay(MARTA, LAIA, 100_001)).rejects.toMatchObject({ code: 'SPENDING_LIMIT' });
+    await pay(MARTA, LAIA, 100_000);
+    await expect(pay(MARTA, LAIA, 1)).rejects.toMatchObject({ code: 'SPENDING_LIMIT' });
+    later(25 * 60 * MINUTE);
+    await pay(MARTA, LAIA, 300_000);
+    expect(await balance(MARTA)).toBe(300_000);
+  });
+
   test('si se retira la verificación, la cuenta deja de pagar y de ser cobrada (SEG-81)', async () => {
     await topup(MARTA, 5000);
     env.identity.add(MARTA, 'martasoler', false);

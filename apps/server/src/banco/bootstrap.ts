@@ -33,6 +33,7 @@ export async function bootstrapWallet(
       identity: walletIdentityPort(identity),
       bank: new SandboxBank(),
       clock: { now: () => new Date() },
+      limits: config.ledger.limits,
     }),
   };
 }

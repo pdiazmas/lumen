@@ -86,6 +86,8 @@ export class PaymentService {
     const { from, to } = await this.parties(ownerId, input.to);
     // Repetir una operación ya hecha no es un envío nuevo: no pasa por la regla de fraude.
     if (!(await this.ledger.find(ownerId, input.idempotencyKey))) {
+      // La nómina la paga una empresa a su plantilla: tiene su propio importe y no cuenta aquí.
+      if (kind !== 'nomina') await this.fraud.assertWithinLimits(from, input.amountCents);
       await this.fraud.beforePayment(from, to);
     }
     const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));

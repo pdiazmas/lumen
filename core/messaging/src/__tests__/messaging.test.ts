@@ -37,10 +37,12 @@ const content = (text: string): ChatContent => ({
 });
 const send = (from: Phone, to: Phone, text: string) =>
   from.client.send(to.accountId, content(text));
-const receive = async (me: Phone) =>
-  (await me.client.fetch()).messages.map((m) =>
-    m.content.kind === 'text' ? m.content.text : m.content.kind,
-  );
+/** Descarga y da por guardado lo recibido, como hace la app tras escribirlo en su base. */
+const receive = async (me: Phone) => {
+  const { messages } = await me.client.fetch();
+  await me.client.settle(messages.map((m) => m.id));
+  return messages.map((m) => (m.content.kind === 'text' ? m.content.text : m.content.kind));
+};
 
 describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   let env: Env;
@@ -214,6 +216,34 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await marta.client.acceptIdentity(jordi.accountId);
     expect(await receive(marta)).toEqual(['he vuelto']);
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
+  });
+
+  test('lo descifrado sale otra vez hasta que la app confirma que lo guardó (ROB-17)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(jordi, marta, 'no me pierdas');
+    // La app se cierra después de descargar y antes de guardar: el servidor ya no lo tiene.
+    const first = await marta.client.fetch();
+    expect(first.messages).toHaveLength(1);
+    expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
+    expect(await receive(marta)).toEqual(['no me pierdas']);
+    expect(await receive(marta)).toEqual([]);
+  });
+
+  test('enviar y recibir a la vez no pisa la sesión (ROB-18)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(jordi, marta, 'uno');
+    // Lanzados a la vez, se atienden de uno en uno y en orden: primero la descarga.
+    const [got] = await Promise.all([
+      receive(marta),
+      send(marta, jordi, 'dos'),
+      send(marta, jordi, 'tres'),
+    ]);
+    expect(got).toEqual(['uno']);
+    expect(await receive(jordi)).toEqual(['dos', 'tres']);
+    await send(jordi, marta, 'cuatro');
+    expect(await receive(marta)).toEqual(['cuatro']);
   });
 
   test('volver a dar de alta el dispositivo conserva el número y vacía lo pendiente', async () => {

@@ -47,13 +47,17 @@ export class MatchService {
       // Por fecha del match (el like más reciente de los dos), que es lo que el tope debe conservar.
       .orderBy(desc(sql`greatest(${likes.createdAt}, ${theirs.createdAt})`))
       .limit(LIST_MAX);
+    const shown = await this.shown(
+      viewerId,
+      rows.map(({ mine }) => mine.targetId),
+    );
     const matches: Match[] = [];
     for (const { mine, theirs: their } of rows) {
-      const visible = await this.profiles.visibleTo(viewerId, mine.targetId);
-      if (!visible) continue;
+      const profile = shown.get(mine.targetId);
+      if (!profile) continue;
       const matchedAt = mine.createdAt > their.createdAt ? mine.createdAt : their.createdAt;
       matches.push({
-        profile: await this.profiles.present(visible.account, visible.row, false),
+        profile,
         matchedAt: matchedAt.toISOString(),
         theirItem: their.item,
         theirComment: their.comment,
@@ -61,6 +65,12 @@ export class MatchService {
     }
     matches.sort((a, b) => b.matchedAt.localeCompare(a.matchedAt));
     return { matches, likesReceived: (await this.admirers(viewerId)).size };
+  }
+
+  /** Los perfiles visibles de una lista de personas, ya presentados, en cuatro consultas en total. */
+  private async shown(viewerId: string, accountIds: string[]) {
+    const visible = await this.profiles.visibleMany(viewerId, accountIds);
+    return this.profiles.presentMany([...visible.values()]);
   }
 
   /** Quién te ha dado like y aún no has contestado: saldrá antes en Descubrir. */
@@ -85,12 +95,16 @@ export class MatchService {
       .where(and(eq(likes.targetId, viewerId), ...this.unanswered(viewerId)))
       .orderBy(desc(likes.createdAt))
       .limit(LIST_MAX);
+    const shown = await this.shown(
+      viewerId,
+      rows.map((row) => row.likerId),
+    );
     const received: ReceivedLike[] = [];
     for (const row of rows) {
-      const visible = await this.profiles.visibleTo(viewerId, row.likerId);
-      if (!visible) continue;
+      const profile = shown.get(row.likerId);
+      if (!profile) continue;
       received.push({
-        profile: seeLikes ? await this.profiles.present(visible.account, visible.row, false) : null,
+        profile: seeLikes ? profile : null,
         item: seeLikes ? row.item : null,
         comment: seeLikes ? row.comment : null,
         superlike: row.superlike,

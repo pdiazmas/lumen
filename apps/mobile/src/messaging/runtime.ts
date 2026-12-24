@@ -550,6 +550,8 @@ export class MessagingRuntime {
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
       await this.apply(senderId, peerId, content);
     }
+    // Ya están guardados en el móvil: dejan de estar pendientes en el cliente.
+    await this.client.settle(messages.map((message) => message.id));
     if (identityChanges.length || unreadableFrom.length) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();

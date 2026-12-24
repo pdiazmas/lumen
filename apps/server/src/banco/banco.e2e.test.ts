@@ -67,7 +67,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     await http()
       .post('/v1/banco/payments')
       .set(marta.auth)
-      .send({ ...payment, amountCents: 999_999, idempotencyKey: KEY(4) })
+      .send({ ...payment, amountCents: 250_000, idempotencyKey: KEY(4) })
       .expect(402);
 
     const mine = await http().get('/v1/banco/account').set(marta.auth).expect(200);
