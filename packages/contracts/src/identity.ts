@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
+import { IdSchema, INVISIBLE, IsoDateTimeSchema, LocaleSchema } from './common';
 
 /** Versión vigente de los Términos y la Política de privacidad (NUC-23). */
 export const CURRENT_TERMS_VERSION = '2026-12';
@@ -12,7 +12,11 @@ export const UsernameSchema = z
   .toLowerCase()
   .regex(USERNAME_PATTERN, 'De 3 a 35 caracteres: letras, números, punto o guion bajo.');
 
-export const DisplayNameSchema = z.string().trim().min(1).max(50);
+/** Nombre visible: sin caracteres invisibles ni de sentido de lectura, y con algo que leer. */
+export const DisplayNameSchema = z
+  .string()
+  .transform((name) => name.replace(INVISIBLE, '').trim())
+  .pipe(z.string().min(1).max(50));
 
 /** Contraseña de la verificación en dos pasos: mínimo 12 caracteres, con letras y números (NUC-04). */
 export const SecondFactorPasswordSchema = z

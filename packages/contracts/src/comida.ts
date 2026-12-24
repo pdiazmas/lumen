@@ -6,6 +6,7 @@ import {
   IsoDateTimeSchema,
   RatingSummarySchema,
   StarsSchema,
+  visibleText,
 } from './common';
 import { PublicProfileSchema } from './identity';
 
@@ -280,15 +281,24 @@ export type OrderList = z.infer<typeof OrderListSchema>;
 export const ADDRESSES_MAX = 10;
 export const AddressInputSchema = z
   .object({
-    label: z.string().trim().min(1).max(30),
-    line: z.string().trim().min(5).max(ADDRESS_MAX),
+    label: visibleText(30),
+    line: visibleText(ADDRESS_MAX, 5),
     instructions: z.string().trim().max(ORDER_NOTE_MAX),
     contactless: z.boolean(),
   })
   .strict();
 export type AddressInput = z.infer<typeof AddressInputSchema>;
 
-export const AddressSchema = AddressInputSchema.extend({ id: IdSchema }).strict();
+/** La respuesta no repite la limpieza de la entrada: una dirección ya guardada siempre se puede leer. */
+export const AddressSchema = z
+  .object({
+    id: IdSchema,
+    label: z.string(),
+    line: z.string(),
+    instructions: z.string(),
+    contactless: z.boolean(),
+  })
+  .strict();
 export type Address = z.infer<typeof AddressSchema>;
 
 export const AddressListSchema = z.object({ addresses: z.array(AddressSchema) }).strict();
@@ -394,9 +404,7 @@ export const FOOD_LISTS_MAX = 10;
 export const FOOD_LIST_ITEMS_MAX = 50;
 export const FOOD_LIST_NAME_MAX = 40;
 
-export const FoodListInputSchema = z
-  .object({ name: z.string().trim().min(2).max(FOOD_LIST_NAME_MAX) })
-  .strict();
+export const FoodListInputSchema = z.object({ name: visibleText(FOOD_LIST_NAME_MAX, 2) }).strict();
 export type FoodListInput = z.infer<typeof FoodListInputSchema>;
 
 export const FoodListSharingSchema = z.object({ shared: z.boolean() }).strict();

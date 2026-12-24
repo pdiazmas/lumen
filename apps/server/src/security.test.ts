@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { loadConfig } from './config';
 import { createApp } from './create-app';
 import type { AuthVerifier } from './security/auth';
-import { PillarRoute } from './security/decorators';
+import { AllowUnverified, PillarRoute } from './security/decorators';
 import { ZodBody } from './security/validation';
 import { REDACT_PATHS, safeError } from './security/logging';
 import { buildOpenApi } from './openapi';
@@ -33,6 +33,12 @@ class NotesController {
 class BancoController {
   @Get()
   get() {
+    return { ok: true };
+  }
+
+  @Get('estado')
+  @AllowUnverified()
+  status() {
     return { ok: true };
   }
 }
@@ -225,12 +231,13 @@ describe('Límite de peticiones (SEC-12)', () => {
     expect(JSON.stringify(logged)).not.toContain('invalid byte');
   });
 
-  test('con todos los pilares compilados, Banco responde', async () => {
+  test('con todos los pilares compilados, Banco responde, y solo el estado sin la edad verificada (NUC-06)', async () => {
     const app = await make({ RATE_LIMIT_PER_MINUTE: '100' });
-    await request(app.getHttpServer())
-      .get('/v1/banco/test')
-      .set('Authorization', `Bearer ${TOKEN}`)
-      .expect(200);
+    const get = (path: string) =>
+      request(app.getHttpServer()).get(path).set('Authorization', `Bearer ${TOKEN}`);
+    await get('/v1/banco/test/estado').expect(200);
+    // Este servidor de prueba no tiene identidad que dé fe de la edad: el resto se deniega.
+    await get('/v1/banco/test').expect(403);
     await app.close();
   });
 });

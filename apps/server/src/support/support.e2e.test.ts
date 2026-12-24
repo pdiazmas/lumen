@@ -2,7 +2,7 @@ import { enrollMember } from '@lumen/staff/testing';
 import { citasAppHarness } from '../testing/citas-app';
 
 describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
-  const { start, http, user, staff } = citasAppHarness();
+  const { start, http, user, staff, verify } = citasAppHarness();
 
   test('la persona abre un caso, soporte contesta desde el panel y le llega el aviso', async () => {
     await start('', { moderation: true, support: true, banco: true });
@@ -40,6 +40,7 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     expect(thread.body.messages.at(-1)).toMatchObject({ from: 'equipo', staffName: 'Núria' });
 
     // Antes de llamarla por teléfono, el equipo lo anuncia y su app lo confirma (BAN-31).
+    await verify(marta.auth);
     const before = await http().get('/v1/banco/security').set(marta.auth).expect(200);
     expect(before.body).toEqual({ heldUntil: null, staffCallSince: null });
     await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(bossAuth).expect(403);

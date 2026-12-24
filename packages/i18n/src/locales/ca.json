@@ -87,7 +87,8 @@
     "offline": "Sense connexió",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
-    "loadFailedText": "Comprova la connexió i torna-ho a provar."
+    "loadFailedText": "Comprova la connexió i torna-ho a provar.",
+    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar."
   },
   "settings": {
     "title": "Configuració",
@@ -132,7 +133,9 @@
     "optional": "Opcional",
     "shareToSocial": "Comparteix a Social",
     "today": "Avui",
-    "tomorrow": "Demà"
+    "tomorrow": "Demà",
+    "checked": "marcada",
+    "unchecked": "sense marcar"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -783,7 +786,10 @@
     "unreachable": "{{name}} encara no ha obert LUMEN en cap mòbil i no pot rebre missatges xifrats.",
     "unnamedGroup": "Grup sense nom",
     "unreadChats_one": "Missatges, {{count}} conversa sense llegir",
-    "unreadChats_other": "Missatges, {{count}} converses sense llegir"
+    "unreadChats_other": "Missatges, {{count}} converses sense llegir",
+    "unreadable": "No s'ha pogut llegir un missatge de {{name}}",
+    "unreadableText": "Ha arribat xifrat d'una manera que aquest mòbil no pot obrir. Demana-li que te'l torni a enviar.",
+    "understood": "Entesos"
   },
   "calls": {
     "calls": "Trucades",
@@ -2374,7 +2380,9 @@
     },
     "payeeNoBank": "Encara no fa servir Banc",
     "payeeNoBankText": "No pots enviar-li ni demanar-li diners fins que obri el seu compte de Banc a LUMEN.",
-    "more": "Més serveis"
+    "more": "Més serveis",
+    "ibanEnding": "IBAN acabat en {{last}}",
+    "cardEnding": "Targeta acabada en {{last}}"
   },
   "comida": {
     "all": "Tot",

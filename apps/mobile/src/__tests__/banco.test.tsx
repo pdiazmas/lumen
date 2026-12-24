@@ -559,7 +559,7 @@ describe('Dividir gastos (BAN-12)', () => {
     await renderRouter(routes(), { initialUrl: '/banco/dividir' });
     await fireEvent.changeText(await screen.findByLabelText('Importe'), '90');
     await fireEvent.changeText(screen.getByLabelText('Concepto'), 'Cena de Navidad');
-    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Laia Giró' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Laia Giró' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Pedir 45,00\s€ a cada persona$/ }));
     expect(await screen.findByText(/^Has pedido 45,00\s€ a 1 persona$/)).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({
@@ -575,8 +575,8 @@ describe('Dividir gastos (BAN-12)', () => {
       [`/v1/banco/payees/${LAIA.accountId}`]: [{ person: LAIA, firstTime: false }],
     });
     await renderRouter(routes(), { initialUrl: `/banco/dividir?con=${LAIA.accountId}` });
-    const box = await screen.findByRole('checkbox', { name: 'Laia Giró' });
-    expect(box.props.accessibilityState.checked).toBe(true);
+    const box = await screen.findByRole('button', { name: 'Laia Giró' });
+    expect(box.props.accessibilityValue.text).toBe('marcada');
   });
 
   test('la lista dice quién ha pagado ya', async () => {

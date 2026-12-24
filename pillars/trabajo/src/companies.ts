@@ -11,10 +11,10 @@ import {
   type MyCompany,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
 import type { ProfileService } from './profiles';
-import { activity, companies, members } from './schema';
+import { activity, companies, jobs, members } from './schema';
 
 export type CompanyRow = typeof companies.$inferSelect;
 type Action = CompanyActivity['action'];
@@ -245,9 +245,40 @@ export class CompanyService {
       .where(eq(companies.id, companyId));
   }
 
-  /** Baja de la cuenta: deja de ser miembro y su nombre sale del registro de actividad. */
+  /**
+   * Una empresa no se queda sin dueño: la hereda alguien del equipo y, si no queda nadie, sus
+   * ofertas se cierran para que nadie se inscriba donde ya no hay quien conteste.
+   */
+  private async inherit(companyId: string): Promise<void> {
+    const [heir] = await this.ctx.db
+      .select({ accountId: members.accountId })
+      .from(members)
+      .where(eq(members.companyId, companyId))
+      // Antes quien ya la gestiona que un empleado.
+      .orderBy(desc(eq(members.role, 'gestor')), members.accountId)
+      .limit(1);
+    if (!heir) {
+      const open = and(eq(jobs.companyId, companyId), isNull(jobs.closedAt));
+      await this.ctx.db.update(jobs).set({ closedAt: this.ctx.clock.now() }).where(open);
+      return;
+    }
+    await this.ctx.db
+      .update(members)
+      .set({ role: 'propietario' })
+      .where(and(eq(members.companyId, companyId), eq(members.accountId, heir.accountId)));
+  }
+
+  /**
+   * Baja de la cuenta: deja de ser miembro, su nombre sale del registro de actividad y las
+   * empresas que eran suyas pasan a otra persona del equipo.
+   */
   async purge(accountId: string): Promise<void> {
+    const owned = await this.ctx.db
+      .select({ companyId: members.companyId })
+      .from(members)
+      .where(and(eq(members.accountId, accountId), eq(members.role, 'propietario')));
     await this.ctx.db.delete(members).where(eq(members.accountId, accountId));
+    for (const { companyId } of owned) await this.inherit(companyId);
     await this.ctx.db
       .update(activity)
       .set({ actorId: null, actorName: '' })

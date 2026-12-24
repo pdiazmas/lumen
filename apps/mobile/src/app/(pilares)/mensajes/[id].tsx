@@ -25,7 +25,12 @@ import { FileTooLargeError } from '@/messaging/media';
 import { isOffensive } from '@/messaging/offensive';
 import type { MessagingRuntime, OutgoingFile } from '@/messaging/runtime';
 import { sendErrorKey } from '@/messaging/sendError';
-import { useIdentityChanged, useMessaging, useMessagingData } from '@/messaging/state';
+import {
+  useIdentityChanged,
+  useMessaging,
+  useMessagingData,
+  useUnreadableFrom,
+} from '@/messaging/state';
 import type { GroupRecord, StoredMessage } from '@/messaging/store';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -116,6 +121,7 @@ function Composer({
     onDraftDone();
   });
   const blocked = useIdentityChanged(peerId);
+  const unreadable = useUnreadableFrom(peerId);
 
   if (recording) {
     return (
@@ -146,6 +152,21 @@ function Composer({
           </View>
           <IconButton icon="cerrar" label={t('messages.cancel')} onPress={onDraftDone} />
         </View>
+      ) : null}
+      {unreadable ? (
+        // El mensaje se ha perdido en este móvil: se dice, para que la otra persona lo reenvíe.
+        <SecurityAlert
+          tone="warning"
+          title={t('messages.unreadable', { name })}
+          text={t('messages.unreadableText')}
+          actions={
+            <Button
+              label={t('messages.understood')}
+              small
+              onPress={() => runtime.dismissUnreadable(peerId)}
+            />
+          }
+        />
       ) : null}
       {blocked ? (
         // Justo encima del campo que bloquea: se ve sin subir al principio de la conversación.
@@ -433,5 +454,15 @@ export default function Chat() {
   const { peerId, mode } = useChatParams();
   const runtime = useMessaging((s) => s.runtime);
   if (peerId && runtime) return <ChatScreen runtime={runtime} peerId={peerId} mode={mode} />;
+  // Un enlace sin contacto válido (o a medio escribir) no es un chat.
+  if (!peerId)
+    return (
+      <Screen
+        missing
+        header={<ScreenHeader title={t('messages.title')} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
   return <MessagingFallback title={t('messages.title')} />;
 }

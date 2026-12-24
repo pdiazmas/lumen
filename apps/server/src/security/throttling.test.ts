@@ -1,6 +1,7 @@
 import { LumenError } from '@lumen/contracts';
 import type { ExecutionContext } from '@nestjs/common';
 import { ThrottlerStorageService } from '@nestjs/throttler';
+import { AUTH_THROTTLE } from '../identity/auth.controller';
 import { PROFILE_READS_PER_HOUR, ProfileReadsGuard } from './throttling';
 
 const asAccount = (accountId: string) =>
@@ -19,5 +20,14 @@ describe('lecturas de perfiles por cuenta (SEC-30)', () => {
     );
     await expect(guard.canActivate(asAccount('marta'))).resolves.toBe(true);
     storage.onApplicationShutdown();
+  });
+});
+
+describe('límite de las rutas de acceso (SEG-02)', () => {
+  test('cuenta por IP aunque cada petición traiga un token inventado distinto', () => {
+    const from = (authorization: string) =>
+      AUTH_THROTTLE.default.getTracker({ ip: '203.0.113.7', headers: { authorization } });
+    expect(from('Bearer uno')).toBe(from('Bearer otro'));
+    expect(from('Bearer uno')).toBe('ip:203.0.113.7');
   });
 });

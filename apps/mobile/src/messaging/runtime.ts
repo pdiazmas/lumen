@@ -68,6 +68,11 @@ export interface ModeRules {
    * conexión), lanza y el chat llega como solicitud.
    */
   allows?: (peerId: string) => Promise<boolean>;
+  /**
+   * false si has elegido que nadie te escriba en este modo (NUC-10): quien no tiene ya un chat
+   * contigo no puede abrir uno ni meterte en un grupo.
+   */
+  open?: () => Promise<boolean>;
   /** Avisa antes de enviar lenguaje ofensivo y lo oculta al recibirlo. */
   screenOffensive?: boolean;
   /** Las fotos y los vídeos recibidos llegan ocultos hasta tocarlos. */
@@ -113,6 +118,8 @@ export class MessagingRuntime {
   version = 0;
   /** Contactos con identidad nueva: no se les escribe hasta que el usuario lo acepte (SEC-17). */
   readonly identityChanges = new Set<string>();
+  /** Contactos de quienes ha llegado un mensaje que no se ha podido descifrar, hasta que se lee el aviso. */
+  readonly unreadableFrom = new Set<string>();
   /** Los chats ocultos se ven tras escribir el código, hasta que se vuelven a ocultar (MSG-07). */
   private revealed = false;
 
@@ -485,6 +492,12 @@ export class MessagingRuntime {
   safetyNumber = (peerId: string) => this.client.safetyNumber(peerId);
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
+  /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
+  dismissUnreadable(peerId: string): void {
+    this.unreadableFrom.delete(peerId);
+    this.notify();
+  }
+
   async acceptIdentity(peerId: string): Promise<void> {
     await this.client.acceptIdentity(peerId);
     this.identityChanges.delete(peerId);
@@ -528,15 +541,16 @@ export class MessagingRuntime {
   }
 
   private async fetchAll() {
-    const { messages, identityChanges } = await this.client.fetch();
+    const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
+    unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??
         (senderId === this.accountId ? (content.conversationWith ?? senderId) : senderId);
       await this.apply(senderId, peerId, content);
     }
-    if (identityChanges.length) this.notify();
+    if (identityChanges.length || unreadableFrom.length) this.notify();
     await this.purgeExpired();
     await this.enforcePolicies();
   }
@@ -547,21 +561,35 @@ export class MessagingRuntime {
     return allows ? allows(peerId).catch(() => null) : null;
   }
 
+  /** true si en este modo has elegido que nadie nuevo te escriba. Si no se sabe, no se cierra. */
+  private async closedTo(mode: ModeKey): Promise<boolean> {
+    const { open } = this.rules(mode);
+    return open ? !(await open().catch(() => true)) : false;
+  }
+
+  /**
+   * Un grupo nuevo creado por otra persona sigue las reglas del modo que dice traer: en un modo
+   * con política solo vale de quien podría escribirte, y en uno cerrado solo de quien ya tiene
+   * chat contigo.
+   */
+  private async mayInvite(senderId: string, mode: ModeKey): Promise<boolean> {
+    if (senderId === this.accountId) return true;
+    if ((await this.allowedIn(mode, senderId)) === false) return false;
+    if (await this.deps.store.getChat(senderId)) return true;
+    return !(await this.closedTo(mode));
+  }
+
   /** Aplica un contenido, propio o ajeno, al historial local. */
   private async apply(senderId: string, peerId: string, content: ChatContent) {
     if (content.kind === 'group') return this.applyGroup(senderId, content);
     const group = content.groupId ? await this.deps.store.getGroup(content.groupId) : null;
     if (content.groupId && (!group || !this.mayPost(group, senderId, content.kind))) return;
-    const allowed =
-      !group && senderId !== this.accountId ? await this.allowedIn(content.mode, peerId) : null;
+    const direct = !group && senderId !== this.accountId;
+    const allowed = direct ? await this.allowedIn(content.mode, peerId) : null;
     if (allowed === false) return;
-    if (
-      allowed === null &&
-      !group &&
-      senderId !== this.accountId &&
-      opensChat(content) &&
-      !(await this.deps.store.getChat(peerId))
-    ) {
+    const first = direct && !(await this.deps.store.getChat(peerId));
+    if (first && (await this.closedTo(content.mode))) return;
+    if (allowed === null && first && opensChat(content)) {
       await this.updateChat(peerId, { accepted: false });
     }
     switch (content.kind) {
@@ -701,6 +729,7 @@ export class MessagingRuntime {
       ? allowedChange(current, next, senderId)
       : allowedCreation(next, senderId, this.accountId);
     if (!accepted) return;
+    if (!current && !(await this.mayInvite(senderId, content.mode))) return;
     await this.deps.store.saveGroup({
       ...next,
       labels: mergeLabels(current, next),

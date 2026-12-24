@@ -101,6 +101,7 @@ export default function Transfer() {
                 icon="perfil"
                 title={item.name}
                 subtitle={maskIban(item.iban)}
+                accessibilityLabel={`${item.name}. ${t('banco.ibanEnding', { last: item.iban.slice(-4) })}`}
                 last={i === data.saved.length - 1}
                 onPress={() => {
                   edit(setBeneficiary)(item.name);

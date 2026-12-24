@@ -58,10 +58,12 @@ function OrderRows({
             title={order.restaurantName}
             subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
             amount={euros(order.totalCents)}
+            trailingControl={!active}
             trailing={
               active ? undefined : (
                 <Button
                   label={t('comida.repeat')}
+                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}`}
                   variant="ghost"
                   small
                   onPress={() => {

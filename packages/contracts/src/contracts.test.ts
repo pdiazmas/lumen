@@ -1,4 +1,7 @@
 import {
+  DisplayNameSchema,
+  AddressInputSchema,
+  CommentCreateSchema,
   IllegalContentNoticeSchema,
   LinkSchema,
   ErrorResponseSchema,
@@ -149,5 +152,45 @@ describe('Aviso de contenido ilegal (CUM-02, DSA art. 16.2.c)', () => {
       IllegalContentNoticeSchema.safeParse({ ...notice, name: 'Rosa', email: 'rosa@example.com' })
         .success,
     ).toBe(true);
+  });
+});
+
+describe('Dirección de entrega (ROB-12)', () => {
+  test('una dirección solo con caracteres invisibles no vale', () => {
+    const address = { label: 'Casa', instructions: '', contactless: false };
+    expect(AddressInputSchema.safeParse({ ...address, line: '\u200b'.repeat(8) }).success).toBe(
+      false,
+    );
+    expect(AddressInputSchema.parse({ ...address, line: ' Carrer Major 14 ' }).line).toBe(
+      'Carrer Major 14',
+    );
+  });
+});
+
+describe('Texto de un comentario (ROB-02, ROB-03)', () => {
+  test('solo caracteres invisibles no es un comentario', () => {
+    expect(CommentCreateSchema.safeParse({ body: '\u200b\u200b\ufeff' }).success).toBe(false);
+  });
+
+  test('se quitan los invisibles y las líneas en blanco de más; los emojis compuestos se quedan', () => {
+    const family = '👩\u200d👧';
+    const parsed = CommentCreateSchema.parse({ body: `hola\u200b${'\n'.repeat(50)}${family}` });
+    expect(parsed.body).toBe(`hola\n\n${family}`);
+  });
+
+  test('los caracteres que invierten el sentido de lectura se quitan (SEG-84)', () => {
+    expect(CommentCreateSchema.parse({ body: 'Equipo \u202eNEMUL' }).body).toBe('Equipo NEMUL');
+    expect(DisplayNameSchema.parse('Equipo \u202eNEMUL\u202c')).toBe('Equipo NEMUL');
+    expect(DisplayNameSchema.safeParse('\u202e\u2066').success).toBe(false);
+  });
+
+  test.each(['\u200d\u200d\u200d', '\u200c\u200c', '\u2800\u2800', '\u115f\u1160', '\u3164'])(
+    'un texto sin nada que leer (%j) se rechaza',
+    (body) => expect(CommentCreateSchema.safeParse({ body }).success).toBe(false),
+  );
+
+  test('las líneas que solo llevan espacios cuentan como líneas en blanco', () => {
+    const parsed = CommentCreateSchema.parse({ body: `a${'\n \n'.repeat(50)}b` });
+    expect(parsed.body).toBe('a\n\nb');
   });
 });

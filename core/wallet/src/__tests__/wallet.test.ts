@@ -73,6 +73,20 @@ describe('Cuenta con IBAN (BAN-01)', () => {
     });
     await expect(topup(JORDI, 1000)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
+
+  test('si se retira la verificación, la cuenta deja de pagar y de ser cobrada (SEG-81)', async () => {
+    await topup(MARTA, 5000);
+    env.identity.add(MARTA, 'martasoler', false);
+    await expect(pay(MARTA, LAIA, 1000)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(
+      wallet().merchants.charge(MARTA, {
+        amountCents: 1000,
+        merchant: 'Can Segre',
+        idempotencyKey: uuidv7(),
+      }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(await balance(MARTA)).toBe(5000);
+  });
 });
 
 describe('Libro contable de doble entrada (BAN-02)', () => {

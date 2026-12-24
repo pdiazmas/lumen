@@ -52,9 +52,9 @@ export function PeoplePicker({
             return (
               <Pressable
                 key={p.accountId}
-                accessibilityRole="checkbox"
+                accessibilityRole="button"
                 accessibilityLabel={nameOf(p)}
-                accessibilityState={{ checked: on }}
+                accessibilityState={{ selected: on }}
                 onPress={() => toggle(p.accountId)}
                 style={{ alignItems: 'center', gap: space[1], width: '25%' }}
               >
@@ -96,9 +96,9 @@ export function PeoplePicker({
           {people.map((p) => (
             <Pressable
               key={p.accountId}
-              accessibilityRole="checkbox"
+              accessibilityRole="button"
               accessibilityLabel={nameOf(p)}
-              accessibilityState={{ checked: selected.includes(p.accountId) }}
+              accessibilityState={{ selected: selected.includes(p.accountId) }}
               onPress={() => toggle(p.accountId)}
               style={{ alignItems: 'center', gap: space[1], width: 64 }}
             >

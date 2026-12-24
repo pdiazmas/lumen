@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import * as Notifications from 'expo-notifications';
-import { backupNow } from '@/messaging/backup';
+import * as SecureStore from 'expo-secure-store';
+import { backupIfDue, backupNow } from '@/messaging/backup';
 import { CallManager, RING_WINDOW_MS } from '@/calls/manager';
 import { allowedChange, DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import { isOffensive } from '@/messaging/offensive';
@@ -141,6 +142,45 @@ describe('Copia cifrada (MSG-28)', () => {
     await fireEvent.changeText(screen.getByLabelText('Código de recuperación'), code);
     await fireEvent.press(screen.getByRole('button', { name: 'Recuperar una copia' }));
     expect(await screen.findByText('Recuperado 1 mensaje')).toBeTruthy();
+  });
+
+  test('la copia automática no pisa la de otro móvil, y sí renueva la propia (SEG-45)', async () => {
+    const uploads: Uint8Array[] = [];
+    let offline = false;
+    let stored: Uint8Array = new Uint8Array();
+    const old = new Date(Date.now() - 3 * 24 * 3600_000).toISOString();
+    global.fetch = jest.fn(async (url: string, init?: { method?: string; body?: Uint8Array }) => {
+      const path = new URL(url).pathname;
+      if (path === '/v1/messaging/backup' && init?.method === 'PUT') {
+        stored = init.body!;
+        uploads.push(stored);
+      }
+      const body =
+        path === '/v1/messaging/backup/info' ? { backup: { updatedAt: old, size: 1 } } : null;
+      if (offline && !body && init?.method !== 'PUT') throw new TypeError('Network request failed');
+      return {
+        ok: true,
+        status: body ? 200 : 204,
+        json: async () => body,
+        arrayBuffer: async () => stored.buffer,
+      };
+    }) as unknown as typeof fetch;
+
+    // La copia del servidor la hizo el móvil anterior; este se estrena con otra clave.
+    await backupNow(marta);
+    uploads.length = 0;
+    await SecureStore.deleteItemAsync('lumen.messaging.backup');
+
+    // Si la copia no se puede bajar, no se decide nada: se vuelve a comprobar la próxima vez (ROB-35).
+    offline = true;
+    await expect(backupIfDue(marta)).rejects.toBeTruthy();
+    offline = false;
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(0);
+    // Tras «Hacer copia ahora» la copia ya es de este móvil y la automática la renueva.
+    await backupNow(marta);
+    await backupIfDue(marta);
+    expect(uploads).toHaveLength(2);
   });
 });
 
@@ -590,6 +630,28 @@ describe('Chats de un modo con política: Citas solo con matches (CIT-10, CIT-38
     await jordi.enforcePolicies();
     expect(await jordi.thread('dating', TEST_ACCOUNT.id)).toEqual([]);
     expect(await jordi.thread('social', TEST_ACCOUNT.id)).toHaveLength(1);
+  });
+});
+
+describe('Modo con «Nadie» en quién puede escribirte (NUC-10)', () => {
+  test('quien no tiene chat no abre uno ni mete en un grupo; el chat que ya existe sigue', async () => {
+    let open = true;
+    const jordi = await server.runtime(JORDI, PROFILES, {
+      rules: { social: { open: async () => open } },
+    });
+    const laia = await server.runtime(LAIA, PROFILES);
+    await laia.sendText(JORDI, 'social', 'Ya nos escribíamos');
+    await jordi.sync();
+    open = false;
+
+    await marta.sendText(JORDI, 'social', 'Hola, no me conoces');
+    const groupId = await marta.createGroup('social', 'Grupo sin permiso', [JORDI]);
+    await laia.sendText(JORDI, 'social', 'Sigo aquí');
+    await jordi.sync();
+
+    expect(await jordi.thread('social', TEST_ACCOUNT.id)).toEqual([]);
+    expect(await jordi.group(groupId)).toBeNull();
+    expect(await jordi.thread('social', LAIA)).toHaveLength(2);
   });
 });
 

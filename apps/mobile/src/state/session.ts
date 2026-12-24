@@ -28,7 +28,8 @@ export const useSession = create<SessionState>((set) => ({
     set({ status: 'signedOut', tokens: null, account: null });
   },
   async restore() {
-    const tokens = await tokenStorage.load();
+    // Si el llavero falla, la app abre sin sesión en vez de quedarse en la pantalla de inicio.
+    const tokens = await tokenStorage.load().catch(() => null);
     set({ status: tokens ? 'signedIn' : 'signedOut', tokens });
   },
 }));

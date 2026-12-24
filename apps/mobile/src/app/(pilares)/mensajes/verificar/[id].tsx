@@ -10,6 +10,7 @@ import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessaging, useMessagingData } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
+import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
@@ -28,7 +29,7 @@ function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
         <Button
           label={t('messages.allowCamera')}
           variant="secondary"
-          onPress={() => void request()}
+          onPress={() => void askPermission(request, permission)}
         />
       </View>
     );

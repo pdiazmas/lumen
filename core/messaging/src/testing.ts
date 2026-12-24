@@ -69,15 +69,9 @@ export async function createTestMessaging(
   const media = new FakeCallMedia();
   /** Reloj que las pruebas pueden adelantar (caducidades). */
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
-  const messaging = createMessaging({
-    db: db as unknown as MessagingDb,
-    identity,
-    notifier,
-    blobs,
-    media,
-    clock,
-  });
-  return { messaging, notifier, blobs, media, clock, close: () => client.close() };
+  const ctx = { db: db as unknown as MessagingDb, identity, notifier, blobs, media, clock };
+  const messaging = createMessaging(ctx);
+  return { messaging, ctx, notifier, blobs, media, clock, close: () => client.close() };
 }
 
 export async function setupMessaging() {

@@ -445,7 +445,7 @@ describe('Mis pedidos y direcciones', () => {
     await renderRouter(routes(), { initialUrl: '/comida/pedidos' });
     expect(await screen.findByText('En curso')).toBeTruthy();
     expect(screen.getByText('Anteriores')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Repetir' }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Repetir, / }));
     await waitFor(() => expect(screen).toHavePathname('/comida/carrito'));
     expect(await screen.findByRole('button', { name: 'Pagar 30,90 €' })).toBeTruthy();
   });
@@ -576,7 +576,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
       await screen.findByRole('button', { name: 'Tengo un problema con el pedido' }),
     );
     expect(await screen.findByText(/^Te devolvemos 0,00\s€ a tu cuenta\.$/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('checkbox', { name: '2 × Fricandó amb moixernons' }));
+    await fireEvent.press(screen.getByRole('button', { name: '2 × Fricandó amb moixernons' }));
     expect(screen.getByText(/^Te devolvemos 29,00\s€ a tu cuenta\.$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar incidencia' }));
     expect(
@@ -790,13 +790,13 @@ describe('Listas de restaurantes (COM-07)', () => {
     });
     await renderRouter(routes(), { initialUrl: `/comida/restaurante/${CARD.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: 'Guardar en una lista' }));
-    const box = await screen.findByRole('checkbox', { name: 'Para cenar' });
-    expect(box.props.accessibilityState.checked).toBe(false);
+    const box = await screen.findByRole('button', { name: 'Para cenar' });
+    expect(box.props.accessibilityValue.text).toBe('sin marcar');
     await fireEvent.press(box);
     await waitFor(() =>
-      expect(
-        screen.getByRole('checkbox', { name: 'Para cenar' }).props.accessibilityState.checked,
-      ).toBe(true),
+      expect(screen.getByRole('button', { name: 'Para cenar' }).props.accessibilityValue.text).toBe(
+        'marcada',
+      ),
     );
     expect(calls.some((c) => c.path === `${LIST_PATH}/restaurants/${CARD.id}`)).toBe(true);
   });

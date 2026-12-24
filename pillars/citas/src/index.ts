@@ -25,7 +25,7 @@ export function createCitas(ctx: CitasContext) {
   const preferences = new PreferencesService(ctx);
   const plans = new PlanService(ctx);
   const hidden = new HiddenService(ctx);
-  const profiles = new ProfileService(ctx, media, preferences, plans);
+  const profiles = new ProfileService(ctx, media, preferences, plans, hidden);
   const likes = new LikeService(ctx, profiles, plans, hidden);
   const matches = new MatchService(ctx, profiles, likes, plans);
   const safety = new SafetyService(ctx, profiles, likes);
@@ -66,7 +66,7 @@ export function createCitas(ctx: CitasContext) {
       await safety.purge(accountId);
       await hidden.purge(accountId);
       await plans.purge(accountId);
-      await profiles.remove(accountId);
+      await profiles.purge(accountId);
     },
   };
 }

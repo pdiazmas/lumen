@@ -134,11 +134,29 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     await wrap(
       <Checkbox label="Confirmo que tengo 18 años o más." value={false} onChange={onChange} />,
     );
-    const box = screen.getByRole('checkbox', { name: 'Confirmo que tengo 18 años o más.' });
-    expect(box.props.accessibilityState.checked).toBe(false);
+    const box = screen.getByRole('button', { name: 'Confirmo que tengo 18 años o más.' });
+    expect(box.props.accessibilityValue.text).toBe('sin marcar');
     expect(flat(box).minHeight).toBeGreaterThanOrEqual(44);
     await fireEvent.press(box);
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  test('ListItem con un botón a la derecha deja llegar a la fila y al botón', async () => {
+    const open = jest.fn();
+    const close = jest.fn();
+    await wrap(
+      <ListItem
+        title="Camarera"
+        subtitle="3 candidaturas"
+        onPress={open}
+        trailingControl
+        trailing={<Button label="Cerrar" small onPress={close} />}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Camarera. 3 candidaturas' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   test('ModeSwitcher y Chip anuncian la selección', async () => {

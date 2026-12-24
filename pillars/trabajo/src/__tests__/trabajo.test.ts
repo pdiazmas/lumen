@@ -11,9 +11,11 @@ const HOUR = 3_600_000;
 let env: Awaited<ReturnType<typeof createTestTrabajo>>;
 let identity: ReturnType<typeof fakeIdentity>;
 /** Cartera de prueba: apunta cada pago y repite el mismo movimiento si se repite la clave. */
+let walletDown = false;
 let paid: { payerId: string; to: string; amountCents: number; idempotencyKey: string }[];
 const wallet: WalletPort = {
   pay: async (payerId, payment) => {
+    if (walletDown) throw new Error('Cartera caída');
     if (!paid.some((p) => p.idempotencyKey === payment.idempotencyKey)) {
       paid.push({ payerId, ...payment });
     }
@@ -500,7 +502,6 @@ describe('Turnos por día (TRA-24)', () => {
 });
 
 describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
-  const KEY = '01900000-0000-7000-8000-0000000000aa';
   /** Laia publica un turno de 11 €/h, Marta se inscribe y queda finalista. */
   const finalist = async () => {
     const company = await laiaCompany();
@@ -571,16 +572,16 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     expect(contract).toMatchObject({ period: 'anual', hours: null, totalCents: null });
     await trabajo().contracts.sign(MARTA, contract.id);
     // Sin turno no hay nada que pagar desde aquí.
-    await expect(
-      trabajo().contracts.pay(LAIA, contract.id, { idempotencyKey: KEY }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(trabajo().contracts.pay(LAIA, contract.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
   });
 
   it('firma quien es contratado, y el turno se paga una sola vez con el importe del servidor', async () => {
     const { applicationId, company } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
     const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
-    const pay = (who: string) => trabajo().contracts.pay(who, id, { idempotencyKey: KEY });
+    const pay = (who: string) => trabajo().contracts.pay(who, id);
     // Sin firmar no se paga.
     await expect(pay(LAIA)).rejects.toMatchObject({ code: 'CONFLICT' });
     await expect(trabajo().contracts.sign(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
@@ -594,7 +595,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     await pay(LAIA);
     expect(done.paidAt).toBeTruthy();
     expect(paid).toEqual([
-      expect.objectContaining({ payerId: LAIA, to: MARTA, amountCents: 5500, idempotencyKey: KEY }),
+      expect.objectContaining({ payerId: LAIA, to: MARTA, amountCents: 5500, idempotencyKey: id }),
     ]);
     expect((await trabajo().contracts.listMine(MARTA))[0]).toMatchObject({
       side: 'trabajador',
@@ -626,6 +627,38 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
   });
 
+  it('la empresa de una cuenta borrada pasa al equipo o cierra sus ofertas (EST-59)', async () => {
+    const company = await laiaCompany();
+    const job = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    identity.usernames.set('martasoler', MARTA);
+    await trabajo().profiles.save(MARTA, profile({ name: 'Marta Soler' }));
+    await trabajo().companies.addMember(LAIA, company.id, {
+      username: 'martasoler',
+      role: 'gestor',
+    });
+    await trabajo().purgeAccount(LAIA);
+    expect(await trabajo().companies.role(MARTA, company.id)).toBe('propietario');
+    expect((await trabajo().jobs.get(MARTA, job.id)).open).toBe(true);
+    // Sin nadie más en el equipo, la oferta deja de estar abierta.
+    await trabajo().purgeAccount(MARTA);
+    expect((await trabajo().jobs.get(POL, job.id)).open).toBe(false);
+  });
+
+  it('dos pagos a la vez o un reintento mueven el dinero una sola vez (EST-58)', async () => {
+    const { applicationId } = await finalist();
+    await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
+    const { id } = await trabajo().contracts.offer(LAIA, applicationId, OFFER);
+    await trabajo().contracts.sign(MARTA, id);
+    const pay = () => trabajo().contracts.pay(LAIA, id);
+    // Si la Cartera falla, el turno queda sin pagar y el reintento repite la misma operación.
+    walletDown = true;
+    await expect(pay()).rejects.toBeTruthy();
+    walletDown = false;
+    const both = await Promise.all([pay(), pay()]);
+    expect(paid).toHaveLength(1);
+    expect(both.every((contract) => contract.paidAt)).toBe(true);
+  });
+
   it('la analítica de la empresa suma ofertas, candidaturas, contratos y lo pagado, solo para quien la gestiona', async () => {
     const { applicationId, company } = await finalist();
     await trabajo().applications.setStatus(LAIA, applicationId, 'finalista');
@@ -636,7 +669,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     });
     expect(await stats()).toMatchObject({ openJobs: 1, applications: 1, contractsSigned: 0 });
     await trabajo().contracts.sign(MARTA, id);
-    await trabajo().contracts.pay(LAIA, id, { idempotencyKey: KEY });
+    await trabajo().contracts.pay(LAIA, id);
     expect(await stats()).toEqual({
       openJobs: 1,
       applications: 1,

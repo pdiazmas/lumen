@@ -12,6 +12,7 @@ import { privacyApi } from '@/api/privacy';
 import { useResource } from '@/api/useResource';
 import { CrossingConsents } from '@/features/privacy/CrossingConsents';
 import { OptionSheet } from '@/features/privacy/OptionSheet';
+import { rememberModes } from '@/messaging/modeRules';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -27,7 +28,11 @@ const CHOICES: { key: Choice; icon: 'perfil' | 'chat' | 'ubicacion' }[] = [
 /** Modos y privacidad (m-nuc-privacidad-modos, NUC-09, NUC-10): qué ve cada modo y qué se cruza. */
 export default function ModosPrivacidad() {
   const { t } = useTranslation();
-  const load = useCallback(() => privacyApi.modes(), []);
+  const load = useCallback(async () => {
+    const modes = await privacyApi.modes();
+    rememberModes(modes);
+    return modes;
+  }, []);
   const { data, reload } = useResource<ModeSettings[]>(load);
   const [active, setActive] = useState<ModeKey>('social');
   const [editing, setEditing] = useState<Choice | null>(null);

@@ -11,10 +11,14 @@ import {
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowFrozen } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
+
+/** Reactivar prueba una contraseña o una passkey: pocos intentos por hora. */
+const UNFREEZE_THROTTLE = { default: { limit: 5, ttl: 3_600_000 } };
 
 /** Bloqueos, avisos, bloqueo de emergencia y recuperaciones en curso de la cuenta propia. */
 @Controller('v1')
@@ -65,6 +69,7 @@ export class SafetyController {
   }
 
   @Post('account/unfreeze')
+  @Throttle(UNFREEZE_THROTTLE)
   @HttpCode(204)
   @AllowFrozen()
   unfreeze(

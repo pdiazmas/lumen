@@ -85,6 +85,7 @@ export default function CompanyPanel() {
               title={job.title}
               subtitle={t('trabajo.applicants', { count: job.applicants })}
               accessibilityLabel={`${job.title}. ${t(job.open ? 'trabajo.openJob' : 'trabajo.closed')}. ${t('trabajo.applicants', { count: job.applicants })}`}
+              trailingControl={job.open}
               trailing={
                 job.open ? (
                   <Button

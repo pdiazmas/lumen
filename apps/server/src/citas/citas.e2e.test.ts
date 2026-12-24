@@ -31,11 +31,8 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
 
     const before = await http().get('/v1/citas/status').set(marta.auth).expect(200);
     expect(before.body).toMatchObject({ verified: false, profile: null });
-    await http()
-      .put('/v1/citas/profile')
-      .set(marta.auth)
-      .send(await profileOf(marta.auth))
-      .expect(403);
+    // Sin la edad verificada no se sube ni una foto (NUC-06).
+    await upload(marta.auth).expect(403);
 
     await verify(marta.auth);
     await verify(laia.auth);

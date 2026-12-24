@@ -6,7 +6,7 @@ import {
   type SettlementList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaDb, ComidaTx } from './context';
 import type { OwnerService } from './owners';
 import { orders, restaurants, settlements } from './schema';
@@ -30,6 +30,9 @@ export function earnedCents(order: OrderRow): number {
     : order.subtotalCents - order.refundCents;
   return Math.max(0, Math.min(order.subtotalCents, kept));
 }
+
+/** La misma cuenta que `earnedCents`, en SQL: queda algo por cobrar. */
+const EARNS = sql`(case when ${orders.cancelledAt} is not null then ${orders.totalCents} else ${orders.subtotalCents} end) > ${orders.refundCents}`;
 
 /** Un pedido se liquida cuando ya no puede cambiar: cancelado, o entregado y sin plazo de reclamar. */
 function closed(order: OrderRow, now: Date): boolean {
@@ -75,7 +78,9 @@ export class SettlementService {
     const rows = await db
       .select()
       .from(orders)
-      .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId)))
+      // Lo que no deja nada al restaurante (devuelto entero) no entra en el lote: si no, 500
+      // pedidos así taparían para siempre los que sí hay que liquidar.
+      .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
       .orderBy(orders.id)
       .limit(BATCH);
     return rows.filter((row) => closed(row, now) && earnedCents(row) > 0);

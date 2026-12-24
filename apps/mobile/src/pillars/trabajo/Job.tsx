@@ -320,12 +320,14 @@ export default function JobScreen() {
           </View>
         </View>
       ) : null}
-      <Button
-        label={t('trabajo.report')}
-        variant="ghost"
-        icon="escudo-alerta"
-        onPress={() => setSheet('report')}
-      />
+      {manages ? null : (
+        <Button
+          label={t('trabajo.report')}
+          variant="ghost"
+          icon="escudo-alerta"
+          onPress={() => setSheet('report')}
+        />
+      )}
       {sheet === 'apply' ? (
         <ApplySheet
           job={job}

@@ -17,6 +17,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   RESERVATIONS_LIMIT: 'comida.reservationsLimit',
   SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',
+  VALIDATION_FAILED: 'errors.invalidData',
 };
 
 /**

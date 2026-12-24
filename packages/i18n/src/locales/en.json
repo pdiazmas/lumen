@@ -87,7 +87,8 @@
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again."
+    "loadFailedText": "Check your connection and try again.",
+    "invalidData": "Some of the details aren't valid. Check them and try again."
   },
   "settings": {
     "title": "Settings",
@@ -132,7 +133,9 @@
     "optional": "Optional",
     "shareToSocial": "Share on Social",
     "today": "Today",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "checked": "checked",
+    "unchecked": "not checked"
   },
   "auth": {
     "createTitle": "Create account",
@@ -783,7 +786,10 @@
     "unreachable": "{{name}} has not opened LUMEN on any phone yet and cannot receive encrypted messages.",
     "unnamedGroup": "Unnamed group",
     "unreadChats_one": "Messages, {{count}} unread conversation",
-    "unreadChats_other": "Messages, {{count}} unread conversations"
+    "unreadChats_other": "Messages, {{count}} unread conversations",
+    "unreadable": "A message from {{name}} could not be read",
+    "unreadableText": "It arrived encrypted in a way this phone cannot open. Ask them to send it again.",
+    "understood": "Got it"
   },
   "calls": {
     "calls": "Calls",
@@ -2374,7 +2380,9 @@
     },
     "payeeNoBank": "Not using Banco yet",
     "payeeNoBankText": "You can’t send or request money until they open their Banco account on LUMEN.",
-    "more": "More services"
+    "more": "More services",
+    "ibanEnding": "IBAN ending in {{last}}",
+    "cardEnding": "Card ending in {{last}}"
   },
   "comida": {
     "all": "All",

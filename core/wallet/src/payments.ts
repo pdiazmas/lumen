@@ -54,7 +54,7 @@ export class PaymentService {
   async parties(payerId: string, payeeId: string): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
     const [from, to, blocked] = await Promise.all([
-      this.accounts.require(payerId),
+      this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
       this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);

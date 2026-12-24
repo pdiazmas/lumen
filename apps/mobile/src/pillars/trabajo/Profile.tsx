@@ -25,7 +25,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { BackButton } from '@/shell/BackButton';
 import { EditScreen } from '@/shell/EditScreen';
+import { Screen, ScreenHeader } from '@/shell/Screen';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { trabajoApi } from './api';
@@ -93,7 +95,7 @@ function LanguageSheet({ onAdd, onClose }: { onAdd: (l: Language) => void; onClo
  */
 export default function Profile() {
   const { t } = useTranslation();
-  const { data } = useFocusedResource(trabajoApi.profile);
+  const { data, failed, reload } = useFocusedResource(trabajoApi.profile);
   const [profile, setProfile] = useState<WorkProfile>(EMPTY);
   const [skills, setSkills] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -123,6 +125,19 @@ export default function Profile() {
   });
   const exists = Boolean(data?.profile) || savedOnce;
   const notVerified = save.errorCode === 'FORBIDDEN';
+  // Sin lo guardado no se pinta el formulario: vacío parecería un perfil nuevo y «Guardar» pisaría
+  // el de verdad al volver la conexión.
+  if (!loaded) {
+    return (
+      <Screen
+        onRefresh={reload}
+        failed={failed}
+        header={<ScreenHeader title={t('trabajo.profile')} leading={<BackButton />} />}
+      >
+        {null}
+      </Screen>
+    );
+  }
   return (
     <EditScreen
       title={t('trabajo.profile')}

@@ -108,6 +108,15 @@ describe('Colaboraciones (SOC-16)', () => {
     expect(ids(await social().posts.byAuthor(JORDI, LAIA))).toEqual([]);
   });
 
+  test('la coautoría no sale en el otro perfil para quien tiene bloqueo con la autora (SEG-15)', async () => {
+    const post = await publish(MARTA, { caption: 'Juntas' });
+    await social().collaborations.set(MARTA, post.id, [LAIA]);
+    await social().collaborations.answer(LAIA, post.id, true);
+    env().identity.block(JORDI, MARTA);
+    expect(ids(await social().posts.byAuthor(JORDI, LAIA))).toEqual([]);
+    expect(ids(await social().posts.byAuthor(AINA, LAIA))).toEqual([post.id]);
+  });
+
   test('solo invita el autor, a otras cuentas, y nadie responde por otra', async () => {
     const post = await publish(MARTA);
     await expect(social().collaborations.set(LAIA, post.id, [JORDI])).rejects.toMatchObject({
@@ -143,6 +152,10 @@ describe('Archivo (SOC-33)', () => {
     later(HOUR);
     await social().posts.setArchived(MARTA, post.id, true);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(social().media.open(LAIA, post.media[0]!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await expect(social().media.open(MARTA, post.media[0]!.id)).resolves.toBeTruthy();
     expect(ids(await social().posts.byAuthor(MARTA, MARTA))).toEqual([]);
     expect(ids(await social().feed.feed(LAIA, 'para-ti'))).toEqual([]);
     expect((await social().reposts.list(JORDI, LAIA)).reposts).toEqual([]);

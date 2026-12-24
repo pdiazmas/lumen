@@ -814,6 +814,229 @@ lenta (MEJ-134), rendimiento del feed e historias (AUD-108, MEJ-126/132), zonas 
 rol de pestaña (MEJ-120/124) y flujos que se cortan (MEJ-107 a 109). Sin cubrir: iPhone SE, pagos y
 Citas (por norma) y passkeys.
 
+### Quinta serie de auditorías (24-12): seguridad, UI/UX, robustez y estructura por separado
+
+Pau, 23-12: «quiero que hagas 10 auditorias independientes para: seguridad, UI/UX, robustez y
+estructura de la app por separado». Diez vueltas; en cada una, cuatro auditorías independientes con
+su informe (SEG, UX, ROB, EST) y los arreglos antes de la siguiente.
+
+Vuelta 1 (420c679): 12 hallazgos de seguridad, 7 de UI/UX, 5 de robustez y 19 de estructura.
+
+| Id              | Gravedad | Qué pasa                                                                                                                                    | Estado    | Arreglo                                                                           |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------- |
+| SEG-02          | Alta     | El límite de las rutas de acceso se saltaba mandando un token inventado distinto cada vez.                                                  | hecho     | `AUTH_THROTTLE` cuenta siempre por IP (`byIp`).                                   |
+| EST-02          | Alta     | «11.50» escrito con punto se leía como 1.150 €.                                                                                             | hecho     | `euroCents` distingue miles («19.500») de decimales («11.50»), con pruebas.       |
+| EST-01          | Alta     | Cambiar un filtro a mitad de carga dejaba la lista con el filtro viejo.                                                                     | hecho     | `usePaged` numera las peticiones y descarta la respuesta antigua.                 |
+| UX-01           | Media    | VoiceOver leía «checkbox, unchecked» en inglés.                                                                                             | hecho     | Casillas y encuestas dan su estado traducido (`accessibilityValue`).              |
+| ROB-02, ROB-03  | Baja     | Comentarios solo con caracteres invisibles o con cientos de saltos de línea.                                                                | hecho     | `visibleText` en el contrato del comentario.                                      |
+| SEG-01          | Alta     | La recuperación de cuenta no ata el selfie a la identidad original.                                                                         | pendiente | Necesita proveedor de verificación real (hoy simulado); requisito de lanzamiento. |
+| SEG-03 a SEG-06 | Media    | Cambios delicados sin volver a identificarse, carrera al verificar códigos, pista de si la cuenta existe al recuperar, congelar sin salida. | pendiente | Núcleo de identidad: se agrupan para una vuelta propia.                           |
+| ROB-01          | Media    | «Atrás» descarta un formulario a medias sin preguntar.                                                                                      | pendiente |                                                                                   |
+
+Sin tocar todavía: SEG-07 a SEG-12, UX-02 a UX-07, ROB-04, ROB-05 y EST-03 a EST-19.
+
+Vuelta 2 (4dad2aa; Social y Mensajes): 13 hallazgos de seguridad, 6 de UI/UX, 6 de robustez y 18 de
+estructura. Confirmados de la vuelta 1: SEG-02 y EST-02. UX-01, ROB-02 y ROB-03 estaban a medias.
+
+| Id                      | Gravedad     | Qué pasa                                                                                        | Estado    | Arreglo                                                                                                                                                                                             |
+| ----------------------- | ------------ | ----------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-13                  | Alta         | Un perfil de Citas en pausa, en incógnito u oculto se abría por su enlace, con fotos y voz.     | hecho     | `profiles.reachable`: por enlace se ve lo mismo que en Descubrir (en pausa, solo con un «me gusta» de por medio; en incógnito, solo a quien ella dio «me gusta»).                                   |
+| SEG-14                  | Alta         | «Mensajes: nadie» se guardaba pero no se aplicaba.                                              | hecho     | `messaging/modeRules.ts`: el móvil que recibe descarta el primer mensaje y la invitación a un grupo de quien no tiene ya chat. El servidor no puede hacerlo: no sabe el modo de un mensaje cifrado. |
+| SEG-16                  | Media        | Un grupo creado por un desconocido entraba directo, también en modo Citas.                      | hecho     | `mayInvite`: en un modo con política solo de quien podría escribirte.                                                                                                                               |
+| SEG-15                  | Media        | Una coautoría salía en el otro perfil aunque hubiera bloqueo con la autora.                     | hecho     | `byAuthor` aplica `postFilter`.                                                                                                                                                                     |
+| SEG-17                  | Media        | Adjuntos del chat sin cupo por cuenta.                                                          | hecho     | `ATTACHMENT_QUOTA_BYTES` (5 GB a la vez). La descarga sigue yendo por id secreto: el contenido va cifrado y el servidor no sabe quién es el destinatario.                                           |
+| SEG-19                  | Baja         | La foto de una publicación archivada seguía descargándose.                                      | hecho     | `media.allowed` pregunta por la publicación.                                                                                                                                                        |
+| SEG-20                  | Baja         | Una historia retirada por moderación seguía en la destacada.                                    | hecho     | `visibleStories` la quita salvo para su autora.                                                                                                                                                     |
+| UX-08                   | Media        | Las casillas seguían diciendo «checkbox, checked» además del texto traducido.                   | hecho     | Casillas, encuestas y selectores son `button` con el estado en texto o `selected`.                                                                                                                  |
+| UX-09                   | Media        | «Cerrar» de una oferta no existía para VoiceOver (botón dentro de una fila pulsable).           | hecho     | `ListItem trailingControl` separa la fila y el botón (panel de empresa, pedidos, Actividad).                                                                                                        |
+| UX-11, UX-12, UX-13     | Baja         | Guardados vacío sin estado vacío; `/mensajes/grupo` en blanco; «Denunciar oferta» en la propia. | hecho     | `EmptyState`, `Screen missing` y sin botón para quien gestiona la empresa.                                                                                                                          |
+| ROB-06, ROB-07          | Baja         | Invisibles que aún pasaban; líneas en blanco con espacios.                                      | hecho     | `visibleText` exige algo legible y quita espacios finales antes de colapsar.                                                                                                                        |
+| ROB-08                  | Media        | Con la cámara negada, «Permitir» no hacía nada.                                                 | hecho     | `shell/permission.ts`: si el sistema ya no deja preguntar, abre los ajustes de la app.                                                                                                              |
+| SEG-18, SEG-21 a SEG-25 | Media y baja | Restos tras borrar la cuenta, claves de un solo uso gastadas por terceros, denuncias.           | pendiente |                                                                                                                                                                                                     |
+| ROB-09, ROB-10          | Media        | Orden y caducidad con el reloj de quien envía; chats sin paginar.                               | pendiente |                                                                                                                                                                                                     |
+| EST-20 a EST-22         | Alta         | Consultas en serie en menciones e historias; un paquete de claves por envío.                    | pendiente | Vuelta de rendimiento.                                                                                                                                                                              |
+
+Sin tocar todavía: UX-10, ROB-11 (a confirmar en un móvil real) y EST-23 a EST-37.
+
+Vuelta 3 (7f2dccd; Banco y Comida, sin pagos): 9 hallazgos de seguridad, 4 de UI/UX, 3 de robustez y
+20 de estructura. De la vuelta 2 se confirman en vivo SEG-14 (mensajes), SEG-19, UX-08, UX-09, UX-11
+a UX-13 y ROB-06 a ROB-08; en el código, SEG-13, SEG-15 y SEG-20.
+
+| Id             | Gravedad | Qué pasa                                                                                                                                                    | Estado    | Arreglo                                                                                                                         |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-29         | Media    | `lumen:///(pilares)/banco/importe?para=…` abría «Enviar dinero» con destinatario: el veto a pantallas de pago se saltaba escribiendo la ruta de otra forma. | hecho     | `links/deepLinks.ts` normaliza (descodifica, quita grupos y barras, sin mayúsculas) antes de comparar; 10 variantes en pruebas. |
+| SEG-30         | Media    | `POST /v1/banco/topups` sin comprobar el banco de pruebas.                                                                                                  | hecho     | Solo existe con `bank.sandbox`, como las compras con tarjeta.                                                                   |
+| SEG-27         | Media    | Quien lleva un local podía reseñarlo.                                                                                                                       | hecho     | `reviews.isCustomer` excluye a quien lo gestiona. La reserva sin asistencia sigue contando: falta marcar la asistencia.         |
+| EST-38         | Alta     | 500 pedidos sin nada que cobrar tapaban las liquidaciones siguientes.                                                                                       | hecho     | `settlements.due` filtra en SQL (`EARNS`).                                                                                      |
+| EST-39         | Alta     | Una devolución imposible paraba la cola de devoluciones.                                                                                                    | hecho     | `settleRefunds` sigue con las demás y cuenta solo las hechas.                                                                   |
+| EST-41         | Alta     | Las tareas de cada hora no corrían al arrancar (un servidor que se duerme no llega a la hora).                                                              | hecho     | `main.ts`: `hourly()` al arrancar y cada hora. Sigue sin ejecutor único.                                                        |
+| ROB-12         | Baja     | Dirección de entrega solo con caracteres invisibles.                                                                                                        | hecho     | `visibleText` pasa a `contracts/common` y se usa en la dirección.                                                               |
+| UX-14, UX-16   | Baja     | «Repetir» y «Seguir» sin decir de qué fila; «ES22 •••• 4209» leído con viñetas.                                                                             | hecho     | Etiquetas con el nombre; `banco.ibanEnding` y `banco.cardEnding`.                                                               |
+| SEG-26, SEG-28 | Media    | Huecos del antifraude; «no llegó» devuelve todo sin revisar.                                                                                                | pendiente | Cambian reglas de Banco y de Comida: para decidir.                                                                              |
+| EST-40, EST-42 | Alta     | Cobro y pedido en bases distintas sin registro intermedio; saldo sumando todo el historial.                                                                 | pendiente | Vuelta propia de Banco.                                                                                                         |
+| UX-15          | Media    | Las pestañas de arriba no se anuncian como pestañas.                                                                                                        | pendiente |                                                                                                                                 |
+
+Sin tocar todavía: SEG-31 a SEG-34, UX-17, ROB-13, ROB-14 y EST-43 a EST-57. De la vuelta 2 siguen
+SEG-17 (descarga por id) y la parte de SEG-14 de Citas (modo apagado y distancia).
+
+Vuelta 4 (4237f13; Trabajo, ajustes de la cuenta, Inicio, avisos y soporte): 9 hallazgos de
+seguridad, 4 de UI/UX, 2 de robustez y 21 de estructura. De la vuelta 3 se confirman SEG-29 (11
+variantes de enlace en vivo), SEG-30, SEG-27, EST-38, EST-39, EST-41, ROB-12, UX-14 y el IBAN de UX-16.
+
+| Id                     | Gravedad | Qué pasa                                                                                                                      | Estado    | Arreglo                                                                                                                   |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| SEG-37                 | Media    | Los límites por hora (exportar datos, inscribirse, denunciar, Banco) se contaban por token: renovar la sesión los reiniciaba. | hecho     | `AccountThrottlerGuard`: tras autenticar, los mismos límites se cuentan otra vez por cuenta. Prueba de extremo a extremo. |
+| SEG-41                 | Baja     | Se podía poner de nombre visible «Soporte LUMEN» o «Equipo de LUMEN ✔».                                                       | hecho     | `assertDisplayName` en el núcleo de identidad.                                                                            |
+| UX-16                  | Baja     | La tarjeta se seguía leyendo «Virtual •••• 3950».                                                                             | hecho     | Etiqueta de `CardFace` y de las filas con `banco.cardEnding`.                                                             |
+| UX-18                  | Media    | Con el id de un caso de soporte ajeno o de una empresa ajena salía el formulario vacío.                                       | hecho     | `Screen missing` en el caso; `EditScreen missing` al publicar si la empresa no es tuya.                                   |
+| ROB-15                 | Baja     | Cartas, soporte y nombres de lista solo con caracteres invisibles.                                                            | hecho     | `visibleText` en los textos cortos de Trabajo, soporte y listas.                                                          |
+| EST-60, SEG-03         | Alta     | Borrar la cuenta, quitar los dos pasos o las passkeys solo piden el token.                                                    | pendiente | Volver a identificarse antes de un cambio delicado: vuelta 5.                                                             |
+| EST-58, SEG-42         | Alta     | Un turno se podría pagar dos veces.                                                                                           | pendiente |                                                                                                                           |
+| EST-59, SEG-40         | Alta     | La empresa queda huérfana si su dueña se da de baja.                                                                          | pendiente |                                                                                                                           |
+| EST-61                 | Alta     | El centro de avisos recalcula todo cada 45 s.                                                                                 | pendiente | Vuelta de rendimiento.                                                                                                    |
+| SEG-35, SEG-36, SEG-43 | Media    | EMP-09 mira la passkey de la cuenta y no la de la sesión; añadir a un equipo sin aceptación; Trabajo ignora el bloqueo.       | pendiente |                                                                                                                           |
+
+Sin tocar todavía: SEG-38, SEG-39, UX-15, UX-17, UX-19 a UX-21, ROB-16 y EST-62 a EST-78.
+
+Vuelta 5 (ffc9a44; acceso, seguridad de la cuenta y cliente de mensajería cifrada): 7 hallazgos de
+seguridad, 4 de UI/UX, 18 de robustez y 10 de estructura. De la vuelta 4 se confirman en vivo SEG-37,
+SEG-41, UX-16, UX-18 y ROB-15.
+
+| Id                                      | Gravedad | Qué pasa                                                                                                          | Estado    | Arreglo                                                                                                |
+| --------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| SEG-04                                  | Media    | Varias peticiones a la vez probaban más contraseñas de dos pasos de las permitidas.                               | hecho     | `access.takePending` gasta el intento en una sola sentencia; reactivar la cuenta, 5 intentos por hora. |
+| SEG-05                                  | Media    | Al empezar una recuperación, el id de verificación delataba si la cuenta existía.                                 | hecho     | Se abre una verificación igual, que no se guarda.                                                      |
+| SEG-11, ROB-34                          | Media    | 11 renovaciones de sesión por minuto desde una red bloqueaban a todos.                                            | hecho     | `REFRESH_THROTTLE`: 120 por minuto e IP.                                                               |
+| SEG-45, ROB-19                          | Media    | Un móvil nuevo sustituía la copia de seguridad buena por una vacía.                                               | hecho     | `backupIfDue` no pisa una copia que no se abre con la clave de este móvil.                             |
+| ROB-21                                  | Alta     | Cualquier error al abrir la base local del chat la borraba, con la identidad.                                     | hecho     | Solo se borra si la clave no abre el fichero.                                                          |
+| ROB-22                                  | Alta     | Si el llavero fallaba al arrancar, la app se quedaba en la pantalla de inicio.                                    | hecho     | `restore` abre sin sesión.                                                                             |
+| UX-22                                   | Media    | Un dato rechazado por el servidor solo decía «No se ha podido guardar».                                           | hecho     | `errors.invalidData`; decir qué campo queda pendiente.                                                 |
+| ROB-15 (riesgo)                         | Media    | Las respuestas reutilizaban el esquema de entrada con limpieza de texto.                                          | hecho     | Carta y dirección tienen esquema de respuesta propio; `short` de Trabajo vuelve a ser texto simple.    |
+| SEG-41 (ajuste)                         | Baja     | «Illumenia» se rechazaba.                                                                                         | hecho     | Se mira palabra a palabra y letra a letra.                                                             |
+| SEG-44                                  | Alta     | Un dispositivo añadido a una cuenta se acepta sin aviso a sus contactos.                                          | pendiente | Cambia el modelo de confianza del chat (AUD-65): para decidir.                                         |
+| SEG-01, SEG-03, EST-60                  | Alta     | La recuperación entra sin dos pasos; borrar la cuenta o quitar factores solo piden el token.                      | pendiente | Decisión de producto: qué se exige a quien perdió el acceso y antes de un cambio delicado.             |
+| ROB-17, ROB-18, ROB-20, EST-79 a EST-81 | Alta     | El chat confirma antes de guardar, sin cola de envío, sin exclusión al cifrar y sin migraciones de la base local. | pendiente | Vuelta propia del cliente de mensajería.                                                               |
+
+Sin tocar todavía: SEG-06, SEG-08, SEG-09, SEG-46 a SEG-50, UX-23 a UX-25, ROB-23 a ROB-33 y EST-82 a
+EST-88.
+
+Vuelta 6 (38d9751; rendimiento, estructura, panel interno y letra grande): 11 hallazgos de seguridad,
+5 de UI/UX, 7 de robustez y 9 de estructura; 0 errores del servidor. De la vuelta 5 se confirman en
+vivo SEG-04, SEG-05, SEG-11, el límite de reactivar y SEG-41.
+
+| Id              | Gravedad   | Qué pasa                                                                                                | Estado    | Arreglo                                                                                 |
+| --------------- | ---------- | ------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| EST-58          | Alta       | Dos gestores podían pagar el mismo turno a la vez.                                                      | hecho     | `contracts.pay` reserva el contrato antes de mover dinero y lo libera si el pago falla. |
+| EST-59          | Alta       | Al borrar la cuenta del propietario, la empresa quedaba sin dueño y con ofertas abiertas.               | hecho     | `companies.inherit`: hereda alguien del equipo o se cierran las ofertas.                |
+| ROB-35          | Alta       | Un fallo de red al comprobar la copia apagaba la copia automática para siempre.                         | hecho     | Solo se recuerda «no es mía» si la copia llega y la clave no la abre.                   |
+| SEG-55          | Baja       | Trabajo volvía a aceptar textos hechos de caracteres invisibles.                                        | hecho     | `short` usa otra vez `visibleText`.                                                     |
+| SEG-51          | Media      | Un token inventado abría un contador nuevo en rutas sin sesión con límite por hora.                     | hecho     | `perHourByIp` en la entrada al panel y en el aviso de contenido ilegal.                 |
+| ROB-41          | Media      | Un valor del llavero a medio escribir hacía fallar la lectura.                                          | hecho     | `secureValue.load` lo trata como vacío.                                                 |
+| EST-90          | Alta       | Matches y likes de Citas montaban todas las filas, con varias consultas cada una.                       | parcial   | Tope de 100 más recientes; queda juntar las consultas.                                  |
+| EST-89          | Alta       | Descubrir de Citas solo mira los últimos 300 perfiles.                                                  | pendiente | Filtro en la consulta: vuelta propia de Citas.                                          |
+| ROB-38 a ROB-40 | Alta/Media | Base local dañada, bucle sin salida y base de otra cuenta.                                              | pendiente | Con el resto del cliente de mensajería (EST-79 a EST-81).                               |
+| UX-26 a UX-30   | Media      | Letra grande: cabecera de Reels, botones que crecen poco, pie que tapa, errores sin conexión distintos. | pendiente | Vuelta 7.                                                                               |
+
+Sin tocar todavía: SEG-52 a SEG-54, SEG-56 a SEG-61, ROB-36, ROB-37 y EST-91 a EST-97.
+
+Vuelta 7 (a4802a2; letra grande, sin conexión y Citas en código): 9 hallazgos de seguridad, 3 de
+UI/UX, 14 de robustez y 3 de estructura; 0 errores del servidor. De la vuelta 6 se confirman en vivo
+SEG-51 y SEG-55.
+
+| Id                     | Gravedad | Qué pasa                                                                                              | Estado    | Arreglo                                                                                      |
+| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------- |
+| SEG-63                 | Alta     | Un perfil de Citas retirado por moderación seguía usando Citas y podía borrarse para volver limpio.   | hecho     | `visibleTo` mira el perfil de quien pide; guardar y borrar un perfil retirado dan FORBIDDEN. |
+| ROB-52                 | Alta     | Sin conexión, el perfil profesional salía vacío y «Guardar» podía pisar el real.                      | hecho     | El formulario no se pinta hasta tener lo guardado; con fallo, error y «Reintentar».          |
+| SEG-62                 | Media    | Tras deshacer un match o denunciar, el perfil y sus fotos seguían abriéndose por id.                  | hecho     | `profiles.partedWays` en `reachable`.                                                        |
+| EST-58 (resto)         | Alta     | Un fallo de la Cartera a medias y un reintento con otra clave pagaban dos veces.                      | hecho     | La clave de la operación es el contrato.                                                     |
+| EST-59 (resto)         | Media    | Heredaba la empresa cualquiera del equipo.                                                            | hecho     | Primero quien ya la gestiona.                                                                |
+| EST-98                 | Media    | El tope de matches ordenaba por la fecha del like propio.                                             | hecho     | Orden por la fecha del match.                                                                |
+| ROB-45                 | Baja     | Una respuesta vacía o cortada dejaba la copia automática apagada.                                     | hecho     | Solo cuenta un fallo al descifrar una copia completa.                                        |
+| UX-26                  | Media    | Con letra grande, el título de Reels pisaba las pestañas y estas la cámara.                           | hecho     | Tope de 1,3 en la cabecera con pestañas.                                                     |
+| UX-29                  | Media    | «Guardar» fijo sin cambios tapaba el final de Editar perfil.                                          | hecho     | `changed` en Editar perfil.                                                                  |
+| SEG-64 a SEG-67        | Media    | Ubicación estimable, denuncias que delatan perfil, contactos ocultos y verificación de edad a medias. | pendiente | Vuelta 8.                                                                                    |
+| ROB-42                 | Media    | Reintentar una creación tras perder la respuesta la duplica.                                          | pendiente | Clave de idempotencia en el cliente: vuelta 8.                                               |
+| ROB-49 a ROB-55, UX-33 | Media    | Sin conexión, cada pantalla avisa distinto.                                                           | pendiente | Vuelta 8.                                                                                    |
+
+Sin tocar todavía: SEG-68 a SEG-70, UX-27, UX-28, UX-30 a UX-32, ROB-43, ROB-44, ROB-46 a ROB-48, EST-89,
+EST-90 (lote), EST-99 y EST-100.
+
+Vuelta 8 (73a3781; Banco en código, Mensajes completo, reintentos y migraciones): 10 hallazgos de
+seguridad, 4 de UI/UX, 9 de robustez y 6 de estructura. El libro de Banco sale bien (doble entrada,
+saldos calculados, asientos que no se editan). De la vuelta 7 se confirman en vivo ROB-52, UX-26 y
+UX-29.
+
+| Id              | Gravedad | Qué pasa                                                                                                           | Estado    | Arreglo                                                                                                                                                                      |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROB-58          | Alta     | Un mensaje que no se podía descifrar se descartaba sin decir nada.                                                 | hecho     | `FetchResult.unreadableFrom`; el chat avisa de que un mensaje de esa persona no se ha podido leer.                                                                           |
+| SEG-67 (NUC-06) | Media    | Muchas rutas de Banco, Citas y Trabajo no comprobaban la edad verificada, y nada la volvía a mirar si se retiraba. | hecho     | `AdultGuard` tras la autenticación, en cada petición; `@AllowUnverified()` solo en ver el estado, el alta y borrar el perfil propio. Trabajo enseña «Verifica tu identidad». |
+| SEG-63 (resto)  | Alta     | Un perfil retirado seguía recibiendo tarjetas en Descubrir.                                                        | hecho     | `discover` devuelve vacío con `removedAt`.                                                                                                                                   |
+| UX-34           | Media    | «Guardar» aparecía bajo el dedo al cambiar un interruptor y el formulario saltaba.                                 | hecho     | El pie de `EditScreen` está siempre; sin cambios, «Guardar» apagado.                                                                                                         |
+| SEG-72          | Media    | Banco sin topes por día o mes ni reautenticación para ver la tarjeta.                                              | pendiente | Decisión de producto: importes y cuándo pedir passkey.                                                                                                                       |
+| SEG-71, SEG-76  | Media    | Clave de idempotencia por iniciador en el libro y sola en la entidad.                                              | pendiente | Con el resto de idempotencia (ROB-42).                                                                                                                                       |
+| ROB-42, ROB-61  | Media    | Volver a pulsar tras perder la respuesta duplica creaciones.                                                       | pendiente | Cabecera `Idempotency-Key` y tabla en el servidor: cambio transversal.                                                                                                       |
+| ROB-56, ROB-57  | Media    | Arranque en frío sin red: Inicio casi vacío y chat en «Preparando el cifrado».                                     | pendiente | Vuelta 9.                                                                                                                                                                    |
+| EST-99, EST-100 | Media    | Índices que faltan y refrescos de sesión acumulados.                                                               | pendiente | Migraciones propuestas; van en un PR aparte con aviso al alojamiento.                                                                                                        |
+
+Sin tocar todavía: SEG-73 a SEG-75, SEG-77 a SEG-80, UX-27 (medidas ya tomadas), UX-35 a UX-37, ROB-59,
+ROB-60, ROB-62 a ROB-64 y EST-101 a EST-106.
+
+Vuelta 9 (2ce5179; regresión completa): ronda de 10 minutos con 5 cuentas, 4.062 peticiones, 0
+errores 5xx, p95 de 20 ms, 125/125 accesos ajenos bloqueados y 128/128 entradas inválidas rechazadas.
+17 hallazgos nuevos, ninguno alto. Se confirman en vivo el guard de edad (105 de 105 rutas no exentas
+dan 403 sin verificar), ROB-58 y UX-34.
+
+| Id      | Gravedad | Qué pasa                                                                                        | Estado    | Arreglo                                                                                   |
+| ------- | -------- | ----------------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------- |
+| SEG-81  | Media    | Con la verificación retirada, el dinero seguía moviéndose desde Comida y los eventos de Social. | hecho     | `accounts.requireVerified` en pagos entre personas, cobros de comercio y liquidaciones.   |
+| EST-108 | Media    | Inicio y los avisos seguían enseñando Banco y Citas sin verificación.                           | hecho     | El centro deja fuera Banco, Citas y Trabajo si la cuenta no está verificada.              |
+| SEG-84  | Baja     | «Equipo \u202eNEMUL» se guardaba y se veía «Equipo LUMEN».                                      | hecho     | Los caracteres de sentido de lectura se quitan en `visibleText` y en `DisplayNameSchema`. |
+| UX-38   | Baja     | «Guardar» encendido sin cambios en Editar publicación y Preferencias de Citas.                  | hecho     | `changed` en los dos.                                                                     |
+| ROB-65  | Media    | El aviso de mensaje sin descifrar no se guarda ni pide sesión nueva.                            | pendiente | Con el resto del cliente de mensajería.                                                   |
+| EST-107 | Media    | La contraseña de dos pasos se calcula en el hilo principal (0,5 s).                             | pendiente | `worker_threads`.                                                                         |
+
+Sin tocar todavía: SEG-82, SEG-83, SEG-85, UX-39, UX-40 y EST-109 a EST-114.
+
+Vuelta 10 (2fc13c9; ronda final): 3.522 peticiones con 5 cuentas en 10 minutos, 0 errores 5xx, p95
+de 22 ms, ninguna ruta por encima de 300 ms, 131/131 accesos ajenos bloqueados y 155/155 entradas
+inválidas rechazadas. Se confirman SEG-81, EST-108, SEG-84 y UX-38. 8 hallazgos nuevos, ninguno alto:
+SEG-86 a SEG-88 (nombres y textos con caracteres invisibles que quedan, a quién se mira la
+verificación al pedir dinero), UX-41, UX-42 y EST-115 a EST-117 (una sola definición de «cuenta
+verificada»). Quedan abiertos.
+
+#### Quinta serie: resumen de las diez vueltas
+
+| Área       | Hallazgos | Altas | Medias | Bajas |
+| ---------- | --------- | ----- | ------ | ----- |
+| Seguridad  | 88        | 6     | 33     | 49    |
+| UI/UX      | 42        | 0     | 13     | 29    |
+| Robustez   | 65        | 10    | 29     | 26    |
+| Estructura | 117       | 19    | 57     | 41    |
+
+312 hallazgos en total, ninguno crítico. Corregidos y confirmados en el Mac: 52, más 8 a medias. Las
+rondas de carga de las vueltas 9 y 10 salen sin errores del servidor.
+
+Abiertos que necesitan una decisión de Pau:
+
+- SEG-01, SEG-03 y EST-60: qué se exige a quien recupera la cuenta y antes de borrar la cuenta o
+  quitar los dos pasos o las passkeys.
+- SEG-06: si se puede congelar una cuenta que no tiene forma de reactivarse.
+- SEG-44 (y AUD-65): avisar a los contactos cuando una cuenta añade un dispositivo.
+- SEG-72: topes diarios y mensuales en Banco y passkey para ver los datos de la tarjeta.
+- SEG-26 y SEG-28: reglas de negocio de Comida.
+- SEG-73: producción no debe arrancar con banco, tienda y verificación simulados (requisito de
+  lanzamiento).
+
+Abiertos técnicos grandes, cada uno para un trabajo propio:
+
+- Cliente de mensajería: guardar antes de confirmar, cola de envío, exclusión al cifrar, versión del
+  esquema de la base local (ROB-17, ROB-18, ROB-20, ROB-38, ROB-65, EST-79 a EST-81).
+- Idempotencia de todas las creaciones (ROB-42, ROB-61, SEG-71).
+- Rendimiento de Citas (EST-89, EST-90) y resto de comprobaciones de perfil retirado (SEG-63).
+- Índices y limpieza de sesiones, con migraciones (EST-99, EST-100).
+- Letra grande en botones y chips (UX-27) y estados sin conexión iguales en todas las pantallas
+  (UX-28, UX-33, ROB-49 a ROB-57).
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

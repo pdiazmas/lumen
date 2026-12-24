@@ -13,6 +13,7 @@ import type { Request, Response } from 'express';
 import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowUnverified } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { CitasEndpoints, CitasRoutes } from './routes';
 import { ProfileReads } from '../security/throttling';
@@ -26,11 +27,13 @@ const MEDIA_THROTTLE = perHour(5000);
 /** Perfil de Citas, preferencias y sus fotos y notas de voz (CIT-01, CIT-02, CIT-03, CIT-34). */
 @CitasRoutes()
 export class CitasController extends CitasEndpoints {
+  @AllowUnverified()
   @Get('status')
   status(@CurrentPrincipal() me: Principal): Promise<DatingStatus> {
     return this.citas.profiles.status(me.accountId);
   }
 
+  @AllowUnverified()
   @Put('profile')
   @Throttle(PROFILE_THROTTLE)
   save(
@@ -40,6 +43,7 @@ export class CitasController extends CitasEndpoints {
     return this.citas.profiles.save(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Delete('profile')
   @HttpCode(204)
   async remove(@CurrentPrincipal() me: Principal): Promise<void> {

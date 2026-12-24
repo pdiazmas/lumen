@@ -190,14 +190,14 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
       'Vende entradas falsas para un concierto.',
     );
     await fireEvent.press(
-      screen.getByRole('checkbox', {
+      screen.getByRole('button', {
         name: 'Creo de buena fe que la información es correcta y completa',
       }),
     );
     expect(
       screen.getByRole('button', { name: 'Enviar aviso' }).props.accessibilityState.disabled,
     ).toBe(true);
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Trata de abuso sexual infantil' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Trata de abuso sexual infantil' }));
     await fireEvent.press(screen.getByText('Enviar aviso'));
     expect(await screen.findByText('Aviso recibido')).toBeTruthy();
     expect(calls[0]).toMatchObject({

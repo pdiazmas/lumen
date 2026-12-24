@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAction } from './useAction';
+import { ApiError } from './client';
 import { useRetryWhile } from './useRetryWhile';
 
 export interface Page<T> {
@@ -15,36 +15,49 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
   const [items, setItems] = useState<T[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const load = useAction(
-    useCallback(
-      async (cursor: string | null) => {
+  const [busy, setBusy] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  // Cada petición lleva su número: si se pide otra (cambia el filtro a mitad de carga), la respuesta
+  // de la anterior se descarta en vez de bloquear la nueva.
+  const latest = useRef(0);
+  const run = useCallback(
+    async (cursor: string | null) => {
+      const request = ++latest.current;
+      setBusy(true);
+      setErrorCode(null);
+      try {
         const page = await fetchPage(cursor);
+        if (request !== latest.current) return;
         setItems((current) => (cursor ? [...current, ...page.items] : page.items));
         setNext(page.next);
         setLoaded(true);
-      },
-      [fetchPage],
-    ),
+      } catch (error) {
+        if (request !== latest.current) return;
+        setErrorCode(error instanceof ApiError ? error.code : 'INTERNAL');
+      } finally {
+        if (request === latest.current) setBusy(false);
+      }
+    },
+    [fetchPage],
   );
-  const { run } = load;
   const reload = useCallback(() => void run(null), [run]);
   useEffect(reload, [reload]);
   // Durante un reintento el error se borra un momento: sigue contando como sin conexión hasta que
   // el intento acaba, para que la espera crezca en vez de empezar de cero.
   const offline = useRef(false);
-  if (load.errorCode === 'NETWORK') offline.current = true;
-  else if (!load.busy) offline.current = false;
+  if (errorCode === 'NETWORK') offline.current = true;
+  else if (!busy) offline.current = false;
   useRetryWhile(offline.current && !loaded, reload);
   const more = useCallback(() => {
-    if (next && !load.busy) void run(next);
-  }, [next, load.busy, run]);
+    if (next && !busy) void run(next);
+  }, [next, busy, run]);
   return {
     items,
     setItems,
     next,
     loaded,
-    failed: !!load.error && !loaded,
-    busy: load.busy,
+    failed: errorCode !== null && !loaded,
+    busy,
     reload,
     more,
   };

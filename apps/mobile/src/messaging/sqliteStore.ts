@@ -62,6 +62,10 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
   }
 }
 
+/** SQLCipher dice «file is not a database» (código 26) cuando la clave no es la del fichero. */
+const isWrongKey = (error: unknown) =>
+  error instanceof Error && /not a database|NOTADB/i.test(error.message);
+
 /**
  * Base de datos local cifrada con SQLCipher (MSG-01, SEC-16): estado de Olm e historial.
  * Todas las consultas van parametrizadas. Si el fichero no se abre con la clave del llavero (quedó
@@ -69,7 +73,10 @@ async function openWithKey(key: string): Promise<SQLite.SQLiteDatabase> {
  */
 export async function openMessagingStore(): Promise<MessagingStore> {
   const key = await loadOrCreateKey();
-  const db = await openWithKey(key).catch(async () => {
+  const db = await openWithKey(key).catch(async (error: unknown) => {
+    // Solo se borra si la clave no abre el fichero. Con cualquier otro fallo (disco lleno, fichero
+    // ocupado) se deja como está y la mensajería lo vuelve a intentar: borrar perdía el historial.
+    if (!isWrongKey(error)) throw error;
     await SQLite.deleteDatabaseAsync(DB_NAME);
     return openWithKey(key);
   });

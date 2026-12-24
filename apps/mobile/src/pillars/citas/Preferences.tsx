@@ -19,7 +19,12 @@ function Form({ status }: { status: DatingStatus }) {
     goBack('/citas');
   });
   return (
-    <EditScreen title={t('citas.preferencesTitle')} save={save} canSave={valid}>
+    <EditScreen
+      title={t('citas.preferencesTitle')}
+      save={save}
+      canSave={valid}
+      changed={JSON.stringify(value) !== JSON.stringify(status.preferences)}
+    >
       <PreferencesFields
         value={value}
         onChange={setValue}

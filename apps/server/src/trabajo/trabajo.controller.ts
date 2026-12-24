@@ -50,6 +50,7 @@ import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
   IdParam,
+  AllowUnverified,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -76,11 +77,13 @@ const PAY_THROTTLE = perHour(30);
 export class TrabajoController {
   constructor(@Inject(TRABAJO) private readonly trabajo: Trabajo) {}
 
+  @AllowUnverified()
   @Get('profile')
   async profile(@CurrentPrincipal() me: Principal): Promise<WorkProfileState> {
     return { profile: await this.trabajo.profiles.get(me.accountId) };
   }
 
+  @AllowUnverified()
   @Put('profile')
   @Throttle(WRITE_THROTTLE)
   saveProfile(
@@ -360,8 +363,9 @@ export class TrabajoCompanyController {
   pay(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
-    @ZodBody(ShiftPaymentSchema) body: ShiftPayment,
+    // La app sigue mandando su clave; la operación se identifica por el contrato.
+    @ZodBody(ShiftPaymentSchema) _body: ShiftPayment,
   ): Promise<WorkContract> {
-    return this.trabajo.contracts.pay(me.accountId, id, body);
+    return this.trabajo.contracts.pay(me.accountId, id);
   }
 }

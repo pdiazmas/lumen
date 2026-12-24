@@ -35,8 +35,16 @@ export class ReviewService {
     );
   }
 
-  /** Ha comido de este restaurante: un pedido entregado o una reserva que ya ha pasado. */
+  /**
+   * Ha comido de este restaurante: un pedido entregado o una reserva que ya ha pasado. Quien lo
+   * lleva no cuenta como cliente: no se reseña a sí mismo.
+   */
   private async isCustomer(viewerId: string, restaurantId: string): Promise<boolean> {
+    const [own] = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(and(eq(restaurants.id, restaurantId), eq(restaurants.ownerId, viewerId)));
+    if (own) return false;
     const now = this.ctx.clock.now();
     const { day, minutes } = localNow(now);
     const [went] = await this.ctx.db

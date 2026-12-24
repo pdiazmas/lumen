@@ -30,11 +30,11 @@ describe('Crear cuenta (NUC-01)', () => {
     const next = screen.getByRole('button', { name: 'Continuar' });
     expect(next.props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '+34 612 345 678');
-    await fireEvent.press(screen.getByRole('checkbox', { name: /Acepto los Términos/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Acepto los Términos/ }));
     expect(
       screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState.disabled,
     ).toBe(true);
-    await fireEvent.press(screen.getByRole('checkbox', { name: /18 años o más/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /18 años o más/ }));
     expect(
       screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState.disabled,
     ).toBe(false);
@@ -49,8 +49,8 @@ describe('Crear cuenta (NUC-01)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/registro' });
     await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '+34 612 345 678');
-    await fireEvent.press(screen.getByRole('checkbox', { name: /Acepto los Términos/ }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: /18 años o más/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Acepto los Términos/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /18 años o más/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await waitFor(() => expect(screen).toHavePathname('/codigo'));
     const body = (path: string) => calls.find((c) => c.path === path)!.body;
@@ -118,8 +118,8 @@ describe('Códigos por teléfono y email', () => {
   beforeEach(signedOut);
   const next = () => screen.getByRole('button', { name: 'Continuar' });
   const acceptAll = async () => {
-    await fireEvent.press(screen.getByRole('checkbox', { name: /Acepto los Términos/ }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: /18 años o más/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Acepto los Términos/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /18 años o más/ }));
   };
 
   test.each([

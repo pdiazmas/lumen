@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MusicSchema, SubtitleCueSchema } from './social-video';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { USERNAME_PATTERN } from './identity';
 import { SocialCardSchema, SocialPersonSchema } from './social';
 
@@ -177,9 +177,7 @@ export const PostViewsSchema = z
   .strict();
 export type PostViews = z.infer<typeof PostViewsSchema>;
 
-export const CommentCreateSchema = z
-  .object({ body: z.string().trim().min(1).max(COMMENT_MAX) })
-  .strict();
+export const CommentCreateSchema = z.object({ body: visibleText(COMMENT_MAX) }).strict();
 export type CommentCreate = z.infer<typeof CommentCreateSchema>;
 
 export const CommentSchema = z

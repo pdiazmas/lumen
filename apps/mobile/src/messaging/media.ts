@@ -2,6 +2,7 @@ import { MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { askPermission } from '@/shell/permission';
 import type { OutgoingFile } from './runtime';
 
 /** Sin «alta calidad», las fotos se reducen y los archivos tienen un tope más bajo (MSG-09). */
@@ -74,8 +75,7 @@ export async function pickFromGallery(hd: boolean): Promise<OutgoingFile | null>
 }
 
 export async function takePhoto(hd: boolean): Promise<OutgoingFile | null> {
-  const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-  if (!granted) return null;
+  if (!(await askPermission(ImagePicker.requestCameraPermissionsAsync))) return null;
   return firstAsset(await ImagePicker.launchCameraAsync(PICKER_OPTIONS), hd);
 }
 

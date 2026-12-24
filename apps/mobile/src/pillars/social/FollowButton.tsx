@@ -22,6 +22,7 @@ export function FollowButton({
   primary = false,
   block = false,
   small,
+  name,
   onChange,
 }: {
   accountId: string;
@@ -31,6 +32,8 @@ export function FollowButton({
   block?: boolean;
   /** Botón bajo aunque sea el principal (fila de acciones del perfil). */
   small?: boolean;
+  /** A quién: en una lista, «Seguir» a secas no dice de qué fila es. */
+  name?: string;
   onChange?: (state: FollowState) => void;
 }) {
   const { t } = useTranslation();
@@ -47,6 +50,7 @@ export function FollowButton({
   return (
     <Button
       label={t(label)}
+      accessibilityLabel={name ? `${t(label)}, ${name}` : undefined}
       variant={current === 'none' && primary ? 'primary' : 'secondary'}
       small={small ?? !primary}
       block={block}

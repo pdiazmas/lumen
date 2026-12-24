@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { ModerationOriginSchema } from './moderation';
 
 /** Tema de un caso de soporte: el Núcleo (cuenta y mensajes) o un pilar (TRV-08). */
@@ -13,7 +13,7 @@ export const SUPPORT_TEXT_MAX = 2000;
 /** Casos sin resolver a la vez por persona, para que la cola no se llene de duplicados. */
 export const SUPPORT_OPEN_MAX = 5;
 
-const SupportTextSchema = z.string().trim().min(1).max(SUPPORT_TEXT_MAX);
+const SupportTextSchema = visibleText(SUPPORT_TEXT_MAX);
 
 export const SupportCaseSchema = z
   .object({
@@ -51,7 +51,7 @@ export type SupportThread = z.infer<typeof SupportThreadSchema>;
 export const SupportOpenSchema = z
   .object({
     topic: SupportTopicSchema,
-    subject: z.string().trim().min(3).max(120),
+    subject: visibleText(120, 3),
     text: SupportTextSchema,
   })
   .strict();

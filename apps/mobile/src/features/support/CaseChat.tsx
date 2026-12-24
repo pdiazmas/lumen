@@ -21,7 +21,9 @@ const REFRESH_MS = 8_000;
 export default function CaseChat() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, reload } = useFocusedResource(useCallback(() => supportApi.thread(id), [id]));
+  const { data, missing, reload } = useFocusedResource(
+    useCallback(() => supportApi.thread(id), [id]),
+  );
   const time = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const day = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const [text, setText] = useState('');
@@ -41,6 +43,7 @@ export default function CaseChat() {
   return (
     <Screen
       followEnd
+      missing={missing}
       header={
         <ScreenHeader
           title={kase ? t('support.caseTitle', { ref: kase.ref }) : ''}

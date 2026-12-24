@@ -86,9 +86,14 @@ function ActivityRow({
       subtitle={subtitle}
       last={last}
       onPress={open}
+      trailingControl={item.kind === 'follow' || item.kind === 'collab'}
       trailing={
         item.kind === 'follow' ? (
-          <FollowButton accountId={item.actor.accountId} state={item.actor.following} />
+          <FollowButton
+            accountId={item.actor.accountId}
+            state={item.actor.following}
+            name={nameOf(item.actor)}
+          />
         ) : item.kind === 'collab' ? (
           <RequestActions
             onAccept={() => void collab(item.postId, true)}

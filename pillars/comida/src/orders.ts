@@ -333,8 +333,15 @@ export class OrderService {
       .select()
       .from(orders)
       .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
-    for (const row of pending) await this.refund(row);
-    return pending.length;
+    // Una devolución que falla no deja sin intentar las demás; se reintenta en la próxima pasada.
+    let done = 0;
+    for (const row of pending) {
+      await this.refund(row).then(
+        () => (done += 1),
+        () => undefined,
+      );
+    }
+    return done;
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */

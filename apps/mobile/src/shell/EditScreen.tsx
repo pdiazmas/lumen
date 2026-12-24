@@ -6,8 +6,9 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 /**
- * Pantalla de edición: volver arriba y «Guardar» fijo al pie. Con `changed`, el pie solo sale cuando
- * hay algo que guardar, para que no tape el final de un formulario largo.
+ * Pantalla de edición: volver arriba y «Guardar» fijo al pie. El pie está siempre, para que el
+ * formulario no salte ni aparezca un botón bajo el dedo; sin cambios (`changed`), «Guardar» sale
+ * apagado.
  */
 export function EditScreen({
   title,
@@ -15,32 +16,44 @@ export function EditScreen({
   canSave = true,
   changed = true,
   saveLabel,
+  missing,
   children,
 }: {
   title: string;
-  save: { run: () => Promise<void>; busy: boolean; error: string | null };
+  save: {
+    run: () => Promise<void>;
+    busy: boolean;
+    error: string | null;
+    errorCode?: string | null;
+  };
   canSave?: boolean;
   changed?: boolean;
   /** Si guardar es otra cosa («Publicar»), el botón lo dice. */
   saveLabel?: string;
+  /** Lo que se iba a editar no existe o no es de esta cuenta: «no encontrado» en vez del formulario. */
+  missing?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
     <Screen
+      missing={missing}
       header={<ScreenHeader title={title} leading={<BackButton />} />}
       footer={
-        changed || save.busy || save.error ? (
-          <View style={{ gap: space[2] }}>
-            {save.error ? <Text tone="danger">{t('common.saveFailed')}</Text> : null}
-            <Button
-              label={saveLabel ?? t('common.save')}
-              block
-              loading={save.busy}
-              onPress={canSave && !save.busy ? () => void save.run() : undefined}
-            />
-          </View>
-        ) : undefined
+        <View style={{ gap: space[2] }}>
+          {save.error ? (
+            // Si el servidor rechaza un dato, se dice: «no se ha podido guardar» invita a repetir.
+            <Text tone="danger">
+              {save.errorCode === 'VALIDATION_FAILED' ? save.error : t('common.saveFailed')}
+            </Text>
+          ) : null}
+          <Button
+            label={saveLabel ?? t('common.save')}
+            block
+            loading={save.busy}
+            onPress={canSave && changed && !save.busy ? () => void save.run() : undefined}
+          />
+        </View>
       }
     >
       {children}

@@ -119,6 +119,8 @@ export class HighlightService {
     const result = new Map<string, StoryRow[]>();
     for (const { highlightId, story } of rows) {
       if (story.audience === 'mejores-amigos' && !closeFriend) continue;
+      // Lo retirado por moderación solo lo sigue viendo su autora.
+      if (story.removedAt && viewerId !== ownerId) continue;
       result.set(highlightId, [...(result.get(highlightId) ?? []), story]);
     }
     return result;
