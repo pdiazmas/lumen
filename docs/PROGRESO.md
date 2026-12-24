@@ -1055,6 +1055,16 @@ Abiertos técnicos grandes, cada uno para un trabajo propio:
 | ROB-20   | Renovar la sesión es una sola transacción con el token bloqueado. Repetir un refresco ya usado se atiende durante `REFRESH_RETRY_SECONDS` (60 s) anulando lo entregado la primera vez, así que solo hay una cadena viva; más tarde sigue cerrando la sesión (SEC-10). La app repite una vez la renovación si falla la red. |
 | EST-79   | La base local de los chats lleva versión (`PRAGMA user_version`) y pasos ordenados en `messaging/schemaVersion.ts`; una base de una app más nueva no se toca.                                                                                                                                                              |
 
+### Altos abiertos tras la quinta serie (tercera tanda, tras el repaso del Mac)
+
+| Hallazgo | Qué se ha hecho                                                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SEG-89   | El tope de envíos se comprueba dentro de `Ledger.post`, con la cuenta ya bloqueada: varios envíos a la vez no lo pasan.                                                                   |
+| SEG-90   | Al estar en el libro, ningún camino se salta el tope; pagar una petición pasa además por la regla de fraude (`payments.screen`).                                                          |
+| CHAT-01  | Antes de cifrar se compara la identidad que publica el contacto con la aceptada (`engine.trusts`): si cambió, no se envía y sale el aviso para aceptarla (`messages.identityBlocksSend`). |
+| ROB-65   | El aviso de «mensaje que no se pudo leer» se guarda en las preferencias del móvil y sobrevive a cerrar la app.                                                                            |
+| SEG-63   | Denunciar y deshacer un match siguen abiertos con el perfil retirado (`@AllowRemoved`); el filtro tiene prueba por HTTP.                                                                  |
+
 ### Social con el diseño de Órbita (D-141)
 
 Pau, 23-12: «copia orbita al 100% en diseño en todo lo social». Social lleva ahora una piel propia

@@ -85,6 +85,32 @@ describe('Cuenta con IBAN (BAN-01)', () => {
     expect(await balance(MARTA)).toBe(300_000);
   });
 
+  test('varios envíos a la vez no se cuelan por encima del tope (SEG-89)', async () => {
+    await topup(MARTA, 900_000);
+    await pay(MARTA, LAIA, 150_000);
+    const results = await Promise.allSettled([
+      pay(MARTA, LAIA, 100_000),
+      pay(MARTA, LAIA, 100_000),
+      pay(MARTA, LAIA, 100_000),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(await balance(MARTA)).toBe(650_000);
+  });
+
+  test('pagar una petición también cuenta para el tope (SEG-90)', async () => {
+    await topup(MARTA, 900_000);
+    await pay(MARTA, LAIA, 300_000);
+    const request = await wallet().requests.create(LAIA, {
+      from: MARTA,
+      amountCents: 100,
+      concept: 'Café',
+    });
+    await expect(
+      wallet().requests.pay(MARTA, request.id, { idempotencyKey: uuidv7() }),
+    ).rejects.toMatchObject({ code: 'SPENDING_LIMIT' });
+    expect(await balance(MARTA)).toBe(600_000);
+  });
+
   test('si se retira la verificación, la cuenta deja de pagar y de ser cobrada (SEG-81)', async () => {
     await topup(MARTA, 5000);
     env.identity.add(MARTA, 'martasoler', false);

@@ -163,7 +163,7 @@ function Composer({
             <Button
               label={t('messages.understood')}
               small
-              onPress={() => runtime.dismissUnreadable(peerId)}
+              onPress={() => void runtime.dismissUnreadable(peerId)}
             />
           }
         />

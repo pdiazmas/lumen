@@ -789,7 +789,8 @@
     "unreadChats_other": "Mensajes, {{count}} conversaciones sin leer",
     "unreadable": "No se ha podido leer un mensaje de {{name}}",
     "unreadableText": "Ha llegado cifrado de una forma que este móvil no puede abrir. Pídele que te lo envíe otra vez.",
-    "understood": "Entendido"
+    "understood": "Entendido",
+    "identityBlocksSend": "No se ha enviado: el código de seguridad de esta persona ha cambiado. Acéptalo para seguir."
   },
   "calls": {
     "calls": "Llamadas",

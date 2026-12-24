@@ -789,7 +789,8 @@
     "unreadChats_other": "Missatges, {{count}} converses sense llegir",
     "unreadable": "No s'ha pogut llegir un missatge de {{name}}",
     "unreadableText": "Ha arribat xifrat d'una manera que aquest mòbil no pot obrir. Demana-li que te'l torni a enviar.",
-    "understood": "Entesos"
+    "understood": "Entesos",
+    "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar."
   },
   "calls": {
     "calls": "Trucades",

@@ -82,14 +82,15 @@ export class PaymentService {
     });
   }
 
+  /** Regla de fraude y envíos parados, antes de cualquier pago nuevo a una persona. */
+  screen(from: AccountRow, to: AccountRow): Promise<void> {
+    return this.fraud.beforePayment(from, to);
+  }
+
   async pay(ownerId: string, input: PaymentCreate, kind?: 'pago' | 'nomina'): Promise<Movement> {
     const { from, to } = await this.parties(ownerId, input.to);
     // Repetir una operación ya hecha no es un envío nuevo: no pasa por la regla de fraude.
-    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) {
-      // La nómina la paga una empresa a su plantilla: tiene su propio importe y no cuenta aquí.
-      if (kind !== 'nomina') await this.fraud.assertWithinLimits(from, input.amountCents);
-      await this.fraud.beforePayment(from, to);
-    }
+    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) await this.screen(from, to);
     const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;

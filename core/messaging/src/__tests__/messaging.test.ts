@@ -46,6 +46,14 @@ const receive = async (me: Phone) => {
 
 describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
   let env: Env;
+  /** Cierra sesión y vuelve a entrar: mismo número de dispositivo, identidad nueva. */
+  const reinstall = async (who: Phone, seenBy: Phone) => {
+    env.identity.closeSession(who.accountId, who.caller.sessionId);
+    await env.messaging.devices.bundles(seenBy.caller, who.accountId);
+    const again = await phone(env, who.accountId);
+    expect(again.deviceId).toBe(who.deviceId);
+    return again;
+  };
   beforeAll(() => initCrypto());
   beforeEach(async () => {
     env = await setupMessaging();
@@ -199,11 +207,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const jordi = await phone(env);
     await send(jordi, marta, 'hola');
     expect(await receive(marta)).toEqual(['hola']);
-    // Jordi cierra sesión y vuelve a entrar: mismo número de dispositivo, identidad nueva.
-    env.identity.closeSession(jordi.accountId, jordi.caller.sessionId);
-    await env.messaging.devices.bundles(marta.caller, jordi.accountId);
-    const again = await phone(env, jordi.accountId);
-    expect(again.deviceId).toBe(jordi.deviceId);
+    const again = await reinstall(jordi, marta);
     await send(again, marta, 'he vuelto');
 
     const held = await marta.client.fetch();
@@ -216,6 +220,22 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     await marta.client.acceptIdentity(jordi.accountId);
     expect(await receive(marta)).toEqual(['he vuelto']);
     expect((await env.messaging.messages.inbox(marta.caller)).envelopes).toEqual([]);
+  });
+
+  test('no se cifra para una identidad que ha cambiado hasta aceptarla (CHAT-01)', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'hola');
+    expect(await receive(jordi)).toEqual(['hola']);
+    // Marta aún tiene la sesión con la identidad anterior de Jordi.
+    const again = await reinstall(jordi, marta);
+    await expect(send(marta, again, 'sigues ahí')).rejects.toMatchObject({
+      code: 'UNTRUSTED_IDENTITY',
+    });
+    expect((await env.messaging.messages.inbox(again.caller)).envelopes).toEqual([]);
+    await marta.client.acceptIdentity(jordi.accountId);
+    await send(marta, again, 'ahora sí');
+    expect(await receive(again)).toEqual(['ahora sí']);
   });
 
   test('lo descifrado sale otra vez hasta que la app confirma que lo guardó (ROB-17)', async () => {

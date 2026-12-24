@@ -1,8 +1,12 @@
-import { LumenError, type MovementKind, type TopupSource } from '@lumen/contracts';
+import { LumenError, SPENDING_LIMITS, type MovementKind, type TopupSource } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import { accounts, entries, transfers } from './schema';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Lo que cuenta para los topes: dinero que sale hacia otra persona o hacia otro banco. */
+const OUTGOING = new Set<MovementKind>(['pago', 'transferencia']);
 
 export type AccountRow = typeof accounts.$inferSelect;
 export type TransferRow = typeof transfers.$inferSelect;
@@ -48,6 +52,35 @@ export class Ledger {
     return Number(row?.total ?? 0);
   }
 
+  /**
+   * Topes de envío (SEG-72): lo ya enviado a otras personas y a otros bancos en las últimas 24
+   * horas y en los últimos 30 días, más este importe, no puede pasar del tope. Frena vaciar una
+   * cuenta de golpe con una sesión robada. Se mira con la cuenta ya bloqueada, así que varios
+   * envíos a la vez no se cuelan (SEG-89), y aquí, para que ningún camino se lo salte (SEG-90).
+   */
+  private async assertWithinLimits(tx: WalletTx, posting: Posting): Promise<void> {
+    if (!OUTGOING.has(posting.kind)) return;
+    const { dailyCents, monthlyCents } = this.ctx.limits ?? SPENDING_LIMITS;
+    const now = this.ctx.clock.now().getTime();
+    const sent = async (sinceMs: number) => {
+      const [row] = await tx
+        .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
+        .from(transfers)
+        .where(
+          and(
+            eq(transfers.debitAccountId, posting.debit.id),
+            inArray(transfers.kind, [...OUTGOING]),
+            gte(transfers.createdAt, new Date(sinceMs)),
+          ),
+        );
+      return Number(row?.total ?? 0);
+    };
+    const day = await sent(now - DAY_MS);
+    const month = await sent(now - 30 * DAY_MS);
+    if (day + posting.amountCents > dailyCents || month + posting.amountCents > monthlyCents)
+      throw new LumenError('SPENDING_LIMIT');
+  }
+
   /** El asiento que una persona ya escribió con esa clave de operación, si lo hay. */
   async find(initiatorId: string, idempotencyKey: string, db: WalletDb | WalletTx = this.ctx.db) {
     const [row] = await db
@@ -85,6 +118,7 @@ export class Ledger {
     if (!overdraftAllowed && (await this.balance(posting.debit.id, tx)) < posting.amountCents) {
       throw new LumenError('INSUFFICIENT_FUNDS');
     }
+    if (!overdraftAllowed) await this.assertWithinLimits(tx, posting);
     const { transferRef } = await this.ctx.bank.transfer({
       fromRef: posting.debit.providerRef,
       toRef: posting.credit.providerRef,

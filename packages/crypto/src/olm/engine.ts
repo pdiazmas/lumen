@@ -154,6 +154,12 @@ export class OlmEngine {
     return this.get(recordKey.session(remote)) !== null;
   }
 
+  /** false si este dispositivo publica ahora una identidad distinta de la que teníamos aceptada. */
+  async trusts(remote: E2eAddress, identityKey: B64): Promise<boolean> {
+    const pinned = this.get(recordKey.identity(remote));
+    return pinned === null || pinned === identityKey;
+  }
+
   /** Abre sesión con un dispositivo con las claves que ha publicado. */
   async processBundle(remote: E2eAddress, bundle: DeviceBundle): Promise<Op<null>> {
     return this.track(async () => {

@@ -1,3 +1,4 @@
+import { E2eError } from '@lumen/crypto/engine';
 import {
   EDIT_WINDOW_MS,
   MAX_FORWARD_SCORE,
@@ -132,6 +133,7 @@ export class MessagingRuntime {
   async start({ sync = true }: { sync?: boolean } = {}): Promise<void> {
     await initCrypto();
     await this.client.start();
+    for (const id of (await this.preferences()).unreadableFrom ?? []) this.unreadableFrom.add(id);
     if (sync) await this.sync();
   }
 
@@ -190,7 +192,14 @@ export class MessagingRuntime {
     const content = this.envelope(timed as ChatBody, group?.mode ?? mode, group?.id);
     if (group) await this.client.sendToMany(memberIds(group), content);
     else {
-      await this.client.send(peerId, content);
+      await this.client.send(peerId, content).catch((error: unknown) => {
+        // La identidad del contacto ha cambiado: sale el aviso para aceptarla antes de escribirle.
+        if (error instanceof E2eError && error.code === 'UNTRUSTED_IDENTITY') {
+          this.identityChanges.add(peerId);
+          this.notify();
+        }
+        throw error;
+      });
       if (VISIBLE.has(body.kind)) await this.updateChat(peerId, { accepted: true });
     }
     await this.apply(this.accountId, peerId, content);
@@ -493,9 +502,18 @@ export class MessagingRuntime {
   matchesScanned = (peerId: string, scanned: string) => this.client.matchesScanned(peerId, scanned);
 
   /** El aviso de «mensaje sin descifrar» de un contacto ya se ha leído. */
-  dismissUnreadable(peerId: string): void {
+  async dismissUnreadable(peerId: string): Promise<void> {
     this.unreadableFrom.delete(peerId);
     this.notify();
+    await this.saveUnreadable();
+  }
+
+  /** El aviso se guarda en el móvil: cerrar la app antes de verlo no lo pierde (ROB-65). */
+  private async saveUnreadable(): Promise<void> {
+    await this.deps.store.savePreferences({
+      ...(await this.preferences()),
+      unreadableFrom: [...this.unreadableFrom],
+    });
   }
 
   async acceptIdentity(peerId: string): Promise<void> {
@@ -544,6 +562,7 @@ export class MessagingRuntime {
     const { messages, identityChanges, unreadableFrom } = await this.client.fetch();
     identityChanges.forEach((id) => this.identityChanges.add(id));
     unreadableFrom.forEach((id) => this.unreadableFrom.add(id));
+    if (unreadableFrom.length) await this.saveUnreadable();
     for (const { senderId, content } of messages) {
       const peerId =
         content.groupId ??

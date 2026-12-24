@@ -175,6 +175,8 @@ export function citasAppHarness() {
       return { Authorization: `Bearer ${member.token}` };
     },
     http: () => request(current().app.getHttpServer()),
+    /** Un servicio del servidor arrancado, para preparar lo que no tiene ruta (moderación). */
+    service: <T>(token: string | symbol) => current().app.get<T>(token),
     /** Arranca el servidor en un puerto libre y da su dirección (pruebas de carga con fetch). */
     listen: async () => {
       const { app } = current();

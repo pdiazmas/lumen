@@ -151,6 +151,8 @@ export const PreferencesSchema = z
     readReceipts: z.boolean(),
     /** Hash Argon2id del código secreto, nunca el código. */
     secretCode: z.string().optional(),
+    /** Contactos con un aviso de «mensaje que no se pudo leer» aún sin cerrar (ROB-65). */
+    unreadableFrom: z.array(IdSchema).max(500).optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;

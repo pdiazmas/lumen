@@ -245,6 +245,13 @@ export class MessagingClient {
       const envelopes = [];
       for (const bundle of devices) {
         const address = { name: recipientId, deviceId: bundle.deviceId };
+        // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
+        // (reinstalación), cifrar con la sesión vieja mandaba mensajes que nadie podía leer.
+        if (!(await this.engine.trusts(address, bundle.identityKey))) {
+          // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
+          if (recipientId === this.accountId) continue;
+          throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
+        }
         if (!(await this.engine.hasSession(address))) {
           await this.persist(this.engine.processBundle(address, bundle));
         }
@@ -255,6 +262,7 @@ export class MessagingClient {
           ...envelope,
         });
       }
+      if (!envelopes.length) return { serverTimestamp: content.sentAt };
       try {
         return await this.api.send({ recipientId, envelopes });
       } catch (error) {
