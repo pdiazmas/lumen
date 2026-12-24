@@ -1114,7 +1114,18 @@ Tras el repaso en el Mac (PR 34 y siguiente):
 | SEG-65         | Denunciar en Citas a quien no tiene perfil responde igual y no guarda nada ni abre caso.                                 |
 | ROB-39 (parte) | La conexión se cierra también si falla la clave de la base local.                                                        |
 
-Siguen abiertos: cola de salida persistente del chat, EST-81 (resto), cruce de dos primeros mensajes,
+Tercera tanda:
+
+| Hallazgo                   | Qué se ha hecho                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| EST-81                     | El motor deshace solo las claves que tocó (`restore`) y, si guardar falla, la memoria vuelve atrás: no queda por delante del disco.                                       |
+| Cruce de primeros mensajes | Se conserva la sesión anterior con cada dispositivo (`previousSession`): si dos personas se escriben por primera vez a la vez, se leen los dos mensajes y los siguientes. |
+| SEG-18                     | Las denuncias del chat (con mensajes en claro) se borran con cualquiera de las dos cuentas.                                                                               |
+| EST-25                     | Las menciones a una cuenta y las que hizo se borran con ella.                                                                                                             |
+| EST-67                     | Una sesión sin actividad en 30 días (ya no puede renovarse) se cierra en la pasada horaria.                                                                               |
+| UX-15 (parte)              | Las pestañas de icono de Social son `tablist`/`tab`.                                                                                                                      |
+
+Siguen abiertos: cola de salida persistente del chat,
 saldos materializados de EST-42, SEG-01 (requisito de lanzamiento) y el resto de la lista de medios
 (`serie5-medios-abiertos.md` en el Mac).
 

@@ -19,6 +19,7 @@ import {
   type E2eAddress,
   type LocalIdentity,
   type OlmEngine,
+  type Op,
   type RecordChanges,
 } from '@lumen/crypto/engine';
 import { fromBase64, toBase64, utf8Decode, utf8Encode } from './bytes';
@@ -434,9 +435,16 @@ export class MessagingClient {
     return key ? (records[key] ?? null) : null;
   }
 
-  private async persist<T>(op: Promise<{ result: T; changes: RecordChanges }>): Promise<T> {
-    const { result, changes } = await op;
-    if (Object.keys(changes).length) await this.store.applyChanges(changes);
+  private async persist<T>(op: Promise<Op<T>>): Promise<T> {
+    const { result, changes, previous } = await op;
+    if (!Object.keys(changes).length) return result;
+    try {
+      await this.store.applyChanges(changes);
+    } catch (error) {
+      // Si no se ha podido guardar, la memoria vuelve a como estaba: no queda por delante del disco.
+      this.engine.restore(previous);
+      throw error;
+    }
     return result;
   }
 }

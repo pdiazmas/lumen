@@ -263,6 +263,39 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     expect(laia.client.drainNewDevices()).toEqual([jordi.accountId]);
   });
 
+  test('si no se puede guardar el estado del cifrado, el envío falla y el siguiente funciona (EST-81)', async () => {
+    const store = new MemoryDeviceStore();
+    const marta = await phone(env, uuidv7(), store);
+    const jordi = await phone(env);
+    await send(marta, jordi, 'uno');
+    const save = store.applyChanges.bind(store);
+    store.applyChanges = async () => {
+      store.applyChanges = save;
+      throw new Error('disco lleno');
+    };
+    await expect(send(marta, jordi, 'dos')).rejects.toThrow('disco lleno');
+    // La memoria no se quedó por delante del disco: lo siguiente se descifra sin huecos.
+    await send(marta, jordi, 'tres');
+    expect(await receive(jordi)).toEqual(['uno', 'tres']);
+    const restarted = await phone(env, marta.accountId, store);
+    await send(restarted, jordi, 'cuatro');
+    expect(await receive(jordi)).toEqual(['cuatro']);
+  });
+
+  test('dos primeros mensajes a la vez: los dos se leen y la conversación sigue', async () => {
+    const marta = await phone(env);
+    const jordi = await phone(env);
+    await Promise.all([send(marta, jordi, 'hola Jordi'), send(jordi, marta, 'hola Marta')]);
+    expect(await receive(marta)).toEqual(['hola Marta']);
+    expect(await receive(jordi)).toEqual(['hola Jordi']);
+    // Cada uno abrió su sesión: lo siguiente llega por cualquiera de las dos.
+    await send(marta, jordi, 'qué casualidad');
+    await send(jordi, marta, 'ya ves');
+    await send(marta, jordi, 'sí');
+    expect(await receive(jordi)).toEqual(['qué casualidad', 'sí']);
+    expect(await receive(marta)).toEqual(['ya ves']);
+  });
+
   test('con la sesión abierta, escribir no gasta claves de un solo uso del otro (EST-22)', async () => {
     const marta = await phone(env);
     const jordi = await phone(env);
@@ -333,7 +366,16 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       chunks.push(c as Buffer);
     expect(Buffer.concat(chunks).toString()).toBe('cifrado-22');
 
+    // Las denuncias llevan mensajes en claro: se van con cualquiera de las dos cuentas (SEG-18).
+    const other = uuidv7();
+    const evidence = [{ sentAt: new Date().toISOString(), text: 'mensaje denunciado' }];
+    const report = { reason: 'spam' as const, messages: evidence };
+    await env.messaging.reports.create(marta.accountId, { ...report, accountId: other });
+    await env.messaging.reports.create(other, { ...report, accountId: marta.accountId });
+
     await env.messaging.purgeAccount(marta.accountId);
+    expect(await env.messaging.reports.against(other)).toEqual([]);
+    expect(await env.messaging.reports.against(marta.accountId)).toEqual([]);
     expect(env.blobs.objects.size).toBe(0);
     await expect(env.messaging.messages.inbox(marta.caller)).rejects.toBeInstanceOf(LumenError);
   });

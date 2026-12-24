@@ -42,6 +42,8 @@ export type RecordChanges = Record<string, string | null>;
 export interface Op<T> {
   result: T;
   changes: RecordChanges;
+  /** Lo que había en cada clave tocada (null si no existía), para poder deshacer. */
+  previous: RecordChanges;
 }
 
 /** Clave publicada (de un solo uso o de reserva), firmada con la clave de firma del dispositivo. */
@@ -93,6 +95,11 @@ export const recordKey = {
   /** La cuenta Olm: claves de identidad y las privadas de un solo uso y de reserva. */
   account: 'account',
   session: (a: E2eAddress) => `session:${a.name}.${a.deviceId}`,
+  /**
+   * La sesión anterior con ese dispositivo. Si dos personas se escriben por primera vez a la vez,
+   * cada una abre la suya: se guardan las dos para poder leer lo que llegue por cualquiera.
+   */
+  previousSession: (a: E2eAddress) => `session:previous/${a.name}.${a.deviceId}`,
   identity: (a: E2eAddress) => `identity:${a.name}.${a.deviceId}`,
 };
 
@@ -109,6 +116,7 @@ interface Encrypted {
 export class OlmEngine {
   private state: EngineState | null = null;
   private changes: RecordChanges = {};
+  private previous: RecordChanges = {};
 
   constructor(private readonly core: OlmCall) {}
 
@@ -118,6 +126,7 @@ export class OlmEngine {
     return {
       result: { identityKey: created.identityKey, signingKey: created.signingKey },
       changes: { [recordKey.account]: created.account },
+      previous: {},
     };
   }
 
@@ -197,13 +206,7 @@ export class OlmEngine {
     return this.track(async () => {
       const session = this.get(recordKey.session(remote));
       if (session && (envelope.type === 'message' || (await this.matches(session, envelope)))) {
-        const out = await this.call<{ session: string; plaintext: B64 }>('session.decrypt', {
-          session,
-          type: envelope.type,
-          body: envelope.body,
-        });
-        this.set(recordKey.session(remote), out.session);
-        return out.plaintext;
+        return this.decryptWith(remote, session, envelope);
       }
       if (envelope.type !== 'prekey') throw new E2eError('INVALID_MESSAGE');
       const out = await this.call<{
@@ -215,9 +218,33 @@ export class OlmEngine {
       this.assertTrusted(remote, out.identityKey);
       this.set(recordKey.account, out.account);
       this.set(recordKey.identity(remote), out.identityKey);
+      // La que había no se tira: el otro puede seguir escribiendo por ella (primeros mensajes cruzados).
+      if (session) this.set(recordKey.previousSession(remote), session);
       this.set(recordKey.session(remote), out.session);
       return out.plaintext;
     });
+  }
+
+  /** Descifra con la sesión en uso y, si no es de ella, con la anterior. */
+  private async decryptWith(remote: E2eAddress, session: string, envelope: Envelope) {
+    const open = (with_: string) =>
+      this.call<{ session: string; plaintext: B64 }>('session.decrypt', {
+        session: with_,
+        type: envelope.type,
+        body: envelope.body,
+      });
+    try {
+      const out = await open(session);
+      this.set(recordKey.session(remote), out.session);
+      return out.plaintext;
+    } catch (error) {
+      const previous = this.get(recordKey.previousSession(remote));
+      const repeated = error instanceof E2eError && error.code === 'DUPLICATE_MESSAGE';
+      if (!previous || repeated) throw error;
+      const out = await open(previous);
+      this.set(recordKey.previousSession(remote), out.session);
+      return out.plaintext;
+    }
   }
 
   /** Acepta la nueva identidad de un contacto tras avisar al usuario. La sesión vieja se tira. */
@@ -225,6 +252,7 @@ export class OlmEngine {
     return this.track(async () => {
       this.set(recordKey.identity(remote), identityKey);
       this.remove(recordKey.session(remote));
+      this.remove(recordKey.previousSession(remote));
       return null;
     });
   }
@@ -271,17 +299,36 @@ export class OlmEngine {
 
   /** Las operaciones se aplican en memoria solo si terminan bien; si fallan, no cambia nada. */
   private async track<T>(run: () => Promise<T>): Promise<Op<T>> {
-    const before = { ...this.requireState().records };
     this.changes = {};
+    this.previous = {};
     try {
       const result = await run();
-      return { result, changes: this.changes };
+      return { result, changes: this.changes, previous: this.previous };
     } catch (error) {
-      this.requireState().records = before;
+      this.restore(this.previous);
       throw error;
     } finally {
       this.changes = {};
+      this.previous = {};
     }
+  }
+
+  /**
+   * Deshace en memoria una operación cuyos cambios no se han podido guardar (EST-81): solo las
+   * claves que tocó, para que memoria y disco sigan diciendo lo mismo.
+   */
+  restore(previous: RecordChanges): void {
+    if (!this.state) return;
+    const { records } = this.state;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === null) delete records[key];
+      else records[key] = value;
+    }
+  }
+
+  /** Apunta lo que había en una clave la primera vez que la operación en curso la toca. */
+  private remember(key: string) {
+    if (!(key in this.previous)) this.previous[key] = this.get(key);
   }
 
   private async call<T>(method: string, input: object): Promise<T> {
@@ -305,10 +352,12 @@ export class OlmEngine {
     return this.requireState().records[key] ?? null;
   }
   private set(key: string, value: string) {
+    this.remember(key);
     this.requireState().records[key] = value;
     this.changes[key] = value;
   }
   private remove(key: string) {
+    this.remember(key);
     delete this.requireState().records[key];
     this.changes[key] = null;
   }

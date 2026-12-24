@@ -4,7 +4,7 @@ import { and, asc, count, eq, gt, inArray, notInArray, or } from 'drizzle-orm';
 import { socialCards } from './cards';
 import type { SocialContext } from './context';
 import { PAGE_SIZE, decodeCursor, encodeCursor } from './pagination';
-import { commentLikes, comments, likes } from './schema';
+import { commentLikes, comments, likes, mentions } from './schema';
 import type { SafetyService } from './safety';
 import type { Tagging } from './tagging';
 import type { Visibility } from './visibility';
@@ -101,6 +101,10 @@ export class InteractionService {
     await this.ctx.db.delete(likes).where(eq(likes.accountId, accountId));
     await this.ctx.db.delete(commentLikes).where(eq(commentLikes.accountId, accountId));
     await this.ctx.db.delete(comments).where(eq(comments.authorId, accountId));
+    // Las menciones a la cuenta y las que hizo se van con ella (EST-25).
+    await this.ctx.db
+      .delete(mentions)
+      .where(or(eq(mentions.accountId, accountId), eq(mentions.actorId, accountId)));
   }
 
   private async likeState(viewerId: string, postId: string): Promise<LikeResponse> {

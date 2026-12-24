@@ -15,8 +15,11 @@ describe('plazos de conservación (SEC-32)', () => {
     expect(fresh).toBeNull(); // el refresco de 30 días ya caducó
     await env.identity.retention.purgeExpired();
 
+    // La que quedó abierta sin poder renovarse sigue en el historial, pero cerrada (EST-67).
     const leftSessions = await env.identity.ctx.db.select().from(sessions);
     expect(leftSessions.map((s) => s.id)).toEqual([principal.sessionId]);
+    expect(leftSessions[0]!.revokedAt).not.toBeNull();
+    expect(await env.identity.sessions.openIds(principal.accountId)).toEqual([]);
     expect(await env.identity.ctx.db.select().from(sessionTokens)).toEqual([]);
     await env.close();
   });
