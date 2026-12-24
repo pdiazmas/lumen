@@ -56046,14 +56046,6 @@
                     "type": "boolean"
                   }
                 },
-                "required": [
-                  "hiddenWords",
-                  "comments",
-                  "tags",
-                  "reposts",
-                  "sensitive",
-                  "hideLikeCounts"
-                ],
                 "additionalProperties": false
               }
             }

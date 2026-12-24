@@ -116,18 +116,19 @@ test('guardados: recuento y portada solo de lo visible', async () => {
     cover: null,
   });
 });
+const dinner = (guests: string[], pot: boolean) => ({
+  title: 'Cena',
+  place: 'Lleida',
+  startsAt: new Date(env().clock.now().getTime() + 48 * HOUR).toISOString(),
+  description: '',
+  guests,
+  pot,
+});
 test('invitadas con bloqueo entre si', async () => {
   await social().follows.follow(LAIA, MARTA);
   await social().follows.follow(JORDI, MARTA);
   env().identity.block(LAIA, JORDI);
-  const e = await social().events.create(MARTA, {
-    title: 'x',
-    place: 'y',
-    startsAt: new Date(env().clock.now().getTime() + 48 * HOUR).toISOString(),
-    description: '',
-    guests: [LAIA, JORDI],
-    pot: false,
-  });
+  const e = await social().events.create(MARTA, dinner([LAIA, JORDI], false));
   expect((await social().events.get(JORDI, e.id)).guests.map((g) => g.profile.username)).toEqual([
     'jordimas',
   ]);
@@ -149,14 +150,7 @@ test('editar no repite el aviso de la mencion', async () => {
 });
 test('quien organiza ve lo aportado por quien se da de baja', async () => {
   await social().follows.follow(LAIA, MARTA);
-  const e = await social().events.create(MARTA, {
-    title: 'x',
-    place: 'y',
-    startsAt: new Date(env().clock.now().getTime() + 48 * HOUR).toISOString(),
-    description: '',
-    guests: [LAIA],
-    pot: true,
-  });
+  const e = await social().events.create(MARTA, dinner([LAIA], true));
   await social().events.recordContribution(LAIA, e.id, {
     id: '01900000-0000-7000-8000-0000000000a1',
     amountCents: 1500,
