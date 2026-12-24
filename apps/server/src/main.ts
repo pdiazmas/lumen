@@ -82,6 +82,8 @@ async function main() {
     void comida?.settleRefunds().catch(() => undefined);
     // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
     void comida?.settleIntents().catch(() => undefined);
+    // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
+    void comida?.escalateClaims().catch(() => undefined);
     // Pagos programados que vencen hoy (BAN-40).
     void wallet?.scheduled.runDue().catch(() => undefined);
   };

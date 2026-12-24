@@ -2595,7 +2595,11 @@
       "text": "Explica’ns-ho",
       "refund": "Et tornem {{amount}} al teu compte.",
       "send": "Envia la incidència",
-      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}."
+      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}.",
+      "review": "Ho revisa el restaurant. Si no va arribar, et tornem {{amount}} al teu compte.",
+      "pending": "Incidència: {{reason}}. L'està revisant el restaurant.",
+      "support": "Incidència: {{reason}}. L'està revisant l'equip de LUMEN.",
+      "denied": "Incidència: {{reason}}. Després de revisar-la, no s'ha tornat la comanda."
     },
     "socialPhotos": "Fotos a Social",
     "ticket": "Tiquet",
@@ -2811,7 +2815,18 @@
     "reserveAgainAt": "Reserva una altra vegada a {{name}}",
     "pastReservations": "Anteriors i cancel·lades",
     "pickTime": "Tria una hora",
-    "noReviewsGuest": "Apareixeran aquí quan algú escrigui la primera."
+    "noReviewsGuest": "Apareixeran aquí quan algú escrigui la primera.",
+    "claims": {
+      "title": "No han arribat",
+      "refund": "Tornar",
+      "refundLabel": "Tornar la comanda: {{items}}",
+      "delivered": "Sí que es va lliurar",
+      "deliveredLabel": "Dir que sí que es va lliurar: {{items}}",
+      "refundTitle": "Vols tornar la comanda?",
+      "refundText": "El client recupera {{amount}}.",
+      "deliveredTitle": "Segur que es va lliurar?",
+      "deliveredText": "L'equip de LUMEN revisarà el cas i decidirà."
+    }
   },
   "trabajo": {
     "search": "Cerca feina",

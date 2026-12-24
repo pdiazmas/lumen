@@ -2595,7 +2595,11 @@
       "text": "Cuéntanos más",
       "refund": "Te devolvemos {{amount}} a tu cuenta.",
       "send": "Enviar incidencia",
-      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}."
+      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}.",
+      "review": "Lo revisa el restaurante. Si no llegó, te devolvemos {{amount}} a tu cuenta.",
+      "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
+      "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
+      "denied": "Incidencia: {{reason}}. Tras revisarla, no se ha devuelto el pedido."
     },
     "socialPhotos": "Fotos en Social",
     "ticket": "Ticket",
@@ -2811,7 +2815,18 @@
     "reserveAgainAt": "Reservar otra vez en {{name}}",
     "pastReservations": "Anteriores y canceladas",
     "pickTime": "Elige una hora",
-    "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera."
+    "noReviewsGuest": "Aparecerán aquí cuando alguien escriba la primera.",
+    "claims": {
+      "title": "No han llegado",
+      "refund": "Devolver",
+      "refundLabel": "Devolver el pedido: {{items}}",
+      "delivered": "Sí se entregó",
+      "deliveredLabel": "Decir que sí se entregó: {{items}}",
+      "refundTitle": "¿Devolver el pedido?",
+      "refundText": "El cliente recupera {{amount}}.",
+      "deliveredTitle": "¿Seguro que se entregó?",
+      "deliveredText": "El equipo de LUMEN revisará el caso y decidirá."
+    }
   },
   "trabajo": {
     "search": "Buscar empleo",

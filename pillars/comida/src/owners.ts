@@ -262,10 +262,11 @@ export class OwnerService {
   async panel(ownerId: string, restaurantId: string): Promise<RestaurantPanel> {
     const row = await this.owned(ownerId, restaurantId);
     const now = this.ctx.clock.now();
-    const [[restaurant], kitchen, today, tables, menu] = await Promise.all([
+    const [[restaurant], kitchen, today, claims, tables, menu] = await Promise.all([
       this.cards([row]),
       this.kitchen(restaurantId, now),
       this.today(restaurantId, now),
+      this.orderService.claims('revision', restaurantId),
       this.bookings(restaurantId, localNow(now).day),
       this.menu(restaurantId),
     ]);
@@ -279,21 +280,39 @@ export class OwnerService {
       details: { description: row.description, seats: row.seats },
       missing: PANEL_GAPS.filter((gap) => gaps[gap]),
       ...today,
+      ...(claims.length
+        ? {
+            claims: claims.map(
+              ({ customerId: _customer, restaurantName: _name, ...claim }) => claim,
+            ),
+          }
+        : {}),
       orders: kitchen,
       reservations: tables,
       dishes: menu,
     };
   }
 
-  /** Rechaza un pedido del restaurante propio que aún no ha salido; el cliente recupera todo. */
-  async rejectOrder(ownerId: string, orderId: string): Promise<void> {
+  /** El restaurante de un pedido, si es de quien pregunta; si no, como si no existiera. */
+  private async ownedOrder(ownerId: string, orderId: string): Promise<string> {
     const [order] = await this.ctx.db
       .select({ restaurantId: orders.restaurantId })
       .from(orders)
       .where(eq(orders.id, orderId));
     if (!order) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, order.restaurantId);
-    await this.orderService.reject(order.restaurantId, orderId);
+    return order.restaurantId;
+  }
+
+  /** Rechaza un pedido del restaurante propio que aún no ha salido; el cliente recupera todo. */
+  async rejectOrder(ownerId: string, orderId: string): Promise<void> {
+    await this.orderService.reject(await this.ownedOrder(ownerId, orderId), orderId);
+  }
+
+  /** El restaurante contesta a un «no llegó»: devuelve el pedido o lo deja en manos de soporte. */
+  async answerClaim(ownerId: string, orderId: string, refund: boolean): Promise<void> {
+    const restaurantId = await this.ownedOrder(ownerId, orderId);
+    await this.orderService.answerClaim('revision', orderId, refund, restaurantId);
   }
 
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */

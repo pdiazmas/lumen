@@ -1,6 +1,10 @@
+import type { Comida } from '@lumen/comida';
 import {
+  ClaimAnswerSchema,
   LumenError,
   SupportWriteSchema,
+  type ClaimAnswer,
+  type StaffOrderClaim,
   type StaffSupportCase,
   type StaffSupportThread,
   type SupportWrite,
@@ -10,6 +14,7 @@ import type { Support } from '@lumen/support';
 import type { Wallet } from '@lumen/wallet';
 import { Get, HttpCode, Inject, Optional, Post } from '@nestjs/common';
 import { WALLET } from '../banco/tokens';
+import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
 import { SUPPORT } from '../moderation/tokens';
 import { ZodBody } from '../security/validation';
@@ -26,6 +31,7 @@ export class AdminSupportController {
     @Inject(SUPPORT) private readonly support: Support,
     private readonly access: AdminAccess,
     @Optional() @Inject(WALLET) private readonly wallet?: Wallet,
+    @Optional() @Inject(COMIDA) private readonly comida?: Comida,
   ) {}
 
   @Get('cases')
@@ -75,6 +81,30 @@ export class AdminSupportController {
     const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
     await this.wallet.fraud.announceCall(accountId);
     await this.access.record(me, 'Llamada anunciada', grant);
+  }
+
+  /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */
+  @Get('order-claims')
+  async orderClaims(): Promise<StaffOrderClaim[]> {
+    if (!this.comida) return [];
+    const claims = await this.comida.orders.claims('soporte');
+    return claims.map(({ customerId: _customer, ...claim }) => claim);
+  }
+
+  /** Soporte decide: devolver el pedido entero o denegar. Queda en el registro. */
+  @Post('order-claims/:id')
+  @HttpCode(204)
+  async decideOrderClaim(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+  ): Promise<void> {
+    if (!this.comida) throw new LumenError('NOT_FOUND');
+    const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
+    if (!claim) throw new LumenError('NOT_FOUND');
+    await this.comida.orders.answerClaim('soporte', id, body.refund);
+    const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
+    await this.access.record(me, action, null, claim.customerId);
   }
 
   @Post('cases/:id/resolve')

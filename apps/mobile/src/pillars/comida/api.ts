@@ -180,6 +180,11 @@ export const comidaApi = {
     }),
   rejectOrder: (orderId: string) =>
     authedRequest(`${BASE}/owner/orders/${id(orderId)}/rejection`, { method: 'POST' }),
+  answerClaim: (orderId: string, refund: boolean) =>
+    authedRequest(`${BASE}/owner/orders/${id(orderId)}/claim`, {
+      method: 'POST',
+      body: { refund },
+    }),
   replyReview: (reviewId: string, text: string) =>
     authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

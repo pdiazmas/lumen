@@ -5,6 +5,7 @@ import {
 } from '@asteasolutions/zod-to-openapi';
 import { BANCO_ROUTES, COMIDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
+  ClaimAnswerSchema,
   HomeSchema,
   NoticesSchema,
   DatingMediaSchema,
@@ -167,6 +168,7 @@ import {
   SupportCaseSchema,
   SupportOpenSchema,
   SupportThreadSchema,
+  StaffOrderClaimSchema,
   SupportWriteSchema,
   TransparencyReportSchema,
   WebAuthnChallengeSchema,
@@ -756,6 +758,18 @@ const ADMIN_ROUTES: Route[] = (
       method: 'post',
       path: '/v1/admin/support/cases/{id}/resolve',
       summary: 'Dar un caso por resuelto',
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/order-claims',
+      summary: 'Pedidos «no llegó» que el restaurante no ha aceptado o no ha contestado',
+      response: z.array(StaffOrderClaimSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/order-claims/{id}',
+      summary: 'Devolver el pedido entero o denegar la incidencia',
+      body: ClaimAnswerSchema,
     },
     {
       method: 'get',

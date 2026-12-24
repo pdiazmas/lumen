@@ -2595,7 +2595,11 @@
       "text": "Tell us more",
       "refund": "We will refund {{amount}} to your account.",
       "send": "Send report",
-      "done": "Report: {{reason}}. We refunded {{amount}}."
+      "done": "Report: {{reason}}. We refunded {{amount}}.",
+      "review": "The restaurant reviews it. If it did not arrive, we refund {{amount}} to your account.",
+      "pending": "Issue: {{reason}}. The restaurant is reviewing it.",
+      "support": "Issue: {{reason}}. The LUMEN team is reviewing it.",
+      "denied": "Issue: {{reason}}. After review, the order was not refunded."
     },
     "socialPhotos": "Photos on Social",
     "ticket": "Receipt",
@@ -2811,7 +2815,18 @@
     "reserveAgainAt": "Book again at {{name}}",
     "pastReservations": "Past and cancelled",
     "pickTime": "Pick a time",
-    "noReviewsGuest": "They will show up here once someone writes the first one."
+    "noReviewsGuest": "They will show up here once someone writes the first one.",
+    "claims": {
+      "title": "Not arrived",
+      "refund": "Refund",
+      "refundLabel": "Refund the order: {{items}}",
+      "delivered": "It was delivered",
+      "deliveredLabel": "Say it was delivered: {{items}}",
+      "refundTitle": "Refund the order?",
+      "refundText": "The customer gets {{amount}} back.",
+      "deliveredTitle": "Sure it was delivered?",
+      "deliveredText": "The LUMEN team will review the case and decide."
+    }
   },
   "trabajo": {
     "search": "Search jobs",

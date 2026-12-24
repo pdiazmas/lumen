@@ -217,14 +217,45 @@ export const OrderIssueInputSchema = z
   .refine((issue) => issue.reason === 'no-llego' || issue.items.length > 0, { path: ['items'] });
 export type OrderIssueInput = z.infer<typeof OrderIssueInputSchema>;
 
+/**
+ * «No llegó» no se devuelve al momento: lo revisa el restaurante y, si no está de acuerdo o no
+ * contesta a tiempo, soporte (SEG-28). Las demás incidencias nacen ya devueltas.
+ */
+export const ISSUE_STATUSES = ['revision', 'soporte', 'devuelta', 'denegada'] as const;
+export const IssueStatusSchema = z.enum(ISSUE_STATUSES);
+export type IssueStatus = z.infer<typeof IssueStatusSchema>;
+/** Horas que tiene el restaurante para contestar antes de que la incidencia pase a soporte. */
+export const CLAIM_REVIEW_HOURS = 24;
+
 export const OrderIssueSchema = z
   .object({
     reason: IssueReasonSchema,
     refundCents: z.number().int(),
     createdAt: IsoDateTimeSchema,
+    /** Solo si aún se revisa o se denegó; sin él, la incidencia está devuelta. */
+    status: IssueStatusSchema.optional(),
   })
   .strict();
 export type OrderIssue = z.infer<typeof OrderIssueSchema>;
+
+/** Un «no llegó» que espera respuesta: lo que se pidió y lo que se devolvería. */
+export const OrderClaimSchema = z
+  .object({
+    orderId: IdSchema,
+    items: z.array(z.object({ name: z.string(), quantity: z.number().int() }).strict()),
+    totalCents: z.number().int(),
+    text: z.string(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type OrderClaim = z.infer<typeof OrderClaimSchema>;
+export const ClaimAnswerSchema = z.object({ refund: z.boolean() }).strict();
+export type ClaimAnswer = z.infer<typeof ClaimAnswerSchema>;
+/** La cola de soporte: además, de qué restaurante es. */
+export const StaffOrderClaimSchema = OrderClaimSchema.extend({
+  restaurantName: z.string(),
+}).strict();
+export type StaffOrderClaim = z.infer<typeof StaffOrderClaimSchema>;
 
 /** Lo que se devuelve si se cancela ahora (COM-38). */
 export const OrderCancellationSchema = z
@@ -595,6 +626,8 @@ export const RestaurantPanelSchema = z
     ordersToday: z.number().int(),
     salesTodayCents: z.number().int(),
     orders: z.array(KitchenOrderSchema),
+    /** Incidencias «no llegó» que esperan la respuesta del restaurante; no viene si no hay. */
+    claims: z.array(OrderClaimSchema).optional(),
     reservations: z.array(TableBookingSchema),
     dishes: z.array(OwnedDishSchema),
   })

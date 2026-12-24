@@ -17,6 +17,7 @@ import { comidaApi } from './api';
 import { EditDishEntry } from './EditDishEntry';
 import { HoursEditor } from './HoursEditor';
 import { KitchenOrders } from './KitchenOrders';
+import { OrderClaims } from './OrderClaims';
 import { useDayLabel, useRatingLabel } from './texts';
 import { VenueDetailsEditor } from './VenueDetailsEditor';
 
@@ -114,6 +115,7 @@ export default function RestaurantPanel() {
           ) : null}
         </View>
       ) : null}
+      {data?.claims ? <OrderClaims claims={data.claims} onChanged={reload} /> : null}
       {data ? <KitchenOrders orders={data.orders} onChanged={reload} /> : null}
       {data ? (
         <VenueDetailsEditor
