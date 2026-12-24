@@ -41,9 +41,13 @@ export class HomeService {
     return rows.map((row) => row.restaurant);
   }
 
-  async modules(viewerId: string) {
+  /**
+   * Sin permiso para usar los pedidos al recomendar (`personal`), «Para ti» enseña los destacados,
+   * los mismos para todo el mundo. «Otra vez» es el historial de la persona, no una recomendación.
+   */
+  async modules(viewerId: string, personal: boolean) {
     const ordered = await this.habits(viewerId);
-    const favourite = ordered[0]?.cuisine;
+    const favourite = personal ? ordered[0]?.cuisine : undefined;
     const [forYou, deals] = await Promise.all([
       // Quien aún no ha pedido ve los sitios destacados, para que la portada no salga vacía.
       favourite

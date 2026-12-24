@@ -104,7 +104,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TRANSFER_WAIT:
     'Las transferencias a otros bancos se activan unos días después de abrir la cuenta.',
   BALANCE_REMAINING: 'Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.',
-  ORDERS_OPEN: 'Tienes pedidos de la Tienda con dinero pendiente.',
+  ORDERS_OPEN: 'Tienes pedidos o ventas con dinero pendiente.',
   PASSKEY_REQUIRED: 'Para gestionar una empresa hace falta una passkey.',
   CONFIRMATION_REQUIRED: 'Confirma que eres tú para seguir.',
   RESERVATIONS_LIMIT: 'Ya tienes el máximo de reservas activas.',

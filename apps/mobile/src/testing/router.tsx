@@ -161,6 +161,7 @@ const ROUTES = [
   '(pilares)/comida/resenas/[id]',
   '(pilares)/comida/mis-restaurantes',
   '(pilares)/comida/abrir',
+  '(pilares)/comida/editar/[id]',
   '(pilares)/comida/liquidaciones/[id]',
   '(pilares)/comida/panel/[id]',
   '(pilares)/comida/plato/[id]',

@@ -100,6 +100,9 @@ export default function Addresses() {
         />
       }
     >
+      {addresses.length < ADDRESSES_MAX ? null : (
+        <Text tone="inkMuted">{t('comida.addressesFull', { count: ADDRESSES_MAX })}</Text>
+      )}
       {data && !addresses.length ? (
         <EmptyState
           icon="ubicacion"

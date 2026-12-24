@@ -83,7 +83,7 @@ export class AdminSupportController {
     await this.access.record(me, 'Llamada anunciada', grant);
   }
 
-  /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */
+  /** Incidencias de pedidos que el restaurante no ha aceptado o no ha contestado (SEG-28). */
   @Get('order-claims')
   async orderClaims(): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
@@ -91,7 +91,7 @@ export class AdminSupportController {
     return claims.map(({ customerId: _customer, ...claim }) => claim);
   }
 
-  /** Soporte decide: devolver el pedido entero o denegar. Queda en el registro. */
+  /** Soporte decide: devolver lo reclamado o denegar. Queda en el registro. */
   @Post('order-claims/:id')
   @HttpCode(204)
   async decideOrderClaim(

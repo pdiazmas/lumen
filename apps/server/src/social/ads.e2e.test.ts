@@ -123,15 +123,15 @@ describe('rutas de los anuncios en Reels (EMP-06)', () => {
       });
     };
     await http()
-      .put(`${base}/hours`)
+      .put(`${base}/venue`)
       .set(laia.auth)
-      .send({ opensAt: at(120), closesAt: at(180) })
+      .send({ ...VENUE, opensAt: at(120), closesAt: at(180) })
       .expect(204);
     expect(await count()).toBe(0);
     await http()
-      .put(`${base}/hours`)
+      .put(`${base}/venue`)
       .set(laia.auth)
-      .send({ opensAt: '00:00', closesAt: '00:00' })
+      .send({ ...VENUE, opensAt: '00:00', closesAt: '00:00' })
       .expect(204);
     expect(await count()).toBe(1);
     service<FlagService>(FlagService as never).kill(REEL_ADS_FLAG);

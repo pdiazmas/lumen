@@ -251,6 +251,23 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     });
     const seen = await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(200);
     expect(seen.body.sections[0].dishes[0]).toMatchObject({ allergens: ['gluten', 'sulfitos'] });
+    // La ficha se corrige entera y la pausa se ve al momento; otra persona no toca nada.
+    const venue = `${base}/restaurants/${id}/venue`;
+    await http().get(venue).set(other.auth).expect(404);
+    const sheet = await http().get(venue).set(owner.auth).expect(200);
+    expect(sheet.body).toEqual(house);
+    await http().put(venue).set(other.auth).send(house).expect(404);
+    await http()
+      .put(venue)
+      .set(owner.auth)
+      .send({ ...house, address: 'Carrer Nou 8' })
+      .expect(204);
+    const pause = `${base}/restaurants/${id}/pause`;
+    await http().put(pause).set(other.auth).send({ paused: true }).expect(404);
+    await http().put(pause).set(owner.auth).send({ paused: true }).expect(204);
+    const paused = await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(200);
+    expect(paused.body).toMatchObject({ address: 'Carrer Nou 8', open: false });
+    await http().put(pause).set(owner.auth).send({ paused: false }).expect(204);
     const money = await http().get(`${base}/restaurants/${id}/settlements`).set(owner.auth);
     expect(money.body).toEqual({ pending: { orders: 0, netCents: 0 }, settlements: [] });
     await http().post(`${base}/restaurants/${id}/settlements`).set(owner.auth).expect(409);
@@ -260,6 +277,29 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       .set(owner.auth)
       .send({ text: 'Gracias' })
       .expect(404);
+    // El restaurante anula una mesa: quien reservó lo ve en su reserva. Cerrarlo lo quita de la vista.
+    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    const table = { date, time: '21:00', partySize: 2, occasion: 'cita', notes: '' };
+    const booked = await http()
+      .post('/v1/comida/reservations')
+      .set(other.auth)
+      .send({ restaurantId: id, ...table })
+      .expect(201);
+    const same = `/v1/comida/restaurants/${id}/availability?date=${date}&party=2`;
+    const reservation = `&reservation=${booked.body.id}`;
+    await http().get(`${same}${reservation}`).set(other.auth).expect(200);
+    await http().get(`${same}${reservation}`).set(owner.auth).expect(404);
+    const undo = `${base}/reservations/${booked.body.id}/cancellation`;
+    await http().post(undo).set(other.auth).expect(404);
+    await http().post(undo).set(owner.auth).expect(204);
+    await http().post(undo).set(owner.auth).expect(409);
+    const mineNow = await http().get('/v1/comida/reservations').set(other.auth).expect(200);
+    expect(mineNow.body.reservations).toMatchObject([{ status: 'cancelada', byVenue: true }]);
+    await http().delete(`${base}/dishes/${stew.body.id}`).set(other.auth).expect(404);
+    await http().delete(`${base}/dishes/${stew.body.id}`).set(owner.auth).expect(204);
+    await http().delete(`${base}/restaurants/${id}`).set(other.auth).expect(404);
+    await http().delete(`${base}/restaurants/${id}`).set(owner.auth).expect(204);
+    await http().get(`/v1/comida/restaurants/${id}`).set(other.auth).expect(404);
   });
 
   test('con el pilar apagado sus rutas no existen', async () => {

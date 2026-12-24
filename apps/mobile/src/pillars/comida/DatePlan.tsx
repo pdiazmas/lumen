@@ -17,6 +17,7 @@ import { firstName } from './HomeModules';
 const DAYS_AHEAD = 7;
 const DAY_MS = 86_400_000;
 const TIMES = ['13:30', '14:30', '20:30', '21:30'] as const;
+type Time = (typeof TIMES)[number];
 
 interface Option {
   restaurant: RestaurantCard;
@@ -32,10 +33,15 @@ export default function DatePlan() {
   const { t } = useTranslation();
   const peer = IdSchema.safeParse(useLocalSearchParams<{ con?: string }>().con);
   const { data, failed, reload } = useFocusedResource(comidaApi.home);
-  const weekday = useFormatDate({ weekday: 'long', day: 'numeric' });
+  const weekday = useFormatDate({ weekday: 'long', day: 'numeric', month: 'short' });
   const [picked, setPicked] = useState<string | null>(null);
   const [day, setDay] = useState(1);
-  const [time, setTime] = useState<(typeof TIMES)[number]>('21:30');
+  const [wanted, setTime] = useState<Time>('21:30');
+  // Hoy, solo las horas que aún no han pasado.
+  const now = new Date();
+  const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const times = day ? TIMES : TIMES.filter((value) => value > clock);
+  const time = times.includes(wanted) ? wanted : times[0];
 
   const dayText = (offset: number) => weekday(new Date(Date.now() + offset * DAY_MS).toISOString());
   const byFriends: Option[] = (data?.friends ?? []).map(({ restaurant, people, others }) => ({
@@ -52,7 +58,7 @@ export default function DatePlan() {
   const chosen = options.find(({ restaurant }) => restaurant.id === picked)?.restaurant;
 
   const propose = () => {
-    if (!chosen || !peer.success) return;
+    if (!chosen || !time || !peer.success) return;
     offerChatDraft(
       peer.data,
       t('comida.plan.message', { place: chosen.name, day: dayText(day), time }),
@@ -70,7 +76,7 @@ export default function DatePlan() {
             label={t('comida.plan.propose')}
             variant="primary"
             block
-            onPress={chosen && peer.success ? propose : undefined}
+            onPress={chosen && time && peer.success ? propose : undefined}
           />
         ) : undefined
       }
@@ -110,8 +116,8 @@ export default function DatePlan() {
           />
           <Choice
             title={t('comida.plan.time')}
-            options={TIMES}
-            value={time}
+            options={times}
+            value={time ?? null}
             label={(value) => value}
             onChange={setTime}
           />

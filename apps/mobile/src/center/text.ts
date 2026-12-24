@@ -68,6 +68,22 @@ export function noticeText(notice: Notice, t: TFunction, euros: (cents: number) 
         title: t('center.notice.tableFree', { time: notice.detail ?? '' }),
         subtitle: t('center.notice.tableFreeSub'),
       };
+    case 'comida.booking':
+      return {
+        title: t('center.notice.tableCancelled'),
+        subtitle: t('center.notice.tableCancelledSub'),
+      };
+    case 'comida.rejected':
+      return {
+        title: t('center.notice.foodRejected'),
+        subtitle: t('center.notice.foodRejectedSub'),
+      };
+    case 'comida.issue':
+      return { title: t('center.notice.foodIssue'), subtitle: t('center.notice.foodIssueSub') };
+    case 'comida.order':
+      return { title: t('center.notice.foodOrder'), subtitle: t('center.notice.foodOrderSub') };
+    case 'comida.claim':
+      return { title: t('center.notice.foodClaim'), subtitle: t('center.notice.foodClaimSub') };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
     case 'tienda.order':
@@ -115,7 +131,18 @@ export function noticeTarget(notice: Notice): Href {
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }
         : '/trabajo/candidaturas';
     case 'comida.table':
+    case 'comida.booking':
       return '/comida/reservas';
+    case 'comida.rejected':
+    case 'comida.issue':
+      return notice.ref
+        ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
+        : '/comida/pedidos';
+    case 'comida.order':
+    case 'comida.claim':
+      return notice.ref
+        ? { pathname: '/comida/panel/[id]', params: { id: notice.ref } }
+        : '/comida/mis-restaurantes';
     case 'tienda.shipped':
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }

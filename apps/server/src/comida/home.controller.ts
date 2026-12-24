@@ -43,8 +43,10 @@ export class ComidaHomeController {
   @Get('home')
   async home(@CurrentPrincipal() me: Principal): Promise<ComidaHome> {
     const followed = (await this.social?.follows.followingIds(me.accountId, FOLLOWED_MAX)) ?? [];
+    // «Para ti» sale de lo que has pedido: solo con tu permiso (NUC-12).
+    const personal = await this.identity.consents.isGranted(me.accountId, 'cross_orders_food');
     const [modules, picks] = await Promise.all([
-      this.comida.home.modules(me.accountId),
+      this.comida.home.modules(me.accountId, personal),
       this.comida.home.recommendedBy(me.accountId, followed),
     ]);
     const shown = picks.flatMap((pick) => pick.by.slice(0, HOME_FRIENDS_SHOWN));
@@ -74,7 +76,7 @@ export class ComidaHomeController {
 
   /** Pone nombre a las partes de un pedido de grupo; Comida solo sabe de cuentas. */
   private async group(me: Principal, id: string): Promise<GroupOrder> {
-    const { hostId, parts, ...group } = await this.comida.groups.get(id);
+    const { hostId, parts, ...group } = await this.comida.groups.get(me.accountId, id);
     const profiles = new Map(
       (await this.identity.directory.profiles(parts.map((part) => part.ownerId))).map((p) => [
         p.accountId,

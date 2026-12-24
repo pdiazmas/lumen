@@ -3,16 +3,13 @@ import {
   BookingDiscountSchema,
   ClaimAnswerSchema,
   DishAvailabilitySchema,
-  OpeningHoursSchema,
-  VenueDetailsSchema,
   DishInputSchema,
   LumenError,
   OwnedRestaurantInputSchema,
   ReviewReplySchema,
+  VenuePauseSchema,
   type BookingDiscount,
   type ClaimAnswer,
-  type OpeningHours,
-  type VenueDetails,
   type DishAvailability,
   type DishInput,
   type OwnedDish,
@@ -23,9 +20,11 @@ import {
   type ReviewReply,
   type Settlement,
   type SettlementList,
+  type Venue,
+  type VenuePause,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import { Controller, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   CurrentPrincipal,
@@ -167,27 +166,53 @@ export class ComidaOwnerController {
     return this.comida.owners.setBookingDiscount(me.accountId, id, body.percent);
   }
 
-  /** Cambiar el horario (COM-28). */
-  @Put('restaurants/:id/hours')
-  @HttpCode(204)
-  @Throttle(MENU_THROTTLE)
-  setHours(
-    @CurrentPrincipal() me: Principal,
-    @IdParam('id') id: string,
-    @ZodBody(OpeningHoursSchema) body: OpeningHours,
-  ): Promise<void> {
-    return this.comida.owners.setHours(me.accountId, id, body);
+  /** La ficha entera, para corregirla: dirección, horario, envío, plazas… (COM-28). */
+  @Get('restaurants/:id/venue')
+  venue(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Venue> {
+    return this.comida.owners.venue(me.accountId, id);
   }
 
-  /** Descripción y plazas de comedor de la ficha (AUD-05). */
-  @Put('restaurants/:id/details')
+  @Put('restaurants/:id/venue')
   @HttpCode(204)
   @Throttle(MENU_THROTTLE)
-  setDetails(
+  setVenue(
     @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
-    @ZodBody(VenueDetailsSchema) body: VenueDetails,
+    @ZodBody(OwnedRestaurantInputSchema) body: OwnedRestaurantInput,
   ): Promise<void> {
-    return this.comida.owners.setDetails(me.accountId, id, body);
+    return this.comida.owners.setVenue(me.accountId, id, body);
+  }
+
+  /** Dejar de recibir pedidos un rato, o volver a recibirlos, sin tocar el horario. */
+  @Put('restaurants/:id/pause')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  setPaused(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(VenuePauseSchema) body: VenuePause,
+  ): Promise<void> {
+    return this.comida.owners.setPaused(me.accountId, id, body.paused);
+  }
+
+  /** Cerrar el local para siempre: deja de verse y se cancelan sus reservas. */
+  @Delete('restaurants/:id')
+  @HttpCode(204)
+  close(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.closeVenue(me.accountId, id);
+  }
+
+  @Delete('dishes/:id')
+  @HttpCode(204)
+  removeDish(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.owners.removeDish(me.accountId, id);
+  }
+
+  /** El restaurante no puede atender una reserva: se cancela y se avisa a quien reservó. */
+  @Post('reservations/:id/cancellation')
+  @HttpCode(204)
+  @Throttle(MENU_THROTTLE)
+  cancelBooking(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<void> {
+    return this.comida.owners.cancelBooking(me.accountId, id);
   }
 }

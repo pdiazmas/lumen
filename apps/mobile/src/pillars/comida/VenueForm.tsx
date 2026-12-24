@@ -1,0 +1,197 @@
+import {
+  ADDRESS_MAX,
+  CUISINES,
+  OwnedRestaurantInputSchema,
+  SEATS_MAX,
+  type Cuisine,
+  type OwnedRestaurantInput,
+  type PriceLevel,
+  type Venue,
+} from '@lumen/contracts';
+import { Switch, Text, TextField, space } from '@lumen/ui';
+import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import type { useAction } from '@/api/useAction';
+import { Choice } from '@/shell/Choice';
+import { EditScreen } from '@/shell/EditScreen';
+import { euroCents, euroText } from '@/shell/euroCents';
+import { SectionTitle } from '@/shell/ListSection';
+import { maskTime } from '@/shell/masks';
+import { useFieldErrors } from '@/shell/useFieldErrors';
+
+const PRICE_LEVELS: readonly PriceLevel[] = [1, 2, 3];
+const PREP_MIN = 5;
+const PREP_MAX = 90;
+
+const digits = (text: string) => text.replace(/\D/g, '');
+
+/** Lo que trae el formulario de alta antes de escribir nada. */
+const NEW_VENUE: Venue = {
+  name: '',
+  address: '',
+  description: '',
+  cuisine: CUISINES[0],
+  priceLevel: 2,
+  prepMinutes: 20,
+  opensAt: '12:00',
+  closesAt: '23:00',
+  seats: 0,
+  delivery: false,
+  pickup: true,
+  deliveryFeeCents: 0,
+};
+
+/**
+ * La ficha de un restaurante propio (COM-28): el mismo formulario para darlo de alta y para
+ * corregirlo. El horario va en 24 horas y abrir y cerrar a la misma hora significa no cerrar.
+ */
+export function VenueForm({
+  title,
+  venue = NEW_VENUE,
+  save,
+  notice,
+  children,
+}: {
+  title: string;
+  venue?: Venue;
+  save: Omit<ReturnType<typeof useAction>, 'run'> & {
+    run: (body: OwnedRestaurantInput) => Promise<void>;
+  };
+  /** Aviso sobre los campos. */
+  notice?: ReactNode;
+  /** Lo que va tras los campos. */
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(venue.name);
+  const [address, setAddress] = useState(venue.address);
+  const [description, setDescription] = useState(venue.description);
+  const [cuisine, setCuisine] = useState<Cuisine>(venue.cuisine);
+  const [priceLevel, setPriceLevel] = useState<PriceLevel>(venue.priceLevel);
+  const [prep, setPrep] = useState(String(venue.prepMinutes));
+  const [opensAt, setOpensAt] = useState(venue.opensAt);
+  const [closesAt, setClosesAt] = useState(venue.closesAt);
+  const [seats, setSeats] = useState(String(venue.seats));
+  const [delivery, setDelivery] = useState(venue.delivery);
+  const [pickup, setPickup] = useState(venue.pickup);
+  const [fee, setFee] = useState(euroText(venue.deliveryFeeCents));
+  const input = {
+    name,
+    address,
+    description,
+    cuisine,
+    priceLevel,
+    prepMinutes: Number(prep),
+    opensAt,
+    closesAt,
+    seats: Number(seats),
+    delivery,
+    pickup,
+    deliveryFeeCents: delivery ? euroCents(fee) : 0,
+  };
+  const body = OwnedRestaurantInputSchema.safeParse(input);
+  const check = useFieldErrors(body.error?.issues);
+  return (
+    <EditScreen
+      title={title}
+      save={{ ...save, run: async () => (body.success ? save.run(body.data) : undefined) }}
+      canSave={body.success}
+    >
+      {notice}
+      <TextField
+        label={t('comida.owner.name')}
+        value={name}
+        onChangeText={setName}
+        maxLength={60}
+        {...check('name', t('comida.owner.nameError'))}
+      />
+      <TextField
+        label={t('comida.owner.address')}
+        value={address}
+        onChangeText={setAddress}
+        maxLength={ADDRESS_MAX}
+        {...check('address', t('comida.owner.addressError'))}
+      />
+      <TextField
+        label={t('comida.owner.about')}
+        value={description}
+        onChangeText={setDescription}
+        maxLength={200}
+        multiline
+      />
+      <SectionTitle>{t('comida.owner.serving')}</SectionTitle>
+      <View>
+        <Switch label={t('comida.mode.recoger')} value={pickup} onChange={setPickup} />
+        <Switch label={t('comida.mode.domicilio')} value={delivery} onChange={setDelivery} last />
+      </View>
+      {pickup || delivery ? null : <Text tone="danger">{t('comida.owner.servingError')}</Text>}
+      {delivery ? (
+        <TextField
+          label={t('comida.owner.deliveryFee')}
+          value={fee}
+          onChangeText={setFee}
+          keyboardType="decimal-pad"
+          maxLength={5}
+          {...check('deliveryFeeCents', t('comida.owner.deliveryFeeError'))}
+        />
+      ) : null}
+      <Choice
+        title={t('comida.owner.cuisine')}
+        options={CUISINES}
+        value={cuisine}
+        label={(item) => t(`comida.cuisine.${item}`)}
+        onChange={setCuisine}
+      />
+      <Choice
+        title={t('comida.owner.priceLevel')}
+        options={PRICE_LEVELS}
+        value={priceLevel}
+        label={(level) => '€'.repeat(level)}
+        spoken={(level) => t(`comida.priceLevel.${level}`)}
+        onChange={setPriceLevel}
+      />
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('comida.owner.opensAt')}
+            help={t('comida.owner.hoursHelp')}
+            value={opensAt}
+            onChangeText={(text) => setOpensAt(maskTime(text))}
+            keyboardType="number-pad"
+            maxLength={5}
+            {...check('opensAt', t('comida.owner.hourError'))}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label={t('comida.owner.closesAt')}
+            value={closesAt}
+            onChangeText={(text) => setClosesAt(maskTime(text))}
+            keyboardType="number-pad"
+            maxLength={5}
+            {...check('closesAt', t('comida.owner.hourError'))}
+          />
+        </View>
+      </View>
+      <TextField
+        label={t('comida.owner.prepMinutes')}
+        value={prep}
+        onChangeText={(text) => setPrep(digits(text))}
+        keyboardType="number-pad"
+        maxLength={2}
+        {...check('prepMinutes', t('comida.owner.prepError', { min: PREP_MIN, max: PREP_MAX }))}
+      />
+      <TextField
+        label={t('comida.owner.seats')}
+        help={t('comida.owner.seatsHelp')}
+        value={seats}
+        onChangeText={(text) => setSeats(digits(text))}
+        keyboardType="number-pad"
+        maxLength={3}
+        {...check('seats', t('comida.owner.seatsError', { max: SEATS_MAX }))}
+      />
+      {children}
+    </EditScreen>
+  );
+}

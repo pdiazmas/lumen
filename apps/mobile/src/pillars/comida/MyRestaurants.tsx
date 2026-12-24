@@ -46,7 +46,13 @@ export default function MyRestaurants() {
             }
             trailing={
               <Badge
-                label={t(restaurant.open ? 'comida.open' : 'comida.closed')}
+                label={t(
+                  restaurant.paused
+                    ? 'comida.owner.paused'
+                    : restaurant.open
+                      ? 'comida.open'
+                      : 'comida.closed',
+                )}
                 tone={restaurant.open ? 'success' : 'neutral'}
               />
             }

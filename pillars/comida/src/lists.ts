@@ -7,7 +7,7 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import { lockAccount, type ComidaContext } from './context';
 import type { RestaurantService } from './restaurants';
 import { foodListItems, foodLists, restaurants } from './schema';
 
@@ -58,11 +58,15 @@ export class FoodListService {
   }
 
   async create(ownerId: string, name: string): Promise<FoodList[]> {
-    if ((await this.list(ownerId)).length >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
     const createdAt = this.ctx.clock.now();
-    await this.ctx.db
-      .insert(foodLists)
-      .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      const mine = await tx.$count(foodLists, eq(foodLists.ownerId, ownerId));
+      if (mine >= FOOD_LISTS_MAX) throw new LumenError('CONFLICT');
+      await tx
+        .insert(foodLists)
+        .values({ id: uuidv7(createdAt.getTime()), ownerId, name, shared: false, createdAt });
+    });
     return this.list(ownerId);
   }
 

@@ -12,8 +12,8 @@ import { cuisinePhoto } from '@/shell/photos';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
-import { repeatOrder } from './cartStore';
 import { isActive, useOrderStatus } from './texts';
+import { useRepeatOrder } from './useRepeatOrder';
 
 type Cuisines = ReadonlyMap<string, Cuisine>;
 
@@ -37,10 +37,12 @@ function OrderRows({
   title,
   orders,
   cuisines,
+  onRepeat,
 }: {
   title: string;
   orders: Order[];
   cuisines: Cuisines;
+  onRepeat: (order: Order) => void;
 }) {
   const { t } = useTranslation();
   const euros = useEuros();
@@ -63,13 +65,10 @@ function OrderRows({
               active ? undefined : (
                 <Button
                   label={t('comida.repeat')}
-                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}`}
+                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${date(order.createdAt)}`}
                   variant="ghost"
                   small
-                  onPress={() => {
-                    repeatOrder(order);
-                    router.push('/comida/carrito');
-                  }}
+                  onPress={() => onRepeat(order)}
                 />
               )
             }
@@ -90,18 +89,26 @@ export default function Orders() {
   const { data, failed, reload } = useFocusedResource(comidaApi.orders);
   const cuisines = useCuisines();
   const orders = data?.orders ?? [];
+  const { repeat, sheet } = useRepeatOrder();
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
       header={<ScreenHeader title={t('comida.orders')} leading={<BackButton />} />}
     >
-      <OrderRows title={t('comida.ongoing')} orders={orders.filter(isActive)} cuisines={cuisines} />
+      <OrderRows
+        title={t('comida.ongoing')}
+        orders={orders.filter(isActive)}
+        cuisines={cuisines}
+        onRepeat={repeat}
+      />
       <OrderRows
         title={t('comida.past')}
         orders={orders.filter((order) => !isActive(order))}
         cuisines={cuisines}
+        onRepeat={repeat}
       />
+      {sheet}
       {data && !orders.length ? (
         <EmptyState icon="comida" title={t('comida.noOrders')} text={t('comida.noOrdersText')} />
       ) : null}

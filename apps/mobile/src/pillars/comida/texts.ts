@@ -1,5 +1,7 @@
 import {
   ORDER_DELIVERY_MINUTES,
+  type Allergen,
+  type Dish,
   type Order,
   type OrderMode,
   type RatingSummary,
@@ -28,15 +30,42 @@ export const isActive = (order: Order) =>
   order.status !== 'entregado' && order.status !== 'cancelado';
 
 /** El nombre de un estado: un pedido para recoger no se «entrega», se recoge. */
-export const statusKey = (order: Order, status: Order['status'] = order.status) =>
+export const statusKey = (
+  order: Pick<Order, 'status' | 'mode'>,
+  status: Order['status'] = order.status,
+) =>
   status === 'entregado' && order.mode === 'recoger'
     ? 'comida.pickedUp'
     : `comida.status.${status}`;
 
+/** «4F2A»: lo que se dice en el mostrador. Es el final del identificador; el principio es la fecha. */
+export const shortCode = (id: string) => id.slice(-4).toUpperCase();
+
+/** «Gluten, Lácteos». */
+export function useAllergenNames() {
+  const { t } = useTranslation();
+  return (list: readonly Allergen[]) =>
+    list.map((allergen) => t(`comida.allergen.${allergen}`)).join(', ');
+}
+
+/** «Contiene: Gluten. Puede contener: Soja.»: lo mismo que la ficha del plato, en una línea. */
+export function useAllergenLine() {
+  const { t } = useTranslation();
+  const names = useAllergenNames();
+  return ({ allergens, traces }: Pick<Dish, 'allergens' | 'traces'>) =>
+    [
+      allergens.length ? t('comida.contains', { list: names(allergens) }) : t('comida.noAllergens'),
+      ...(traces.length ? [t('comida.traces', { list: names(traces) })] : []),
+    ].join(' ');
+}
+
+/** La hora de un paso en 24 horas, como los horarios de los locales y las reservas. */
+export const useClock = () => useFormatDate({ timeStyle: 'short', hourCycle: 'h23' });
+
 /** «En cocina · llega sobre las 21:40»: el estado de un pedido y su hora estimada. */
 export function useOrderStatus() {
   const { t } = useTranslation();
-  const time = useFormatDate({ timeStyle: 'short' });
+  const time = useClock();
   return (order: Order) => {
     const status = t(statusKey(order));
     if (!isActive(order)) return status;
@@ -45,15 +74,18 @@ export function useOrderStatus() {
   };
 }
 
-/** «4,5 · 12 reseñas», con la media en el formato del idioma. */
-export function useRatingLabel() {
+/**
+ * «4,5 · 12 reseñas», con la media en el formato del idioma. La versión hablada dice que son
+ * estrellas, que en pantalla lo cuenta el icono.
+ */
+export function useRatingLabel(key: 'comida.rating' | 'comida.ratingSpoken' = 'comida.rating') {
   const { t, i18n } = useTranslation();
   const average = new Intl.NumberFormat(i18n.language, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
   return (rating: RatingSummary) =>
-    t('comida.rating', { average: average.format(rating.average), count: rating.count });
+    t(key, { average: average.format(rating.average), count: rating.count });
 }
 
 export { dayFromToday, useDayLabel } from '@/shell/calendarDay';

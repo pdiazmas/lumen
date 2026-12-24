@@ -7,6 +7,8 @@ interface Options<T> {
   title: string;
   options: readonly T[];
   label: (option: T) => string;
+  /** Lo que se lee en voz alta, si el texto solo no dice de qué grupo es. */
+  spoken?: (option: T) => string;
 }
 
 /** Elegir una opción entre unas pocas, en una fila de pastillas; `null` si aún no hay ninguna. */
@@ -15,6 +17,7 @@ export function Choice<T extends string | number>({
   options,
   value,
   label,
+  spoken,
   onChange,
 }: Options<T> & { value: T | null; onChange: (option: T) => void }) {
   return (
@@ -25,6 +28,7 @@ export function Choice<T extends string | number>({
           <Chip
             key={option}
             label={label(option)}
+            accessibilityLabel={spoken?.(option)}
             selected={value === option}
             onPress={() => onChange(option)}
           />
@@ -40,6 +44,7 @@ export function MultiChoice<T extends string>({
   options,
   values,
   label,
+  spoken,
   onChange,
 }: Options<T> & { values: readonly T[]; onChange: (options: T[]) => void }) {
   return (
@@ -50,6 +55,7 @@ export function MultiChoice<T extends string>({
           <Chip
             key={option}
             label={label(option)}
+            accessibilityLabel={spoken?.(option)}
             selected={values.includes(option)}
             onPress={() =>
               onChange(

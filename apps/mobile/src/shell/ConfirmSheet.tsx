@@ -7,11 +7,14 @@ import { useAction } from '@/api/useAction';
 export function ConfirmSheet({
   title,
   text,
+  cancelLabel,
   onConfirm,
   onClose,
 }: {
   title: string;
   text: string;
+  /** Si lo que se confirma ya es cancelar algo, «Cancelar» a secas se confunde. */
+  cancelLabel?: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -29,7 +32,7 @@ export function ConfirmSheet({
           loading={action.busy}
           onPress={() => void action.run()}
         />
-        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+        <Button label={cancelLabel ?? t('common.cancel')} variant="ghost" block onPress={onClose} />
       </View>
     </Sheet>
   );

@@ -1,11 +1,11 @@
 import type { Dish } from '@lumen/contracts';
-import { Badge, Button, EmptyState, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Badge, Button, IconButton, ListItem, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -34,11 +34,13 @@ export default function Restaurant() {
   const summary = useRestaurantSummary();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ratingLabel = useRatingLabel();
+  const spokenRating = useRatingLabel('comida.ratingSpoken');
   const {
     data: restaurant,
     failed,
+    missing,
     reload,
-  } = useResource(useCallback(() => comidaApi.restaurant(id), [id]));
+  } = useFocusedResource(useCallback(() => comidaApi.restaurant(id), [id]));
   const favorite = useAction(async (value: boolean) => {
     await comidaApi.setFavorite(id, value);
     await reload();
@@ -52,12 +54,18 @@ export default function Restaurant() {
   const [listing, setListing] = useState(false);
   if (!restaurant) {
     return (
-      <Screen header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}>
-        {failed ? <EmptyState icon="sin-conexion" title={t('comida.loadFailed')} /> : null}
+      <Screen
+        header={<ScreenHeader title={t('nav.comida')} leading={<BackButton />} />}
+        failed={failed}
+        missing={missing}
+        onRefresh={reload}
+      >
+        {null}
       </Screen>
     );
   }
   const priced = priceCart(cart, restaurant);
+  const saving = favorite.error ?? recommend.error;
   const inCart = new Map(priced.lines.map((line) => [line.dishId, line.quantity]));
   return (
     <Screen
@@ -158,6 +166,9 @@ export default function Restaurant() {
           ) : null}
           <Button
             label={restaurant.rating ? ratingLabel(restaurant.rating) : t('comida.reviews')}
+            accessibilityLabel={
+              restaurant.rating ? spokenRating(restaurant.rating) : t('comida.reviews')
+            }
             icon="estrella"
             variant="secondary"
             small
@@ -196,6 +207,7 @@ export default function Restaurant() {
           ) : null}
         </View>
       </View>
+      {saving ? <Text tone="danger">{saving}</Text> : null}
       {restaurant.sections.map((section) => (
         <ListSection key={section.name} title={section.name}>
           {section.dishes.map((item, i) => (

@@ -1,13 +1,15 @@
 import {
   ALLERGENS,
   DIETS,
+  DISH_PRICE_MAX_CENTS,
   DishInputSchema,
   ORDER_NOTE_MAX,
+  dietClashes,
   type Allergen,
   type Diet,
   type OwnedDish,
 } from '@lumen/contracts';
-import { SecurityAlert, TextField } from '@lumen/ui';
+import { Button, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +20,8 @@ import { MultiChoice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { useFieldErrors } from '@/shell/useFieldErrors';
 import { comidaApi } from './api';
 
 /**
@@ -62,15 +66,17 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
   const [allergens, setAllergens] = useState<Allergen[]>(dish?.allergens ?? []);
   const [traces, setTraces] = useState<Allergen[]>(dish?.traces ?? []);
   const [diets, setDiets] = useState<Diet[]>(dish?.diets ?? []);
+  const [removing, setRemoving] = useState(false);
+  const labels = { allergens, traces: traces.filter((item) => !allergens.includes(item)), diets };
   const body = DishInputSchema.safeParse({
     section,
     name,
     description,
     priceCents: euroCents(price),
-    allergens,
-    traces: traces.filter((item) => !allergens.includes(item)),
-    diets,
+    ...labels,
   });
+  const check = useFieldErrors(body.error?.issues);
+  const clashes = dietClashes(labels);
   const save = useAction(async () => {
     if (!body.success) return;
     await (dish
@@ -85,11 +91,15 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
       save={save}
       canSave={body.success}
     >
+      {save.errorCode === 'CONFLICT' ? (
+        <Text tone="danger">{t('comida.owner.menuFull')}</Text>
+      ) : null}
       <TextField
         label={t('comida.owner.dishName')}
         value={name}
         onChangeText={setName}
         maxLength={60}
+        {...check('name', t('comida.owner.dishNameError'))}
       />
       <TextField
         label={t('comida.owner.section')}
@@ -97,6 +107,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         value={section}
         onChangeText={setSection}
         maxLength={30}
+        {...check('section', t('comida.owner.sectionError'))}
       />
       <TextField
         label={t('comida.owner.price')}
@@ -104,6 +115,7 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         onChangeText={setPrice}
         keyboardType="decimal-pad"
         maxLength={6}
+        {...check('priceCents', t('comida.owner.priceError', { max: DISH_PRICE_MAX_CENTS / 100 }))}
       />
       <TextField
         label={t('comida.owner.dishAbout')}
@@ -121,13 +133,15 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         options={ALLERGENS}
         values={allergens}
         label={allergenLabel}
+        spoken={(item) => t('comida.owner.containsOne', { name: allergenLabel(item) })}
         onChange={setAllergens}
       />
       <MultiChoice
         title={t('comida.owner.traces')}
         options={ALLERGENS}
-        values={traces}
+        values={labels.traces}
         label={allergenLabel}
+        spoken={(item) => t('comida.owner.tracesOne', { name: allergenLabel(item) })}
         onChange={setTraces}
       />
       <MultiChoice
@@ -137,6 +151,30 @@ function DishForm({ restaurantId, dish }: { restaurantId: string; dish?: OwnedDi
         label={(item) => t(`comida.diet.${item}`)}
         onChange={setDiets}
       />
+      {clashes.map((diet) => (
+        <Text key={diet} tone="danger">
+          {t(`comida.owner.dietClash.${diet}`)}
+        </Text>
+      ))}
+      {dish ? (
+        <Button
+          label={t('comida.owner.removeDish')}
+          variant="danger"
+          block
+          onPress={() => setRemoving(true)}
+        />
+      ) : null}
+      {dish && removing ? (
+        <ConfirmSheet
+          title={t('comida.owner.removeDish')}
+          text={t('comida.owner.removeDishText', { name: dish.name })}
+          onConfirm={async () => {
+            await comidaApi.removeDish(dish.id);
+            router.back();
+          }}
+          onClose={() => setRemoving(false)}
+        />
+      ) : null}
     </EditScreen>
   );
 }

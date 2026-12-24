@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
 import { QuantityStepper } from '@/shell/QuantityStepper';
 import { canAddLine, setLine, useCart } from './cartStore';
+import { useAllergenNames } from './texts';
 
 /**
  * Un plato antes de añadirlo (m-com-plato; COM-23): los alérgenos van siempre, también cuando no
@@ -34,10 +35,14 @@ export function DishSheet({
   const [quantity, setQuantity] = useState(current?.quantity ?? 1);
   const [note, setNote] = useState(current?.note ?? '');
   const other = cart.restaurantId !== null && cart.restaurantId !== restaurantId;
-  const names = (list: Dish['allergens']) =>
-    list.map((allergen) => t(`comida.allergen.${allergen}`)).join(', ');
+  const names = useAllergenNames();
   const add = () => {
-    setLine(restaurantId, { dishId: dish.id, quantity, note: note.trim() });
+    setLine(restaurantId, {
+      dishId: dish.id,
+      name: dish.name,
+      quantity,
+      note: note.trim(),
+    });
     onClose();
     onAdded?.();
   };

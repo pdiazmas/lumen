@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { CardHeading } from '@/shell/CardHeading';
@@ -12,6 +13,12 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { comidaApi } from './api';
 import { useDayLabel } from './texts';
+
+/** «Mañana, 21:00». */
+function useWhen() {
+  const dayLabel = useDayLabel();
+  return ({ date, time }: Pick<Reservation, 'date' | 'time'>) => `${dayLabel(date)}, ${time}`;
+}
 
 function ReservationCard({
   reservation,
@@ -23,6 +30,9 @@ function ReservationCard({
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
   const upcoming = reservation.status === 'confirmada';
+  const when = useWhen();
+  // Dos reservas en el mismo sitio se distinguen por su día y su hora.
+  const place = { name: reservation.restaurantName, when: when(reservation) };
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -39,6 +49,7 @@ function ReservationCard({
         <Text variant="bodySm" tone="inkMuted">
           {reservation.address}
         </Text>
+        {reservation.byVenue ? <Text>{t('comida.cancelledByVenue')}</Text> : null}
         {reservation.discountPercent ? (
           <Text variant="bodySm">
             {t('comida.discountAtTable', { percent: reservation.discountPercent })}
@@ -60,7 +71,7 @@ function ReservationCard({
               label={t('comida.change')}
               variant="secondary"
               small
-              accessibilityLabel={t('comida.changeAt', { name: reservation.restaurantName })}
+              accessibilityLabel={t('comida.changeAt', place)}
               onPress={() =>
                 router.push({
                   pathname: '/comida/reservar/[id]',
@@ -72,7 +83,7 @@ function ReservationCard({
               label={t('common.cancel')}
               variant="ghost"
               small
-              accessibilityLabel={t('comida.cancelAt', { name: reservation.restaurantName })}
+              accessibilityLabel={t('comida.cancelAt', place)}
               onPress={onCancel}
             />
           </View>
@@ -81,7 +92,7 @@ function ReservationCard({
             label={t('comida.reserveAgain')}
             variant="secondary"
             small
-            accessibilityLabel={t('comida.reserveAgainAt', { name: reservation.restaurantName })}
+            accessibilityLabel={t('comida.reserveAgainAt', place)}
             onPress={() =>
               router.push({
                 pathname: '/comida/reservar/[id]',
@@ -155,10 +166,15 @@ export default function Reservations() {
     }, []),
   );
   const waiting = data?.entries ?? [];
+  const leave = useAction(async (entryId: string) => {
+    await comidaApi.leaveWaitlist(entryId);
+    await reload();
+  });
+  const when = useWhen();
   const [cancelling, setCancelling] = useState<Reservation | null>(null);
   const all = data?.reservations ?? [];
-  // Las que vienen, de la más cercana a la más lejana.
-  const upcoming = all.filter((item) => item.status === 'confirmada').reverse();
+  // El servidor ya las manda en orden: las que vienen, de la más cercana a la más lejana.
+  const upcoming = all.filter((item) => item.status === 'confirmada');
   const past = all.filter((item) => item.status !== 'confirmada');
   const cards = (list: Reservation[]) => (
     <View style={{ gap: space[3] }}>
@@ -179,15 +195,9 @@ export default function Reservations() {
       {waiting.length ? (
         <ListSection title={t('comida.waitlist.title')}>
           <View style={{ gap: space[3] }}>
+            {leave.error ? <Text tone="danger">{leave.error}</Text> : null}
             {waiting.map((entry) => (
-              <WaitingCard
-                key={entry.id}
-                entry={entry}
-                onLeave={async () => {
-                  await comidaApi.leaveWaitlist(entry.id);
-                  await reload();
-                }}
-              />
+              <WaitingCard key={entry.id} entry={entry} onLeave={() => void leave.run(entry.id)} />
             ))}
           </View>
         </ListSection>
@@ -205,7 +215,11 @@ export default function Reservations() {
       {cancelling ? (
         <ConfirmSheet
           title={t('comida.cancelReservation')}
-          text={t('comida.cancelReservationText', { name: cancelling.restaurantName })}
+          text={t('comida.cancelReservationText', {
+            name: cancelling.restaurantName,
+            when: when(cancelling),
+          })}
+          cancelLabel={t('comida.keepReservation')}
           onConfirm={async () => {
             await comidaApi.cancelReservation(cancelling.id);
             setCancelling(null);

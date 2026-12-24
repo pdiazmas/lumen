@@ -1,4 +1,10 @@
-import { ISSUE_REASONS, ISSUE_TEXT_MAX, type IssueReason, type Order } from '@lumen/contracts';
+import {
+  CLAIM_REVIEW_HOURS,
+  ISSUE_REASONS,
+  ISSUE_TEXT_MAX,
+  type IssueReason,
+  type Order,
+} from '@lumen/contracts';
 import { Button, Checkbox, Chip, Sheet, Text, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +32,8 @@ export function IssueSheet({
   const [items, setItems] = useState<number[]>([]);
   const [text, setText] = useState('');
   const whole = reason === 'no-llego';
+  // Solo una parte del pedido se devuelve al momento; el resto lo revisa antes el restaurante.
+  const reviewed = whole || items.length === order.items.length;
   const refundCents = whole
     ? order.totalCents
     : items.reduce((sum, i) => sum + order.items[i]!.unitPriceCents * order.items[i]!.quantity, 0);
@@ -66,7 +74,10 @@ export function IssueSheet({
         multiline
       />
       <Text tone="inkMuted">
-        {t(whole ? 'comida.issue.review' : 'comida.issue.refund', { amount: euros(refundCents) })}
+        {t(reviewed ? 'comida.issue.review' : 'comida.issue.refund', {
+          amount: euros(refundCents),
+          hours: CLAIM_REVIEW_HOURS,
+        })}
       </Text>
       {send.error ? <Text tone="danger">{send.error}</Text> : null}
       <Button

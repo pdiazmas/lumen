@@ -13688,6 +13688,11 @@
                               "banco.hold",
                               "trabajo.status",
                               "comida.table",
+                              "comida.booking",
+                              "comida.rejected",
+                              "comida.issue",
+                              "comida.order",
+                              "comida.claim",
                               "tienda.shipped",
                               "tienda.order",
                               "tienda.return"
@@ -81481,6 +81486,14 @@
                         "type": "string",
                         "format": "uuid"
                       },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "no-llego",
+                          "falta-algo",
+                          "llego-mal"
+                        ]
+                      },
                       "items": {
                         "type": "array",
                         "items": {
@@ -81503,6 +81516,9 @@
                       "totalCents": {
                         "type": "integer"
                       },
+                      "refundCents": {
+                        "type": "integer"
+                      },
                       "text": {
                         "type": "string"
                       },
@@ -81512,15 +81528,21 @@
                       },
                       "restaurantName": {
                         "type": "string"
+                      },
+                      "denied": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
                       "orderId",
+                      "reason",
                       "items",
                       "totalCents",
+                      "refundCents",
                       "text",
                       "createdAt",
-                      "restaurantName"
+                      "restaurantName",
+                      "denied"
                     ],
                     "additionalProperties": false
                   }
@@ -102872,9 +102894,370 @@
         }
       }
     },
-    "/v1/comida/owner/restaurants/{id}/details": {
+    "/v1/comida/owner/restaurants/{id}/venue": {
+      "get": {
+        "summary": "Ficha entera de un local propio, para corregirla",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "cuisine": {
+                      "type": "string",
+                      "enum": [
+                        "catalana",
+                        "japonesa",
+                        "brasa",
+                        "vegana",
+                        "italiana",
+                        "mediterranea"
+                      ]
+                    },
+                    "priceLevel": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "enum": [
+                            1
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            2
+                          ]
+                        },
+                        {
+                          "type": "number",
+                          "enum": [
+                            3
+                          ]
+                        }
+                      ]
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "prepMinutes": {
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 90
+                    },
+                    "delivery": {
+                      "type": "boolean"
+                    },
+                    "pickup": {
+                      "type": "boolean"
+                    },
+                    "deliveryFeeCents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000
+                    },
+                    "opensAt": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "closesAt": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "seats": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 200
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "cuisine",
+                    "priceLevel",
+                    "description",
+                    "address",
+                    "prepMinutes",
+                    "delivery",
+                    "pickup",
+                    "deliveryFeeCents",
+                    "opensAt",
+                    "closesAt",
+                    "seats"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
-        "summary": "Cambiar la descripción y las plazas de comedor del local propio",
+        "summary": "Cambiar la ficha de un local propio",
         "security": [
           {
             "bearer": []
@@ -102886,9 +103269,72 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "cuisine": {
+                    "type": "string",
+                    "enum": [
+                      "catalana",
+                      "japonesa",
+                      "brasa",
+                      "vegana",
+                      "italiana",
+                      "mediterranea"
+                    ]
+                  },
+                  "priceLevel": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          2
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          3
+                        ]
+                      }
+                    ]
+                  },
                   "description": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "prepMinutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 90
+                  },
+                  "delivery": {
+                    "type": "boolean"
+                  },
+                  "pickup": {
+                    "type": "boolean"
+                  },
+                  "deliveryFeeCents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "opensAt": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "closesAt": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                   },
                   "seats": {
                     "type": "integer",
@@ -102897,7 +103343,17 @@
                   }
                 },
                 "required": [
+                  "name",
+                  "cuisine",
+                  "priceLevel",
                   "description",
+                  "address",
+                  "prepMinutes",
+                  "delivery",
+                  "pickup",
+                  "deliveryFeeCents",
+                  "opensAt",
+                  "closesAt",
                   "seats"
                 ],
                 "additionalProperties": false
@@ -103164,9 +103620,9 @@
         }
       }
     },
-    "/v1/comida/owner/restaurants/{id}/hours": {
+    "/v1/comida/owner/restaurants/{id}/pause": {
       "put": {
-        "summary": "Cambiar el horario del restaurante",
+        "summary": "Dejar de recibir pedidos un rato o volver a recibirlos",
         "security": [
           {
             "bearer": []
@@ -103178,24 +103634,1843 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "opensAt": {
-                    "type": "string",
-                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-                  },
-                  "closesAt": {
-                    "type": "string",
-                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  "paused": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
-                  "opensAt",
-                  "closesAt"
+                  "paused"
                 ],
                 "additionalProperties": false
               }
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/owner/restaurants/{id}": {
+      "delete": {
+        "summary": "Cerrar un local propio sin nada por cobrar",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Panel del restaurante: pedidos y reservas sin datos del cliente, carta y ventas de hoy",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "restaurant": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "open": {
+                          "type": "boolean"
+                        },
+                        "rating": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "average": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 5
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          },
+                          "required": [
+                            "average",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "bookingDiscountPercent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50
+                        },
+                        "opensAt": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "closesAt": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "paused": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "open",
+                        "rating",
+                        "bookingDiscountPercent",
+                        "opensAt",
+                        "closesAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "details": {
+                      "type": "object",
+                      "properties": {
+                        "description": {
+                          "type": "string"
+                        },
+                        "seats": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "description",
+                        "seats"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "descripcion",
+                          "carta",
+                          "aforo"
+                        ]
+                      }
+                    },
+                    "ordersToday": {
+                      "type": "integer"
+                    },
+                    "salesTodayCents": {
+                      "type": "integer"
+                    },
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "recibido",
+                              "en-cocina",
+                              "en-camino",
+                              "listo",
+                              "entregado",
+                              "cancelado"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "domicilio",
+                              "recoger"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                },
+                                "note": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity",
+                                "note"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "subtotalCents": {
+                            "type": "integer"
+                          },
+                          "canReject": {
+                            "type": "boolean"
+                          },
+                          "groupId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "status",
+                          "mode",
+                          "items",
+                          "subtotalCents",
+                          "canReject",
+                          "groupId",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "claims": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "no-llego",
+                              "falta-algo",
+                              "llego-mal"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "quantity": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "quantity"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "totalCents": {
+                            "type": "integer"
+                          },
+                          "refundCents": {
+                            "type": "integer"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "orderId",
+                          "reason",
+                          "items",
+                          "totalCents",
+                          "refundCents",
+                          "text",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "reservations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "partySize": {
+                            "type": "integer"
+                          },
+                          "occasion": {
+                            "type": "string",
+                            "enum": [
+                              "ninguna",
+                              "cumpleanos",
+                              "aniversario",
+                              "cita",
+                              "trabajo"
+                            ]
+                          },
+                          "notes": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "time",
+                          "partySize",
+                          "occasion",
+                          "notes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "dishes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "priceCents": {
+                            "type": "integer"
+                          },
+                          "allergens": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "traces": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "gluten",
+                                "crustaceos",
+                                "huevos",
+                                "pescado",
+                                "cacahuetes",
+                                "soja",
+                                "lacteos",
+                                "frutos-secos",
+                                "apio",
+                                "mostaza",
+                                "sesamo",
+                                "sulfitos",
+                                "altramuces",
+                                "moluscos"
+                              ]
+                            }
+                          },
+                          "diets": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "vegano",
+                                "vegetariano",
+                                "sin-gluten"
+                              ]
+                            }
+                          },
+                          "section": {
+                            "type": "string"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "priceCents",
+                          "allergens",
+                          "traces",
+                          "diets",
+                          "section",
+                          "available"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "restaurant",
+                    "details",
+                    "missing",
+                    "ordersToday",
+                    "salesTodayCents",
+                    "orders",
+                    "reservations",
+                    "dishes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/owner/dishes/{id}": {
+      "delete": {
+        "summary": "Borrar un plato de la carta",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Corregir un plato de la carta",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "section": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 140
+                  },
+                  "priceCents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50000
+                  },
+                  "allergens": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "gluten",
+                        "crustaceos",
+                        "huevos",
+                        "pescado",
+                        "cacahuetes",
+                        "soja",
+                        "lacteos",
+                        "frutos-secos",
+                        "apio",
+                        "mostaza",
+                        "sesamo",
+                        "sulfitos",
+                        "altramuces",
+                        "moluscos"
+                      ]
+                    },
+                    "maxItems": 14
+                  },
+                  "traces": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "gluten",
+                        "crustaceos",
+                        "huevos",
+                        "pescado",
+                        "cacahuetes",
+                        "soja",
+                        "lacteos",
+                        "frutos-secos",
+                        "apio",
+                        "mostaza",
+                        "sesamo",
+                        "sulfitos",
+                        "altramuces",
+                        "moluscos"
+                      ]
+                    },
+                    "maxItems": 14
+                  },
+                  "diets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "vegano",
+                        "vegetariano",
+                        "sin-gluten"
+                      ]
+                    },
+                    "maxItems": 14
+                  }
+                },
+                "required": [
+                  "section",
+                  "name",
+                  "description",
+                  "priceCents",
+                  "allergens",
+                  "traces",
+                  "diets"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/owner/reservations/{id}/cancellation": {
+      "post": {
+        "summary": "Cancelar una reserva desde el restaurante y avisar a quien reservó",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "responses": {
           "204": {
             "description": "Hecho"
@@ -106228,6 +108503,12 @@
                             "minimum": 0,
                             "maximum": 50
                           },
+                          "byVenue": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "date": {
                             "type": "string",
                             "format": "date"
@@ -106628,6 +108909,12 @@
                       "minimum": 0,
                       "maximum": 50
                     },
+                    "byVenue": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "date": {
                       "type": "string",
                       "format": "date"
@@ -106994,6 +109281,12 @@
                           "closesAt": {
                             "type": "string",
                             "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "paused": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           }
                         },
                         "required": [
@@ -107285,9 +109578,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "cuisine": {
                     "type": "string",
@@ -107327,9 +109618,7 @@
                     "maxLength": 200
                   },
                   "address": {
-                    "type": "string",
-                    "minLength": 5,
-                    "maxLength": 200
+                    "type": "string"
                   },
                   "prepMinutes": {
                     "type": "integer",
@@ -107432,6 +109721,12 @@
                     "closesAt": {
                       "type": "string",
                       "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "paused": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     }
                   },
                   "required": [
@@ -107442,657 +109737,6 @@
                     "bookingDiscountPercent",
                     "opensAt",
                     "closesAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/comida/owner/restaurants/{id}": {
-      "get": {
-        "summary": "Panel del restaurante: pedidos y reservas sin datos del cliente, carta y ventas de hoy",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "restaurant": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "open": {
-                          "type": "boolean"
-                        },
-                        "rating": {
-                          "type": [
-                            "object",
-                            "null"
-                          ],
-                          "properties": {
-                            "average": {
-                              "type": "number",
-                              "minimum": 1,
-                              "maximum": 5
-                            },
-                            "count": {
-                              "type": "integer",
-                              "minimum": 1
-                            }
-                          },
-                          "required": [
-                            "average",
-                            "count"
-                          ],
-                          "additionalProperties": false
-                        },
-                        "bookingDiscountPercent": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 50
-                        },
-                        "opensAt": {
-                          "type": "string",
-                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-                        },
-                        "closesAt": {
-                          "type": "string",
-                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "name",
-                        "open",
-                        "rating",
-                        "bookingDiscountPercent",
-                        "opensAt",
-                        "closesAt"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "details": {
-                      "type": "object",
-                      "properties": {
-                        "description": {
-                          "type": "string",
-                          "maxLength": 200
-                        },
-                        "seats": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 200
-                        }
-                      },
-                      "required": [
-                        "description",
-                        "seats"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "missing": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": [
-                          "descripcion",
-                          "carta",
-                          "aforo"
-                        ]
-                      }
-                    },
-                    "ordersToday": {
-                      "type": "integer"
-                    },
-                    "salesTodayCents": {
-                      "type": "integer"
-                    },
-                    "orders": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "status": {
-                            "type": "string",
-                            "enum": [
-                              "recibido",
-                              "en-cocina",
-                              "en-camino",
-                              "listo",
-                              "entregado",
-                              "cancelado"
-                            ]
-                          },
-                          "mode": {
-                            "type": "string",
-                            "enum": [
-                              "domicilio",
-                              "recoger"
-                            ]
-                          },
-                          "items": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "name": {
-                                  "type": "string"
-                                },
-                                "quantity": {
-                                  "type": "integer"
-                                },
-                                "note": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "name",
-                                "quantity",
-                                "note"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "subtotalCents": {
-                            "type": "integer"
-                          },
-                          "canReject": {
-                            "type": "boolean"
-                          },
-                          "groupId": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "format": "uuid"
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "status",
-                          "mode",
-                          "items",
-                          "subtotalCents",
-                          "canReject",
-                          "groupId",
-                          "createdAt"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "claims": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "orderId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "items": {
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "name": {
-                                  "type": "string"
-                                },
-                                "quantity": {
-                                  "type": "integer"
-                                }
-                              },
-                              "required": [
-                                "name",
-                                "quantity"
-                              ],
-                              "additionalProperties": false
-                            }
-                          },
-                          "totalCents": {
-                            "type": "integer"
-                          },
-                          "text": {
-                            "type": "string"
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        },
-                        "required": [
-                          "orderId",
-                          "items",
-                          "totalCents",
-                          "text",
-                          "createdAt"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "reservations": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "date": {
-                            "type": "string",
-                            "format": "date"
-                          },
-                          "time": {
-                            "type": "string"
-                          },
-                          "partySize": {
-                            "type": "integer"
-                          },
-                          "occasion": {
-                            "type": "string",
-                            "enum": [
-                              "ninguna",
-                              "cumpleanos",
-                              "aniversario",
-                              "cita",
-                              "trabajo"
-                            ]
-                          },
-                          "notes": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "date",
-                          "time",
-                          "partySize",
-                          "occasion",
-                          "notes"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "dishes": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string"
-                          },
-                          "priceCents": {
-                            "type": "integer"
-                          },
-                          "allergens": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "gluten",
-                                "crustaceos",
-                                "huevos",
-                                "pescado",
-                                "cacahuetes",
-                                "soja",
-                                "lacteos",
-                                "frutos-secos",
-                                "apio",
-                                "mostaza",
-                                "sesamo",
-                                "sulfitos",
-                                "altramuces",
-                                "moluscos"
-                              ]
-                            }
-                          },
-                          "traces": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "gluten",
-                                "crustaceos",
-                                "huevos",
-                                "pescado",
-                                "cacahuetes",
-                                "soja",
-                                "lacteos",
-                                "frutos-secos",
-                                "apio",
-                                "mostaza",
-                                "sesamo",
-                                "sulfitos",
-                                "altramuces",
-                                "moluscos"
-                              ]
-                            }
-                          },
-                          "diets": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "vegano",
-                                "vegetariano",
-                                "sin-gluten"
-                              ]
-                            }
-                          },
-                          "section": {
-                            "type": "string"
-                          },
-                          "available": {
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "name",
-                          "description",
-                          "priceCents",
-                          "allergens",
-                          "traces",
-                          "diets",
-                          "section",
-                          "available"
-                        ],
-                        "additionalProperties": false
-                      }
-                    }
-                  },
-                  "required": [
-                    "restaurant",
-                    "details",
-                    "missing",
-                    "ordersToday",
-                    "salesTodayCents",
-                    "orders",
-                    "reservations",
-                    "dishes"
                   ],
                   "additionalProperties": false
                 }
@@ -108369,14 +110013,10 @@
                 "type": "object",
                 "properties": {
                   "section": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 30
+                    "type": "string"
                   },
                   "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
+                    "type": "string"
                   },
                   "description": {
                     "type": "string",
@@ -108407,7 +110047,8 @@
                         "altramuces",
                         "moluscos"
                       ]
-                    }
+                    },
+                    "maxItems": 14
                   },
                   "traces": {
                     "type": "array",
@@ -108429,7 +110070,8 @@
                         "altramuces",
                         "moluscos"
                       ]
-                    }
+                    },
+                    "maxItems": 14
                   },
                   "diets": {
                     "type": "array",
@@ -108440,7 +110082,8 @@
                         "vegetariano",
                         "sin-gluten"
                       ]
-                    }
+                    },
+                    "maxItems": 14
                   }
                 },
                 "required": [
@@ -110008,368 +111651,6 @@
         }
       }
     },
-    "/v1/comida/owner/dishes/{id}": {
-      "put": {
-        "summary": "Corregir un plato de la carta",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "section": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 30
-                  },
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 60
-                  },
-                  "description": {
-                    "type": "string",
-                    "maxLength": 140
-                  },
-                  "priceCents": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 50000
-                  },
-                  "allergens": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "gluten",
-                        "crustaceos",
-                        "huevos",
-                        "pescado",
-                        "cacahuetes",
-                        "soja",
-                        "lacteos",
-                        "frutos-secos",
-                        "apio",
-                        "mostaza",
-                        "sesamo",
-                        "sulfitos",
-                        "altramuces",
-                        "moluscos"
-                      ]
-                    }
-                  },
-                  "traces": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "gluten",
-                        "crustaceos",
-                        "huevos",
-                        "pescado",
-                        "cacahuetes",
-                        "soja",
-                        "lacteos",
-                        "frutos-secos",
-                        "apio",
-                        "mostaza",
-                        "sesamo",
-                        "sulfitos",
-                        "altramuces",
-                        "moluscos"
-                      ]
-                    }
-                  },
-                  "diets": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "vegano",
-                        "vegetariano",
-                        "sin-gluten"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "section",
-                  "name",
-                  "description",
-                  "priceCents",
-                  "allergens",
-                  "traces",
-                  "diets"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Hecho"
-          },
-          "400": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/comida/owner/dishes/{id}/availability": {
       "put": {
         "summary": "Poner o quitar un plato de la venta",
@@ -111030,6 +112311,12 @@
                       "minimum": 0,
                       "maximum": 50
                     },
+                    "byVenue": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "date": {
                       "type": "string",
                       "format": "date"
@@ -111373,6 +112660,12 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 50
+                    },
+                    "byVenue": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "date": {
                       "type": "string",
@@ -116211,6 +117504,62 @@
                         "note": {
                           "type": "string",
                           "maxLength": 140
+                        },
+                        "seen": {
+                          "type": "object",
+                          "properties": {
+                            "allergens": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "gluten",
+                                  "crustaceos",
+                                  "huevos",
+                                  "pescado",
+                                  "cacahuetes",
+                                  "soja",
+                                  "lacteos",
+                                  "frutos-secos",
+                                  "apio",
+                                  "mostaza",
+                                  "sesamo",
+                                  "sulfitos",
+                                  "altramuces",
+                                  "moluscos"
+                                ]
+                              },
+                              "maxItems": 14
+                            },
+                            "traces": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "gluten",
+                                  "crustaceos",
+                                  "huevos",
+                                  "pescado",
+                                  "cacahuetes",
+                                  "soja",
+                                  "lacteos",
+                                  "frutos-secos",
+                                  "apio",
+                                  "mostaza",
+                                  "sesamo",
+                                  "sulfitos",
+                                  "altramuces",
+                                  "moluscos"
+                                ]
+                              },
+                              "maxItems": 14
+                            }
+                          },
+                          "required": [
+                            "allergens",
+                            "traces"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

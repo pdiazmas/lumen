@@ -123,10 +123,13 @@ export class ComidaController {
 
   @Get('restaurants/:id/availability')
   availability(
+    @CurrentPrincipal() me: Principal,
     @IdParam('id') id: string,
     @ZodQuery(AvailabilityQuerySchema) query: AvailabilityQuery,
   ): Promise<Availability> {
-    return this.comida.reservations.availability(id, query.date, query.party);
+    // Al cambiar una reserva, su propia mesa cuenta como libre.
+    const own = query.reservation && { ownerId: me.accountId, reservationId: query.reservation };
+    return this.comida.reservations.availability(id, query.date, query.party, own || undefined);
   }
 
   @Get('reservations')

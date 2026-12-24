@@ -1,5 +1,6 @@
 import {
   LumenError,
+  PARTY_MAX,
   RESERVATION_DAYS_AHEAD,
   RESERVATION_SLOT_MINUTES,
   RESERVATION_TABLE_MINUTES,
@@ -10,8 +11,8 @@ import {
   type ReservationUpdate,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gte, isNull, ne, not } from 'drizzle-orm';
-import type { ComidaContext, ComidaDb, ComidaTx as Tx } from './context';
+import { and, asc, desc, eq, gt, gte, isNull, lt, ne, not, or, sql } from 'drizzle-orm';
+import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx as Tx } from './context';
 import { DAY_MINUTES, addDays, clockMinutes, clockText, localNow } from './localtime';
 import type { RestaurantRow, RestaurantService } from './restaurants';
 import { reservations, restaurants, waitlist } from './schema';
@@ -26,17 +27,21 @@ const LAST_SEATING_MINUTES = 60;
 const RESERVATIONS_SHOWN = 50;
 
 /** Horas de reserva de un día: desde que abre hasta una hora antes de cerrar, sin pasar de medianoche. */
-function slotsOf(restaurant: RestaurantRow): number[] {
-  const always = restaurant.opensAt === restaurant.closesAt;
-  const from = always ? 12 * 60 : restaurant.opensAt;
-  const closes =
-    always || restaurant.closesAt < restaurant.opensAt ? DAY_MINUTES : restaurant.closesAt;
+function slotsOf({ opensAt, closesAt }: RestaurantRow): number[] {
+  const always = opensAt === closesAt;
+  const from = always ? 12 * 60 : opensAt;
+  // Quien cierra de madrugada sigue dando mesa hasta medianoche.
+  const closes = closesAt < opensAt ? closesAt + DAY_MINUTES : closesAt;
   const slots: number[] = [];
   const first = Math.ceil(from / RESERVATION_SLOT_MINUTES) * RESERVATION_SLOT_MINUTES;
-  for (let m = first; m + LAST_SEATING_MINUTES <= closes; m += RESERVATION_SLOT_MINUTES)
-    slots.push(m);
+  const until = always ? DAY_MINUTES : Math.min(DAY_MINUTES, closes - LAST_SEATING_MINUTES + 1);
+  for (let m = first; m < until; m += RESERVATION_SLOT_MINUTES) slots.push(m);
   return slots;
 }
+
+/** Desde ahora: ni los días pasados ni las horas de hoy que ya han pasado. */
+const upcomingFrom = ({ day, minutes }: { day: string; minutes: number }) =>
+  or(gt(reservations.day, day), and(eq(reservations.day, day), gte(reservations.minutes, minutes)));
 
 /** Reservas de mesa gratuitas, con confirmación inmediata según el aforo (COM-18, 31, 32). */
 export class ReservationService {
@@ -60,6 +65,7 @@ export class ReservationService {
       partySize: row.partySize,
       occasion: row.occasion,
       notes: row.notes,
+      ...(row.byVenue ? { byVenue: true as const } : {}),
     };
   }
 
@@ -91,9 +97,17 @@ export class ReservationService {
     return date === day ? slots.filter((slot) => slot >= minutes + NOTICE_MINUTES) : slots;
   }
 
-  async availability(restaurantId: string, date: string, party: number): Promise<Availability> {
+  /** Con `except`, una reserva que se está cambiando, sus plazas cuentan como libres. */
+  async availability(
+    restaurantId: string,
+    date: string,
+    party: number,
+    except?: { ownerId: string; reservationId: string },
+  ): Promise<Availability> {
     const restaurant = await this.restaurantService.row(restaurantId);
-    const taken = await this.taken(this.ctx.db, restaurantId, date);
+    // Solo vale la propia: con la de otra persona se vería cuántas plazas ocupa.
+    if (except) await this.owned(except.ownerId, except.reservationId);
+    const taken = await this.taken(this.ctx.db, restaurantId, date, except?.reservationId);
     return {
       slots: this.bookable(restaurant, date).map((slot) => ({
         time: clockText(slot),
@@ -129,83 +143,102 @@ export class ReservationService {
     return row;
   }
 
-  private async one(ownerId: string, id: string): Promise<Reservation> {
-    const row = await this.owned(ownerId, id);
-    return this.view(row, await this.restaurantService.row(row.restaurantId));
+  private joined() {
+    return this.ctx.db
+      .select({ reservation: reservations, name: restaurants.name, address: restaurants.address })
+      .from(reservations)
+      .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId));
   }
 
-  async list(ownerId: string): Promise<Reservation[]> {
-    const { day } = localNow(this.ctx.clock.now());
-    const pending = and(isNull(reservations.cancelledAt), gte(reservations.day, day));
-    const select = () =>
-      this.ctx.db
-        .select({ reservation: reservations, name: restaurants.name, address: restaurants.address })
-        .from(reservations)
-        .innerJoin(restaurants, eq(restaurants.id, reservations.restaurantId));
+  private async one(ownerId: string, id: string): Promise<Reservation> {
+    // El local puede haber cerrado: la reserva se sigue viendo y se puede cancelar.
+    const [row] = await this.joined()
+      .where(and(eq(reservations.id, id), eq(reservations.ownerId, ownerId)))
+      .limit(1);
+    if (!row) throw new LumenError('NOT_FOUND');
+    return this.view(row.reservation, row);
+  }
+
+  async list(ownerId: string, limit = RESERVATIONS_SHOWN): Promise<Reservation[]> {
+    const pending = and(
+      isNull(reservations.cancelledAt),
+      upcomingFrom(localNow(this.ctx.clock.now())),
+    );
     // Primero las que están por venir, de la más cercana a la más lejana: nunca las desplazan las
     // pasadas ni las canceladas. El resto del hueco es el historial, de lo más nuevo a lo más viejo.
-    const upcoming = await select()
+    const upcoming = await this.joined()
       .where(and(eq(reservations.ownerId, ownerId), pending))
       .orderBy(asc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN);
-    const history = await select()
+      .limit(limit);
+    const history = await this.joined()
       .where(and(eq(reservations.ownerId, ownerId), not(pending!)))
       .orderBy(desc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN - upcoming.length);
+      .limit(limit - upcoming.length);
     return [...upcoming, ...history].map((row) => this.view(row.reservation, row));
   }
 
+  /**
+   * Una persona puede guardar dos mesas a la vez en un local, pero entre todas no pasan de lo que
+   * cabe en una reserva: si no, una sola cuenta llenaría el comedor.
+   */
+  private async assertShare(
+    tx: Tx,
+    ownerId: string,
+    when: { restaurantId: string; date: string; minutes: number; partySize: number },
+    except?: string,
+  ): Promise<void> {
+    const [held] = await tx
+      .select({ people: sql<number>`coalesce(sum(${reservations.partySize}), 0)::int` })
+      .from(reservations)
+      .where(
+        and(
+          eq(reservations.ownerId, ownerId),
+          eq(reservations.restaurantId, when.restaurantId),
+          eq(reservations.day, when.date),
+          gt(reservations.minutes, when.minutes - RESERVATION_TABLE_MINUTES),
+          lt(reservations.minutes, when.minutes + RESERVATION_TABLE_MINUTES),
+          isNull(reservations.cancelledAt),
+          except ? ne(reservations.id, except) : undefined,
+        ),
+      );
+    if ((held?.people ?? 0) + when.partySize > PARTY_MAX) throw new LumenError('CONFLICT');
+  }
+
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {
-    const { day } = localNow(this.ctx.clock.now());
     const createdAt = this.ctx.clock.now();
-    let id = uuidv7(createdAt.getTime());
-    await this.ctx.db.transaction(async (tx) => {
+    const id = await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
       // Repetir la misma reserva (un reintento con mala red) devuelve la que ya hay: una sola mesa.
-      // Se mira antes de comprobar el sitio (la suya ya lo ocupa) y otra vez con el local bloqueado,
-      // por si las dos peticiones llegan a la vez.
-      const repeated = async () => {
-        const [same] = await tx
-          .select({ id: reservations.id })
-          .from(reservations)
-          .where(
-            and(
-              eq(reservations.ownerId, ownerId),
-              eq(reservations.restaurantId, input.restaurantId),
-              eq(reservations.day, input.date),
-              eq(reservations.minutes, clockMinutes(input.time)),
-              // Solo es la misma si pide lo mismo: otra mesa a esa hora para más gente es otra reserva.
-              eq(reservations.partySize, input.partySize),
-              eq(reservations.occasion, input.occasion),
-              eq(reservations.notes, input.notes),
-              isNull(reservations.cancelledAt),
-            ),
-          );
-        return same?.id;
-      };
-      const before = await repeated();
-      if (before) {
-        id = before;
-        return;
-      }
-      const { minutes, discountPercent } = await this.hold(tx, input.restaurantId, input);
-      const meanwhile = await repeated();
-      if (meanwhile) {
-        id = meanwhile;
-        return;
-      }
-      const active = await tx
+      const [same] = await tx
         .select({ id: reservations.id })
         .from(reservations)
         .where(
           and(
             eq(reservations.ownerId, ownerId),
+            eq(reservations.restaurantId, input.restaurantId),
+            eq(reservations.day, input.date),
+            eq(reservations.minutes, clockMinutes(input.time)),
+            eq(reservations.partySize, input.partySize),
+            eq(reservations.occasion, input.occasion),
+            eq(reservations.notes, input.notes),
             isNull(reservations.cancelledAt),
-            gte(reservations.day, day),
           ),
         );
-      if (active.length >= RESERVATIONS_ACTIVE_MAX) throw new LumenError('RESERVATIONS_LIMIT');
+      if (same) return same.id;
+      const { minutes, discountPercent } = await this.hold(tx, input.restaurantId, input);
+      await this.assertShare(tx, ownerId, { ...input, minutes });
+      const active = await tx.$count(
+        reservations,
+        and(
+          eq(reservations.ownerId, ownerId),
+          isNull(reservations.cancelledAt),
+          upcomingFrom(localNow(createdAt)),
+        ),
+      );
+      if (active >= RESERVATIONS_ACTIVE_MAX) throw new LumenError('RESERVATIONS_LIMIT');
+      const made = uuidv7(createdAt.getTime());
       await tx.insert(reservations).values({
-        id,
+        id: made,
         ownerId,
         restaurantId: input.restaurantId,
         day: input.date,
@@ -226,6 +259,7 @@ export class ReservationService {
             eq(waitlist.day, input.date),
           ),
         );
+      return made;
     });
     return this.one(ownerId, id);
   }
@@ -234,18 +268,32 @@ export class ReservationService {
   async update(ownerId: string, id: string, input: ReservationUpdate): Promise<Reservation> {
     const current = await this.one(ownerId, id);
     if (current.status !== 'confirmada') throw new LumenError('CONFLICT');
+    const { restaurantId } = current;
+    // Cambiar solo las notas o venir menos gente no pide sitio nuevo: vale aunque el local haya
+    // cambiado el horario o las plazas desde que se reservó.
+    const fits =
+      input.date === current.date &&
+      input.time === current.time &&
+      input.partySize <= current.partySize;
     await this.ctx.db.transaction(async (tx) => {
-      const { minutes } = await this.hold(tx, current.restaurantId, input, id);
-      await tx
+      await lockAccount(tx, ownerId);
+      if (!fits) {
+        const { minutes } = await this.hold(tx, restaurantId, input, id);
+        await this.assertShare(tx, ownerId, { ...input, restaurantId, minutes }, id);
+      }
+      const changed = await tx
         .update(reservations)
         .set({
           day: input.date,
-          minutes,
+          minutes: clockMinutes(input.time),
           partySize: input.partySize,
           occasion: input.occasion,
           notes: input.notes,
         })
-        .where(eq(reservations.id, id));
+        .where(and(eq(reservations.id, id), isNull(reservations.cancelledAt)))
+        .returning({ id: reservations.id });
+      // El restaurante la ha cancelado mientras se cambiaba.
+      if (!changed.length) throw new LumenError('CONFLICT');
     });
     return this.one(ownerId, id);
   }
@@ -257,15 +305,47 @@ export class ReservationService {
       await this.ctx.db
         .update(reservations)
         .set({ cancelledAt: this.ctx.clock.now() })
-        .where(eq(reservations.id, id));
+        .where(and(eq(reservations.id, id), isNull(reservations.cancelledAt)));
     }
     return this.one(ownerId, id);
+  }
+
+  /** El restaurante anula las reservas que vienen: una o, si cierra, todas. */
+  async cancelByVenue(restaurantId: string, id?: string): Promise<number> {
+    const now = this.ctx.clock.now();
+    const gone = await this.ctx.db
+      .update(reservations)
+      .set({ cancelledAt: now, byVenue: true })
+      .where(
+        and(
+          eq(reservations.restaurantId, restaurantId),
+          id ? eq(reservations.id, id) : undefined,
+          isNull(reservations.cancelledAt),
+          upcomingFrom(localNow(now)),
+        ),
+      )
+      .returning({ id: reservations.id });
+    return gone.length;
+  }
+
+  /** Las que ha anulado el restaurante y aún no han pasado: hay que buscar otro sitio. */
+  async cancelledByVenue(ownerId: string) {
+    return this.ctx.db
+      .select()
+      .from(reservations)
+      .where(
+        and(
+          eq(reservations.ownerId, ownerId),
+          reservations.byVenue,
+          upcomingFrom(localNow(this.ctx.clock.now())),
+        ),
+      )
+      .orderBy(desc(reservations.cancelledAt));
   }
 
   /** Baja de la cuenta: las reservas por venir se anulan y todas quedan sin notas. */
   async purge(ownerId: string): Promise<void> {
     const now = this.ctx.clock.now();
-    const { day } = localNow(now);
     await this.ctx.db.transaction(async (tx) => {
       await tx
         .update(reservations)
@@ -274,7 +354,7 @@ export class ReservationService {
           and(
             eq(reservations.ownerId, ownerId),
             isNull(reservations.cancelledAt),
-            gte(reservations.day, day),
+            upcomingFrom(localNow(now)),
           ),
         );
       await tx.update(reservations).set({ notes: '' }).where(eq(reservations.ownerId, ownerId));

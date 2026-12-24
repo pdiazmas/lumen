@@ -1,0 +1,331 @@
+import {
+  DishInputSchema,
+  OwnedRestaurantInputSchema,
+  dietClashes,
+  type DishInput,
+  type OwnedRestaurantInput,
+} from '@lumen/contracts';
+import { uuidv7 } from '@lumen/crypto';
+import { startOfDay } from '../localtime';
+import { setupComida } from '../testing';
+
+/** Un local por dentro: datos, carta, cocina, mesas, avisos y lo que se ve cuando cierra. */
+
+const MARTA = '01900000-0000-7000-8000-000000000001';
+const LAIA = '01900000-0000-7000-8000-000000000002';
+const POL = '01900000-0000-7000-8000-000000000003';
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const TOMORROW = '2026-12-22';
+
+const HOUSE: OwnedRestaurantInput = {
+  name: 'Casa Laia',
+  cuisine: 'mediterranea',
+  priceLevel: 2,
+  description: 'Cocina de mercado',
+  address: 'Carrer de Baix 3',
+  prepMinutes: 20,
+  delivery: true,
+  pickup: true,
+  deliveryFeeCents: 0,
+  opensAt: '00:00',
+  closesAt: '00:00',
+  seats: 12,
+};
+const STEW: DishInput = {
+  section: 'Platos',
+  name: 'Fricandó',
+  description: '',
+  priceCents: 1200,
+  allergens: ['gluten'],
+  traces: [],
+  diets: [],
+};
+
+let env: Awaited<ReturnType<typeof setupComida>>;
+let venueId: string;
+let stewId: string;
+const comida = () => env.comida;
+const later = (ms: number) => {
+  env.clock.offsetMs += ms;
+};
+
+beforeEach(async () => {
+  env = await setupComida();
+  for (const id of [MARTA, POL]) env.wallet.balances.set(id, 50_000);
+  venueId = (await comida().owners.create(LAIA, HOUSE)).id;
+  stewId = (await comida().owners.addDish(LAIA, venueId, STEW)).id;
+});
+afterEach(() => env.close());
+
+const order = (groupId?: string, who = MARTA) =>
+  comida().orders.create(who, {
+    restaurantId: venueId,
+    mode: 'domicilio',
+    items: [{ dishId: stewId, quantity: 1, note: 'Alergia a los frutos secos' }],
+    address: 'Carrer Major 14',
+    instructions: '',
+    contactless: false,
+    expectedTotalCents: 1200,
+    idempotencyKey: uuidv7(),
+    ...(groupId ? { groupId } : {}),
+  });
+const book = (who: string, time: string, partySize = 2, date = TOMORROW) =>
+  comida().reservations.create(who, {
+    restaurantId: venueId,
+    date,
+    time,
+    partySize,
+    occasion: 'ninguna',
+    notes: '',
+  });
+const panel = () => comida().owners.panel(LAIA, venueId);
+const notices = async (accountId: string) =>
+  (await comida().center.notices!({ accountId, sessionId: '' })).map((notice) => notice.kind);
+
+describe('Ficha y carta (COM-23, COM-28)', () => {
+  test('una dieta que sus alérgenos desmienten no se publica, ni un nombre engañoso', () => {
+    const clash = (change: Partial<DishInput>) => dietClashes({ ...STEW, ...change });
+    expect(clash({ diets: ['sin-gluten', 'vegano'] })).toEqual(['sin-gluten']);
+    expect(clash({ allergens: [], traces: ['gluten'], diets: ['sin-gluten'] })).toEqual([
+      'sin-gluten',
+    ]);
+    expect(clash({ allergens: ['huevos'], diets: ['vegano', 'vegetariano'] })).toEqual(['vegano']);
+    expect(clash({ allergens: [], traces: ['pescado'], diets: ['vegano'] })).toEqual([]);
+    expect(DishInputSchema.safeParse({ ...STEW, diets: ['sin-gluten'] }).success).toBe(false);
+    expect(DishInputSchema.parse({ ...STEW, allergens: ['gluten', 'gluten'] }).allergens).toEqual([
+      'gluten',
+    ]);
+    for (const name of ['LUMEN Kitchen', 'Lu\u200Bmen', '\u200B\u200B\u200B']) {
+      expect(OwnedRestaurantInputSchema.safeParse({ ...HOUSE, name }).success).toBe(false);
+    }
+  });
+
+  test('buscar no distingue acentos, mira cada palabra y entiende cocina y dieta', async () => {
+    const names = async (q: string) =>
+      (await comida().restaurants.list({ q }, MARTA)).map((card) => card.name);
+    expect(await names('FRICANDO')).toEqual(['Casa Laia']);
+    expect(await names('laia fricandó')).toEqual(['Casa Laia']);
+    expect(await names('mediterránea')).toContain('Casa Laia');
+    expect(await names('sin gluten')).toEqual(await names('sin-gluten'));
+    expect(await names('sin gluten')).not.toHaveLength(0);
+    expect(await names('laia sushi')).toEqual([]);
+  });
+
+  test('en pausa no entran pedidos, pero el local se sigue viendo y se puede reservar', async () => {
+    await expect(comida().owners.setPaused(MARTA, venueId, true)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.setPaused(LAIA, venueId, true);
+    expect((await panel()).restaurant).toMatchObject({ open: false, paused: true });
+    expect((await comida().restaurants.get(venueId, MARTA)).open).toBe(false);
+    await expect(order()).rejects.toMatchObject({ code: 'CONFLICT' });
+    await book(MARTA, '21:00');
+    await comida().owners.setPaused(LAIA, venueId, false);
+    expect((await panel()).restaurant).not.toHaveProperty('paused');
+    await order();
+  });
+
+  test('un plato borrado sale de la carta y el pedido ya hecho conserva su nombre', async () => {
+    const { id } = await order();
+    await expect(comida().owners.removeDish(MARTA, stewId)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.removeDish(LAIA, stewId);
+    expect((await panel()).dishes).toEqual([]);
+    expect((await comida().orders.get(MARTA, id)).items).toMatchObject([
+      { name: 'Fricandó', dishId: null },
+    ]);
+  });
+});
+
+describe('Cocina (COM-28)', () => {
+  test('primero lo que hay que preparar, del más antiguo al último, y se ve lo cancelado', async () => {
+    const done = await order();
+    later(2 * HOUR);
+    const [first, second, gone] = [await order(), await order(), await order()];
+    await comida().orders.cancel(MARTA, gone.id);
+    const { orders } = await panel();
+    expect(
+      orders
+        .map((one) => one.id)
+        .slice(0, 2)
+        .sort(),
+    ).toEqual([first.id, second.id].sort());
+    expect(orders.slice(2).map((one) => one.status)).toEqual(
+      expect.arrayContaining(['cancelado', 'entregado']),
+    );
+    expect(orders.map((one) => one.id)).toContain(done.id);
+  });
+
+  test('las partes de un grupo se reconocen sin dar la llave de su enlace', async () => {
+    const group = await comida().groups.create(MARTA, {
+      restaurantId: venueId,
+      mode: 'domicilio',
+      address: 'Carrer Major 14',
+    });
+    await order(group.id);
+    await order(group.id, POL);
+    const { orders } = await panel();
+    const tags = new Set(orders.map((one) => one.groupId));
+    expect(tags.size).toBe(1);
+    expect(JSON.stringify(orders)).not.toContain(group.id);
+    await expect(comida().groups.get(LAIA, [...tags][0]!)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    // Cerrado, solo lo ve quien lo abrió o tomó parte.
+    await comida().groups.close(MARTA, group.id);
+    expect((await comida().groups.get(POL, group.id)).open).toBe(false);
+    await expect(comida().groups.get(LAIA, group.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // La dirección es de quien lo abrió: con su baja desaparece también del pedido de los demás.
+    await comida().purgeAccount(MARTA);
+    expect((await comida().orders.list(POL))[0]!.address).toBe('');
+  });
+
+  test('las ventas de hoy empiezan a medianoche también el día que cambia la hora', () => {
+    const start = (iso: string) => startOfDay(new Date(iso)).toISOString();
+    expect(start('2026-12-21T13:30:20+01:00')).toBe('2026-12-20T23:00:00.000Z');
+    expect(start('2026-10-25T13:00:00+01:00')).toBe('2026-10-24T22:00:00.000Z');
+    expect(start('2026-03-29T13:00:00+02:00')).toBe('2026-03-28T23:00:00.000Z');
+  });
+});
+
+describe('Mesas (COM-18, COM-31)', () => {
+  test('cambiar las notas vale aunque el local ya no dé esa hora; pedir más sitio, no', async () => {
+    const mine = await book(MARTA, '21:00', 4);
+    await comida().owners.setVenue(LAIA, venueId, {
+      ...HOUSE,
+      opensAt: '12:00',
+      closesAt: '16:00',
+    });
+    const same = { date: TOMORROW, time: '21:00', partySize: 3, occasion: 'cita' as const };
+    const changed = await comida().reservations.update(MARTA, mine.id, { ...same, notes: 'Trona' });
+    expect(changed).toMatchObject({ partySize: 3, notes: 'Trona' });
+    await expect(
+      comida().reservations.update(MARTA, mine.id, { ...same, partySize: 5, notes: '' }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  test('al cambiar una reserva sus plazas cuentan como libres, y solo las propias', async () => {
+    const mine = await book(MARTA, '21:00', 10);
+    const free = async (who?: string) => {
+      const except = who ? { ownerId: who, reservationId: mine.id } : undefined;
+      const { slots } = await comida().reservations.availability(venueId, TOMORROW, 6, except);
+      return slots.find((slot) => slot.time === '21:30')!.free;
+    };
+    expect(await free()).toBe(false);
+    expect(await free(MARTA)).toBe(true);
+    await expect(free(POL)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('quien cierra de madrugada da mesa hasta las once y media', async () => {
+    await comida().owners.setVenue(LAIA, venueId, {
+      ...HOUSE,
+      opensAt: '20:00',
+      closesAt: '02:00',
+    });
+    const { slots } = await comida().reservations.availability(venueId, TOMORROW, 2);
+    expect(slots.map((slot) => slot.time)).toEqual([
+      '20:00',
+      '20:30',
+      '21:00',
+      '21:30',
+      '22:00',
+      '22:30',
+      '23:00',
+      '23:30',
+    ]);
+  });
+
+  test('las de hoy que ya han pasado no gastan el tope, y no se espera un sitio imposible', async () => {
+    for (const time of ['14:00', '14:30']) await book(MARTA, time, 2, '2026-12-21');
+    for (const time of ['12:00', '15:00', '18:00']) await book(MARTA, time);
+    await expect(book(MARTA, '21:00')).rejects.toMatchObject({ code: 'RESERVATIONS_LIMIT' });
+    later(3 * HOUR);
+    expect((await book(MARTA, '21:00')).status).toBe('confirmada');
+    await comida().owners.setVenue(LAIA, venueId, { ...HOUSE, seats: 4 });
+    await expect(
+      comida().waitlist.join(POL, {
+        restaurantId: venueId,
+        date: TOMORROW,
+        time: '13:00',
+        partySize: 6,
+      }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  test('el local anula una mesa y quien reservó se entera; al cerrar se anulan todas', async () => {
+    const [mine, other] = [await book(MARTA, '14:00'), await book(MARTA, '21:00')];
+    await expect(comida().owners.cancelBooking(MARTA, mine.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await comida().owners.cancelBooking(LAIA, mine.id);
+    await expect(comida().owners.cancelBooking(LAIA, mine.id)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(await notices(MARTA)).toEqual(['comida.booking']);
+    await comida().purgeAccount(LAIA);
+    // El local ya no sale, pero sus reservas se siguen viendo, anuladas.
+    const list = await comida().reservations.list(MARTA);
+    expect(list.map(({ id }) => id).sort()).toEqual([mine.id, other.id].sort());
+    expect(list.every((one) => one.status === 'cancelada' && one.byVenue)).toBe(true);
+  });
+});
+
+describe('Avisos y copia de datos (TRV-04, NUC-13)', () => {
+  test('el local sabe de cada pedido y reclamación; el cliente, de lo que se decide', async () => {
+    const [kept, refused] = [await order(), await order()];
+    expect(await notices(LAIA)).toEqual(['comida.order', 'comida.order']);
+    await comida().owners.rejectOrder(LAIA, refused.id);
+    expect(await notices(MARTA)).toEqual(['comida.rejected']);
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, kept.id, { reason: 'no-llego', items: [], text: '' });
+    expect(await notices(LAIA)).toEqual(['comida.claim']);
+    await comida().owners.answerClaim(LAIA, kept.id, true);
+    expect(await notices(MARTA)).toEqual(['comida.rejected', 'comida.issue']);
+    later(8 * 24 * HOUR);
+    expect(await notices(MARTA)).toEqual([]);
+  });
+
+  test('cambiar una reseña quita la respuesta que contestaba a la de antes', async () => {
+    await order();
+    later(2 * HOUR);
+    const save = (stars: number) =>
+      comida().reviews.save(MARTA, venueId, { stars, text: 'Muy rico.' });
+    const reply = async () => (await comida().reviews.list(venueId, MARTA)).reviews[0]!.reply;
+    const { reviews } = await save(5);
+    await comida().owners.reply(LAIA, reviews[0]!.id, '¡Gracias!');
+    await save(5);
+    expect(await reply()).toBe('¡Gracias!');
+    await save(1);
+    expect(await reply()).toBeNull();
+  });
+
+  test('la copia trae reseñas, recomendaciones, grupos y los locales propios', async () => {
+    await order();
+    later(2 * HOUR);
+    await comida().reviews.save(MARTA, venueId, { stars: 5, text: 'Muy rico.' });
+    await comida().restaurants.setRecommended(MARTA, venueId, true);
+    await comida().groups.create(MARTA, { restaurantId: venueId, mode: 'recoger', address: '' });
+    expect(await comida().exportAccount(MARTA)).toMatchObject({
+      reviews: [{ restaurant: 'Casa Laia', stars: 5 }],
+      recommendations: ['Casa Laia'],
+      groups: [{ mode: 'recoger' }],
+    });
+    expect(await comida().exportAccount(LAIA)).toMatchObject({
+      venues: [{ name: 'Casa Laia', settlements: [] }],
+    });
+  });
+
+  test('sin permiso para usar los pedidos, «Para ti» son los destacados de todo el mundo', async () => {
+    await order();
+    const [personal, neutral, nobody] = await Promise.all([
+      comida().home.modules(MARTA, true),
+      comida().home.modules(MARTA, false),
+      comida().home.modules(POL, true),
+    ]);
+    expect(personal.forYou.every((card) => card.cuisine === 'mediterranea')).toBe(true);
+    expect(neutral.forYou.map((card) => card.id)).toEqual(nobody.forYou.map((card) => card.id));
+    expect(neutral.again.map((card) => card.id)).toEqual([venueId]);
+  });
+});

@@ -9,7 +9,7 @@ import {
 import { useState } from 'react';
 import { Alert, Badge, Button, Loading, Page, Table, TemporaryAccess } from '@/components/ui';
 import { api, firstIssue } from '@/lib/api';
-import { ORIGIN, formatDateTime, formatEuros, formatMinutes } from '@/lib/text';
+import { CLAIM_REASON, ORIGIN, formatDateTime, formatEuros, formatMinutes } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
 function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) {
@@ -89,8 +89,8 @@ function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) 
 }
 
 /**
- * Pedidos de Comida que el cliente dice que no llegaron y el restaurante no ha aceptado o no ha
- * contestado (SEG-28). Soporte devuelve el pedido entero o deniega; queda en el registro.
+ * Incidencias de Comida que el restaurante no ha aceptado o no ha contestado (SEG-28). Soporte
+ * devuelve lo reclamado o lo deniega; queda en el registro.
  */
 function OrderClaims() {
   const { data, error, reload } = useResource(
@@ -110,17 +110,23 @@ function OrderClaims() {
   if (!data) return <Loading error={error} />;
   if (!data.length) return null;
   return (
-    <section aria-label="Pedidos que no llegaron">
-      <h2 className="t-title-sm">Pedidos que no llegaron</h2>
-      <Table head={['Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}>
+    <section aria-label="Incidencias de pedidos">
+      <h2 className="t-title-sm">Incidencias de pedidos</h2>
+      <Table head={['Restaurante', 'Pedido', 'A devolver', 'Reclamado', 'Decisión']}>
         {data.map((claim) => (
           <tr key={claim.orderId}>
             <td>{claim.restaurantName}</td>
             <td>
               {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+              <p>
+                <Badge>{CLAIM_REASON[claim.reason]}</Badge>
+                {claim.denied ? ' El restaurante dice que no' : null}
+              </p>
               {claim.text ? <p className="quote">{claim.text}</p> : null}
             </td>
-            <td>{formatEuros(claim.totalCents)}</td>
+            <td>
+              {formatEuros(claim.refundCents)} de {formatEuros(claim.totalCents)}
+            </td>
             <td>{formatDateTime(claim.createdAt)}</td>
             <td>
               <div className="row">

@@ -3,6 +3,7 @@ import type {
   DecisionAction,
   DecisionGround,
   Detection,
+  IssueReason,
   ModerationOrigin,
   ModerationReason,
   ModerationTarget,
@@ -37,6 +38,13 @@ export const USAGE_EVENT: Record<AnalyticsEventName, string> = {
   'recorrido.cruzado': 'Recorrido entre pilares',
   'app.arranque-rapido': 'Arranque en menos de 2 s',
   'app.arranque-lento': 'Arranque de 2 s o más',
+};
+
+/** Qué dice el cliente que pasó con su pedido de Comida. */
+export const CLAIM_REASON: Record<IssueReason, string> = {
+  'no-llego': 'No llegó',
+  'falta-algo': 'Falta algo',
+  'llego-mal': 'Llegó mal',
 };
 
 export const REASON: Record<ModerationReason, string> = {

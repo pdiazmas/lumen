@@ -201,6 +201,9 @@ describe('cola de soporte (TRV-08)', () => {
       restaurantName: 'Can Segre',
       items: [{ name: 'Arroz de montaña', quantity: 2 }],
       totalCents: 3090,
+      refundCents: 1545,
+      reason: 'falta-algo',
+      denied: true,
       text: 'No vino nadie.',
       createdAt: new Date().toISOString(),
     };
@@ -208,7 +211,9 @@ describe('cola de soporte (TRV-08)', () => {
     render(<Support />);
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
-    expect(screen.getByText(/30,90/)).toBeTruthy();
+    expect(screen.getByText(/15,45.*30,90/)).toBeTruthy();
+    expect(screen.getByText('Falta algo')).toBeTruthy();
+    expect(screen.getByText(/El restaurante dice que no/)).toBeTruthy();
     fireEvent.click(screen.getByText('Devolver'));
     await waitFor(() =>
       expect(calls[2]).toMatchObject({

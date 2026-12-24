@@ -50,6 +50,8 @@ export const restaurants = comida.table('restaurants', {
   ownerId: uuid('owner_id'),
   /** Descuento en la carta por reservar, en tanto por ciento; 0 si no ofrece (COM-19). */
   bookingDiscount: integer('booking_discount').notNull().default(0),
+  /** En pausa no acepta pedidos, esté o no dentro de su horario. */
+  paused: boolean('paused').notNull().default(false),
 });
 
 export const dishes = comida.table(
@@ -91,12 +93,9 @@ export const addresses = comida.table(
 );
 
 /**
- * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
- * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
- */
-/**
  * Un cobro que se va a pedir a la Cartera (EST-40). Se escribe antes de cobrar y se borra con el
  * pedido guardado: si el servidor se para entre las dos cosas, queda aquí para devolver el dinero.
+ * Si el pedido falla, el intento se anula y se conserva un tiempo: su clave ya no vale para pedir.
  */
 export const orderIntents = comida.table(
   'order_intents',
@@ -105,10 +104,18 @@ export const orderIntents = comida.table(
     ownerId: uuid('owner_id').notNull(),
     idempotencyKey: uuid('idempotency_key').notNull(),
     createdAt: at('created_at').notNull(),
+    /** Este cobro ya no puede acabar en pedido: se devuelve. */
+    voidedAt: at('voided_at'),
+    /** Ya se ha devuelto. */
+    settledAt: at('settled_at'),
   },
   (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
 );
 
+/**
+ * Pedidos. El estado no se guarda: sale de la hora del pedido (ver `timeline.ts`). Nombre, precios y
+ * tiempos se copian del restaurante al pedir, para que el ticket no cambie si cambia la carta.
+ */
 export const orders = comida.table(
   'orders',
   {
@@ -146,6 +153,10 @@ export const orders = comida.table(
     uniqueIndex('orders_idempotency_idx').on(t.ownerId, t.idempotencyKey),
     index('orders_owner_idx').on(t.ownerId, t.id),
     index('orders_group_idx').on(t.groupId),
+    index('orders_restaurant_idx').on(t.restaurantId, t.id),
+    index('orders_refund_pending_idx')
+      .on(t.id)
+      .where(sql`${t.refundCents} > 0 and ${t.refundId} is null`),
     check('orders_total_positive', sql`${t.totalCents} > 0`),
   ],
 );
@@ -181,6 +192,10 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+  /** El restaurante contestó que no; si pasa a soporte sin contestar, se queda en `false`. */
+  denied: boolean('denied').notNull().default(false),
+  /** Cuándo se decidió lo que hubo que revisar. */
+  answeredAt: at('answered_at'),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
@@ -265,10 +280,6 @@ export const reviews = comida.table(
   ],
 );
 
-/**
- * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
- * quien reserva: así no hay cambios de hora que mover.
- */
 /** Quién pide mesa, dónde, qué día, a qué hora y para cuántos: lo comparten reservas y esperas. */
 const tableSlot = () => ({
   ownerId: uuid('owner_id').notNull(),
@@ -280,6 +291,10 @@ const tableSlot = () => ({
   partySize: integer('party_size').notNull(),
 });
 
+/**
+ * Reservas de mesa (COM-18). Día y minutos son los del reloj del restaurante, tal como los ve
+ * quien reserva: así no hay cambios de hora que mover.
+ */
 export const reservations = comida.table(
   'reservations',
   {
@@ -291,6 +306,8 @@ export const reservations = comida.table(
     discountPercent: integer('discount_percent').notNull().default(0),
     createdAt: at('created_at').notNull(),
     cancelledAt: at('cancelled_at'),
+    /** La canceló el restaurante, no quien reservó. */
+    byVenue: boolean('by_venue').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

@@ -3,6 +3,7 @@ import {
   PARTY_MAX,
   RESERVATION_NOTES_MAX,
   ReservationUpdateSchema,
+  WAITLIST_MAX,
   type Occasion,
   type Reservation,
 } from '@lumen/contracts';
@@ -11,6 +12,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -29,7 +31,7 @@ const DAYS = Array.from({ length: DAYS_SHOWN }, (_, i) => i);
 const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
 /** Lo que ya viene elegido: una reserva que se cambia o una hora que se esperaba (COM-31). */
-type Preset = Pick<Reservation, 'date' | 'time' | 'partySize'>;
+type Preset = Partial<Pick<Reservation, 'date' | 'time' | 'partySize'>>;
 
 function ReserveForm({
   restaurantId,
@@ -47,12 +49,13 @@ function ReserveForm({
   const [time, setTime] = useState<string | null>(preset?.time ?? null);
   const [occasion, setOccasion] = useState<Occasion>(current?.occasion ?? 'ninguna');
   const [notes, setNotes] = useState(current?.notes ?? '');
-  const { data, failed } = useResource(
+  const { data, failed, missing, reload } = useResource(
     useCallback(
-      () => comidaApi.availability(restaurantId, date, party),
-      [restaurantId, date, party],
+      () => comidaApi.availability(restaurantId, date, party, current?.id),
+      [restaurantId, date, party, current?.id],
     ),
   );
+  const { data: waitlist, reload: reloadWaitlist } = useResource(comidaApi.waitlist);
   // La hora elegida solo vale si sigue libre con este día y estos comensales (la mía siempre).
   const free = (slot: { time: string; free: boolean }) =>
     slot.free || (current?.date === date && current.time === slot.time);
@@ -60,27 +63,48 @@ function ReserveForm({
   const save = useAction(async () => {
     if (!chosen) return;
     const body = { date, time: chosen, partySize: party, occasion, notes };
-    if (current) await comidaApi.changeReservation(current.id, body);
-    else await comidaApi.reserve({ restaurantId, ...body });
+    try {
+      await (current
+        ? comidaApi.changeReservation(current.id, body)
+        : comidaApi.reserve({ restaurantId, ...body }));
+    } catch (error) {
+      // Se la acaban de llevar: que deje de ofrecerse y salga entre las que se pueden esperar.
+      if (error instanceof ApiError && error.code === 'SLOT_FULL') await reload();
+      throw error;
+    }
     haptic.success();
     router.dismissTo('/comida/reservas');
   });
-  // Las horas llenas se pueden esperar (COM-31); al cambiar de día o de comensales se empieza de cero.
+  // Las horas llenas se pueden esperar (COM-31); se marcan las que ya se esperan.
   const full = data?.slots.filter((slot) => !free(slot)) ?? [];
-  const [joined, setJoined] = useState<string[]>([]);
-  const waitKey = (slot: string) => `${date}|${party}|${slot}`;
-  const waiting = full.map((slot) => slot.time).filter((slot) => joined.includes(waitKey(slot)));
+  const waitingFor = (slot: string) =>
+    waitlist?.entries.some(
+      (entry) =>
+        entry.restaurantId === restaurantId &&
+        entry.date === date &&
+        entry.time === slot &&
+        entry.partySize === party,
+    ) ?? false;
+  const waiting = full.some((slot) => waitingFor(slot.time));
   const wait = useAction(async (slot: string) => {
-    await comidaApi.joinWaitlist({ restaurantId, date, time: slot, partySize: party });
-    setJoined((keys) => [...keys, waitKey(slot)]);
+    try {
+      await comidaApi.joinWaitlist({ restaurantId, date, time: slot, partySize: party });
+    } catch (error) {
+      // Acaba de quedar libre: ya se puede reservar.
+      if (error instanceof ApiError && error.code === 'CONFLICT') return void (await reload());
+      throw error;
+    }
+    await reloadWaitlist();
     haptic.success();
   });
   // El día que ya viene elegido va delante si no se vería sin deslizar (o cae fuera de los ofrecidos).
   const days = DAYS.map((offset) => dayFromToday(offset));
-  const hidden = preset && !days.slice(0, DAYS_IN_VIEW).includes(preset.date);
-  const shown = hidden ? [preset.date, ...days.filter((day) => day !== preset.date)] : days;
+  const first = preset?.date;
+  const hidden = first && !days.slice(0, DAYS_IN_VIEW).includes(first);
+  const shown = hidden ? [first, ...days.filter((day) => day !== first)] : days;
   return (
     <Screen
+      missing={missing}
       header={
         <ScreenHeader
           title={t(current ? 'comida.changeReservation' : 'comida.reserveTable')}
@@ -88,15 +112,18 @@ function ReserveForm({
         />
       }
       footer={
-        <Button
-          label={t(
-            chosen ? (current ? 'comida.saveReservation' : 'comida.reserve') : 'comida.pickTime',
-          )}
-          variant="primary"
-          block
-          loading={save.busy}
-          onPress={chosen ? () => void save.run() : undefined}
-        />
+        <View style={{ gap: space[2] }}>
+          {save.error ? <Text tone="danger">{save.error}</Text> : null}
+          <Button
+            label={t(
+              chosen ? (current ? 'comida.saveReservation' : 'comida.reserve') : 'comida.pickTime',
+            )}
+            variant="primary"
+            block
+            loading={save.busy}
+            onPress={chosen ? () => void save.run() : undefined}
+          />
+        </View>
       }
     >
       {data?.discountPercent ? (
@@ -162,13 +189,19 @@ function ReserveForm({
                   key={slot.time}
                   label={slot.time}
                   accessibilityLabel={t('comida.waitlist.joinAt', { time: slot.time })}
-                  selected={waiting.includes(slot.time)}
+                  selected={waitingFor(slot.time)}
                   onPress={() => void wait.run(slot.time)}
                 />
               ))}
             </HorizontalRow>
-            {waiting.length ? <Text variant="bodySm">{t('comida.waitlist.joined')}</Text> : null}
-            {wait.error ? <Text tone="danger">{wait.error}</Text> : null}
+            {waiting ? <Text variant="bodySm">{t('comida.waitlist.joined')}</Text> : null}
+            {wait.error ? (
+              <Text tone="danger">
+                {wait.errorCode === 'RESERVATIONS_LIMIT'
+                  ? t('comida.waitlist.limit', { count: WAITLIST_MAX })
+                  : wait.error}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         {failed ? <Text tone="danger">{t('comida.loadFailed')}</Text> : null}
@@ -194,7 +227,6 @@ function ReserveForm({
         maxLength={RESERVATION_NOTES_MAX}
         multiline
       />
-      {save.error ? <Text tone="danger">{save.error}</Text> : null}
     </Screen>
   );
 }
@@ -218,16 +250,14 @@ export default function Reserve() {
     useCallback(async () => (reserva ? comidaApi.reservations() : null), [reserva]),
   );
   if (!reserva) {
-    const preset = ReservationUpdateSchema.pick({
-      date: true,
-      time: true,
-      partySize: true,
-    }).safeParse({
-      date: dia,
-      time: hora,
-      partySize: Number(personas),
-    });
-    return <ReserveForm restaurantId={id} preset={preset.success ? preset.data : undefined} />;
+    // Cada dato vale por su cuenta: «Reservar otra vez» solo trae los comensales.
+    const { date, time, partySize } = ReservationUpdateSchema.shape;
+    const preset = {
+      date: date.safeParse(dia).data,
+      time: time.safeParse(hora).data,
+      partySize: partySize.safeParse(Number(personas)).data,
+    };
+    return <ReserveForm restaurantId={id} preset={preset} />;
   }
   const current = mine.data?.reservations.find((item) => item.id === reserva);
   if (current) return <ReserveForm restaurantId={id} current={current} />;

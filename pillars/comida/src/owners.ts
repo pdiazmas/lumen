@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   LumenError,
   MENU_DISHES_MAX,
@@ -5,29 +6,49 @@ import {
   PANEL_GAPS,
   type DishInput,
   type KitchenOrder,
-  type OpeningHours,
   type OwnedDish,
   type OwnedRestaurant,
   type OwnedRestaurantInput,
   type PanelGap,
   type RestaurantPanel,
   type TableBooking,
-  type VenueDetails,
+  type Venue,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gte, inArray, isNull, max, sum } from 'drizzle-orm';
-import type { ComidaContext } from './context';
-import { clockMinutes, clockText, localNow } from './localtime';
-import { isOpen, type RestaurantRow } from './restaurants';
+import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
+import { clockMinutes, clockText, localNow, startOfDay } from './localtime';
+import type { ReservationService } from './reservations';
+import { takesOrders, type RestaurantRow } from './restaurants';
 import { rejectable, type OrderService } from './orders';
 import type { ReviewService } from './reviews';
-import { dishes, orderItems, orders, reservations, restaurants, reviews } from './schema';
+import { dishes, orderItems, orders, reservations, restaurants, reviews, waitlist } from './schema';
 import { statusOf } from './timeline';
 
-/** Pedidos y reservas que caben en el panel. */
-const PANEL_ROWS = 30;
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+/** Pedidos y reservas que caben en el panel: más que los de un día lleno. */
+const PANEL_ROWS = 200;
+/** De los pedidos que ya no hay que preparar, los últimos. */
+const FINISHED_SHOWN = 10;
+const DAY_MS = 24 * 3_600_000;
+
+/** Une las partes de un grupo sin dar su identificador, que es la llave de su enlace. */
+function groupTag(groupId: string): string {
+  const hash = createHash('sha256').update(groupId).digest('hex');
+  return [
+    hash.slice(0, 8),
+    hash.slice(8, 12),
+    `8${hash.slice(13, 16)}`,
+    `8${hash.slice(17, 20)}`,
+    hash.slice(20, 32),
+  ].join('-');
+}
+
+/** Lo que se guarda de un local a partir de su formulario. */
+const venueColumns = (input: OwnedRestaurantInput) => ({
+  ...input,
+  opensAt: clockMinutes(input.opensAt),
+  closesAt: clockMinutes(input.closesAt),
+});
 
 /**
  * El restaurante visto por quien lo gestiona (COM-28, EMP-03, EMP-05): darlo de alta, su carta, los
@@ -39,6 +60,7 @@ export class OwnerService {
     private readonly ctx: ComidaContext,
     private readonly reviewService: ReviewService,
     private readonly orderService: OrderService,
+    private readonly reservationService: ReservationService,
   ) {}
 
   /** `true` si la cuenta gestiona ese restaurante; lo usan otros pilares a través del servidor. */
@@ -69,11 +91,12 @@ export class OwnerService {
     return rows.map((row) => ({
       id: row.id,
       name: row.name,
-      open: isOpen(row, now),
+      open: takesOrders(row, now),
       rating: ratings.get(row.id) ?? null,
       bookingDiscountPercent: row.bookingDiscount,
       opensAt: clockText(row.opensAt),
       closesAt: clockText(row.closesAt),
+      ...(row.paused ? { paused: true as const } : {}),
     }));
   }
 
@@ -87,37 +110,121 @@ export class OwnerService {
   }
 
   async create(ownerId: string, input: OwnedRestaurantInput): Promise<OwnedRestaurant> {
-    const mine = await this.list(ownerId);
-    if (mine.length >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
-    const [{ last } = { last: 0 }] = await this.ctx.db
-      .select({ last: max(restaurants.position) })
-      .from(restaurants);
-    const row = {
-      ...input,
-      id: uuidv7(),
-      ownerId,
-      opensAt: clockMinutes(input.opensAt),
-      closesAt: clockMinutes(input.closesAt),
-      position: (last ?? 0) + 1,
+    const id = uuidv7();
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      const mine = await tx.$count(
+        restaurants,
+        and(eq(restaurants.ownerId, ownerId), restaurants.active),
+      );
+      if (mine >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
+      const [{ last } = { last: 0 }] = await tx
+        .select({ last: max(restaurants.position) })
+        .from(restaurants);
+      await tx
+        .insert(restaurants)
+        .values({ ...venueColumns(input), id, ownerId, position: (last ?? 0) + 1 });
+    });
+    return (await this.cards([await this.owned(ownerId, id)]))[0]!;
+  }
+
+  /** Los datos del local, para corregirlos. */
+  async venue(ownerId: string, restaurantId: string): Promise<Venue> {
+    const row = await this.owned(ownerId, restaurantId);
+    return {
+      name: row.name,
+      cuisine: row.cuisine,
+      priceLevel: row.priceLevel,
+      description: row.description,
+      address: row.address,
+      prepMinutes: row.prepMinutes,
+      delivery: row.delivery,
+      pickup: row.pickup,
+      deliveryFeeCents: row.deliveryFeeCents,
+      opensAt: clockText(row.opensAt),
+      closesAt: clockText(row.closesAt),
+      seats: row.seats,
     };
-    await this.ctx.db.insert(restaurants).values(row);
-    return (await this.cards([await this.owned(ownerId, row.id)]))[0]!;
+  }
+
+  /**
+   * Corrige los datos del local (COM-28). Valen desde ya para lo nuevo: los pedidos hechos guardan
+   * los suyos y las reservas confirmadas siguen en pie aunque cambien el horario o las plazas.
+   */
+  async setVenue(
+    ownerId: string,
+    restaurantId: string,
+    input: OwnedRestaurantInput,
+  ): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.ctx.db
+      .update(restaurants)
+      .set(venueColumns(input))
+      .where(eq(restaurants.id, restaurantId));
+  }
+
+  /** En pausa no entran pedidos nuevos; los que ya están se terminan y las reservas siguen. */
+  async setPaused(ownerId: string, restaurantId: string, paused: boolean): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.ctx.db.update(restaurants).set({ paused }).where(eq(restaurants.id, restaurantId));
+  }
+
+  /**
+   * Cierra el local para siempre: deja de salir, se anulan las mesas que vienen y nadie sigue
+   * esperando sitio. Quien llama ya ha comprobado que no queda dinero por liquidar.
+   */
+  async close(ownerId: string, restaurantId: string): Promise<void> {
+    await this.owned(ownerId, restaurantId);
+    await this.retire([restaurantId]);
+  }
+
+  private async retire(ids: string[]): Promise<void> {
+    await this.ctx.db
+      .update(restaurants)
+      .set({ active: false })
+      .where(inArray(restaurants.id, ids));
+    await this.ctx.db.delete(waitlist).where(inArray(waitlist.restaurantId, ids));
+    for (const id of ids) await this.reservationService.cancelByVenue(id);
+  }
+
+  /** Anula una reserva que el local no puede atender; quien la hizo lo ve en sus avisos. */
+  async cancelBooking(ownerId: string, reservationId: string): Promise<void> {
+    const [booking] = await this.ctx.db
+      .select({ restaurantId: reservations.restaurantId })
+      .from(reservations)
+      .where(eq(reservations.id, reservationId));
+    if (!booking) throw new LumenError('NOT_FOUND');
+    await this.owned(ownerId, booking.restaurantId);
+    const gone = await this.reservationService.cancelByVenue(booking.restaurantId, reservationId);
+    if (!gone) throw new LumenError('CONFLICT');
+  }
+
+  /** Con la carta llena no cabe otro plato a la venta; los retirados no cuentan. */
+  private async assertRoom(db: ComidaDb | ComidaTx, restaurantId: string): Promise<void> {
+    const onSale = await db.$count(
+      dishes,
+      and(eq(dishes.restaurantId, restaurantId), dishes.available),
+    );
+    if (onSale >= MENU_DISHES_MAX) throw new LumenError('CONFLICT');
   }
 
   async addDish(ownerId: string, restaurantId: string, input: DishInput): Promise<OwnedDish> {
     await this.owned(ownerId, restaurantId);
-    const [{ total, last } = { total: 0, last: 0 }] = await this.ctx.db
-      .select({ total: count(), last: max(dishes.position) })
-      .from(dishes)
-      .where(eq(dishes.restaurantId, restaurantId));
-    if (total >= MENU_DISHES_MAX) throw new LumenError('CONFLICT');
-    const dish = { ...input, id: uuidv7(), restaurantId, position: (last ?? 0) + 1 };
-    await this.ctx.db.insert(dishes).values(dish);
+    const dish = await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      await this.assertRoom(tx, restaurantId);
+      const [{ last } = { last: 0 }] = await tx
+        .select({ last: max(dishes.position) })
+        .from(dishes)
+        .where(eq(dishes.restaurantId, restaurantId));
+      const row = { ...input, id: uuidv7(), restaurantId, position: (last ?? 0) + 1 };
+      await tx.insert(dishes).values(row);
+      return row;
+    });
     const { restaurantId: _restaurant, position: _position, ...view } = dish;
     return { ...view, available: true };
   }
 
-  /** El plato, solo si es de un restaurante de quien pregunta. */
   /** El descuento por reservar vale para las reservas que se hagan desde ahora (COM-19). */
   async setBookingDiscount(ownerId: string, restaurantId: string, percent: number): Promise<void> {
     await this.owned(ownerId, restaurantId);
@@ -127,34 +234,31 @@ export class OwnerService {
       .where(eq(restaurants.id, restaurantId));
   }
 
-  /** El horario nuevo vale desde ya: decide si está abierto y qué horas se pueden reservar. */
-  async setHours(ownerId: string, restaurantId: string, hours: OpeningHours): Promise<void> {
-    await this.owned(ownerId, restaurantId);
-    await this.ctx.db
-      .update(restaurants)
-      .set({ opensAt: clockMinutes(hours.opensAt), closesAt: clockMinutes(hours.closesAt) })
-      .where(eq(restaurants.id, restaurantId));
-  }
-
-  /** Descripción y plazas de comedor de la ficha (AUD-05). */
-  async setDetails(ownerId: string, restaurantId: string, details: VenueDetails): Promise<void> {
-    await this.owned(ownerId, restaurantId);
-    await this.ctx.db.update(restaurants).set(details).where(eq(restaurants.id, restaurantId));
-  }
-
-  private async ownDish(ownerId: string, dishId: string): Promise<void> {
+  /** El plato, solo si es de un restaurante de quien pregunta. */
+  private async ownDish(ownerId: string, dishId: string): Promise<string> {
     const [dish] = await this.ctx.db
       .select({ restaurantId: dishes.restaurantId })
       .from(dishes)
       .where(eq(dishes.id, dishId));
     if (!dish) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, dish.restaurantId);
+    return dish.restaurantId;
   }
 
   /** Quitar un plato de la venta no lo borra: los pedidos ya hechos lo siguen nombrando. */
   async setDishAvailable(ownerId: string, dishId: string, available: boolean): Promise<void> {
+    const restaurantId = await this.ownDish(ownerId, dishId);
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      if (available) await this.assertRoom(tx, restaurantId);
+      await tx.update(dishes).set({ available }).where(eq(dishes.id, dishId));
+    });
+  }
+
+  /** Lo borra de la carta para siempre; los pedidos ya hechos guardan su nombre y su precio. */
+  async removeDish(ownerId: string, dishId: string): Promise<void> {
     await this.ownDish(ownerId, dishId);
-    await this.ctx.db.update(dishes).set({ available }).where(eq(dishes.id, dishId));
+    await this.ctx.db.delete(dishes).where(eq(dishes.id, dishId));
   }
 
   /**
@@ -180,8 +284,6 @@ export class OwnerService {
    * que solo trae los últimos: en un día con muchos pedidos las cifras no se quedan cortas (EST-51).
    */
   private async today(restaurantId: string, now: Date) {
-    const midnight = new Date(Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS);
-    midnight.setTime(midnight.getTime() - localNow(now).minutes * MINUTE_MS);
     const [row] = await this.ctx.db
       .select({ orders: count(), cents: sum(orders.subtotalCents) })
       .from(orders)
@@ -189,26 +291,35 @@ export class OwnerService {
         and(
           eq(orders.restaurantId, restaurantId),
           isNull(orders.cancelledAt),
-          gte(orders.createdAt, midnight),
+          gte(orders.createdAt, startOfDay(now)),
         ),
       );
     return { ordersToday: row?.orders ?? 0, salesTodayCents: Number(row?.cents ?? 0) };
   }
 
-  /** Pedidos del último día sin cancelar, del más reciente al más antiguo. */
+  /**
+   * Los pedidos de la cocina en el último día: primero todos los que hay que preparar, del que más
+   * lleva esperando al último, y después los últimos terminados o cancelados por el cliente.
+   */
   private async kitchen(restaurantId: string, now: Date): Promise<KitchenOrder[]> {
-    const rows = await this.ctx.db
+    const recent = await this.ctx.db
       .select()
       .from(orders)
       .where(
         and(
           eq(orders.restaurantId, restaurantId),
-          isNull(orders.cancelledAt),
+          eq(orders.rejected, false),
           gte(orders.createdAt, new Date(now.getTime() - DAY_MS)),
         ),
       )
       .orderBy(desc(orders.id))
       .limit(PANEL_ROWS);
+    const finished = (row: (typeof recent)[number]) =>
+      ['entregado', 'cancelado'].includes(statusOf(row, now));
+    const rows = [
+      ...recent.filter((row) => !finished(row)).reverse(),
+      ...recent.filter(finished).slice(0, FINISHED_SHOWN),
+    ];
     const lines = rows.length
       ? await this.ctx.db
           .select()
@@ -230,7 +341,7 @@ export class OwnerService {
         .map(({ name, quantity, note }) => ({ name, quantity, note })),
       subtotalCents: row.subtotalCents,
       canReject: rejectable(row, now),
-      groupId: row.groupId,
+      groupId: row.groupId && groupTag(row.groupId),
       createdAt: row.createdAt.toISOString(),
     }));
   }
@@ -256,6 +367,7 @@ export class OwnerService {
       partySize: row.partySize,
       occasion: row.occasion,
       notes: row.notes,
+      ...(row.discountPercent ? { discountPercent: row.discountPercent } : {}),
     }));
   }
 
@@ -283,7 +395,8 @@ export class OwnerService {
       ...(claims.length
         ? {
             claims: claims.map(
-              ({ customerId: _customer, restaurantName: _name, ...claim }) => claim,
+              ({ customerId: _customer, restaurantName: _name, denied: _denied, ...claim }) =>
+                claim,
             ),
           }
         : {}),
@@ -309,7 +422,7 @@ export class OwnerService {
     await this.orderService.reject(await this.ownedOrder(ownerId, orderId), orderId);
   }
 
-  /** El restaurante contesta a un «no llegó»: devuelve el pedido o lo deja en manos de soporte. */
+  /** El restaurante contesta a una incidencia: devuelve lo reclamado o la deja en manos de soporte. */
   async answerClaim(ownerId: string, orderId: string, refund: boolean): Promise<void> {
     const restaurantId = await this.ownedOrder(ownerId, orderId);
     await this.orderService.answerClaim('revision', orderId, refund, restaurantId);
@@ -326,11 +439,42 @@ export class OwnerService {
       .where(eq(reviews.id, reviewId));
   }
 
-  /** Baja de la cuenta (NUC-14): sus restaurantes dejan de salir y pierden a su dueño. */
+  /** Lo que espera en los locales de una cuenta, para el centro de avisos. */
+  async pending(ownerId: string) {
+    const venues = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(and(eq(restaurants.ownerId, ownerId), restaurants.active));
+    const now = this.ctx.clock.now();
+    return Promise.all(
+      venues.map(async ({ id }) => ({
+        restaurantId: id,
+        orders: (await this.kitchen(id, now)).filter((order) => order.canReject),
+        claims: await this.orderService.claims('revision', id),
+      })),
+    );
+  }
+
+  /**
+   * Baja de la cuenta (NUC-14): sus locales cierran y pierden a su dueño. Lo que aún no hubiera
+   * salido de cocina se rechaza y se devuelve.
+   */
   async purge(ownerId: string): Promise<void> {
+    const venues = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(eq(restaurants.ownerId, ownerId));
+    if (!venues.length) return;
+    const ids = venues.map((venue) => venue.id);
+    await this.retire(ids);
+    const now = this.ctx.clock.now();
+    for (const id of ids) {
+      const waiting = (await this.kitchen(id, now)).filter((order) => order.canReject);
+      for (const order of waiting) await this.orderService.reject(id, order.id);
+    }
     await this.ctx.db
       .update(restaurants)
-      .set({ active: false, ownerId: null })
-      .where(eq(restaurants.ownerId, ownerId));
+      .set({ ownerId: null })
+      .where(inArray(restaurants.id, ids));
   }
 }

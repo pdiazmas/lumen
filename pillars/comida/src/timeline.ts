@@ -46,12 +46,19 @@ export function statusOf(order: OrderTimes, now: Date): OrderStatus {
 
 /**
  * Política de cancelación (COM-38): gratis hasta que el restaurante acepta; con la comida ya en
- * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar.
+ * cocina se devuelve solo el envío; cuando ha salido o está lista ya no se puede cancelar. En un
+ * pedido de grupo con más partes el reparto se hace igual, así que su envío no vuelve.
  */
-export function cancellationOf(order: OrderTimes, now: Date): OrderCancellation {
+export function cancellationOf(
+  order: OrderTimes,
+  now: Date,
+  deliveredAnyway: boolean,
+): OrderCancellation {
   const status = statusOf(order, now);
-  if (status === 'recibido') return { allowed: true, refundCents: order.totalCents };
-  if (status === 'en-cocina') return { allowed: true, refundCents: order.deliveryFeeCents };
+  const feeCents = deliveredAnyway ? 0 : order.deliveryFeeCents;
+  const foodCents = order.totalCents - order.deliveryFeeCents;
+  if (status === 'recibido') return { allowed: true, refundCents: foodCents + feeCents };
+  if (status === 'en-cocina') return { allowed: true, refundCents: feeCents };
   return { allowed: false, refundCents: 0 };
 }
 

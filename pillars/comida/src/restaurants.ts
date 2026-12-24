@@ -1,4 +1,5 @@
 import {
+  CUISINES,
   DIETS,
   LumenError,
   type AdProduct,
@@ -15,11 +16,13 @@ import {
   desc,
   eq,
   exists,
-  ilike,
   inArray,
+  like,
   or,
+  sql,
   type SQL,
 } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { ComidaContext } from './context';
 import { clockText, localNow } from './localtime';
 import type { ReviewService } from './reviews';
@@ -36,6 +39,24 @@ export function isOpen(row: Pick<RestaurantRow, 'opensAt' | 'closesAt'>, now: Da
     ? minutes >= row.opensAt && minutes < row.closesAt
     : minutes >= row.opensAt || minutes < row.closesAt;
 }
+
+/** Acepta pedidos ahora: dentro de su horario y sin la pausa puesta. */
+export const takesOrders = (
+  row: Pick<RestaurantRow, 'opensAt' | 'closesAt' | 'paused'>,
+  now: Date,
+): boolean => !row.paused && isOpen(row, now);
+
+/** Locales que caben en un listado. */
+const LIST_MAX = 100;
+
+/** Sin mayúsculas ni acentos, para que «cafe» encuentre «Café». */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}|·/gu, '')
+    .toLowerCase();
+const plainSql = (column: AnyPgColumn) =>
+  sql`translate(lower(${column}), 'áàäâãéèëêíìïîóòöôõúùüûñç·', 'aaaaaeeeeiiiiooooouuuunc')`;
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -82,7 +103,7 @@ export class RestaurantService {
       deliveryFeeCents: row.deliveryFeeCents,
       delivery: row.delivery,
       pickup: row.pickup,
-      open: isOpen(row, now),
+      open: takesOrders(row, now),
       closesAt: clockText(row.closesAt),
       rating: ratings.get(row.id) ?? null,
       favorite: mine.has(row.id),
@@ -92,19 +113,32 @@ export class RestaurantService {
     }));
   }
 
-  /** Los abiertos primero. La búsqueda mira el restaurante y sus platos: «pizza» encuentra la sección Pizzas. */
+  /**
+   * Los abiertos primero. Cada palabra buscada tiene que estar en el restaurante, su cocina o sus
+   * platos: «pizza» encuentra la sección Pizzas.
+   */
   async list(query: RestaurantQuery, viewerId: string): Promise<RestaurantCard[]> {
-    const dishOf = (condition: ReturnType<typeof eq>) =>
+    const dishOf = (condition: SQL | undefined) =>
       exists(
         this.ctx.db
           .select({ id: dishes.id })
           .from(dishes)
           .where(and(eq(dishes.restaurantId, restaurants.id), dishes.available, condition)),
       );
-    const pattern = query.q ? `%${escapeLike(query.q)}%` : null;
-    // «vegan» también encuentra los locales con platos de la dieta «vegano».
-    const wanted = query.q?.trim().toLowerCase() ?? '';
-    const diets = wanted.length >= 3 ? DIETS.filter((diet) => diet.startsWith(wanted)) : [];
+    const wanted = plain(query.q ?? '').trim();
+    const mentions = (word: string) => {
+      const pattern = `%${escapeLike(word)}%`;
+      const cuisines = CUISINES.filter((cuisine) => cuisine.includes(word));
+      return or(
+        like(plainSql(restaurants.name), pattern),
+        like(plainSql(restaurants.description), pattern),
+        cuisines.length ? inArray(restaurants.cuisine, cuisines) : undefined,
+        dishOf(or(like(plainSql(dishes.name), pattern), like(plainSql(dishes.section), pattern))),
+      );
+    };
+    // «vegan» y «sin gluten» también encuentran los locales con platos de esa dieta.
+    const diet = wanted.replace(/\s+/g, '-');
+    const diets = diet.length >= 3 ? DIETS.filter((item) => item.startsWith(diet)) : [];
     const rows = await this.ctx.db
       .select()
       .from(restaurants)
@@ -115,19 +149,21 @@ export class RestaurantService {
           query.mode === 'domicilio' ? restaurants.delivery : undefined,
           query.mode === 'recoger' ? restaurants.pickup : undefined,
           query.diet ? dishOf(arrayContains(dishes.diets, [query.diet])) : undefined,
-          pattern
+          wanted
             ? or(
-                ilike(restaurants.name, pattern),
-                ilike(restaurants.description, pattern),
-                dishOf(or(ilike(dishes.name, pattern), ilike(dishes.section, pattern))!),
+                and(...wanted.split(/\s+/).map(mentions)),
                 diets.length ? dishOf(arrayOverlaps(dishes.diets, diets)) : undefined,
               )
             : undefined,
         ),
       )
       .orderBy(asc(restaurants.position));
-    const cards = await this.cards(rows, viewerId);
-    return [...cards.filter((c) => c.open), ...cards.filter((c) => !c.open)];
+    const now = this.ctx.clock.now();
+    const shown = [
+      ...rows.filter((row) => takesOrders(row, now)),
+      ...rows.filter((row) => !takesOrders(row, now)),
+    ].slice(0, LIST_MAX);
+    return this.cards(shown, viewerId);
   }
 
   /** Mis restaurantes guardados, el último primero (COM-07). */
@@ -175,6 +211,17 @@ export class RestaurantService {
     return this.mark(recommendations, viewerId, id, recommended);
   }
 
+  /** Los nombres de los que recomienda una cuenta, para su copia de datos. */
+  async recommendedNames(ownerId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ name: restaurants.name })
+      .from(recommendations)
+      .innerJoin(restaurants, eq(restaurants.id, recommendations.restaurantId))
+      .where(eq(recommendations.ownerId, ownerId))
+      .orderBy(desc(recommendations.createdAt));
+    return rows.map((row) => row.name);
+  }
+
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db.delete(favorites).where(eq(favorites.ownerId, ownerId));
     await this.ctx.db.delete(recommendations).where(eq(recommendations.ownerId, ownerId));
@@ -220,7 +267,7 @@ export class RestaurantService {
       .orderBy(asc(dishes.position));
     const now = this.ctx.clock.now();
     return rows
-      .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
+      .filter(({ venue }) => !onlyOpen || takesOrders(venue, now))
       .map(({ dish, venue }) => ({
         kind: 'plato' as const,
         id: dish.id,

@@ -1,7 +1,7 @@
 import { ADDRESSES_MAX, LumenError, type Address, type AddressInput } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq } from 'drizzle-orm';
-import type { ComidaContext } from './context';
+import { lockAccount, type ComidaContext } from './context';
 import { addresses } from './schema';
 
 /** Direcciones guardadas con sus instrucciones de entrega (COM-33). */
@@ -18,9 +18,13 @@ export class AddressService {
   }
 
   async add(ownerId: string, input: AddressInput): Promise<Address> {
-    if ((await this.list(ownerId)).length >= ADDRESSES_MAX) throw new LumenError('CONFLICT');
     const address = { id: uuidv7(), ...input };
-    await this.ctx.db.insert(addresses).values({ ...address, ownerId });
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, ownerId);
+      const mine = await tx.$count(addresses, eq(addresses.ownerId, ownerId));
+      if (mine >= ADDRESSES_MAX) throw new LumenError('CONFLICT');
+      await tx.insert(addresses).values({ ...address, ownerId });
+    });
     return address;
   }
 

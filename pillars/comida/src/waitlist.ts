@@ -4,6 +4,7 @@ import { and, asc, eq, gte } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { clockMinutes, clockText, localNow } from './localtime';
 import type { ReservationService } from './reservations';
+import type { RestaurantService } from './restaurants';
 import { restaurants, waitlist } from './schema';
 
 /**
@@ -14,6 +15,7 @@ export class WaitlistService {
   constructor(
     private readonly ctx: ComidaContext,
     private readonly reservations: ReservationService,
+    private readonly venues: RestaurantService,
   ) {}
 
   private async freeAt(entry: Omit<WaitlistJoin, 'restaurantId'>, restaurantId: string) {
@@ -32,7 +34,7 @@ export class WaitlistService {
       .select({ entry: waitlist, restaurantName: restaurants.name })
       .from(waitlist)
       .innerJoin(restaurants, eq(restaurants.id, waitlist.restaurantId))
-      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day)))
+      .where(and(eq(waitlist.ownerId, ownerId), gte(waitlist.day, day), restaurants.active))
       .orderBy(asc(waitlist.day), asc(waitlist.minutes));
     const entries = await Promise.all(
       rows.map(async ({ entry, restaurantName }) => {
@@ -51,12 +53,17 @@ export class WaitlistService {
     return entries.flat();
   }
 
-  /** Solo se espera una hora que existe y está llena; si hay sitio, se reserva directamente. */
+  /**
+   * Solo se espera una hora que existe, está llena y en la que el grupo cabría con el local vacío;
+   * si hay sitio, se reserva directamente.
+   */
   async join(ownerId: string, input: WaitlistJoin): Promise<WaitlistEntry[]> {
     const free = await this.freeAt(input, input.restaurantId);
     if (free === undefined) throw new LumenError('VALIDATION_FAILED');
     if (free) throw new LumenError('CONFLICT');
-    if ((await this.list(ownerId)).length >= WAITLIST_MAX) throw new LumenError('CONFLICT');
+    const { seats } = await this.venues.row(input.restaurantId);
+    if (input.partySize > seats) throw new LumenError('VALIDATION_FAILED');
+    if ((await this.list(ownerId)).length >= WAITLIST_MAX) throw new LumenError('RESERVATIONS_LIMIT');
     const createdAt = this.ctx.clock.now();
     await this.ctx.db
       .insert(waitlist)

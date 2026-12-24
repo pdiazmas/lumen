@@ -6,7 +6,7 @@ import {
   type ReviewList,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, avg, count, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, avg, count, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { ComidaContext } from './context';
 import { localNow } from './localtime';
 import { orders, reservations, restaurants, reviews } from './schema';
@@ -112,7 +112,12 @@ export class ReviewService {
       })
       .onConflictDoUpdate({
         target: [reviews.restaurantId, reviews.authorId],
-        set: { ...input, updatedAt },
+        // La respuesta del restaurante contestaba a lo de antes: si la reseña cambia, se quita.
+        set: {
+          ...input,
+          updatedAt,
+          reply: sql`case when ${reviews.stars} = ${input.stars} and ${reviews.text} = ${input.text} then ${reviews.reply} end`,
+        },
       });
     return this.list(restaurantId, viewerId);
   }
@@ -121,6 +126,23 @@ export class ReviewService {
     await this.ctx.db
       .delete(reviews)
       .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, viewerId)));
+  }
+
+  /** Las reseñas que ha escrito una cuenta, para su copia de datos. */
+  async mine(authorId: string) {
+    const rows = await this.ctx.db
+      .select({ restaurant: restaurants.name, review: reviews })
+      .from(reviews)
+      .innerJoin(restaurants, eq(restaurants.id, reviews.restaurantId))
+      .where(eq(reviews.authorId, authorId))
+      .orderBy(desc(reviews.updatedAt));
+    return rows.map(({ restaurant, review: { stars, text, reply, updatedAt } }) => ({
+      restaurant,
+      stars,
+      text,
+      reply,
+      updatedAt: updatedAt.toISOString(),
+    }));
   }
 
   async purge(authorId: string): Promise<void> {

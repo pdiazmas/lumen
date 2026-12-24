@@ -1,4 +1,4 @@
-import { CUISINES, type Cuisine } from '@lumen/contracts';
+import { CUISINES, DIETS, type Cuisine, type Diet } from '@lumen/contracts';
 import { Button, Card, Chip, EmptyState, IconButton, ListItem, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -44,6 +44,7 @@ export default function ComidaPillar() {
   const mode = useCart((cart) => cart.mode);
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState<Cuisine | null>(null);
+  const [diet, setDiet] = useState<Diet | null>(null);
   const [saved, setSaved] = useState(false);
   const [sort, setSort] = useState<Sort>('recomendado');
   const term = query.trim();
@@ -53,8 +54,13 @@ export default function ComidaPillar() {
       () =>
         saved
           ? comidaApi.favorites()
-          : comidaApi.restaurants({ mode, ...(q ? { q } : {}), ...(cuisine ? { cuisine } : {}) }),
-      [saved, mode, q, cuisine],
+          : comidaApi.restaurants({
+              mode,
+              ...(q ? { q } : {}),
+              ...(cuisine ? { cuisine } : {}),
+              ...(diet ? { diet } : {}),
+            }),
+      [saved, mode, q, cuisine, diet],
     ),
   );
   return (
@@ -84,13 +90,16 @@ export default function ComidaPillar() {
         }
       >
         <ActiveOrder />
-        {saved || q || cuisine ? null : <HomeModules />}
+        {saved || q || cuisine || diet ? null : <HomeModules />}
         <ModeChips mode={mode} onChange={setMode} />
         <TextField
           label={t('comida.search')}
           search
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            setSaved(false);
+            setQuery(text);
+          }}
           autoCorrect={false}
           maxLength={40}
         />
@@ -99,14 +108,19 @@ export default function ComidaPillar() {
             label={t('comida.saved')}
             icon="guardar"
             selected={saved}
-            onPress={() => setSaved(!saved)}
+            onPress={() => {
+              // Los guardados salen todos: la búsqueda y los filtros son para el catálogo.
+              setQuery('');
+              setSaved(!saved);
+            }}
           />
           <Chip
             label={t('comida.all')}
-            selected={!saved && !cuisine}
+            selected={!saved && !cuisine && !diet}
             onPress={() => {
               setSaved(false);
               setCuisine(null);
+              setDiet(null);
             }}
           />
           {CUISINES.map((item) => (
@@ -117,6 +131,17 @@ export default function ComidaPillar() {
               onPress={() => {
                 setSaved(false);
                 setCuisine(item);
+              }}
+            />
+          ))}
+          {DIETS.map((item) => (
+            <Chip
+              key={item}
+              label={t(`comida.diet.${item}`)}
+              selected={!saved && diet === item}
+              onPress={() => {
+                setSaved(false);
+                setDiet(diet === item ? null : item);
               }}
             />
           ))}
