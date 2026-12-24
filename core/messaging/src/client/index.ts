@@ -249,17 +249,14 @@ export class MessagingClient {
       }
       const envelopes = [];
       let stale = false;
-      const bundles = await this.bundlesFor(recipientId, devices);
-      for (const device of devices) {
+      // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
+      // (reinstalación), cifrar con la sesión vieja mandaba mensajes que nadie podía leer. Se mira
+      // antes de pedir paquetes: un envío que no va a salir no gasta claves del otro (EST-22b).
+      const trusted = await this.trustedAmong(recipientId, devices);
+      const bundles = await this.bundlesFor(recipientId, trusted);
+      for (const device of trusted) {
         const address = { name: recipientId, deviceId: device.deviceId };
         const bundle = bundles.get(device.deviceId);
-        // Con una sesión ya abierta también se mira la identidad que publica ahora: si ha cambiado
-        // (reinstalación), cifrar con la sesión vieja mandaba mensajes que nadie podía leer.
-        if (!(await this.engine.trusts(address, device.identityKey))) {
-          // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
-          if (recipientId === this.accountId) continue;
-          throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
-        }
         if (!(await this.engine.hasSession(address))) {
           if (!bundle) {
             stale = true;
@@ -285,6 +282,19 @@ export class MessagingClient {
         if ((error as { code?: string }).code !== 'DEVICES_CHANGED' || attempt >= 2) throw error;
       }
     }
+  }
+
+  /** Los dispositivos cuya identidad se conoce. Uno ajeno que ha cambiado frena el envío. */
+  private async trustedAmong(recipientId: string, devices: AccountDevices['devices']) {
+    const trusted = [];
+    for (const device of devices) {
+      const address = { name: recipientId, deviceId: device.deviceId };
+      if (await this.engine.trusts(address, device.identityKey)) trusted.push(device);
+      // Un dispositivo nuestro que ha cambiado se queda sin copia; no frena el envío.
+      else if (recipientId !== this.accountId)
+        throw new E2eError('UNTRUSTED_IDENTITY', 'La identidad del contacto ha cambiado.');
+    }
+    return trusted;
   }
 
   /**

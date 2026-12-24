@@ -25,6 +25,8 @@ describe('Bloqueo de emergencia (NUC-25)', () => {
 
   test('congelar lleva a la pantalla de cuenta congelada', async () => {
     const calls = mockServer({ '/v1/account': [frozen], '/v1/account/sessions': [[]] });
+    // Congelar pide tener con qué reactivar después (SEG-06).
+    useSession.setState({ account: { ...TEST_ACCOUNT, secondFactor: true } as never });
     await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
     await fireEvent.press(screen.getByRole('button', { name: 'Congelar ahora' }));
     // Se confirma en la hoja: congelar cierra todas las sesiones.
@@ -34,6 +36,12 @@ describe('Bloqueo de emergencia (NUC-25)', () => {
     await fireEvent.press(confirm!);
     expect(await screen.findByText('Tu cuenta está congelada')).toBeTruthy();
     expect(calls[0]!.path).toBe('/v1/account/freeze');
+  });
+
+  test('sin passkey ni contraseña no se puede congelar: no habría vuelta (SEG-06)', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
+    expect(screen.getByRole('button', { name: 'Congelar ahora' })).toBeDisabled();
   });
 
   test('con la cuenta congelada no se puede volver a los pilares', async () => {
