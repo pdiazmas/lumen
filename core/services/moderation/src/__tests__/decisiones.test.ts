@@ -420,7 +420,75 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
     const kinds = async (accountId: string) =>
       (await moderation.center.notices!({ accountId, sessionId: '' })).map((n) => n.kind);
     expect(await kinds(MARTA)).toContain('seguridad.appeal');
-    expect(await kinds(ADRIAN)).toEqual(['seguridad.decision']);
+    expect(await kinds(ADRIAN)).toEqual(['seguridad.appeal']);
+  });
+
+  it('dos reclamaciones ganadas no dejan a un equipo de dos sin nadie que decida (JOR-01)', async () => {
+    const { moderation } = await createTestModeration();
+    const { cases, decisions, intake } = moderation;
+    const caseId = await intake.report(report());
+    for (const [decider, resolver] of [
+      [MOD_A, MOD_B],
+      [MOD_B, MOD_A],
+    ] as const) {
+      await decisions.decide(caseId, decider, decision('sin-infraccion'));
+      const appeal = await decisions.appeal(MARTA, caseId, { text: 'Sigue molestando.' });
+      await decisions.resolveAppeal(appeal, resolver, revoke);
+      const { cases: queued } = await cases.queue();
+      expect(await decisions.withMine(decider, queued)).toMatchObject([{ mine: false }]);
+      expect(await decisions.withMine(resolver, queued)).toMatchObject([{ mine: true }]);
+    }
+  });
+
+  it('a quien se le da la razón no le queda nada que reclamar; a quien denunció, sí (JOR-02)', async () => {
+    const { moderation } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
+    await expect(
+      moderation.decisions.appeal(ADRIAN, caseId, { text: 'Quiero otra.' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await moderation.decisions.appeal(MARTA, caseId, { text: 'Sí es publicidad.' });
+  });
+
+  it('muchas denuncias archivadas no tapan la medida que sí tiene (RIN-01)', async () => {
+    const { moderation } = await createTestModeration();
+    const measured = await moderation.intake.report(report());
+    await moderation.decisions.decide(measured, MOD_A, decision('restringir'));
+    for (let n = 100; n < 151; n += 1) {
+      const target = { target: 'publicacion', targetId: id(n) } as const;
+      const archived = await moderation.intake.report(report(target));
+      await moderation.decisions.decide(archived, MOD_A, decision('sin-infraccion'));
+    }
+    const { decisions: mine } = await moderation.mine.get(ADRIAN);
+    expect(mine.map(({ caseId }) => caseId)).toEqual([measured]);
+  });
+
+  it('de cualquier contenido se guarda lo que decía al denunciarlo, aunque no dijera nada (RED10-01, RED10-05)', async () => {
+    const { moderation, social } = await createTestModeration();
+    let text: string | null = 'Vendo entradas falsas.';
+    social.evidence = async () => ({ text, mediaIds: [], messages: [], told: [] });
+    const said = async (n: number) => {
+      const target = { target: 'publicacion', targetId: id(n) } as const;
+      const caseId = await moderation.intake.report(report(target));
+      return async () => (await moderation.cases.detail(caseId)).changedFrom;
+    };
+    const written = await said(20);
+    expect(await written()).toEqual([]);
+    text = null;
+    const silent = await said(21);
+    expect(await written()).toEqual(['Vendo entradas falsas.']);
+    expect(await silent()).toEqual([]);
+  });
+
+  it('en la lista de decididos se ve qué se decidió y quién (JOR-08)', async () => {
+    const { moderation } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.decide(caseId, MOD_A, decision('avisar'));
+    await moderation.decisions.reopen(caseId);
+    await moderation.decisions.decide(caseId, MOD_B, decision('restringir'));
+    expect(await moderation.cases.resolved()).toMatchObject([
+      { id: caseId, decision: { action: 'restringir', staffId: MOD_B } },
+    ]);
   });
 });
 

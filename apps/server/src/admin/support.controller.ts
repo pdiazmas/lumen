@@ -1,12 +1,12 @@
 import type { Comida } from '@lumen/comida';
 import {
   CaseNumberSchema,
-  ClaimAnswerSchema,
+  StaffClaimAnswerSchema,
   LumenError,
   StaffSupportReplySchema,
   StaffSupportSeenSchema,
   type CaseNumber,
-  type ClaimAnswer,
+  type StaffClaimAnswer,
   type StaffOrderClaim,
   type StaffSupportCase,
   type StaffSupportQueue,
@@ -125,6 +125,9 @@ export class AdminSupportController {
   async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     if (!this.wallet) throw new LumenError('NOT_FOUND');
     const item = await this.unresolved(id);
+    // Sin verificar no entra en Banco, y la app no se lo podría confirmar (JOR-06).
+    const { verification } = await this.identity.staff.account(item.accountId);
+    if (verification !== 'approved') throw new LumenError('FORBIDDEN');
     await this.audited(me, item, 'Llamada anunciada');
     await this.wallet.fraud.announceCall(item.accountId);
   }
@@ -150,10 +153,16 @@ export class AdminSupportController {
 
   /** Incidencias «no llegó» que el restaurante no ha aceptado o no ha contestado (SEG-28). */
   @Get('order-claims')
-  async orderClaims(): Promise<StaffOrderClaim[]> {
+  async orderClaims(@CurrentStaff() me: StaffPrincipal): Promise<StaffOrderClaim[]> {
     if (!this.comida) return [];
     const claims = await this.comida.orders.claims('soporte');
-    return claims.map(({ customerId: _customer, ...claim }) => claim);
+    const asking = [...new Set(claims.map(({ customerId }) => customerId))];
+    const names = await this.identity.staff.usernames(asking);
+    if (asking.length) await this.access.record(me, 'Pedidos que no llegaron', null, asking);
+    return claims.map(({ customerId, ...claim }) => ({
+      ...claim,
+      username: names.get(customerId) ?? null,
+    }));
   }
 
   /** Soporte decide: devolver el pedido entero o denegar. Queda en el registro. */
@@ -162,7 +171,7 @@ export class AdminSupportController {
   async decideOrderClaim(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(ClaimAnswerSchema) body: ClaimAnswer,
+    @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
   ): Promise<void> {
     if (!this.comida) throw new LumenError('NOT_FOUND');
     const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
@@ -170,6 +179,7 @@ export class AdminSupportController {
     await this.access.assertNotOwn(me, [claim.customerId]);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
-    await this.comida.orders.answerClaim('soporte', id, body.refund);
+    const answer = body.refund ? undefined : body.answer;
+    await this.comida.orders.answerClaim('soporte', id, body.refund, { answer });
   }
 }

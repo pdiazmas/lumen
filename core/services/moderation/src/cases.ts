@@ -179,7 +179,7 @@ export class CaseService {
   }
 
   /** Los últimos decididos, por si hay que reabrir uno. */
-  async resolved(): Promise<ModerationCase[]> {
+  async resolved(): Promise<(ModerationCase & { decision: DecisionRow })[]> {
     const rows = await this.ctx.db
       .select()
       .from(cases)
@@ -196,7 +196,19 @@ export class CaseService {
       )
       .orderBy(desc(cases.closedAt))
       .limit(RESOLVED_PAGE);
-    return this.withCounts(rows);
+    const last = await this.ctx.db
+      .selectDistinctOn([decisions.caseId])
+      .from(decisions)
+      .where(
+        inArray(
+          decisions.caseId,
+          rows.map(({ id }) => id),
+        ),
+      )
+      .orderBy(decisions.caseId, desc(decisions.decidedAt), desc(decisions.id));
+    const decisionOf = new Map(last.map((decision) => [decision.caseId, decision]));
+    const summaries = await this.withCounts(rows);
+    return summaries.map((item) => ({ ...item, decision: decisionOf.get(item.id)! }));
   }
 
   /** El caso de un número M-n: el suyo o el que se le dio a quien avisó y ahora está en otro. */

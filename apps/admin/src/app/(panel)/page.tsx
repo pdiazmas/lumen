@@ -1,5 +1,13 @@
 'use client';
-import type { AnalyticsCount, QueueName, QueueStats } from '@lumen/contracts';
+import type {
+  AccessGrantList,
+  AnalyticsCount,
+  QueueName,
+  QueueStats,
+  StaffPermission,
+} from '@lumen/contracts';
+import Link from 'next/link';
+import { can, useStaffSession } from '@/components/Shell';
 import { Badge, Loaded, Page, Table } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ORIGIN, QUEUE, USAGE_EVENT, formatMinutes } from '@/lib/text';
@@ -11,6 +19,37 @@ const TILE: Record<QueueName, string> = {
   fraud: 'Alertas de fraude',
   support: 'Casos de soporte',
 };
+
+/** Dónde se trabaja cada cola y con qué permiso. La de fraude aún no existe. */
+const PLACE: Partial<Record<QueueName, { href: string; permission: StaffPermission }>> = {
+  kyc: { href: '/verificacion', permission: 'kyc' },
+  moderation: { href: '/moderacion', permission: 'moderation' },
+  support: { href: '/soporte', permission: 'support' },
+};
+
+function Tile({ label, count, href }: { label: string; count: number | null; href?: string }) {
+  const content = (
+    <>
+      <span className="t-body-sm mut">{label}</span>
+      <strong>{count ?? '—'}</strong>
+    </>
+  );
+  return href ? (
+    <Link className="tile" href={href}>
+      {content}
+    </Link>
+  ) : (
+    <div className="tile">{content}</div>
+  );
+}
+
+/** Quien lo pide espera delante de la pantalla, y nadie más se entera (JOR-03). */
+function WaitingAccess() {
+  const { data } = useResource(() => api<AccessGrantList>('GET', 'people/access'), []);
+  return data?.pending.length ? (
+    <Tile label="Accesos por aprobar" count={data.pending.length} href="/accesos" />
+  ) : null;
+}
 
 /** Estado frente al objetivo de respuesta de la cola (d-adm-resumen). */
 export function QueueBadge({ queue }: { queue: QueueStats }) {
@@ -54,6 +93,11 @@ function Usage() {
 }
 
 export default function Summary() {
+  const session = useStaffSession();
+  const placeOf = (queue: QueueName) => {
+    const place = PLACE[queue];
+    return place && can(session, place.permission) ? place.href : undefined;
+  };
   const queues = useResource(() => api<QueueStats[]>('GET', 'platform/summary'), []);
   return (
     <Page title="Resumen">
@@ -61,11 +105,14 @@ export default function Summary() {
         {(data) => (
           <>
             <div className="grid">
+              {can(session, 'access') ? <WaitingAccess /> : null}
               {data.map((q) => (
-                <div key={q.queue} className="tile">
-                  <span className="t-body-sm mut">{TILE[q.queue]}</span>
-                  <strong>{q.available ? q.pending : '—'}</strong>
-                </div>
+                <Tile
+                  key={q.queue}
+                  label={TILE[q.queue]}
+                  count={q.available ? q.pending : null}
+                  href={placeOf(q.queue)}
+                />
               ))}
             </div>
             <Table label="Colas" head={['Cola', 'Pendientes', 'Más antiguo', 'Objetivo', 'Estado']}>

@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { accountContacts, describeAccount, findAccount } from './accounts';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
@@ -6,7 +6,7 @@ import type { ModeService } from './modes';
 import type { PasskeyService } from './passkeys';
 import type { PlusService } from './plus';
 import type { Principal, SessionService } from './sessions';
-import { accounts } from './schema';
+import { accounts, deletedAccounts } from './schema';
 
 /** Derechos RGPD sobre los datos de identidad: copia completa y borrado de la cuenta (NUC-17). */
 export class PrivacyService {
@@ -39,41 +39,27 @@ export class PrivacyService {
     };
   }
 
-  /** Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos, consentimientos. */
   /**
-   * Cuentas borradas después de la copia a la que se ha vuelto, si el equipo ha pedido repetir sus
-   * bajas: la lista la deja `backup.js repetir-bajas`.
+   * Bajas a medias y, si el equipo lo ha pedido con `backup.js repetir-bajas`, las posteriores a la
+   * copia a la que se ha vuelto. También las que ya no tienen cuenta: les falta la última limpieza.
    */
   async deletionsToRepeat(): Promise<string[]> {
-    const { rows } = (await this.ctx.db.execute(
-      sql`select to_regclass('server.deleted_accounts') is not null as asked`,
-    )) as { rows: { asked: boolean }[] };
-    if (!rows[0]?.asked) return [];
-    const pending = await this.ctx.db
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(sql`${accounts.id} in (select id from server.deleted_accounts)`);
+    const pending = await this.ctx.db.select().from(deletedAccounts);
     return pending.map(({ id }) => id);
   }
 
   /** Una baja ha empezado: si el servidor se para a medias, consta para acabarla (DOR-06). */
   async deletionStarted(accountId: string): Promise<void> {
-    await this.ctx.db.execute(sql`create schema if not exists server`);
-    await this.ctx.db.execute(
-      sql`create table if not exists server.deleted_accounts (id uuid primary key)`,
-    );
-    await this.ctx.db.execute(
-      sql`insert into server.deleted_accounts values (${accountId}) on conflict do nothing`,
-    );
+    await this.ctx.db.insert(deletedAccounts).values({ id: accountId }).onConflictDoNothing();
   }
 
   /** Ha acabado, o no se ha podido hacer y ya se le ha dicho a quien la pidió. */
   async deletionEnded(accountId: string): Promise<void> {
-    await this.ctx.db.execute(sql`delete from server.deleted_accounts where id = ${accountId}`);
+    await this.ctx.db.delete(deletedAccounts).where(eq(deletedAccounts.id, accountId));
   }
 
+  /** Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos, consentimientos. */
   async deleteAccount(accountId: string): Promise<void> {
-    await findAccount(this.ctx, accountId);
     await this.ctx.db.delete(accounts).where(eq(accounts.id, accountId));
   }
 }

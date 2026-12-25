@@ -225,6 +225,7 @@ export default function Tracking() {
             })}
           </Text>
         ) : null}
+        {order.issue?.answer ? <Text>{order.issue.answer}</Text> : null}
       </View>
       {order.groupId ? (
         <Button

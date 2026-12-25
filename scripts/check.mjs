@@ -16,6 +16,7 @@ const steps = [
   ['Compilación', 'pnpm build'],
   ['Tipos', 'pnpm typecheck'],
   ['Contrato OpenAPI al día', 'pnpm openapi && git diff --exit-code docs/api'],
+  ['Las apps repartidas entienden el contrato', 'pnpm api:check'],
   ['Pruebas', 'pnpm test --concurrency=2'],
   ['Tiempo de respuesta de la API', 'pnpm test:latency'],
   ['Pilares excluidos del binario', 'pnpm pillars:verify'],

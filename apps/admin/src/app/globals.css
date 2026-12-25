@@ -228,6 +228,10 @@ td {
 .free {
   overflow-wrap: anywhere;
 }
+/* Sin un mínimo, la columna se queda en una letra por línea (JOR-09). */
+td.free {
+  min-width: 14ch;
+}
 /* Números, fechas e importes: enteros en su línea. */
 .fix {
   white-space: nowrap;

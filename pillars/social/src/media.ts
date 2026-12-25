@@ -8,6 +8,7 @@ import {
   type VideoUploadQuery,
   eachOrFail,
   FILES_AT_ONCE,
+  putFiles,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { clampRange, cleanPhoto, thumbnail, transcodeVideo, type OpenedMedia } from '@lumen/media';
@@ -58,10 +59,10 @@ export class MediaService {
       bytes: data.length,
       createdAt: this.ctx.clock.now(),
     };
-    // Su fila antes que los archivos: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
-    await this.ctx.db.insert(media).values(row);
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
-    await this.ctx.blobs.put(posterKey, Readable.from([small]), small.length);
+    await this.store(row, [
+      { key: objectKey, body: Readable.from([data]), maxBytes: data.length },
+      { key: posterKey, body: Readable.from([small]), maxBytes: small.length },
+    ]);
     return toMedia({ ...row, kind: 'foto', durationMs: null, subtitles: [], overlay: null });
   }
 
@@ -98,11 +99,26 @@ export class MediaService {
           durationMs: video.durationMs,
           createdAt: this.ctx.clock.now(),
         };
-        await this.ctx.db.insert(media).values(row);
-        await this.ctx.blobs.put(objectKey, createReadStream(video.videoPath), video.bytes);
-        await this.ctx.blobs.put(posterKey, createReadStream(video.posterPath), MAX_PHOTO_BYTES);
+        await this.store(row, [
+          { key: objectKey, body: createReadStream(video.videoPath), maxBytes: video.bytes },
+          {
+            key: posterKey,
+            body: createReadStream(video.posterPath),
+            maxBytes: MAX_PHOTO_BYTES,
+          },
+        ]);
         return toMedia({ ...row, subtitles: [], overlay: null });
       },
+    );
+  }
+
+  private async store(
+    row: typeof media.$inferInsert,
+    files: Parameters<typeof putFiles>[1],
+  ): Promise<void> {
+    await this.ctx.db.insert(media).values(row);
+    await putFiles(this.ctx.blobs, files, () =>
+      this.ctx.db.select().from(media).where(eq(media.id, row.id)),
     );
   }
 

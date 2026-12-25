@@ -499,7 +499,8 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     filter('Citas', 'citas');
     expect((await screen.findByRole('alert')).textContent).toContain('Algo ha ido mal.');
     expect(screen.queryByText(/M-1/)).toBeNull();
-    filter('Reclamaciones', 'reclamaciones');
+    // La pestaña dice cuántas esperan, sin tener que abrirla (JOR-05).
+    filter('Reclamaciones (1)', 'reclamaciones');
     expect(await screen.findByText(/M-1/)).toBeTruthy();
   });
 });
@@ -563,6 +564,33 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
     click('Cerrar todas las sesiones');
     click('Sí, cerrar todas');
     expect(await screen.findByText('Sesiones cerradas en todos sus dispositivos.')).toBeTruthy();
+  });
+
+  test('lo que se pidió se ve hasta que se aprueba, y entonces se abre solo (JOR-03)', async () => {
+    const asked = (status: string) => ({
+      body: {
+        pending: [],
+        mine: [{ accountId: ID, scope: 'contacto', status, createdAt: NOW }],
+      },
+    });
+    const body = { account, events: [], openCases: [], contact: null as unknown };
+    mockApi({
+      [`GET admin/people/accounts/${ID}`]: [
+        { body },
+        { body: { ...body, contact: { phone: '+34600000000', email: null } } },
+      ],
+      'GET admin/people/access': [asked('rechazado'), asked('pendiente'), asked('activo')],
+      'POST admin/people/access': { body: { status: 'pendiente' } },
+    });
+    as('soporte', <AccountPage />);
+    expect(await screen.findByText(/Te rechazaron el acceso/)).toBeTruthy();
+    click('Pedir teléfono y correo');
+    type('Caso', 'S-30');
+    type('Por qué lo necesitas', 'Hay que llamarle por el caso S-30.');
+    click('Pedir aprobación');
+    expect(await screen.findByText(/Falta que lo apruebe/)).toBeTruthy();
+    click('Comprobar ahora');
+    expect(await screen.findByText('Teléfono: +34600000000')).toBeTruthy();
   });
 
   test('buscar pregunta una vez, al enviar (INT-14)', async () => {
@@ -675,6 +703,10 @@ describe('cola de soporte (TRV-08)', () => {
       totalCents: 3090,
       text: 'No vino nadie.',
       createdAt: NOW,
+      username: 'marta',
+      mode: 'domicilio',
+      orderedAt: NOW,
+      rejectedAt: null,
     };
     const calls = mockApi({
       'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
@@ -682,8 +714,15 @@ describe('cola de soporte (TRV-08)', () => {
       [`POST admin/support/order-claims/${ID}`]: DONE,
     });
     render(<SupportPage />);
-    click('Pedidos que no llegaron');
+    fireEvent.click(await screen.findByText('Pedidos que no llegaron (1)'));
     expect(await screen.findByText('Can Segre')).toBeTruthy();
+    expect(screen.getByText('@marta')).toBeTruthy();
+    expect(screen.getByText('No contestó a tiempo')).toBeTruthy();
+    // Sin un motivo que se pueda leer no se deniega (JOR-04).
+    click('No devolver');
+    click('Denegar');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Explica por qué/);
+    click('Cancelar');
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
     click('Devolver');
     expect(calls).toHaveLength(2);
@@ -1032,9 +1071,29 @@ describe('uso anónimo en el resumen (TRV-12)', () => {
         ],
       },
     });
-    render(<Summary />);
+    as('soporte', <Summary />);
     expect(await screen.findByText('Pilar abierto')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
+  });
+
+  test('cada cola lleva a su página a quien la trabaja, y seguridad ve quién espera un acceso (JOR-03, JOR-05)', async () => {
+    const queue = { pending: 2, oldestMinutes: 5, targetMinutes: 60, available: true };
+    mockApi({
+      'GET admin/platform/summary': {
+        body: [
+          { ...queue, queue: 'support' },
+          { ...queue, queue: 'kyc' },
+        ],
+      },
+      'GET admin/platform/usage': { body: [] },
+      'GET admin/people/access': { body: { pending: [{ id: ID }], mine: [] } },
+    });
+    const { unmount } = as('soporte', <Summary />);
+    const links = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'));
+    await waitFor(() => expect(links()).toEqual(['/soporte']));
+    unmount();
+    as('seguridad', <Summary />);
+    await waitFor(() => expect(links()).toContain('/accesos'));
   });
 });
 

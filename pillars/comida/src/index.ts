@@ -45,7 +45,7 @@ export function createComida(ctx: ComidaContext) {
     reservations,
     waitlist: waiting,
     /** Avisos para el centro del Núcleo: horas en espera que ya tienen sitio. */
-    center: comidaCenterSource(waiting),
+    center: comidaCenterSource(waiting, orders),
     lists,
     owners,
     settlements,
@@ -55,6 +55,10 @@ export function createComida(ctx: ComidaContext) {
     /** Reintenta las devoluciones pendientes. Se llama cada hora desde el servidor. */
     settleRefunds: () => orders.settleRefunds(),
     settleIntents: () => orders.settleIntents(),
+    /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
+    assertSettled: (accountId: string) => orders.assertSettled(accountId),
+    /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
+    purgeReviews: () => reviews.purgeDeleted(),
     /** Los «no llegó» que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */
     escalateClaims: () => orders.escalateClaims(),
 

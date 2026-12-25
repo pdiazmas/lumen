@@ -163,6 +163,7 @@ export class SecurityKeyService {
         .where(and(eq(members.role, 'seguridad'), eq(members.active, true)))
         .returning();
       const ids = gone.map(({ id }) => id);
+      await tx.delete(securityKeys).where(inArray(securityKeys.memberId, ids));
       await tx
         .update(sessions)
         .set({ revokedAt: now })

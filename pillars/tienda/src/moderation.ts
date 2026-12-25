@@ -62,8 +62,13 @@ export class TiendaModeration implements ModerationEnforcer {
 
   async evidence(target: ModerationTarget, id: string, sourceIds: string[]): Promise<CaseEvidence> {
     if (target === 'resena') {
-      const text = (await this.review(id))?.text ?? null;
-      return { text, mediaIds: [], messages: [], told: [] };
+      const review = await this.review(id);
+      const about = review && (await this.product(review.productId))?.product.name;
+      return {
+        text: review?.text ?? null,
+        ...(review ? { about: `${about} · ${review.stars} de 5 estrellas` } : {}),
+        ...{ mediaIds: [], messages: [], told: [] },
+      };
     }
     const [row, told] = await Promise.all([
       this.product(id),

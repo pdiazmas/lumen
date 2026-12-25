@@ -45,23 +45,25 @@ async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionR
 }
 
 /**
- * De estos casos, los que ya no puede decidir ninguna de estas personas: tras prosperar una
- * reclamación, no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6), aunque después haya
- * otras.
+ * De estos casos, los que no puede decidir ninguna de estas personas: tras prosperar una reclamación,
+ * no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6). Cuenta la última que prosperó: con
+ * todas, dos reclamaciones dejarían a un equipo de dos sin nadie que pueda decidir (JOR-01).
  */
 async function barredFor(db: ModerationDb, caseIds: string[], staffIds: string[]) {
   const rows = await db
-    .selectDistinct({ id: decisions.caseId })
+    .selectDistinctOn([decisions.caseId], {
+      id: decisions.caseId,
+      by: decisions.staffId,
+      approvedBy: decisions.approvedBy,
+    })
     .from(appeals)
     .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
-    .where(
-      and(
-        inArray(decisions.caseId, caseIds),
-        or(inArray(decisions.staffId, staffIds), inArray(decisions.approvedBy, staffIds)),
-        eq(appeals.status, 'revocada'),
-      ),
-    );
-  return new Set(rows.map(({ id }) => id));
+    .where(and(inArray(decisions.caseId, caseIds), eq(appeals.status, 'revocada')))
+    .orderBy(decisions.caseId, desc(appeals.resolvedAt));
+  const barred = rows.filter(({ by, approvedBy }) =>
+    [by, approvedBy].some((id) => id !== null && staffIds.includes(id)),
+  );
+  return new Set(barred.map(({ id }) => id));
 }
 
 async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: string[]) {
@@ -243,6 +245,9 @@ export class DecisionService {
     const decision = await lastDecision(this.ctx.db, caseId);
     if (!decision || !(await this.involved(row, accountId))) throw new LumenError('NOT_FOUND');
     if (decidedAt && new Date(decidedAt).getTime() !== decision.decidedAt.getTime())
+      throw new LumenError('CONFLICT');
+    // Darle la razón no le quita nada que reclamar; quien denunció sí puede (JOR-02).
+    if (row.accountId === accountId && decision.action === 'sin-infraccion')
       throw new LumenError('CONFLICT');
     const deadline = decision.decidedAt.getTime() + APPEAL_WINDOW_DAYS * DAY_MS;
     if (this.ctx.clock.now().getTime() > deadline) throw new LumenError('CONFLICT');

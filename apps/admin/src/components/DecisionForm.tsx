@@ -12,19 +12,22 @@ import {
 import { useState } from 'react';
 import { Button, ConfirmButton, Field } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
-import { ACTION, CASE_CHANGED, GROUND } from '@/lib/text';
+import { ACTION, CASE_CHANGED, GROUND, accountName } from '@/lib/text';
 import type { RunAction } from '@/lib/useAction';
 import { useDraft } from '@/lib/useDraft';
 
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
 export function DecisionForm({
   item,
+  username,
   seen,
   measured,
   closingNeedsTwo,
   run,
 }: {
   item: ModerationCase;
+  /** De quién es la cuenta: es lo que se lee antes de cerrarla (JOR-07). */
+  username: string | null;
   /** La `revision` del caso que se está leyendo. */
   seen: number;
   /** Ya hubo una medida: levantarla sí se le cuenta a la persona. */
@@ -128,7 +131,11 @@ export function DecisionForm({
           <ConfirmButton
             small
             label="Guardar decisión"
-            confirm={proposing ? 'Proponer el cierre' : 'Cerrar la cuenta y sus sesiones'}
+            confirm={
+              proposing
+                ? `Proponer el cierre de ${accountName(username)}`
+                : `Cerrar ${accountName(username)} y sus sesiones`
+            }
             onConfirm={submit}
           />
         ) : (

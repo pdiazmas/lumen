@@ -35,7 +35,8 @@ export function useResource<T>(load: () => Promise<T>, deps: readonly unknown[])
     };
   }, [from, version]);
   const current = loaded.from === from ? loaded : { data: null, error: null };
-  return { data: current.data, error: current.error, reload: () => setVersion((v) => v + 1) };
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  return { data: current.data, error: current.error, reload };
 }
 
 export const isForbidden = (error: unknown) =>

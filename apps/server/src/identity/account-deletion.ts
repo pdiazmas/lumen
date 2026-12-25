@@ -1,7 +1,7 @@
 import type { Identity } from '@lumen/identity';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { safeError } from '../security/logging';
-import { ACCOUNT_PURGERS, IDENTITY, type AccountPurger } from './tokens';
+import { ACCOUNT_PURGERS, ACCOUNT_SETTLERS, IDENTITY, type AccountPurger } from './tokens';
 
 /** Borrar una cuenta: lo de cada módulo y, al final, la cuenta. */
 @Injectable()
@@ -10,11 +10,15 @@ export class AccountDeletion {
 
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
+    @Inject(ACCOUNT_SETTLERS) private readonly settlers: AccountPurger[],
     @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
   ) {}
 
   async run(accountId: string): Promise<void> {
     const { privacy } = this.identity;
+    // Solo consta la que ya no se puede negar: si no, se cumpliría sola el día que gaste su dinero
+    // (RED10-02).
+    for (const settle of this.settlers) await settle(accountId);
     await privacy.deletionStarted(accountId);
     await this.erase(accountId).finally(() => privacy.deletionEnded(accountId));
   }
@@ -39,6 +43,7 @@ export class AccountDeletion {
     const left: string[] = [];
     for (const accountId of await this.identity.privacy.deletionsToRepeat()) {
       try {
+        for (const settle of this.settlers) await settle(accountId);
         await this.erase(accountId);
         await this.identity.privacy.deletionEnded(accountId);
       } catch (error) {

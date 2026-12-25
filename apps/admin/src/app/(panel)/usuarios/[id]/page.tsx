@@ -1,5 +1,6 @@
 'use client';
 import type {
+  AccessGrantList,
   AccountDetail,
   AccountEvent,
   DecisionAction,
@@ -8,7 +9,7 @@ import type {
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessRequest } from '@/components/AccessRequest';
 import { can, useStaffSession } from '@/components/Shell';
 import {
@@ -28,6 +29,7 @@ import {
   REASON,
   VERIFICATION_RESULT,
   formatDate,
+  formatDateTime,
   personName,
   reports,
 } from '@/lib/text';
@@ -100,7 +102,85 @@ function CloseSessions({ accountId }: { accountId: string }) {
   );
 }
 
-function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void }) {
+/** Mientras se espera a quien aprueba: cada cuánto se mira y hasta cuándo, sin alargar la sesión. */
+const CHECK_EVERY_MS = 15_000;
+const CHECK_FOR_MS = 10 * 60_000;
+
+/** Pedir el teléfono y el correo, y cómo va lo que ya se pidió (JOR-03). */
+function AskContact({
+  accountId,
+  caseRef,
+  onGranted,
+}: {
+  accountId: string;
+  caseRef: string;
+  onGranted: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const { data, reload } = useResource(
+    () => api<AccessGrantList>('GET', 'people/access'),
+    [accountId],
+  );
+  const last = data?.mine.find((g) => g.accountId === accountId && g.scope === 'contacto');
+  const status = last?.status;
+  useEffect(() => {
+    if (status === 'activo') onGranted();
+    if (status !== 'pendiente') return;
+    const checking = setInterval(reload, CHECK_EVERY_MS);
+    const enough = setTimeout(() => clearInterval(checking), CHECK_FOR_MS);
+    return () => {
+      clearInterval(checking);
+      clearTimeout(enough);
+    };
+  }, [status, reload, onGranted]);
+  if (last && status === 'pendiente')
+    return (
+      <div className="row">
+        <span className="mut" role="status">
+          Teléfono y correo pedidos el {formatDateTime(last.createdAt)}. Falta que lo apruebe una
+          persona de seguridad.
+        </span>
+        <Button small variant="secondary" onClick={reload}>
+          Comprobar ahora
+        </Button>
+      </div>
+    );
+  return (
+    <>
+      <div className="row">
+        {last && status === 'rechazado' ? (
+          <span className="mut">
+            Te rechazaron el acceso que pediste el {formatDateTime(last.createdAt)}.
+          </span>
+        ) : null}
+        <Button small variant="secondary" onClick={() => setAsking(true)}>
+          Pedir teléfono y correo
+        </Button>
+      </div>
+      {asking ? (
+        <AccessRequest
+          accountId={accountId}
+          scope="contacto"
+          initialRef={caseRef}
+          onAsked={() => {
+            setAsking(false);
+            reload();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Detail({
+  detail,
+  caseRef,
+  reload,
+}: {
+  detail: AccountDetail;
+  caseRef: string;
+  reload: () => void;
+}) {
   const session = useStaffSession();
   const { account, events, contact, openCases } = detail;
   return (
@@ -124,11 +204,7 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
           <span>Correo: {contact.email ?? '—'}</span>
         </div>
       ) : (
-        <div className="row">
-          <Button small variant="secondary" onClick={onAsk}>
-            Pedir teléfono y correo
-          </Button>
-        </div>
+        <AskContact accountId={account.id} caseRef={caseRef} onGranted={reload} />
       )}
       <Table
         label="Historial"
@@ -156,31 +232,17 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
 export default function AccountPage() {
   const { id } = useParams<{ id: string }>();
   const caseRef = useSearchParams().get('caso') ?? '';
-  const [asking, setAsking] = useState(false);
   const account = useResource(() => api<AccountDetail>('GET', `people/accounts/${id}`), [id]);
   return (
     <Page title="Ficha de usuario">
       {isForbidden(account.error) ? (
-        <AccessRequest
-          accountId={id}
-          scope="caso"
-          initialRef={caseRef}
-          onGranted={account.reload}
-        />
+        <AccessRequest accountId={id} scope="caso" initialRef={caseRef} onAsked={account.reload} />
       ) : (
         <>
           <TemporaryAccess />
           <Loaded resource={account}>
-            {(detail) => <Detail detail={detail} onAsk={() => setAsking(true)} />}
+            {(detail) => <Detail detail={detail} caseRef={caseRef} reload={account.reload} />}
           </Loaded>
-          {asking && account.data?.contact === null ? (
-            <AccessRequest
-              accountId={id}
-              scope="contacto"
-              initialRef={caseRef}
-              onGranted={account.reload}
-            />
-          ) : null}
         </>
       )}
     </Page>

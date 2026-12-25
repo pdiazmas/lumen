@@ -428,7 +428,7 @@
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
-    "ordersOpen": "Tienes compras o ventas de la Tienda con dinero pendiente. Cancélalas o espera a que se cierren antes de borrar la cuenta."
+    "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -1636,6 +1636,8 @@
       "holdSub": "Entra en Banco y dinos si has sido tú",
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
+      "orderDenied": "No se ha devuelto tu pedido",
+      "orderDeniedSub": "Soporte lo ha revisado. Mira por qué.",
       "tableFree": "Hay sitio el {{when}}",
       "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe.",
       "shopShipped": "Tu pedido va en camino",

@@ -80,6 +80,11 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
         subtitle: t('center.notice.tableFreeSub'),
       };
+    case 'comida.denied':
+      return {
+        title: t('center.notice.orderDenied'),
+        subtitle: t('center.notice.orderDeniedSub'),
+      };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
     case 'tienda.order':
@@ -130,6 +135,10 @@ export function noticeTarget(notice: Notice): Href {
         : '/trabajo/candidaturas';
     case 'comida.table':
       return '/comida/reservas';
+    case 'comida.denied':
+      return notice.ref
+        ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
+        : '/comida/pedidos';
     case 'tienda.shipped':
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }

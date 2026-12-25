@@ -1,4 +1,10 @@
-import { eachOrFail, FILES_AT_ONCE, LumenError, type ProductPhoto } from '@lumen/contracts';
+import {
+  eachOrFail,
+  FILES_AT_ONCE,
+  LumenError,
+  putFiles,
+  type ProductPhoto,
+} from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { cleanPhoto, type OpenedMedia } from '@lumen/media';
 import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
@@ -16,11 +22,14 @@ export class PhotoService {
     const { data } = await cleanPhoto(body);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
-    // Su fila antes que el archivo: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
     await this.ctx.db
       .insert(photos)
       .values({ id, ownerId, objectKey, bytes: data.length, createdAt: this.ctx.clock.now() });
-    await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
+    await putFiles(
+      this.ctx.blobs,
+      [{ key: objectKey, body: Readable.from([data]), maxBytes: data.length }],
+      () => this.ctx.db.select().from(photos).where(eq(photos.id, id)),
+    );
     return { id };
   }
 

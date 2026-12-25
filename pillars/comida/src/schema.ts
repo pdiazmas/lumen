@@ -181,6 +181,11 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+  /** Cuándo rechazó el restaurante un «no llegó»; sin fecha, pasó a soporte por no contestar. */
+  rejectedAt: at('rejected_at'),
+  /** Cuándo y por qué soporte no lo devolvió. */
+  deniedAt: at('denied_at'),
+  answer: text('answer').notNull().default(''),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */

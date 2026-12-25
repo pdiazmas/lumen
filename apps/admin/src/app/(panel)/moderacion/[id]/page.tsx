@@ -29,7 +29,16 @@ import {
   TemporaryAccess,
 } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
-import { ACTION, DETECTION, ORIGIN, REASON, TARGET, formatDateTime, reports } from '@/lib/text';
+import {
+  ACTION,
+  DETECTION,
+  ORIGIN,
+  REASON,
+  TARGET,
+  accountName,
+  formatDateTime,
+  reports,
+} from '@/lib/text';
 import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
@@ -70,7 +79,7 @@ function Evidence({
 }: {
   detail: CaseDetail;
 }) {
-  const { text, mediaIds, messages, told } = evidence;
+  const { text, about, mediaIds, messages, told } = evidence;
   const nothing = !text && mediaIds.length === 0 && messages.length === 0;
   return (
     <>
@@ -85,6 +94,7 @@ function Evidence({
       {item.target === 'enlace' ? null : (
         <section className="card" aria-label="Pruebas">
           <h2>Pruebas</h2>
+          {about ? <span className="mut">{about}</span> : null}
           {changedFrom.map((words, i) => (
             <Quote key={i} by="Lo que decía al denunciarlo">
               {words}
@@ -212,7 +222,8 @@ export default function CasePage() {
   const { id } = useParams<{ id: string }>();
   const me = useStaffSession().member.id;
   const detail = useResource(() => api<StaffCase>('GET', `moderation/cases/${id}`), [id]);
-  const from = useSearchParams().get('ver');
+  const seen = useSearchParams().get('ver');
+  const from = seen === 'decididos' ? null : seen;
   const { result, run } = useAction(detail.reload);
   const reopen = useReopen(run);
   const item = detail.data?.case;
@@ -225,7 +236,16 @@ export default function CasePage() {
       <TemporaryAccess />
       <CaseLoaded resource={detail} path={`moderation/cases/${id}`}>
         {(data) => {
-          const { case: c, decisions, deciders, appeals, reasons, secondPerson, mine } = data;
+          const {
+            case: c,
+            decisions,
+            deciders,
+            appeals,
+            reasons,
+            secondPerson,
+            mine,
+            username,
+          } = data;
           const claimed = (a: StaffAppeal) => decisions.find((d) => d.id === a.decisionId);
           return (
             <>
@@ -244,7 +264,7 @@ export default function CasePage() {
                     className="btn btn--secondary btn--sm"
                     href={`/usuarios/${c.accountId}?caso=${c.ref}`}
                   >
-                    Ver ficha
+                    Ver ficha{username ? ` de @${username}` : ''}
                   </Link>
                 ) : null}
               </div>
@@ -291,7 +311,7 @@ export default function CasePage() {
                 <ProposalCard
                   proposal={secondPerson.proposal}
                   path={`moderation/cases/${id}/proposal`}
-                  what="Cerrar la cuenta y sus sesiones"
+                  what={`Cerrar ${accountName(username)} y sus sesiones`}
                   seen={data.revision}
                   onDiscard="Cierre descartado. La cuenta sigue restringida hasta la nueva decisión."
                   run={run}
@@ -299,6 +319,7 @@ export default function CasePage() {
               ) : c.status === 'abierto' ? (
                 <DecisionForm
                   item={c}
+                  username={username}
                   seen={data.revision}
                   closingNeedsTwo={secondPerson.needed}
                   measured={decisions.some((d) => d.action !== 'sin-infraccion')}
