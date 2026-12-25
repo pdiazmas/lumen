@@ -253,7 +253,7 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
       appealResolution: revoke.resolution,
     });
     const kinds = async (accountId: string) =>
-      (await moderation.center.notices({ accountId, pillars: [] })).map((n) => n.kind);
+      (await moderation.center.notices!({ accountId, sessionId: '' })).map((n) => n.kind);
     expect(await kinds(MARTA)).toContain('seguridad.appeal');
     expect(await kinds(ADRIAN)).toEqual(['seguridad.decision']);
   });

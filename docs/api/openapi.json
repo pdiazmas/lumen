@@ -38214,6 +38214,9 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "closed": {
+                            "type": "boolean"
+                          },
                           "decision": {
                             "type": [
                               "object",
@@ -38287,6 +38290,7 @@
                           "target",
                           "reason",
                           "reportedAt",
+                          "closed",
                           "decision",
                           "appeal",
                           "appealResolution"
@@ -41637,6 +41641,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "challengeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "response": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  },
                   "id": {
                     "type": "string",
                     "minLength": 1,
@@ -41644,6 +41656,8 @@
                   }
                 },
                 "required": [
+                  "challengeId",
+                  "response",
                   "id"
                 ],
                 "additionalProperties": false
@@ -41757,9 +41771,7 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 80
+                    "type": "string"
                   },
                   "role": {
                     "type": "string",
@@ -42107,6 +42119,115 @@
     "/v1/admin/invites/{id}/approve": {
       "post": {
         "summary": "Aprobar la invitación que creó otra persona de seguridad",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/invites/{id}/cancel": {
+      "post": {
+        "summary": "Anular una invitación sin usar",
         "security": [
           {
             "staff": []
@@ -44892,6 +45013,336 @@
         }
       }
     },
+    "/v1/admin/moderation/cases/resolved": {
+      "get": {
+        "summary": "Últimos casos de moderación decididos",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "ref": {
+                        "type": "string"
+                      },
+                      "origin": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "social",
+                              "banco",
+                              "trabajo",
+                              "citas",
+                              "comida",
+                              "tienda",
+                              "empresas"
+                            ]
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "nucleo"
+                            ]
+                          }
+                        ]
+                      },
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "cuenta",
+                          "perfil",
+                          "publicacion",
+                          "comentario",
+                          "historia",
+                          "producto",
+                          "oferta",
+                          "mensajes",
+                          "enlace"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "acoso",
+                          "suplantacion",
+                          "fraude",
+                          "sexual",
+                          "odio",
+                          "menor",
+                          "ilegal",
+                          "spam",
+                          "otro"
+                        ]
+                      },
+                      "detection": {
+                        "type": "string",
+                        "enum": [
+                          "usuario",
+                          "automatica",
+                          "aviso"
+                        ]
+                      },
+                      "urgent": {
+                        "type": "boolean"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "abierto",
+                          "resuelto"
+                        ]
+                      },
+                      "reports": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "accountId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uuid"
+                      },
+                      "openedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ref",
+                      "origin",
+                      "target",
+                      "reason",
+                      "detection",
+                      "urgent",
+                      "status",
+                      "reports",
+                      "accountId",
+                      "openedAt"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/moderation/cases/numbered": {
+      "get": {
+        "summary": "El caso de moderación de un número M-n",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/moderation/cases/{id}": {
       "get": {
         "summary": "Detalle de un caso con pruebas y decisiones",
@@ -45083,6 +45534,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "ref": {
+                            "type": "string"
+                          },
                           "url": {
                             "type": "string"
                           },
@@ -45091,8 +45545,40 @@
                           }
                         },
                         "required": [
+                          "ref",
                           "url",
                           "explanation"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "acoso",
+                              "suplantacion",
+                              "fraude",
+                              "sexual",
+                              "odio",
+                              "menor",
+                              "ilegal",
+                              "spam",
+                              "otro"
+                            ]
+                          },
+                          "reports": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "reports"
                         ],
                         "additionalProperties": false
                       }
@@ -45168,6 +45654,10 @@
                             "type": "string",
                             "format": "uuid"
                           },
+                          "decisionId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
                           "by": {
                             "type": "string",
                             "enum": [
@@ -45200,6 +45690,7 @@
                         "required": [
                           "id",
                           "caseId",
+                          "decisionId",
                           "by",
                           "text",
                           "status",
@@ -45214,6 +45705,7 @@
                     "case",
                     "evidence",
                     "notices",
+                    "reasons",
                     "decisions",
                     "appeals"
                   ],
@@ -46399,6 +46891,121 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/cases/numbered": {
+      "get": {
+        "summary": "El caso de soporte de un número S-n",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
                 }
               }
             }

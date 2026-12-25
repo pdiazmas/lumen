@@ -26,6 +26,12 @@ groups:
         labels: { severity: aviso }
         annotations:
           summary: 'La tarea de fondo «{{ $labels.task }}» no se completa'
+      - alert: TareaParada
+        # Pasan cada hora. Una que se queda esperando no falla, y frena a las que van detrás.
+        expr: time() - lumen_task_last_success_seconds > 3 * 3600
+        labels: { severity: aviso }
+        annotations:
+          summary: 'La tarea de fondo «{{ $labels.task }}» lleva más de tres horas sin acabar bien'
       - alert: ServidorCaido
         # NFR-02: 99,5 % mensual son unas 3,6 horas; se avisa al minuto.
         expr: up{job="lumen-server"} == 0

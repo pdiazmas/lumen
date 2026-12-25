@@ -1,6 +1,6 @@
 import type { Staff } from '@lumen/staff';
 import { Logger } from '@nestjs/common';
-import { failedTasks } from '../observability/metrics';
+import { failedTasks, lastTaskSuccess } from '../observability/metrics';
 import { safeError } from '../security/logging';
 
 /** Una tarea de fondo: su nombre, como sale en el registro y en la métrica, y qué hace. */
@@ -16,6 +16,7 @@ export async function runTasks(tasks: readonly Task[]): Promise<void> {
   for (const [name, work] of tasks) {
     try {
       await work();
+      lastTaskSuccess.setToCurrentTime({ task: name });
     } catch (error) {
       failedTasks.inc({ task: name });
       logger.error({ error: safeError(error) }, `Ha fallado la tarea «${name}»`);

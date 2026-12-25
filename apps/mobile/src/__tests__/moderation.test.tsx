@@ -51,6 +51,7 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         target: 'perfil',
         reason: 'suplantacion',
         reportedAt: daysAgo(3),
+        closed: true,
         decision: decision({ statement: '' }),
         appeal: null,
         appealResolution: null,
@@ -96,12 +97,23 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     };
     const [report] = mine.reports;
     mockServer({
-      '/v1/moderation': [{ reports: [{ ...report, ...appealed, decision: null }], decisions: [] }],
+      '/v1/moderation': [
+        { reports: [{ ...report, ...appealed, closed: false, decision: null }], decisions: [] },
+      ],
     });
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     await fireEvent.press(await screen.findByText('Perfil en Citas'));
     expect(screen.getByText('Respuesta a tu reclamación')).toBeTruthy();
     expect(screen.getByText(appealed.appealResolution)).toBeTruthy();
+  });
+
+  test('si la cuenta denunciada ya no existe, la denuncia no se queda en revisión', async () => {
+    const [report] = mine.reports;
+    mockServer({ '/v1/moderation': [{ reports: [{ ...report, decision: null }], decisions: [] }] });
+    await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
+    await fireEvent.press(await screen.findByText('Perfil en Citas'));
+    expect(screen.getByText('Resuelta')).toBeTruthy();
+    expect(screen.getByText(/ya no existe/)).toBeTruthy();
   });
 
   test('reclamar una decisión manda el texto y se confirma', async () => {

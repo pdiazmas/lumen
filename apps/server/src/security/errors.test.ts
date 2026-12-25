@@ -12,6 +12,8 @@ describe('errores que ve quien llama', () => {
   });
 
   test('si la base no contesta se responde 503, aunque Drizzle envuelva el error', () => {
+    const storage = Object.assign(new Error('Slow down'), { $metadata: { httpStatusCode: 503 } });
+    expect(toErrorResponse(storage).status).toBe(503);
     const cause = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
     expect(toErrorResponse(new Error('Failed query', { cause })).status).toBe(503);
     expect(toErrorResponse(new Error('otro fallo')).status).toBe(500);

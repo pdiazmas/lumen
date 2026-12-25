@@ -167,15 +167,25 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(detail.body.evidence.told).toEqual(['Usa las fotos de una amiga mía']);
     expect(JSON.stringify(detail.body)).not.toContain(marta.accountId);
 
-    await http()
-      .post(`/v1/admin/moderation/cases/${caseId}/decision`)
-      .set(modAuth)
-      .send({
-        action: 'retirar',
-        ground: 'condiciones',
-        statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
-      })
-      .expect(204);
+    const remove = () =>
+      http()
+        .post(`/v1/admin/moderation/cases/${caseId}/decision`)
+        .set(modAuth)
+        .send({
+          action: 'retirar',
+          ground: 'condiciones',
+          statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
+        })
+        .expect(204);
+    const reopen = (auth: typeof modAuth) =>
+      http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(auth);
+    await remove();
+    // Decidido por error: vuelve a la cola y se decide otra vez. Solo quien modera puede.
+    await reopen(bossAuth).expect(403);
+    await reopen(modAuth).expect(204);
+    const again = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
+    expect(again.body.total).toBe(1);
+    await remove();
     await http().get(`/v1/citas/profiles/${laia.accountId}`).set(marta.auth).expect(404);
 
     const mine = await http().get('/v1/moderation').set(laia.auth).expect(200);
@@ -196,10 +206,8 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(appeals.body).toMatchObject([{ case: { id: caseId, status: 'resuelto' } }]);
     await http().get(`/v1/admin/moderation/cases/${caseId}`).set(modAuth).expect(200);
 
-    await http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(bossAuth).expect(403);
-    await http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(modAuth).expect(204);
-    const again = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
-    expect(again.body.total).toBe(1);
+    // Con la reclamación pendiente no se reabre: se resuelve, y lo hace otra persona.
+    await reopen(modAuth).expect(409);
 
     await http().get('/v1/admin/platform/audit').set(modAuth).expect(403);
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);

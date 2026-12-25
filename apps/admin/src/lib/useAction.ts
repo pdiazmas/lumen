@@ -29,6 +29,8 @@ export function useAction(onDone?: () => void) {
     } catch (error) {
       const explained = error instanceof ApiError ? errors[error.code] : undefined;
       setResult({ tone: 'danger', text: explained ?? errorMessage(error) });
+      // Otra persona se ha adelantado: lo que se ve ya no es lo que hay.
+      if (error instanceof ApiError && error.code === 'CONFLICT') onDone?.();
       return false;
     }
   };

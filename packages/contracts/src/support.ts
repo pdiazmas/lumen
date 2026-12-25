@@ -10,6 +10,7 @@ export const SupportStatusSchema = z.enum(['abierto', 'en-revision', 'resuelto']
 export type SupportStatus = z.infer<typeof SupportStatusSchema>;
 
 export const SUPPORT_TEXT_MAX = 2000;
+export const SUPPORT_SUBJECT_MAX = 120;
 /** Casos sin resolver a la vez por persona, para que la cola no se llene de duplicados. */
 export const SUPPORT_OPEN_MAX = 5;
 
@@ -51,7 +52,7 @@ export type SupportThread = z.infer<typeof SupportThreadSchema>;
 export const SupportOpenSchema = z
   .object({
     topic: SupportTopicSchema,
-    subject: visibleText(120, 3),
+    subject: visibleText(SUPPORT_SUBJECT_MAX, 3),
     text: SupportTextSchema,
   })
   .strict();

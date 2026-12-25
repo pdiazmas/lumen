@@ -56,6 +56,19 @@ describe('Canal de avisos', () => {
       expect(JSON.parse(String(data))).toEqual({ type: 'envelopes' });
   });
 
+  test('con cuarenta canales a la vez de un móvil quedan tres, aunque los viejos no contesten (ADV-07)', async () => {
+    const sockets = [];
+    for (let i = 0; i < 40; i++) sockets.push(await connect(`203.0.113.${i + 1}`));
+    const ready = sockets.map((socket) => once(socket, 'message'));
+    for (const socket of sockets) socket.send(TOKEN);
+    await Promise.all(ready);
+    const notified = jest.fn();
+    for (const socket of sockets) socket.on('message', notified);
+    hub.notify('a', 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(notified).toHaveBeenCalledTimes(3);
+  });
+
   test('una red no puede acumular canales sin identificarse, y las demás siguen entrando (SEG-98)', async () => {
     const waiting = await Promise.all(Array.from({ length: 20 }, () => connect()));
     const [code] = await once(await connect(), 'close');

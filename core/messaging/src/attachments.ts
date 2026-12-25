@@ -1,11 +1,12 @@
 import {
   ATTACHMENT_QUOTA_BYTES,
   ATTACHMENT_RETENTION_DAYS,
+  eachOrFail,
   LumenError,
   MAX_ATTACHMENT_BYTES,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, gt, inArray, lte, sum, type SQL } from 'drizzle-orm';
+import { and, eq, gt, lte, sum, type SQL } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { attachments } from './schema';
@@ -67,15 +68,11 @@ export class AttachmentService {
       .select({ id: attachments.id, objectKey: attachments.objectKey })
       .from(attachments)
       .where(condition);
-    if (!rows.length) return 0;
-    await this.ctx.db.delete(attachments).where(
-      inArray(
-        attachments.id,
-        rows.map((r) => r.id),
-      ),
-    );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
-    return rows.length;
+    // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
+    return eachOrFail(rows, async (row) => {
+      await this.ctx.blobs.delete(row.objectKey);
+      await this.ctx.db.delete(attachments).where(eq(attachments.id, row.id));
+    });
   }
 
   private expiredBefore(): Date {

@@ -86,7 +86,10 @@ export async function openStaff(
   config: NonNullable<AppConfig['staff']>,
 ): Promise<{ staff: Staff; close: () => Promise<void> }> {
   await initCrypto();
-  const { db, close } = await openDatabase(config.databaseUrl, staffSchema, STAFF_MIGRATIONS);
+  const { db, close } = await openDatabase(config.databaseUrl, staffSchema, STAFF_MIGRATIONS, {
+    variable: 'STAFF_MASTER_KEY',
+    value: config.masterKey,
+  });
   const staff = createStaff({
     db,
     clock,

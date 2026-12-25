@@ -537,7 +537,11 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     );
     env.clock.offsetMs = 31 * 24 * 3600_000;
     await expect(env.messaging.attachments.download(id)).rejects.toBeInstanceOf(LumenError);
-    expect(await env.messaging.attachments.purgeExpired()).toBe(2);
+    // Si el almacén falla, la siguiente pasada aún sabe qué archivos quedan (ROB-03).
+    const broken = jest.spyOn(env.blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(env.messaging.attachments.purgeExpired()).rejects.toThrow('Han fallado 1 de 2');
+    broken.mockRestore();
+    expect(await env.messaging.attachments.purgeExpired()).toBe(1);
     env.clock.offsetMs = 0;
 
     await env.messaging.attachments.upload(marta.accountId, Readable.from([Buffer.from('y')]));

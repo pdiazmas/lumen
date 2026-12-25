@@ -190,7 +190,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     await renderRouter(routes(), { initialUrl: '/legal/aviso' });
     await fireEvent.changeText(
       await screen.findByLabelText('Enlace al contenido'),
-      'https://lumen.example/p/123',
+      'lumen.example/p/123',
     );
     await fireEvent.changeText(
       screen.getByLabelText('Por qué es ilegal'),
@@ -201,9 +201,12 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: 'Creo de buena fe que la información es correcta y completa',
       }),
     );
-    expect(
-      screen.getByRole('button', { name: 'Enviar aviso' }).props.accessibilityState.disabled,
-    ).toBe(true);
+    // Al enviar se dice qué falta, y no se manda nada.
+    await fireEvent.press(screen.getByText('Enviar aviso'));
+    expect(screen.getByText('Escribe tu nombre')).toBeTruthy();
+    expect(screen.getByText('Escribe un correo válido')).toBeTruthy();
+    expect(screen.queryByText('Pega el enlace completo, por ejemplo https://…')).toBeNull();
+    expect(calls).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Trata de abuso sexual infantil' }));
     await fireEvent.press(screen.getByText('Enviar aviso'));
     expect(await screen.findByText('Aviso recibido')).toBeTruthy();

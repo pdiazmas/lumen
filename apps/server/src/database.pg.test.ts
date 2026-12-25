@@ -2,9 +2,13 @@ import { SUPPORT_MIGRATIONS, supportSchema } from '@lumen/support';
 import { sql } from 'drizzle-orm';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { Client } from 'pg';
-import { createPool, openDatabase } from './database';
+import { generateKey, initCrypto } from '@lumen/crypto';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { createPool, openDatabase, POOL_LIMITS } from './database';
+import { DATABASES } from './ops/backup';
 import { toErrorResponse } from './security/errors';
 import { freshDatabase, onServer } from './testing/postgres';
 
@@ -15,6 +19,35 @@ const cutConnections = () =>
     'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()',
     [NAME],
   );
+
+/** Un intermediario que, cuando se calla, se queda con lo que recibe y no cierra nada. */
+async function relayTo(url: string) {
+  const target = new URL(url);
+  const { hostname, port } = target;
+  const state = { silent: false };
+  const sockets: Socket[] = [];
+  const server = createServer((client) => {
+    const upstream = connect(Number(port || 5432), hostname);
+    sockets.push(client, upstream);
+    for (const socket of [client, upstream]) socket.on('error', () => undefined);
+    let lost = false;
+    client.on('data', (data) => {
+      lost ||= state.silent;
+      if (!lost) upstream.write(data);
+    });
+    upstream.on('data', (data) => client.write(data));
+    client.on('close', () => upstream.destroy());
+    upstream.on('close', () => client.destroy());
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  target.hostname = '127.0.0.1';
+  target.port = String((server.address() as AddressInfo).port);
+  const close = () => {
+    server.close();
+    for (const socket of sockets) socket.destroy();
+  };
+  return { url: target.href, state, close };
+}
 
 describe('Base de datos con PostgreSQL real', () => {
   let url: string;
@@ -77,6 +110,44 @@ describe('Base de datos con PostgreSQL real', () => {
     expect(toErrorResponse(error).status).toBe(503);
     expect((await pool.query('select 1 as n')).rows).toEqual([{ n: 1 }]);
     await pool.end();
+  });
+
+  test('si la red se calla, cada petición acaba y al volver el módulo funciona (OPE-03)', async () => {
+    await openDatabase(url, supportSchema, SUPPORT_MIGRATIONS).then(({ close }) => close());
+    const relay = await relayTo(url);
+    const pool = createPool(relay.url, {
+      max: 2,
+      query_timeout: 200,
+      connectionTimeoutMillis: 1_000,
+    });
+    const db = drizzle({ client: pool });
+    const inTransaction = () => db.transaction((tx) => tx.execute(sql`select 1`));
+    await Promise.all([inTransaction(), inTransaction()]);
+    relay.state.silent = true;
+    // Las dos conexiones abiertas se pierden en el `begin`, que Drizzle no devuelve al grupo.
+    for (const result of await Promise.allSettled([inTransaction(), inTransaction()])) {
+      expect(toErrorResponse((result as PromiseRejectedResult).reason).status).toBe(503);
+    }
+    relay.state.silent = false;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect(Promise.all([inTransaction(), inTransaction()])).resolves.toHaveLength(2);
+    expect(pool.totalCount).toBe(2);
+    await pool.end();
+    relay.close();
+  });
+
+  test('con otra clave maestra no se arranca (OPE-04)', async () => {
+    await initCrypto();
+    const key = { variable: 'IDENTITY_MASTER_KEY', value: generateKey() };
+    const start = (masterKey: typeof key) =>
+      openDatabase(url, supportSchema, SUPPORT_MIGRATIONS, masterKey).then(({ close }) => close());
+    await start(key);
+    await start(key);
+    await expect(start({ ...key, value: generateKey() })).rejects.toThrow('IDENTITY_MASTER_KEY');
+  });
+
+  test('dos servidores a la vez caben en las conexiones de PostgreSQL (OPE-06)', () => {
+    expect(DATABASES.length * POOL_LIMITS.max * 2).toBeLessThan(97);
   });
 
   test('sin conexiones libres no se espera para siempre', async () => {

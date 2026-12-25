@@ -41,6 +41,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     config.identity.databaseUrl,
     identitySchema,
     IDENTITY_MIGRATIONS,
+    { variable: 'IDENTITY_MASTER_KEY', value: config.identity.masterKey },
   );
 
   const devOutbox = new DevOutbox();

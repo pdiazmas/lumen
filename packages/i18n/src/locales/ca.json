@@ -1759,7 +1759,8 @@
     "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
     "appealAnswer": "Resposta a la teva reclamació",
     "empty": "Sense denúncies",
-    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet."
+    "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet.",
+    "accountGone": "El compte que vas denunciar ja no existeix, així que hem tancat el cas. Gràcies per avisar."
   },
   "support": {
     "title": "Ajuda i suport",
@@ -1810,7 +1811,7 @@
         },
         "lost": {
           "q": "M'han robat o he perdut el mòbil",
-          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca totes les sessions. Per reactivar-lo necessitaràs la teva passkey."
+          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca totes les sessions. Per reactivar-lo et demanarem un selfie i la teva passkey o la teva contrasenya."
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
@@ -1864,6 +1865,10 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "La meva comanda no ha arribat",
+          "a": "Obre la comanda a Comandes i toca Tinc un problema amb la comanda. Ho revisa el restaurant i, si en 24 hores no respon, l'equip de LUMEN. Si no va arribar, et tornem l'import al teu compte."
+        },
         "cancel": {
           "q": "Com cancel·lar una comanda",
           "a": "Obre la comanda a Comandes i toca Cancel·la la comanda. Abans de confirmar veuràs quant se't retorna."
@@ -1905,6 +1910,10 @@
           "a": "Quan acaba el termini de devolució, al teu saldo de LUMEN i ja sense la comissió. A Vendre veus el que tens per cobrar."
         }
       }
+    },
+    "missing": {
+      "subject": "Escriu un assumpte de 3 lletres com a mínim",
+      "text": "Explica'ns què passa per poder ajudar-te"
     }
   },
   "accessibility": {
@@ -1947,7 +1956,14 @@
       "goodFaith": "Crec de bona fe que la informació és correcta i completa",
       "send": "Enviar l'avís",
       "sentTitle": "Avís rebut",
-      "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t'explicarem què hem decidit."
+      "sent": "Gràcies. Ho revisarem i, si ens has deixat el correu, t'explicarem què hem decidit.",
+      "missing": {
+        "url": "Enganxa l'enllaç complet, per exemple https://…",
+        "explanation": "Explica-ho amb un mínim de 20 caràcters",
+        "name": "Escriu el teu nom",
+        "email": "Escriu un correu vàlid",
+        "goodFaith": "Marca aquesta casella per enviar l'avís"
+      }
     },
     "doc": {
       "terminos": {

@@ -1,4 +1,9 @@
-import { AppealRequestSchema, type MyDecision, type MyReport } from '@lumen/contracts';
+import {
+  AppealRequestSchema,
+  STATEMENT_MAX,
+  type MyDecision,
+  type MyReport,
+} from '@lumen/contracts';
 import {
   Badge,
   Button,
@@ -33,7 +38,9 @@ const itemTitle = (e: Entry, t: TFunction) =>
 
 function status(e: Entry): { key: 'review' | 'resolved' | 'appealed'; tone: BadgeTone } {
   if (e.appeal === 'abierta') return { key: 'appealed', tone: 'warning' };
-  return e.decision ? { key: 'resolved', tone: 'success' } : { key: 'review', tone: 'neutral' };
+  return e.decision || (e.mine && e.closed)
+    ? { key: 'resolved', tone: 'success' }
+    : { key: 'review', tone: 'neutral' };
 }
 
 const appealable = (e: Entry, now: number) =>
@@ -56,7 +63,16 @@ function Outcome({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
   const { decision } = entry;
   // Una reclamación aceptada vuelve a abrir el caso: queda la respuesta, sin decisión todavía.
-  if (!decision) return <AppealAnswer text={entry.appealResolution} />;
+  if (!decision) {
+    return (
+      <>
+        {entry.mine && entry.closed ? (
+          <Text tone="inkMuted">{t('moderation.accountGone')}</Text>
+        ) : null}
+        <AppealAnswer text={entry.appealResolution} />
+      </>
+    );
+  }
   return (
     <View style={{ gap: space[2] }} accessibilityRole="summary">
       <Text variant="titleSm">
@@ -114,6 +130,7 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
             label={t('moderation.appealLabel')}
             value={text}
             onChangeText={setText}
+            maxLength={STATEMENT_MAX}
             multiline
           />
           {send.error ? <Text tone="danger">{send.error}</Text> : null}

@@ -254,11 +254,8 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
   test('si la cartera falla al devolver, la devolución se reintenta sin duplicarse', async () => {
     const order = await comida().orders.create(MARTA, await twoRices());
     env.wallet.failNextRefund = true;
-    await expect(comida().orders.cancel(MARTA, order.id)).rejects.toMatchObject({
-      code: 'INTERNAL',
-    });
+    expect((await comida().orders.cancel(MARTA, order.id)).status).toBe('cancelado');
     expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
-    expect((await comida().orders.get(MARTA, order.id)).status).toBe('cancelado');
     await expectRefundRetried();
   });
 });
@@ -408,6 +405,17 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     expect(env.wallet.balance(MARTA)).toBe(10_000);
   });
 
+  test('una devolución que sigue fallando se dice, sin frenar las demás (OPE-01)', async () => {
+    for (let i = 0; i < 2; i++) {
+      env.wallet.failNextRefund = true;
+      const order = await comida().orders.create(MARTA, await twoRices());
+      await comida().orders.cancel(MARTA, order.id);
+    }
+    env.wallet.failNextRefund = true;
+    await expect(comida().settleRefunds()).rejects.toThrow('Han fallado 1 de 2');
+    await expectRefundRetried();
+  });
+
   test('repetir un pedido cuyo cobro se quedó a medias lo termina sin cobrar otra vez (EST-40)', async () => {
     const input = await twoRices();
     env.wallet.loseNextChargeReply = true;
@@ -424,9 +432,9 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     later(2 * HOUR);
     env.wallet.failNextRefund = true;
     await comida().orders.report(MARTA, order.id, NOT_ARRIVED);
-    await expect(
-      comida().orders.answerClaim('revision', order.id, true, order.restaurantId),
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
+    // La respuesta queda dada aunque el dinero tarde: contestar otra vez no es la salida (PAN-10).
+    await comida().orders.answerClaim('revision', order.id, true, order.restaurantId);
+    expect(env.wallet.balance(MARTA)).toBeLessThan(10_000);
     await expectRefundRetried();
   });
 });
