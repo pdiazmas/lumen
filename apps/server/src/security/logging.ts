@@ -66,7 +66,16 @@ export function loggerParams(level: string, pretty: boolean): Params {
           path: routeOf(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
-        err: safeError,
+        // pino-http lo da ya convertido, con el original en `raw`.
+        err: (error: { raw?: unknown } | undefined) => safeError(error?.raw ?? error),
+      },
+      hooks: {
+        // Sin un texto propio, pino pondría el mensaje del error, que es justo lo que no se guarda.
+        logMethod(args, method) {
+          const [about] = args as unknown[];
+          const bare = about instanceof Error || (about as { err?: unknown } | null)?.err;
+          method.apply(this, bare && typeof args[1] !== 'string' ? [about, 'Error'] : args);
+        },
       },
       customProps: () => ({ service: 'lumen-server' }),
       ...(pretty ? { transport: undefined } : {}),

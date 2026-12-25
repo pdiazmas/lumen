@@ -97,10 +97,17 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
       await staff(`insert into staff.members (id, name, role, active, created_at)
         values ('${member}', 'Marta', 'seguridad', true, now())`);
       await backup(dir, DAY, ['lumen_personal']);
-      await staff(`insert into staff.pauses values ('banco', '${member}', 'Cobros dobles', now())`);
+      // Quien para Banco ha entrado en el equipo después de la copia.
+      const newcomer = '01900000-0000-7000-8000-000000000002';
+      await staff(`insert into staff.members (id, name, role, active, created_at)
+        values ('${newcomer}', 'Joan', 'seguridad', true, now())`);
+      await staff(`insert into staff.pauses values
+        ('banco', '${newcomer}', 'Cobros dobles', now()), ('comida', '${member}', 'Avería', now())`);
       await restore(dir, DAY, ['lumen_personal'], 'lumen_personal');
-      expect((await staff('select reason from staff.pauses')).rows).toEqual([
-        { reason: 'Cobros dobles' },
+      const { rows } = await staff('select reason, member_id from staff.pauses order by pillar');
+      expect(rows).toEqual([
+        { reason: 'Cobros dobles', member_id: member },
+        { reason: 'Avería', member_id: member },
       ]);
       await freshDatabase('lumen_personal');
       await onServer('drop database if exists lumen_personal_anterior');

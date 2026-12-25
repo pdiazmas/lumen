@@ -1,6 +1,6 @@
-import { LumenError, MAX_PHOTO_BYTES, type ProductPhoto } from '@lumen/contracts';
+import { LumenError, type ProductPhoto } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { cleanPhoto, readLimited, type OpenedMedia } from '@lumen/media';
+import { cleanPhoto, type OpenedMedia } from '@lumen/media';
 import { and, arrayContains, eq, inArray, lt, sql } from 'drizzle-orm';
 import { Readable } from 'node:stream';
 import type { TiendaContext } from './context';
@@ -13,7 +13,7 @@ export class PhotoService {
   constructor(private readonly ctx: TiendaContext) {}
 
   async upload(ownerId: string, body: Readable): Promise<ProductPhoto> {
-    const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
+    const { data } = await cleanPhoto(body);
     const id = uuidv7();
     const objectKey = `tienda/${id}`;
     await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);

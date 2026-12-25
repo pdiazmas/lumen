@@ -89,7 +89,7 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     // Reclamar un cierre de dos personas lo resuelve una tercera, y nunca la propia afectada.
     const account = (username: string | null) =>
       http().post(`/v1/admin/staff/${ana.id}/account`).set(boss.auth).send({ username });
-    await account('nadie_se_llama_asi').expect(404);
+    for (const username of ['nadie_se_llama_asi', 'laia']) await account(username).expect(404);
     // Tampoco lleva el caso quien puso la denuncia.
     for (const username of ['martasoler', 'laiagiro']) {
       await account(username).expect(204);
@@ -104,6 +104,39 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     expect(await list(ana, 'cases')).toEqual({ cases: [], total: 0, next: null });
   });
 
+  test('si la persona gana la reclamación, el cierre propuesto ya no espera a nadie', async () => {
+    await start('', { moderation: true, dualControl: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: laia.accountId, reason: 'suplantacion', block: false })
+      .expect(201);
+    const [, nuria, marc] = await team();
+    const get = async (path: string) =>
+      (await http().get(`/v1/admin/moderation/${path}`).set(marc.auth).expect(200)).body;
+    const [{ id }] = (await get('cases')).cases;
+    await http()
+      .post(`/v1/admin/moderation/cases/${id}/decision`)
+      .set(nuria.auth)
+      .send(CLOSING)
+      .expect(204);
+    expect(await get('cases/closings')).toHaveLength(1);
+    await http()
+      .post(`/v1/moderation/${id}/appeals`)
+      .set(laia.auth)
+      .send({ text: 'Las fotos son mías, puedo enseñar mi documento.' })
+      .expect(201);
+    const [appeal] = await get('appeals');
+    await http()
+      .post(`/v1/admin/moderation/appeals/${appeal.id}`)
+      .set(marc.auth)
+      .send({ outcome: 'revocada', resolution: 'Las fotos son suyas: se levanta la medida.' })
+      .expect(204);
+    expect(await get('cases/closings')).toEqual([]);
+    expect((await get(`cases/${id}`)).secondPerson.proposal).toBeNull();
+  });
+
   test('una identidad con dudas la confirman dos personas', async () => {
     await start('', { moderation: true, dualControl: true });
     const marta = await user('martasoler');
@@ -113,6 +146,11 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     const queue = async () => (await http().get('/v1/admin/people/kyc').set(marc.auth)).body;
     const url = `/v1/admin/people/kyc/${(await queue())[0].sessionId}`;
 
+    // Lo de alguien menor de edad no lo aprueban ni dos: ni se propone.
+    const checks = { documentAuthentic: true, adult: false, faceMatch: 0.98, noDuplicates: true };
+    const minor = jest.spyOn(verifier(), 'checks').mockResolvedValue(checks);
+    await http().post(url).set(nuria.auth).send({ outcome: 'aprobar' }).expect(409);
+    minor.mockRestore();
     await http().post(url).set(nuria.auth).send({ outcome: 'aprobar' }).expect(204);
     const [review] = await queue();
     expect(review.secondPerson).toMatchObject({ needed: true, proposal: { by: { id: nuria.id } } });

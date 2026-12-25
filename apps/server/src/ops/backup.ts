@@ -307,21 +307,21 @@ async function keepPauses(staff: string) {
   url.pathname = `/${restored}`;
   // La copia puede ser de antes de que hubiera pausas.
   await applyMigrations(url.href, STAFF_MIGRATIONS);
-  const { rows } = await withDatabase(restored, async (client) => {
+  await withDatabase(restored, async (client) => {
+    const { rows } = await client.query<{ id: string }>(
+      'select id from staff.members order by created_at limit 1',
+    );
+    if (!rows[0]) throw new Error('Hay pilares en pausa y en la copia no hay nadie del personal');
     await client.query('delete from staff.pauses');
-    return client.query<{ pillar: string }>(
-      `insert into staff.pauses select * from json_populate_recordset(null::staff.pauses, $1)
-        where member_id in (select id from staff.members) returning pillar`,
-      [JSON.stringify(paused)],
+    // Si quien lo paró entró después de la copia, queda a nombre de la primera persona del equipo.
+    await client.query(
+      `insert into staff.pauses select (json_populate_record(p, json_build_object('member_id',
+          coalesce((select id from staff.members where id = p.member_id), $2)))).*
+        from json_populate_recordset(null::staff.pauses, $1) p`,
+      [JSON.stringify(paused), rows[0].id],
     );
   });
-  const kept = rows.map(({ pillar }) => pillar);
-  for (const { pillar } of paused)
-    process.stdout.write(
-      kept.includes(pillar)
-        ? `${pillar}: sigue en pausa\n`
-        : `${pillar}: estaba en pausa y ARRANCA ABIERTO: quien lo paró no está en la copia\n`,
-    );
+  for (const { pillar } of paused) process.stdout.write(`${pillar}: sigue en pausa\n`);
 }
 
 /**
@@ -365,16 +365,16 @@ export async function restore(
       process.stdout.write(`${database}: no existía ese día, queda vacía\n`);
     }
     if (current.includes(staff)) await keepPauses(staff);
+    const renames = [
+      ...current.map((name) => `alter database ${name} rename to ${name}_anterior`),
+      ...databases.map((name) => `alter database ${name}_nueva rename to ${name}`),
+    ];
+    // Una sola orden es una sola transacción.
+    await onServer(renames.join(';'));
   } catch (error) {
     await dropAll('_nueva');
     throw error;
   }
-  const renames = [
-    ...current.map((name) => `alter database ${name} rename to ${name}_anterior`),
-    ...databases.map((name) => `alter database ${name}_nueva rename to ${name}`),
-  ];
-  // Una sola orden es una sola transacción.
-  await onServer(renames.join(';'));
 }
 
 if (require.main === module) {

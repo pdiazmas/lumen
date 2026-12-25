@@ -7,7 +7,7 @@ import {
   type OtpStartResponse,
 } from '@lumen/contracts';
 import { randomBytes, randomToken } from '@lumen/crypto';
-import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { addSeconds, type IdentityContext } from './context';
 import { otpChallenges } from './schema';
 import { digestOf, seal, unseal } from './sealing';
@@ -24,6 +24,8 @@ export interface VerifiedChallenge {
   termsVersion: string | null;
   adultConfirmed: boolean;
 }
+
+const HOUR_SECONDS = 3600;
 
 export const contactDigest = (ctx: IdentityContext, contact: Destination) =>
   digestOf(ctx.keys, `contact:${contact.channel}`, contact.destination);
@@ -45,6 +47,10 @@ export class OtpService {
   }
 
   async start(req: OtpStartRequest): Promise<OtpStartResponse> {
+    // La app enseña las condiciones que lleva dentro: si son otras, no puede aceptar las de hoy.
+    if (req.termsVersion && req.termsVersion !== CURRENT_TERMS_VERSION) {
+      throw new LumenError('APP_OUTDATED');
+    }
     const now = this.ctx.clock.now();
     const digest = contactDigest(this.ctx, req.contact);
     await this.assertBelowHourlyLimit(digest, now);
@@ -58,7 +64,7 @@ export class OtpService {
       channel: req.contact.channel,
       sealedDestination: seal(this.ctx.keys, 'otp.destination', req.contact.destination),
       codeDigest: digestOf(this.ctx.keys, `otp:${id}`, code),
-      termsVersion: req.termsVersion === CURRENT_TERMS_VERSION ? req.termsVersion : null,
+      termsVersion: req.termsVersion ?? null,
       adultConfirmed: req.adultConfirmed === true,
       expiresAt,
       createdAt: now,
@@ -128,15 +134,22 @@ export class OtpService {
   }
 
   private async assertBelowHourlyLimit(digest: string, now: Date) {
-    const [{ count } = { count: 0 }] = await this.ctx.db
-      .select({ count: sql<number>`count(*)::int` })
+    const recent = await this.ctx.db
+      .select({ createdAt: otpChallenges.createdAt })
       .from(otpChallenges)
       .where(
         and(
           eq(otpChallenges.contactDigest, digest),
-          gt(otpChallenges.createdAt, addSeconds(now, -3600)),
+          gt(otpChallenges.createdAt, addSeconds(now, -HOUR_SECONDS)),
         ),
-      );
-    if (count >= OTP_MAX_PER_HOUR) throw new LumenError('RATE_LIMITED');
+      )
+      .orderBy(desc(otpChallenges.createdAt))
+      .limit(OTP_MAX_PER_HOUR);
+    // Cabe otro cuando el más antiguo de los últimos cumple una hora.
+    const oldest = recent[OTP_MAX_PER_HOUR - 1];
+    if (!oldest) return;
+    const passed = (now.getTime() - oldest.createdAt.getTime()) / 1000;
+    const wait = Math.ceil(HOUR_SECONDS - passed);
+    throw new LumenError('RATE_LIMITED', undefined, undefined, wait);
   }
 }

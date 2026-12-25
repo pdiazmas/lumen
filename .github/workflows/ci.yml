@@ -32,8 +32,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        # Con el commit anterior, para ver si cambia una migración ya publicada.
-        with: { persist-credentials: false, fetch-depth: 2 }
+        # Con la historia, para comparar con las migraciones y las apps ya publicadas.
+        with: { persist-credentials: false, fetch-depth: 0 }
       - uses: ./.github/actions/preparar
       - name: Núcleo criptográfico sin avisos de clippy
         run: cargo clippy --locked --all-targets --features ffi -- -D warnings
@@ -48,7 +48,10 @@ jobs:
         run: pnpm design:check
       - name: Migraciones en orden de fecha y sin cambiar las publicadas
         run: pnpm migrations:check
-        env: { MIGRATIONS_BASE: HEAD^ }
+        env:
+          {
+            MIGRATIONS_BASE: "${{ github.event_name == 'push' && github.event.before || 'HEAD^' }}",
+          }
       - run: pnpm format:check
       - run: pnpm lint
       - name: Las propias comprobaciones detectan lo que dicen
@@ -58,6 +61,8 @@ jobs:
       - run: pnpm typecheck
       - name: El contrato OpenAPI publicado está al día
         run: pnpm openapi && git diff --exit-code docs/api
+      - name: Las apps ya instaladas entienden el contrato
+        run: pnpm api:check
 
   # Por partes y a la vez: en un solo trabajo se esperaban casi veinte minutos.
   pruebas:

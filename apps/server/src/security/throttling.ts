@@ -63,6 +63,12 @@ export function throttlers(perMinute: number): ThrottlerOptions[] {
   ];
 }
 
+/** El rechazo de un contador, con lo que falta para que deje pasar; nada si aún hay sitio. */
+const limited = (count: Awaited<ReturnType<ThrottlerStorage['increment']>>) =>
+  count.isBlocked
+    ? new LumenError('RATE_LIMITED', undefined, undefined, count.timeToBlockExpire)
+    : undefined;
+
 /** Rutas distintas que una red puede agotar a la vez antes de que se deje de leer lo que manda. */
 const ROUTES_PER_IP = 5;
 
@@ -74,8 +80,7 @@ export function floodGate(storage: ThrottlerStorage, perMinute: number) {
   const limit = perMinute * SESSIONS_PER_IP * ROUTES_PER_IP;
   return async (req: Request, _res: Response, next: NextFunction) => {
     const key = `todo:${networkOf(req.ip)}`;
-    const { isBlocked } = await storage.increment(key, 60_000, limit, 60_000, 'todo');
-    next(isBlocked ? new LumenError('RATE_LIMITED') : undefined);
+    next(limited(await storage.increment(key, 60_000, limit, 60_000, 'todo')));
   };
 }
 
@@ -113,14 +118,16 @@ export class ProfileReadsGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const principal = ctx.switchToHttp().getRequest<AuthedRequest>().principal;
     if (!principal) return true;
-    const { isBlocked } = await this.storage.increment(
-      `perfiles:${principal.accountId}`,
-      HOUR_MS,
-      PROFILE_READS_PER_HOUR,
-      HOUR_MS,
-      'perfiles',
+    const reached = limited(
+      await this.storage.increment(
+        `perfiles:${principal.accountId}`,
+        HOUR_MS,
+        PROFILE_READS_PER_HOUR,
+        HOUR_MS,
+        'perfiles',
+      ),
     );
-    if (isBlocked) throw new LumenError('RATE_LIMITED');
+    if (reached) throw reached;
     return true;
   }
 }

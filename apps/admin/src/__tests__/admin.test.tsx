@@ -317,7 +317,15 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
         body: { ...detail, case: { ...item, status: 'resuelto' } },
       },
       'GET admin/moderation/cases?origin=social': {
-        body: { cases: [{ ...item, id: OTHER }], total: 1, next: null },
+        body: {
+          // El primero lo decidió esta misma persona y se revocó: lo lleva otra (VER-04).
+          cases: [
+            { ...item, id: ME, mine: false },
+            { ...item, id: OTHER, mine: true },
+          ],
+          total: 2,
+          next: null,
+        },
       },
     });
     as('moderacion', <CasePage />);

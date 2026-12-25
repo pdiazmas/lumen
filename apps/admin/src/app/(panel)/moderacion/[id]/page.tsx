@@ -155,7 +155,7 @@ function Appeal({
   );
 }
 
-/** El primero que espera donde se estaba: la cola, la de un pilar o las reclamaciones. */
+/** El primero que puede decidir donde se estaba: la cola, la de un pilar o las reclamaciones. */
 async function nextCase(from: string | null, current: string): Promise<string> {
   const back = from ? `?ver=${from}` : '';
   const first =
@@ -164,8 +164,9 @@ async function nextCase(from: string | null, current: string): Promise<string> {
           .filter((a) => a.mine)
           .map((a) => a.case)
           .find((c) => c.id !== current)
-      : (await api<ModerationQueue>('GET', `moderation/cases${from ? `?origin=${from}` : ''}`))
-          .cases[0];
+      : (
+          await api<ModerationQueue>('GET', `moderation/cases${from ? `?origin=${from}` : ''}`)
+        ).cases.find((c) => c.mine);
   return first ? `/moderacion/${first.id}${back}` : `/moderacion${back}`;
 }
 

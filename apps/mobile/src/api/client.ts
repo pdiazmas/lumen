@@ -1,5 +1,12 @@
-import { parseErrorResponse, parseResponse, type ErrorCode } from '@lumen/contracts';
+import {
+  APP_CONTRACT,
+  APP_CONTRACT_HEADER,
+  parseErrorResponse,
+  parseResponse,
+  type ErrorCode,
+} from '@lumen/contracts';
 import type { z } from 'zod';
+import { create } from 'zustand';
 
 /** Dirección del servidor. En el móvil por la red local, pon la IP de tu ordenador en EXPO_PUBLIC_API_URL. */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -16,6 +23,9 @@ export class ApiError extends Error {
     this.name = 'ApiError';
   }
 }
+
+/** El servidor ya no atiende a esta versión de la app: solo queda actualizarla. */
+export const useOutdated = create(() => ({ outdated: false }));
 
 export interface RequestOptions<T extends z.ZodType> {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -54,7 +64,8 @@ async function timedFetch<T>(
     }, timeoutMs);
   });
   const answer = async () => {
-    const response = await fetch(url, { ...init, signal: abort.signal });
+    const headers = { ...init.headers, [APP_CONTRACT_HEADER]: String(APP_CONTRACT) };
+    const response = await fetch(url, { ...init, headers, signal: abort.signal });
     if (!response.ok) throw await toApiError(response);
     return read(response);
   };
@@ -69,6 +80,18 @@ async function timedFetch<T>(
 
 /** Una respuesta sin nada que leer (204), distinta de un `null` que sí ha mandado el servidor. */
 const NO_BODY = Symbol('sin cuerpo');
+
+/**
+ * Lo que contesta el servidor, comprobado. Si esta versión no lo entiende, se dice: «inténtalo de
+ * nuevo» haría repetir un envío que ya ha llegado (VER-03).
+ */
+function readAnswer<T extends z.ZodType>(schema: T, answer: unknown): z.infer<T> {
+  try {
+    return parseResponse(schema, answer);
+  } catch {
+    throw new ApiError('APP_OUTDATED', 'Respuesta que esta versión no entiende');
+  }
+}
 
 /** Petición JSON al servidor. Valida la respuesta con su esquema: nunca confía en lo que llega. */
 export async function request<T extends z.ZodType = z.ZodVoid>(
@@ -95,7 +118,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
     async (response) =>
       schema && response.status !== 204 ? ((await response.json()) as unknown) : NO_BODY,
   );
-  return answer === NO_BODY ? (undefined as z.infer<T>) : parseResponse(schema!, answer);
+  return answer === NO_BODY ? (undefined as z.infer<T>) : readAnswer(schema!, answer);
 }
 
 /** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
@@ -121,6 +144,7 @@ export async function requestBytes(
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
   const { code, message } = parseErrorResponse(body, response.status);
+  if (code === 'APP_OUTDATED') useOutdated.setState({ outdated: true });
   const retryAfter = Number(response.headers?.get('Retry-After')) || 0;
   return new ApiError(code, message, response.status, retryAfter);
 }

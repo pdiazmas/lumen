@@ -97,7 +97,10 @@
     "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar.",
     "crashTitle": "Alguna cosa ha anat malament",
     "crashText": "No hem pogut mostrar aquesta pantalla. Les teves dades estan bé.",
-    "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard."
+    "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard.",
+    "outdated": "Pot ser que aquesta versió de LUMEN estigui antiquada. Actualitza-la i comprova si ja està fet abans de repetir-ho.",
+    "outdatedTitle": "Actualitza LUMEN",
+    "outdatedText": "Aquesta versió ja no funciona. Instal·la l'última: el teu compte i els teus xats segueixen en aquest mòbil."
   },
   "settings": {
     "title": "Configuració",

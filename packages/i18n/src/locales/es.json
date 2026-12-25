@@ -97,7 +97,10 @@
     "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
     "crashTitle": "Algo ha ido mal",
     "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien.",
-    "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde."
+    "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde.",
+    "outdated": "Puede que esta versión de LUMEN esté anticuada. Actualízala y comprueba si ya está hecho antes de repetir.",
+    "outdatedTitle": "Actualiza LUMEN",
+    "outdatedText": "Esta versión ya no funciona. Instala la última: tu cuenta y tus chats siguen en este móvil."
   },
   "settings": {
     "title": "Ajustes",

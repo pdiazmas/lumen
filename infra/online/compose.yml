@@ -10,6 +10,7 @@ services:
 
   server:
     build: { target: server }
+    stop_grace_period: 30s
     ports: !reset []
     environment:
       NODE_ENV: preview

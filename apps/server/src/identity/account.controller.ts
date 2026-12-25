@@ -49,6 +49,7 @@ export class AccountController {
   }
 
   @Put('second-factor')
+  @Throttle(perHour(10))
   @HttpCode(204)
   enableSecondFactor(
     @CurrentPrincipal() me: Principal,

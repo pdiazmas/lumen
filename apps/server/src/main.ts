@@ -22,8 +22,11 @@ import { checkStaffAudit, scheduleTasks } from './ops/tasks';
 const TASKS_EVERY_MS = 3_600_000;
 /** Lo más que puede tardar en llegar una petición entera. */
 const UPLOAD_MAX_MS = 3_600_000;
-/** Lo que se deja a las peticiones en curso para terminar antes de salir del todo. */
-const SHUTDOWN_GRACE_MS = 5_000;
+/**
+ * Lo más que se espera a las peticiones en curso antes de salir: una foto en una máquina pequeña tarda
+ * más de diez segundos. Menos que los 30 que dan Render y `stop_grace_period`.
+ */
+const SHUTDOWN_GRACE_MS = 25_000;
 
 async function main() {
   const config = loadConfig();

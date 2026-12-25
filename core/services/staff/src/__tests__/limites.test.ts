@@ -93,6 +93,57 @@ describe('límites del acceso del personal (SEC-21)', () => {
   });
 });
 
+const caseDecision = {
+  action: 'cerrar' as const,
+  ground: 'condiciones' as const,
+  statement: 'Suplanta a otra persona con sus fotos.',
+};
+const closing = (accountId: string, targetId = 'caso-1') => ({
+  kind: 'cierre' as const,
+  targetId,
+  accountId,
+  decision: caseDecision,
+});
+
+describe('limpieza y borrado de cuentas (docs/RETENCION.md)', () => {
+  it('la limpieza de cada hora no quita nada vigente; a los 90 días, solo queda lo pendiente', async () => {
+    const { staff, clock, db, mod, boss } = await team();
+    await staff.grants.request(mod.principal, { ...request, scope: 'caso' }, true);
+    await staff.proposals.propose(mod.principal, closing(MARTA, 'pendiente'));
+    await staff.proposals.propose(mod.principal, closing(MARTA, 'contestada'));
+    const { id } = (await staff.proposals.pending('cierre')).get('contestada')!;
+    const answer = { id, approve: false };
+    await staff.proposals.answer(
+      boss.principal,
+      'cierre',
+      'contestada',
+      answer,
+      async () => undefined,
+    );
+    await staff.sessions.purgeExpired();
+    expect(await staff.sessions.authenticate(mod.token)).not.toBeNull();
+    expect(await staff.grants.active(mod.memberId, MARTA, 'caso')).not.toBeNull();
+    clock.offsetMs = 91 * DAY;
+    await staff.sessions.purgeExpired();
+    expect(await db.select().from(staffSchema.sessions)).toEqual([]);
+    expect(await db.select().from(staffSchema.grants)).toEqual([]);
+    expect(await db.select().from(staffSchema.proposals)).toMatchObject([
+      { targetId: 'pendiente' },
+    ]);
+  });
+
+  it('al borrar una cuenta se van sus accesos y propuestas, y los de nadie más', async () => {
+    const { staff, db, mod } = await team();
+    for (const accountId of [MARTA, LAIA]) {
+      await staff.grants.request(mod.principal, { ...request, accountId, scope: 'caso' }, true);
+      await staff.proposals.propose(mod.principal, closing(accountId, accountId));
+    }
+    await staff.purgeAccount(MARTA);
+    expect(await db.select().from(staffSchema.grants)).toMatchObject([{ accountId: LAIA }]);
+    expect(await db.select().from(staffSchema.proposals)).toMatchObject([{ accountId: LAIA }]);
+  });
+});
+
 describe('bajas, rescate y registro (PER-05 a PER-18)', () => {
   it('la baja anula las invitaciones de esa persona y sus peticiones', async () => {
     const { staff, mod, boss } = await team();
@@ -174,6 +225,17 @@ describe('bajas, rescate y registro (PER-05 a PER-18)', () => {
     await db.execute(sql`delete from staff.audit where seq = ${seq}`);
     expect(await staff.audit.verify()).toBe(false);
     await expect(staff.audit.verifyAll()).rejects.toThrow('no está intacto');
+  });
+
+  it('pausar y reanudar un pilar quedan en el registro, con el motivo (TRV-18)', async () => {
+    const { staff, boss } = await team();
+    await staff.pauses.pause(boss.principal, 'banco', 'Los pagos salen dos veces.');
+    await staff.pauses.resume(boss.principal, 'banco');
+    const { entries } = await staff.audit.page({ days: 1, text: 'banco' });
+    expect(entries.map((e) => [e.staff?.name, e.action])).toEqual([
+      ['Rosa F.', 'Fin de la pausa: banco'],
+      ['Rosa F.', 'Pilar en pausa: banco. Los pagos salen dos veces.'],
+    ]);
   });
 
   it('una llave ya registrada no sirve para otra persona', async () => {

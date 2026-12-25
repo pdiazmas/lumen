@@ -1,5 +1,10 @@
 import 'reflect-metadata';
-import { LumenError } from '@lumen/contracts';
+import {
+  APP_CONTRACT,
+  APP_CONTRACT_HEADER,
+  LumenError,
+  OLDEST_APP_CONTRACT,
+} from '@lumen/contracts';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { getStorageToken, type ThrottlerStorage } from '@nestjs/throttler';
@@ -31,6 +36,16 @@ function cutIdleUploads(req: express.Request, res: express.Response, next: expre
     });
   }
   next();
+}
+
+/** Una app demasiado vieja se entera, en vez de fallar en cada pantalla. Sin cabecera (panel, web) pasa. */
+function requireCurrentApp(
+  req: express.Request,
+  _res: express.Response,
+  next: express.NextFunction,
+) {
+  const contract = Number(req.get(APP_CONTRACT_HEADER) ?? APP_CONTRACT);
+  next(contract < OLDEST_APP_CONTRACT ? new LumenError('APP_OUTDATED') : undefined);
 }
 
 /** Toda la mensajería es privada: sin sesión no se leen sus 2 MB. */
@@ -78,6 +93,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
   });
   app.use(floodGate(app.get<ThrottlerStorage>(getStorageToken()), config.rateLimitPerMinute));
   app.use(cutIdleUploads);
+  app.use(requireCurrentApp);
   // Claves poscuánticas y sobres cifrados pesan más: límite propio solo en la mensajería (SEC-12).
   app.use(
     '/v1/messaging',

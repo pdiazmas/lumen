@@ -9,14 +9,7 @@ import {
   eachOrFail,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import {
-  clampRange,
-  cleanPhoto,
-  readLimited,
-  thumbnail,
-  transcodeVideo,
-  type OpenedMedia,
-} from '@lumen/media';
+import { clampRange, cleanPhoto, thumbnail, transcodeVideo, type OpenedMedia } from '@lumen/media';
 import { and, eq, inArray, isNull, lte, notExists } from 'drizzle-orm';
 import { createReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
@@ -49,7 +42,7 @@ export class MediaService {
   ) {}
 
   async upload(ownerId: string, body: Readable, filter: Filter = 'normal'): Promise<Media> {
-    const { data, info } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES), filter);
+    const { data, info } = await cleanPhoto(body, filter);
     const id = uuidv7();
     const objectKey = `social/media/${id}.jpg`;
     const posterKey = `social/media/${id}.480.jpg`;

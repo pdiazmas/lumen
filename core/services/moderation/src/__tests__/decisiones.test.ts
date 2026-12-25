@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APPEAL_WINDOW_DAYS, type DecisionRequest } from '@lumen/contracts';
 import { MODERATION_MIGRATIONS, moderationSchema, type ReportInput } from '../index';
-import { closeTestModeration, createTestModeration } from '../testing';
+import { closeTestModeration, createTestModeration, FakeEnforcer } from '../testing';
 
 afterEach(closeTestModeration);
 
@@ -134,6 +134,27 @@ describe('varios casos de la misma cuenta (PER-02, PER-06, PER-11)', () => {
     return { ...env, a, b };
   }
 
+  it('proponer otra vez el cierre de una cuenta ya cerrada no la vuelve a abrir (SEG-56)', async () => {
+    const { moderation, accounts, a } = await twoCases();
+    await moderation.decisions.decide(a, MOD_A, decision('cerrar'));
+    await moderation.decisions.reopen(a);
+    await moderation.decisions.hold(a, MOD_B, decision('cerrar'));
+    expect(accounts.state.get(ADRIAN)).toBe('cerrada');
+  });
+
+  it('una oferta que las denuncias ya habían retirado no vuelve al restringir a su cuenta', async () => {
+    const trabajo = Object.assign(new FakeEnforcer(), { hidesOnReports: true });
+    const { moderation } = await createTestModeration({ enforcers: { trabajo } });
+    const job = { origin: 'trabajo' as const, target: 'oferta' as const, targetId: id(20) };
+    trabajo.removed.add(id(20));
+    const caseId = await moderation.intake.report(report(job));
+    await moderation.decisions.decide(caseId, MOD_A, decision('restringir'));
+    expect(trabajo.removed.has(id(20))).toBe(true);
+    await moderation.decisions.reopen(caseId);
+    await moderation.decisions.decide(caseId, MOD_A, decision('avisar'));
+    expect(trabajo.removed.has(id(20))).toBe(false);
+  });
+
   it('una medida menor de otro caso no reabre una cuenta cerrada', async () => {
     const { moderation, accounts, a, b } = await twoCases();
     await moderation.decisions.decide(a, MOD_A, decision('cerrar'));
@@ -170,6 +191,8 @@ describe('varios casos de la misma cuenta (PER-02, PER-06, PER-11)', () => {
     const { moderation, accounts, social, b } = await twoCases();
     await moderation.decisions.decide(b, MOD_A, decision('retirar'));
     await moderation.decisions.reopen(b);
+    // Vuelve por delante de lo que ya esperaba.
+    expect((await moderation.cases.queue()).cases[0]).toMatchObject({ id: b, urgent: true });
     expect(social.removed.has(id(20))).toBe(true);
     await moderation.decisions.decide(b, MOD_A, decision('restringir'));
     expect(social.removed.has(id(20))).toBe(false);
@@ -238,6 +261,13 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     await moderation.decisions.decide(decided, MOD_A, decision('restringir'));
     await moderation.decisions.appeal(ADRIAN, decided, { text: 'Soy Adrián y vivo en Vic.' });
     await moderation.intake.report(report({ target: 'publicacion', targetId: id(20) }));
+    // Y otra ya contestada: se queda la cifra, no lo que se escribieron.
+    const answered = await moderation.intake.report(report({ targetId: id(21) }));
+    await moderation.decisions.decide(answered, MOD_A, decision('avisar'));
+    const text = 'Soy Adrián y vivo en Vic.';
+    const appeal = await moderation.decisions.appeal(ADRIAN, answered, { text });
+    const resolution = 'Se mantiene: el perfil de Vic es suyo.';
+    await moderation.decisions.resolveAppeal(appeal, MOD_B, { outcome: 'confirmada', resolution });
     await db.insert(moderationSchema.notices).values({
       id: id(30),
       caseId: decided,
@@ -293,6 +323,7 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     const caseId = await moderation.intake.notice(notice, null);
     const name = async () => (await db.select().from(moderationSchema.notices))[0]!.name;
     await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
+    clock.offsetMs = (APPEAL_WINDOW_DAYS - 1) * 86_400_000;
     await moderation.retention.purgeExpired();
     expect(await name()).toBe('Rosa Ferrer');
     clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
@@ -327,6 +358,52 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
       moderation.decisions.decide(caseId, MOD_A, decision('restringir')),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await moderation.decisions.decide(caseId, MOD_B, decision('avisar'));
+  });
+
+  it('ni quien propuso ni quien aprobó un cierre revocado lo repiten entre los dos (SEG-56)', async () => {
+    const { moderation, accounts } = await createTestModeration();
+    const { decisions } = moderation;
+    const [MOD_C, MOD_D] = [id(7), id(8)] as const;
+    const caseId = await moderation.intake.report(report());
+    await decisions.hold(caseId, MOD_A, decision('cerrar'));
+    await decisions.decide(caseId, MOD_A, decision('cerrar'), MOD_B);
+    const appeal = await decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    // De dos respuestas a la vez vale una.
+    const both = await Promise.allSettled([
+      decisions.resolveAppeal(appeal, MOD_C, revoke),
+      decisions.resolveAppeal(appeal, MOD_D, revoke),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    await decisions.reopen(caseId);
+    const forbidden = { code: 'FORBIDDEN' };
+    for (const staffId of [MOD_A, MOD_B]) {
+      await expect(decisions.hold(caseId, staffId, decision('cerrar'))).rejects.toMatchObject(
+        forbidden,
+      );
+      await expect(decisions.decide(caseId, staffId, decision('restringir'))).rejects.toMatchObject(
+        forbidden,
+      );
+    }
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    await decisions.hold(caseId, MOD_C, decision('cerrar'));
+    await expect(decisions.decide(caseId, MOD_C, decision('cerrar'), MOD_A)).rejects.toMatchObject(
+      forbidden,
+    );
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+  });
+
+  it('un caso con un cierre propuesto no se pierde si prospera lo que reclama quien denunció (VER-02)', async () => {
+    const { moderation } = await createTestModeration();
+    const { cases, decisions, intake } = moderation;
+    const caseId = await intake.report(report());
+    await decisions.hold(caseId, MOD_A, decision('cerrar'));
+    const appeal = await decisions.appeal(MARTA, caseId, { text: 'Hay más mensajes.' });
+    await decisions.resolveAppeal(appeal, MOD_B, revoke);
+    const { cases: queued } = await cases.queue();
+    // Quien lo restringió lo ve en la cola, pero le toca a otra persona (VER-04).
+    expect(await decisions.withMine(MOD_A, queued)).toMatchObject([{ id: caseId, mine: false }]);
+    expect(await decisions.withMine(MOD_B, queued)).toMatchObject([{ id: caseId, mine: true }]);
+    await decisions.decide(caseId, MOD_B, decision('avisar'));
   });
 
   it('si prospera la de una decisión ya sustituida, el caso vuelve a la cola y se le contesta', async () => {

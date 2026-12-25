@@ -24,6 +24,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
   PILLAR_DISABLED: 'errors.paused',
+  APP_OUTDATED: 'errors.outdated',
 };
 
 /**

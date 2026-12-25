@@ -55,7 +55,11 @@ export class AdminCasesController {
   ): Promise<ModerationQueue> {
     const { cases, total, next } = await this.moderation.cases.queue(q.origin, q.after);
     const theirs = await this.uninvolved(me, cases);
-    return { cases: theirs, total: total - cases.length + theirs.length, next };
+    return {
+      cases: await this.moderation.decisions.withMine(me.member.id, theirs),
+      total: total - cases.length + theirs.length,
+      next,
+    };
   }
 
   /** Cierres de cuenta que esperan a una segunda persona (SEG-56). */

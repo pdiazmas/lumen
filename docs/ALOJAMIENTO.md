@@ -151,6 +151,10 @@ Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espe
 lo que falla es construirla (la red, por ejemplo), se reintenta en la pasada siguiente.
 Las migraciones ya aplicadas no se deshacen.
 
+Primero el servidor y después la app: una app nueva puede mandar campos que el servidor de antes rechaza.
+Al instalar una app en un móvil, apunta su commit en `docs/api/repartidas.txt`: el CI avisa si un cambio
+del servidor dejaría de entenderse con ella.
+
 ## Lo que no cubre la máquina propia
 
 - Las copias están en la misma máquina y no incluyen las fotos ni los vídeos: protegen de un error, no

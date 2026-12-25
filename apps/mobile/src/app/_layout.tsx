@@ -24,10 +24,11 @@ import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOutdated } from '@/api/client';
 import { accountApi } from '@/api/identity';
 import { useRetryWhile } from '@/api/useRetryWhile';
 import { acceptPendingInvite } from '@/features/plus/pendingInvite';
-import { CrashScreen } from '@/shell/CrashScreen';
+import { CrashScreen, OutdatedScreen } from '@/shell/CrashScreen';
 import { i18n } from '@/shell/i18n';
 import '@/state/leaveNoTrace';
 import { restorePreferences, usePreferences } from '@/state/preferences';
@@ -56,6 +57,8 @@ function Labelled({ children }: { children: ReactNode }) {
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
+  const outdated = useOutdated((s) => s.outdated);
+  if (outdated) return <OutdatedScreen />;
   return (
     // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
     <SheetInsetContext.Provider value={insets.bottom}>
