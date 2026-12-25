@@ -2,10 +2,11 @@ import { LumenError, type UnfreezeRequest } from '@lumen/contracts';
 import { and, eq, gt } from 'drizzle-orm';
 import { findAccount } from './accounts';
 import type { IdentityContext } from './context';
+import { lockAccount } from './db';
 import type { PasskeyService } from './passkeys';
 import type { SecondFactorService } from './second-factor';
 import type { Principal, SessionService } from './sessions';
-import { accounts, verifications } from './schema';
+import { accounts, passkeys, pendingLogins, secondFactors, verifications } from './schema';
 
 /**
  * Bloqueo de emergencia (NUC-25): congela la cuenta y cierra las demás sesiones. Los módulos de
@@ -24,15 +25,22 @@ export class EmergencyService {
    * vuelta (SEG-06), así que no se congela.
    */
   async freeze(principal: Principal): Promise<void> {
-    const [passkeys, hasPassword] = await Promise.all([
-      this.passkeys.list(principal.accountId),
-      this.secondFactor.isEnabled(principal.accountId),
-    ]);
-    if (!passkeys.length && !hasPassword) throw new LumenError('CONFLICT');
-    await this.ctx.db
-      .update(accounts)
-      .set({ status: 'frozen', frozenAt: this.ctx.clock.now() })
-      .where(eq(accounts.id, principal.accountId));
+    const { accountId } = principal;
+    await this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, accountId);
+      const proofs = await Promise.all(
+        [passkeys, secondFactors].map((table) =>
+          tx.select({ id: table.accountId }).from(table).where(eq(table.accountId, accountId)),
+        ),
+      );
+      if (!proofs.flat().length) throw new LumenError('CONFLICT');
+      await tx
+        .update(accounts)
+        .set({ status: 'frozen', frozenAt: this.ctx.clock.now() })
+        .where(eq(accounts.id, accountId));
+      // Quien ya había metido el código no termina de entrar.
+      await tx.delete(pendingLogins).where(eq(pendingLogins.accountId, accountId));
+    });
     await this.sessions.closeOthers(principal);
   }
 

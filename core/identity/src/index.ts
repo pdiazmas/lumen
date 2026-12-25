@@ -3,6 +3,7 @@ import { AccessService } from './access';
 import { BlockService } from './blocks';
 import { identityCenterSource } from './center';
 import { ConfirmationService } from './confirmation';
+import { ContactService } from './contacts';
 import { ConsentService } from './consents';
 import { DirectoryService } from './directory';
 import type { IdentityContext } from './context';
@@ -46,6 +47,8 @@ export async function createIdentity(ctx: IdentityContext) {
   const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys);
   const directory = new DirectoryService(ctx);
   const plus = new PlusService(ctx);
+  const blocks = new BlockService(ctx);
+  const notificationPrefs = new NotificationPrefsService(ctx);
   return {
     ctx,
     otp,
@@ -56,15 +59,26 @@ export async function createIdentity(ctx: IdentityContext) {
     verification: new VerificationService(ctx),
     modes,
     consents,
-    privacy: new PrivacyService(ctx, modes, consents, sessions, passkeys, plus),
+    privacy: new PrivacyService(
+      ctx,
+      modes,
+      consents,
+      sessions,
+      passkeys,
+      plus,
+      blocks,
+      notificationPrefs,
+    ),
     access,
-    blocks: new BlockService(ctx),
+    blocks,
     directory,
     /** LUMEN Plus por niveles (NUC-21). */
     plus,
     /** Invitaciones con recompensa (TRV-13). */
-    invitations: new InvitationService(ctx, directory),
-    notificationPrefs: new NotificationPrefsService(ctx),
+    invitations: new InvitationService(ctx, directory, blocks),
+    notificationPrefs,
+    /** Correo y teléfono con los que se entra. */
+    contacts: new ContactService(ctx, otp),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery: new RecoveryService(ctx, sessions, access),
     /** Confirmar la identidad antes de una acción delicada (EST-60). */

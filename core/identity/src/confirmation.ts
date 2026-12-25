@@ -30,16 +30,14 @@ export class ConfirmationService {
     const known = await accountContacts(this.ctx, principal.accountId);
     const contact = known.find((c) => reachable.has(c.channel));
     if (!contact) throw new LumenError('CONFLICT');
-    const started = await this.otp.start({
-      contact: { channel: contact.channel, destination: contact.value } as Destination,
-      language,
-    });
+    const destination = { channel: contact.channel, destination: contact.value } as Destination;
+    const started = await this.otp.start({ contact: destination, language }, 'confirm');
     return { ...started, channel: contact.channel };
   }
 
   /** El código tiene que ser de un contacto de esta misma cuenta. */
   async confirm(principal: Principal, challengeId: string, code: string): Promise<void> {
-    const verified = await this.otp.verify(challengeId, code);
+    const verified = await this.otp.verify(challengeId, code, 'confirm');
     const [own] = await this.ctx.db
       .select({ digest: contacts.digest })
       .from(contacts)

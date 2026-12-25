@@ -22,7 +22,7 @@ export default function BorrarCuenta() {
   const { run, busy, error, sheet } = useConfirmedAction(async () => {
     await privacyApi.deleteAccount();
     await useSession.getState().signOut();
-    router.replace('/');
+    router.replace({ pathname: '/', params: { baja: '1' } });
   });
 
   return (
@@ -34,7 +34,7 @@ export default function BorrarCuenta() {
             label={t('privacy.delete')}
             variant="danger"
             block
-            disabled={typed.trim() !== word}
+            disabled={typed.trim().toUpperCase() !== word}
             loading={busy}
             onPress={() => void run()}
           />

@@ -1,4 +1,4 @@
-import { UsernameSchema } from '@lumen/contracts';
+import { UsernameSchema, type Locale } from '@lumen/contracts';
 import { Button, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -11,7 +11,7 @@ import { recoveryStorage } from '@/state/tokenStorage';
 
 /** Recuperar con verificación de identidad: nombre de usuario, documento y selfie. */
 export default function RecuperarIdentidad() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [username, setUsername] = useState('');
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
   const start = useAction(async () => {
@@ -25,7 +25,7 @@ export default function RecuperarIdentidad() {
       <CaptureFlow
         steps={FULL_CAPTURE}
         onComplete={async () => {
-          await recoveryApi.verify(recoveryId);
+          await recoveryApi.verify(recoveryId, i18n.language as Locale);
           router.replace('/recuperar/espera');
         }}
       />
@@ -48,6 +48,7 @@ export default function RecuperarIdentidad() {
         label={t('safety.recoverUsername')}
         value={username}
         onChangeText={setUsername}
+        autoComplete="username"
         autoCapitalize="none"
         autoCorrect={false}
         help={t('safety.recoverUsernameHelp')}

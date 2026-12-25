@@ -14,7 +14,7 @@ const NONE = Object.fromEntries(OPTIONAL_PURPOSES.map((p) => [p, false])) as Cho
 /** Respuestas a lo opcional, empezando por lo guardado; si nunca se respondió, todo en «no» (NUC-24). */
 export function useConsentChoices() {
   const load = useCallback(() => privacyApi.consents(), []);
-  const { data } = useResource<Consent[]>(load);
+  const { data, failed, reload } = useResource<Consent[]>(load);
   const [choices, setChoices] = useState<Choices>(NONE);
   useEffect(() => {
     if (data)
@@ -34,7 +34,15 @@ export function useConsentChoices() {
   };
   const set = (purpose: Optional, value: boolean) =>
     setChoices((c) => ({ ...c, [purpose]: value }));
-  return { choices, set, save, saveNone: () => save(NONE), loaded: !!data };
+  return {
+    choices,
+    set,
+    save,
+    saveNone: () => save(NONE),
+    loaded: !!data,
+    failed: failed && !data,
+    reload,
+  };
 }
 
 /** Interruptores de m-nuc-consentimientos: lo necesario fijo y lo opcional a elección. */

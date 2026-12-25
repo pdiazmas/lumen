@@ -1,12 +1,21 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { accountContacts, describeAccount, findAccount } from './accounts';
+import type { BlockService } from './blocks';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
 import type { ModeService } from './modes';
+import type { NotificationPrefsService } from './notification-prefs';
 import type { PasskeyService } from './passkeys';
 import type { PlusService } from './plus';
 import type { Principal, SessionService } from './sessions';
-import { accounts, deletedAccounts } from './schema';
+import {
+  accounts,
+  deletedAccounts,
+  invitations,
+  recoveries,
+  sessions,
+  verifications,
+} from './schema';
 
 /** Derechos RGPD sobre los datos de identidad: copia completa y borrado de la cuenta (NUC-17). */
 export class PrivacyService {
@@ -17,6 +26,8 @@ export class PrivacyService {
     private readonly sessions: SessionService,
     private readonly passkeys: PasskeyService,
     private readonly plus: PlusService,
+    private readonly blocks: BlockService,
+    private readonly notificationPrefs: NotificationPrefsService,
   ) {}
 
   /** Parte «Cuenta y ajustes» de la copia: todo lo que el módulo de identidad guarda del usuario. */
@@ -34,9 +45,51 @@ export class PrivacyService {
       modes: await this.modes.list(accountId),
       consents: await this.consents.history(accountId),
       sessions: await this.sessions.list(principal),
+      ...(await this.records(accountId)),
+      blocked: await this.blocks.list(accountId),
+      notifications: await this.notificationPrefs.get(accountId),
       passkeys: await this.passkeys.list(accountId),
       plus: await this.plus.status(accountId),
     };
+  }
+
+  /**
+   * Historiales de la cuenta: dispositivos, comprobaciones de identidad, recuperaciones e
+   * invitaciones. De las demás personas solo va la fecha: sus datos son suyos.
+   */
+  private async records(accountId: string) {
+    const { db } = this.ctx;
+    const [devices, checks, recovered, invited] = await Promise.all([
+      db
+        .select({
+          deviceName: sessions.deviceName,
+          platform: sessions.platform,
+          createdAt: sessions.createdAt,
+          lastSeenAt: sessions.lastSeenAt,
+          closedAt: sessions.revokedAt,
+        })
+        .from(sessions)
+        .where(eq(sessions.accountId, accountId))
+        .orderBy(desc(sessions.createdAt)),
+      db
+        .select({
+          status: verifications.status,
+          adult: verifications.isAdult,
+          startedAt: verifications.createdAt,
+          completedAt: verifications.completedAt,
+        })
+        .from(verifications)
+        .where(eq(verifications.accountId, accountId)),
+      db
+        .select({ status: recoveries.status, startedAt: recoveries.createdAt })
+        .from(recoveries)
+        .where(eq(recoveries.accountId, accountId)),
+      db
+        .select({ invitedAt: invitations.acceptedAt })
+        .from(invitations)
+        .where(eq(invitations.inviterId, accountId)),
+    ]);
+    return { deviceHistory: devices, verifications: checks, recoveries: recovered, invited };
   }
 
   /**

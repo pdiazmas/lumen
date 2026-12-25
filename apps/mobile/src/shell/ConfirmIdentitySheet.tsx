@@ -43,7 +43,12 @@ export function ConfirmIdentitySheet({
     <Sheet visible title={t('security.confirmTitle')} onClose={onClose}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">
-          {t(sent?.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone')}
+          {(() => {
+            if (!sent) return t('security.confirmSending');
+            return t(
+              sent.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone',
+            );
+          })()}
         </Text>
         <OtpField
           label={t('auth.codeLabel')}
@@ -53,6 +58,9 @@ export function ConfirmIdentitySheet({
           autoFocus
         />
         <StatusText variant="bodySm" message={error} />
+        {sendError ? (
+          <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />
+        ) : null}
         <Button
           label={t('security.confirmButton')}
           variant="solid"

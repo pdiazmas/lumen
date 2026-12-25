@@ -13,7 +13,6 @@ import { APP_CONFIG, type AppConfig } from './config';
 import { FlagsController } from './flags/flags.controller';
 import { HealthController } from './health/health.controller';
 import { AccountController } from './identity/account.controller';
-import { AccountDeletion } from './identity/account-deletion';
 import { AuthController } from './identity/auth.controller';
 import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
@@ -28,6 +27,7 @@ import {
   type BlockListener,
 } from './identity/tokens';
 import { PrivacyController } from './identity/privacy.controller';
+import { AccountDeletion } from './identity/account-deletion';
 import { RecoveryController } from './identity/recovery.controller';
 import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';

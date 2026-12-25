@@ -4,11 +4,12 @@ import {
   type ModeSettings,
   type UpdateModeRequest,
 } from '@lumen/contracts';
-import { ListItem, ModeSwitcher, Switch, Text } from '@lumen/ui';
+import { ListItem, ModeSwitcher, StatusText, Switch, Text } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { privacyApi } from '@/api/privacy';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { CrossingConsents } from '@/features/privacy/CrossingConsents';
 import { OptionSheet } from '@/features/privacy/OptionSheet';
@@ -33,20 +34,24 @@ export default function ModosPrivacidad() {
     rememberModes(modes);
     return modes;
   }, []);
-  const { data, reload } = useResource<ModeSettings[]>(load);
+  const { data, failed, reload } = useResource<ModeSettings[]>(load);
   const [active, setActive] = useState<ModeKey>('social');
   const [editing, setEditing] = useState<Choice | null>(null);
   const settings = data?.find((m) => m.mode === active);
   const modeName = t(`modes.${active}`);
 
-  const update = async (change: UpdateModeRequest) => {
+  const { run: update, error } = useAction(async (change: UpdateModeRequest) => {
     setEditing(null);
     await privacyApi.updateMode(active, change);
     await reload();
-  };
+  });
 
   return (
-    <Screen header={<ScreenHeader title={t('modes.privacyTitle')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('modes.privacyTitle')} leading={<BackButton />} />}
+    >
       <ModeSwitcher
         modes={compiledModes().map((key) => ({ key, label: t(`modes.${key}`) }))}
         active={active}
@@ -77,6 +82,7 @@ export default function ModosPrivacidad() {
           </ListSection>
         </View>
       ) : null}
+      <StatusText variant="bodySm" message={error} />
       <CrossingConsents />
       {settings && editing ? (
         <OptionSheet

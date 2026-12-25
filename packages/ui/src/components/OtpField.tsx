@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 import { radius, space, textStyle } from '../tokens';
@@ -12,10 +12,10 @@ export interface OtpFieldProps {
   autoFocus?: boolean;
 }
 
-const BOX = { width: 46, height: 58 };
+const BOX = { maxWidth: 46, height: 58 };
 
 /**
- * Código de un solo uso: casillas de 46 × 58 en Geist Mono. Un solo campo de texto invisible
+ * Código de un solo uso: casillas de 46 × 58 en Geist Mono, más estrechas si no caben. Un solo campo de texto invisible
  * recibe lo que se escribe, se pega o rellena el iPhone desde el SMS; las casillas solo lo
  * muestran. Así borrar, pegar y autorrellenar nunca descolocan las cifras.
  */
@@ -29,7 +29,8 @@ export function OtpField({ value, onChange, length = 6, label, autoFocus }: OtpF
     <Pressable
       onPress={() => input.current?.focus()}
       accessible={false}
-      style={{ alignSelf: 'flex-start' }}
+      focusable={false}
+      style={{ alignSelf: 'stretch', maxWidth: length * BOX.maxWidth + (length - 1) * space[2] }}
     >
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         {Array.from({ length }, (_, i) => (
@@ -37,6 +38,7 @@ export function OtpField({ value, onChange, length = 6, label, autoFocus }: OtpF
             key={i}
             style={{
               ...BOX,
+              flex: 1,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: radius.md,
@@ -61,7 +63,9 @@ export function OtpField({ value, onChange, length = 6, label, autoFocus }: OtpF
         onBlur={() => setFocused(false)}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
-        autoComplete="sms-otp"
+        autoComplete={Platform.OS === 'web' ? 'one-time-code' : 'sms-otp'}
+        autoCorrect={false}
+        spellCheck={false}
         caretHidden
         style={{ position: 'absolute', inset: 0, opacity: 0.011, color: 'transparent' }}
       />

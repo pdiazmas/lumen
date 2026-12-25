@@ -1,10 +1,8 @@
 import { CURRENT_TERMS_VERSION } from '@lumen/contracts';
-import { setupIdentity } from '@lumen/identity/testing';
+import type { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { loadConfig } from '../config';
-import { watchContract } from '../testing/contract';
-import { createApp } from '../create-app';
+import { closeIdentityApp, identityApp } from '../testing/e2e';
 
 const device = { name: 'iPhone de Marta', platform: 'ios' };
 const contact = { channel: 'phone', destination: '+34612345678' };
@@ -15,20 +13,9 @@ describe('rutas de identidad', () => {
   let env: Awaited<ReturnType<typeof setupIdentity>>;
 
   beforeEach(async () => {
-    env = await setupIdentity();
-    const config = loadConfig({
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'silent',
-      RATE_LIMIT_PER_MINUTE: '1000',
-    });
-    app = await createApp({ config, identity: env.identity });
-    mismatches = watchContract(app);
+    ({ app, env, mismatches } = await identityApp());
   });
-  afterEach(async () => {
-    await app.close();
-    await env.close();
-    expect([...mismatches]).toEqual([]);
-  });
+  afterEach(() => closeIdentityApp({ app, env, mismatches }));
 
   async function signUpWithTokens() {
     const start = await request(app.getHttpServer())

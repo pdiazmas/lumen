@@ -1,6 +1,7 @@
 import { LumenError, UsernameSchema, type SetUsernameRequest } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import type { IdentityContext } from './context';
+import { isUniqueViolation } from './db';
 import { accounts } from './schema';
 
 /** Nombres que podrían usarse para suplantar a LUMEN o a su equipo. */
@@ -22,9 +23,6 @@ const RESERVED = new Set([
   'system',
 ]);
 
-const isReserved = (username: string) =>
-  RESERVED.has(username) || username.startsWith('lumen') || username.endsWith('lumen');
-
 /** Palabras que, en un nombre visible, hacen pasar a alguien por el equipo de LUMEN. */
 const STAFF_WORDS = new Set([
   'admin',
@@ -37,6 +35,14 @@ const STAFF_WORDS = new Set([
   'oficial',
   'official',
 ]);
+
+/** Reservado entero o por palabras: «soporte.oficial» y «equipo.lumen.es» también suplantan. */
+const isReserved = (username: string) =>
+  username.startsWith('lumen') ||
+  username.endsWith('lumen') ||
+  username
+    .split(/[._]+/)
+    .some((word) => word === 'lumen' || RESERVED.has(word) || STAFF_WORDS.has(word));
 
 /** El nombre visible sin tildes, símbolos ni mayúsculas, palabra a palabra. */
 const plainWords = (name: string) =>
@@ -64,27 +70,29 @@ export function assertDisplayName(name: string | null): void {
 export class UsernameService {
   constructor(private readonly ctx: IdentityContext) {}
 
-  async isAvailable(raw: string): Promise<boolean> {
+  /** Libre para esta cuenta: el que ya es suyo también le vale. */
+  async isAvailable(raw: string, accountId?: string): Promise<boolean> {
     const parsed = UsernameSchema.safeParse(raw);
     if (!parsed.success || isReserved(parsed.data)) return false;
     const [taken] = await this.ctx.db
       .select({ id: accounts.id })
       .from(accounts)
       .where(eq(accounts.username, parsed.data));
-    return !taken;
+    return !taken || taken.id === accountId;
   }
 
   async set(accountId: string, req: SetUsernameRequest): Promise<void> {
     assertDisplayName(req.displayName);
-    if (!(await this.isAvailable(req.username))) throw new LumenError('USERNAME_TAKEN');
+    if (!(await this.isAvailable(req.username, accountId))) throw new LumenError('USERNAME_TAKEN');
     try {
       await this.ctx.db
         .update(accounts)
         .set({ username: req.username, displayName: req.displayName })
         .where(eq(accounts.id, accountId));
-    } catch {
+    } catch (error) {
       // Dos altas a la vez con el mismo nombre: la restricción única decide.
-      throw new LumenError('USERNAME_TAKEN');
+      if (isUniqueViolation(error)) throw new LumenError('USERNAME_TAKEN');
+      throw error;
     }
   }
 

@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useUiLabels } from '../labels';
 import { useTheme } from '../theme';
 import { radius, size, space } from '../tokens';
@@ -23,6 +23,8 @@ export function Checkbox({ label, value, onChange }: CheckboxProps) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityValue={{ text: value ? labels.checked : labels.unchecked }}
+      // La web no lee ese texto: allí sí es una casilla con su estado.
+      {...(Platform.OS === 'web' ? { role: 'checkbox' as const, 'aria-checked': value } : null)}
       onPress={() => onChange(!value)}
       {...focusProps}
       style={[

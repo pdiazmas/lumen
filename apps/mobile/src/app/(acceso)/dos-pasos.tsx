@@ -1,5 +1,5 @@
 import { Button, Text, TextField } from '@lumen/ui';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
@@ -13,8 +13,14 @@ export default function DosPasosEntrar() {
   const { t } = useTranslation();
   const pending = useAccessFlow((s) => s.pending);
   const [password, setPassword] = useState('');
-  const { run, busy, error } = useAction(async () =>
-    completeSignIn(await authApi.secondFactor(pending!.id, password)),
+  // Suelto y con «?»: el compilador de React lee lo que usa la acción al pintar, y al terminar de
+  // entrar `pending` ya no está.
+  const pendingId = pending?.id;
+  const { run, busy, error, errorCode } = useAction(
+    async () => {
+      if (pendingId) await completeSignIn(await authApi.secondFactor(pendingId, password));
+    },
+    { INVALID_CREDENTIALS: 'auth.invalidPassword', CHALLENGE_EXPIRED: 'auth.signInExpired' },
   );
 
   if (!pending) return <Redirect href="/" />;
@@ -38,8 +44,22 @@ export default function DosPasosEntrar() {
         onChangeText={setPassword}
         secureTextEntry
         autoComplete="current-password"
+        onSubmitEditing={() => void run()}
         help={pending.hint ? t('auth.hintIs', { hint: pending.hint }) : undefined}
         error={error ?? undefined}
+      />
+      {errorCode === 'CHALLENGE_EXPIRED' ? (
+        <Button
+          label={t('auth.startAgain')}
+          variant="secondary"
+          onPress={() => router.replace('/entrar')}
+        />
+      ) : null}
+      <Button
+        label={t('auth.forgotPassword')}
+        variant="ghost"
+        small
+        onPress={() => router.push('/recuperar')}
       />
     </AuthScreen>
   );

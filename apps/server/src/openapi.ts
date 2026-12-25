@@ -6,9 +6,6 @@ import {
 import { HEADERS, QUERIES } from './openapi-queries';
 import { BANCO_ROUTES, COMIDA_ROUTES, TIENDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
-  ConfirmationRequestSchema,
-  ConfirmationStartRequestSchema,
-  ConfirmationStartSchema,
   PostViewsSchema,
   HomeSchema,
   NoticesSchema,
@@ -101,6 +98,13 @@ import {
   RecoveryRequestSchema,
   RecoveryStartRequestSchema,
   RecoveryStartResponseSchema,
+  RecoveryVerifyRequestSchema,
+  AccountContactsResponseSchema,
+  ConfirmationRequestSchema,
+  ConfirmationStartRequestSchema,
+  ConfirmationStartSchema,
+  ContactStartRequestSchema,
+  ContactVerifyRequestSchema,
   RecoveryStatusSchema,
   AccessMethodsSchema,
   OtpStartRequestSchema,
@@ -341,6 +345,34 @@ const IDENTITY_ROUTES: Route[] = [
   { method: 'delete', path: '/v1/account/passkeys/{id}', summary: 'Eliminar passkey', auth: true },
   {
     method: 'get',
+    path: '/v1/account/contacts',
+    summary: 'Mi correo y mi teléfono',
+    response: AccountContactsResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/contacts',
+    summary: 'Enviar un código a un correo o teléfono nuevo',
+    body: ContactStartRequestSchema,
+    response: OtpStartResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/contacts/verify',
+    summary: 'Guardar el contacto comprobado',
+    body: ContactVerifyRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'delete',
+    path: '/v1/account/contacts/{channel}',
+    summary: 'Quitar un contacto',
+    auth: true,
+  },
+  {
+    method: 'get',
     path: '/v1/account/sessions',
     summary: 'Sesiones abiertas',
     response: z.array(SessionSchema),
@@ -481,7 +513,7 @@ const IDENTITY_ROUTES: Route[] = [
     method: 'post',
     path: '/v1/recovery/verify',
     summary: 'Comprobar la identidad',
-    body: RecoveryRequestSchema,
+    body: RecoveryVerifyRequestSchema,
     response: RecoveryStatusSchema,
   },
   {

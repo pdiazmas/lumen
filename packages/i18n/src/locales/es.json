@@ -215,7 +215,7 @@
     "signInTitle": "Entrar",
     "invalidCode": "El código no es correcto.",
     "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
-    "expired": "Ha caducado. Pide uno nuevo.",
+    "expired": "Este código ya no vale. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
     "tooManyMinutes_one": "Demasiados intentos. Vuelve a probar dentro de {{count}} minuto.",
     "tooManyMinutes_other": "Demasiados intentos. Vuelve a probar dentro de {{count}} minutos.",
@@ -226,7 +226,22 @@
     "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
     "changePhone": "Cambiar el teléfono",
     "changeEmail": "Cambiar el email",
-    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta."
+    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta.",
+    "browser": "Navegador",
+    "invalidPassword": "La contraseña no es correcta.",
+    "signInExpired": "Ha pasado demasiado tiempo o has fallado varias veces. Empieza de nuevo.",
+    "startAgain": "Empezar de nuevo",
+    "forgotPassword": "He olvidado la contraseña",
+    "usernameUnchecked": "No hemos podido comprobarlo ahora. Lo miraremos al continuar.",
+    "displayNameRejected": "Ese nombre está reservado. Prueba con otro.",
+    "changePassword": "Cambiar la contraseña",
+    "newPassword": "Contraseña nueva",
+    "hintReveals": "La pista no puede llevar la contraseña.",
+    "secondFactorActive": "Está activada",
+    "secondFactorActiveText": "Se pide al entrar desde un dispositivo nuevo. Aquí puedes cambiarla.",
+    "secondFactorRemove": "Quitar los dos pasos",
+    "secondFactorRemoveText": "Para entrar bastará con el código que te enviamos. No podrás congelar la cuenta si no tienes una passkey.",
+    "secondFactorUnverified": "Apúntala bien: si la olvidas, solo puedes recuperar la cuenta si has verificado tu identidad."
   },
   "security": {
     "title": "Seguridad",
@@ -257,7 +272,12 @@
     "confirmTitle": "Confirma que eres tú",
     "confirmSentPhone": "Te hemos enviado un código por SMS al teléfono de tu cuenta. Escríbelo para seguir.",
     "confirmSentEmail": "Te hemos enviado un código al correo de tu cuenta. Escríbelo para seguir.",
-    "confirmButton": "Confirmar"
+    "confirmButton": "Confirmar",
+    "protectedTextNoPasskey_one": "Verificación en dos pasos activa y {{count}} sesión abierta.",
+    "protectedTextNoPasskey_other": "Verificación en dos pasos activa y {{count}} sesiones abiertas.",
+    "noPasskeys": "Aún no tienes ninguna passkey",
+    "closeOne": "Cerrar la sesión de {{name}}",
+    "confirmSending": "Te enviamos un código para comprobar que eres tú."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -302,7 +322,6 @@
     "workSub": "Tu perfil profesional y tu CV",
     "compartments": "Tu vida, en compartimentos",
     "compartmentsText": "Cada modo es un perfil aparte: lo que muestras en uno no se ve en los demás.",
-    "enter": "Entrar en LUMEN",
     "privacyTitle": "Modos y privacidad",
     "viewing": "Estás viendo los ajustes del modo {{mode}}.",
     "disabled": "Este modo está desactivado.",
@@ -383,9 +402,9 @@
     "download": "Descargar mis datos",
     "downloadSub": "Copia completa en un archivo",
     "permissions": "Permisos concedidos",
-    "permissionsSub": "Cámara, contactos, ubicación",
+    "permissionsSub": "Del móvil, y el historial de tus respuestas",
     "consents": "Consentimientos",
-    "consentsSub": "Historial con fecha y versión",
+    "consentsSub": "Analítica, publicidad y novedades",
     "danger": "Zona delicada",
     "delete": "Borrar mi cuenta",
     "deleteSub": "Elimina tus datos, salvo lo que obliga la ley",
@@ -428,11 +447,12 @@
     "confirmWord": "BORRAR",
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
-    "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta."
+    "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta.",
+    "deleted": "Tu cuenta está borrada."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
-    "intro": "Activa solo lo que quieras usar. Podrás cambiarlo cuando quieras.",
+    "intro": "Todo esto entra en tu cuenta. Ahora eliges qué perfiles activar.",
     "social": "Publica, comparte historias y chatea",
     "banco": "Cuenta, tarjeta y pagos entre amigos",
     "trabajo": "Ofertas, turnos y candidaturas",
@@ -472,13 +492,12 @@
     "sessions": "Sesiones",
     "sessionsValue_one": "{{count}} activa",
     "sessionsValue_other": "{{count}} activas",
-    "reactivate": "Reactivar con passkey y selfie",
     "reactivateTitle": "Reactivar la cuenta",
     "proofTitle": "Confirma que eres tú",
     "proofText": "Usa tu passkey o la contraseña de la verificación en dos pasos.",
     "usePasskey": "Usar passkey",
     "noProof": "No tienes passkey ni contraseña de dos pasos en esta cuenta. Escribe a soporte para reactivarla.",
-    "frozenError": "Tu cuenta está congelada. Reactívala desde el dispositivo con el que la congelaste.",
+    "frozenError": "Tu cuenta está congelada. Reactívala para seguir.",
     "blocked": "Bloqueados",
     "people": "Personas",
     "blockedIntro": "Un bloqueo vale en todos los pilares: no te ven, no te escriben y no pueden pagarte.",
@@ -514,7 +533,7 @@
     "recoverPasskey": "Otra passkey",
     "recoverPasskeySub": "Desde otro dispositivo tuyo",
     "recoverWaitTitle": "Por seguridad, esperamos 24 horas",
-    "recoverWaitText": "Avisaremos a todos tus dispositivos. Si no has sido tú, podrás cancelarlo.",
+    "recoverWaitText": "Avisaremos al correo y al teléfono de la cuenta. Si no has sido tú, podrás cancelarlo desde Seguridad.",
     "recoverUsername": "Tu nombre de usuario",
     "recoverUsernameHelp": "Solo se pueden recuperar cuentas verificadas.",
     "recoverWaiting": "Podrás entrar a partir del {{date}}.",
@@ -530,7 +549,12 @@
     "comeBack": "Recordatorios para volver",
     "comeBackSub": "Un aviso por la tarde si llevas un día sin entrar, como mucho cuatro días seguidos.",
     "sounds": "Sonido de los avisos",
-    "soundsSub": "Un sonido corto cuando llega algo nuevo con la app abierta."
+    "soundsSub": "Un sonido corto cuando llega algo nuevo con la app abierta.",
+    "freezeNotePassword": "Podrás reactivarla con tu contraseña de dos pasos y un selfie.",
+    "frozenSignOut": "Tu cuenta seguirá congelada. Podrás volver a entrar con tu código para reactivarla.",
+    "recoverOngoing": "Continuar la recuperación",
+    "recoverOngoingSub": "Ya has empezado una en este dispositivo",
+    "recoverClosed": "Esta recuperación ya no vale. Se ha cancelado o ha caducado."
   },
   "messages": {
     "title": "Mensajes",
@@ -2184,7 +2208,8 @@
     "cancelledTitle": "Suscripción cancelada",
     "cancelled": "Sigues con las ventajas hasta el {{date}}. No se renovará.",
     "trialUntil": "Prueba gratis hasta el {{date}}.",
-    "renewsOn": "Se renueva el {{date}}."
+    "renewsOn": "Se renueva el {{date}}.",
+    "cancelText": "Conservas las ventajas hasta que acabe lo que ya tienes. Después no se renueva."
   },
   "invite": {
     "title": "Invita a tus amigos",
@@ -2200,7 +2225,8 @@
       "verificada": "Verificado"
     },
     "pending": "Pendiente",
-    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad."
+    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad.",
+    "invitedBy": "Te invita @{{user}}. Cuando verifiques tu identidad, los dos tendréis la recompensa."
   },
   "time": {
     "justNow": "ahora",
@@ -3585,5 +3611,23 @@
       "removeOption": "Quitar la opción {{n}}",
       "optionsHelp": "Usa opciones si hay tallas, colores o modelos distintos."
     }
+  },
+  "contacts": {
+    "title": "Correo y teléfono",
+    "sub": "Con lo que entras en tu cuenta",
+    "intro": "Los códigos para entrar y los avisos de seguridad llegan aquí. Con los dos, perder uno no te deja fuera.",
+    "yours": "En tu cuenta",
+    "none": "Sin añadir",
+    "add": "Añadir",
+    "change": "Cambiar",
+    "newEmail": "Correo nuevo",
+    "newPhone": "Teléfono nuevo",
+    "changeIntro": "Te enviaremos un código para comprobar que es tuyo. Hasta entonces no cambia nada.",
+    "taken": "Ese contacto ya es de otra cuenta de LUMEN.",
+    "removeEmail": "Quitar el correo",
+    "removePhone": "Quitar el teléfono",
+    "removeText": "Ya no podrás entrar con {{contact}}. Le avisaremos de que se ha quitado.",
+    "recoveredTitle": "Has recuperado tu cuenta",
+    "recoveredText": "Si ya no usas alguno de estos contactos, cámbialo ahora. Hemos quitado las passkeys y la contraseña de dos pasos: vuelve a activarla en Seguridad."
   }
 }

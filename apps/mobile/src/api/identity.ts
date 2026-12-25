@@ -1,5 +1,6 @@
 import {
   AccessMethodsSchema,
+  AccountContactsResponseSchema,
   AccountSchema,
   AuthResultSchema,
   ConfirmationStartSchema,
@@ -10,6 +11,9 @@ import {
   UsernameAvailabilitySchema,
   VerificationResultSchema,
   VerificationStartResponseSchema,
+  type ContactChannel,
+  type ContactStartRequest,
+  type ContactVerifyRequest,
   type DeviceInfo,
   type EnableSecondFactorRequest,
   type Locale,
@@ -18,6 +22,7 @@ import {
 } from '@lumen/contracts';
 import { Platform } from 'react-native';
 import { z } from 'zod';
+import { i18n } from '@/shell/i18n';
 import { authedRequest } from '@/state/session';
 import { request } from './client';
 
@@ -29,7 +34,7 @@ export function currentDevice(): DeviceInfo {
     case 'android':
       return { name: 'Android', platform: 'android' };
     default:
-      return { name: 'Navegador', platform: 'web' };
+      return { name: i18n.t('auth.browser'), platform: 'web' };
   }
 }
 
@@ -69,6 +74,21 @@ export const accountApi = {
     authedRequest('/v1/account/username', { method: 'PUT', body }),
   enableSecondFactor: (body: EnableSecondFactorRequest) =>
     authedRequest('/v1/account/second-factor', { method: 'PUT', body }),
+  disableSecondFactor: () => authedRequest('/v1/account/second-factor', { method: 'DELETE' }),
+  contacts: async () =>
+    (await authedRequest('/v1/account/contacts', { schema: AccountContactsResponseSchema }))
+      .contacts,
+  /** Manda un código al correo o teléfono nuevo; hasta comprobarlo no cambia nada. */
+  startContact: (body: ContactStartRequest) =>
+    authedRequest('/v1/account/contacts', {
+      method: 'POST',
+      body,
+      schema: OtpStartResponseSchema,
+    }),
+  verifyContact: (body: ContactVerifyRequest) =>
+    authedRequest('/v1/account/contacts/verify', { method: 'POST', body }),
+  removeContact: (channel: ContactChannel) =>
+    authedRequest(`/v1/account/contacts/${channel}`, { method: 'DELETE' }),
   passkeys: () => authedRequest('/v1/account/passkeys', { schema: z.array(PasskeySchema) }),
   passkeyOptions: () =>
     authedRequest('/v1/account/passkeys/options', {

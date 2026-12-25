@@ -27,7 +27,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useOutdated } from '@/api/client';
 import { accountApi } from '@/api/identity';
 import { useRetryWhile } from '@/api/useRetryWhile';
-import { acceptPendingInvite } from '@/features/plus/pendingInvite';
+import { acceptPendingInvite, usePendingInvite } from '@/features/plus/pendingInvite';
 import { CrashScreen, OutdatedScreen } from '@/shell/CrashScreen';
 import { i18n } from '@/shell/i18n';
 import '@/state/leaveNoTrace';
@@ -118,9 +118,12 @@ export default function RootLayout() {
   }, [needsAccount, loadAccount]);
   // Abierta sin conexión, la cuenta se vuelve a pedir sola hasta que llega.
   useRetryWhile(needsAccount, loadAccount);
+  const invited = usePendingInvite((s) => s.code !== null) && sessionStatus === 'signedIn';
   useEffect(() => {
-    if (sessionStatus === 'signedIn') void acceptPendingInvite();
-  }, [sessionStatus]);
+    if (invited) void acceptPendingInvite();
+  }, [invited]);
+  // Sin conexión, la invitación no se pierde: se repite hasta que el servidor contesta.
+  useRetryWhile(invited, acceptPendingInvite);
   // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
   // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio. Si una letra no
   // carga, se sigue con la del sistema en vez de no pasar nunca de esa pantalla.

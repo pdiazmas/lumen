@@ -215,7 +215,7 @@
     "signInTitle": "Entra",
     "invalidCode": "El codi no és correcte.",
     "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
-    "expired": "Ha caducat. Demana'n un de nou.",
+    "expired": "Aquest codi ja no val. Demana’n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
     "tooManyMinutes_one": "Massa intents. Torna-ho a provar d’aquí a {{count}} minut.",
     "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
@@ -226,7 +226,22 @@
     "codeSentEmail": "L'hem enviat a {{destination}}. Caduca en 10 minuts. Si no el veus, mira al correu brossa.",
     "changePhone": "Canvia el telèfon",
     "changeEmail": "Canvia el correu",
-    "codeResent": "T'hem enviat un codi nou. L'anterior ja no cal."
+    "codeResent": "T'hem enviat un codi nou. L'anterior ja no cal.",
+    "browser": "Navegador",
+    "invalidPassword": "La contrasenya no és correcta.",
+    "signInExpired": "Ha passat massa temps o has fallat diverses vegades. Torna a començar.",
+    "startAgain": "Tornar a començar",
+    "forgotPassword": "He oblidat la contrasenya",
+    "usernameUnchecked": "Ara no ho hem pogut comprovar. Ho mirarem en continuar.",
+    "displayNameRejected": "Aquest nom està reservat. Prova’n un altre.",
+    "changePassword": "Canviar la contrasenya",
+    "newPassword": "Contrasenya nova",
+    "hintReveals": "La pista no pot portar la contrasenya.",
+    "secondFactorActive": "Està activada",
+    "secondFactorActiveText": "Es demana en entrar des d’un dispositiu nou. Aquí la pots canviar.",
+    "secondFactorRemove": "Treure els dos passos",
+    "secondFactorRemoveText": "Per entrar n’hi haurà prou amb el codi que t’enviem. No podràs congelar el compte si no tens una passkey.",
+    "secondFactorUnverified": "Apunta-la bé: si l’oblides, només pots recuperar el compte si has verificat la teva identitat."
   },
   "security": {
     "title": "Seguretat",
@@ -257,7 +272,12 @@
     "confirmTitle": "Confirma que ets tu",
     "confirmSentPhone": "T’hem enviat un codi per SMS al telèfon del teu compte. Escriu-lo per continuar.",
     "confirmSentEmail": "T’hem enviat un codi al correu del teu compte. Escriu-lo per continuar.",
-    "confirmButton": "Confirma"
+    "confirmButton": "Confirma",
+    "protectedTextNoPasskey_one": "Verificació en dos passos activa i {{count}} sessió oberta.",
+    "protectedTextNoPasskey_other": "Verificació en dos passos activa i {{count}} sessions obertes.",
+    "noPasskeys": "Encara no tens cap passkey",
+    "closeOne": "Tancar la sessió de {{name}}",
+    "confirmSending": "T’enviem un codi per comprovar que ets tu."
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -302,7 +322,6 @@
     "workSub": "El teu perfil professional i el teu CV",
     "compartments": "La teva vida, en compartiments",
     "compartmentsText": "Cada mode és un perfil a part: el que mostres en un no es veu als altres.",
-    "enter": "Entrar a LUMEN",
     "privacyTitle": "Modes i privadesa",
     "viewing": "Estàs veient els ajustos del mode {{mode}}.",
     "disabled": "Aquest mode està desactivat.",
@@ -383,9 +402,9 @@
     "download": "Descarregar les meves dades",
     "downloadSub": "Còpia completa en un fitxer",
     "permissions": "Permisos concedits",
-    "permissionsSub": "Càmera, contactes, ubicació",
+    "permissionsSub": "Del mòbil, i l’historial de les teves respostes",
     "consents": "Consentiments",
-    "consentsSub": "Historial amb data i versió",
+    "consentsSub": "Analítica, publicitat i novetats",
     "danger": "Zona delicada",
     "delete": "Esborrar el meu compte",
     "deleteSub": "Elimina les teves dades, tret del que obliga la llei",
@@ -428,11 +447,12 @@
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
-    "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte."
+    "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte.",
+    "deleted": "El teu compte està esborrat."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
-    "intro": "Activa només el que vulguis fer servir. Ho podràs canviar quan vulguis.",
+    "intro": "Tot això entra al teu compte. Ara tries quins perfils activar.",
     "social": "Publica, comparteix històries i xateja",
     "banco": "Compte, targeta i pagaments entre amics",
     "trabajo": "Ofertes, torns i candidatures",
@@ -472,13 +492,12 @@
     "sessions": "Sessions",
     "sessionsValue_one": "{{count}} activa",
     "sessionsValue_other": "{{count}} actives",
-    "reactivate": "Reactivar amb passkey i selfie",
     "reactivateTitle": "Reactivar el compte",
     "proofTitle": "Confirma que ets tu",
     "proofText": "Fes servir la teva passkey o la contrasenya de la verificació en dos passos.",
     "usePasskey": "Fer servir la passkey",
     "noProof": "No tens passkey ni contrasenya de dos passos en aquest compte. Escriu a suport per reactivar-lo.",
-    "frozenError": "El teu compte està congelat. Reactiva’l des del dispositiu amb què el vas congelar.",
+    "frozenError": "El teu compte està congelat. Reactiva’l per continuar.",
     "blocked": "Bloquejats",
     "people": "Persones",
     "blockedIntro": "Un bloqueig val a tots els pilars: no et veuen, no t’escriuen i no et poden pagar.",
@@ -514,7 +533,7 @@
     "recoverPasskey": "Una altra passkey",
     "recoverPasskeySub": "Des d’un altre dispositiu teu",
     "recoverWaitTitle": "Per seguretat, esperem 24 hores",
-    "recoverWaitText": "Avisarem tots els teus dispositius. Si no has estat tu, ho podràs cancel·lar.",
+    "recoverWaitText": "Avisarem el correu i el telèfon del compte. Si no has estat tu, ho podràs cancel·lar des de Seguretat.",
     "recoverUsername": "El teu nom d’usuari",
     "recoverUsernameHelp": "Només es poden recuperar comptes verificats.",
     "recoverWaiting": "Hi podràs entrar a partir del {{date}}.",
@@ -530,7 +549,12 @@
     "comeBack": "Recordatoris per tornar",
     "comeBackSub": "Un avís a la tarda si fa un dia que no entres, com a màxim quatre dies seguits.",
     "sounds": "So dels avisos",
-    "soundsSub": "Un so curt quan arriba alguna cosa nova amb l'app oberta."
+    "soundsSub": "Un so curt quan arriba alguna cosa nova amb l'app oberta.",
+    "freezeNotePassword": "La podràs reactivar amb la contrasenya de dos passos i una selfie.",
+    "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
+    "recoverOngoing": "Continuar la recuperació",
+    "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
+    "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat."
   },
   "messages": {
     "title": "Missatges",
@@ -2184,7 +2208,8 @@
     "cancelledTitle": "Subscripció cancel·lada",
     "cancelled": "Continues amb els avantatges fins al {{date}}. No es renovarà.",
     "trialUntil": "Prova gratis fins al {{date}}.",
-    "renewsOn": "Es renova el {{date}}."
+    "renewsOn": "Es renova el {{date}}.",
+    "cancelText": "Conserves els avantatges fins que s’acabi el que ja tens. Després no es renova."
   },
   "invite": {
     "title": "Convida els teus amics",
@@ -2200,7 +2225,8 @@
       "verificada": "Verificat"
     },
     "pending": "Pendent",
-    "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat."
+    "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat.",
+    "invitedBy": "Et convida @{{user}}. Quan verifiquis la teva identitat, tots dos tindreu la recompensa."
   },
   "time": {
     "justNow": "ara",
@@ -3585,5 +3611,23 @@
       "removeOption": "Treure l'opció {{n}}",
       "optionsHelp": "Fes servir opcions si hi ha talles, colors o models diferents."
     }
+  },
+  "contacts": {
+    "title": "Correu i telèfon",
+    "sub": "Amb el que entres al teu compte",
+    "intro": "Els codis per entrar i els avisos de seguretat arriben aquí. Amb tots dos, perdre’n un no et deixa fora.",
+    "yours": "Al teu compte",
+    "none": "Sense afegir",
+    "add": "Afegir",
+    "change": "Canviar",
+    "newEmail": "Correu nou",
+    "newPhone": "Telèfon nou",
+    "changeIntro": "T’enviarem un codi per comprovar que és teu. Fins llavors no canvia res.",
+    "taken": "Aquest contacte ja és d’un altre compte de LUMEN.",
+    "removeEmail": "Treure el correu",
+    "removePhone": "Treure el telèfon",
+    "removeText": "Ja no podràs entrar amb {{contact}}. L’avisarem que s’ha tret.",
+    "recoveredTitle": "Has recuperat el teu compte",
+    "recoveredText": "Si ja no fas servir algun d’aquests contactes, canvia’l ara. Hem tret les passkeys i la contrasenya de dos passos: torna-la a activar a Seguretat."
   }
 }

@@ -1,13 +1,9 @@
-import { setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { freshIdentity, type IdentityEnv } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
-async function verifyWith(outcome: Env['verifier']['outcome']) {
+async function verifyWith(outcome: IdentityEnv['verifier']['outcome']) {
   env.verifier.outcome = outcome;
   const { account } = await signUp(env);
   const { sessionId } = await env.identity.verification.start(account.id);

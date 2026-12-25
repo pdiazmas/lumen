@@ -2,14 +2,10 @@ import { CURRENT_TERMS_VERSION, LumenError } from '@lumen/contracts';
 import { hashPassword } from '@lumen/crypto';
 import { OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_SECONDS } from '../otp';
 import { secondFactors } from '../schema';
-import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const signUpRequest = { contact: PHONE, termsVersion: CURRENT_TERMS_VERSION, adultConfirmed: true };
 
@@ -44,18 +40,18 @@ describe('registro con código (NUC-01)', () => {
     const code = env.sender.lastCode();
     const wrong = code === '000000' ? '111111' : '000000';
     const tries = Array.from({ length: OTP_MAX_ATTEMPTS + 3 }, () =>
-      env.identity.otp.verify(challengeId, wrong),
+      env.identity.otp.verify(challengeId, wrong, 'login'),
     );
     await Promise.allSettled(tries);
-    await rejectsWith(env.identity.otp.verify(challengeId, code), 'INVALID_CREDENTIALS');
+    await rejectsWith(env.identity.otp.verify(challengeId, code, 'login'), 'CHALLENGE_EXPIRED');
   });
 
   test('un mismo código abre una sola sesión aunque llegue dos veces a la vez', async () => {
     const { challengeId } = await env.identity.otp.start(signUpRequest);
     const code = env.sender.lastCode();
     const results = await Promise.allSettled([
-      env.identity.otp.verify(challengeId, code),
-      env.identity.otp.verify(challengeId, code),
+      env.identity.otp.verify(challengeId, code, 'login'),
+      env.identity.otp.verify(challengeId, code, 'login'),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
   });
@@ -110,7 +106,7 @@ describe('registro con código (NUC-01)', () => {
     await env.identity.access.verifyCode({ challengeId, code, device: DEVICE });
     await rejectsWith(
       env.identity.access.verifyCode({ challengeId, code, device: DEVICE }),
-      'INVALID_CREDENTIALS',
+      'CHALLENGE_EXPIRED',
     );
   });
 
@@ -128,9 +124,12 @@ describe('registro con código (NUC-01)', () => {
     const code = env.sender.lastCode();
     const wrong = code === '000000' ? '111111' : '000000';
     for (let i = 0; i < OTP_MAX_ATTEMPTS; i++) {
-      await rejectsWith(env.identity.otp.verify(challengeId, wrong), 'INVALID_CREDENTIALS');
+      await rejectsWith(
+        env.identity.otp.verify(challengeId, wrong, 'login'),
+        'INVALID_CREDENTIALS',
+      );
     }
-    await rejectsWith(env.identity.otp.verify(challengeId, code), 'INVALID_CREDENTIALS');
+    await rejectsWith(env.identity.otp.verify(challengeId, code, 'login'), 'CHALLENGE_EXPIRED');
   });
 
   test('limita los códigos por destino y hora', async () => {
@@ -166,8 +165,14 @@ describe('nombre de usuario (NUC-02)', () => {
       displayName: 'Marta',
     });
     expect(await env.identity.usernames.isAvailable('marta.lleida')).toBe(false);
+    // A su dueña le sigue valiendo: así puede cambiar solo el nombre visible.
+    expect(await env.identity.usernames.isAvailable('marta.lleida', account.id)).toBe(true);
+    const other = await signUp(env, DEVICE, '+34600000098');
     await rejectsWith(
-      env.identity.usernames.set(account.id, { username: 'marta.lleida', displayName: 'Otra' }),
+      env.identity.usernames.set(other.account.id, {
+        username: 'marta.lleida',
+        displayName: 'Otra',
+      }),
       'USERNAME_TAKEN',
     );
   });
@@ -232,7 +237,7 @@ describe('verificación en dos pasos (NUC-04)', () => {
     expect(done).toMatchObject({ status: 'authenticated', account: { secondFactor: true } });
     await rejectsWith(
       env.identity.access.completeSecondFactor(step.pendingId, 'castillo-gardeny-1'),
-      'INVALID_CREDENTIALS',
+      'CHALLENGE_EXPIRED',
     );
   });
 });

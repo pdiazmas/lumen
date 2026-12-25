@@ -1,9 +1,9 @@
-import { Button, IconButton, ListItem, Text } from '@lumen/ui';
+import { Button, EmptyState, IconButton, ListItem, StatusText, Text } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { passkeysSupported } from '@/api/passkeys';
-import { useAction } from '@/api/useAction';
+import { refreshAccount } from '@/api/refreshAccount';
 import { useResource } from '@/api/useResource';
 import { addPasskeyHere } from '@/features/access/addPasskey';
 import { BackButton } from '@/shell/BackButton';
@@ -15,13 +15,13 @@ import { useFormatDate } from '@/shell/useFormatDate';
 export default function Passkeys() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(accountApi.passkeys);
-  const add = useAction(async () => {
+  const add = useConfirmedAction(async () => {
     await addPasskeyHere();
-    await reload();
+    await Promise.all([reload(), refreshAccount()]);
   });
   const remove = useConfirmedAction(async (id: string) => {
     await accountApi.removePasskey(id);
-    await reload();
+    await Promise.all([reload(), refreshAccount()]);
   });
   const date = useFormatDate();
 
@@ -33,7 +33,7 @@ export default function Passkeys() {
       footer={
         passkeysSupported() ? (
           <Button
-            label={t('security.addPasskey')}
+            label={t(data?.length ? 'security.addPasskey' : 'auth.passkeyButton')}
             variant="primary"
             icon="anadir"
             block
@@ -43,35 +43,35 @@ export default function Passkeys() {
         ) : undefined
       }
     >
-      <View>
-        <Text variant="label" tone="inkMuted">
-          {t('security.inAccount')}
-        </Text>
-        {(data ?? []).map((p, i, all) => (
-          <ListItem
-            key={p.id}
-            icon="huella"
-            title={p.name}
-            subtitle={t('security.createdOn', { date: date(p.createdAt) })}
-            last={i === all.length - 1}
-            trailing={
-              <IconButton
-                icon="cerrar"
-                label={t('security.removePasskey', { name: p.name })}
-                onPress={() => void remove.run(p.id)}
-              />
-            }
-          />
-        ))}
-      </View>
+      {data?.length === 0 ? <EmptyState icon="huella" title={t('security.noPasskeys')} /> : null}
+      {data?.length ? (
+        <View>
+          <Text variant="label" tone="inkMuted">
+            {t('security.inAccount')}
+          </Text>
+          {data.map((p, i, all) => (
+            <ListItem
+              key={p.id}
+              icon="huella"
+              title={p.name}
+              subtitle={t('security.createdOn', { date: date(p.createdAt) })}
+              last={i === all.length - 1}
+              trailing={
+                <IconButton
+                  icon="cerrar"
+                  label={t('security.removePasskey', { name: p.name })}
+                  onPress={() => void remove.run(p.id)}
+                />
+              }
+            />
+          ))}
+        </View>
+      ) : null}
       <Text variant="bodySm" tone="inkMuted">
         {passkeysSupported() ? t('security.lostDevice') : t('auth.passkeyUnavailable')}
       </Text>
-      {(add.error ?? remove.error) ? (
-        <Text variant="bodySm" tone="danger">
-          {add.error ?? remove.error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={add.error ?? remove.error} />
+      {add.sheet}
       {remove.sheet}
     </Screen>
   );

@@ -1,11 +1,13 @@
 import type { Session } from '@lumen/contracts';
 import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
+import { signOutHere } from '@/api/signOutHere';
 import { useResource } from '@/api/useResource';
 import { compiledPillars } from '@/pillars/registry';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -18,9 +20,15 @@ export default function Congelada() {
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const load = useCallback(() => accountApi.sessions(), []);
   const { data: sessions } = useResource<Session[]>(load);
+  const bank = compiledPillars().includes('banco');
+  const [leaving, setLeaving] = useState(false);
   const status: [string, string][] = [
-    [t('safety.cards'), t('safety.cardsValue')],
-    [t('safety.payments'), t('safety.paymentsValue')],
+    ...(bank
+      ? [
+          [t('safety.cards'), t('safety.cardsValue')] as [string, string],
+          [t('safety.payments'), t('safety.paymentsValue')] as [string, string],
+        ]
+      : []),
     [t('safety.sessions'), t('safety.sessionsValue', { count: sessions?.length ?? 1 })],
   ];
 
@@ -28,24 +36,28 @@ export default function Congelada() {
     <Screen
       header={<ScreenHeader title={t('safety.frozenTitle')} />}
       footer={
-        <Button
-          label={t('safety.reactivate')}
-          icon="huella"
-          block
-          onPress={() => router.push('/reactivar')}
-        />
+        <>
+          <Button
+            label={t('safety.reactivateTitle')}
+            block
+            onPress={() => router.push('/reactivar')}
+          />
+          <Button
+            label={t('settings.signOut')}
+            variant="ghost"
+            block
+            onPress={() => setLeaving(true)}
+          />
+        </>
       }
     >
       <SecurityAlert
         tone="danger"
         icon="candado"
         title={t('safety.frozenAlert')}
-        text={t(
-          compiledPillars().includes('banco') ? 'safety.frozenText' : 'safety.frozenTextCore',
-          {
-            date: account?.frozenAt ? date(account.frozenAt) : '',
-          },
-        )}
+        text={t(bank ? 'safety.frozenText' : 'safety.frozenTextCore', {
+          date: account?.frozenAt ? date(account.frozenAt) : '',
+        })}
       />
       <ListSection title={t('safety.state')}>
         {status.map(([title, value], i) => (
@@ -57,6 +69,14 @@ export default function Congelada() {
           />
         ))}
       </ListSection>
+      {leaving ? (
+        <ConfirmSheet
+          title={t('settings.signOut')}
+          text={t('safety.frozenSignOut')}
+          onConfirm={signOutHere}
+          onClose={() => setLeaving(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

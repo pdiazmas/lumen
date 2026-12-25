@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { accountApi } from '@/api/identity';
+import { signOutHere } from '@/api/signOutHere';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
@@ -43,12 +43,6 @@ export default function Ajustes() {
   const name = account?.displayName ?? account?.username ?? '';
   const handle = account?.username ? `@${account.username}` : '';
   const [leaving, setLeaving] = useState(false);
-  const signOut = async () => {
-    // La sesión se cierra también en el servidor; sin conexión, al menos se borra de este móvil.
-    const current = (await accountApi.sessions().catch(() => [])).find((s) => s.current);
-    if (current) await accountApi.closeSession(current.id).catch(() => undefined);
-    await useSession.getState().signOut();
-  };
 
   return (
     <Screen header={<ScreenHeader title={t('settings.title')} big leading={<BackButton />} />}>
@@ -71,6 +65,12 @@ export default function Ajustes() {
             title: t('modes.privacyTitle'),
             subtitle: t('settings.modesSub'),
             href: '/ajustes/modos',
+          },
+          {
+            icon: 'movil',
+            title: t('contacts.title'),
+            subtitle: t('contacts.sub'),
+            href: '/ajustes/contacto',
           },
           {
             icon: 'escudo-alerta',
@@ -112,7 +112,7 @@ export default function Ajustes() {
         <ConfirmSheet
           title={t('settings.signOut')}
           text={t('settings.signOutText')}
-          onConfirm={signOut}
+          onConfirm={signOutHere}
           onClose={() => setLeaving(false)}
         />
       ) : null}

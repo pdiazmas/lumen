@@ -1,12 +1,8 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, PHONE, signUp } from '../testing';
+import { freshIdentity } from './env';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 const principalOf = async (accessToken: string) =>
   (await env.identity.sessions.authenticate(accessToken))!;
@@ -52,7 +48,7 @@ describe('avisos (NUC-16)', () => {
 });
 
 describe('bloqueo de emergencia (NUC-25)', () => {
-  test('congela la cuenta, cierra las demás sesiones e impide entrar', async () => {
+  test('congela la cuenta, cierra las demás sesiones y solo deja entrar para reactivarla', async () => {
     const { account, tokens } = await signUp(env);
     const other = await signUp(env, { name: 'MacBook', platform: 'desktop' });
     const me = await principalOf(tokens.accessToken);
@@ -62,7 +58,17 @@ describe('bloqueo de emergencia (NUC-25)', () => {
     await env.identity.emergency.freeze(me);
     expect((await principalOf(tokens.accessToken)).frozen).toBe(true);
     expect(await env.identity.sessions.authenticate(other.tokens.accessToken)).toBeNull();
-    await expect(signUp(env)).rejects.toMatchObject({ code: 'ACCOUNT_FROZEN' });
+    const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+    const code = env.sender.lastCode();
+    const step = await env.identity.access.verifyCode({ challengeId, code, device: DEVICE });
+    if (step.status !== 'second_factor_required') throw new Error('se esperaban dos pasos');
+    const back = await env.identity.access.completeSecondFactor(
+      step.pendingId,
+      'castillo-gardeny-1',
+    );
+    if (back.status !== 'authenticated') throw new Error('se esperaba sesión');
+    expect(back.account.status).toBe('frozen');
+    expect((await principalOf(back.tokens.accessToken)).frozen).toBe(true);
     expect(account.id).toBe(me.accountId);
   });
 

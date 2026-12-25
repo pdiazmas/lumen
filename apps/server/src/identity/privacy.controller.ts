@@ -65,6 +65,7 @@ export class PrivacyController {
   }
 
   @Post('privacy/export')
+  @RecentlyConfirmed()
   @HttpCode(200)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
   async export(

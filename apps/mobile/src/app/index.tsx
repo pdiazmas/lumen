@@ -1,15 +1,27 @@
-import { Button, Logo, Text } from '@lumen/ui';
-import { Redirect, router } from 'expo-router';
+import { Button, Logo, StatusText, Text } from '@lumen/ui';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pillarList } from '@/pillars/names';
 import { HeroScreen } from '@/shell/HeroScreen';
+import { resumeAt } from '@/state/onboarding';
 import { useSession } from '@/state/session';
+
+/** Con sesión abierta, sigue el alta donde se quedó o va a Inicio. */
+function Resume() {
+  const [to, setTo] = useState<Href | null>(null);
+  useEffect(() => {
+    void resumeAt().then(setTo);
+  }, []);
+  return to ? <Redirect href={to} /> : null;
+}
 
 /** Bienvenida (diseño «Main» de PANTALLAS.md). Con sesión abierta, va directa a Inicio. */
 export default function Welcome() {
   const { t } = useTranslation();
   const status = useSession((s) => s.status);
-  if (status === 'signedIn') return <Redirect href="/inicio" />;
+  const { baja } = useLocalSearchParams<{ baja?: string }>();
+  if (status === 'signedIn') return <Resume />;
   return (
     <HeroScreen
       actions={
@@ -31,6 +43,7 @@ export default function Welcome() {
         </>
       }
     >
+      <StatusText variant="bodySm" tone="inkMuted" message={baja ? t('privacy.deleted') : null} />
       <Logo height={44} />
       <Text variant="displayXl" accessibilityRole="header">
         {t('app.tagline')}

@@ -1,18 +1,9 @@
-import { PLUS_PRODUCTS, simulatedReceipt } from '@lumen/contracts';
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { signUp } from '../testing';
+import { buy, freshIdentity, namedAccount } from './env';
 
 const DAY = 86_400;
-const buy = (tier: 'plus' | 'total') => ({
-  tier,
-  purchase: { platform: 'ios' as const, receipt: simulatedReceipt(PLUS_PRODUCTS[tier]) },
-});
-
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
+const person = (username: string, phone: string) => namedAccount(env, username, phone);
 
 describe('LUMEN Plus (NUC-21)', () => {
   test('el primer mes es gratis una sola vez y la tienda confirma cada compra', async () => {
@@ -58,12 +49,6 @@ describe('LUMEN Plus (NUC-21)', () => {
 });
 
 describe('invitaciones (TRV-13)', () => {
-  async function person(username: string, phone: string) {
-    const { account } = await signUp(env, DEVICE, phone);
-    await env.identity.usernames.set(account.id, { username, displayName: username });
-    return account.id;
-  }
-
   test('cuenta a quien se registra con tu código y paga al verificarse', async () => {
     const marta = await person('marta', '+34600000101');
     const jordi = await person('jordi', '+34600000102');

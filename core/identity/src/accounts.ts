@@ -1,4 +1,4 @@
-import { LumenError, type Account } from '@lumen/contracts';
+import { LumenError, type Account, type Locale } from '@lumen/contracts';
 import { and, count, eq } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { accounts, contacts, passkeys, secondFactors } from './schema';
@@ -56,11 +56,12 @@ export async function tellOwner(
   accountId: string,
   template: string,
   vars: Record<string, string> = {},
+  language?: Locale,
 ): Promise<void> {
   const sent = await Promise.allSettled(
     (await accountContacts(ctx, accountId)).map(({ channel, value }) =>
       ctx.sender.send(
-        { channel: channel === 'phone' ? 'sms' : 'email', address: value },
+        { channel: channel === 'phone' ? 'sms' : 'email', address: value, language },
         template,
         vars,
       ),

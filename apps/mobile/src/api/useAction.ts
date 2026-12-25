@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from './client';
 
-const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
+type MessageKeys = Partial<Record<ApiError['code'], string>>;
+
+const MESSAGE_KEYS: MessageKeys = {
   INVALID_CREDENTIALS: 'auth.invalidCode',
   ACCOUNT_NOT_FOUND: 'auth.noAccount',
   CHALLENGE_EXPIRED: 'auth.expired',
@@ -30,8 +32,12 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
 /**
  * Ejecuta una acción con estado de carga y un mensaje de error traducido y genérico. Mientras
  * una ejecución está en curso, las demás se ignoran: varios toques seguidos no repiten la acción.
+ * `messages` cambia el texto de un error donde el general no encaja (contraseña en vez de código).
  */
-export function useAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>) {
+export function useAction<A extends unknown[]>(
+  action: (...args: A) => Promise<unknown>,
+  messages?: MessageKeys,
+) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,14 +64,14 @@ export function useAction<A extends unknown[]>(action: (...args: A) => Promise<u
             ? t('auth.tooManyMinutes', { count: minutes })
             : reference
               ? t('errors.reference', { id: reference })
-              : t((code && MESSAGE_KEYS[code]) ?? 'errors.generic'),
+              : t((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
         );
       } finally {
         running.current = false;
         setBusy(false);
       }
     },
-    [action, t],
+    [action, messages, t],
   );
   /** errorCode deja a la pantalla ofrecer una salida según el fallo (p. ej. crear la cuenta). */
   return { run, busy, error, errorCode };

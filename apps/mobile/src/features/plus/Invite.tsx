@@ -17,13 +17,17 @@ import { inviteLink } from './pendingInvite';
 export default function Invite() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { data } = useFocusedResource(plusApi.invitations);
+  const { data, failed, reload } = useFocusedResource(plusApi.invitations);
   const [copied, setCopied] = useState(false);
   const link = data?.code ? inviteLink(data.code) : null;
   const reward = euros(data?.rewardCents ?? 0);
 
   return (
-    <Screen header={<ScreenHeader title={t('invite.title')} leading={<BackButton />} />}>
+    <Screen
+      failed={failed && !data}
+      onRefresh={reload}
+      header={<ScreenHeader title={t('invite.title')} leading={<BackButton />} />}
+    >
       {data ? (
         <View style={{ alignItems: 'center', gap: space[2] }}>
           <Text variant="amountXl">{reward}</Text>

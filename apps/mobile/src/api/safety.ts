@@ -5,6 +5,7 @@ import {
   PendingRecoverySchema,
   RecoveryStartResponseSchema,
   RecoveryStatusSchema,
+  type Locale,
   type NotificationPrefs,
   type UnfreezeRequest,
 } from '@lumen/contracts';
@@ -43,10 +44,10 @@ export const recoveryApi = {
       body: { username },
       schema: RecoveryStartResponseSchema,
     }),
-  verify: (recoveryId: string) =>
+  verify: (recoveryId: string, language: Locale) =>
     request('/v1/recovery/verify', {
       method: 'POST',
-      body: { recoveryId },
+      body: { recoveryId, language },
       schema: RecoveryStatusSchema,
     }),
   status: (recoveryId: string) =>
