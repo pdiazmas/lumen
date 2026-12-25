@@ -1,51 +1,73 @@
 'use client';
-import type { AccessGrant, AccessGrantList, AuditPage } from '@lumen/contracts';
+import type { AccessGrantList, AuditPage, PendingGrant } from '@lumen/contracts';
 import { useState } from 'react';
 import { can, useStaffSession } from '@/components/Shell';
-import { Alert, Button, Chips, Loading, Page, Table } from '@/components/ui';
+import { Alert, Button, Chips, Loaded, Page, Result, SearchForm, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { ROLE, formatDateTime } from '@/lib/text';
+import { ROLE, formatDateTime, personName } from '@/lib/text';
+import { useAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
 const PERIODS = [
   ['1', 'Hoy'],
   ['7', '7 días'],
   ['30', '30 días'],
+  ['90', '90 días'],
 ] as const;
 
-function PendingGrants({ grants, onDecided }: { grants: AccessGrant[]; onDecided: () => void }) {
-  const [failed, setFailed] = useState(false);
-  const decide = async (id: string, approve: boolean) => {
-    setFailed(false);
-    await api('POST', `people/access/${id}`, { approve }).then(onDecided, () => setFailed(true));
-  };
-  if (grants.length === 0) return null;
+const SCOPE: Record<PendingGrant['scope'], string> = {
+  caso: 'La ficha',
+  contacto: 'Teléfono y correo',
+};
+
+function PendingGrants() {
+  const grants = useResource(() => api<AccessGrantList>('GET', 'people/access'), []);
+  const { result, run } = useAction(grants.reload);
+  const decide = (id: string, approve: boolean) =>
+    run(
+      () => api('POST', `people/access/${id}`, { approve }),
+      approve ? 'Acceso aprobado durante 30 minutos.' : 'Acceso rechazado.',
+      { CONFLICT: 'La petición ha caducado o ya la ha resuelto otra persona.' },
+    );
   return (
-    <section className="card" aria-label="Accesos por aprobar">
-      <strong>Accesos por aprobar</strong>
-      <Table head={['Quién', 'Caso', 'Motivo', '']}>
-        {grants.map((g) => (
-          <tr key={g.id}>
-            <td>
-              {g.staff.name} · {ROLE[g.staff.role]}
-            </td>
-            <td>{g.caseRef}</td>
-            <td>{g.justification}</td>
-            <td className="row">
-              <Button small onClick={() => decide(g.id, true)}>
-                Aprobar 30 min
-              </Button>
-              <Button small variant="secondary" onClick={() => decide(g.id, false)}>
-                Rechazar
-              </Button>
-            </td>
-          </tr>
-        ))}
-      </Table>
-      {failed ? (
-        <Alert tone="danger" title="Un acceso lo aprueba otra persona distinta de quien lo pide." />
-      ) : null}
-    </section>
+    <>
+      <Loaded resource={grants}>
+        {({ pending }) =>
+          pending.length === 0 ? null : (
+            <section className="card" aria-label="Accesos por aprobar">
+              <strong>Accesos por aprobar</strong>
+              <Table
+                label="Accesos por aprobar"
+                head={['Quién lo pide', 'Datos de', 'Qué abre', 'Caso', 'Motivo', 'Acción']}
+              >
+                {pending.map((g) => (
+                  <tr key={g.id}>
+                    <td>
+                      {g.staff.name} · {ROLE[g.staff.role]}
+                    </td>
+                    <td>{personName(g.username, g.accountId)}</td>
+                    <td>{SCOPE[g.scope]}</td>
+                    <td>{g.caseRef}</td>
+                    <td>{g.justification}</td>
+                    <td>
+                      <div className="row">
+                        <Button small onClick={() => decide(g.id, true)}>
+                          Aprobar 30 min
+                        </Button>
+                        <Button small variant="secondary" onClick={() => decide(g.id, false)}>
+                          Rechazar
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </Table>
+            </section>
+          )
+        }
+      </Loaded>
+      <Result value={result} />
+    </>
   );
 }
 
@@ -53,53 +75,74 @@ function PendingGrants({ grants, onDecided }: { grants: AccessGrant[]; onDecided
 export default function AccessLog() {
   const session = useStaffSession();
   const [days, setDays] = useState<(typeof PERIODS)[number][0]>('7');
-  const [query, setQuery] = useState('');
-  const audit = useResource(() => api<AuditPage>('GET', `platform/audit?days=${days}`), [days]);
-  const grants = useResource(() => api<AccessGrantList>('GET', 'people/access'), []);
-  const term = query.trim().toLowerCase();
-  const entries = audit.data?.entries.filter(
-    (e) =>
-      !term || [e.staff?.name, e.caseRef, e.subject].some((v) => v?.toLowerCase().includes(term)),
-  );
+  const [text, setText] = useState('');
+  const [before, setBefore] = useState<number | null>(null);
+  const params = new URLSearchParams({
+    days,
+    ...(text && { text }),
+    ...(before !== null && { before: String(before) }),
+  }).toString();
+  const audit = useResource(() => api<AuditPage>('GET', `platform/audit?${params}`), [params]);
   return (
     <Page title="Registro de accesos">
-      {can(session, 'access') && grants.data ? (
-        <PendingGrants grants={grants.data.pending} onDecided={grants.reload} />
-      ) : null}
+      {can(session, 'access') ? <PendingGrants /> : null}
       <div className="row">
-        <input
-          className="search"
-          type="search"
-          aria-label="Buscar por persona o caso"
-          placeholder="Buscar por persona o caso"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+        <SearchForm
+          label="Buscar por persona del equipo, acción o caso"
+          onSearch={(value) => {
+            setBefore(null);
+            setText(value);
+          }}
         />
         <span className="sp" />
-        <Chips options={PERIODS} value={days} onChange={setDays} />
+        <Chips
+          label="Desde cuándo"
+          options={PERIODS}
+          value={days}
+          onChange={(value) => {
+            setBefore(null);
+            setDays(value);
+          }}
+        />
       </div>
-      {!audit.data || !entries ? (
-        <Loading error={audit.error} />
-      ) : (
-        <>
-          {audit.data.intact ? null : (
-            <Alert tone="danger" title="El registro no cuadra">
-              La cadena de comprobación está rota: avisa a seguridad.
-            </Alert>
-          )}
-          <Table head={['Cuándo', 'Quién', 'Qué consultó', 'Caso', 'Aprobado por']}>
-            {entries.map((e) => (
-              <tr key={e.seq}>
-                <td>{formatDateTime(e.at)}</td>
-                <td>{e.staff ? `${e.staff.name} · ${ROLE[e.staff.role]}` : 'Sistema'}</td>
-                <td>{e.action}</td>
-                <td>{e.caseRef ?? '—'}</td>
-                <td>{e.approvedBy ?? '—'}</td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      )}
+      <Loaded resource={audit}>
+        {({ entries, next, intact }) => (
+          <>
+            {intact ? null : (
+              <Alert tone="danger" title="El registro no cuadra">
+                La cadena de comprobación está rota: avisa a seguridad.
+              </Alert>
+            )}
+            <Table
+              label="Registro de accesos"
+              head={['Cuándo', 'Quién', 'Qué consultó', 'Caso', 'Aprobado por']}
+              empty="No hay nada en esos días."
+            >
+              {entries.map((e) => (
+                <tr key={e.seq}>
+                  <td>{formatDateTime(e.at)}</td>
+                  <td>{e.staff ? `${e.staff.name} · ${ROLE[e.staff.role]}` : 'Sistema'}</td>
+                  <td>{e.action}</td>
+                  <td>{e.caseRef ?? '—'}</td>
+                  <td>{e.approvedBy ?? '—'}</td>
+                </tr>
+              ))}
+            </Table>
+            <div className="row">
+              {before === null ? null : (
+                <Button small variant="secondary" onClick={() => setBefore(null)}>
+                  Volver a lo último
+                </Button>
+              )}
+              {next === null ? null : (
+                <Button small variant="secondary" onClick={() => setBefore(next)}>
+                  Ver anteriores
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+      </Loaded>
       <p className="t-body-sm mut">
         Registro inmutable. Los mensajes cifrados no son accesibles para nadie del equipo.
       </p>

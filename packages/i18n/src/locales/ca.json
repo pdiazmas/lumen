@@ -1631,7 +1631,9 @@
       "shopReturn": "Et volen tornar una comanda",
       "shopReturnSub": "Mira què ha passat",
       "measure": "Hem pres una mesura sobre alguna cosa teva",
-      "measureSub": "Mira per què. Pots reclamar."
+      "measureSub": "Mira per què. Pots reclamar.",
+      "appeal": "Hem respost a la teva reclamació",
+      "appealSub": "Llegeix la resposta."
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -1729,6 +1731,17 @@
       "avisar": "Hem avisat la persona que incomplia les nostres normes.",
       "sin-infraccion": "Ho hem revisat i no hem trobat cap infracció de les nostres normes."
     },
+    "measure": {
+      "retirar": "Hem retirat el contingut.",
+      "restringir": "Hem restringit el teu compte: les altres persones deixen de veure'l.",
+      "cerrar": "Hem tancat el teu compte.",
+      "avisar": "És un avís: el teu compte continua igual.",
+      "sin-infraccion": "Ho hem revisat i no incompleix les nostres normes."
+    },
+    "ground": {
+      "condiciones": "Es basa en les condicions d'ús de LUMEN.",
+      "ilegal": "Es basa en el fet que la llei no permet aquest contingut."
+    },
     "thanks": "Gràcies per avisar.",
     "onYou": "Decisions sobre el teu compte",
     "sentByYou": "Denúncies que has enviat",
@@ -1739,6 +1752,7 @@
     "appealLabel": "Explica'ns per què no hi estàs d'acord",
     "appealSend": "Enviar la reclamació",
     "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
+    "appealAnswer": "Resposta a la teva reclamació",
     "empty": "Sense denúncies",
     "emptyText": "Aquí veuràs les teves denúncies i què n'hem fet."
   },

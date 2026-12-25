@@ -23,6 +23,7 @@ export const NOTICE_KINDS = [
   'seguridad.session',
   'seguridad.decision',
   'seguridad.measure',
+  'seguridad.appeal',
   'seguridad.soporte',
   'social.like',
   'social.comment',

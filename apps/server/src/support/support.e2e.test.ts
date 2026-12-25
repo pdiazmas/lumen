@@ -34,13 +34,26 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       .set(auth)
       .send({ refund: true })
       .expect(404);
-    expect(queue.body).toMatchObject([{ id: opened.body.id, accountId: marta.accountId }]);
-    await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth).expect(200);
+    expect(queue.body).toMatchObject({
+      total: 1,
+      cases: [{ id: opened.body.id, accountId: marta.accountId, username: 'martasoler' }],
+    });
+    const read = await http()
+      .get(`/v1/admin/support/cases/${opened.body.id}`)
+      .set(auth)
+      .expect(200);
+    const seenAt = read.body.case.updatedAt as string;
     await http()
       .post(`/v1/admin/support/cases/${opened.body.id}/messages`)
       .set(auth)
-      .send({ text: 'Hola, Marta. Te lo reenvío ahora.' })
+      .send({ text: 'Hola, Marta. Te lo reenvío ahora.', seenAt })
       .expect(204);
+    // Con lo que se leyó antes de contestar no se puede cerrar: hay algo más nuevo.
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/resolve`)
+      .set(auth)
+      .send({ seenAt })
+      .expect(409);
 
     const thread = await http()
       .get(`/v1/support/cases/${opened.body.id}`)
@@ -71,6 +84,16 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       { case: { ref: 'S-1' }, messages: [{ from: 'persona' }, { from: 'equipo' }] },
     ]);
     expect(copy.body.sections.account.moderation).toEqual({ reports: [], decisions: [] });
+
+    const latest = await http().get(`/v1/admin/support/cases/${opened.body.id}`).set(auth);
+    await http()
+      .post(`/v1/admin/support/cases/${opened.body.id}/resolve`)
+      .set(auth)
+      .send({ seenAt: latest.body.case.updatedAt })
+      .expect(204);
+    const resolved = await http().get('/v1/admin/support/cases/resolved').set(auth).expect(200);
+    expect(resolved.body).toMatchObject([{ id: opened.body.id, status: 'resuelto' }]);
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/reopen`).set(auth).expect(204);
 
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
     expect(audit.body.entries.map((e: { action: string }) => e.action)).toContain(

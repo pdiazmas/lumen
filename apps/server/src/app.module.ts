@@ -172,6 +172,8 @@ export class AppModule {
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
+      ...(moderation ? [(id: string) => moderation.retention.purgeAccount(id)] : []),
+      ...(staff ? [(id: string) => staff.grants.purgeAccount(id)] : []),
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),

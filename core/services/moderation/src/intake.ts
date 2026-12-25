@@ -6,10 +6,10 @@ import type {
   ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { eq } from 'drizzle-orm';
-import { openCaseOf } from './cases';
+import { eq, sql } from 'drizzle-orm';
+import { PRIORITY } from './cases';
 import { FLAG_THRESHOLD } from './classifier';
-import type { ModerationContext } from './context';
+import type { ModerationContext, ModerationDb } from './context';
 import { cases, notices, reports } from './schema';
 
 /** A qué apunta una denuncia: contenido o cuenta de un pilar, y la cuenta afectada. */
@@ -32,6 +32,9 @@ export interface ReportInput extends ReportedTarget {
 /** Motivos que van siempre primero en la cola. */
 const URGENT: readonly ModerationReason[] = ['menor', 'acoso'];
 
+const priorityOf = (reason: ModerationReason, urgent: boolean) =>
+  reason === 'menor' ? PRIORITY.minor : urgent ? PRIORITY.urgent : PRIORITY.normal;
+
 /** Entrada de casos: denuncias, revisión automática y avisos de la DSA (TRV-07, CUM-02). */
 export class IntakeService {
   constructor(private readonly ctx: ModerationContext) {}
@@ -43,19 +46,21 @@ export class IntakeService {
       : { reasons: [], score: 0 };
     const agrees = score >= FLAG_THRESHOLD && reasons.includes(input.reason);
     const urgent = agrees || URGENT.includes(input.reason);
-    const caseId = await this.openCase(input, input.reason, 'usuario', urgent);
-    await this.ctx.db
-      .insert(reports)
-      .values({
-        id: uuidv7(),
-        caseId,
-        reporterId: input.reporterId,
-        reason: input.reason,
-        sourceId: input.sourceId,
-        createdAt: this.ctx.clock.now(),
-      })
-      .onConflictDoNothing();
-    return caseId;
+    return this.ctx.db.transaction(async (tx) => {
+      const caseId = await this.openCase(tx, input, input.reason, 'usuario', urgent);
+      await tx
+        .insert(reports)
+        .values({
+          id: uuidv7(),
+          caseId,
+          reporterId: input.reporterId,
+          reason: input.reason,
+          sourceId: input.sourceId,
+          createdAt: this.ctx.clock.now(),
+        })
+        .onConflictDoNothing();
+      return caseId;
+    });
   }
 
   /**
@@ -66,13 +71,17 @@ export class IntakeService {
     const { reasons, score } = await this.ctx.classifier.classifyText(text);
     const [reason] = reasons;
     if (!reason || score < FLAG_THRESHOLD) return null;
-    return this.openCase(target, reason, 'automatica', true);
+    return this.ctx.db.transaction((tx) =>
+      this.openCase(tx, target, reason, 'automatica', URGENT.includes(reason)),
+    );
   }
 
   /** Aviso de contenido ilegal de cualquiera, con o sin cuenta (DSA art. 16). */
   async notice(notice: IllegalContentNotice, reporterId: string | null): Promise<string> {
     const id = uuidv7();
     const now = this.ctx.clock.now();
+    // Un aviso de abuso sexual infantil no espera entre los demás (PRI-04).
+    const reason: ModerationReason = notice.childAbuse ? 'menor' : 'ilegal';
     await this.ctx.db.transaction(async (tx) => {
       await tx.insert(cases).values({
         id,
@@ -80,9 +89,9 @@ export class IntakeService {
         target: 'enlace',
         targetId: id,
         accountId: null,
-        reason: 'ilegal',
+        reason,
         detection: 'aviso',
-        priority: 1,
+        priority: priorityOf(reason, true),
         openedAt: now,
       });
       await tx.insert(notices).values({
@@ -98,7 +107,7 @@ export class IntakeService {
         id: uuidv7(),
         caseId: id,
         reporterId,
-        reason: 'ilegal',
+        reason,
         sourceId: null,
         createdAt: now,
       });
@@ -106,33 +115,39 @@ export class IntakeService {
     return id;
   }
 
+  /**
+   * El caso abierto de ese contenido, con la fila bloqueada para que nadie lo cierre antes de sumar
+   * la denuncia; o uno nuevo.
+   */
   private async openCase(
+    tx: ModerationDb,
     target: ReportedTarget,
     reason: ModerationReason,
     detection: Detection,
     urgent: boolean,
   ): Promise<string> {
-    const where = openCaseOf(target);
-    const [open] = await this.ctx.db.select().from(cases).where(where);
-    if (open) {
-      if (urgent && open.priority === 0)
-        await this.ctx.db.update(cases).set({ priority: 1 }).where(eq(cases.id, open.id));
-      return open.id;
-    }
+    const priority = priorityOf(reason, urgent);
     const id = uuidv7();
-    await this.ctx.db
+    const { origin, target: kind, targetId, accountId } = target;
+    const [row] = await tx
       .insert(cases)
       .values({
-        ...target,
         id,
+        origin,
+        target: kind,
+        targetId,
+        accountId,
         reason,
         detection,
-        priority: urgent ? 1 : 0,
+        priority,
         openedAt: this.ctx.clock.now(),
       })
-      .onConflictDoNothing();
-    // Si otra denuncia abrió el mismo caso a la vez, se usa el suyo.
-    const [row] = await this.ctx.db.select({ id: cases.id }).from(cases).where(where);
+      .onConflictDoUpdate({
+        target: [cases.origin, cases.target, cases.targetId],
+        targetWhere: eq(cases.status, sql`'abierto'`),
+        set: { priority: sql`greatest(${cases.priority}, ${priority})` },
+      })
+      .returning({ id: cases.id });
     return row!.id;
   }
 }

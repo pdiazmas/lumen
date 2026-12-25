@@ -5,16 +5,19 @@ import {
   type AppealResolution,
   type CaseDetail,
   type DecisionRequest,
+  LumenError,
   type ModerationCase,
+  type ModerationQueue,
+  type OpenAppeal,
   type TransparencyReport,
 } from '@lumen/contracts';
 import type { Moderation } from '@lumen/moderation';
 import type { StaffPrincipal } from '@lumen/staff';
-import { Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { IdParam } from '../http/routes';
 import { MODERATION } from '../moderation/tokens';
-import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
+import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
@@ -30,7 +33,7 @@ export class AdminCasesController {
   ) {}
 
   @Get('cases')
-  queue(@ZodQuery(OriginQuery) q: z.infer<typeof OriginQuery>): Promise<ModerationCase[]> {
+  queue(@ZodQuery(OriginQuery) q: z.infer<typeof OriginQuery>): Promise<ModerationQueue> {
     return this.moderation.cases.queue(q.origin);
   }
 
@@ -39,15 +42,8 @@ export class AdminCasesController {
   async detail(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<CaseDetail> {
     const detail = await this.moderation.cases.detail(id);
     const { case: item, appeals } = detail;
-    const grant = item.accountId
-      ? await this.access.forCase(
-          me,
-          item.accountId,
-          item.ref,
-          item.status === 'abierto' || appeals.some((a) => a.status === 'abierta'),
-        )
-      : null;
-    await this.access.record(me, 'Caso de moderación', grant);
+    const open = item.status === 'abierto' || appeals.some((a) => a.status === 'abierta');
+    await this.access.record(me, 'Caso de moderación', await this.accessTo(me, item, open));
     return detail;
   }
 
@@ -58,30 +54,47 @@ export class AdminCasesController {
     @IdParam('id') id: string,
     @ZodBody(DecisionRequestSchema) body: DecisionRequest,
   ): Promise<void> {
-    const { case: item } = await this.moderation.cases.detail(id);
-    const grant = item.accountId
-      ? await this.access.forCase(me, item.accountId, item.ref, item.status === 'abierto')
-      : null;
+    const item = await this.moderation.cases.summary(id);
+    if (item.status !== 'abierto') throw new LumenError('CONFLICT');
+    await this.access.record(me, `Decisión: ${body.action}`, await this.accessTo(me, item, true));
     await this.moderation.decisions.decide(id, me.member.id, body);
-    await this.access.record(me, `Decisión: ${body.action}`, grant);
+  }
+
+  /** Vuelve a poner en la cola un caso decidido por error. */
+  @Post('cases/:id/reopen')
+  @HttpCode(204)
+  async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    const item = await this.moderation.cases.summary(id);
+    await this.access.record(me, 'Caso de moderación reabierto', {
+      accountId: item.accountId,
+      caseRef: item.ref,
+    });
+    await this.moderation.decisions.reopen(id);
   }
 
   @Get('appeals')
-  async appeals(): Promise<ModerationCase[]> {
-    const open = await this.moderation.decisions.openAppeals();
-    const rows = await Promise.all(open.map((a) => this.moderation.cases.find(a.caseId)));
-    return this.moderation.cases.withCounts(rows);
+  appeals(): Promise<OpenAppeal[]> {
+    return this.moderation.decisions.openAppeals();
   }
 
   @Post('appeals/:id')
   @HttpCode(204)
   async resolve(
     @CurrentStaff() me: StaffPrincipal,
-    @Param('id', new ZodPipe(z.uuid())) id: string,
+    @IdParam('id') id: string,
     @ZodBody(AppealResolutionSchema) body: AppealResolution,
   ): Promise<void> {
+    const item = await this.moderation.decisions.caseOfAppeal(id);
+    const grant = await this.accessTo(me, item, true);
+    await this.access.record(me, `Reclamación ${body.outcome}`, grant);
     await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
-    await this.access.record(me, `Reclamación ${body.outcome}`, null);
+  }
+
+  /** Acceso a la persona afectada por el caso; un aviso de un enlace no tiene a nadie detrás. */
+  private accessTo(me: StaffPrincipal, item: ModerationCase, justified: boolean) {
+    return item.accountId
+      ? this.access.forCase(me, item.accountId, item.ref, justified)
+      : { accountId: null, caseRef: item.ref };
   }
 
   @Get('transparency')

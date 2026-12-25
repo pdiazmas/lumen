@@ -1,16 +1,19 @@
 'use client';
 import {
+  AppealResolutionSchema,
   DECISION_ACTIONS,
   DecisionRequestSchema,
   STATEMENT_MAX,
+  type AppealResolution,
   type DecisionAction,
   type DecisionGround,
   type ModerationCase,
 } from '@lumen/contracts';
 import { useState } from 'react';
-import { Alert, Button } from '@/components/ui';
-import { api, firstIssue } from '@/lib/api';
+import { Button, ConfirmButton, Field } from '@/components/ui';
+import { api, isValid } from '@/lib/api';
 import { ACTION, GROUND } from '@/lib/text';
+import type { RunAction } from '@/lib/useAction';
 
 const REMOVABLE = new Set<ModerationCase['target']>([
   'perfil',
@@ -22,19 +25,11 @@ const REMOVABLE = new Set<ModerationCase['target']>([
 const ACCOUNT_ACTIONS = new Set<DecisionAction>(['restringir', 'cerrar']);
 
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
-export function DecisionForm({
-  item,
-  initialAction,
-  onDecided,
-}: {
-  item: ModerationCase;
-  initialAction: DecisionAction | null;
-  onDecided: () => void;
-}) {
-  const [action, setAction] = useState<DecisionAction | null>(initialAction);
+export function DecisionForm({ item, run }: { item: ModerationCase; run: RunAction }) {
+  const [action, setAction] = useState<DecisionAction | null>(null);
   const [ground, setGround] = useState<DecisionGround>('condiciones');
   const [statement, setStatement] = useState('');
-  const [issue, setIssue] = useState<string | null>(null);
+  const [issue, setIssue] = useState<'action' | 'statement' | null>(null);
 
   const allowed = (a: DecisionAction) =>
     a === 'retirar'
@@ -44,18 +39,18 @@ export function DecisionForm({
         : true;
 
   const submit = async () => {
+    if (!action) return setIssue('action');
     const request = { action, ground, statement: statement.trim() };
-    if (!action) return setIssue('Elige qué decisión tomas.');
-    if (firstIssue(DecisionRequestSchema, request))
-      return setIssue(
-        'Explica los hechos y la norma o condición incumplida (20 caracteres o más).',
-      );
-    try {
-      await api('POST', `moderation/cases/${item.id}/decision`, request);
-      onDecided();
-    } catch {
-      setIssue('No se ha podido guardar la decisión.');
-    }
+    if (!isValid(DecisionRequestSchema, request)) return setIssue('statement');
+    setIssue(null);
+    await run(
+      () => api('POST', `moderation/cases/${item.id}/decision`, request),
+      'Decisión guardada.',
+      {
+        CONFLICT: 'Otra persona ya ha decidido este caso. Vuelve a cargarlo para ver qué decidió.',
+        FORBIDDEN: 'Lo tiene que decidir otra persona: la decisión anterior era tuya.',
+      },
+    );
   };
 
   return (
@@ -64,7 +59,7 @@ export function DecisionForm({
       <span className="t-body-sm mut">
         Toda decisión se explica al usuario y puede reclamarse durante 6 meses.
       </span>
-      <div className="row" role="group" aria-label="Decisión">
+      <div className="row" role="group" aria-label="Qué decides">
         {DECISION_ACTIONS.map((a) => (
           <button
             key={a}
@@ -78,68 +73,93 @@ export function DecisionForm({
           </button>
         ))}
       </div>
-      <div className="field">
-        <label htmlFor="ground">Fundamento</label>
-        <select
-          id="ground"
-          value={ground}
-          onChange={(e) => setGround(e.target.value as DecisionGround)}
-        >
-          {Object.entries(GROUND).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="statement">Motivos que leerá la persona</label>
-        <textarea
-          id="statement"
-          maxLength={STATEMENT_MAX}
-          value={statement}
-          onChange={(e) => setStatement(e.target.value)}
-        />
-      </div>
-      {issue ? <p className="error">{issue}</p> : null}
+      {issue === 'action' ? (
+        <span className="error" role="alert">
+          Elige qué decisión tomas.
+        </span>
+      ) : null}
+      <Field label="Fundamento">
+        {(control) => (
+          <select
+            {...control}
+            value={ground}
+            onChange={(e) => setGround(e.target.value as DecisionGround)}
+          >
+            {Object.entries(GROUND).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field
+        label="Motivos que leerá la persona"
+        hint="No menciones a quien denunció ni nada que permita saber quién es."
+        error={
+          issue === 'statement'
+            ? 'Explica los hechos y la norma o condición incumplida (20 caracteres o más).'
+            : null
+        }
+      >
+        {(control) => (
+          <textarea
+            {...control}
+            maxLength={STATEMENT_MAX}
+            value={statement}
+            onChange={(e) => setStatement(e.target.value)}
+          />
+        )}
+      </Field>
       <div className="row">
-        <Button variant="solid" small onClick={submit}>
-          Guardar decisión
-        </Button>
+        {action === 'cerrar' ? (
+          <ConfirmButton
+            small
+            label="Guardar decisión"
+            confirm="Cerrar la cuenta y sus sesiones"
+            onConfirm={submit}
+          />
+        ) : (
+          <Button variant="solid" small onClick={submit}>
+            Guardar decisión
+          </Button>
+        )}
       </div>
     </section>
   );
 }
 
 /** Resolver una reclamación: la revisa otra persona del equipo (DSA art. 20). */
-export function AppealForm({ appealId, onResolved }: { appealId: string; onResolved: () => void }) {
+export function AppealForm({ appealId, run }: { appealId: string; run: RunAction }) {
   const [resolution, setResolution] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const resolve = async (outcome: 'confirmada' | 'revocada') => {
-    if (resolution.trim().length < 20)
-      return setError('Explica la resolución (20 caracteres o más).');
-    try {
-      await api('POST', `moderation/appeals/${appealId}`, {
-        outcome,
-        resolution: resolution.trim(),
-      });
-      onResolved();
-    } catch {
-      setError('La reclamación la tiene que resolver otra persona distinta de quien decidió.');
-    }
+  const [issue, setIssue] = useState<string | null>(null);
+  const resolve = async (outcome: AppealResolution['outcome']) => {
+    const request = { outcome, resolution: resolution.trim() };
+    if (!isValid(AppealResolutionSchema, request))
+      return setIssue('Explica la resolución (20 caracteres o más).');
+    setIssue(null);
+    await run(
+      () => api('POST', `moderation/appeals/${appealId}`, request),
+      'Reclamación resuelta.',
+      { CONFLICT: 'Otra persona ya ha resuelto esta reclamación. Vuelve a cargar el caso.' },
+    );
   };
   return (
-    <div className="card">
-      <div className="field">
-        <label htmlFor={`resolution-${appealId}`}>Resolución</label>
-        <textarea
-          id={`resolution-${appealId}`}
-          maxLength={STATEMENT_MAX}
-          value={resolution}
-          onChange={(e) => setResolution(e.target.value)}
-        />
-      </div>
-      {error ? <Alert tone="danger" title={error} /> : null}
+    <>
+      <Field
+        label="Resolución"
+        hint="La lee quien ha reclamado. No menciones a otras personas."
+        error={issue}
+      >
+        {(control) => (
+          <textarea
+            {...control}
+            maxLength={STATEMENT_MAX}
+            value={resolution}
+            onChange={(e) => setResolution(e.target.value)}
+          />
+        )}
+      </Field>
       <div className="row">
         <Button variant="secondary" small onClick={() => resolve('confirmada')}>
           Confirmar la decisión
@@ -148,6 +168,6 @@ export function AppealForm({ appealId, onResolved }: { appealId: string; onResol
           Revocar la decisión
         </Button>
       </div>
-    </div>
+    </>
   );
 }

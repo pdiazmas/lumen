@@ -1,3 +1,4 @@
+import type { Comida } from '@lumen/comida';
 import {
   QUEUE_TARGET_MINUTES,
   type AnalyticsCount,
@@ -8,21 +9,25 @@ import {
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
-import type { Staff } from '@lumen/staff';
+import type { Staff, StaffPrincipal } from '@lumen/staff';
 import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
 import { Get, Inject, Optional } from '@nestjs/common';
 import { z } from 'zod';
 import { ANALYTICS } from '../analytics/tokens';
+import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodQuery } from '../security/validation';
-import { AdminRoutes, RequiresStaff } from './staff.guard';
+import { AdminAccess } from './access';
+import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
 const AuditQuery = z
   .object({
     days: z.coerce.number().int().min(1).max(90).default(7),
-    accountId: z.uuid().optional(),
+    /** Parte del nombre del miembro, de la acción o del número de caso. */
+    text: z.string().trim().max(60).optional(),
+    before: z.coerce.number().int().positive().optional(),
   })
   .strict();
 
@@ -36,9 +41,11 @@ export class AdminPlatformController {
     @Inject(IDENTITY) private readonly identity: Identity,
     @Inject(MODERATION) private readonly moderation: Moderation,
     @Inject(STAFF) private readonly staff: Staff,
+    private readonly access: AdminAccess,
     private readonly flags: FlagService,
     @Optional() @Inject(SUPPORT) private readonly support?: Support,
     @Optional() @Inject(ANALYTICS) private readonly analytics?: Analytics,
+    @Optional() @Inject(COMIDA) private readonly comida?: Comida,
   ) {}
 
   /** Uso de los últimos 7 días, en recuentos anónimos (TRV-12). Cualquier rol. */
@@ -51,9 +58,17 @@ export class AdminPlatformController {
   @Get('summary')
   async summary(): Promise<QueueStats[]> {
     const now = Date.now();
-    const kyc = await this.identity.staff.kycQueue();
-    const cases = await this.moderation.cases.stats();
-    const support = await this.support?.cases.stats();
+    const [kyc, cases, support, claims] = await Promise.all([
+      this.identity.staff.kycStats(),
+      this.moderation.cases.stats(),
+      this.support?.cases.stats(),
+      // Las incidencias de pedidos las resuelve la misma cola.
+      this.comida?.orders.claims('soporte') ?? [],
+    ]);
+    const waiting = [
+      support?.oldestMinutes,
+      ...claims.map((claim) => minutesSince(claim.createdAt, now)),
+    ].filter((minutes) => typeof minutes === 'number');
     const stat = (
       queue: QueueStats['queue'],
       pending: number,
@@ -67,14 +82,14 @@ export class AdminPlatformController {
       available,
     });
     return [
-      stat('kyc', kyc.length, kyc[0]?.createdAt ?? null),
+      stat('kyc', kyc.pending, kyc.oldest),
       stat('moderation', cases.pending, cases.oldest),
       // Fraude llega con Banco: la cola aún no existe.
       stat('fraud', 0, null, false),
       {
         queue: 'support',
-        pending: support?.pending ?? 0,
-        oldestMinutes: support?.oldestMinutes ?? null,
+        pending: (support?.pending ?? 0) + claims.length,
+        oldestMinutes: waiting.length > 0 ? Math.max(...waiting) : null,
         targetMinutes: QUEUE_TARGET_MINUTES.support,
         available: support !== undefined,
       },
@@ -83,8 +98,13 @@ export class AdminPlatformController {
 
   @Get('audit')
   @RequiresStaff('audit')
-  audit(@ZodQuery(AuditQuery) q: z.infer<typeof AuditQuery>): Promise<AuditPage> {
-    return this.staff.audit.page(q.days, q.accountId);
+  async audit(
+    @CurrentStaff() me: StaffPrincipal,
+    @ZodQuery(AuditQuery) q: z.infer<typeof AuditQuery>,
+  ): Promise<AuditPage> {
+    // Quien lo mira también queda; al pasar de página no se repite.
+    if (!q.before) await this.access.record(me, 'Registro de accesos', null);
+    return this.staff.audit.page(q);
   }
 
   /** Solo lectura: encender un pilar se hace en la configuración, con dos aprobaciones (D-98). */

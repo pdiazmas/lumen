@@ -1631,7 +1631,9 @@
       "shopReturn": "A buyer wants to return an order",
       "shopReturnSub": "See what happened",
       "measure": "We took action on something of yours",
-      "measureSub": "See why. You can appeal."
+      "measureSub": "See why. You can appeal.",
+      "appeal": "We answered your appeal",
+      "appealSub": "Read the answer."
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -1729,6 +1731,17 @@
       "avisar": "We warned the person that they broke our rules.",
       "sin-infraccion": "We reviewed it and found no breach of our rules."
     },
+    "measure": {
+      "retirar": "We removed the content.",
+      "restringir": "We restricted your account: other people can no longer see it.",
+      "cerrar": "We closed your account.",
+      "avisar": "This is a warning: your account stays the same.",
+      "sin-infraccion": "We reviewed it and it does not break our rules."
+    },
+    "ground": {
+      "condiciones": "Based on the LUMEN terms of use.",
+      "ilegal": "Based on the law, which does not allow this content."
+    },
     "thanks": "Thanks for letting us know.",
     "onYou": "Decisions about your account",
     "sentByYou": "Reports you have sent",
@@ -1739,6 +1752,7 @@
     "appealLabel": "Tell us why you disagree",
     "appealSend": "Send appeal",
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
+    "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
     "emptyText": "Your reports and what we did about them will show up here."
   },

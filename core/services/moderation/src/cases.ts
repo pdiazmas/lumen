@@ -3,6 +3,7 @@ import type {
   CaseEvidence,
   Decision,
   ModerationCase,
+  ModerationQueue,
   StaffAppeal,
 } from '@lumen/contracts';
 import { APPEAL_WINDOW_DAYS, LumenError } from '@lumen/contracts';
@@ -14,6 +15,11 @@ type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
 
 const DAY_MS = 86_400_000;
+/** Orden de la cola: lo que afecta a menores antes que nada y luego lo urgente. */
+export const PRIORITY = { normal: 0, urgent: 1, minor: 2 } as const;
+/** Lo más que devuelve de una vez la cola; el total va aparte. */
+const QUEUE_PAGE = 100;
+
 export const caseRef = (seq: number) => `M-${seq}`;
 
 /** El caso abierto sobre un contenido, si lo hay: solo puede haber uno a la vez. */
@@ -48,15 +54,23 @@ export class CaseService {
     return row;
   }
 
+  /** Caso para comprobar el acceso, sin leer las pruebas. */
+  async summary(caseId: string): Promise<ModerationCase> {
+    const [summary] = await this.withCounts([await this.find(caseId)]);
+    return summary!;
+  }
+
   /** Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). */
-  async queue(origin?: ModerationCase['origin']): Promise<ModerationCase[]> {
+  async queue(origin?: ModerationCase['origin']): Promise<ModerationQueue> {
+    const where = and(eq(cases.status, 'abierto'), origin ? eq(cases.origin, origin) : undefined);
+    const total = await this.ctx.db.$count(cases, where);
     const rows = await this.ctx.db
       .select()
       .from(cases)
-      .where(and(eq(cases.status, 'abierto'), origin ? eq(cases.origin, origin) : undefined))
+      .where(where)
       .orderBy(desc(cases.priority), asc(cases.openedAt))
-      .limit(100);
-    return this.withCounts(rows);
+      .limit(QUEUE_PAGE);
+    return { cases: await this.withCounts(rows), total };
   }
 
   /** Casos sobre una cuenta, el más reciente primero, con sus decisiones (ficha del panel). */
@@ -105,12 +119,21 @@ export class CaseService {
     return new Map(rows.map((r) => [r.accountId!, r.n]));
   }
 
+  /** Lo que espera a una persona del equipo: casos abiertos y reclamaciones sin resolver. */
   async stats(): Promise<{ pending: number; oldest: Date | null }> {
-    const [row] = await this.ctx.db
-      .select({ pending: count(), oldest: min(cases.openedAt) })
+    const [open] = await this.ctx.db
+      .select({ n: count(), oldest: min(cases.openedAt) })
       .from(cases)
       .where(eq(cases.status, 'abierto'));
-    return { pending: row?.pending ?? 0, oldest: row?.oldest ?? null };
+    const [claimed] = await this.ctx.db
+      .select({ n: count(), oldest: min(appeals.createdAt) })
+      .from(appeals)
+      .where(eq(appeals.status, 'abierta'));
+    const waiting = [open?.oldest, claimed?.oldest].filter((date) => !!date);
+    return {
+      pending: (open?.n ?? 0) + (claimed?.n ?? 0),
+      oldest: waiting.sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
+    };
   }
 
   async detail(caseId: string): Promise<CaseDetail> {

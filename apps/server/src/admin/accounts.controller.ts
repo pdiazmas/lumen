@@ -1,9 +1,9 @@
 import {
   AccessRequestSchema,
-  ROLE_PERMISSIONS,
   type AccessGrantList,
   AccountSearchSchema,
   KycDecisionSchema,
+  kycRef,
   type AccessGrant,
   type AccessRequest,
   type AccountDetail,
@@ -15,17 +15,15 @@ import {
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
-import { Get, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import type { Support } from '@lumen/support';
+import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
-import { MODERATION, STAFF } from '../moderation/tokens';
+import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
-
-/** Número de una verificación en revisión: K- y el final de su sesión (d-adm-kyc). */
-const kycRef = (sessionId: string) => `K-${sessionId.slice(-6)}`;
 
 /**
  * Personas (d-adm-usuarios, d-adm-usuario), accesos temporales y verificación de identidad
@@ -38,6 +36,7 @@ export class AdminAccountsController {
     @Inject(MODERATION) private readonly moderation: Moderation,
     @Inject(STAFF) private readonly staff: Staff,
     private readonly access: AdminAccess,
+    @Optional() @Inject(SUPPORT) private readonly support?: Support,
   ) {}
 
   @Get('accounts')
@@ -65,24 +64,27 @@ export class AdminAccountsController {
       this.identity.staff.verificationHistory(id),
       this.moderation.cases.reportCounts([id]),
     ]);
-    const origin = new Map(history.cases.map((c) => [c.id, c.origin]));
+    const cases = new Map(history.cases.map((c) => [c.id, c]));
     const events: AccountEvent[] = [
       ...history.cases.map((c) => ({
         at: c.openedAt,
         kind: 'denuncia' as const,
         origin: c.origin,
-        detail: `${c.ref} · ${c.reason}`,
+        caseRef: c.ref,
+        detail: c.reason,
       })),
       ...history.decisions.map((d) => ({
         at: d.decidedAt.toISOString(),
         kind: 'decision' as const,
-        origin: origin.get(d.caseId) ?? 'nucleo',
+        origin: cases.get(d.caseId)?.origin ?? 'nucleo',
+        caseRef: cases.get(d.caseId)?.ref ?? null,
         detail: d.action,
       })),
       ...verifications.map((v) => ({
         at: v.at.toISOString(),
         kind: 'verificacion' as const,
         origin: 'nucleo' as const,
+        caseRef: null,
         detail: v.status,
       })),
     ].sort((a, b) => b.at.localeCompare(a.at));
@@ -91,7 +93,7 @@ export class AdminAccountsController {
     return {
       account: { ...view, reports: counts.get(id) ?? 0 },
       events,
-      openCaseId: history.cases.find((c) => c.status === 'abierto')?.id ?? null,
+      openCases: history.cases.filter((c) => c.status === 'abierto'),
       contact: contactGrant ? await this.identity.staff.contact(id) : null,
     };
   }
@@ -102,11 +104,20 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @ZodBody(AccessRequestSchema) body: AccessRequest,
   ): Promise<AccessGrant> {
-    const refs = await this.moderation.cases.openRefs(body.accountId);
-    const kyc = (await this.identity.staff.kycQueue())
-      .filter((r) => r.accountId === body.accountId)
-      .map((r) => kycRef(r.sessionId));
-    return this.staff.grants.request(me, body, [...refs, ...kyc].includes(body.caseRef));
+    const refs = await this.openRefs(me, body.accountId);
+    return this.staff.grants.request(me, body, refs.includes(body.caseRef.toUpperCase()));
+  }
+
+  /** Casos abiertos de esa persona en las colas que la función de quien pide puede trabajar. */
+  private async openRefs({ permissions }: StaffPrincipal, accountId: string): Promise<string[]> {
+    const refs = await Promise.all([
+      permissions.includes('moderation') ? this.moderation.cases.openRefs(accountId) : [],
+      permissions.includes('support') ? (this.support?.cases.openRefs(accountId) ?? []) : [],
+      permissions.includes('kyc')
+        ? this.identity.staff.kycOpen(accountId).then((ids) => ids.map(kycRef))
+        : [],
+    ]);
+    return refs.flat();
   }
 
   /** Los accesos propios y, solo para seguridad, los que esperan aprobación. */
@@ -114,7 +125,12 @@ export class AdminAccountsController {
   @RequiresStaff(null)
   async grants(@CurrentStaff() me: StaffPrincipal): Promise<AccessGrantList> {
     const { pending, mine } = await this.staff.grants.list(me.member.id);
-    return { pending: ROLE_PERMISSIONS[me.member.role].includes('access') ? pending : [], mine };
+    if (!me.permissions.includes('access')) return { pending: [], mine };
+    const names = await this.identity.staff.usernames(pending.map((grant) => grant.accountId));
+    return {
+      pending: pending.map((g) => ({ ...g, username: names.get(g.accountId) ?? null })),
+      mine,
+    };
   }
 
   @Post('access/:id')
@@ -143,13 +159,9 @@ export class AdminAccountsController {
     @Param('sessionId', new ZodPipe(z.string().min(8).max(100))) sessionId: string,
     @ZodBody(KycDecisionSchema) body: KycDecision,
   ): Promise<void> {
-    const accountId = await this.identity.staff.decideKyc(sessionId, body);
-    await this.staff.audit.record({
-      memberId: me.member.id,
-      action: `Verificación: ${body.outcome}`,
-      accountId,
-      caseRef: kycRef(sessionId),
-      approvedBy: 'Automático',
-    });
+    const accountId = await this.identity.staff.kycAccount(sessionId);
+    const caseRef = kycRef(sessionId);
+    await this.access.record(me, `Verificación: ${body.outcome}`, { accountId, caseRef });
+    await this.identity.staff.decideKyc(sessionId, body);
   }
 }

@@ -76,4 +76,38 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     await env.identity.staff.decideKyc(sessionId, { outcome: 'nuevas-fotos' });
     expect((await env.identity.staff.account(account.id)).verification).toBe('none');
   });
+
+  /** Otra verificación de la misma cuenta, con la primera aún en revisión. */
+  const startAnother = async (accountId: string, outcome: 'approved' | 'underage') => {
+    env.verifier.outcome = outcome;
+    const { sessionId } = await env.identity.verification.start(accountId);
+    await env.identity.verification.complete(accountId, sessionId);
+  };
+
+  test.each(['approved', 'underage'] as const)(
+    'una revisión antigua no cambia un resultado posterior: %s (PER-01)',
+    async (later) => {
+      const { account, sessionId } = await inManualReview();
+      await startAnother(account.id, later);
+      expect(await env.identity.staff.kycQueue()).toEqual([]);
+      expect(await env.identity.staff.kycStats()).toEqual({ pending: 0, oldest: null });
+      expect(await env.identity.staff.kycOpen(account.id)).toEqual([]);
+      for (const outcome of ['aprobar', 'rechazar'] as const)
+        await env.identity.staff.decideKyc(sessionId, { outcome }).catch(() => undefined);
+      expect((await env.identity.staff.account(account.id)).verification).toBe(later);
+    },
+  );
+
+  test('no se aprueba a quien el proveedor da por menor, y cada revisión justifica su acceso', async () => {
+    const { account, sessionId } = await inManualReview();
+    expect(await env.identity.staff.kycOpen(account.id)).toEqual([sessionId]);
+    expect((await env.identity.staff.kycStats()).pending).toBe(1);
+    expect(await env.identity.staff.kycAccount(sessionId)).toBe(account.id);
+    const checks = await env.verifier.checks();
+    env.verifier.checks = () => Promise.resolve({ ...checks, adult: false });
+    await expect(
+      env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await env.identity.staff.account(account.id)).verification).toBe('pending');
+  });
 });

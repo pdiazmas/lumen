@@ -1,67 +1,94 @@
 'use client';
-import type { ModerationCase, ModerationOrigin } from '@lumen/contracts';
+import {
+  ModerationOriginSchema,
+  type ModerationCase,
+  type ModerationQueue,
+  type OpenAppeal,
+} from '@lumen/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Chips, Loading, Page, Table } from '@/components/ui';
+import { Badge, Chips, Loaded, Page, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { DETECTION, ORIGIN, REASON, formatMinutes, minutesSince } from '@/lib/text';
+import { DETECTION, ORIGIN, REASON, formatMinutes, minutesSince, reports } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
-type Filter = ModerationOrigin | 'todas' | 'reclamaciones';
-
-const FILTERS: readonly (readonly [Filter, string])[] = [
+const FILTERS = [
   ['todas', 'Todas'],
-  ['social', 'Social'],
-  ['citas', 'Citas'],
-  ['nucleo', 'Mensajes'],
-  ['trabajo', 'Trabajo'],
-  ['comida', 'Comida'],
+  ...Object.entries(ORIGIN),
   ['reclamaciones', 'Reclamaciones'],
-];
+] as [string, string][];
 
-const path = (filter: Filter) =>
-  filter === 'reclamaciones'
-    ? 'moderation/appeals'
-    : filter === 'todas'
-      ? 'moderation/cases'
-      : `moderation/cases?origin=${filter}`;
-
-/** Cola única de moderación (d-adm-moderacion): lo urgente primero. */
-export default function ModerationQueue() {
-  const [filter, setFilter] = useState<Filter>('todas');
-  const { data, error } = useResource(() => api<ModerationCase[]>('GET', path(filter)), [filter]);
+function CaseRow({ item, since }: { item: ModerationCase; since: string }) {
   return (
-    <Page title="Moderación">
-      <div className="row">
-        <Chips options={FILTERS} value={filter} onChange={setFilter} />
-        <span className="sp" />
-        {data ? <Badge>{data.length} abiertas</Badge> : null}
-      </div>
-      {!data ? (
-        <Loading error={error} />
-      ) : (
-        <Table head={['Caso', 'Motivo', 'Pilar', 'Detección', 'Antigüedad', 'Acción']}>
-          {data.map((c) => (
-            <tr key={c.id}>
-              <td>
-                {c.ref} {c.urgent ? <Badge tone="danger">Urgente</Badge> : null}
-              </td>
-              <td>{REASON[c.reason]}</td>
-              <td>{ORIGIN[c.origin]}</td>
-              <td>
-                {DETECTION[c.detection]}
-                {c.reports > 1 ? ` · ${c.reports} denuncias` : ''}
-              </td>
-              <td>{formatMinutes(minutesSince(c.openedAt))}</td>
-              <td>
-                <Link className="btn btn--secondary btn--sm" href={`/moderacion/${c.id}`}>
-                  Revisar
-                </Link>
-              </td>
-            </tr>
+    <tr>
+      <td>
+        {item.ref} {item.urgent ? <Badge tone="danger">Urgente</Badge> : null}
+      </td>
+      <td>{REASON[item.reason]}</td>
+      <td>{ORIGIN[item.origin]}</td>
+      <td>
+        {DETECTION[item.detection]}
+        {item.reports > 1 ? ` · ${reports(item.reports)}` : ''}
+      </td>
+      <td>{formatMinutes(minutesSince(since))}</td>
+      <td>
+        <Link
+          className="btn btn--secondary btn--sm"
+          href={`/moderacion/${item.id}`}
+          aria-label={`Revisar ${item.ref}`}
+        >
+          Revisar
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
+const HEAD = ['Caso', 'Motivo', 'Pilar', 'Detección', 'Espera', 'Acción'];
+
+function Queue({ origin }: { origin: string }) {
+  const query = ModerationOriginSchema.safeParse(origin).success ? `?origin=${origin}` : '';
+  const queue = useResource(() => api<ModerationQueue>('GET', `moderation/cases${query}`), [query]);
+  return (
+    <Loaded resource={queue}>
+      {({ cases, total }) => (
+        <>
+          <p className="mut" role="status">
+            {total > cases.length ? `${cases.length} de ${total} abiertos` : `${total} abiertos`}
+          </p>
+          <Table label="Casos abiertos" head={HEAD} empty="No hay casos abiertos aquí.">
+            {cases.map((c) => (
+              <CaseRow key={c.id} item={c} since={c.openedAt} />
+            ))}
+          </Table>
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+function Appeals() {
+  const appeals = useResource(() => api<OpenAppeal[]>('GET', 'moderation/appeals'), []);
+  return (
+    <Loaded resource={appeals}>
+      {(list) => (
+        <Table label="Reclamaciones" head={HEAD} empty="No hay reclamaciones por resolver.">
+          {list.map((a) => (
+            <CaseRow key={a.id} item={a.case} since={a.createdAt} />
           ))}
         </Table>
       )}
+    </Loaded>
+  );
+}
+
+/** Cola única de moderación (d-adm-moderacion): lo urgente primero. */
+export default function ModerationPage() {
+  const [filter, setFilter] = useState('todas');
+  return (
+    <Page title="Moderación">
+      <Chips label="Qué casos ver" options={FILTERS} value={filter} onChange={setFilter} />
+      {filter === 'reclamaciones' ? <Appeals /> : <Queue origin={filter} />}
     </Page>
   );
 }

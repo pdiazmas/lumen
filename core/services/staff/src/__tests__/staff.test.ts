@@ -1,4 +1,5 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { staffSchema } from '../index';
 import { closeTestStaff, createTestStaff, enrollMember, VirtualSecurityKey } from '../testing';
 
 afterEach(closeTestStaff);
@@ -104,7 +105,7 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
   it('el registro guarda cada acción con la persona seudonimizada y no se puede tocar', async () => {
     const { staff, mod, db } = await team();
     await staff.grants.request(mod.principal, { ...request, scope: 'caso' }, true);
-    const page = await staff.audit.page(1, ACCOUNT);
+    const page = await staff.audit.page({ days: 1, accountId: ACCOUNT });
     expect(page.intact).toBe(true);
     expect(page.entries).toHaveLength(1);
     expect(page.entries[0]).toMatchObject({
@@ -160,7 +161,7 @@ describe('doble control del personal (SEG-52)', () => {
   }
 
   it('con dos personas de seguridad, una invitación no sirve hasta que la aprueba la otra', async () => {
-    const { staff, rosa, marc } = await twoGuards();
+    const { staff, clock, rosa, marc } = await twoGuards();
     const created = await staff.keys.inviteWithApproval(rosa.memberId, {
       name: 'Ana P.',
       role: 'operaciones',
@@ -175,18 +176,38 @@ describe('doble control del personal (SEG-52)', () => {
     expect(await staff.keys.pendingInvites(marc.memberId)).toMatchObject([
       { name: 'Ana P.', invitedBy: 'Rosa F.', approved: false, canApprove: true },
     ]);
-    await staff.keys.approveInvite(marc.memberId, created.id);
-    await enrollMember(staff, created.invite);
-    expect(await staff.keys.pendingInvites(marc.memberId)).toEqual([]);
+    // Recién llegado, Marc ni aprueba ni puede quitar de en medio a quien le invitó (PER-04).
+    await expect(staff.keys.approveInvite(marc.memberId, created.id)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    await expect(staff.team.disable(marc.memberId, rosa.memberId)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    clock.offsetMs = 8 * DAY;
+    const later = await staff.keys.inviteWithApproval(rosa.memberId, {
+      name: 'Ana P.',
+      role: 'operaciones',
+    });
+    await staff.keys.approveInvite(marc.memberId, later.id);
+    await enrollMember(staff, later.invite);
+    // Sin Rosa, las invitaciones de Marc siguen esperando a otra persona.
+    await staff.team.disable(marc.memberId, rosa.memberId);
+    expect(
+      await staff.keys.inviteWithApproval(marc.memberId, { name: 'Títere', role: 'seguridad' }),
+    ).toMatchObject({ needsApproval: true });
   });
 
   it('nadie aprueba el acceso de quien invitó o le invitó, ni recién llegado', async () => {
-    const { staff, clock, rosa, marc } = await twoGuards();
+    const { staff, clock, db, rosa, marc } = await twoGuards();
     const created = await staff.keys.inviteWithApproval(rosa.memberId, {
       name: 'Ana P.',
       role: 'operaciones',
     });
-    await staff.keys.approveInvite(marc.memberId, created.id);
+    // Ana entró antes de que Marc llegara: la aprobación no hacía falta.
+    await db
+      .update(staffSchema.invites)
+      .set({ approvedBy: marc.memberId })
+      .where(eq(staffSchema.invites.id, created.id));
     const ana = await enrollMember(staff, created.invite);
     const ask = () => staff.grants.request(ana.principal, { ...request, scope: 'contacto' }, true);
 

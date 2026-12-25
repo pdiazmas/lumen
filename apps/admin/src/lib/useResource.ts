@@ -1,29 +1,42 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from './api';
 
-interface Resource<T> {
+export interface Resource<T> {
+  /** Lo último que se cargó con las `deps` actuales; nunca lo de otra búsqueda u otro caso. */
   data: T | null;
-  error: string | null;
+  error: unknown;
   reload: () => void;
+}
+
+interface Loaded<T> {
+  from: () => Promise<T>;
+  data: T | null;
+  error: unknown;
 }
 
 /** Carga datos del panel y permite recargarlos tras una acción. */
 export function useResource<T>(load: () => Promise<T>, deps: readonly unknown[]): Resource<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const run = useCallback(load, deps);
+  const from = useCallback(load, deps);
+  const [loaded, setLoaded] = useState<Loaded<T>>({ from, data: null, error: null });
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let active = true;
-    setError(null);
-    run().then(
-      (value) => active && setData(value),
-      (e: unknown) => active && setError(e instanceof Error ? e.message : 'ERROR'),
+    from().then(
+      (data) => active && setLoaded({ from, data, error: null }),
+      (error: unknown) =>
+        active &&
+        // Al fallar una recarga se conserva lo que había, con el error a la vista.
+        setLoaded((last) => ({ from, data: last.from === from ? last.data : null, error })),
     );
     return () => {
       active = false;
     };
-  }, [run, version]);
-  return { data, error, reload: () => setVersion((v) => v + 1) };
+  }, [from, version]);
+  const current = loaded.from === from ? loaded : { data: null, error: null };
+  return { data: current.data, error: current.error, reload: () => setVersion((v) => v + 1) };
 }
+
+export const isForbidden = (error: unknown) =>
+  error instanceof ApiError && error.code === 'FORBIDDEN';

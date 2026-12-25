@@ -1,46 +1,63 @@
-import type { ErrorResponse } from '@lumen/contracts';
+import type { ErrorCode, ErrorResponse } from '@lumen/contracts';
 import type { z } from 'zod';
 import { staffToken } from './session';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
+/** Error del servidor, con el mensaje que manda para enseñarlo tal cual. */
 export class ApiError extends Error {
   constructor(
-    readonly status: number,
-    readonly code: string,
+    readonly code: ErrorCode | 'NETWORK',
+    message: string,
   ) {
-    super(code);
+    super(message);
   }
 }
 
+const UNREACHABLE = 'No hay conexión con el servidor. Inténtalo de nuevo.';
+const UNEXPECTED = 'El servidor no ha contestado bien. Inténtalo de nuevo.';
+
+export const errorMessage = (error: unknown) =>
+  error instanceof ApiError ? error.message : UNEXPECTED;
+
 type Method = 'GET' | 'POST' | 'DELETE';
 
-/** Llamada al servidor con la sesión del personal. Sin sesión válida, vuelve a la entrada. */
-export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
-  const token = staffToken.get();
-  const response = await fetch(`${API_URL}/v1/admin/${path}`, {
-    method,
-    headers: {
-      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    credentials: 'omit',
-    cache: 'no-store',
-  });
-  if (response.status === 401) {
-    staffToken.clear();
-    window.location.assign('/entrar');
+/** Llamada pública al servidor; falla con `ApiError` si no hay red o la respuesta no es buena. */
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/v1/${path}`, { cache: 'no-store', ...init });
+  } catch {
+    throw new ApiError('NETWORK', UNREACHABLE);
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as Partial<ErrorResponse>;
-    throw new ApiError(response.status, body.error?.code ?? 'INTERNAL');
+    const { error } = (await response.json().catch(() => ({}))) as Partial<ErrorResponse>;
+    throw new ApiError(error?.code ?? 'INTERNAL', error?.message ?? UNEXPECTED);
   }
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
-/** Valida en el navegador lo mismo que valida el servidor antes de enviar un formulario. */
-export function firstIssue(schema: z.ZodType, value: unknown): string | null {
-  const result = schema.safeParse(value);
-  return result.success ? null : (result.error.issues[0]?.message ?? 'Revisa el formulario');
+/** Llamada con la sesión del personal. Si ha caducado, vuelve a la entrada y lo explica. */
+export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
+  const token = staffToken.get();
+  try {
+    return await request<T>(`admin/${path}`, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: 'omit',
+    });
+  } catch (error) {
+    if (token && error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
+      staffToken.clear();
+      window.location.assign('/entrar?motivo=caducada');
+    }
+    throw error;
+  }
 }
+
+/** Valida en el navegador lo mismo que valida el servidor antes de enviar un formulario. */
+export const isValid = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;

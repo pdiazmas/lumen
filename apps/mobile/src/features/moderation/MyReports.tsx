@@ -39,11 +39,24 @@ function status(e: Entry): { key: 'review' | 'resolved' | 'appealed'; tone: Badg
 const appealable = (e: Entry, now: number) =>
   !!e.decision && e.appeal === null && new Date(e.decision.appealUntil).getTime() > now;
 
-/** Lo que leemos de una decisión: a quien denunció, el resultado; a la persona afectada, los motivos. */
+/** Lo que contestó el equipo a una reclamación propia. */
+function AppealAnswer({ text }: { text: string | null }) {
+  const { t } = useTranslation();
+  if (!text) return null;
+  return (
+    <>
+      <Text variant="label">{t('moderation.appealAnswer')}</Text>
+      <Text tone="inkMuted">{text}</Text>
+    </>
+  );
+}
+
+/** Lo que leemos de una decisión: a quien denunció, el resultado; a la persona afectada, la medida, los motivos y en qué se basa. */
 function Outcome({ entry }: { entry: Entry }) {
   const { t } = useTranslation();
-  if (!entry.decision) return null;
   const { decision } = entry;
+  // Una reclamación aceptada vuelve a abrir el caso: queda la respuesta, sin decisión todavía.
+  if (!decision) return <AppealAnswer text={entry.appealResolution} />;
   return (
     <View style={{ gap: space[2] }} accessibilityRole="summary">
       <Text variant="titleSm">
@@ -53,16 +66,27 @@ function Outcome({ entry }: { entry: Entry }) {
               target: t(`moderation.target.${entry.target}`).toLowerCase(),
             })}
       </Text>
-      <Text tone="inkMuted">
-        {entry.mine
-          ? `${t(`moderation.outcome.${decision.action}`)} ${t('moderation.thanks')}`
-          : decision.statement}
-      </Text>
+      {entry.mine ? (
+        <Text tone="inkMuted">
+          {`${t(`moderation.outcome.${decision.action}`)} ${t('moderation.thanks')}`}
+        </Text>
+      ) : (
+        <>
+          <Text>{t(`moderation.measure.${decision.action}`)}</Text>
+          <Text tone="inkMuted">{decision.statement}</Text>
+          {decision.action === 'sin-infraccion' ? null : (
+            <Text variant="bodySm" tone="inkMuted">
+              {t(`moderation.ground.${decision.ground}`)}
+            </Text>
+          )}
+        </>
+      )}
       {!entry.mine && decision.automatedDetection ? (
         <Text variant="bodySm" tone="inkMuted">
           {t('moderation.automated')}
         </Text>
       ) : null}
+      <AppealAnswer text={entry.appealResolution} />
     </View>
   );
 }

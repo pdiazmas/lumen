@@ -1,0 +1,214 @@
+import { APPEAL_WINDOW_DAYS, type DecisionRequest } from '@lumen/contracts';
+import { moderationSchema, type ReportInput } from '../index';
+import { closeTestModeration, createTestModeration } from '../testing';
+
+afterEach(closeTestModeration);
+
+const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const [MARTA, ADRIAN, MOD_A, MOD_B] = [id(1), id(3), id(5), id(6)] as const;
+const report = (over: Partial<ReportInput> = {}): ReportInput => ({
+  origin: 'social',
+  target: 'cuenta',
+  targetId: ADRIAN,
+  accountId: ADRIAN,
+  reporterId: MARTA,
+  reason: 'spam',
+  sourceId: null,
+  text: null,
+  ...over,
+});
+const decision = (action: DecisionRequest['action']): DecisionRequest => ({
+  action,
+  ground: 'condiciones',
+  statement: 'La cuenta envía publicidad en masa, algo que prohíben las condiciones.',
+});
+const revoke = {
+  outcome: 'revocada' as const,
+  resolution: 'No era publicidad: se devuelve la cuenta.',
+};
+
+describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
+  it.each([
+    ['restringir', 'restringida'],
+    ['cerrar', 'cerrada'],
+  ] as const)('%s deja la cuenta %s, y revocar la devuelve', async (action, state) => {
+    const { moderation, accounts } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.decide(caseId, MOD_A, decision(action));
+    expect(accounts.state.get(ADRIAN)).toBe(state);
+    const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    expect(await moderation.decisions.openAppeals()).toHaveLength(1);
+    await moderation.decisions.resolveAppeal(appeal, MOD_B, revoke);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    expect(await moderation.decisions.openAppeals()).toHaveLength(0);
+    await expect(moderation.decisions.resolveAppeal(appeal, MOD_B, revoke)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+  });
+
+  it('acoso y menores van antes que lo anterior en la cola, y el filtro separa por origen', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const first = await moderation.intake.report(report());
+    clock.offsetMs = 60_000;
+    const urgent = await moderation.intake.report(report({ targetId: id(9), reason: 'menor' }));
+    clock.offsetMs = 120_000;
+    const citas = await moderation.intake.report(
+      report({ origin: 'citas', targetId: id(10), reason: 'acoso' }),
+    );
+    expect((await moderation.cases.queue()).cases.map((c) => c.id)).toEqual([urgent, citas, first]);
+    expect((await moderation.cases.queue('citas')).cases.map((c) => c.id)).toEqual([citas]);
+    const { oldest } = await moderation.cases.stats();
+    expect(oldest).not.toBeNull();
+    expect(clock.now().getTime() - new Date(oldest!).getTime()).toBeGreaterThanOrEqual(120_000);
+  });
+
+  it('una amenaza abre caso por acoso', async () => {
+    const { moderation } = await createTestModeration();
+    const target = { origin: 'social' as const, target: 'comentario' as const, accountId: ADRIAN };
+    await moderation.intake.screen({ ...target, targetId: id(11) }, 'Te voy a encontrar');
+    expect((await moderation.cases.queue()).cases[0]).toMatchObject({ reason: 'acoso' });
+  });
+
+  it('el informe mide horas y no cuenta lo de fuera del periodo', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const from = clock.now();
+    const caseId = await moderation.intake.report(report());
+    clock.offsetMs = 3 * 3_600_000;
+    await moderation.decisions.decide(caseId, MOD_A, decision('restringir'));
+    const to = new Date(clock.now().getTime() + 1_000);
+    clock.offsetMs = 5 * 3_600_000;
+    await moderation.intake.report(report({ targetId: id(12), reason: 'odio' }));
+    const out = await moderation.transparency.report(from, to);
+    expect(out.casesByReason).toEqual({ spam: 1 });
+    expect(out.medianHoursToDecision).toBeCloseTo(3, 1);
+  });
+});
+
+describe('varios casos de la misma cuenta (PER-02, PER-06, PER-11)', () => {
+  /** Dos casos abiertos sobre la cuenta de Adrián: uno de la cuenta y otro de una publicación. */
+  async function twoCases() {
+    const env = await createTestModeration();
+    const { intake } = env.moderation;
+    const a = await intake.report(report());
+    const b = await intake.report(report({ target: 'publicacion', targetId: id(20) }));
+    return { ...env, a, b };
+  }
+
+  it('una medida menor de otro caso no reabre una cuenta cerrada', async () => {
+    const { moderation, accounts, a, b } = await twoCases();
+    await moderation.decisions.decide(a, MOD_A, decision('cerrar'));
+    await moderation.decisions.decide(b, MOD_A, decision('restringir'));
+    expect(accounts.state.get(ADRIAN)).toBe('cerrada');
+  });
+
+  it('revocar una medida deja la más grave de los demás casos', async () => {
+    const { moderation, accounts, a, b } = await twoCases();
+    await moderation.decisions.decide(a, MOD_A, decision('restringir'));
+    const appeal = await moderation.decisions.appeal(ADRIAN, a, { text: 'No envío nada.' });
+    await moderation.decisions.decide(b, MOD_A, decision('cerrar'));
+    await moderation.decisions.resolveAppeal(appeal, MOD_B, revoke);
+    expect(accounts.state.get(ADRIAN)).toBe('cerrada');
+  });
+
+  it('de dos decisiones a la vez vale una, y si la medida falla no queda nada escrito', async () => {
+    const { moderation, accounts, a } = await twoCases();
+    accounts.close = () => Promise.reject(new Error('identidad caída'));
+    await expect(moderation.decisions.decide(a, MOD_A, decision('cerrar'))).rejects.toThrow();
+    expect(await moderation.cases.detail(a)).toMatchObject({
+      case: { status: 'abierto' },
+      decisions: [],
+    });
+    const both = await Promise.allSettled([
+      moderation.decisions.decide(a, MOD_A, decision('restringir')),
+      moderation.decisions.decide(a, MOD_B, decision('sin-infraccion')),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect((await moderation.cases.detail(a)).decisions).toHaveLength(1);
+  });
+
+  it('reabrir un caso decidido por error y archivarlo deshace la medida', async () => {
+    const { moderation, accounts, social, b } = await twoCases();
+    await moderation.decisions.decide(b, MOD_A, decision('retirar'));
+    await moderation.decisions.reopen(b);
+    expect(social.removed.has(id(20))).toBe(true);
+    await moderation.decisions.decide(b, MOD_A, decision('restringir'));
+    expect(social.removed.has(id(20))).toBe(false);
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+    await moderation.decisions.reopen(b);
+    await expect(moderation.decisions.reopen(b)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await moderation.decisions.decide(b, MOD_A, decision('sin-infraccion'));
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+  });
+
+  it('si prospera la reclamación de quien denunció, decide otra persona y vuelve a revisión', async () => {
+    const { moderation, a } = await twoCases();
+    await moderation.decisions.decide(a, MOD_A, decision('sin-infraccion'));
+    // A la persona denunciada no se le cuenta una denuncia que no llevó a nada (USO-23).
+    expect((await moderation.mine.get(ADRIAN)).decisions).toEqual([]);
+    const appeal = await moderation.decisions.appeal(MARTA, a, { text: 'Sigue enviando spam.' });
+    expect((await moderation.cases.stats()).pending).toBe(2);
+    await moderation.decisions.resolveAppeal(appeal, MOD_B, revoke);
+    expect((await moderation.mine.get(MARTA)).reports.find((r) => r.caseId === a)).toMatchObject({
+      decision: null,
+      appealResolution: revoke.resolution,
+    });
+    const notices = await moderation.center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(notices.map((n) => [n.kind, n.ref])).toContainEqual(['seguridad.appeal', a]);
+    await expect(
+      moderation.decisions.decide(a, MOD_A, decision('sin-infraccion')),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.decisions.decide(a, MOD_B, decision('restringir'));
+  });
+});
+
+describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
+  const notice = {
+    url: 'https://lumen.example/social/p/1',
+    explanation: 'Hay imágenes que no deberían estar publicadas en ningún sitio.',
+    childAbuse: false,
+    name: 'Rosa Ferrer',
+    email: 'rosa@example.com',
+    goodFaith: true as const,
+  };
+
+  it('un aviso de abuso infantil va primero, aunque llegue después', async () => {
+    const { moderation, clock } = await createTestModeration();
+    await moderation.intake.notice(notice, null);
+    clock.offsetMs = 60_000;
+    const first = await moderation.intake.notice({ ...notice, childAbuse: true }, null);
+    const { cases, total } = await moderation.cases.queue();
+    expect(total).toBe(2);
+    expect(cases[0]).toMatchObject({ id: first, reason: 'menor', urgent: true });
+  });
+
+  it('borrar la cuenta cierra sus casos y quita lo que dice de quién eran', async () => {
+    const { moderation, db } = await createTestModeration();
+    const decided = await moderation.intake.report(report());
+    await moderation.decisions.decide(decided, MOD_A, decision('restringir'));
+    await moderation.decisions.appeal(ADRIAN, decided, { text: 'Soy Adrián y vivo en Vic.' });
+    await moderation.intake.report(report({ target: 'publicacion', targetId: id(20) }));
+    await moderation.retention.purgeAccount(ADRIAN);
+    await moderation.retention.purgeAccount(MARTA);
+    expect((await moderation.cases.queue()).total).toBe(0);
+    const tables = moderationSchema;
+    const rows = JSON.stringify([
+      await db.select({ a: tables.cases.accountId }).from(tables.cases),
+      await db.select().from(tables.appeals),
+      await db.select().from(tables.decisions),
+      await db.select().from(tables.reports),
+    ]);
+    for (const trace of [ADRIAN, MARTA, 'Vic', 'publicidad']) expect(rows).not.toContain(trace);
+  });
+
+  it('el nombre de quien avisó se borra cuando ya no cabe reclamar', async () => {
+    const { moderation, clock, db } = await createTestModeration();
+    const caseId = await moderation.intake.notice(notice, null);
+    const name = async () => (await db.select().from(moderationSchema.notices))[0]!.name;
+    await moderation.decisions.decide(caseId, MOD_A, decision('avisar'));
+    await moderation.retention.purgeExpired();
+    expect(await name()).toBe('Rosa Ferrer');
+    clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
+    await moderation.retention.purgeExpired();
+    expect(await name()).toBeNull();
+  });
+});

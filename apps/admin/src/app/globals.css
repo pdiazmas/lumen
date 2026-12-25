@@ -24,6 +24,20 @@ a {
 .mut {
   color: var(--c-ink-muted);
 }
+h2 {
+  margin: 0;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+  padding: var(--s-3);
+  background: var(--c-surface2);
+}
+.skip:focus {
+  left: var(--s-3);
+  top: var(--s-3);
+  z-index: 1;
+}
 
 .desk {
   display: grid;
@@ -42,7 +56,7 @@ a {
   font-weight: 700;
   font-size: 24px;
   letter-spacing: -0.03em;
-  padding: 0 var(--s-3) var(--s-4);
+  padding: var(--s-1) var(--s-3) var(--s-4);
   text-decoration: none;
 }
 .logo span {
@@ -99,8 +113,15 @@ a {
   font-size: 13px;
   flex: none;
 }
+.me .sp {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .main {
   min-width: 0;
+}
+.main:focus {
+  outline: none;
 }
 .dhead {
   display: flex;
@@ -119,14 +140,18 @@ a {
   display: grid;
   gap: var(--s-5);
 }
+.dcont > *,
+.card > * {
+  min-width: 0;
+}
 .row {
   display: flex;
   gap: var(--s-3);
   align-items: center;
   flex-wrap: wrap;
 }
-.row--top {
-  align-items: flex-start;
+.row--end {
+  align-items: flex-end;
 }
 .sp {
   flex: 1;
@@ -136,10 +161,12 @@ a {
   gap: var(--s-4);
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
-.cols {
+.checks {
   display: grid;
-  gap: var(--s-5);
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .tile,
@@ -176,6 +203,11 @@ td {
   padding: var(--s-3);
   border-bottom: 1px solid var(--c-border);
   vertical-align: middle;
+  overflow-wrap: break-word;
+  max-width: 320px;
+}
+.scroll {
+  overflow-x: auto;
 }
 
 .btn {
@@ -184,7 +216,7 @@ td {
   border-radius: var(--r-full);
   border: 1px solid transparent;
   padding: 0 var(--s-5);
-  height: 44px;
+  min-height: 44px;
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -195,7 +227,8 @@ td {
   color: var(--c-brand-ink);
 }
 .btn--sm {
-  height: 36px;
+  min-height: 36px;
+  white-space: nowrap;
   padding: 0 var(--s-4);
   font-size: 13px;
 }
@@ -212,7 +245,8 @@ td {
   background: var(--c-danger);
   color: var(--c-on-accent);
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -222,6 +256,7 @@ td {
   font-size: 13px;
   font-weight: 500;
   border-radius: var(--r-full);
+  white-space: nowrap;
   cursor: pointer;
   padding: var(--s-1) var(--s-4);
   border: 1px solid var(--c-border);
@@ -239,6 +274,7 @@ td {
   align-items: center;
   gap: var(--s-1);
   border-radius: var(--r-full);
+  white-space: nowrap;
   padding: 2px var(--s-3);
   font-size: 12px;
   font-weight: 500;
@@ -294,16 +330,17 @@ textarea {
   font: inherit;
   color: var(--c-ink);
   background: var(--c-surface1);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   padding: var(--s-3);
+  max-width: 100%;
 }
 textarea {
   min-height: 120px;
   resize: vertical;
 }
 .search {
-  min-width: 320px;
+  width: 320px;
 }
 .error {
   color: var(--c-danger);
@@ -311,6 +348,7 @@ textarea {
 }
 .quote {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--c-surface2);
   border-radius: var(--r-md);
   padding: var(--s-3);
@@ -326,4 +364,45 @@ textarea {
   width: min(420px, 100%);
   display: grid;
   gap: var(--s-4);
+}
+
+/* Pantallas estrechas y zoom al 200 %: el menú pasa arriba y nada se desplaza de lado. */
+@media (max-width: 900px) {
+  .desk {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    flex-flow: row wrap;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--c-border);
+    padding: var(--s-3);
+  }
+  .side .nav:is(button) {
+    width: auto;
+  }
+  .logo {
+    padding: var(--s-1) var(--s-3);
+  }
+  .navt {
+    display: none;
+  }
+  .me {
+    margin: 0;
+  }
+  .dhead,
+  .dcont {
+    padding: var(--s-4);
+  }
+}
+
+/* Con colores forzados el fondo no se ve: lo elegido se marca con el color de selección. */
+@media (forced-colors: active) {
+  .chip[aria-pressed='true'],
+  .btn[aria-pressed='true'],
+  .nav[aria-current='page'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

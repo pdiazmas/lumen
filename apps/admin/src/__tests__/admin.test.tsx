@@ -1,25 +1,39 @@
-import type { ModerationCase, QueueStats } from '@lumen/contracts';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ModerationCase, QueueStats, StaffRole } from '@lumen/contracts';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import AccessLog from '@/app/(panel)/accesos/page';
+import ServiceStatus from '@/app/(panel)/estado/page';
+import ModerationPage from '@/app/(panel)/moderacion/page';
+import CasePage from '@/app/(panel)/moderacion/[id]/page';
 import Summary, { QueueBadge } from '@/app/(panel)/page';
 import StaffPage from '@/app/(panel)/personal/page';
-import Support from '@/app/(panel)/soporte/page';
+import SupportCasePage from '@/app/(panel)/soporte/[id]/page';
+import SupportPage from '@/app/(panel)/soporte/page';
 import AccountPage from '@/app/(panel)/usuarios/[id]/page';
-import { DecisionForm } from '@/components/DecisionForm';
-import { StaffSessionContext } from '@/components/Shell';
+import Accounts from '@/app/(panel)/usuarios/page';
+import Verification from '@/app/(panel)/verificacion/page';
+import { Shell, StaffSessionContext } from '@/components/Shell';
 import { contentSecurityPolicy } from '@/lib/csp';
-import { mockApi } from './helpers';
+import { DONE, failure, mockApi } from './helpers';
 
-const ACCOUNT = '0191e7a0-0000-7000-8000-00000000000a';
+/** El mismo id vale de persona, de caso y de lo que lleve la dirección en cada prueba. */
+const ID = '0191e7a0-0000-7000-8000-00000000000a';
+const ME = '0191e7a0-0000-7000-8000-0000000000b1';
+const OTHER = '0191e7a0-0000-7000-8000-0000000000b2';
+const NOW = new Date().toISOString();
+const LATER = new Date(Date.now() + 3_600_000).toISOString();
 
+const mockReplace = jest.fn();
+let mockQuery = '';
 jest.mock('next/navigation', () => ({
   useParams: () => ({ id: '0191e7a0-0000-7000-8000-00000000000a' }),
-  useRouter: () => ({ replace: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace }),
   usePathname: () => '/',
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mockQuery),
 }));
 
 const item: ModerationCase = {
-  id: '0191e7a0-0000-7000-8000-000000000001',
+  id: ID,
   ref: 'M-1',
   origin: 'social',
   target: 'publicacion',
@@ -28,92 +42,227 @@ const item: ModerationCase = {
   urgent: true,
   status: 'abierto',
   reports: 2,
-  accountId: ACCOUNT,
-  openedAt: new Date().toISOString(),
+  accountId: ID,
+  openedAt: NOW,
+};
+const detail = {
+  case: item,
+  evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [] },
+  notice: null,
+  decisions: [],
+  appeals: [],
 };
 
-beforeEach(() => sessionStorage.setItem('lumen.staff', 'token-de-prueba'));
+beforeEach(() => {
+  sessionStorage.setItem('lumen.staff', 'token-de-prueba');
+  mockQuery = '';
+  mockReplace.mockClear();
+});
+
+const as = (role: StaffRole, page: ReactNode) =>
+  render(
+    <StaffSessionContext.Provider
+      value={{ member: { id: ME, name: 'Rosa F.', role }, expiresAt: LATER }}
+    >
+      {page}
+    </StaffSessionContext.Provider>,
+  );
+const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const click = (name: string) => fireEvent.click(button(name));
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe('decisión motivada (TRV-07, CUM-02)', () => {
-  test('sin motivos suficientes no se envía', async () => {
-    const calls = mockApi();
-    render(<DecisionForm item={item} initialAction="retirar" onDecided={jest.fn()} />);
-    fireEvent.change(screen.getByLabelText('Motivos que leerá la persona'), {
-      target: { value: 'corto' },
+  const decision = `POST admin/moderation/cases/${ID}/decision`;
+  const open = async (over: Partial<ModerationCase> = {}, more = {}) => {
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: { body: { ...detail, case: { ...item, ...over } } },
+      [decision]: DONE,
+      ...more,
     });
-    fireEvent.click(screen.getByText('Guardar decisión'));
-    expect(await screen.findByText(/20 caracteres o más/)).toBeTruthy();
-    expect(calls).toHaveLength(0);
-  });
+    as('moderacion', <CasePage />);
+    await screen.findByText('Te voy a encontrar');
+    return calls;
+  };
 
-  test('envía acción, fundamento y motivos con la sesión del personal', async () => {
-    const calls = mockApi({ status: 204 });
-    const onDecided = jest.fn();
-    render(<DecisionForm item={item} initialAction={null} onDecided={onDecided} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Retirar contenido' }));
-    fireEvent.change(screen.getByLabelText('Fundamento'), { target: { value: 'ilegal' } });
-    fireEvent.change(screen.getByLabelText('Motivos que leerá la persona'), {
-      target: { value: 'La publicación insulta y amenaza a otra persona de forma reiterada.' },
-    });
-    fireEvent.click(screen.getByText('Guardar decisión'));
-    await waitFor(() => expect(onDecided).toHaveBeenCalled());
-    expect(calls[0]).toMatchObject({
-      method: 'POST',
-      url: expect.stringContaining(`/v1/admin/moderation/cases/${item.id}/decision`),
-      body: { action: 'retirar', ground: 'ilegal' },
-    });
-    const init = (global.fetch as jest.Mock).mock.calls[0][1] as RequestInit;
-    expect(init.headers).toMatchObject({ Authorization: 'Bearer token-de-prueba' });
-  });
-
-  test('retirar solo se ofrece para contenido; una cuenta se restringe o se cierra', () => {
-    mockApi();
-    render(
-      <DecisionForm
-        item={{ ...item, target: 'cuenta' }}
-        initialAction={null}
-        onDecided={jest.fn()}
-      />,
+  test('sin acción o sin motivos suficientes no se envía, y el error está ligado al campo', async () => {
+    const calls = await open();
+    click('Guardar decisión');
+    expect(screen.getByRole('alert').textContent).toBe('Elige qué decisión tomas.');
+    click('Retirar contenido');
+    type('Motivos que leerá la persona', 'corto');
+    // Mientras se envía no se puede volver a pulsar: se espera a que acabe.
+    await waitFor(() => expect(button('Guardar decisión').ariaDisabled).toBeFalsy());
+    click('Guardar decisión');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/20 caracteres o más/);
+    expect(screen.getByLabelText('Motivos que leerá la persona').ariaInvalid ?? 'true').toBe(
+      'true',
     );
-    expect(
-      (screen.getByRole('button', { name: 'Retirar contenido' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect(
-      (screen.getByRole('button', { name: 'Cerrar cuenta' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect(calls).toHaveLength(1);
+  });
+
+  test('un doble clic guarda una sola decisión, con la sesión del personal, y lo dice', async () => {
+    const calls = await open();
+    click('Retirar contenido');
+    fireEvent.change(screen.getByLabelText('Fundamento'), { target: { value: 'ilegal' } });
+    type('Motivos que leerá la persona', 'La publicación insulta y amenaza a otra persona.');
+    click('Guardar decisión');
+    click('Guardar decisión');
+    expect(await screen.findByText('Decisión guardada.')).toBeTruthy();
+    const sent = calls.filter((c) => c.route === decision);
+    expect(sent).toMatchObject([
+      {
+        body: { action: 'retirar', ground: 'ilegal' },
+        headers: { Authorization: 'Bearer token-de-prueba' },
+      },
+    ]);
+  });
+
+  test('una cuenta no se retira: se restringe o, confirmándolo, se cierra', async () => {
+    const calls = await open({ target: 'cuenta' });
+    expect(button('Retirar contenido').disabled).toBe(true);
+    click('Cerrar cuenta');
+    type('Motivos que leerá la persona', 'Vende entradas falsas de forma reiterada.');
+    click('Guardar decisión');
+    expect(calls).toHaveLength(1);
+    // El foco empieza en lo que no hace nada.
+    expect(document.activeElement?.textContent).toBe('Cancelar');
+    fireEvent.click(await screen.findByText('Cerrar la cuenta y sus sesiones'));
+    await waitFor(() => expect(calls[1]).toMatchObject({ body: { action: 'cerrar' } }));
+  });
+
+  test('si otra persona ya ha decidido, se explica', async () => {
+    await open({}, { [decision]: failure(409, 'CONFLICT', 'Conflicto') });
+    click('Avisar');
+    type('Motivos que leerá la persona', 'La publicación insulta a otra persona.');
+    click('Guardar decisión');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Otra persona ya ha decidido/);
+  });
+
+  test.each([
+    [ME, false],
+    [OTHER, true],
+  ])('la reclamación la resuelve otra persona (USO-05)', async (staffId, canResolve) => {
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: {
+          ...detail,
+          case: { ...item, status: 'resuelto' },
+          decisions: [
+            {
+              id: ID,
+              staffId,
+              action: 'retirar',
+              ground: 'condiciones',
+              statement: 'Insulta a otra persona.',
+              automatedDetection: false,
+              decidedAt: NOW,
+              appealUntil: LATER,
+            },
+          ],
+          appeals: [
+            {
+              id: ID,
+              caseId: ID,
+              by: 'afectada',
+              text: 'No insulté a nadie.',
+              status: 'abierta',
+              resolution: null,
+              createdAt: NOW,
+            },
+          ],
+        },
+      },
+    });
+    as('moderacion', <CasePage />);
+    await screen.findByText('No insulté a nadie.');
+    expect(screen.queryByText('Revocar la decisión') !== null).toBe(canResolve);
+    expect(screen.queryByText('La tiene que resolver otra persona') !== null).toBe(!canResolve);
+    expect(screen.queryByText('Reabrir el caso')).toBeNull();
+  });
+
+  test('la cola dice cuántos hay de verdad y no enseña los de otro filtro si falla', async () => {
+    mockApi({
+      'GET admin/moderation/cases': { body: { cases: [item], total: 131 } },
+      'GET admin/moderation/cases?origin=citas': failure(500, 'INTERNAL', 'Algo ha ido mal.'),
+      'GET admin/moderation/appeals': { body: [{ id: ID, case: item, createdAt: NOW }] },
+    });
+    render(<ModerationPage />);
+    expect(await screen.findByText('1 de 131 abiertos')).toBeTruthy();
+    click('Citas');
+    expect((await screen.findByRole('alert')).textContent).toContain('Algo ha ido mal.');
+    expect(screen.queryByText(/M-1/)).toBeNull();
+    click('Reclamaciones');
+    expect(await screen.findByText(/M-1/)).toBeTruthy();
   });
 });
 
 describe('ficha de usuario con acceso temporal (SEC-21)', () => {
-  test('sin acceso pide un caso y una justificación', async () => {
-    const calls = mockApi(
-      { status: 403, body: { error: { code: 'FORBIDDEN', message: 'No' } } },
-      { body: { status: 'activo' } },
-      {
-        body: {
-          account: {
-            id: ACCOUNT,
-            username: 'adrianr',
-            status: 'activa',
-            verification: 'approved',
-            createdAt: '2026-12-01T10:00:00.000Z',
-            reports: 1,
+  const account = {
+    id: ID,
+    username: 'adrianr',
+    status: 'activa',
+    verification: 'approved',
+    createdAt: NOW,
+    reports: 1,
+  };
+
+  test('sin acceso pide un caso, el que traía la dirección, y una justificación', async () => {
+    mockQuery = 'caso=S-30';
+    const calls = mockApi({
+      [`GET admin/people/accounts/${ID}`]: [
+        failure(403, 'FORBIDDEN', 'No tienes permiso para hacer esto.'),
+        {
+          body: {
+            account,
+            events: [
+              {
+                at: NOW,
+                kind: 'denuncia',
+                origin: 'social',
+                caseRef: 'M-1',
+                detail: 'suplantacion',
+              },
+              {
+                at: NOW,
+                kind: 'verificacion',
+                origin: 'nucleo',
+                caseRef: null,
+                detail: 'rejected',
+              },
+            ],
+            openCases: [item],
+            contact: null,
           },
-          events: [],
-          openCaseId: null,
-          contact: null,
         },
-      },
-    );
-    render(<AccountPage />);
-    fireEvent.change(await screen.findByLabelText('Caso'), { target: { value: 'M-1' } });
-    fireEvent.change(screen.getByLabelText('Por qué lo necesitas'), {
-      target: { value: 'Reviso la denuncia por acoso de este caso.' },
+      ],
+      'POST admin/people/access': { body: { status: 'activo' } },
     });
-    fireEvent.click(screen.getByText('Pedir acceso'));
+    as('soporte', <AccountPage />);
+    await screen.findByLabelText('Por qué lo necesitas');
+    type('Por qué lo necesitas', 'Reviso la denuncia por acoso de este caso.');
+    click('Pedir acceso');
     expect(await screen.findByText('@adrianr')).toBeTruthy();
-    expect(calls[1]).toMatchObject({ body: { accountId: ACCOUNT, scope: 'caso', caseRef: 'M-1' } });
-    expect(screen.getByText(/Restringir o cerrar exige una decisión motivada/)).toBeTruthy();
+    expect(calls[1]).toMatchObject({ body: { accountId: ID, scope: 'caso', caseRef: 'S-30' } });
+    // Textos y no códigos; y decidir solo lo ve quien modera.
+    expect(screen.getByText('Suplantación')).toBeTruthy();
+    expect(screen.getByText('Rechazada')).toBeTruthy();
+    expect(screen.getByText(/1 denuncia$/)).toBeTruthy();
+    expect(screen.queryByText('Decidir')).toBeNull();
+  });
+
+  test('buscar pregunta una vez, al enviar (INT-14)', async () => {
+    const calls = mockApi({
+      'GET admin/people/accounts?q=&filter=todos': { body: [account] },
+      'GET admin/people/accounts?q=%40nadie&filter=todos': { body: [] },
+    });
+    render(<Accounts />);
+    await screen.findByText('@adrianr');
+    const box = screen.getByRole('searchbox');
+    for (const value of ['@', '@na', '@nadie']) fireEvent.change(box, { target: { value } });
+    fireEvent.submit(box);
+    expect(await screen.findByText('No hay nadie que coincida.')).toBeTruthy();
+    expect(calls).toHaveLength(2);
   });
 });
 
@@ -144,146 +293,245 @@ describe('colas y cabeceras', () => {
 });
 
 describe('cola de soporte (TRV-08)', () => {
-  test('abre la conversación y contesta con la sesión del personal', async () => {
-    const supportCase = {
-      id: '0191e7a0-0000-7000-8000-000000000051',
-      ref: 'S-1',
-      topic: 'nucleo',
-      subject: 'No me llega el código',
-      status: 'abierto',
-      awaiting: 'equipo',
-      openedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      accountId: ACCOUNT,
-      waitingMinutes: 12,
-    };
-    const thread = {
-      case: supportCase,
-      messages: [
-        {
-          id: supportCase.id,
-          from: 'persona',
-          staffName: null,
-          text: 'Lo he pedido tres veces.',
-          sentAt: supportCase.openedAt,
-        },
-      ],
-    };
-    // La cola de pedidos que no llegaron se pide antes que la de casos: va vacía.
-    const calls = mockApi(
-      { body: [] },
-      { body: [supportCase] },
-      { body: thread },
-      { status: 204 },
-      { body: thread },
-      { body: [supportCase] },
-    );
-    render(<Support />);
-    fireEvent.click(await screen.findByRole('button', { name: 'S-1' }));
+  const supportCase = {
+    id: ID,
+    ref: 'S-1',
+    topic: 'nucleo',
+    subject: 'No me llega el código',
+    status: 'abierto',
+    awaiting: 'equipo',
+    openedAt: NOW,
+    updatedAt: NOW,
+    accountId: ID,
+    username: 'martasoler',
+    waitingMinutes: 12,
+  };
+  const messages = [
+    { id: ID, from: 'persona', staffName: null, text: 'Lo he pedido tres veces.', sentAt: NOW },
+  ];
+  const thread = `GET admin/support/cases/${ID}`;
+  const reply = `POST admin/support/cases/${ID}/messages`;
+
+  test('contesta diciendo hasta dónde ha leído, y lo confirma', async () => {
+    const calls = mockApi({ [thread]: { body: { case: supportCase, messages } }, [reply]: DONE });
+    render(<SupportCasePage />);
     expect(await screen.findByText('Lo he pedido tres veces.')).toBeTruthy();
     expect(screen.getByText('No pidas ni aceptes códigos')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Respuesta'), {
-      target: { value: 'Te lo reenvío ahora.' },
+    expect(screen.getByText('@martasoler')).toBeTruthy();
+    type('Respuesta', 'Te lo reenvío ahora.');
+    click('Responder');
+    expect((await screen.findByRole('status')).textContent).toBe('Respuesta enviada.');
+    expect(calls[1]).toMatchObject({
+      route: reply,
+      body: { text: 'Te lo reenvío ahora.', seenAt: NOW },
     });
-    fireEvent.click(screen.getByText('Responder'));
-    await waitFor(() =>
-      expect(calls[3]).toMatchObject({
-        method: 'POST',
-        url: expect.stringContaining(`/v1/admin/support/cases/${supportCase.id}/messages`),
-        body: { text: 'Te lo reenvío ahora.' },
-      }),
+    expect((screen.getByLabelText('Respuesta') as HTMLTextAreaElement).value).toBe('');
+  });
+
+  test('si la persona ha escrito mientras tanto, lo enseña y conserva el borrador (DAT-07)', async () => {
+    const newer = { ...messages[0], id: OTHER, text: 'Me han robado la cuenta.' };
+    mockApi({
+      [thread]: [
+        { body: { case: supportCase, messages } },
+        { body: { case: { ...supportCase, updatedAt: LATER }, messages: [...messages, newer] } },
+      ],
+      [reply]: failure(409, 'CONFLICT', 'Conflicto'),
+    });
+    render(<SupportCasePage />);
+    await screen.findByText('Lo he pedido tres veces.');
+    type('Respuesta', 'Te lo reenvío ahora.');
+    click('Responder');
+    expect(await screen.findByText('Me han robado la cuenta.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/Lee lo nuevo/);
+    expect((screen.getByLabelText('Respuesta') as HTMLTextAreaElement).value).toBe(
+      'Te lo reenvío ahora.',
     );
   });
 
-  test('un pedido que no llegó y el restaurante no acepta: soporte lo devuelve o lo deniega (SEG-28)', async () => {
+  test('un pedido que no llegó: devolverlo se confirma con el importe a la vista (SEG-28)', async () => {
     const claim = {
-      orderId: '0191e7a0-0000-7000-8000-000000000061',
+      orderId: ID,
       restaurantName: 'Can Segre',
       items: [{ name: 'Arroz de montaña', quantity: 2 }],
       totalCents: 3090,
       text: 'No vino nadie.',
-      createdAt: new Date().toISOString(),
+      createdAt: NOW,
     };
-    const calls = mockApi({ body: [claim] }, { body: [] }, { status: 204 }, { body: [] });
-    render(<Support />);
+    const calls = mockApi({
+      'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
+      'GET admin/support/cases': { body: { cases: [supportCase], total: 1 } },
+      [`POST admin/support/order-claims/${ID}`]: DONE,
+    });
+    render(<SupportPage />);
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
-    expect(screen.getByText(/30,90/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Devolver'));
-    await waitFor(() =>
-      expect(calls[2]).toMatchObject({
-        method: 'POST',
-        url: expect.stringContaining(`/v1/admin/support/order-claims/${claim.orderId}`),
-        body: { refund: true },
-      }),
-    );
+    click('Devolver');
+    expect(calls).toHaveLength(2);
+    fireEvent.click(await screen.findByText(/Devolver 30,90/));
+    // La fila desaparece y el foco pasa al resultado, no al principio de la página.
+    const result = await screen.findByText('Pedido devuelto.');
+    await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
+    expect(document.activeElement).toBe(result.parentElement);
+    expect(calls[2]).toMatchObject({ body: { refund: true } });
+  });
+});
+
+describe('verificación de identidad (INT-01)', () => {
+  const review = (n: number, adult = true) => ({
+    sessionId: `sesion-00000${n}`,
+    accountId: ID,
+    username: `persona_${n}`,
+    checks: { documentAuthentic: true, adult, faceMatch: 0.71, noDuplicates: true },
+    createdAt: NOW,
+  });
+
+  test('nadie está elegido de entrada, se dice a quién se aprueba y no se pasa a la siguiente', async () => {
+    const calls = mockApi({
+      'GET admin/people/kyc': [{ body: [review(1), review(2)] }, { body: [review(1)] }],
+      'POST admin/people/kyc/sesion-000002': DONE,
+    });
+    render(<Verification />);
+    await screen.findByText('@persona_2');
+    expect(screen.queryByText('Aprobar')).toBeNull();
+    click('Revisar a @persona_2');
+    expect(await screen.findByText(/Revisión de @persona_2 · K-000002/)).toBeTruthy();
+    click('Aprobar');
+    fireEvent.click(await screen.findByText('Aprobar a @persona_2'));
+    expect(await screen.findByText('Verificación de @persona_2 aprobada.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('Aprobar')).toBeNull());
+    expect(calls.filter((c) => c.route.startsWith('POST'))).toHaveLength(1);
+  });
+
+  test('a un menor no se le puede aprobar', async () => {
+    mockApi({ 'GET admin/people/kyc': { body: [review(1, false)] } });
+    render(<Verification />);
+    fireEvent.click(await screen.findByText('Revisar'));
+    expect(((await screen.findByText('Aprobar')) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
 describe('personal del panel (SEG-52)', () => {
-  it('lista el personal, aprueba la invitación de otra persona y da de baja', async () => {
-    const now = new Date().toISOString();
+  test('lista el personal, aprueba la invitación de otra persona y da de baja', async () => {
     const member = (id: string, name: string, role: string) => ({
-      id: `0191e7a0-0000-7000-8000-0000000000${id}`,
+      id,
       name,
       role,
       active: true,
-      since: now,
+      since: NOW,
     });
-    const team = {
-      members: [member('b1', 'Rosa F.', 'seguridad'), member('b2', 'Núria V.', 'moderacion')],
-      invites: [
-        {
-          id: '0191e7a0-0000-7000-8000-0000000000c1',
-          name: 'Ana P.',
-          role: 'operaciones',
-          invitedBy: 'Marc T.',
-          expiresAt: now,
-          approved: false,
-          canApprove: true,
-        },
-      ],
+    const invite = {
+      id: ID,
+      name: 'Ana P.',
+      role: 'operaciones',
+      invitedBy: 'Marc T.',
+      expiresAt: LATER,
+      approved: false,
+      canApprove: true,
     };
-    const calls = mockApi({ body: team }, { status: 204 }, { body: team }, { status: 204 });
-    render(
-      <StaffSessionContext.Provider value={{ member: team.members[0], expiresAt: now } as never}>
-        <StaffPage />
-      </StaffSessionContext.Provider>,
-    );
+    const members = [member(ME, 'Rosa F.', 'seguridad'), member(OTHER, 'Núria V.', 'moderacion')];
+    const calls = mockApi({
+      'GET admin/staff': { body: { members, invites: [invite] } },
+      [`POST admin/invites/${ID}/approve`]: DONE,
+      [`POST admin/staff/${OTHER}/disable`]: DONE,
+    });
+    as('seguridad', <StaffPage />);
     expect(await screen.findByText('Núria V.')).toBeTruthy();
     expect(screen.getByText('Tú')).toBeTruthy();
-    fireEvent.click(screen.getByText('Aprobar'));
-    await waitFor(() =>
-      expect(calls[1]).toMatchObject({
-        method: 'POST',
-        url: expect.stringContaining(`/v1/admin/invites/${team.invites[0]!.id}/approve`),
-      }),
-    );
-    await waitFor(() => expect(calls).toHaveLength(3));
-    fireEvent.click(screen.getByText('Dar de baja'));
-    expect(calls).toHaveLength(3);
-    fireEvent.click(screen.getByText('Confirmar la baja'));
-    await waitFor(() =>
-      expect(calls[3]).toMatchObject({
-        method: 'POST',
-        url: expect.stringContaining(`/v1/admin/staff/${team.members[1]!.id}/disable`),
-      }),
-    );
+    expect(screen.getByText('Solo hay una persona de Seguridad')).toBeTruthy();
+    click('Aprobar');
+    expect(await screen.findByText('Invitación de Ana P. aprobada.')).toBeTruthy();
+    click('Dar de baja');
+    fireEvent.click(await screen.findByText('Dar de baja a Núria V.'));
+    expect(await screen.findByText('Núria V. ya no puede entrar en el panel.')).toBeTruthy();
+    expect(calls.filter((c) => c.route.startsWith('POST'))).toHaveLength(2);
+  });
+
+  test('antes de aprobar un acceso se ve de quién son los datos y qué se abre (INT-11)', async () => {
+    const audit = (seqs: number[], next: number | null) => ({
+      body: {
+        entries: seqs.map((seq) => ({
+          seq,
+          at: NOW,
+          staff: null,
+          action: `Acción ${seq}`,
+          subject: null,
+          caseRef: null,
+          approvedBy: null,
+        })),
+        next,
+        intact: true,
+      },
+    });
+    mockApi({
+      'GET admin/people/access': {
+        body: {
+          pending: [
+            {
+              id: ID,
+              staff: { id: OTHER, name: 'Núria V.', role: 'moderacion' },
+              accountId: ID,
+              username: 'laiagiro',
+              scope: 'contacto',
+              caseRef: 'M-7',
+              justification: 'Hay que llamarla por el robo.',
+              status: 'pendiente',
+              approvedBy: null,
+              expiresAt: null,
+              createdAt: NOW,
+            },
+          ],
+          mine: [],
+        },
+      },
+      'GET admin/platform/audit?days=7': audit([9], 9),
+      'GET admin/platform/audit?days=7&before=9': audit([8], null),
+    });
+    as('seguridad', <AccessLog />);
+    const pending = within(await screen.findByRole('region', { name: 'Accesos por aprobar' }));
+    expect(pending.getByText('@laiagiro')).toBeTruthy();
+    expect(pending.getByText('Teléfono y correo')).toBeTruthy();
+    fireEvent.click(await screen.findByText('Ver anteriores'));
+    expect(await screen.findByText('Acción 8')).toBeTruthy();
+    expect(screen.queryByText('Ver anteriores')).toBeNull();
+  });
+});
+
+describe('sesión y estado (INT-06, INT-12)', () => {
+  test('sin red no se expulsa a nadie: se dice y se puede reintentar', async () => {
+    global.fetch = jest.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    render(<Shell>contenido</Shell>);
+    expect((await screen.findByRole('alert')).textContent).toContain('No hay conexión');
+    expect(mockReplace).not.toHaveBeenCalled();
+    mockApi({
+      'GET admin/session': {
+        body: { member: { id: ME, name: 'Rosa F.', role: 'seguridad' }, expiresAt: LATER },
+      },
+    });
+    click('Reintentar');
+    expect(await screen.findByText('contenido')).toBeTruthy();
+    expect(screen.queryByText('Moderación')).toBeNull();
+  });
+
+  test('un servidor que contesta con un fallo no sale como «Funcionando»', async () => {
+    mockApi({ 'GET health': failure(503, 'INTERNAL', 'Algo ha ido mal.') });
+    render(<ServiceStatus />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('Funcionando')).toBeNull();
   });
 });
 
 describe('uso anónimo en el resumen (TRV-12)', () => {
   test('suma los días por evento y pilar', async () => {
     const opened = { name: 'pilar.abierto', area: 'citas', to: null };
-    mockApi(
-      { body: [] },
-      {
+    mockApi({
+      'GET admin/platform/summary': { body: [] },
+      'GET admin/platform/usage': {
         body: [
           { ...opened, day: '2026-12-21', count: 3 },
           { ...opened, day: '2026-12-20', count: 2 },
         ],
       },
-    );
+    });
     render(<Summary />);
     expect(await screen.findByText('Pilar abierto')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();

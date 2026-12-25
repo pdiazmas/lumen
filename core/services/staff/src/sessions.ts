@@ -9,7 +9,7 @@ import { keyedDigest, randomToken } from '@lumen/crypto';
 import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, type StaffContext } from './context';
-import { challenges, invites, members, sessions } from './schema';
+import { challenges, grants, invites, members, sessions } from './schema';
 
 const SESSION_MINUTES = 8 * 60;
 const IDLE_MINUTES = 30;
@@ -85,13 +85,14 @@ export class StaffSessionService {
       .where(eq(sessions.digest, this.digest(token)));
   }
 
-  /** Borra retos, invitaciones y sesiones que ya no sirven; quién entró queda en el registro. */
+  /** Borra retos, invitaciones, sesiones y accesos que ya no sirven; quién entró queda en el registro. */
   async purgeExpired(): Promise<void> {
     const now = this.ctx.clock.now();
     const before = addMinutes(now, -KEEP_DAYS * 24 * 60);
     await this.ctx.db.delete(challenges).where(lt(challenges.expiresAt, now));
     await this.ctx.db.delete(invites).where(lt(invites.expiresAt, before));
     await this.ctx.db.delete(sessions).where(lt(sessions.expiresAt, before));
+    await this.ctx.db.delete(grants).where(lt(grants.createdAt, before));
   }
 
   private digest(token: string) {

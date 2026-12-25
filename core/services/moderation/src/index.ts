@@ -3,6 +3,7 @@ import type { ModerationContext } from './context';
 import { DecisionService } from './decisions';
 import { IntakeService } from './intake';
 import { MineService } from './mine';
+import { RetentionService } from './retention';
 import { TransparencyService } from './transparency';
 
 export * from './context';
@@ -21,6 +22,7 @@ export function createModeration(ctx: ModerationContext) {
     cases,
     decisions: new DecisionService(ctx, cases),
     mine,
+    retention: new RetentionService(ctx),
     transparency: new TransparencyService(ctx),
     center: mine.center(),
   };

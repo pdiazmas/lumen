@@ -13794,6 +13794,7 @@
                               "seguridad.session",
                               "seguridad.decision",
                               "seguridad.measure",
+                              "seguridad.appeal",
                               "seguridad.soporte",
                               "social.like",
                               "social.comment",
@@ -66888,6 +66889,12 @@
                               "revocada",
                               null
                             ]
+                          },
+                          "appealResolution": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -66897,7 +66904,8 @@
                           "reason",
                           "reportedAt",
                           "decision",
-                          "appeal"
+                          "appeal",
+                          "appealResolution"
                         ],
                         "additionalProperties": false
                       }
@@ -67019,6 +67027,12 @@
                               "revocada",
                               null
                             ]
+                          },
+                          "appealResolution": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -67027,7 +67041,8 @@
                           "target",
                           "reason",
                           "decision",
-                          "appeal"
+                          "appeal",
+                          "appealResolution"
                         ],
                         "additionalProperties": false
                       }
@@ -74739,12 +74754,19 @@
                         "additionalProperties": false
                       }
                     },
+                    "next": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "intact": {
                       "type": "boolean"
                     }
                   },
                   "required": [
                     "entries",
+                    "next",
                     "intact"
                   ],
                   "additionalProperties": false
@@ -76070,6 +76092,12 @@
                               }
                             ]
                           },
+                          "caseRef": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "detail": {
                             "type": "string"
                           }
@@ -76078,17 +76106,122 @@
                           "at",
                           "kind",
                           "origin",
+                          "caseRef",
                           "detail"
                         ],
                         "additionalProperties": false
                       }
                     },
-                    "openCaseId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "format": "uuid"
+                    "openCases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "social",
+                                  "banco",
+                                  "trabajo",
+                                  "citas",
+                                  "comida",
+                                  "tienda",
+                                  "empresas"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "nucleo"
+                                ]
+                              }
+                            ]
+                          },
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "cuenta",
+                              "perfil",
+                              "publicacion",
+                              "comentario",
+                              "historia",
+                              "producto",
+                              "mensajes",
+                              "enlace"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "acoso",
+                              "suplantacion",
+                              "fraude",
+                              "sexual",
+                              "odio",
+                              "menor",
+                              "ilegal",
+                              "spam",
+                              "otro"
+                            ]
+                          },
+                          "detection": {
+                            "type": "string",
+                            "enum": [
+                              "usuario",
+                              "automatica",
+                              "aviso"
+                            ]
+                          },
+                          "urgent": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "abierto",
+                              "resuelto"
+                            ]
+                          },
+                          "reports": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ref",
+                          "origin",
+                          "target",
+                          "reason",
+                          "detection",
+                          "urgent",
+                          "status",
+                          "reports",
+                          "accountId",
+                          "openedAt"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "contact": {
                       "type": [
@@ -76119,7 +76252,7 @@
                   "required": [
                     "account",
                     "events",
-                    "openCaseId",
+                    "openCases",
                     "contact"
                   ],
                   "additionalProperties": false
@@ -76932,6 +77065,12 @@
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "username": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -76944,7 +77083,8 @@
                           "status",
                           "approvedBy",
                           "expiresAt",
-                          "createdAt"
+                          "createdAt",
+                          "username"
                         ],
                         "additionalProperties": false
                       }
@@ -78367,7 +78507,7 @@
     },
     "/v1/admin/moderation/cases": {
       "get": {
-        "summary": "Cola de moderación",
+        "summary": "Cola de moderación y total de casos abiertos",
         "security": [
           {
             "staff": []
@@ -78379,115 +78519,129 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "ref": {
-                        "type": "string"
-                      },
-                      "origin": {
-                        "anyOf": [
-                          {
+                  "type": "object",
+                  "properties": {
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
                             "type": "string",
-                            "enum": [
-                              "social",
-                              "banco",
-                              "trabajo",
-                              "citas",
-                              "comida",
-                              "tienda",
-                              "empresas"
+                            "format": "uuid"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "social",
+                                  "banco",
+                                  "trabajo",
+                                  "citas",
+                                  "comida",
+                                  "tienda",
+                                  "empresas"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "nucleo"
+                                ]
+                              }
                             ]
                           },
-                          {
+                          "target": {
                             "type": "string",
                             "enum": [
-                              "nucleo"
+                              "cuenta",
+                              "perfil",
+                              "publicacion",
+                              "comentario",
+                              "historia",
+                              "producto",
+                              "mensajes",
+                              "enlace"
                             ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "acoso",
+                              "suplantacion",
+                              "fraude",
+                              "sexual",
+                              "odio",
+                              "menor",
+                              "ilegal",
+                              "spam",
+                              "otro"
+                            ]
+                          },
+                          "detection": {
+                            "type": "string",
+                            "enum": [
+                              "usuario",
+                              "automatica",
+                              "aviso"
+                            ]
+                          },
+                          "urgent": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "abierto",
+                              "resuelto"
+                            ]
+                          },
+                          "reports": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
-                        ]
-                      },
-                      "target": {
-                        "type": "string",
-                        "enum": [
-                          "cuenta",
-                          "perfil",
-                          "publicacion",
-                          "comentario",
-                          "historia",
-                          "producto",
-                          "mensajes",
-                          "enlace"
-                        ]
-                      },
-                      "reason": {
-                        "type": "string",
-                        "enum": [
-                          "acoso",
-                          "suplantacion",
-                          "fraude",
-                          "sexual",
-                          "odio",
-                          "menor",
-                          "ilegal",
-                          "spam",
-                          "otro"
-                        ]
-                      },
-                      "detection": {
-                        "type": "string",
-                        "enum": [
-                          "usuario",
-                          "automatica",
-                          "aviso"
-                        ]
-                      },
-                      "urgent": {
-                        "type": "boolean"
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "abierto",
-                          "resuelto"
-                        ]
-                      },
-                      "reports": {
-                        "type": "integer",
-                        "minimum": 0
-                      },
-                      "accountId": {
-                        "type": [
-                          "string",
-                          "null"
+                        },
+                        "required": [
+                          "id",
+                          "ref",
+                          "origin",
+                          "target",
+                          "reason",
+                          "detection",
+                          "urgent",
+                          "status",
+                          "reports",
+                          "accountId",
+                          "openedAt"
                         ],
-                        "format": "uuid"
-                      },
-                      "openedAt": {
-                        "type": "string",
-                        "format": "date-time"
+                        "additionalProperties": false
                       }
                     },
-                    "required": [
-                      "id",
-                      "ref",
-                      "origin",
-                      "target",
-                      "reason",
-                      "detection",
-                      "urgent",
-                      "status",
-                      "reports",
-                      "accountId",
-                      "openedAt"
-                    ],
-                    "additionalProperties": false
-                  }
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "cases",
+                    "total"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
@@ -79620,9 +79774,276 @@
         }
       }
     },
+    "/v1/admin/moderation/cases/{id}/reopen": {
+      "post": {
+        "summary": "Devolver a la cola un caso decidido por error",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/moderation/appeals": {
       "get": {
-        "summary": "Casos con reclamaciones abiertas",
+        "summary": "Reclamaciones por resolver",
         "security": [
           {
             "staff": []
@@ -79642,104 +80063,123 @@
                         "type": "string",
                         "format": "uuid"
                       },
-                      "ref": {
-                        "type": "string"
-                      },
-                      "origin": {
-                        "anyOf": [
-                          {
+                      "case": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
                             "type": "string",
-                            "enum": [
-                              "social",
-                              "banco",
-                              "trabajo",
-                              "citas",
-                              "comida",
-                              "tienda",
-                              "empresas"
+                            "format": "uuid"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "origin": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "social",
+                                  "banco",
+                                  "trabajo",
+                                  "citas",
+                                  "comida",
+                                  "tienda",
+                                  "empresas"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "nucleo"
+                                ]
+                              }
                             ]
                           },
-                          {
+                          "target": {
                             "type": "string",
                             "enum": [
-                              "nucleo"
+                              "cuenta",
+                              "perfil",
+                              "publicacion",
+                              "comentario",
+                              "historia",
+                              "producto",
+                              "mensajes",
+                              "enlace"
                             ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "acoso",
+                              "suplantacion",
+                              "fraude",
+                              "sexual",
+                              "odio",
+                              "menor",
+                              "ilegal",
+                              "spam",
+                              "otro"
+                            ]
+                          },
+                          "detection": {
+                            "type": "string",
+                            "enum": [
+                              "usuario",
+                              "automatica",
+                              "aviso"
+                            ]
+                          },
+                          "urgent": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "abierto",
+                              "resuelto"
+                            ]
+                          },
+                          "reports": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid"
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time"
                           }
-                        ]
-                      },
-                      "target": {
-                        "type": "string",
-                        "enum": [
-                          "cuenta",
-                          "perfil",
-                          "publicacion",
-                          "comentario",
-                          "historia",
-                          "producto",
-                          "mensajes",
-                          "enlace"
-                        ]
-                      },
-                      "reason": {
-                        "type": "string",
-                        "enum": [
-                          "acoso",
-                          "suplantacion",
-                          "fraude",
-                          "sexual",
-                          "odio",
-                          "menor",
-                          "ilegal",
-                          "spam",
-                          "otro"
-                        ]
-                      },
-                      "detection": {
-                        "type": "string",
-                        "enum": [
-                          "usuario",
-                          "automatica",
-                          "aviso"
-                        ]
-                      },
-                      "urgent": {
-                        "type": "boolean"
-                      },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "abierto",
-                          "resuelto"
-                        ]
-                      },
-                      "reports": {
-                        "type": "integer",
-                        "minimum": 0
-                      },
-                      "accountId": {
-                        "type": [
-                          "string",
-                          "null"
+                        },
+                        "required": [
+                          "id",
+                          "ref",
+                          "origin",
+                          "target",
+                          "reason",
+                          "detection",
+                          "urgent",
+                          "status",
+                          "reports",
+                          "accountId",
+                          "openedAt"
                         ],
-                        "format": "uuid"
+                        "additionalProperties": false
                       },
-                      "openedAt": {
+                      "createdAt": {
                         "type": "string",
                         "format": "date-time"
                       }
                     },
                     "required": [
                       "id",
-                      "ref",
-                      "origin",
-                      "target",
-                      "reason",
-                      "detection",
-                      "urgent",
-                      "status",
-                      "reports",
-                      "accountId",
-                      "openedAt"
+                      "case",
+                      "createdAt"
                     ],
                     "additionalProperties": false
                   }
@@ -80299,7 +80739,386 @@
     },
     "/v1/admin/support/cases": {
       "get": {
-        "summary": "Cola de soporte",
+        "summary": "Cola de soporte y total de casos sin resolver",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cases": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "topic": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "social",
+                                  "banco",
+                                  "trabajo",
+                                  "citas",
+                                  "comida",
+                                  "tienda",
+                                  "empresas"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "nucleo"
+                                ]
+                              }
+                            ]
+                          },
+                          "subject": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "abierto",
+                              "en-revision",
+                              "resuelto"
+                            ]
+                          },
+                          "awaiting": {
+                            "type": "string",
+                            "enum": [
+                              "equipo",
+                              "persona"
+                            ]
+                          },
+                          "openedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "accountId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "username": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "waitingMinutes": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ref",
+                          "topic",
+                          "subject",
+                          "status",
+                          "awaiting",
+                          "openedAt",
+                          "updatedAt",
+                          "accountId",
+                          "username",
+                          "waitingMinutes"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "cases",
+                    "total"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/cases/resolved": {
+      "get": {
+        "summary": "Últimos casos de soporte resueltos",
         "security": [
           {
             "staff": []
@@ -80374,6 +81193,12 @@
                         "type": "string",
                         "format": "uuid"
                       },
+                      "username": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
                       "waitingMinutes": {
                         "type": [
                           "integer",
@@ -80392,6 +81217,7 @@
                       "openedAt",
                       "updatedAt",
                       "accountId",
+                      "username",
                       "waitingMinutes"
                     ],
                     "additionalProperties": false
@@ -80733,6 +81559,12 @@
                           "type": "string",
                           "format": "uuid"
                         },
+                        "username": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "waitingMinutes": {
                           "type": [
                             "integer",
@@ -80751,6 +81583,7 @@
                         "openedAt",
                         "updatedAt",
                         "accountId",
+                        "username",
                         "waitingMinutes"
                       ],
                       "additionalProperties": false
@@ -81076,10 +81909,15 @@
                 "properties": {
                   "text": {
                     "type": "string"
+                  },
+                  "seenAt": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 },
                 "required": [
-                  "text"
+                  "text",
+                  "seenAt"
                 ],
                 "additionalProperties": false
               }
@@ -81348,6 +82186,559 @@
     "/v1/admin/support/cases/{id}/resolve": {
       "post": {
         "summary": "Dar un caso por resuelto",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seenAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "seenAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/cases/{id}/reopen": {
+      "post": {
+        "summary": "Reabrir un caso resuelto por error",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "400": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/cases/{id}/call": {
+      "post": {
+        "summary": "Anunciar en la app de la persona que LUMEN la va a llamar",
         "security": [
           {
             "staff": []

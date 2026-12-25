@@ -6,12 +6,22 @@ import {
   type MyReport,
   type Notice,
 } from '@lumen/contracts';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
 import { toDecision } from './cases';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, reports } from './schema';
 
 type CaseRow = typeof cases.$inferSelect;
+
+/**
+ * A quien denunció se le cuenta el resultado, no los motivos, que pueden llevar datos de la persona
+ * afectada. Si el caso ha vuelto a la cola, está otra vez en revisión.
+ */
+const forReporter = (row: CaseRow, outcome: MyDecision): MyDecision => ({
+  ...outcome,
+  decision:
+    row.status === 'abierto' || !outcome.decision ? null : { ...outcome.decision, statement: '' },
+});
 
 /** Lo que ve cada persona: sus denuncias y las decisiones sobre lo suyo (m-trv-mis-denuncias). */
 export class MineService {
@@ -38,26 +48,29 @@ export class MineService {
       accountId,
     );
     const myReports: MyReport[] = reported.map(({ report, case: row }) => ({
-      ...outcome(row),
+      ...forReporter(row, outcome(row)),
       reason: report.reason,
       reportedAt: report.createdAt.toISOString(),
     }));
-    const myDecisions: MyDecision[] = affectedCases.map(outcome);
+    // Una denuncia archivada sin que hubiera medida no se le cuenta: solo sabría que la denunciaron.
+    const measured = new Set(
+      affected.filter((r) => r.decisions.action !== 'sin-infraccion').map((r) => r.cases.id),
+    );
+    const myDecisions: MyDecision[] = affectedCases.filter((c) => measured.has(c.id)).map(outcome);
     return { reports: myReports, decisions: myDecisions };
   }
 
   /**
-   * Avisa en el centro de cada decisión sobre lo que denunció y de cada medida sobre lo suyo,
-   * mientras se puede reclamar.
+   * Avisa en el centro de cada decisión sobre lo que denunció, de cada medida sobre lo suyo y de
+   * la respuesta a sus reclamaciones, mientras se puede reclamar.
    */
   center(): CenterSource {
     return {
       topic: 'seguridad',
       notices: async ({ accountId }) => {
         const { reports: mine, decisions: onMe } = await this.get(accountId);
-        const since = new Date(
-          this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000,
-        ).toISOString();
+        const start = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000);
+        const since = start.toISOString();
         const toNotices =
           (kind: 'seguridad.decision' | 'seguridad.measure') =>
           ({ caseId, decision }: MyDecision): Notice[] =>
@@ -84,9 +97,39 @@ export class MineService {
                 : 'seguridad.measure',
             )(mine),
           ),
+          ...(await this.answered(accountId, start)),
         ];
       },
     };
+  }
+
+  /**
+   * Reclamaciones contestadas. Si a la persona afectada se le da la razón, ya se entera por la
+   * decisión nueva que revoca la suya.
+   */
+  private async answered(accountId: string, since: Date): Promise<Notice[]> {
+    const rows = await this.ctx.db
+      .select({ appeal: appeals, caseId: decisions.caseId })
+      .from(appeals)
+      .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
+      .innerJoin(cases, eq(cases.id, decisions.caseId))
+      .where(
+        and(
+          eq(appeals.accountId, accountId),
+          gt(appeals.resolvedAt, since),
+          or(eq(appeals.status, 'confirmada'), ne(cases.accountId, accountId)),
+        ),
+      );
+    return rows.map(({ appeal, caseId }) => ({
+      id: `seguridad.appeal:${appeal.id}`,
+      topic: 'seguridad',
+      kind: 'seguridad.appeal',
+      actors: [],
+      others: 0,
+      ref: caseId,
+      detail: appeal.status,
+      at: appeal.resolvedAt!.toISOString(),
+    }));
   }
 
   /** Última decisión de cada caso y si esta persona la reclamó. */
@@ -99,17 +142,21 @@ export class MineService {
             .select()
             .from(decisions)
             .where(inArray(decisions.caseId, ids))
-            .orderBy(decisions.decidedAt);
+            .orderBy(decisions.decidedAt, decisions.id);
     const latest = new Map(history.map((d) => [d.caseId, d]));
     const decisionIds = history.map((d) => d.id);
     const claimed =
       decisionIds.length === 0
         ? []
         : await this.ctx.db
-            .select({ decisionId: appeals.decisionId, status: appeals.status })
+            .select({
+              decisionId: appeals.decisionId,
+              status: appeals.status,
+              resolution: appeals.resolution,
+            })
             .from(appeals)
             .where(and(inArray(appeals.decisionId, decisionIds), eq(appeals.accountId, accountId)));
-    const appealOf = new Map(claimed.map((a) => [a.decisionId, a.status]));
+    const appealOf = new Map(claimed.map((a) => [a.decisionId, a]));
     const caseAppeal = new Map(history.map((d) => [d.caseId, appealOf.get(d.id)]));
     return (row: CaseRow): MyDecision => {
       const decision = latest.get(row.id);
@@ -119,7 +166,8 @@ export class MineService {
         target: row.target,
         reason: row.reason,
         decision: decision ? toDecision(decision) : null,
-        appeal: caseAppeal.get(row.id) ?? null,
+        appeal: caseAppeal.get(row.id)?.status ?? null,
+        appealResolution: caseAppeal.get(row.id)?.resolution ?? null,
       };
     };
   }

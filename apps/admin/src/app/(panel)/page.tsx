@@ -1,6 +1,6 @@
 'use client';
 import type { AnalyticsCount, QueueName, QueueStats } from '@lumen/contracts';
-import { Badge, Loading, Page, Table } from '@/components/ui';
+import { Badge, Loaded, Page, Table } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ORIGIN, QUEUE, USAGE_EVENT, formatMinutes } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
@@ -39,7 +39,7 @@ function Usage() {
   return (
     <>
       <h2 className="t-title-sm">Uso en los últimos 7 días</h2>
-      <Table head={['Evento', 'Pilar', 'Hacia', 'Veces']}>
+      <Table label="Uso" head={['Evento', 'Pilar', 'Hacia', 'Veces']}>
         {weekTotals(data).map((c) => (
           <tr key={`${c.name}|${c.area}|${c.to ?? ''}`}>
             <td>{USAGE_EVENT[c.name]}</td>
@@ -54,37 +54,37 @@ function Usage() {
 }
 
 export default function Summary() {
-  const { data, error } = useResource(() => api<QueueStats[]>('GET', 'platform/summary'), []);
+  const queues = useResource(() => api<QueueStats[]>('GET', 'platform/summary'), []);
   return (
     <Page title="Resumen">
-      {!data ? (
-        <Loading error={error} />
-      ) : (
-        <>
-          <div className="grid">
-            {data.map((q) => (
-              <div key={q.queue} className="tile">
-                <span className="t-body-sm mut">{TILE[q.queue]}</span>
-                <strong>{q.available ? q.pending : '—'}</strong>
-              </div>
-            ))}
-          </div>
-          <Table head={['Cola', 'Pendientes', 'Más antiguo', 'Objetivo', 'Estado']}>
-            {data.map((q) => (
-              <tr key={q.queue}>
-                <td>{QUEUE[q.queue]}</td>
-                <td>{q.available ? q.pending : '—'}</td>
-                <td>{q.oldestMinutes === null ? '—' : formatMinutes(q.oldestMinutes)}</td>
-                <td>{formatMinutes(q.targetMinutes)}</td>
-                <td>
-                  <QueueBadge queue={q} />
-                </td>
-              </tr>
-            ))}
-          </Table>
-          <Usage />
-        </>
-      )}
+      <Loaded resource={queues}>
+        {(data) => (
+          <>
+            <div className="grid">
+              {data.map((q) => (
+                <div key={q.queue} className="tile">
+                  <span className="t-body-sm mut">{TILE[q.queue]}</span>
+                  <strong>{q.available ? q.pending : '—'}</strong>
+                </div>
+              ))}
+            </div>
+            <Table label="Colas" head={['Cola', 'Pendientes', 'Más antiguo', 'Objetivo', 'Estado']}>
+              {data.map((q) => (
+                <tr key={q.queue}>
+                  <td>{QUEUE[q.queue]}</td>
+                  <td>{q.available ? q.pending : '—'}</td>
+                  <td>{q.oldestMinutes === null ? '—' : formatMinutes(q.oldestMinutes)}</td>
+                  <td>{formatMinutes(q.targetMinutes)}</td>
+                  <td>
+                    <QueueBadge queue={q} />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+      </Loaded>
+      <Usage />
     </Page>
   );
 }

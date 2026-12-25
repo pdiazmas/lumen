@@ -151,7 +151,7 @@ describe('rutas de la Tienda (TIE)', () => {
     await post(marta, report, { reason: 'fraude', text: 'Es una copia' }).expect(204);
     const staff = await staffAuth('moderacion');
     const queue = await http().get('/v1/admin/moderation/cases').set(staff).expect(200);
-    const found = queue.body.find((item: { origin: string }) => item.origin === 'tienda');
+    const found = queue.body.cases.find((item: { origin: string }) => item.origin === 'tienda');
     expect(found).toMatchObject({ target: 'producto' });
     await http()
       .post(`/v1/admin/moderation/cases/${found.id}/decision`)

@@ -9,14 +9,19 @@ import {
   type SupportOpen,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, isNotNull, max, min, ne } from 'drizzle-orm';
-import type { SupportAgent, SupportContext } from './context';
+import { and, asc, count, desc, eq, gt, isNotNull, max, min, ne, sql } from 'drizzle-orm';
+import type { SupportAgent, SupportContext, SupportDb } from './context';
 import { cases, messages } from './schema';
 
 type CaseRow = typeof cases.$inferSelect;
 type MessageRow = typeof messages.$inferSelect;
 
+/** Caso para el panel, sin el nombre de usuario: lo pone la identidad. */
+export type QueuedCase = Omit<StaffSupportCase, 'username'>;
+
 const NOTICE_DAYS = 30;
+/** Lo más que devuelve de una vez la cola del panel. */
+const QUEUE_PAGE = 100;
 
 export const supportRef = (seq: number) => `S-${seq}`;
 
@@ -49,14 +54,16 @@ export class SupportService {
   constructor(private readonly ctx: SupportContext) {}
 
   async open(accountId: string, { topic, subject, text }: SupportOpen): Promise<SupportCase> {
-    const [open] = await this.ctx.db
-      .select({ n: count() })
-      .from(cases)
-      .where(and(eq(cases.accountId, accountId), ne(cases.status, 'resuelto')));
-    if ((open?.n ?? 0) >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
     const now = this.ctx.clock.now();
     const id = uuidv7();
     const row = await this.ctx.db.transaction(async (tx) => {
+      // De uno en uno por persona, para que varios a la vez no pasen del tope.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${accountId}))`);
+      const open = await tx.$count(
+        cases,
+        and(eq(cases.accountId, accountId), ne(cases.status, 'resuelto')),
+      );
+      if (open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
       const [created] = await tx
         .insert(cases)
         .values({ id, accountId, topic, subject, waitingSince: now, openedAt: now, updatedAt: now })
@@ -109,13 +116,43 @@ export class SupportService {
   // --- Panel del personal ---
 
   /** Cola: primero lo que más tiempo lleva esperando respuesta del equipo. */
-  async queue(): Promise<StaffSupportCase[]> {
+  async queue(): Promise<{ cases: QueuedCase[]; total: number }> {
+    const open = ne(cases.status, 'resuelto');
     const rows = await this.ctx.db
       .select()
       .from(cases)
-      .where(ne(cases.status, 'resuelto'))
-      .orderBy(asc(cases.waitingSince), asc(cases.updatedAt));
+      .where(open)
+      .orderBy(asc(cases.waitingSince), asc(cases.updatedAt))
+      .limit(QUEUE_PAGE);
+    return {
+      cases: rows.map((r) => this.toStaffCase(r)),
+      total: await this.ctx.db.$count(cases, open),
+    };
+  }
+
+  /** Los últimos resueltos, por si hay que reabrir alguno. */
+  async resolved(): Promise<QueuedCase[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(cases)
+      .where(eq(cases.status, 'resuelto'))
+      .orderBy(desc(cases.updatedAt))
+      .limit(QUEUE_PAGE);
     return rows.map((r) => this.toStaffCase(r));
+  }
+
+  /** Números de los casos sin resolver de una cuenta: justifican un acceso temporal (SEC-21). */
+  async openRefs(accountId: string): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ seq: cases.seq })
+      .from(cases)
+      .where(and(eq(cases.accountId, accountId), ne(cases.status, 'resuelto')));
+    return rows.map((r) => supportRef(r.seq));
+  }
+
+  /** Caso para comprobar el acceso, sin leer la conversación. */
+  async summary(caseId: string): Promise<QueuedCase> {
+    return this.toStaffCase(await this.find(caseId));
   }
 
   async detail(caseId: string) {
@@ -123,12 +160,12 @@ export class SupportService {
     return { case: this.toStaffCase(row), messages: await this.messagesOf(caseId) };
   }
 
-  async reply(agent: SupportAgent, caseId: string, text: string): Promise<void> {
-    const row = await this.find(caseId);
-    if (row.status === 'resuelto') throw new LumenError('CONFLICT');
+  /** `seenAt`: el `updatedAt` del caso que leyó quien contesta; si ha cambiado, CONFLICT. */
+  async reply(agent: SupportAgent, caseId: string, text: string, seenAt: Date): Promise<void> {
     const now = this.ctx.clock.now();
     const [firstName] = agent.name.trim().split(/\s+/);
     await this.ctx.db.transaction(async (tx) => {
+      await this.change(tx, caseId, seenAt, { status: 'en-revision', waitingSince: null });
       await tx.insert(messages).values({
         id: uuidv7(),
         caseId,
@@ -137,27 +174,45 @@ export class SupportService {
         text,
         sentAt: now,
       });
-      await tx
-        .update(cases)
-        .set({ status: 'en-revision', waitingSince: null, updatedAt: now })
-        .where(eq(cases.id, caseId));
     });
   }
 
-  async resolve(caseId: string): Promise<void> {
-    await this.find(caseId);
-    await this.ctx.db
-      .update(cases)
-      .set({ status: 'resuelto', waitingSince: null, updatedAt: this.ctx.clock.now() })
-      .where(eq(cases.id, caseId));
+  /** Igual que `reply`: no se cierra un caso con un mensaje que nadie ha leído. */
+  async resolve(caseId: string, seenAt: Date): Promise<void> {
+    await this.change(this.ctx.db, caseId, seenAt, { status: 'resuelto', waitingSince: null });
   }
 
-  /** Pendientes de respuesta del equipo y cuánto lleva el más antiguo (d-adm-resumen). */
+  /** Deshace un cierre por error: el caso vuelve a la cola del equipo. */
+  async reopen(caseId: string): Promise<void> {
+    const now = this.ctx.clock.now();
+    const reopened = await this.ctx.db
+      .update(cases)
+      .set({ status: 'en-revision', waitingSince: now, updatedAt: now })
+      .where(and(eq(cases.id, caseId), eq(cases.status, 'resuelto')))
+      .returning({ id: cases.id });
+    if (reopened.length === 0) throw new LumenError('CONFLICT');
+  }
+
+  private async change(
+    db: SupportDb,
+    caseId: string,
+    seenAt: Date,
+    values: Pick<CaseRow, 'status' | 'waitingSince'>,
+  ): Promise<void> {
+    const changed = await db
+      .update(cases)
+      .set({ ...values, updatedAt: this.ctx.clock.now() })
+      .where(and(eq(cases.id, caseId), eq(cases.updatedAt, seenAt), ne(cases.status, 'resuelto')))
+      .returning({ id: cases.id });
+    if (changed.length === 0) throw new LumenError('CONFLICT');
+  }
+
   /** Borra los casos de una cuenta que se ha borrado, con sus mensajes (SEC-32). */
   async purgeAccount(accountId: string): Promise<void> {
     await this.ctx.db.delete(cases).where(eq(cases.accountId, accountId));
   }
 
+  /** Pendientes de respuesta del equipo y cuánto lleva el más antiguo (d-adm-resumen). */
   async stats(): Promise<{ pending: number; oldestMinutes: number | null }> {
     const [row] = await this.ctx.db
       .select({ n: count(), oldest: min(cases.waitingSince) })
@@ -203,7 +258,7 @@ export class SupportService {
     };
   }
 
-  private toStaffCase(row: CaseRow): StaffSupportCase {
+  private toStaffCase(row: CaseRow): QueuedCase {
     return {
       ...toCase(row),
       accountId: row.accountId,
