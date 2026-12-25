@@ -10,6 +10,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { LoadError } from '@/shell/LoadError';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { limitedHome } from '@/state/limits';
 import { recoveryStorage } from '@/state/tokenStorage';
 
 const loadStatus = async (): Promise<(RecoveryStatus & { recoveryId: string }) | null> => {
@@ -31,7 +32,8 @@ export default function RecuperarEspera() {
       await recoveryStorage.clear();
       await completeSignIn(result);
       // La cuenta sigue atada al correo o al teléfono de antes: es el momento de cambiarlo.
-      router.push({ pathname: '/ajustes/contacto', params: { recuperada: '1' } });
+      if (!limitedHome(result.status === 'authenticated' ? result.account : null))
+        router.push({ pathname: '/ajustes/contacto', params: { recuperada: '1' } });
     },
     { FORBIDDEN: 'safety.recoverClosed' },
   );

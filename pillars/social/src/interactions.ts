@@ -19,6 +19,7 @@ export class InteractionService {
   ) {}
 
   async like(viewerId: string, postId: string): Promise<LikeResponse> {
+    await this.ctx.identity.assertModeOn(viewerId);
     await this.visibility.post(viewerId, postId);
     await this.ctx.db
       .insert(likes)
@@ -40,6 +41,7 @@ export class InteractionService {
    * restringida o lleva una palabra oculta, se guarda oculto y sin avisar a nadie.
    */
   async comment(viewerId: string, postId: string, body: string): Promise<Comment> {
+    await this.ctx.identity.assertModeOn(viewerId);
     const post = await this.visibility.post(viewerId, postId);
     await this.safety.assertCanComment(post.authorId, viewerId);
     const hidden = await this.safety.hidesComment(post.authorId, viewerId, body);
@@ -91,6 +93,7 @@ export class InteractionService {
       await this.ctx.db.delete(commentLikes).where(mine);
       return;
     }
+    await this.ctx.identity.assertModeOn(viewerId);
     await this.ctx.db
       .insert(commentLikes)
       .values({ commentId, accountId: viewerId, createdAt: this.ctx.clock.now() })

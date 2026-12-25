@@ -89,7 +89,9 @@ describe('recuperación de la cuenta: casos que no deben entrar (NUC-14)', () =>
     const { recoveryId } = await env.identity.recovery.start('martasoler');
     await env.identity.recovery.verify(recoveryId);
     const unchecked = await env.identity.recovery.start('martasoler');
-    await env.identity.recovery.cancel(await sessionOf(env, adrian.account.id));
+    await expect(
+      env.identity.recovery.cancel(await sessionOf(env, adrian.account.id)),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
     expect((await env.identity.recovery.status(recoveryId)).status).toBe('waiting');
     expect((await env.identity.recovery.pending(adrian.account.id)).pending).toBe(false);
     await env.identity.recovery.cancel(await sessionOf(env, marta.account.id));

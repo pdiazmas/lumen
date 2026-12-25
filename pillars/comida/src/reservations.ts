@@ -134,7 +134,7 @@ export class ReservationService {
     return this.view(row, await this.restaurantService.row(row.restaurantId));
   }
 
-  async list(ownerId: string): Promise<Reservation[]> {
+  async list(ownerId: string, max = RESERVATIONS_SHOWN): Promise<Reservation[]> {
     const { day } = localNow(this.ctx.clock.now());
     const pending = and(isNull(reservations.cancelledAt), gte(reservations.day, day));
     const select = () =>
@@ -147,11 +147,11 @@ export class ReservationService {
     const upcoming = await select()
       .where(and(eq(reservations.ownerId, ownerId), pending))
       .orderBy(asc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN);
+      .limit(max);
     const history = await select()
       .where(and(eq(reservations.ownerId, ownerId), not(pending!)))
       .orderBy(desc(reservations.day), asc(reservations.minutes))
-      .limit(RESERVATIONS_SHOWN - upcoming.length);
+      .limit(max - upcoming.length);
     return [...upcoming, ...history].map((row) => this.view(row.reservation, row));
   }
 

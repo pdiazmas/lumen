@@ -142,13 +142,13 @@ export class OrderService {
     return row;
   }
 
-  async list(ownerId: string): Promise<Order[]> {
+  async list(ownerId: string, max = ORDERS_SHOWN): Promise<Order[]> {
     const rows = await this.ctx.db
       .select()
       .from(orders)
       .where(eq(orders.ownerId, ownerId))
       .orderBy(desc(orders.id))
-      .limit(ORDERS_SHOWN);
+      .limit(max);
     return this.view(rows);
   }
 

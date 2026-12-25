@@ -15,6 +15,7 @@ import {
   inArray,
   like,
   min,
+  not,
   notInArray,
   or,
   sql,
@@ -37,13 +38,14 @@ const FILTERS: Record<AccountFilter, SQL | undefined> = {
 };
 /** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
 const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
-/** Para reactivar una cuenta congelada, que ya puede estar verificada (NUC-25). */
 const FROZEN = eq(accounts.status, 'frozen');
+/** El selfie para reactivar una cuenta congelada, que ya puede estar verificada (NUC-25). */
+const TO_REACTIVATE = eq(verifications.purpose, 'reactivate');
 /** O la comprobación es de una recuperación: esas son siempre de cuentas ya verificadas (NUC-14). */
 const FOR_RECOVERY = sql<boolean>`exists (select 1 from ${recoveries} where ${recoveries.verificationId} = ${verifications.id} and ${recoveries.status} = 'verifying')`;
 const IN_REVIEW = and(
   eq(verifications.status, 'needs_review'),
-  or(UNDECIDED, FROZEN, FOR_RECOVERY),
+  or(and(not(TO_REACTIVATE), UNDECIDED), and(TO_REACTIVATE, FROZEN), FOR_RECOVERY),
 );
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -117,19 +119,29 @@ export class StaffViewService {
     return row?.id ?? null;
   }
 
+  /**
+   * El proveedor se equivocó al decir que era menor: la cuenta vuelve a estar sin verificar y puede
+   * repetir la comprobación. No la aprueba nadie a mano.
+   */
+  async clearUnderage(accountId: string): Promise<void> {
+    const cleared = await this.ctx.db
+      .update(accounts)
+      .set({ verification: 'none' })
+      .where(and(eq(accounts.id, accountId), eq(accounts.verification, 'underage')))
+      .returning({ id: accounts.id });
+    if (!cleared.length) throw new LumenError('CONFLICT');
+    await tellOwner(this.ctx, accountId, 'verification_again').catch(() => {});
+  }
+
   /** Congelada o cerrada: su app no enseña avisos ni llamadas anunciadas. */
   async isCutOff(accountId: string): Promise<boolean> {
     const { status, moderation } = await findAccount(this.ctx, accountId);
     return status === 'frozen' || moderation === 'cerrada';
   }
 
-  /** Dice por correo o SMS lo que esa persona no puede ver en el centro de avisos. */
-  async tellIfCutOff(
-    accountId: string,
-    news: 'appeal_answered' | 'support_answered',
-  ): Promise<void> {
-    const cutOff = await this.isCutOff(accountId).catch(() => false);
-    if (cutOff) await tellOwner(this.ctx, accountId, news).catch(() => {});
+  /** Dice por correo o SMS lo que una persona sin centro de avisos no puede ver en él. */
+  async tell(accountId: string, news: 'appeal_answered' | 'support_answered'): Promise<void> {
+    await tellOwner(this.ctx, accountId, news).catch(() => {});
   }
 
   async contact(accountId: string): Promise<AccountContact> {
@@ -248,8 +260,10 @@ export class StaffViewService {
           ...(approved ? { isAdult: true } : {}),
         })
         .where(and(eq(verifications.id, sessionId), eq(verifications.status, 'needs_review')))
-        .returning({ accountId: verifications.accountId });
+        .returning({ accountId: verifications.accountId, purpose: verifications.purpose });
       if (!session) throw new LumenError('NOT_FOUND');
+      // El selfie de reactivar no dice nada de la identidad: ni da la insignia ni la quita.
+      if (session.purpose === 'reactivate') return;
       const changed = await tx
         .update(accounts)
         .set({
@@ -258,12 +272,7 @@ export class StaffViewService {
         })
         .where(and(eq(accounts.id, session.accountId), UNDECIDED))
         .returning({ id: accounts.id });
-      if (!approved || changed.length > 0 || forRecovery) return;
-      const [frozen] = await tx
-        .select({ id: accounts.id })
-        .from(accounts)
-        .where(and(eq(accounts.id, session.accountId), FROZEN));
-      if (!frozen) throw new LumenError('CONFLICT');
+      if (approved && !changed.length && !forRecovery) throw new LumenError('CONFLICT');
     });
     // Decidida está: si el aviso al dueño no sale, quien recupera lo reintenta al consultarla.
     if (forRecovery) await this.recovery.reviewed(sessionId).catch(() => undefined);

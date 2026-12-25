@@ -22,6 +22,7 @@ import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
+import { accountMeasures } from '../moderation/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
@@ -128,7 +129,7 @@ export function citasAppHarness() {
         : undefined;
       const moderationEnv = moderation
         ? await createTestModeration({
-            accounts: identity.staff,
+            accounts: accountMeasures(identity, citasEnv.citas),
             accountByUsername: async (username) =>
               (await identity.directory.byUsername(username))?.accountId ?? null,
             sender: identityEnv.sender,

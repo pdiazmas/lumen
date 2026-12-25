@@ -75,14 +75,13 @@ describe('bloqueo de emergencia (NUC-25)', () => {
   test('reactivar exige un selfie posterior al bloqueo y la contraseña de dos pasos', async () => {
     const { account, tokens } = await verifiedUser();
     await env.identity.secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
+    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     const before = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, before.sessionId);
-    env.clock.advance(60);
-    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     const proof = { kind: 'password' as const, password: 'castillo-gardeny-1' };
 
     await expect(
-      env.identity.emergency.unfreeze(account.id, {
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
         verificationSessionId: before.sessionId,
         proof,
       }),
@@ -92,12 +91,12 @@ describe('bloqueo de emergencia (NUC-25)', () => {
     const selfie = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, selfie.sessionId);
     await expect(
-      env.identity.emergency.unfreeze(account.id, {
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
         verificationSessionId: selfie.sessionId,
         proof: { kind: 'password', password: 'otra-contrasena-9' },
       }),
     ).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
-    await env.identity.emergency.unfreeze(account.id, {
+    await env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
       verificationSessionId: selfie.sessionId,
       proof,
     });
@@ -117,8 +116,8 @@ describe('selfie de reactivar que no es un sí', () => {
       const result = await env.identity.verification.complete(account.id, sessionId);
       return { sessionId, ...result };
     };
-    const unfreeze = (verificationSessionId: string) =>
-      env.identity.emergency.unfreeze(account.id, {
+    const unfreeze = async (verificationSessionId: string) =>
+      env.identity.emergency.unfreeze(await principalOf(tokens.accessToken), {
         verificationSessionId,
         proof: { kind: 'password', password: PASSWORD },
       });
@@ -138,7 +137,7 @@ describe('selfie de reactivar que no es un sí', () => {
     expect((await env.identity.staff.account(id)).status).toBe('activa');
   });
 
-  test('de menor: se reactiva sin insignia, y puede llevarse o borrar sus datos', async () => {
+  test('de menor: se reactiva y puede llevarse o borrar sus datos, sin tocar la insignia', async () => {
     const { id, selfie, unfreeze } = await frozen();
     env.verifier.outcome = 'underage';
     expect((await selfie()).verification).toBe('underage');
@@ -146,7 +145,7 @@ describe('selfie de reactivar que no es un sí', () => {
     await unfreeze(sessionId);
     expect(await env.identity.staff.account(id)).toMatchObject({
       status: 'activa',
-      verification: 'underage',
+      verification: 'approved',
     });
   });
 });

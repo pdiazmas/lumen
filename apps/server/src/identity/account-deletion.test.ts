@@ -45,7 +45,9 @@ test('la que no se puede repetir no frena a las demás; la que se niega a quien 
       if (id === RICH) throw new Error('ha vuelto con dinero');
     },
   });
-  await expect(deletion.run(RICH!)).rejects.toThrow('BALANCE_REMAINING');
+  const closeSessions = jest.fn(async () => {});
+  await expect(deletion.run(RICH!, closeSessions)).rejects.toThrow('BALANCE_REMAINING');
+  expect(closeSessions).not.toHaveBeenCalled();
   expect(started.size).toBe(0);
   for (const id of [RICH, POOR]) started.add(id!);
   await expect(deletion.repeat()).rejects.toThrow('Quedan 1');

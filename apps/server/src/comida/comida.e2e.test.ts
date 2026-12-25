@@ -292,6 +292,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(home.body.friends).toMatchObject([
       { restaurant: { id, recommended: false }, people: [{ username: 'laiagiro' }], others: 0 },
     ]);
+    const social = (enabled: boolean) =>
+      http().put('/v1/modes/social').set(laia.auth).send({ enabled }).expect(200);
+    await social(false);
+    // Con Social apagado no se la nombra aquí tampoco.
+    expect((await http().get('/v1/comida/home').set(me.auth)).body.friends).toEqual([]);
+    await social(true);
     await http().delete(`/v1/comida/restaurants/${id}/recommendation`).set(laia.auth).expect(204);
     const after = await http().get('/v1/comida/home').set(me.auth).expect(200);
     expect(after.body.friends).toEqual([]);

@@ -11,8 +11,10 @@ export function limitedHome(account: Account | null): LimitedHome | null {
 
 /** Ayuda y las decisiones sobre tu cuenta: abiertas siempre, porque el plazo para reclamar corre. */
 const ALWAYS = /^\/(ayuda(\/.*)?|seguridad\/denuncias)$/;
+/** Dejar de pagar: la suscripción se cobra aunque no se pueda usar la app. */
+const PAYING = /^\/ajustes\/plus$/;
 /** Llevarse o borrar los datos. Congelada no: quien ha entrado puede tener solo el código. */
 const DATA = /^\/privacidad\/(descargar|borrar)$/;
 
 export const openWhenLimited = (account: Account | null, path: string) =>
-  ALWAYS.test(path) || (!account?.frozenAt && DATA.test(path));
+  ALWAYS.test(path) || PAYING.test(path) || (!account?.frozenAt && DATA.test(path));

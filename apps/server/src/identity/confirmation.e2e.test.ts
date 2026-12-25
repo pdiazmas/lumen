@@ -85,7 +85,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     expect(refused.body.error.code).toBe('CONFIRMATION_REQUIRED');
   });
 
-  test('con la cuenta congelada se puede confirmar para cancelar una recuperación', async () => {
+  test('con la cuenta congelada se puede confirmar, y sin recuperación en marcha cancelarla lo dice', async () => {
     const auth = await start('true');
     await http()
       .put('/v1/account/second-factor')
@@ -100,7 +100,7 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
       .set(auth)
       .send({ challengeId: sent.body.challengeId, code: env.sender.lastCode() })
       .expect(204);
-    await http().delete('/v1/account/recovery').set(auth).expect(204);
+    await http().delete('/v1/account/recovery').set(auth).expect(409);
   });
 
   test('con la opción apagada no se pide nada', async () => {

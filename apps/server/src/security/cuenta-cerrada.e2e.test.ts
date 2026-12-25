@@ -1,3 +1,4 @@
+import { DATING_PRODUCTS, simulatedReceipt } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { IDENTITY } from '../identity/tokens';
 import { ROUTES } from '../openapi';
@@ -38,7 +39,7 @@ const OPEN_WHEN_CLOSED = [
 ].sort();
 
 describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)', () => {
-  const { start, http, user, staffAuth, service } = citasAppHarness();
+  const { start, http, user, staffAuth, service, citas, sent } = citasAppHarness();
   const everything = {
     moderation: true,
     support: true,
@@ -56,14 +57,12 @@ describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)',
     return { Authorization: `Bearer ${accessToken}` };
   };
 
-  test('entra a leer el motivo, reclamar, pedir ayuda y llevarse o borrar sus datos', async () => {
-    await start('', { moderation: true, support: true });
-    const marta = await user('martasoler');
-    const laia = await user('laiagiro');
+  /** Una denuncia que acaba con la cuenta cerrada; devuelve el caso. */
+  const reportAndClose = async (reporter: Record<string, string>, accountId: string) => {
     await http()
       .post('/v1/reports')
-      .set(marta.auth)
-      .send({ accountId: laia.accountId, reason: 'suplantacion', block: false })
+      .set(reporter)
+      .send({ accountId, reason: 'suplantacion', block: false })
       .expect(201);
     const mod = await staffAuth('moderacion');
     const { cases } = (await http().get('/v1/admin/moderation/cases').set(mod).expect(200)).body;
@@ -72,6 +71,14 @@ describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)',
       .set(mod)
       .send(CLOSING)
       .expect(204);
+    return cases[0].id as string;
+  };
+
+  test('entra a leer el motivo, reclamar, pedir ayuda y llevarse o borrar sus datos', async () => {
+    await start('', { moderation: true, support: true });
+    const marta = await user('martasoler');
+    const laia = await user('laiagiro');
+    await reportAndClose(marta.auth, laia.accountId);
     // La sesión de antes se ha cortado; la nueva es limitada.
     await http().get('/v1/account').set(laia.auth).expect(401);
     const auth = await signIn(laia.accountId);
@@ -93,6 +100,45 @@ describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)',
       .expect(200);
     await http().delete('/v1/account').set(auth).send({ confirm: true }).expect(204);
     await http().get('/v1/account').set(auth).expect(401);
+  });
+
+  test('al cerrarla deja de pagar Citas, y si se le da la razón se entera por su contacto', async () => {
+    await start('', { moderation: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    await citas().plans.change(laia.accountId, {
+      plan: 'plus',
+      purchase: { platform: 'ios', receipt: simulatedReceipt(DATING_PRODUCTS.plus) },
+    });
+    const caseId = await reportAndClose(marta.auth, laia.accountId);
+    const other = await staffAuth('moderacion');
+    expect(await citas().plans.plan(laia.accountId)).toBe('gratis');
+    const auth = await signIn(laia.accountId);
+    await http().post(`/v1/moderation/${caseId}/appeals`).set(auth).send(APPEAL).expect(201);
+    const [appeal] = (await http().get('/v1/admin/moderation/appeals').set(other).expect(200)).body;
+    await http()
+      .post(`/v1/admin/moderation/appeals/${appeal.id}`)
+      .set(other)
+      .send({
+        outcome: 'revocada',
+        resolution: 'Tu documento demuestra que eres tú, no suplantas a nadie.',
+      })
+      .expect(204);
+    expect((await http().get('/v1/account').set(auth).expect(200)).body.status).toBe('active');
+    expect(sent().at(-1)).toMatchObject({ template: 'appeal_answered' });
+  });
+
+  test('congelada, quien ha entrado con el código no gasta los selfies de su dueño', async () => {
+    await start();
+    const laia = await user('laiagiro');
+    await identity().secondFactor.enable(laia.accountId, { password: 'castillo-gardeny-1' });
+    await http().post('/v1/account/freeze').set(laia.auth).expect(204);
+    const thief = await signIn(laia.accountId);
+    const attempt = async (auth: Record<string, string>) =>
+      (await http().post('/v1/identity-verification').set(auth)).status;
+    let last = 0;
+    for (let i = 0; i < 11; i++) last = await attempt(thief);
+    expect(last).toBe(429);
+    expect(await attempt(laia.auth)).not.toBe(429);
   });
 
   test('todo lo demás del contrato le contesta que está cerrada', async () => {

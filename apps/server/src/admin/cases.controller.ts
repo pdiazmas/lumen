@@ -213,8 +213,16 @@ export class AdminCasesController {
     const grant = await this.accessTo(me, item, true);
     const outcome = body.outcome === 'revocada' ? 'aceptada' : 'desestimada';
     await this.access.record(me, `Reclamación ${outcome}`, grant);
+    // Se mira antes: darle la razón puede reabrir la cuenta, y seguiría sin saberlo.
+    const { accountId } = item;
+    const cutOff =
+      !!accountId && (await this.identity.staff.isCutOff(accountId).catch(() => false));
     const claimant = await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
-    await this.identity.staff.tellIfCutOff(claimant, 'appeal_answered');
+    if (
+      (cutOff && claimant === accountId) ||
+      (await this.identity.staff.isCutOff(claimant).catch(() => false))
+    )
+      await this.identity.staff.tell(claimant, 'appeal_answered');
     // Con la razón dada a la persona, un cierre propuesto en ese caso ya no viene a cuento.
     if (body.outcome === 'revocada') await this.staff.proposals.withdraw('cierre', item.id);
   }

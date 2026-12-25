@@ -19,6 +19,7 @@ import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { limitedHome } from '@/state/limits';
 import { useSession } from '@/state/session';
 import { plusApi } from './api';
 
@@ -60,6 +61,8 @@ export default function Plus() {
 
   // Todo lo que da es de Citas: a un menor no se le vende, y sin verificar se avisa antes.
   const verification = useSession((s) => s.account?.verification);
+  // Congelada o cerrada solo se puede cancelar.
+  const limited = useSession((s) => limitedHome(s.account) !== null);
   const footer = (() => {
     if (!data || tier === 'gratis') return undefined;
     if (current && !data.endsAt)
@@ -71,7 +74,7 @@ export default function Plus() {
           onPress={() => setCancelling(true)}
         />
       );
-    if (verification === 'underage') return undefined;
+    if (limited || verification === 'underage') return undefined;
     return (
       <Button
         label={trial ? t('plus.tryFree', { plan: t(`plus.tier.${tier}`) }) : t('plus.subscribe')}
@@ -140,6 +143,7 @@ export default function Plus() {
       )}
       {tier !== 'gratis' ? (
         <Text variant="bodySm" tone="inkMuted">
+          {perks.length && !current ? `${t('plus.datingPlan')} ` : ''}
           {t('plus.more')}
         </Text>
       ) : null}

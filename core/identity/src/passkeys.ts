@@ -7,6 +7,7 @@ import { assertActive, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation, lockAccount } from './db';
 import { passkeys, webauthnChallenges } from './schema';
+import { assertOpen } from './sessions';
 
 const CHALLENGE_TTL_SECONDS = 300;
 const encoder = new TextEncoder();
@@ -39,6 +40,8 @@ export class PasskeyService {
     challengeId: string,
     name: string,
     response: unknown,
+    /** La sesión que la da de alta, que tiene que seguir abierta al guardarla. */
+    sessionId?: string,
   ): Promise<Passkey> {
     const challenge = await this.takeChallenge(challengeId, 'register', accountId);
     const info = await verifyRegistration(this.ctx.webauthn, challenge, response);
@@ -56,7 +59,11 @@ export class PasskeyService {
       createdAt: now,
     };
     try {
-      await this.ctx.db.insert(passkeys).values(row);
+      await this.ctx.db.transaction(async (tx) => {
+        await lockAccount(tx, accountId);
+        if (sessionId) await assertOpen(tx, sessionId);
+        await tx.insert(passkeys).values(row);
+      });
     } catch (error) {
       if (isUniqueViolation(error)) throw new LumenError('CONFLICT');
       throw error;
@@ -74,7 +81,10 @@ export class PasskeyService {
   }
 
   /** Comprueba la firma y devuelve la cuenta dueña de la passkey. */
-  async authenticate(challengeId: string, response: unknown): Promise<string> {
+  async authenticate(
+    challengeId: string,
+    response: unknown,
+  ): Promise<{ accountId: string; passkeyId: string }> {
     const challenge = await this.takeChallenge(challengeId, 'login', null);
     const [stored] = await this.ctx.db
       .select()
@@ -89,7 +99,7 @@ export class PasskeyService {
       .update(passkeys)
       .set({ counter, lastUsedAt: this.ctx.clock.now() })
       .where(eq(passkeys.id, stored.id));
-    return stored.accountId;
+    return { accountId: stored.accountId, passkeyId: stored.id };
   }
 
   async list(accountId: string): Promise<Passkey[]> {

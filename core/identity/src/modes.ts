@@ -14,7 +14,7 @@ import { modes } from './schema';
 type Choice = keyof (typeof MODE_OPTIONS)[ModeKey];
 
 /** Rechaza valores que el modo no admite: el cliente solo propone, el servidor decide (regla 1). */
-function assertAllowed(mode: ModeKey, change: UpdateModeRequest) {
+export function assertModeAllows(mode: ModeKey, change: UpdateModeRequest) {
   const invalid = (Object.keys(MODE_OPTIONS[mode]) as Choice[]).filter((key) => {
     const value = change[key];
     return value !== undefined && !(MODE_OPTIONS[mode][key] as readonly string[]).includes(value);
@@ -48,7 +48,7 @@ export class ModeService {
   }
 
   async update(accountId: string, mode: ModeKey, change: UpdateModeRequest): Promise<ModeSettings> {
-    assertAllowed(mode, change);
+    assertModeAllows(mode, change);
     const updatedAt = this.ctx.clock.now();
     // Solo se tocan los campos enviados: dos cambios a la vez no se deshacen el uno al otro.
     await this.ctx.db

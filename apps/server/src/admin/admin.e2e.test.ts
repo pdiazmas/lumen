@@ -377,6 +377,25 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(entries[0]).toMatchObject({ action: 'Sesiones cerradas', caseRef: 'S-1' });
   });
 
+  test('soporte deja repetir la verificación a quien salió menor por error, con su caso', async () => {
+    await start('', { moderation: true, support: true });
+    const ana = await user('anaprats');
+    verifier().outcome = 'underage';
+    await verify(ana.auth);
+    const { id } = (await http().post('/v1/support/cases').set(ana.auth).send(ASK).expect(201))
+      .body;
+    const support = await staffAuth('soporte');
+    const reset = () =>
+      http().post(`/v1/admin/people/accounts/${ana.accountId}/verification/reset`).set(support);
+    await reset().expect(403);
+    await http().get(`/v1/admin/support/cases/${id}`).set(support).expect(200);
+    await reset().expect(204);
+    await reset().expect(409);
+    const { body } = await http().get('/v1/account').set(ana.auth).expect(200);
+    expect(body.verification).toBe('none');
+    expect(sent().at(-1)).toMatchObject({ template: 'verification_again' });
+  });
+
   const JUSTIFICATION = 'Comprobar lo que cuenta la denuncia.';
   const ASK = { subject: 'No me llega el código', text: 'Ayuda.', topic: 'nucleo' };
   const report = (auth: Record<string, string>, accountId: string) =>
@@ -410,7 +429,9 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(mod)
       .send({ ...access, scope: 'contacto' })
       .expect(201);
-    const [review] = (await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body;
+    const [review] = await service<Identity>(IDENTITY).staff.kycQueue();
+    // La suya no le sale en la cola: no la podría abrir.
+    expect((await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body).toEqual([]);
     const order = randomUUID();
     jest
       .spyOn(service<Comida>(COMIDA).orders, 'claims')
@@ -420,7 +441,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       [ops, 'get', `people/accounts/${ana.accountId}`],
       [ops, 'post', 'people/access', { ...access, scope: 'caso' }],
       [boss, 'post', `people/access/${contact.body.id}`, { approve: true }],
-      [ops, 'post', `people/kyc/${review.sessionId}`, { outcome: 'aprobar' }],
+      [ops, 'post', `people/kyc/${review!.sessionId}`, { outcome: 'aprobar' }],
       [ops, 'get', `support/cases/${help}`],
       [ops, 'post', `support/cases/${help}/reopen`],
       [ops, 'post', `support/order-claims/${order}`, { refund: true }],

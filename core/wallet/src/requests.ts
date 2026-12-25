@@ -46,13 +46,13 @@ export class RequestService {
   }
 
   /** Las peticiones hechas y recibidas, de la más reciente a la más antigua. */
-  async list(ownerId: string): Promise<MoneyRequestList> {
+  async list(ownerId: string, max = LIST_MAX): Promise<MoneyRequestList> {
     const rows = await this.ctx.db
       .select()
       .from(requests)
       .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
       .orderBy(desc(requests.id))
-      .limit(LIST_MAX);
+      .limit(max);
     return { requests: await this.views(ownerId, rows) };
   }
 

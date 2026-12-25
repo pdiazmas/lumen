@@ -2,7 +2,7 @@
 import { CURRENT_TERMS_VERSION, LumenError, RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
 import { recoveries } from '../schema';
 import { DEVICE, PHONE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { awaitingPassword, freshIdentity, verifiedWithLate } from './env';
 import { VirtualAuthenticator } from './virtual-authenticator';
 
 const env = freshIdentity();
@@ -26,25 +26,18 @@ test('menor de edad es definitivo aunque hubiera otra verificación empezada ant
   await env.identity.verification.complete(account.id, b.sessionId).catch(() => null);
   expect((await env.identity.staff.account(account.id)).verification).toBe('underage');
 });
-test('si una comprobación posterior dice que es menor, pierde la insignia', async () => {
-  const { account } = await verified();
+test('si una comprobación que ya estaba en marcha dice que es menor, pierde la insignia', async () => {
+  const { id, late } = await verifiedWithLate(env);
   env.verifier.outcome = 'underage';
-  const { sessionId } = await env.identity.verification.start(account.id);
-  await env.identity.verification.complete(account.id, sessionId);
-  expect((await env.identity.staff.account(account.id)).verification).toBe('underage');
+  await env.identity.verification.complete(id, late);
+  expect((await env.identity.staff.account(id)).verification).toBe('underage');
 });
 test('con la cuenta congelada, un inicio a medias no abre sesión', async () => {
   const { account, tokens } = await signUp(env);
   await env.identity.secondFactor.enable(account.id, { password: P });
-  const { challengeId } = await env.identity.otp.start({ contact: PHONE });
-  const step = await env.identity.access.verifyCode({
-    challengeId,
-    code: env.sender.lastCode(),
-    device: DEVICE,
-  });
-  if (step.status !== 'second_factor_required') throw new Error();
+  const pendingId = await awaitingPassword(env);
   await env.identity.emergency.freeze(await who(tokens.accessToken));
-  await expect(env.identity.access.completeSecondFactor(step.pendingId, P)).rejects.toMatchObject({
+  await expect(env.identity.access.completeSecondFactor(pendingId, P)).rejects.toMatchObject({
     code: 'CHALLENGE_EXPIRED',
   });
 });

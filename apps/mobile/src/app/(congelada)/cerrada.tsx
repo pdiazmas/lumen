@@ -55,6 +55,12 @@ export default function Cerrada() {
         />
       </ListSection>
       <ListSection title={t('closed.data')}>
+        <ListItem
+          icon="estrella"
+          title={t('plus.manage')}
+          chevron
+          onPress={() => router.push('/ajustes/plus')}
+        />
         {frozen ? (
           <ListItem
             icon="llave"

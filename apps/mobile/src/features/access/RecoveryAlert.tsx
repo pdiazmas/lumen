@@ -24,7 +24,7 @@ export function RecoveryAlert({
       await safetyApi.cancelRecovery();
       await onChange();
     },
-    { FORBIDDEN: 'safety.recoveryOldContact' },
+    { FORBIDDEN: 'safety.recoveryOldContact', CONFLICT: 'safety.recoveryTooLate' },
   );
   if (!recovery?.pending) return null;
   const locked = recovery.canCancel === false;

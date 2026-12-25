@@ -16,7 +16,6 @@ export default function RecuperarIdentidad() {
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
   const start = useAction(async () => {
     const started = await recoveryApi.start(username.trim().toLowerCase());
-    await recoveryStorage.save({ recoveryId: started.recoveryId });
     setRecoveryId(started.recoveryId);
   });
 
@@ -25,7 +24,10 @@ export default function RecuperarIdentidad() {
       <CaptureFlow
         steps={FULL_CAPTURE}
         onComplete={async () => {
-          await recoveryApi.verify(recoveryId, i18n.language as Locale);
+          const { status } = await recoveryApi.verify(recoveryId, i18n.language as Locale);
+          // Una que no sale adelante no pisa la que ya estaba esperando en este móvil.
+          if (status === 'waiting' || !(await recoveryStorage.load()))
+            await recoveryStorage.save({ recoveryId });
           router.replace('/recuperar/espera');
         }}
       />

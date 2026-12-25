@@ -14,11 +14,13 @@ export class AccountDeletion {
     @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
   ) {}
 
-  async run(accountId: string): Promise<void> {
+  /** `allowed`: lo que se hace cuando ya nadie la puede negar, antes de vaciarla. */
+  async run(accountId: string, allowed?: () => Promise<unknown>): Promise<void> {
     const { privacy } = this.identity;
     // Solo consta la que ya no se puede negar: si no, se cumpliría sola el día que gaste su dinero
     // (RED10-02).
     for (const settle of this.settlers) await settle(accountId);
+    await allowed?.();
     await privacy.deletionStarted(accountId);
     await this.erase(accountId).finally(() => privacy.deletionEnded(accountId));
   }

@@ -560,7 +560,8 @@
     "selfieReviewText": "The selfie wasn’t clear. Once we approve it, come back here to finish reactivating your account: you don’t need to retake it.",
     "selfieAgainTitle": "We need another selfie",
     "selfieAgainText": "The last one no longer works: it couldn’t be approved or there were too many wrong passwords.",
-    "selfieAgain": "Take another selfie"
+    "selfieAgain": "Take another selfie",
+    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support."
   },
   "messages": {
     "title": "Messages",
@@ -2222,7 +2223,9 @@
     "cancelText": "You keep the benefits until your current period ends. After that it won’t renew.",
     "needsVerification": "You need to verify",
     "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
-    "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults."
+    "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
+    "manage": "Your LUMEN Plus subscription",
+    "datingPlan": "If you already pay for a Dating plan, leave it in Dating, Plans: it does not cancel itself."
   },
   "invite": {
     "title": "Invite your friends",

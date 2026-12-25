@@ -128,9 +128,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
   ): Promise<void> {
-    await this.access.assertNotOwn(me, [id]);
-    const grant = await this.staff.grants.require(me.member.id, id, 'caso');
-    await this.access.record(me, 'Sesiones cerradas', grant);
+    await this.withCase(me, id, 'Sesiones cerradas');
     await this.identity.staff.closeSessions(id);
   }
 
@@ -139,10 +137,26 @@ export class AdminAccountsController {
   @HttpCode(204)
   @RequiresStaff('support')
   async stopRecovery(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
-    await this.access.assertNotOwn(me, [id]);
-    const grant = await this.staff.grants.require(me.member.id, id, 'caso');
-    await this.access.record(me, 'Recuperación parada', grant);
+    await this.withCase(me, id, 'Recuperación parada');
     await this.identity.staff.stopRecovery(id);
+  }
+
+  /** El proveedor dijo que era menor y se equivocó: puede volver a verificarse. */
+  @Post('accounts/:id/verification/reset')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async resetVerification(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    await this.withCase(me, id, 'Verificación por repetir');
+    await this.identity.staff.clearUnderage(id);
+  }
+
+  /** Actuar sobre una cuenta pide el mismo acceso que su ficha, y el caso queda en el registro. */
+  private async withCase(me: StaffPrincipal, id: string, action: string): Promise<void> {
+    await this.access.assertNotOwn(me, [id]);
+    await this.access.record(me, action, await this.staff.grants.require(me.member.id, id, 'caso'));
   }
 
   /** Pedir acceso: el de caso necesita un caso abierto o una verificación en revisión. */
@@ -200,7 +214,9 @@ export class AdminAccountsController {
   @Get('kyc')
   @RequiresStaff('kyc')
   async kyc(@CurrentStaff() me: StaffPrincipal): Promise<StaffKycReview[]> {
-    const queue = await this.identity.staff.kycQueue();
+    // La propia no la podría abrir (PER-14).
+    const own = await this.access.ownership(me);
+    const queue = (await this.identity.staff.kycQueue()).filter((r) => !own(r.accountId));
     const proposals = await this.staff.proposals.pending('kyc');
     const seen = queue.map(({ accountId }) => accountId);
     await this.access.record(me, 'Cola de verificación', null, seen);

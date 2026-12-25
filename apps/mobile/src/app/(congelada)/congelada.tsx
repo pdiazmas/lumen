@@ -89,8 +89,14 @@ export default function Congelada() {
           icon="chat"
           title={t('support.contact')}
           chevron
-          last
           onPress={() => router.push('/ayuda')}
+        />
+        <ListItem
+          icon="estrella"
+          title={t('plus.manage')}
+          chevron
+          last
+          onPress={() => router.push('/ajustes/plus')}
         />
       </ListSection>
       {leaving ? (

@@ -72,6 +72,26 @@ describe('Cuenta congelada', () => {
     expect(calls.filter((c) => c.path === '/v1/account/recovery')).toHaveLength(3);
   });
 
+  test('puede cancelar LUMEN Plus, pero no comprarlo', async () => {
+    const plan = {
+      tier: 'plus',
+      trial: false,
+      trialAvailable: false,
+      renewsAt: FROZEN_AT,
+      endsAt: null,
+    };
+    mockServer({
+      '/v1/account/sessions': [[]],
+      '/v1/account/recovery': [recovery],
+      '/v1/plus': [plan],
+    });
+    await open('/congelada');
+    await fireEvent.press(await screen.findByText('Tu suscripción a LUMEN Plus'));
+    expect(await screen.findByRole('button', { name: 'Cancelar suscripción' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Plus Total' }));
+    expect(screen.queryByRole('button', { name: 'Suscribirme' })).toBeNull();
+  });
+
   test('se puede pedir ayuda, pero no descargar los datos', async () => {
     mockServer({ '/v1/support/cases': [[]] });
     await open('/ayuda');

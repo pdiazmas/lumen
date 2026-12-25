@@ -17,16 +17,19 @@ export class VerificationService {
   constructor(private readonly ctx: IdentityContext) {}
 
   async start(accountId: string): Promise<{ sessionId: string }> {
-    // Un resultado de menor de edad es definitivo: no se borra pidiendo otra verificación (SEG-47).
     const [row] = await this.ctx.db
       .select({ verification: accounts.verification, status: accounts.status })
       .from(accounts)
       .where(eq(accounts.id, accountId));
-    // Congelada, el selfie es para reactivarla: no cambia ese resultado.
-    if (row?.verification === 'underage' && row.status !== 'frozen')
+    const purpose = row?.status === 'frozen' ? 'reactivate' : 'identity';
+    // Un resultado de menor de edad es definitivo: no se borra pidiendo otra verificación (SEG-47).
+    if (purpose === 'identity' && row?.verification === 'underage')
       throw new LumenError('FORBIDDEN');
+    // Con la insignia puesta no hay nada que ganar, y una sesión robada podría perderla.
+    if (purpose === 'identity' && row?.verification === 'approved')
+      throw new LumenError('CONFLICT');
     // La que ya está mirando una persona sirve: otra sería una segunda revisión de lo mismo.
-    if (row?.verification === 'pending' && row.status !== 'frozen') {
+    if (purpose === 'identity' && row?.verification === 'pending') {
       const [waiting] = await this.ctx.db
         .select({ id: verifications.id })
         .from(verifications)
@@ -40,6 +43,7 @@ export class VerificationService {
     await this.ctx.db.insert(verifications).values({
       id: sessionId,
       accountId,
+      purpose,
       status: 'pending',
       createdAt: this.ctx.clock.now(),
     });
@@ -48,8 +52,7 @@ export class VerificationService {
 
   /**
    * Consulta el resultado. Solo guarda el estado y si es mayor de edad, nunca datos del documento.
-   * Devuelve el de esta comprobación, que puede no ser el de la cuenta: a quien ya está verificado
-   * un selfie dudoso no le quita la insignia, pero tampoco le sirve para reactivar.
+   * La de reactivar una cuenta congelada es solo un selfie: ni da la insignia ni la quita.
    */
   async complete(accountId: string, sessionId: string): Promise<VerificationResult> {
     const [session] = await this.ctx.db
@@ -71,6 +74,7 @@ export class VerificationService {
         completedAt: result.status === 'pending' ? null : now,
       })
       .where(eq(verifications.id, sessionId));
+    if (session.purpose === 'reactivate') return { verification: toState(result) };
     const account = await this.setState(accountId, toState(result));
     return { verification: account === 'underage' ? account : toState(result) };
   }

@@ -138,13 +138,13 @@ export class ContractService {
     return this.view('empresa', row);
   }
 
-  async listMine(workerId: string): Promise<WorkContract[]> {
+  async listMine(workerId: string, max = CONTRACTS_SHOWN): Promise<WorkContract[]> {
     const rows = await this.ctx.db
       .select()
       .from(contracts)
       .where(eq(contracts.workerId, workerId))
       .orderBy(desc(contracts.id))
-      .limit(CONTRACTS_SHOWN);
+      .limit(max);
     return this.views('trabajador', rows);
   }
 

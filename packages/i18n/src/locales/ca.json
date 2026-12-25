@@ -560,7 +560,8 @@
     "selfieReviewText": "La selfie no ha quedat clara. Quan l’aprovem, torna aquí per acabar de reactivar el compte: no cal repetir-la.",
     "selfieAgainTitle": "Cal una altra selfie",
     "selfieAgainText": "L’anterior ja no serveix: no s’ha pogut aprovar o s’hi han fallat massa contrasenyes.",
-    "selfieAgain": "Fer una altra selfie"
+    "selfieAgain": "Fer una altra selfie",
+    "recoveryTooLate": "Ja no hi ha res per cancel·lar: ha acabat o s’ha cancel·lat. Si algú ha entrat sense ser tu, escriu a suport."
   },
   "messages": {
     "title": "Missatges",
@@ -2222,7 +2223,9 @@
     "cancelText": "Conserves els avantatges fins que s’acabi el que ja tens. Després no es renova.",
     "needsVerification": "Cal que et verifiquis",
     "needsVerificationText": "Els avantatges de Plus són de Cites, on només entren persones verificades majors d’edat. Verifica’t abans de subscriure-t’hi.",
-    "adultsOnlyText": "Els avantatges de Plus són de Cites, que és només per a majors d’edat."
+    "adultsOnlyText": "Els avantatges de Plus són de Cites, que és només per a majors d’edat.",
+    "manage": "La teva subscripció a LUMEN Plus",
+    "datingPlan": "Si ja pagues un pla de Cites, deixa’l a Cites, Plans: no es cancel·la sol."
   },
   "invite": {
     "title": "Convida els teus amics",

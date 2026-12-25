@@ -139,6 +139,18 @@ describe('Espera de la recuperación (NUC-14)', () => {
     expect(await recoveryStorage.load()).toBeNull();
   });
 
+  test('cerrada por moderación, lleva a su pantalla y no a cambiar el contacto', async () => {
+    const account = { ...TEST_ACCOUNT, status: 'closed' };
+    mockServer({
+      '/v1/recovery/status': [{ status: 'ready', readyAt: at(0) }],
+      '/v1/recovery/finish': [{ ...authenticated, account, tokens: TEST_TOKENS }],
+      '/v1/account': [account],
+    });
+    await renderRouter(routes(), { initialUrl: '/recuperar/espera' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar' }));
+    await waitFor(() => expect(screen).toHavePathname('/cerrada'));
+  });
+
   test('si el servidor no deja terminar, el identificador se conserva para reintentar', async () => {
     mockServer({
       '/v1/recovery/status': [{ status: 'ready', readyAt: at(0) }],

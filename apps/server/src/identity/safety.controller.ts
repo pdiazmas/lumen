@@ -72,7 +72,7 @@ export class SafetyController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(UnfreezeRequestSchema) body: UnfreezeRequest,
   ) {
-    return this.identity.emergency.unfreeze(me.accountId, body);
+    return this.identity.emergency.unfreeze(me, body);
   }
 
   @Get('account/recovery')

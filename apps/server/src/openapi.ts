@@ -837,6 +837,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/people/accounts/{id}/verification/reset',
+      summary: 'Dejar que repita la verificación una cuenta marcada como menor por error',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/people/access',
       summary: 'Pedir acceso temporal a los datos de una persona',
       body: AccessRequestSchema,

@@ -130,6 +130,35 @@ function StopRecovery({ accountId }: { accountId: string }) {
   );
 }
 
+/** El proveedor la marcó como menor de edad y no lo es. */
+function RepeatVerification({ accountId, onDone }: { accountId: string; onDone: () => void }) {
+  const { result, run } = useAction();
+  return (
+    <section className="card" aria-label="Menor de edad">
+      <h2>Menor de edad</h2>
+      <span className="mut">
+        La verificación dijo que es menor. Si la persona explica que es un error, deja que la
+        repita: la cuenta vuelve a estar sin verificar y decide otra vez el proveedor. No le pidas
+        su documento por el chat.
+      </span>
+      <div className="row">
+        <ConfirmButton
+          small
+          label="Dejar que la repita"
+          confirm="Sí, que la repita"
+          onConfirm={() =>
+            run(async () => {
+              await api('POST', `people/accounts/${accountId}/verification/reset`);
+              onDone();
+            }, 'Puede volver a verificarse. Se le ha avisado.')
+          }
+        />
+      </div>
+      <Result value={result} />
+    </section>
+  );
+}
+
 /** Mientras se espera a quien aprueba: cada cuánto se mira y hasta cuándo, sin alargar la sesión. */
 const CHECK_EVERY_MS = 15_000;
 const CHECK_FOR_MS = 10 * 60_000;
@@ -254,6 +283,9 @@ function Detail({
         <>
           <CloseSessions accountId={account.id} />
           <StopRecovery accountId={account.id} />
+          {account.verification === 'underage' ? (
+            <RepeatVerification accountId={account.id} onDone={reload} />
+          ) : null}
         </>
       ) : null}
       {can(session, 'moderation') ? <OpenCases cases={openCases} /> : null}

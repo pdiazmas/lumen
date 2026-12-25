@@ -138,11 +138,14 @@ describe('avisos y ajustes: cada cuenta los suyos (NUC-09, NUC-16, TRV-04)', () 
     env.verifier.outcome = 'needs_review';
     const { sessionId } = await env.identity.verification.start(id);
     await env.identity.verification.complete(id, sessionId);
-    const unfreeze = () =>
-      env.identity.emergency.unfreeze(id, {
-        verificationSessionId: sessionId,
-        proof: { kind: 'password', password },
-      });
+    const unfreeze = async () =>
+      env.identity.emergency.unfreeze(
+        (await env.identity.sessions.authenticate(tokens.accessToken))!,
+        {
+          verificationSessionId: sessionId,
+          proof: { kind: 'password', password },
+        },
+      );
     await expect(unfreeze()).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
     await unfreeze();

@@ -165,7 +165,8 @@ export class RecoveryService {
   /**
    * Pasada la espera: cierra las sesiones anteriores, quita las llaves de antes (passkeys y
    * contraseña de dos pasos, que pueden ser de quien obligó a recuperarla), deshace los cambios de
-   * contacto recientes, descongela la cuenta y abre una sesión en el dispositivo nuevo.
+   * contacto recientes, descongela la cuenta y abre una sesión en el dispositivo nuevo. Si la cerró
+   * la moderación, la sesión es la limitada: leer el motivo, reclamar y llevarse sus datos.
    */
   async finish(recoveryId: string, device: DeviceInfo): Promise<AuthResult> {
     const found = await this.find(recoveryId);
@@ -175,8 +176,7 @@ export class RecoveryService {
     const tokens = await this.sessions.replaceAll(accountId, device, async (tx, sessionId) => {
       const account = await lockAccount(tx, accountId);
       const [row] = await tx.select().from(recoveries).where(eq(recoveries.digest, found.digest));
-      if (!row || account.moderation === 'cerrada' || !(await this.canFinish(tx, row)))
-        throw new LumenError('FORBIDDEN');
+      if (!row || !(await this.canFinish(tx, row))) throw new LumenError('FORBIDDEN');
       const now = this.ctx.clock.now();
       await tx
         .update(recoveries)
@@ -213,14 +213,20 @@ export class RecoveryService {
 
   async cancel(principal: Principal): Promise<void> {
     await this.assertMayStop(principal);
-    await this.ctx.db.transaction((tx) => this.cancelAll(tx, principal.accountId));
+    if (!(await this.stop(principal.accountId))) throw new LumenError('CONFLICT');
   }
 
-  /** La para una persona de soporte. Dice si había alguna. */
+  /**
+   * La para. Dice si había alguna: con la cuenta bloqueada, para no decir que sí de una que está
+   * terminando en ese momento.
+   */
   async stop(accountId: string): Promise<boolean> {
-    if (!(await this.open(accountId)).length) return false;
-    await this.ctx.db.transaction((tx) => this.cancelAll(tx, accountId));
-    return true;
+    return this.ctx.db.transaction(async (tx) => {
+      await lockAccount(tx, accountId);
+      if (!(await this.open(accountId, tx)).length) return false;
+      await this.cancelAll(tx, accountId);
+      return true;
+    });
   }
 
   /**
@@ -255,8 +261,11 @@ export class RecoveryService {
    * Las que han pasado el selfie y no han terminado, o esperan a que lo mire una persona, de la más
    * antigua a la más nueva. Una recién empezada no cuenta: cualquiera puede empezarla.
    */
-  private async open(accountId: string): Promise<RecoveryRow[]> {
-    const { db, clock } = this.ctx;
+  private async open(
+    accountId: string,
+    db: Pick<IdentityContext['db'], 'select'> = this.ctx.db,
+  ): Promise<RecoveryRow[]> {
+    const { clock } = this.ctx;
     const review = db
       .select({ id: verifications.id })
       .from(verifications)

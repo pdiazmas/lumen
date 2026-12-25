@@ -1,4 +1,10 @@
-import { isEmptyCopy, LumenError, type CvDocument, type Locale } from '@lumen/contracts';
+import {
+  isEmptyCopy,
+  LumenError,
+  WHOLE_COPY,
+  type CvDocument,
+  type Locale,
+} from '@lumen/contracts';
 import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
 import { trabajoCenterSource } from './center';
@@ -66,7 +72,7 @@ export function createTrabajo(ctx: TrabajoContext) {
         profiles.get(accountId),
         applications.list(accountId),
         alerts.list(accountId),
-        contracts.listMine(accountId),
+        contracts.listMine(accountId, WHOLE_COPY),
         letters.list(accountId),
         exportTrabajoRows(ctx, accountId),
       ]);

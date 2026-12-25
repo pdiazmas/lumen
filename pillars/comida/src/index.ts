@@ -1,4 +1,4 @@
-import { isEmptyCopy } from '@lumen/contracts';
+import { isEmptyCopy, WHOLE_COPY } from '@lumen/contracts';
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { exportComidaRows } from './export';
@@ -69,8 +69,8 @@ export function createComida(ctx: ComidaContext) {
     async exportAccount(accountId: string) {
       const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),
-        orders.list(accountId),
-        reservations.list(accountId),
+        orders.list(accountId, WHOLE_COPY),
+        reservations.list(accountId, WHOLE_COPY),
         restaurants.favorites(accountId),
         lists.list(accountId),
         exportComidaRows(ctx, accountId),

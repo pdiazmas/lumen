@@ -112,7 +112,8 @@ describe('passkeys con una llave que firma de verdad (NUC-03)', () => {
     await env.identity.verification.complete(marta.account.id, sessionId);
     const unfreeze = async (key: VirtualAuthenticator) => {
       const { challengeId, options } = await env.identity.passkeys.loginOptions();
-      return env.identity.emergency.unfreeze(marta.account.id, {
+      const me = (await env.identity.sessions.authenticate(marta.tokens.accessToken))!;
+      return env.identity.emergency.unfreeze(me, {
         verificationSessionId: sessionId,
         proof: { kind: 'passkey', challengeId, response: key.get(options) },
       });
