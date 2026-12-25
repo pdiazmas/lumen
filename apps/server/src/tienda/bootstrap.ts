@@ -13,13 +13,14 @@ import { openDatabase } from '../database';
 import { isVerified, merchantPort } from '../http/ports';
 import { blobStore } from '../storage';
 
-/** Lo que la Tienda ve del Núcleo: cobrar, devolver e ingresar, y si la persona está verificada. */
+/** Lo que la Tienda ve del Núcleo: cobrar, devolver e ingresar, y si la persona está verificada y en activo. */
 export const tiendaPorts = (
   identity: Identity,
   wallet: Wallet,
-): Pick<TiendaContext, 'wallet' | 'isVerified'> => ({
+): Pick<TiendaContext, 'wallet' | 'isVerified' | 'activeAmong'> => ({
   wallet: merchantPort(wallet),
   isVerified: isVerified(identity),
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
 });
 
 /** La Tienda, si su base de datos está configurada. Necesita la Cartera para cobrar. */

@@ -2,6 +2,9 @@ const TOKEN = 'lumen.staff';
 const OWNER = 'lumen.staff.member';
 const DRAFT = 'lumen.borrador.';
 
+/** La última vez que el servidor atendió a esta sesión: desde ahí cuenta sus minutos sin uso. */
+export const activity = { at: Date.now() };
+
 /**
  * Sesión del personal. Vive solo en esta pestaña (sessionStorage): se borra al cerrarla y la CSP
  * estricta impide scripts ajenos que puedan leerla.

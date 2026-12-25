@@ -3,6 +3,10 @@ import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
+import { Logger } from '@nestjs/common';
+import { openStreams } from '../observability/metrics';
+import { isUnavailable } from '../security/errors';
+import { safeError } from '../security/logging';
 import { networkOf } from '../security/throttling';
 
 const AUTH_TIMEOUT_MS = 5_000;
@@ -18,6 +22,7 @@ const MAX_ANONYMOUS_PER_NETWORK = 20;
 /** Un canal no dura más que esto: la app reconecta y se vuelve a comprobar su sesión. */
 const MAX_AGE_MS = 3_600_000;
 export const STREAM_PATH = '/v1/messaging/stream';
+const logger = new Logger('Avisos en directo');
 
 /**
  * Aviso en tiempo real de sobres nuevos. El canal solo dice «hay algo»: el dispositivo lo descarga
@@ -125,8 +130,10 @@ export class DeliveryHub implements DeliveryNotifier {
         identified();
         this.register(`${device.accountId}.${device.deviceId}`, socket);
         this.sendTo(socket, { type: 'ready' });
-      } catch {
-        socket.close(4401, 'auth');
+      } catch (error) {
+        if (!isUnavailable(error)) return socket.close(4401, 'auth');
+        logger.warn({ error: safeError(error) }, 'No se ha podido comprobar la sesión de un canal');
+        socket.close(1013, 'unavailable');
       }
     });
   }
@@ -145,6 +152,8 @@ export class DeliveryHub implements DeliveryNotifier {
     }
     set.add(socket);
     this.sockets.set(key, set);
+    openStreams.inc();
+    socket.once('close', () => openStreams.dec());
     socket.on('message', () => socket.close(4400, 'unexpected'));
     const expiry = setTimeout(() => socket.close(4408, 'expired'), MAX_AGE_MS).unref();
     socket.on('close', () => {

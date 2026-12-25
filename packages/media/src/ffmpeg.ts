@@ -98,6 +98,17 @@ export async function validDuration(
   return duration;
 }
 
+/** Sin disco o sin archivos que abrir: le falta sitio al servidor, el archivo está bien. */
+const NO_ROOM = new Set(['ENOSPC', 'EDQUOT', 'EMFILE', 'ENFILE']);
+
+function blame(error: unknown): unknown {
+  if (error instanceof LumenError || error instanceof MediaUnavailableError) return error;
+  const { code } = error as NodeJS.ErrnoException;
+  return NO_ROOM.has(code ?? '')
+    ? new MediaUnavailableError(code)
+    : new LumenError('VALIDATION_FAILED');
+}
+
 /**
  * Trabaja en una carpeta temporal que se borra al acabar. Cualquier fallo que no sea de LUMEN
  * ni de falta de recursos (archivo dañado, formato raro) se rechaza como VALIDATION_FAILED.
@@ -107,11 +118,12 @@ export async function inTempDir<C, T>(
   work: (dir: string) => Promise<C>,
   use: (result: C) => Promise<T>,
 ): Promise<T> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
+  const dir = await mkdtemp(join(tmpdir(), prefix)).catch((error: unknown) => {
+    throw blame(error);
+  });
   try {
     const result = await work(dir).catch((error: unknown) => {
-      const known = error instanceof LumenError || error instanceof MediaUnavailableError;
-      throw known ? error : new LumenError('VALIDATION_FAILED');
+      throw blame(error);
     });
     return await use(result);
   } finally {

@@ -108,6 +108,27 @@ export class CompanyService {
     return Boolean(member);
   }
 
+  /**
+   * De estas empresas, las que no puede atender nadie: todos sus propietarios tienen la cuenta
+   * congelada o con una medida de moderación. Su equipo las sigue viendo.
+   */
+  async unattended(viewerId: string, companyIds: string[]): Promise<Set<string>> {
+    if (!companyIds.length) return new Set();
+    const team = await this.ctx.db
+      .select({ id: members.companyId, accountId: members.accountId, role: members.role })
+      .from(members)
+      .where(and(inArray(members.companyId, companyIds), eq(members.pending, false)));
+    const owners = team.filter((member) => member.role === 'propietario');
+    const active = await this.ctx.identity.activeAmong([
+      ...new Set(owners.map((o) => o.accountId)),
+    ]);
+    const seen = new Set([
+      ...owners.filter((owner) => active.has(owner.accountId)).map((owner) => owner.id),
+      ...team.filter((member) => member.accountId === viewerId).map((member) => member.id),
+    ]);
+    return new Set(owners.map((owner) => owner.id).filter((id) => !seen.has(id)));
+  }
+
   /** El rol de la cuenta en la empresa; para quien no es miembro, la empresa no existe. */
   async role(accountId: string, companyId: string): Promise<CompanyRole> {
     const [member] = await this.ctx.db

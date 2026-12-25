@@ -41,6 +41,7 @@ const ROUTES: [StaffPermission, 'get' | 'post', string][] = [
   ['staff', 'post', `invites/${ID}/cancel`],
   ['staff', 'post', `staff/${ID}/disable`],
   ['staff', 'post', `staff/${ID}/account`],
+  ['platform', 'get', 'platform/status'],
   ['platform', 'post', 'platform/pillars/citas/pause'],
   ['platform', 'post', 'platform/pillars/banca/resume'],
 ];

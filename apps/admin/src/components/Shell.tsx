@@ -1,11 +1,16 @@
 'use client';
-import { ROLE_PERMISSIONS, type StaffPermission, type StaffSession } from '@lumen/contracts';
+import {
+  ROLE_PERMISSIONS,
+  STAFF_IDLE_MINUTES,
+  type StaffPermission,
+  type StaffSession,
+} from '@lumen/contracts';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Loaded, Page } from '@/components/ui';
+import { Button, Loaded, Page } from '@/components/ui';
 import { api } from '@/lib/api';
-import { signInPath, staffToken } from '@/lib/session';
+import { activity, signInPath, staffToken } from '@/lib/session';
 import { ROLE } from '@/lib/text';
 import { useResource } from '@/lib/useResource';
 
@@ -56,7 +61,13 @@ const initials = (name: string) =>
 /** Cada cuánto se avisa al servidor de que se sigue trabajando, aunque solo se esté escribiendo. */
 const KEEP_ALIVE_MS = 5 * 60_000;
 
-/** Mantiene viva la sesión mientras se usa el teclado o el ratón, para no perder lo escrito. */
+const MINUTE = 60_000;
+/** Con cuánto tiempo se avisa de que la sesión se va a cerrar por no usarla. */
+const WARNING_MINUTES = 2;
+
+const keepAlive = () => api('GET', 'session').catch(() => undefined);
+
+/** Mantiene viva la sesión mientras se escribe, se pulsa o se lee, para no perder nada. */
 function useKeepAlive(session: StaffSession | null) {
   useEffect(() => {
     if (!session) return;
@@ -64,22 +75,51 @@ function useKeepAlive(session: StaffSession | null) {
     const touch = () => {
       if (Date.now() - last < KEEP_ALIVE_MS) return;
       last = Date.now();
-      void api('GET', 'session').catch(() => undefined);
+      void keepAlive();
     };
-    const events = ['keydown', 'pointerdown'] as const;
-    events.forEach((name) => window.addEventListener(name, touch));
-    return () => events.forEach((name) => window.removeEventListener(name, touch));
+    const events = ['keydown', 'pointerdown', 'scroll'] as const;
+    // En captura: el desplazamiento de una tabla o del contenido no llega hasta la ventana.
+    events.forEach((name) => window.addEventListener(name, touch, true));
+    return () => events.forEach((name) => window.removeEventListener(name, touch, true));
   }, [session]);
 }
 
-/** Minutos que quedan de sesión, al día mientras se mira. */
-function SessionLeft({ expiresAt }: { expiresAt: string }) {
+/** Minutos que quedan de sesión: los del turno o los que faltan para cerrarse por no usarla. */
+function useMinutesLeft(expiresAt: string | undefined) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    const timer = setInterval(() => setNow(Date.now()), MINUTE / 4);
     return () => clearInterval(timer);
   }, []);
-  return `Sesión · ${Math.max(0, Math.floor((new Date(expiresAt).getTime() - now) / 60_000))} min`;
+  const left = (until: number) => Math.max(0, Math.floor((until - now) / MINUTE));
+  return {
+    shift: expiresAt ? left(new Date(expiresAt).getTime()) : 0,
+    // Uno menos: el servidor apunta el uso una vez por minuto.
+    idle: left(activity.at + (STAFF_IDLE_MINUTES - 1) * MINUTE),
+    refresh: () => setNow(Date.now()),
+  };
+}
+
+/** La sesión se cierra sola si no se usa: se avisa antes y se puede seguir (WCAG 2.2.1). */
+export function IdleWarning({ minutes, onStay }: { minutes: number; onStay: () => void }) {
+  if (minutes >= WARNING_MINUTES) return null;
+  return (
+    <div className="alert alert--info" role="alert">
+      <strong>La sesión está a punto de cerrarse por no usarla</strong>
+      <span className="mut">Lo que estés escribiendo se conserva.</span>
+      <div>
+        <Button
+          small
+          onClick={async () => {
+            await keepAlive();
+            onStay();
+          }}
+        >
+          Seguir aquí
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -92,6 +132,7 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
   const session = signedIn.data;
   useKeepAlive(session);
+  const { shift, idle, refresh } = useMinutesLeft(session?.expiresAt);
 
   if (!session)
     return (
@@ -143,7 +184,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="sp">
               <div className="t-label">{session.member.name}</div>
               <div className="t-body-sm mut">
-                {ROLE[session.member.role]} · <SessionLeft expiresAt={session.expiresAt} />
+                {ROLE[session.member.role]} · Sesión · {Math.min(shift, idle)} min
               </div>
             </div>
           </div>
@@ -152,6 +193,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
         </nav>
         <main className="main" id="contenido" tabIndex={-1}>
+          <IdleWarning minutes={idle} onStay={refresh} />
           {children}
         </main>
       </div>

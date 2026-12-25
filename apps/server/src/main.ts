@@ -1,7 +1,7 @@
 import { FlagService } from '@lumen/flags';
 import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
-import { loadConfig } from './config';
+import { loadConfig, unknownVariables, type AppConfig } from './config';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
@@ -15,8 +15,12 @@ import { bootstrapTienda } from './tienda/bootstrap';
 import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { S3BlobStore } from './messaging/s3-blobs';
+import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
+import { VERSION } from './observability/version';
 import { checkStaffAudit, scheduleTasks } from './ops/tasks';
+import { safeError } from './security/logging';
+import { Logger } from '@nestjs/common';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
 const TASKS_EVERY_MS = 3_600_000;
@@ -27,9 +31,34 @@ const UPLOAD_MAX_MS = 3_600_000;
  * más de diez segundos. Menos que los 30 que dan Render y `stop_grace_period`.
  */
 const SHUTDOWN_GRACE_MS = 25_000;
+/** Lo que se espera a quien aún no ha acabado de mandar su petición. */
+const HALF_SENT_GRACE_MS = 5_000;
+
+const logger = new Logger('Arranque');
+
+/** Con qué arranca, sin un solo secreto: lo que falta o sobra se ve aquí y no cuando alguien se queja. */
+const summary = (config: AppConfig) => ({
+  version: VERSION,
+  env: config.env,
+  pillars: config.pillars,
+  email: Boolean(config.email),
+  sms: config.sms?.prefixes ?? false,
+  s3: Boolean(config.s3),
+  calls: Boolean(config.livekit),
+  metrics: Boolean(config.metrics),
+  dualControl: config.staff?.dualControl ?? false,
+  confirmSensitive: config.confirmSensitive,
+  bank: config.ledger && {
+    ...config.ledger.limits,
+    exteriorWaitDays: config.ledger.exteriorWaitDays ?? 'por defecto',
+  },
+});
 
 async function main() {
   const config = loadConfig();
+  logger.log(summary(config), 'Configuración');
+  const unknown = unknownVariables();
+  if (unknown.length) logger.warn({ unknown }, 'Hay variables que nadie lee');
   const storage = config.s3 && new S3BlobStore(config.s3);
   const { identity, devOutbox, sender } = await bootstrapIdentity(config);
   // Las que no dependen entre sí, a la vez: quien despierta al servidor espera lo que tarde esto.
@@ -74,6 +103,7 @@ async function main() {
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
   server.requestTimeout = UPLOAD_MAX_MS;
+  const cutHalfSent = followRequests(server);
   if (config.metrics) startMetricsServer(config.metrics.port, config.metrics.host);
   if (identity && messaging && hub) {
     hub.attach(
@@ -89,6 +119,7 @@ async function main() {
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.once(signal, () => {
       hub?.close();
+      setTimeout(cutHalfSent, HALF_SENT_GRACE_MS).unref();
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
   }
@@ -127,4 +158,14 @@ async function main() {
   );
 }
 
-void main();
+// Sin esto Node escribe el error entero, y el de una consulta lleva los datos de alguien (VIG-09).
+process.on('uncaughtException', (error) => {
+  logger.fatal({ error: safeError(error) }, 'Error sin atender: el servidor se para');
+  process.exit(1);
+});
+
+// Al arrancar aún no hay datos de nadie, y el mensaje dice qué falta.
+main().catch((error: unknown) => {
+  console.error(error);
+  process.exit(1);
+});

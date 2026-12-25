@@ -36,3 +36,29 @@ test('una petición que el servidor ya no aceptaría se ve, y una ruta quitada t
   assert.match(breaks(before, contract(answer, object({})))[0], /text: campo que no se admite/);
   assert.match(breaks(before, { paths: {} })[0], /ya no existe/);
 });
+
+test('lo que estrecha una petición o ensancha una respuesta también se ve (REP-01)', () => {
+  const list = { type: 'array', items: text, maxItems: 5 };
+  const answer = object({ day: { type: 'string', format: 'date' }, list });
+  const old = contract(answer, object({ text: { type: 'string', maxLength: 9 }, n: text }));
+  const change = (now, expected) => assert.match(breaks(old, now).join('\n'), expected);
+  const body = (field) => contract(answer, object({ text: field, n: text }));
+  assert.deepEqual(breaks(old, old), []);
+  change(body({ type: 'string', maxLength: 8 }), /text: /);
+  change(body({ type: 'string', maxLength: 9, pattern: '^a' }), /text: pattern/);
+  change(body({ type: 'string', maxLength: 9, enum: ['a'] }), /text: /);
+  change(contract(object({ day: text, list }), object({ text, n: text })), /day: format/);
+  change(
+    contract(object({ day: answer.properties.day, list: { ...list, maxItems: 9 } })),
+    /list: /,
+  );
+  const empty = structuredClone(old);
+  delete empty.paths['/v1/cosa'].post.responses[200].content;
+  change(empty, /se esperaba un cuerpo/);
+  const header = structuredClone(old);
+  header.paths['/v1/cosa'].post.parameters = [
+    { in: 'query', name: 'q', required: true, schema: text },
+  ];
+  change(header, /hace falta q/);
+  assert.match(breaks(header, old)[0], /ya no se admite q/);
+});

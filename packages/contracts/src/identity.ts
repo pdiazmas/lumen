@@ -23,8 +23,8 @@ export const SecondFactorPasswordSchema = z
   .string()
   .min(12)
   .max(128)
-  .regex(/\p{L}/u, 'Debe tener letras.')
-  .regex(/\d/, 'Debe tener números.');
+  // Una sola expresión: el contrato publicado solo admite una por campo.
+  .regex(/^(?=[^]*\p{L})(?=[^]*\d)/u, 'Debe tener letras y números.');
 
 export const PhoneSchema = z
   .string()

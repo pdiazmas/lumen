@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Messaging } from '@lumen/messaging';
+import { Logger } from '@nestjs/common';
 import { WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
 import { DeliveryHub, STREAM_PATH } from './delivery-hub';
@@ -93,5 +94,17 @@ describe('Canal de avisos', () => {
     const [reply] = await once(honest, 'message');
     expect(JSON.parse(String(reply))).toEqual({ type: 'ready' });
     honest.close();
+  });
+
+  test('si la base no contesta no se culpa a la sesión (VIG-11)', async () => {
+    const down = Object.assign(new Error('connect'), { code: 'ECONNREFUSED' });
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const verify = jest.spyOn(verifier, 'verify').mockRejectedValueOnce(down);
+    const socket = await connect();
+    socket.send(TOKEN);
+    expect((await once(socket, 'close'))[0]).toBe(1013);
+    expect(warned).toHaveBeenCalledTimes(1);
+    verify.mockRestore();
+    warned.mockRestore();
   });
 });

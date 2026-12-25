@@ -106,6 +106,29 @@ describe('Solo personas adultas verificadas (NUC-06)', () => {
   });
 });
 
+describe('Empresas que no atiende nadie', () => {
+  it('sus ofertas no se ven ni admiten candidaturas mientras su propietaria tiene una medida', async () => {
+    const company = await laiaCompany();
+    const { id } = await trabajo().jobs.publish(LAIA, company.id, offer({ questions: [] }));
+    await trabajo().profiles.save(MARTA, profile());
+    const seen = async (viewer: string) =>
+      (await trabajo().jobs.search(viewer, { company: company.id })).map((card) => card.id);
+    identity.inactive.add(LAIA);
+    expect(await seen(MARTA)).toEqual([]);
+    expect(await seen(LAIA)).toEqual([id]);
+    const missing = { code: 'NOT_FOUND' };
+    await expect(trabajo().jobs.get(MARTA, id)).rejects.toMatchObject(missing);
+    await expect(trabajo().jobs.company(MARTA, company.id)).rejects.toMatchObject(missing);
+    await expect(
+      trabajo().applications.apply(MARTA, id, { answers: [] } as never),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Las de prueba, sin propietario, se siguen viendo.
+    expect((await trabajo().jobs.search(MARTA, {})).length).toBeGreaterThan(0);
+    identity.inactive.delete(LAIA);
+    expect(await seen(MARTA)).toEqual([id]);
+  });
+});
+
 describe('Búsqueda de ofertas (TRA-05, TRA-11, TRA-33)', () => {
   it('enseña todas las ofertas abiertas con su salario, convenio e inscritos', async () => {
     const cards = await trabajo().jobs.search(MARTA, {});

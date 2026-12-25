@@ -1,0 +1,34 @@
+# promtool test rules infra/observability/alerts.test.yml (lo pasa el CI).
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: Un servidor que se reinicia a menudo no esconde una tarea que falla siempre
+    interval: 1m
+    input_series:
+      - series: 'lumen_task_failing{task="pagos programados"}'
+        values: '1x48 _ 1x48 _ 1x48 _ 1x48 _'
+      - series: 'lumen_task_failing{task="un corte pasajero"}'
+        values: '0x59 1x59 0x100'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: TareaFallida
+      - eval_time: 90m
+        alertname: TareaFallida
+        exp_alerts:
+          - exp_labels: { severity: aviso, task: pagos programados }
+            exp_annotations:
+              summary: 'La tarea de fondo «pagos programados» no se completa'
+  - name: Una tarea atascada desde el arranque también avisa
+    interval: 1m
+    input_series:
+      - series: 'lumen_task_last_success_seconds{task="almacén"}'
+        values: '0x240'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: TareaParada
+      - eval_time: 200m
+        alertname: TareaParada
+        exp_alerts:
+          - exp_labels: { severity: aviso, task: almacén }
+            exp_annotations:
+              summary: 'La tarea de fondo «almacén» lleva más de tres horas sin acabar bien'

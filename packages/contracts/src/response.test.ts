@@ -32,6 +32,8 @@ describe('leer respuestas de un servidor más nuevo (COD-02)', () => {
       code: 'SLOT_FULL',
       message: 'Texto',
     });
+    const failed = { error: { code: 'INTERNAL', message: 'Texto', requestId: 'r-1' } };
+    expect(parseErrorResponse(failed, 500)).toMatchObject({ requestId: 'r-1' });
     expect(parseErrorResponse(error('CODIGO_NUEVO'), 409).code).toBe('CONFLICT');
     expect(parseErrorResponse(error('CODIGO_NUEVO'), 418).code).toBe('INTERNAL');
   });

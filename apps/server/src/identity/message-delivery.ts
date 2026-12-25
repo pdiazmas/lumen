@@ -1,6 +1,8 @@
 import { LumenError, type Locale, type MessageSender } from '@lumen/contracts';
 import { Logger } from '@nestjs/common';
 import type { AppConfig, EmailConfig, SmsConfig } from '../config';
+import { sentMessages } from '../observability/metrics';
+import { messageOutcomes } from '../observability/outcomes';
 import { messageText, smsText } from './message-texts';
 
 type Channel = MessageSender['channels'][number];
@@ -12,6 +14,7 @@ interface Message {
 }
 type Transport = (message: Message) => Promise<void>;
 
+const PROVIDERS: Record<Channel, string> = { email: 'Brevo', sms: 'Twilio' };
 const TIMEOUT_MS = 10_000;
 const logger = new Logger('Mensajes');
 
@@ -19,19 +22,27 @@ const logger = new Logger('Mensajes');
  * Llama a la API del proveedor. Si falla, en el registro queda el motivo sin el destinatario ni el
  * código, y quien lo pidió solo sabe que no ha salido.
  */
-async function post(provider: string, url: string, init: RequestInit): Promise<void> {
+async function post(channel: Channel, url: string, init: RequestInit): Promise<void> {
+  const failed = (reason: string) => {
+    logger.error(`${PROVIDERS[channel]} ${reason}`.trim());
+    sentMessages.inc({ channel, result: 'fallido' });
+    messageOutcomes.failed(channel);
+    return new LumenError('DELIVERY_FAILED');
+  };
   const response = await fetch(url, {
     ...init,
     method: 'POST',
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch((error: Error) => {
-    logger.error(`${provider} no responde: ${error.name}`);
-    throw new LumenError('DELIVERY_FAILED');
+    throw failed(`no responde: ${error.name}`);
   });
-  if (response.ok) return;
+  if (response.ok) {
+    sentMessages.inc({ channel, result: 'enviado' });
+    messageOutcomes.ok(channel);
+    return;
+  }
   const { code } = (await response.json().catch(() => ({}))) as { code?: string | number };
-  logger.error(`${provider} ha rechazado el envío: ${response.status} ${code ?? ''}`.trim());
-  throw new LumenError('DELIVERY_FAILED');
+  throw failed(`ha rechazado el envío: ${response.status} ${code ?? ''}`);
 }
 
 function html(title: string, highlight: string | undefined, body: string): string {
@@ -47,7 +58,7 @@ export function brevoEmail({ apiKey, from }: EmailConfig): Transport {
     const text = messageText(template, language);
     const highlight = text.highlight?.(vars);
     const body = text.body(vars);
-    return post('Brevo', 'https://api.brevo.com/v3/smtp/email', {
+    return post('email', 'https://api.brevo.com/v3/smtp/email', {
       headers: {
         'api-key': apiKey,
         'content-type': 'application/json',
@@ -75,7 +86,7 @@ export function twilioSms({ accountSid, authToken, from, prefixes }: SmsConfig):
         { path: 'contact.destination', message: 'No enviamos SMS a ese país.' },
       ]);
     await post(
-      'Twilio',
+      'sms',
       `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`,
       {
         headers: { authorization },
@@ -102,6 +113,7 @@ export function createMessageSender(
     ...(config.email ? { email: brevoEmail(config.email) } : {}),
   };
   const real = Object.keys(transports) as Channel[];
+  real.forEach((channel) => messageOutcomes.expect(channel));
   return {
     channels: real.length > 0 ? real : outbox.channels,
     async send(to, template, vars) {

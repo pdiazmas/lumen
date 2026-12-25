@@ -20,21 +20,40 @@ export const REDACT_PATHS = [
   '*.document',
 ];
 
+/** `pg` no pone código a sus averías más corrientes, solo un mensaje fijo: aquí se lo damos. */
+const DATABASE_FAILURES: [message: RegExp, code: string][] = [
+  [/^timeout exceeded when trying to connect/, 'DB_CONNECT_TIMEOUT'],
+  [/^Connection terminated/, 'DB_CLOSED'],
+  [/^Query read timeout/, 'DB_QUERY_TIMEOUT'],
+];
+
+export const databaseFailure = (error: Error): string | undefined =>
+  DATABASE_FAILURES.find(([message]) => message.test(error.message))?.[1];
+
 /**
- * Lo que se registra de un error: su tipo, su código y por dónde pasó. Nunca su mensaje: el de un
- * error de base de datos lleva la consulta con sus valores (lo que alguien escribió, su cuenta).
+ * Lo que se registra de un error: su tipo, su código, el estado que dio el almacén y por dónde pasó.
+ * Nunca su mensaje: el de un error de base de datos lleva la consulta con sus valores (lo que alguien
+ * escribió, su cuenta).
  */
-export function safeError(error: unknown): { type: string; code?: string; stack?: string } {
+export function safeError(error: unknown): {
+  type: string;
+  code?: string;
+  status?: number;
+  stack?: string;
+} {
   if (!(error instanceof Error)) return { type: typeof error };
   const cause = error.cause instanceof Error ? error.cause : undefined;
   const code =
-    (cause as { code?: unknown } | undefined)?.code ?? (error as { code?: unknown }).code;
+    (cause as { code?: unknown } | undefined)?.code ??
+    (error as { code?: unknown }).code ??
+    databaseFailure(cause ?? error);
   const frames = (error.stack ?? '')
     .split('\n')
     .filter((line) => line.trimStart().startsWith('at '));
   return {
     type: cause ? `${error.name} (${cause.name})` : error.name,
     code: typeof code === 'string' ? code : undefined,
+    status: (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode,
     stack: frames.slice(0, 12).join('\n'),
   };
 }
@@ -78,6 +97,12 @@ export function loggerParams(level: string, pretty: boolean): Params {
         },
       },
       customProps: () => ({ service: 'lumen-server' }),
+      customLogLevel: (_req, res) => (res.statusCode >= 500 ? 'error' : 'info'),
+      // pino-http añade un error suyo a cada 5xx; el de verdad ya lo ha apuntado el filtro.
+      customErrorObject: (_req, res, _error, val: { responseTime?: number }) => ({
+        res,
+        responseTime: val.responseTime,
+      }),
       ...(pretty ? { transport: undefined } : {}),
     },
   };

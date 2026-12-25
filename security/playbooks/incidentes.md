@@ -14,8 +14,18 @@ acceso indebido, fuga, robo de cuentas en masa, caída por ataque o una vulnerab
 
 - Poner en pausa el pilar afectado (TRV-18): panel interno → Activación por fases, con el motivo. Sin desplegar; tarda
   30 segundos como mucho y se quita en el mismo sitio.
-- Bloqueo de emergencia de las cuentas afectadas (NUC-25) y cierre de sus sesiones.
-- Revocar y rotar las claves o secretos implicados (SEC-16). Un secreto filtrado se rota siempre.
+- Cuentas afectadas: quien es dueño puede usar el Bloqueo de emergencia (NUC-25), que cierra las
+  demás sesiones. El equipo no puede bloquear una cuenta ajena directamente: se restringe o se
+  cierra con una decisión de moderación, que queda motivada y se puede reclamar.
+- Rotar los secretos implicados (SEC-16). Un secreto filtrado se rota siempre: se crea el nuevo en
+  el proveedor, se cambia en Render → Environment y, cuando el servidor nuevo responde, se anula el
+  viejo. Se pueden rotar la clave de Brevo, la de Twilio, las de S3, la contraseña de la base y
+  `DEV_OUTBOX_KEY`.
+- **Las `*_MASTER_KEY` no se rotan así**: con otra clave no se lee lo ya cifrado y el servidor se
+  niega a arrancar. Si se filtra una, poner en pausa y volver a cifrar los datos con un cambio
+  preparado y probado antes.
+- El panel no está publicado. Se abre desde un ordenador contra el servidor online con
+  `NEXT_PUBLIC_API_URL=https://DOMINIO pnpm --filter @lumen/admin dev`.
 - Guardar pruebas antes de tocar nada: logs, registro del personal, instantánea de la base.
 
 ## 3. Valorar y notificar

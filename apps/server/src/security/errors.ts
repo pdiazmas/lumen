@@ -15,7 +15,7 @@ import {
   type ErrorResponse,
 } from '@lumen/contracts';
 import type { NextFunction, Request, Response } from 'express';
-import { safeError } from './logging';
+import { databaseFailure, routeOf, safeError } from './logging';
 import { randomUUID } from 'node:crypto';
 
 /** Espera que se pide a quien supera un límite, si el contador no dice otra. */
@@ -49,6 +49,7 @@ const UNAVAILABLE_CODES = new Set([
   'EAI_AGAIN',
   // Sin sitio o memoria para recodificar un archivo subido.
   'MEDIA_UNAVAILABLE',
+  'PASSWORDS_BUSY',
   // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
   '57014',
   '55P03',
@@ -62,10 +63,6 @@ const UNAVAILABLE_CODES = new Set([
   '08003',
   '08006',
 ]);
-/** `pg` no pone código a estos: solo el mensaje. */
-const UNAVAILABLE_MESSAGES =
-  /^(timeout exceeded when trying to connect|Connection terminated|Query read timeout)/;
-
 /** El almacén no contesta o contesta con un fallo suyo. */
 const isStorageDown = (error: Error & { $metadata?: { httpStatusCode?: number } }) =>
   error.name === 'TimeoutError' || (error.$metadata?.httpStatusCode ?? 0) >= 500;
@@ -77,7 +74,7 @@ export function isUnavailable(error: unknown): boolean {
   const { code } = error as { code?: unknown };
   return (
     (typeof code === 'string' && UNAVAILABLE_CODES.has(code)) ||
-    UNAVAILABLE_MESSAGES.test(error.message) ||
+    databaseFailure(error) !== undefined ||
     isStorageDown(error) ||
     isUnavailable(error.cause)
   );
@@ -148,7 +145,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
   }
 }
 
-/** Manejador final de Express para errores anteriores a Nest (cuerpo demasiado grande, JSON roto). */
+const rejected = new Logger('Peticiones');
+
+/**
+ * Manejador final de Express para errores anteriores a Nest (cuerpo demasiado grande, JSON roto). El
+ * registro de peticiones aún no ha empezado: sin esta línea, su número no llevaría a ninguna parte.
+ */
 export function expressErrorHandler(
   err: unknown,
   req: Request & { id?: string },
@@ -156,7 +158,18 @@ export function expressErrorHandler(
   next: NextFunction,
 ) {
   if (res.headersSent) return next(err);
-  const { status, body } = toErrorResponse(err, requestIdOf(req, res));
+  const requestId = requestIdOf(req, res);
+  const { status, body } = toErrorResponse(err, requestId);
+  rejected.log(
+    {
+      requestId,
+      method: req.method,
+      path: routeOf(req.originalUrl),
+      status,
+      code: body.error.code,
+    },
+    'Rechazada al entrar',
+  );
   askToWait(res, status, err);
   res.status(status).json(body);
 }

@@ -134,3 +134,32 @@ export class ProfileReadsGuard implements CanActivate {
 
 /** Rutas que muestran perfiles o el grafo social. */
 export const ProfileReads = () => UseGuards(ProfileReadsGuard);
+
+/** Archivos que puede estar subiendo a la vez una cuenta: la app los manda de uno en uno. */
+const UPLOADS_AT_ONCE = 3;
+const uploading = new Map<string, number>();
+
+/**
+ * Los límites por hora no miran lo que está a medias: unas cuantas subidas lentas de una sola cuenta
+ * llenarían el disco de paso del servidor (REP-02).
+ */
+@Injectable()
+export class UploadSlotsGuard implements CanActivate {
+  canActivate(ctx: ExecutionContext): boolean {
+    const accountId = principalOf(ctx)?.accountId;
+    if (!accountId) return true;
+    const current = uploading.get(accountId) ?? 0;
+    if (current >= UPLOADS_AT_ONCE) throw new LumenError('RATE_LIMITED');
+    uploading.set(accountId, current + 1);
+    const res = ctx.switchToHttp().getResponse<Response>();
+    res.once('close', () => {
+      const left = uploading.get(accountId)! - 1;
+      if (left) uploading.set(accountId, left);
+      else uploading.delete(accountId);
+    });
+    return true;
+  }
+}
+
+/** Rutas que guardan en disco lo que llega antes de tratarlo. */
+export const FileUpload = () => UseGuards(UploadSlotsGuard);

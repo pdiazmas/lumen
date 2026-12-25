@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { EnvSchema, loadConfig } from './config';
+import { EnvSchema, loadConfig, unknownVariables } from './config';
 
 const base = {
   NODE_ENV: 'test',
@@ -73,6 +73,16 @@ describe('bases de datos por módulo (NFR-08)', () => {
       'postgres://lumen:clave@db.example/lumen_ledger?sslmode=require',
     );
     expect(config.social?.databaseUrl).toBe('postgres://lumen@aparte.example/social');
+  });
+
+  test('una dirección mal pegada dice qué variable es, sin enseñar la contraseña (VIG-02)', () => {
+    for (const url of ["psql 'postgres://ana:SECRETO@db.example/x'", 'https://SECRETO.example']) {
+      for (const name of ['DATABASE_SERVER_URL', 'SOCIAL_DATABASE_URL']) {
+        const load = () => loadConfig({ ...identity, NODE_ENV: 'test', [name]: url });
+        expect(load).toThrow(name);
+        expect(load).not.toThrow('SECRETO');
+      }
+    }
   });
 });
 
@@ -171,7 +181,14 @@ describe('envío de códigos por email y SMS (NUC-01)', () => {
 
 describe('variables de docker-compose.yml (DES-03)', () => {
   /** Las que el entorno de compose no necesita: van fijas o solo valen sin contenedores. */
-  const FIXED = ['DEV_BLOB_DIR', 'S3_REGION', 'BODY_LIMIT', 'KYC_FAKE_OUTCOME', 'DEV_OUTBOX_KEY'];
+  const FIXED = [
+    'DATABASE_SERVER_URL',
+    'DEV_BLOB_DIR',
+    'S3_REGION',
+    'BODY_LIMIT',
+    'KYC_FAKE_OUTCOME',
+    'DEV_OUTBOX_KEY',
+  ];
 
   test('todas las que lee el servidor le llegan: una olvidada se ignoraría sin aviso', () => {
     const compose = readFileSync(`${__dirname}/../../../docker-compose.yml`, 'utf8');
@@ -179,5 +196,28 @@ describe('variables de docker-compose.yml (DES-03)', () => {
       (name) => !FIXED.includes(name) && !new RegExp(`^ {6}${name}:`, 'm').test(compose),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+describe('variables vacías o mal escritas', () => {
+  test('vacía vale lo mismo que ausente: no quita la espera de Banco ni impide arrancar (VIG-03)', () => {
+    const env = {
+      ...identity,
+      NODE_ENV: 'test',
+      LEDGER_DATABASE_URL: 'postgres://lumen@localhost:5432/lumen_ledger',
+    };
+    const empty = Object.fromEntries(
+      Object.keys(EnvSchema.shape)
+        .filter((name) => !(name in env))
+        .map((name) => [name, ' ']),
+    );
+    expect(loadConfig({ ...env, ...empty })).toEqual(loadConfig(env));
+    expect(loadConfig({ ...env, BANK_EXTERIOR_WAIT_DAYS: '0' }).ledger?.exteriorWaitDays).toBe(0);
+  });
+
+  test('una de las nuestras que nadie lee se dice', () => {
+    expect(unknownVariables({ STAFF_DUAL_CONTROLL: 'true', S3_BUCKET: 'a', PATH: '/' })).toEqual([
+      'STAFF_DUAL_CONTROLL',
+    ]);
   });
 });

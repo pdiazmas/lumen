@@ -66,6 +66,7 @@ export function Form({ className, children }: { className?: string; children: Re
 /** Acción que mueve dinero, cierra algo o no tiene vuelta atrás: se confirma en el mismo sitio. */
 export function ConfirmButton({
   label,
+  about,
   confirm,
   onConfirm,
   variant = 'danger',
@@ -73,6 +74,8 @@ export function ConfirmButton({
   disabled,
 }: {
   label: string;
+  /** Sobre quién o qué, si en la página hay varios botones iguales. */
+  about?: string;
   /** Qué va a pasar, con la persona o el importe: «Devolver 30,90 €». */
   confirm: string;
   onConfirm: () => unknown;
@@ -96,6 +99,7 @@ export function ConfirmButton({
         variant={variant}
         small={small}
         disabled={disabled}
+        aria-label={about && `${label}: ${about}`}
         onClick={() => setAsking(true)}
       >
         {label}
@@ -359,18 +363,30 @@ export function Loaded<T>({
 
 export function Page({
   title,
+  about,
   action,
   children,
 }: {
   title: string;
+  /**
+   * De qué caso o persona es, cuando ya se sabe: el foco va al título para que quien no ve la
+   * pantalla oiga que ha cambiado (LEG-05). Si ya está en otro sitio, no se le quita.
+   */
+  about?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (about && document.activeElement === document.body) heading.current?.focus();
+  }, [about]);
   return (
     <>
       <title>{`${title} · LUMEN`}</title>
       <header className="dhead">
-        <h1 className="t-title-lg">{title}</h1>
+        <h1 ref={heading} tabIndex={-1} className="t-title-lg">
+          {title}
+        </h1>
         {action}
       </header>
       <div className="dcont">{children}</div>

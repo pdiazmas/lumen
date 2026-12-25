@@ -120,6 +120,7 @@ function Members({ members, run }: { members: StaffTeamMember[]; run: RunAction 
                 <ConfirmButton
                   small
                   label="Dar de baja"
+                  about={m.name}
                   confirm={`Dar de baja a ${m.name}`}
                   onConfirm={() =>
                     run(
@@ -157,6 +158,7 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
                 <Badge tone="success">Lista</Badge>
               ) : i.canApprove ? (
                 <Button
+                  aria-label={`Aprobar: ${i.name}`}
                   small
                   onClick={() =>
                     run(
@@ -175,6 +177,7 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
                 small
                 variant="secondary"
                 label="Anular"
+                about={i.name}
                 confirm={`Anular la de ${i.name}`}
                 onConfirm={() =>
                   run(

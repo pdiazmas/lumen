@@ -259,6 +259,33 @@ export const PillarStatusSchema = z
   .strict();
 export type PillarStatus = z.infer<typeof PillarStatusSchema>;
 
+/** Algo que el servidor hace cada poco: cuándo salió bien y cuándo falló por última vez. */
+const OutcomeSchema = z
+  .object({
+    name: z.string(),
+    okAt: IsoDateTimeSchema.nullable(),
+    failedAt: IsoDateTimeSchema.nullable(),
+    failing: z.boolean(),
+  })
+  .strict();
+export type Outcome = z.infer<typeof OutcomeSchema>;
+
+/** Qué va y qué no en el servidor, para mirarlo antes que nada en una avería. */
+export const ServiceStatusSchema = z
+  .object({
+    version: z.string(),
+    startedAt: IsoDateTimeSchema,
+    /** `bytes` es nulo en la que no contesta. */
+    databases: z.array(
+      z.object({ name: z.string(), bytes: z.number().int().min(0).nullable() }).strict(),
+    ),
+    tasks: z.array(OutcomeSchema),
+    /** Correo y SMS; vacío si van al buzón simulado. */
+    messages: z.array(OutcomeSchema),
+  })
+  .strict();
+export type ServiceStatus = z.infer<typeof ServiceStatusSchema>;
+
 export const QueueStatsSchema = z
   .object({
     queue: z.enum(QUEUES),
@@ -414,8 +441,11 @@ export const CaseDetailSchema = z
   })
   .strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;
-/** Lo que ve el panel: además, si cerrar la cuenta necesita a otra persona. */
-export const StaffCaseSchema = CaseDetailSchema.extend({ secondPerson: SecondPersonSchema });
+/** Lo que ve el panel: además, si quien mira lo puede decidir y si cerrar necesita a otra persona. */
+export const StaffCaseSchema = CaseDetailSchema.extend({
+  mine: z.boolean(),
+  secondPerson: SecondPersonSchema,
+});
 export type StaffCase = z.infer<typeof StaffCaseSchema>;
 
 export const AppealResolutionSchema = z
@@ -538,3 +568,6 @@ export const KycDecisionSchema = z
   .object({ outcome: z.enum(['aprobar', 'nuevas-fotos', 'rechazar']) })
   .strict();
 export type KycDecision = z.infer<typeof KycDecisionSchema>;
+
+/** Minutos sin usar el panel tras los que se cierra su sesión. */
+export const STAFF_IDLE_MINUTES = 30;

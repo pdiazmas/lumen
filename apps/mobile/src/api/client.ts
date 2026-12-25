@@ -18,6 +18,8 @@ export class ApiError extends Error {
     public readonly status = 0,
     /** Segundos que pide esperar el servidor. */
     public readonly retryAfter = 0,
+    /** Para que soporte encuentre el fallo en el registro. */
+    public readonly reference = '',
   ) {
     super(message);
     this.name = 'ApiError';
@@ -143,8 +145,8 @@ export async function requestBytes(
 
 async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null);
-  const { code, message } = parseErrorResponse(body, response.status);
+  const { code, message, requestId } = parseErrorResponse(body, response.status);
   if (code === 'APP_OUTDATED') useOutdated.setState({ outdated: true });
   const retryAfter = Number(response.headers?.get('Retry-After')) || 0;
-  return new ApiError(code, message, response.status, retryAfter);
+  return new ApiError(code, message, response.status, retryAfter, requestId?.slice(0, 8));
 }

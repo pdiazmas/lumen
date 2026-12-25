@@ -1,5 +1,14 @@
 import { SUPPORT_TEXT_MAX, SupportWriteSchema, type SupportWrite } from '@lumen/contracts';
-import { Badge, ChatBubble, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
+import {
+  Badge,
+  ChatBubble,
+  IconButton,
+  SecurityAlert,
+  StatusText,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,7 +70,7 @@ export default function CaseChat() {
               {t('support.reopenHint')}
             </Text>
           ) : null}
-          {send.error ? <Text tone="danger">{send.error}</Text> : null}
+          <StatusText message={send.error} />
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
             <View style={{ flex: 1 }}>
               <TextField

@@ -57,8 +57,12 @@ export class RetentionService {
     await this.replies.gone(closed);
   }
 
-  /** Nombre y correo de quien avisó sin cuenta: hasta que ya no cabe reclamar. */
+  /**
+   * Nombre y correo de quien avisó sin cuenta: hasta que ya no cabe reclamar. Antes, las
+   * contestaciones que no salieron.
+   */
   async purgeExpired(): Promise<void> {
+    await this.replies.retry();
     const before = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * DAY_MS);
     const closed = this.ctx.db
       .select({ id: cases.id })

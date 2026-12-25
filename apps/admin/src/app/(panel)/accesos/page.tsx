@@ -20,6 +20,9 @@ const SCOPE: Record<PendingGrant['scope'], string> = {
   contacto: 'Teléfono y correo',
 };
 
+const asked = ({ staff, username, accountId }: PendingGrant) =>
+  `${staff.name}, datos de ${personName(username, accountId)}`;
+
 function PendingGrants() {
   const grants = useResource(() => api<AccessGrantList>('GET', 'people/access'), []);
   const { result, run } = useAction(grants.reload);
@@ -53,10 +56,19 @@ function PendingGrants() {
                     <td className="fix">{g.caseRef}</td>
                     <td>
                       <div className="row">
-                        <Button small onClick={() => decide(g.id, true)}>
+                        <Button
+                          small
+                          aria-label={`Aprobar 30 min: ${asked(g)}`}
+                          onClick={() => decide(g.id, true)}
+                        >
                           Aprobar 30 min
                         </Button>
-                        <Button small variant="secondary" onClick={() => decide(g.id, false)}>
+                        <Button
+                          small
+                          variant="secondary"
+                          aria-label={`Rechazar: ${asked(g)}`}
+                          onClick={() => decide(g.id, false)}
+                        >
                           Rechazar
                         </Button>
                       </div>

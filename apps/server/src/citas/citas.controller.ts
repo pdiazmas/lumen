@@ -11,6 +11,7 @@ import { Delete, Get, Header, Headers, HttpCode, Put, Req, Res } from '@nestjs/c
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { MEDIA_CACHE, parseRange, sendMedia } from '../http/media';
+import { FileUpload } from '../security/throttling';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowUnverified } from '../security/decorators';
@@ -70,6 +71,7 @@ export class CitasController extends CitasEndpoints {
 
   /** Foto en bruto: el servidor la limpia y la vuelve a codificar (SEC-31). */
   @Put('media/photo')
+  @FileUpload()
   @Throttle(PHOTO_THROTTLE)
   uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
     return this.citas.media.uploadPhoto(me.accountId, req);
@@ -77,6 +79,7 @@ export class CitasController extends CitasEndpoints {
 
   /** Nota de voz de una respuesta: medio minuto como máximo, sin metadatos. */
   @Put('media/voice')
+  @FileUpload()
   @Throttle(VOICE_THROTTLE)
   uploadVoice(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<DatingMedia> {
     return this.citas.media.uploadVoice(me.accountId, req);

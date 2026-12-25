@@ -13,6 +13,7 @@ import {
   type PillarPause,
   type PillarStatus,
   type QueueStats,
+  type ServiceStatus,
 } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
 import type { Identity } from '@lumen/identity';
@@ -25,7 +26,10 @@ import { ANALYTICS } from '../analytics/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
+import { databaseSizes } from '../database';
 import { applyPauses } from '../flags/pauses';
+import { messageOutcomes, taskOutcomes } from '../observability/outcomes';
+import { VERSION } from '../observability/version';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
@@ -93,6 +97,19 @@ export class AdminPlatformController {
         available: support !== undefined,
       },
     ];
+  }
+
+  /** Bases, tareas y envíos, por dentro: `health` contesta bien aunque nada de esto vaya (VIG-01). */
+  @Get('status')
+  @RequiresStaff('platform')
+  async status(): Promise<ServiceStatus> {
+    return {
+      version: VERSION,
+      startedAt: new Date(Date.now() - process.uptime() * 1_000).toISOString(),
+      databases: await databaseSizes(),
+      tasks: taskOutcomes.list(),
+      messages: messageOutcomes.list(),
+    };
   }
 
   @Get('audit')

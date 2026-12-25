@@ -14,9 +14,9 @@ import SupportPage from '@/app/(panel)/soporte/page';
 import AccountPage from '@/app/(panel)/usuarios/[id]/page';
 import Accounts from '@/app/(panel)/usuarios/page';
 import Verification from '@/app/(panel)/verificacion/page';
-import { Shell, StaffSessionContext } from '@/components/Shell';
+import { IdleWarning, Shell, StaffSessionContext } from '@/components/Shell';
 import { contentSecurityPolicy } from '@/lib/csp';
-import { insidePath } from '@/lib/session';
+import { activity, insidePath } from '@/lib/session';
 import { DONE, failure, mockApi } from './helpers';
 
 /** El mismo id vale de persona, de caso y de lo que lleve la dirección en cada prueba. */
@@ -63,6 +63,7 @@ const detail = {
   reasons: [{ reason: 'acoso', reports: 2 }],
   decisions: [],
   appeals: [],
+  mine: true,
   secondPerson: { needed: false, proposal: null as unknown },
 };
 const proposed = (id: string, decision: unknown = null) => ({
@@ -108,6 +109,19 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     await screen.findByText('Te voy a encontrar');
     return calls;
   };
+
+  test('al llegar los datos el foco va al título, que dice qué caso es (LEG-05)', async () => {
+    await open();
+    expect(document.activeElement?.textContent).toBe('Caso M-1');
+  });
+
+  test('un caso que le toca a otra persona no enseña el formulario y ofrece el siguiente (REP-05)', async () => {
+    mockApi({ [`GET admin/moderation/cases/${ID}`]: { body: { ...detail, mine: false } } });
+    as('moderacion', <CasePage />);
+    expect(await screen.findByText('Lo decide otra persona')).toBeTruthy();
+    expect(screen.queryByText('Guardar decisión')).toBeNull();
+    expect(button('Siguiente caso')).toBeTruthy();
+  });
 
   test('sin acción o sin motivos suficientes no se envía, y el error está ligado al campo', async () => {
     const calls = await open();
@@ -241,6 +255,17 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     click('Guardar decisión');
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Demasiados intentos. Vuelve a probar dentro de 25 minutos.',
+    );
+  });
+
+  test('un fallo del servidor da el código para buscarlo en el registro', async () => {
+    const error = { code: 'INTERNAL', message: 'Algo ha ido mal.', requestId: '1a2b3c4d-0000' };
+    await open({}, { [decision]: { status: 500, body: { error } } });
+    click('Avisar');
+    type('Motivos que leerá la persona', 'La publicación insulta a otra persona.');
+    click('Guardar decisión');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Algo ha ido mal. Código: 1a2b3c4d.',
     );
   });
 
@@ -729,11 +754,11 @@ describe('personal del panel (SEG-52)', () => {
     expect(await screen.findByText('Núria V.')).toBeTruthy();
     expect(screen.getByText('Tú')).toBeTruthy();
     expect(screen.getByText('Solo hay una persona de Seguridad')).toBeTruthy();
-    click('Aprobar');
+    click('Aprobar: Ana P.');
     expect(await screen.findByText('Invitación de Ana P. aprobada.')).toBeTruthy();
     // Dar de baja a quien está elegido para apuntar su cuenta no se la apunta después a esa persona.
     type('Persona', OTHER);
-    click('Dar de baja');
+    click('Dar de baja: Núria V.');
     fireEvent.click(await screen.findByText('Dar de baja a Núria V.'));
     expect(await screen.findByText('Núria V. ya no puede entrar en el panel.')).toBeTruthy();
     type('Nombre de usuario', '@RosaF');
@@ -841,9 +866,65 @@ describe('sesión y estado (INT-06, INT-12)', () => {
 
   test('un servidor que contesta con un fallo no sale como «Funcionando»', async () => {
     mockApi({ 'GET health': failure(503, 'INTERNAL', 'Algo ha ido mal.') });
-    render(<ServiceStatus />);
+    as('soporte', <ServiceStatus />);
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByText('Funcionando')).toBeNull();
+  });
+
+  test('con una tarea que falla no dice «Funcionando», y la nombra (VIG-01)', async () => {
+    const outcome = (name: string, failing: boolean) => ({
+      name,
+      okAt: failing ? null : NOW,
+      failedAt: failing ? NOW : null,
+      failing,
+    });
+    const health = { status: 'ok', version: 'abc1234', pillars: [] };
+    const status = (failing: boolean) => ({
+      body: {
+        version: 'abc1234',
+        startedAt: NOW,
+        databases: [{ name: 'lumen_social', bytes: 9_437_184 }],
+        tasks: [outcome('pagos programados', failing)],
+        messages: [outcome('email', false)],
+      },
+    });
+    mockApi({
+      'GET health': { body: health },
+      'GET health/ready': { body: health },
+      'GET admin/platform/status': [status(true), status(false)],
+    });
+    as('seguridad', <ServiceStatus />);
+    expect(await screen.findByText('Funciona a medias')).toBeTruthy();
+    const task = screen.getByText('pagos programados').closest('tr')!;
+    expect(within(task).getByText('Falla')).toBeTruthy();
+    expect(screen.getByText('9 MB')).toBeTruthy();
+    expect(within(screen.getByText('Correo').closest('tr')!).getByText('Bien')).toBeTruthy();
+    cleanup();
+    as('seguridad', <ServiceStatus />);
+    expect(await screen.findByText('Funcionando')).toBeTruthy();
+  });
+
+  test('antes de cerrarse por no usarla, la sesión avisa y deja seguir (LEG-06)', async () => {
+    const calls = mockApi({
+      'GET admin/session': {
+        body: { member: { id: ME, name: 'Rosa F.', role: 'seguridad' }, expiresAt: LATER },
+      },
+    });
+    const start = Date.now();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(start);
+    render(<Shell>contenido</Shell>);
+    expect(await screen.findByText(/Sesión · 29 min/)).toBeTruthy();
+    expect(screen.queryByText('Seguir aquí')).toBeNull();
+    cleanup();
+    activity.at = start - 28 * 60_000;
+    // La sesión ya abierta: volver a pedirla la habría alargado.
+    now.mockReturnValue(start);
+    render(<IdleWarning minutes={1} onStay={() => undefined} />);
+    const before = calls.length;
+    click('Seguir aquí');
+    await waitFor(() => expect(calls).toHaveLength(before + 1));
+    expect(activity.at).toBe(start);
+    now.mockRestore();
   });
 });
 

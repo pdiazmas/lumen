@@ -24,7 +24,9 @@ describe('Denunciar en todo LUMEN (TRV-07)', () => {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: `/seguridad/denunciar/${ADRIAN}` });
     expect(
-      await screen.findByText('Tu denuncia es anónima. La revisa una persona del equipo.'),
+      await screen.findByText(
+        'No le diremos a esa persona quién la ha denunciado. Lo revisa alguien del equipo.',
+      ),
     ).toBeTruthy();
     await fireEvent.press(screen.getByText('Suplantación de identidad'));
     await fireEvent.press(
@@ -77,7 +79,9 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     expect(screen.getByText('Decisión: Publicación')).toBeTruthy();
     expect(screen.getByText('Hemos retirado el contenido.')).toBeTruthy();
     expect(screen.getByText(decision().statement)).toBeTruthy();
-    expect(screen.getByText('Se basa en las condiciones de uso de LUMEN.')).toBeTruthy();
+    // Dónde más se puede reclamar (DSA, artículos 17 y 21).
+    expect(screen.getByText(/litigios certificado o a los tribunales/)).toBeTruthy();
+    expect(screen.getByText('Se basa en los Términos y condiciones de LUMEN.')).toBeTruthy();
     expect(
       screen.getByText('Se detectó de forma automática y lo decidió una persona del equipo.'),
     ).toBeTruthy();
@@ -120,6 +124,12 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     const calls = mockServer({ '/v1/moderation': [mine, mine] });
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     await fireEvent.press(await screen.findByText('Reclamar una decisión'));
+    await fireEvent.changeText(
+      screen.getByLabelText('Cuéntanos por qué no estás de acuerdo'),
+      'No',
+    );
+    await fireEvent.press(screen.getByText('Enviar reclamación'));
+    expect(await screen.findByText('Explícalo con al menos 10 letras.')).toBeTruthy();
     await fireEvent.changeText(
       screen.getByLabelText('Cuéntanos por qué no estás de acuerdo'),
       'Era una foto mía y la publiqué con permiso.',

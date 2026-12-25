@@ -72,7 +72,7 @@ const GENERAL_CODES: ErrorCode[] = [
 export function parseErrorResponse(
   value: unknown,
   status: number,
-): { code: ErrorCode; message: string } {
+): { code: ErrorCode; message: string; requestId?: string } {
   const error = (value as Partial<ErrorResponse> | null)?.error;
   // Sin nuestro formato no lo ha escrito LUMEN (un proxy, la red de un hotel): el estado no dice nada.
   if (typeof error?.code !== 'string')
@@ -84,5 +84,6 @@ export function parseErrorResponse(
   return {
     code,
     message: typeof error.message === 'string' ? error.message : ERROR_MESSAGES[code],
+    ...(typeof error.requestId === 'string' ? { requestId: error.requestId } : {}),
   };
 }

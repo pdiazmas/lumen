@@ -30,13 +30,14 @@ las filas y los archivos, no se marcan como borrados.
 | Registro de accesos del personal                   | Sin borrado: es el registro encadenado que exige SEC-21                                                                                     | `@lumen/staff` (solo se añade)                            |
 | Libro de operaciones de Banco                      | Sin borrado; al cerrar la cuenta queda sin datos de contacto                                                                                | `@lumen/wallet` (solo se añade, D-130)                    |
 | Pedidos de Comida                                  | Mientras dure la cuenta; al borrarla quedan como tickets sin dirección ni notas, y las direcciones se borran                                | Comida (`purgeAccount`, D-132)                            |
+| Contratos de Trabajo                               | Mientras dure la cuenta; al borrarla quedan sin el nombre de quien trabajaba                                                                | Trabajo (`purgeAccount`)                                  |
 | Compras y ventas de la Tienda                      | Mientras dure la cuenta; al borrarla quedan sin nombre ni dirección, y la tienda deja de vender                                             | Tienda (`purgeAccount`, D-151)                            |
 
 ## Pendiente
 
 - Plazo máximo de las denuncias, de las decisiones de moderación y de los casos de soporte de
   cuentas activas: lo fija el DPO con el registro de tratamientos (CUM-01).
-- Copias de seguridad de las bases: con el proveedor de producción (SEC-24), cifradas y con el mismo
-  plazo máximo que el dato más largo que contengan.
+- Copias de seguridad: en máquina propia, cifradas y 14 días (`infra/online/lumen.sh`); lo que se
+  borra sigue en ellas hasta entonces. En Render y Neon hoy no hay copias propias (SEC-24).
 - Plazo legal del libro de Banco (la normativa de blanqueo pide 10 años): lo confirma la entidad
   socia cuando la haya.

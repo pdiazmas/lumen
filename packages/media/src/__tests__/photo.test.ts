@@ -38,6 +38,13 @@ describe('fotos (SEC-31, PEQ-01)', () => {
     });
     const heavy = Readable.from([Buffer.alloc(MAX_PHOTO_BYTES), Buffer.alloc(1)]);
     await expect(cleanPhoto(heavy)).rejects.toMatchObject({ code: 'PAYLOAD_TOO_LARGE' });
+    // Con el disco lleno la foto no tiene la culpa: se pide que se repita luego (REP-02).
+    const full = new Readable({
+      read() {
+        this.destroy(Object.assign(new Error('write'), { code: 'ENOSPC' }));
+      },
+    });
+    await expect(cleanPhoto(full)).rejects.toMatchObject({ code: 'MEDIA_UNAVAILABLE' });
     expect(await waiting()).toBe(before);
   });
 });

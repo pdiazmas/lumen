@@ -10,9 +10,12 @@ import {
 import { Upload } from '@aws-sdk/lib-storage';
 import { LumenError } from '@lumen/contracts';
 import type { BlobStore, ByteRange } from '@lumen/messaging';
+import { Logger } from '@nestjs/common';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { S3Config } from '../config';
+
+const logger = new Logger('Almacén');
 
 /** Un almacén que no contesta acaba en error; el plazo de inactividad no corta archivos grandes. */
 const TIMEOUTS = { connectionTimeout: 5_000, requestTimeout: 60_000, throwOnRequestTimeout: true };
@@ -76,7 +79,10 @@ export class S3BlobStore implements BlobStore {
         }),
       )
       .catch((error: unknown) => {
-        throw error instanceof NoSuchKey ? new LumenError('NOT_FOUND') : error;
+        if (!(error instanceof NoSuchKey)) throw error;
+        // Solo se pide lo que consta en la base: si no está, se ha perdido.
+        logger.warn('Falta en el almacén un archivo que consta en la base');
+        throw new LumenError('NOT_FOUND');
       });
     if (!(Body instanceof Readable)) throw new LumenError('NOT_FOUND');
     return Body;

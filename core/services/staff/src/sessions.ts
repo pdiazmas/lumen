@@ -1,6 +1,7 @@
 import {
   LumenError,
   ROLE_PERMISSIONS,
+  STAFF_IDLE_MINUTES,
   type StaffMember,
   type StaffPermission,
   type StaffSession,
@@ -12,7 +13,6 @@ import { addMinutes, type StaffContext } from './context';
 import { challenges, grants, invites, members, proposals, sessions } from './schema';
 
 const SESSION_MINUTES = 8 * 60;
-const IDLE_MINUTES = 30;
 /** Días que se guardan las sesiones e invitaciones caducadas, como las de las cuentas. */
 const KEEP_DAYS = 90;
 /** Usar el panel alarga la sesión; se apunta como mucho una vez por minuto. */
@@ -60,7 +60,7 @@ export class StaffSessionService {
           eq(sessions.digest, digest),
           isNull(sessions.revokedAt),
           gt(sessions.expiresAt, now),
-          gt(sessions.lastSeenAt, addMinutes(now, -IDLE_MINUTES)),
+          gt(sessions.lastSeenAt, addMinutes(now, -STAFF_IDLE_MINUTES)),
           eq(members.active, true),
         ),
       );
