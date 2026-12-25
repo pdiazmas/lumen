@@ -32,7 +32,9 @@ export default function Welcome() {
       }
     >
       <Logo height={44} />
-      <Text variant="displayXl">{t('app.tagline')}</Text>
+      <Text variant="displayXl" accessibilityRole="header">
+        {t('app.tagline')}
+      </Text>
       <Text tone="inkMuted">{t('app.pitch', { pillars: pillarList(t) })}</Text>
     </HeroScreen>
   );

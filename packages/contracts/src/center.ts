@@ -22,6 +22,7 @@ export type NoticeTopic = z.infer<typeof NoticeTopicSchema>;
 export const NOTICE_KINDS = [
   'seguridad.session',
   'seguridad.decision',
+  'seguridad.measure',
   'seguridad.soporte',
   'social.like',
   'social.comment',
@@ -65,14 +66,39 @@ export const NoticeSchema = z
   .strict();
 export type Notice = z.infer<typeof NoticeSchema>;
 
+/**
+ * Una lista que llega del servidor, elemento a elemento: lo que esta versión de la app no conoce
+ * (un tipo de aviso más nuevo) se descarta y el resto se enseña.
+ */
+const knownOnly = <T extends z.ZodType>(item: T) =>
+  z.array(z.unknown()).transform((list) =>
+    list.flatMap((entry): z.infer<T>[] => {
+      const parsed = item.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  );
+
 export const NoticesSchema = z
   .object({
     notices: z.array(NoticeSchema),
     /** Avisos posteriores a la última vez que se abrió el centro. */
     unread: z.number().int().min(0),
+    /** Temas que no han contestado: sus avisos no van en la lista, pero puede haberlos. */
+    failed: z.array(NoticeTopicSchema).optional(),
   })
   .strict();
 export type Notices = z.infer<typeof NoticesSchema>;
+
+/** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
+export const ReceivedNoticesSchema = z.object({
+  notices: knownOnly(NoticeSchema.strip()),
+  unread: NoticesSchema.shape.unread,
+  failed: knownOnly(NoticeTopicSchema).optional(),
+});
+
+/** Hasta dónde se ha visto el centro: la fecha del aviso más reciente que se enseñó. */
+export const NoticesSeenSchema = z.object({ until: IsoDateTimeSchema.optional() }).strict();
+export type NoticesSeen = z.infer<typeof NoticesSeenSchema>;
 
 export const HOME_ITEM_KINDS = [
   'citas.matches',
@@ -99,6 +125,12 @@ export const HomeSchema = z
   .object({ items: z.array(HomeItemSchema), unread: z.number().int().min(0) })
   .strict();
 export type Home = z.infer<typeof HomeSchema>;
+
+/** Inicio como lo lee la app: tolera lo que todavía no conoce. */
+export const ReceivedHomeSchema = z.object({
+  items: knownOnly(HomeItemSchema.strip()),
+  unread: HomeSchema.shape.unread,
+});
 
 /** Quién pide: su cuenta y su sesión (para no avisarle de la sesión que está usando). */
 export interface CenterViewer {

@@ -44,7 +44,7 @@ function toNotice(item: ActivityItem): Notice {
     case 'mention':
       return {
         ...base,
-        id: `social.mention:${item.postId ?? item.storyId}:${item.actor.accountId}`,
+        id: `social.mention:${item.postId ?? item.storyId}:${item.actor.accountId}:${item.at}`,
         kind: 'social.mention',
         actors: [toPublic(item.actor)],
         others: 0,

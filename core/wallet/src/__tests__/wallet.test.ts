@@ -1055,7 +1055,9 @@ describe('Fraude, llamadas del equipo y avisos de cargos (BAN-32, BAN-31, BAN-34
     ).rejects.toMatchObject(held);
     expect(await balance(MARTA)).toBe(9600);
     expect((await wallet().fraud.state(MARTA)).heldUntil).toBeTruthy();
-    expect(await wallet().center.notices!(viewer(MARTA))).toMatchObject([{ kind: 'banco.hold' }]);
+    expect(await wallet().securityCenter.notices!(viewer(MARTA))).toMatchObject([
+      { kind: 'banco.hold', topic: 'seguridad' },
+    ]);
     // La parada es de quien paga: Laia sigue pudiendo enviar.
     await topup(LAIA, 500);
     await pay(LAIA, MARTA, 100);

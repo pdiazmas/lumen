@@ -163,7 +163,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     expect(adrian.reports).toHaveLength(0);
     const notices = await moderation.center.notices!({ accountId: ADRIAN, sessionId: 's' });
     expect(notices[0]).toMatchObject({
-      kind: 'seguridad.decision',
+      kind: 'seguridad.measure',
       ref: caseId,
       detail: 'retirar',
     });

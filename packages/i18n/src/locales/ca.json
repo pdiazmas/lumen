@@ -94,7 +94,9 @@
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
     "loadFailedText": "Comprova la connexió i torna-ho a provar.",
-    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar."
+    "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar.",
+    "crashTitle": "Alguna cosa ha anat malament",
+    "crashText": "No hem pogut mostrar aquesta pantalla. Les teves dades estan bé."
   },
   "settings": {
     "title": "Configuració",
@@ -488,13 +490,12 @@
       "social": "M’agrada, comentaris, seguidors",
       "messages": "Només mencions i contactes",
       "banco": "Cada càrrec i ingrés. Recomanat.",
-      "trabajo": "Candidatures i alertes de feina",
-      "citas": "Matches i missatges",
-      "comida": "Estat de comandes i reserves"
+      "trabajo": "Canvis en les teves candidatures",
+      "citas": "Matches i m’agrada",
+      "comida": "Quan queda lloc en una llista d’espera"
     },
     "quietHours": "No molestis de 23:00 a 8:00",
-    "quietHoursSub": "Els avisos de seguretat arriben sempre",
-    "lockScreen": "Mostrar el contingut a la pantalla bloquejada",
+    "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recuperar el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
     "recoverIdentity": "Verificar la meva identitat",
@@ -736,10 +737,10 @@
     "disappearing7d": "S'esborren als 7 dies",
     "duration": "Durada",
     "timers": {
-      "off": "Desactivats",
       "86400": "24 hores",
       "604800": "7 dies",
-      "7776000": "90 dies"
+      "7776000": "90 dies",
+      "off": "Desactivats"
     },
     "secretCode": "Codi secret",
     "hideChat": "Amagar aquest xat darrere un codi",
@@ -1317,6 +1318,12 @@
       "privateTitle": "El teu compte és privat",
       "privateText": "Només els teus seguidors veuran aquests anuncis. Fes-lo públic per arribar a més gent.",
       "noShopReels": "Primer publica un reel on es vegi el que vens."
+    },
+    "story": {
+      "openOwn": "La teva història, veure",
+      "add": "La teva història, afegir",
+      "seen": "Història de {{name}}, vista",
+      "unseen": "Història de {{name}}, sense veure"
     }
   },
   "citas": {
@@ -1616,13 +1623,15 @@
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
       "event": "{{name}} et convida a un esdeveniment",
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
-      "tableFree": "Hi ha lloc a les {{time}}",
+      "tableFree": "Hi ha lloc el {{when}}",
       "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi.",
       "shopShipped": "La teva comanda va de camí",
       "shopOrder": "Has venut alguna cosa",
       "shopOrderSub": "Prepara-ho i marca-ho com a enviat",
       "shopReturn": "Et volen tornar una comanda",
-      "shopReturnSub": "Mira què ha passat"
+      "shopReturnSub": "Mira què ha passat",
+      "measure": "Hem pres una mesura sobre alguna cosa teva",
+      "measureSub": "Mira per què. Pots reclamar."
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -1652,17 +1661,19 @@
     "unread_other": "Notificacions, {{count}} sense veure",
     "searchLabel": "Cerca persones, ofertes i locals",
     "people": "Persones",
-    "loadFailed": "No s'han pogut carregar els avisos.",
     "newNotices_one": "Tens {{count}} avís nou",
     "newNotices_other": "Tens {{count}} avisos nous",
     "newNoticesOpen": "Toca per veure'ls",
     "comeBack": {
       "banco": "Fes un cop d'ull al teu compte: mira els últims moviments.",
       "trabajo": "Hi ha ofertes noves esperant-te. Revisa les teves candidatures.",
-      "citas": "Algú et podria estar esperant a Cites.",
       "social": "Mira què s'ha publicat avui a Social."
     },
-    "noResults": "Sense resultats"
+    "noResults": "Sense resultats",
+    "missing": "Falten avisos de {{topics}}",
+    "missingText": "Ara mateix no respon. El que veus aquí no és complet.",
+    "results_one": "{{count}} resultat",
+    "results_other": "{{count}} resultats"
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -2496,7 +2507,10 @@
     "ibanEnding": "IBAN acabat en {{last}}",
     "cardEnding": "Targeta acabada en {{last}}",
     "limitReached": "Has arribat al límit d'enviaments d'avui o d'aquest mes. Prova-ho amb menys import o més endavant.",
-    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots."
+    "transferWait": "Podràs transferir a altres bancs uns dies després d'obrir el compte. A comptes de LUMEN ja pots.",
+    "balanceHidden": "Saldo amagat",
+    "hideBalance": "Amagar el saldo",
+    "showBalance": "Mostrar el saldo"
   },
   "comida": {
     "all": "Tot",

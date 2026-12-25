@@ -8,6 +8,7 @@ import {
   ClaimAnswerSchema,
   HomeSchema,
   NoticesSchema,
+  NoticesSeenSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
   DatingProfileInputSchema,
@@ -478,7 +479,8 @@ const CENTER_ROUTES: Route[] = [
   {
     method: 'post',
     path: '/v1/notices/seen',
-    summary: 'Marcar el centro de avisos como visto',
+    summary: 'Marcar el centro de avisos como visto, hasta el aviso más reciente enseñado',
+    body: NoticesSeenSchema,
     auth: true,
   },
 ];

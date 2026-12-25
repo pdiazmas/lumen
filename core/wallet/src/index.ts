@@ -7,7 +7,7 @@ import { DirectDebitService } from './debits';
 import { DisputeService } from './disputes';
 import { FraudGuard } from './fraud';
 import { InsightService } from './insights';
-import { walletCenterSource } from './center';
+import { walletCenterSource, walletSecuritySource } from './center';
 import type { WalletContext } from './context';
 import { Ledger } from './ledger';
 import { MerchantBlockService } from './merchant-blocks';
@@ -73,7 +73,8 @@ export function createWallet(ctx: WalletContext) {
     cashback: new CashbackService(ctx, accounts, ledger, movements),
     /** Lo único que los demás pilares pueden usar de la Cartera: cobrar y devolver (BAN-38). */
     merchants: new MerchantService(ctx, accounts, ledger, movements),
-    center: walletCenterSource(ctx, accounts, movements, requests, fraud),
+    center: walletCenterSource(ctx, accounts, movements, requests),
+    securityCenter: walletSecuritySource(fraud),
 
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
