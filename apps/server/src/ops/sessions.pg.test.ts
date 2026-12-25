@@ -24,13 +24,16 @@ test('una orden cierra las sesiones de todas las personas y del panel, o las de 
   const client = new Client({ connectionString: identity });
   await client.connect();
   const account = '01900000-0000-7000-8000-000000000001';
-  await client.query(`insert into identity.accounts (id, terms_version, adult_confirmed_at, created_at)
-    values ('${account}', '2026-12', now(), now())`);
+  await client.query(
+    `insert into identity.accounts (id, terms_version, adult_confirmed_at, created_at)
+     values ($1, '2026-12', now(), now())`,
+    [account],
+  );
   const open = (n: number, at: string) =>
     client.query(
       `insert into identity.sessions (id, account_id, device_name, platform, created_at, last_seen_at)
-       values ('01900000-0000-7000-8000-00000000001${n}', '${account}', 'iPhone', 'ios', $1, $1)`,
-      [at],
+       values ($1, $2, 'iPhone', 'ios', $3, $3)`,
+      [`01900000-0000-7000-8000-00000000001${n}`, account, at],
     );
   await open(1, '2026-12-01T10:00Z');
   await open(2, '2026-12-20T10:00Z');
