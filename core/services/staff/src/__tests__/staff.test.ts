@@ -147,7 +147,7 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
   });
 
   it('la baja de un miembro le cierra las sesiones y nadie se da de baja a sí mismo (SEG-52)', async () => {
-    const { staff, boss, mod } = await team();
+    const { staff, db, boss, mod } = await team();
     await expect(staff.team.disable(boss.memberId, boss.memberId)).rejects.toMatchObject({
       code: 'FORBIDDEN',
     });
@@ -161,6 +161,9 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
       ['Rosa F.', true],
       ['Núria V.', false],
     ]);
+    // De su llave no queda nada (RIN-04).
+    const keys = await db.select().from(staffSchema.securityKeys);
+    expect(keys.map((key) => key.memberId)).toEqual([boss.memberId]);
   });
 });
 

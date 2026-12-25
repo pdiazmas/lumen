@@ -428,7 +428,7 @@
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
-    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account."
+    "ordersOpen": "You have Shop or Food orders with money pending. Cancel them or wait until they are resolved before deleting your account."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -1636,6 +1636,8 @@
       "holdSub": "Open Bank and tell us if it was you",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
+      "orderDenied": "Your order was not refunded",
+      "orderDeniedSub": "Support reviewed it. See why.",
       "tableFree": "A table is free on {{when}}",
       "tableFreeSub": "You were on the waitlist. Book before it is taken.",
       "shopShipped": "Your order is on its way",

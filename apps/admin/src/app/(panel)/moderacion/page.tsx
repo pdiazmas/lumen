@@ -5,16 +5,27 @@ import {
   type ModerationQueue,
   type OpenAppeal,
   type QueuedCase,
+  type ResolvedCase,
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { CaseLookup, Reopen } from '@/components/CaseLookup';
-import { Badge, Button, Chips, Loaded, Page, Result, Table } from '@/components/ui';
+import { CaseLookup, useReopen } from '@/components/CaseLookup';
+import { Badge, Button, Chips, ConfirmButton, Loaded, Page, Result, Table } from '@/components/ui';
 import { api } from '@/lib/api';
-import { DETECTION, ORIGIN, REASON, formatMinutes, minutesSince, reports } from '@/lib/text';
+import {
+  ACTION,
+  DETECTION,
+  ORIGIN,
+  REASON,
+  counted,
+  formatDateTime,
+  formatMinutes,
+  minutesSince,
+  reports,
+} from '@/lib/text';
 import { useAction } from '@/lib/useAction';
-import { useResource } from '@/lib/useResource';
+import { useResource, type Resource } from '@/lib/useResource';
 
 const FILTERS = [
   ['todas', 'Todas'],
@@ -139,24 +150,37 @@ function Queue({ origin }: { origin?: string }) {
 
 /** Los últimos decididos: abrirlos pide un acceso que ya acabó, pero se pueden reabrir. */
 function Decided() {
-  const list = useResource(() => api<ModerationCase[]>('GET', 'moderation/cases/resolved'), []);
+  const list = useResource(() => api<ResolvedCase[]>('GET', 'moderation/cases/resolved'), []);
   const { result, run } = useAction(list.reload);
+  const reopen = useReopen(run);
   return (
     <>
       <Loaded resource={list}>
         {(cases) => (
           <Table
             label="Últimos decididos"
-            head={['Caso', 'Motivo', 'Pilar', 'Acción']}
+            head={['Caso', 'Motivo', 'Pilar', 'Decisión', 'Cuándo', 'Quién', 'Acción']}
             empty="Aún no hay casos decididos."
           >
             {cases.map((c) => (
               <tr key={c.id}>
-                <td className="fix">{c.ref}</td>
+                <td className="fix">
+                  <Link href={`/moderacion/${c.id}?ver=decididos`}>{c.ref}</Link>
+                </td>
                 <td>{REASON[c.reason]}</td>
                 <td>{ORIGIN[c.origin]}</td>
+                <td>{ACTION[c.action]}</td>
+                <td className="fix">{formatDateTime(c.decidedAt)}</td>
+                <td>{c.by.join(' y ') || '—'}</td>
                 <td>
-                  <Reopen path={`moderation/cases/${c.id}`} label={c.ref} run={run} />
+                  <ConfirmButton
+                    small
+                    variant="secondary"
+                    label="Reabrir"
+                    about={c.ref}
+                    confirm={`Devolver ${c.ref} a la cola`}
+                    onConfirm={() => reopen(`moderation/cases/${c.id}`)}
+                  />
                 </td>
               </tr>
             ))}
@@ -168,8 +192,7 @@ function Decided() {
   );
 }
 
-function Appeals() {
-  const appeals = useResource(() => api<OpenAppeal[]>('GET', 'moderation/appeals'), []);
+function Appeals({ appeals }: { appeals: Resource<OpenAppeal[]> }) {
   return (
     <Loaded resource={appeals}>
       {(list) => (
@@ -196,12 +219,18 @@ export default function ModerationPage() {
   const filter = FILTERS.some(([key]) => key === asked) ? asked! : 'todas';
   const setFilter = (key: string) => router.replace(`/moderacion?ver=${key}`);
   const origin = ModerationOriginSchema.safeParse(filter).data;
+  const appeals = useResource(() => api<OpenAppeal[]>('GET', 'moderation/appeals'), []);
+  // Sin el número nadie sabía que había reclamaciones esperando (JOR-05).
+  const options = FILTERS.map(([key, name]): [string, string] => [
+    key,
+    key === 'reclamaciones' ? counted(name, appeals.data) : name,
+  ]);
   return (
     <Page title="Moderación">
       <CaseLookup letter="M" api="moderation" page="/moderacion" />
-      <Chips label="Qué casos ver" options={FILTERS} value={filter} onChange={setFilter} />
+      <Chips label="Qué casos ver" options={options} value={filter} onChange={setFilter} />
       {filter === 'reclamaciones' ? (
-        <Appeals />
+        <Appeals appeals={appeals} />
       ) : filter === 'decididos' ? (
         <Decided />
       ) : (

@@ -127,6 +127,10 @@ export const reports = (count: number) => (count === 1 ? '1 denuncia' : `${count
 /** Cómo se nombra a una persona en el panel. */
 export const personName = (username: string | null, id: string) => (username ? `@${username}` : id);
 
+/** Una cuenta dentro de una frase. */
+export const accountName = (username: string | null) =>
+  username ? `la cuenta @${username}` : 'la cuenta';
+
 const dateFormat = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'short',
@@ -148,6 +152,10 @@ export function formatMinutes(minutes: number): string {
   if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h`;
   return `${Math.floor(minutes / (24 * 60))} d`;
 }
+
+/** Una pestaña con lo que hay esperando dentro: «Reclamaciones (2)». */
+export const counted = (name: string, waiting: unknown[] | null) =>
+  waiting?.length ? `${name} (${waiting.length})` : name;
 
 export const minutesSince = (iso: string, now = Date.now()) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));

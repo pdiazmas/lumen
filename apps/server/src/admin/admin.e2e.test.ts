@@ -436,6 +436,11 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(mod)
       .send({ ...REMOVAL, action: 'avisar' })
       .expect(204);
+    // En los decididos se ve qué se decidió y quién (JOR-08).
+    const decided = await http().get('/v1/admin/moderation/cases/resolved').set(mod).expect(200);
+    expect(decided.body).toMatchObject([
+      { id: item.id, action: 'avisar', by: [expect.any(String)] },
+    ]);
     await http()
       .post(`/v1/moderation/${item.id}/appeals`)
       .set(ana.auth)

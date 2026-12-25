@@ -1,4 +1,5 @@
 import {
+  APPEAL_WINDOW_DAYS,
   LumenError,
   type RatingSummary,
   type Review,
@@ -144,6 +145,17 @@ export class ReviewService {
       .update(reviews)
       .set({ text: '', reply: null, deletedAt: this.ctx.clock.now() })
       .where(and(eq(reviews.restaurantId, restaurantId), eq(reviews.authorId, viewerId), VISIBLE));
+  }
+
+  /**
+   * Las borradas guardan un tiempo su fila, sin texto, para que escribir otra no la libre de una
+   * denuncia; después no queda nada (RED10-09).
+   */
+  async purgeDeleted(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - APPEAL_WINDOW_DAYS * 86_400_000);
+    await this.ctx.db
+      .delete(reviews)
+      .where(and(lt(reviews.deletedAt, before), isNull(reviews.removedAt)));
   }
 
   async purge(authorId: string): Promise<void> {

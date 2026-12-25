@@ -202,7 +202,11 @@ export class GrantService {
   }
 
   private toGrant({ grant, member, approver }: GrantRow): AccessGrant {
-    const expired = grant.status === 'activo' && grant.expiresAt! <= this.ctx.clock.now();
+    const now = this.ctx.clock.now();
+    const expired =
+      grant.status === 'activo'
+        ? grant.expiresAt! <= now
+        : grant.status === 'pendiente' && addMinutes(grant.createdAt, PENDING_MINUTES) <= now;
     return {
       id: grant.id,
       staff: toMember(member),

@@ -1,3 +1,7 @@
+import type { Readable } from 'node:stream';
+import { LumenError } from './errors';
+import type { BlobStore } from './storage';
+
 /** Archivos que se borran a la vez: una baja con cientos no puede ir de uno en uno (GRA-05). */
 export const FILES_AT_ONCE = 8;
 
@@ -21,4 +25,21 @@ export async function eachOrFail<T>(
     throw new Error(`Han fallado ${errors.length} de ${items.length}`, { cause: errors[0] });
   }
   return items.length;
+}
+
+/**
+ * Sube los archivos de una fila ya escrita: así, si algo se corta en medio, la limpieza sabe qué borrar
+ * (DOR-02). `kept` devuelve la fila si sigue ahí: si se la ha llevado una baja mientras subían, nadie
+ * más sabría que existen y se borran (RED10-03).
+ */
+export async function putFiles(
+  blobs: BlobStore,
+  files: readonly { key: string; body: Readable; maxBytes: number }[],
+  kept: (sizes: number[]) => Promise<unknown[]>,
+): Promise<void> {
+  const sizes: number[] = [];
+  for (const { key, body, maxBytes } of files) sizes.push(await blobs.put(key, body, maxBytes));
+  if ((await kept(sizes)).length) return;
+  await eachOrFail(files, ({ key }) => blobs.delete(key));
+  throw new LumenError('CONFLICT');
 }

@@ -42,6 +42,12 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
       .set(auth)
       .send({ refund: true })
       .expect(404);
+    // Denegar sin decir por qué no se admite (JOR-04).
+    await http()
+      .post(`/v1/admin/support/order-claims/${opened.body.id}`)
+      .set(auth)
+      .send({ refund: false })
+      .expect(400);
     expect(queue.body).toMatchObject({
       total: 1,
       cases: [{ id: opened.body.id, accountId: marta.accountId, username: 'martasoler' }],
@@ -70,6 +76,8 @@ describe('soporte con historial y cola del panel (TRV-08, TRV-22)', () => {
     expect(thread.body.messages.at(-1)).toMatchObject({ from: 'equipo', staffName: 'Núria' });
 
     // Antes de llamarla por teléfono, el equipo lo anuncia y su app lo confirma (BAN-31).
+    // Sin verificar no entra en Banco y no podría comprobarlo (JOR-06).
+    await http().post(`/v1/admin/support/cases/${opened.body.id}/call`).set(auth).expect(403);
     await verify(marta.auth);
     const before = await http().get('/v1/banco/security').set(marta.auth).expect(200);
     expect(before.body).toEqual({ heldUntil: null, staffCallSince: null });

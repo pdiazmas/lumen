@@ -28,6 +28,19 @@ test('un correo averiado sigue averiado al despertar el servidor, hasta que uno 
   expect(failing(await wake())).toEqual([false]);
 });
 
+test('si no se pudo leer al despertar, el primer envío bueno la da por arreglada (RED10-08)', async () => {
+  const { staff } = await createTestStaff();
+  await staff.outages.open('email', new Date());
+  const { list } = staff.outages;
+  staff.outages.list = () => Promise.reject(new Error('sin base'));
+  const outcomes = new Outcomes();
+  outcomes.expect('email');
+  await rememberOutcomes(outcomes, staff);
+  staff.outages.list = list;
+  outcomes.ok('email');
+  await waitUntil(async () => (await staff.outages.list()).length === 0);
+});
+
 async function waitUntil(met: () => Promise<boolean>): Promise<void> {
   while (!(await met())) await new Promise((resolve) => setTimeout(resolve, 5));
 }

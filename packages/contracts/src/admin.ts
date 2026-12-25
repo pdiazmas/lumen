@@ -330,6 +330,14 @@ export type CaseNumber = z.infer<typeof CaseNumberSchema>;
 export const QueuedCaseSchema = ModerationCaseSchema.extend({ mine: z.boolean() });
 export type QueuedCase = z.infer<typeof QueuedCaseSchema>;
 
+/** Un caso ya decidido: qué se decidió, cuándo y quién. */
+export const ResolvedCaseSchema = ModerationCaseSchema.extend({
+  action: DecisionActionSchema,
+  decidedAt: IsoDateTimeSchema,
+  by: z.array(z.string()),
+});
+export type ResolvedCase = z.infer<typeof ResolvedCaseSchema>;
+
 /** La cola que se enseña y cuántos casos esperan en total. */
 export const ModerationQueueSchema = z
   .object({
@@ -472,6 +480,8 @@ export const CaseDetailSchema = z
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;
 /** Lo que ve el panel: además, si quien mira lo puede decidir y si cerrar necesita a otra persona. */
 export const StaffCaseSchema = CaseDetailSchema.extend({
+  /** Nombre de usuario de la cuenta afectada, si la hay. */
+  username: z.string().nullable(),
   mine: z.boolean(),
   secondPerson: SecondPersonSchema,
   /** Quienes decidieron o aprobaron algo en el caso, para poner nombre a sus decisiones. */

@@ -7215,6 +7215,7 @@
                               "banco.hold",
                               "trabajo.status",
                               "comida.table",
+                              "comida.denied",
                               "tienda.shipped",
                               "tienda.order",
                               "tienda.return"
@@ -47129,6 +47130,26 @@
                       "openedAt": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "retirar",
+                          "restringir",
+                          "cerrar",
+                          "avisar",
+                          "sin-infraccion"
+                        ]
+                      },
+                      "decidedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "by": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       }
                     },
                     "required": [
@@ -47142,7 +47163,10 @@
                       "status",
                       "reports",
                       "accountId",
-                      "openedAt"
+                      "openedAt",
+                      "action",
+                      "decidedAt",
+                      "by"
                     ],
                     "additionalProperties": false
                   }
@@ -47513,6 +47537,9 @@
                             "null"
                           ]
                         },
+                        "about": {
+                          "type": "string"
+                        },
                         "mediaIds": {
                           "type": "array",
                           "items": {
@@ -47778,6 +47805,12 @@
                         "type": "string"
                       }
                     },
+                    "username": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "mine": {
                       "type": "boolean"
                     },
@@ -47925,6 +47958,7 @@
                     "revision",
                     "elsewhere",
                     "changedFrom",
+                    "username",
                     "mine",
                     "secondPerson",
                     "deciders"
@@ -50552,6 +50586,30 @@
                       },
                       "restaurantName": {
                         "type": "string"
+                      },
+                      "username": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "domicilio",
+                          "recoger"
+                        ]
+                      },
+                      "orderedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "rejectedAt": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "date-time"
                       }
                     },
                     "required": [
@@ -50560,7 +50618,11 @@
                       "totalCents",
                       "text",
                       "createdAt",
-                      "restaurantName"
+                      "restaurantName",
+                      "username",
+                      "mode",
+                      "orderedAt",
+                      "rejectedAt"
                     ],
                     "additionalProperties": false
                   }
@@ -50679,16 +50741,44 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "refund": {
-                    "type": "boolean"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "refund": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      }
+                    },
+                    "required": [
+                      "refund"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "refund": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      },
+                      "answer": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "refund",
+                      "answer"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "refund"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -69091,6 +69181,9 @@
                                   "devuelta",
                                   "denegada"
                                 ]
+                              },
+                              "answer": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -69503,6 +69596,9 @@
                             "devuelta",
                             "denegada"
                           ]
+                        },
+                        "answer": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -69834,6 +69930,9 @@
                             "devuelta",
                             "denegada"
                           ]
+                        },
+                        "answer": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -70165,6 +70264,9 @@
                             "devuelta",
                             "denegada"
                           ]
+                        },
+                        "answer": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -70533,6 +70635,9 @@
                             "devuelta",
                             "denegada"
                           ]
+                        },
+                        "answer": {
+                          "type": "string"
                         }
                       },
                       "required": [

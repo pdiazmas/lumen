@@ -46,9 +46,15 @@ export const errorMessage = (error: unknown) =>
 
 type Method = 'GET' | 'POST' | 'DELETE';
 
-/** Llamada pública al servidor; falla con `ApiError` si no hay red o la respuesta no es buena. */
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const reading = (init?.method ?? 'GET') === 'GET';
+/**
+ * Llamada pública al servidor; falla con `ApiError` si no hay red o la respuesta no es buena.
+ * `reading`: no cambia nada, así que se le da tiempo a despertar y se puede repetir.
+ */
+export async function request<T>(
+  path: string,
+  init?: RequestInit,
+  reading = (init?.method ?? 'GET') === 'GET',
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}/v1/${path}`, {
@@ -72,10 +78,15 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** Llamada con la sesión del personal. Si ha caducado, pide entrar y después vuelve a esta página. */
-export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
+export async function api<T = void>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  reading?: boolean,
+): Promise<T> {
   const token = staffToken.get();
   try {
-    const answer = await request<T>(`admin/${path}`, {
+    const init: RequestInit = {
       method,
       headers: {
         [PANEL_CONTRACT_HEADER]: String(PANEL_CONTRACT),
@@ -84,7 +95,8 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'omit',
-    });
+    };
+    const answer = await request<T>(`admin/${path}`, init, reading);
     activity.at = Date.now();
     return answer;
   } catch (error) {

@@ -428,7 +428,7 @@
     "confirmWord": "ESBORRAR",
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
-    "ordersOpen": "Tens compres o vendes de la Botiga amb diners pendents. Cancel·la-les o espera que es tanquin abans d'esborrar el compte."
+    "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -1636,6 +1636,8 @@
       "holdSub": "Entra a Banc i digues-nos si has estat tu",
       "event": "{{name}} et convida a un esdeveniment",
       "jobStatus": "La teva candidatura ha canviat: {{status}}",
+      "orderDenied": "No s'ha tornat la teva comanda",
+      "orderDeniedSub": "Suport l'ha revisada. Mira per què.",
       "tableFree": "Hi ha lloc el {{when}}",
       "tableFreeSub": "Eres a la llista d'espera. Reserva abans que s'ocupi.",
       "shopShipped": "La teva comanda va de camí",

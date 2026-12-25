@@ -20,6 +20,7 @@ import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbo
 import {
   ACCOUNT_EXPORTERS,
   ACCOUNT_PURGERS,
+  ACCOUNT_SETTLERS,
   BLOCK_LISTENERS,
   IDENTITY,
   type AccountExporters,
@@ -165,11 +166,14 @@ export class AppModule {
           PlusController,
         ]
       : [];
-    const purgers: AccountPurger[] = [
-      // Lo que puede negar la baja va primero, antes de borrar nada: dinero pendiente en la Tienda y
-      // dinero en Banco (EST-45).
+    // Dinero pendiente en la Tienda o en Comida y, al final, porque ya cierra la cuenta, dinero en
+    // Banco (EST-45, RIN-02).
+    const settlers: AccountPurger[] = [
       ...(tienda ? [(id: string) => tienda.assertSettled(id)] : []),
+      ...(comida ? [(id: string) => comida.assertSettled(id)] : []),
       ...(wallet ? [(id: string) => wallet.purgeAccount(id)] : []),
+    ];
+    const purgers: AccountPurger[] = [
       ...(messaging ? [(id: string) => messaging.purgeAccount(id)] : []),
       ...(social ? [(id: string) => social.purgeAccount(id)] : []),
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
@@ -239,6 +243,7 @@ export class AppModule {
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          { provide: ACCOUNT_SETTLERS, useValue: settlers },
           AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },

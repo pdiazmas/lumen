@@ -17,14 +17,17 @@ import {
   type ModerationQueueQuery,
   type NoticeContent,
   type OpenAppeal,
+  type ResolvedCase,
   type StaffCase,
   type TransparencyPeriod,
   type TransparencyReport,
 } from '@lumen/contracts';
+import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { IdParam } from '../http/routes';
+import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF } from '../moderation/tokens';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess, decidersOf } from './access';
@@ -43,6 +46,7 @@ const ACTION: Record<DecisionAction, string> = {
 @AdminRoutes('moderation', 'moderation')
 export class AdminCasesController {
   constructor(
+    @Inject(IDENTITY) private readonly identity: Identity,
     @Inject(MODERATION) private readonly moderation: Moderation,
     @Inject(STAFF) private readonly staff: Staff,
     private readonly access: AdminAccess,
@@ -72,8 +76,16 @@ export class AdminCasesController {
 
   /** Los últimos decididos, por si hay que reabrir uno cerrado por error. */
   @Get('cases/resolved')
-  resolved(): Promise<ModerationCase[]> {
-    return this.moderation.cases.resolved();
+  async resolved(): Promise<ResolvedCase[]> {
+    const items = await this.moderation.cases.resolved();
+    const team = await this.staff.team.named(items.flatMap((item) => decidersOf(item.decision)));
+    const names = new Map(team.map(({ id, name }) => [id, name]));
+    return items.map(({ decision, ...item }) => ({
+      ...item,
+      action: decision.action,
+      decidedAt: decision.decidedAt.toISOString(),
+      by: decidersOf(decision).flatMap((id) => names.get(id) ?? []),
+    }));
   }
 
   /** A qué caso lleva el número que da quien escribe. */
@@ -92,8 +104,11 @@ export class AdminCasesController {
     const proposal = (await this.staff.proposals.pending('cierre')).get(id) ?? null;
     const [queued] = await this.moderation.decisions.withMine(me.member.id, [item]);
     const deciders = detail.decisions.flatMap(decidersOf);
+    const { accountId } = item;
+    const names = await this.identity.staff.usernames(accountId ? [accountId] : []);
     return {
       ...detail,
+      username: (accountId && names.get(accountId)) || null,
       deciders: await this.staff.team.named(deciders),
       mine: queued!.mine,
       secondPerson: { needed: this.staff.proposals.required, proposal },

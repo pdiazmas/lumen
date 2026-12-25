@@ -2,7 +2,7 @@ import { LumenError, type StaffMember, type StaffTeamMember } from '@lumen/contr
 import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { assertSeasoned, type StaffContext } from './context';
-import { invites, members, sessions } from './schema';
+import { invites, members, securityKeys, sessions } from './schema';
 
 /** Quién forma el personal y cómo se le da de baja (SEG-52). */
 export class TeamService {
@@ -85,6 +85,7 @@ export class TeamService {
         .returning();
       const [gone] = disabled;
       if (!gone) throw new LumenError('NOT_FOUND');
+      await tx.delete(securityKeys).where(eq(securityKeys.memberId, memberId));
       if (gone.role === 'seguridad') assertSeasoned(this.ctx, actor);
       await tx
         .update(invites)

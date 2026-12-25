@@ -40,10 +40,19 @@ export class ComidaModeration implements ModerationEnforcer {
   }
 
   async evidence(_target: ModerationTarget, id: string): Promise<CaseEvidence> {
-    const [row] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, id));
+    const [found] = await this.ctx.db
+      .select({ row: reviews, place: restaurants.name })
+      .from(reviews)
+      .innerJoin(restaurants, eq(restaurants.id, reviews.restaurantId))
+      .where(eq(reviews.id, id));
+    const row = found?.row;
     // La respuesta del restaurante se retira con la reseña: quien decide tiene que verla.
     const text = row && [row.text, row.reply && `Respuesta: ${row.reply}`].filter(Boolean);
-    return { text: text?.join('\n\n') || null, mediaIds: [], messages: [], told: [] };
+    return {
+      text: text?.join('\n\n') || null,
+      ...(found ? { about: `${found.place} · ${found.row.stars} de 5 estrellas` } : {}),
+      ...{ mediaIds: [], messages: [], told: [] },
+    };
   }
 
   /** De quién es la reseña ajena que se denuncia, y qué dice. */

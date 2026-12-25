@@ -31,8 +31,6 @@ export interface ReportInput extends ReportedTarget {
   sourceId: string | null;
   /** Texto que el servidor ya conoce (pie de foto, comentario, mensajes adjuntos). */
   text: string | null;
-  /** Guardar ese texto con la denuncia: quien lo escribió lo puede cambiar sin dejar rastro. */
-  keepText?: boolean;
 }
 
 /** Motivos que van siempre primero en la cola. */
@@ -67,6 +65,7 @@ export class IntakeService {
       : { reasons: [], score: 0 };
     const agrees = score >= FLAG_THRESHOLD && reasons.includes(input.reason);
     const urgent = agrees || URGENT.includes(input.reason);
+    const quote = await this.saidNow(input);
     return this.ctx.db.transaction(async (tx) => {
       const { id: caseId } = await this.openCase(tx, input, input.reason, 'usuario', urgent);
       await tx
@@ -77,12 +76,21 @@ export class IntakeService {
           reporterId: input.reporterId,
           reason: input.reason,
           sourceId: input.sourceId,
-          quote: input.keepText ? input.text : null,
+          quote,
           createdAt: this.ctx.clock.now(),
         })
         .onConflictDoNothing();
       return caseId;
     });
+  }
+
+  /**
+   * Lo que dice ahora lo denunciado, tal como se lo enseñará su pilar al equipo: quien lo escribió lo
+   * puede cambiar después sin dejar rastro (REP9-04, RED10-01).
+   */
+  private async saidNow({ origin, target, targetId }: ReportedTarget): Promise<string | null> {
+    const said = await this.ctx.enforcers[origin]?.evidence(target, targetId, []);
+    return said?.text || null;
   }
 
   /**

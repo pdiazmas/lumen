@@ -263,6 +263,8 @@ export interface ModerationEnforcer {
 export const CaseEvidenceSchema = z
   .object({
     text: z.string().nullable(),
+    /** De qué es, si el texto no lo dice: el sitio y las estrellas de una reseña. */
+    about: z.string().optional(),
     mediaIds: z.array(IdSchema),
     /** Mensajes que adjuntaron quienes denunciaron, si los hay. */
     messages: z.array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict()),

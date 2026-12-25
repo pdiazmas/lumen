@@ -4,6 +4,7 @@ import {
   VOICE_ANSWER_MAX_SECONDS,
   eachOrFail,
   FILES_AT_ONCE,
+  putFiles,
   type ByteRange,
   type DatingMedia,
 } from '@lumen/contracts';
@@ -150,9 +151,12 @@ export class CitasMediaService {
       durationMs,
       createdAt: this.ctx.clock.now(),
     };
-    // Su fila antes que el archivo: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
     await this.ctx.db.insert(media).values(row);
-    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
+    await putFiles(
+      this.ctx.blobs,
+      [{ key: objectKey, body: Readable.from([sealed]), maxBytes: sealed.length }],
+      () => this.ctx.db.select().from(media).where(eq(media.id, id)),
+    );
     return toDatingMedia(row);
   }
 

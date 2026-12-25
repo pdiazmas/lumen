@@ -40,6 +40,7 @@ export const NOTICE_KINDS = [
   'banco.hold',
   'trabajo.status',
   'comida.table',
+  'comida.denied',
   'tienda.shipped',
   'tienda.order',
   'tienda.return',

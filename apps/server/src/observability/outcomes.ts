@@ -16,14 +16,15 @@ const isFailing = ({ okAt, failedAt }: Pick<Entry, 'okAt' | 'failedAt'>) =>
 /** Cuándo salió bien y cuándo falló por última vez cada cosa de una clase, desde el arranque. */
 export class Outcomes {
   private readonly known = new Map<string, Entry>();
-  /** Alguien quiere saber cuándo se avería algo y cuándo se arregla. */
+  /** Alguien quiere saber cuándo se avería algo y cuándo se arregla; también la primera vez que va bien. */
   onTurn?: (name: string, entry: Entry) => void;
 
   private note(name: string, change: Partial<Entry>): void {
     const entry = this.expect(name);
     const before = isFailing(entry);
+    const first = !entry.okAt && !!change.okAt;
     Object.assign(entry, change);
-    if (isFailing(entry) !== before) this.onTurn?.(name, entry);
+    if (first || isFailing(entry) !== before) this.onTurn?.(name, entry);
   }
 
   /** Que se sepa que existe aunque aún no haya pasado. */
@@ -72,10 +73,13 @@ export async function rememberOutcomes(outcomes: Outcomes, staff: Staff): Promis
   const outages = await staff.outages.list().catch((error: unknown) => (warn(error), []));
   for (const { name, since } of outages)
     if (used.has(name)) outcomes.expect(name).failedAt ??= since;
+  // De uno en uno: si no, el arreglo podría escribirse antes que la avería (RED10-08).
+  let last = Promise.resolve();
   outcomes.onTurn = (name, entry) => {
-    const change = isFailing(entry)
-      ? staff.outages.open(name, entry.failedAt!)
-      : staff.outages.close(name);
-    void change.catch(warn);
+    last = last
+      .then(() =>
+        isFailing(entry) ? staff.outages.open(name, entry.failedAt!) : staff.outages.close(name),
+      )
+      .catch(warn);
   };
 }

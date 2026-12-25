@@ -93,7 +93,11 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
             run(
               () => post('call'),
               'Llamada anunciada: su app confirma durante unos minutos que es de LUMEN.',
-              { NOT_FOUND: 'Las llamadas se anuncian en Banco, que está apagado.' },
+              {
+                NOT_FOUND: 'Las llamadas se anuncian en Banco, que está apagado.',
+                FORBIDDEN:
+                  'Esta persona no puede comprobar la llamada en su app, porque no ha verificado su identidad. Contéstale por escrito.',
+              },
             )
           }
         >

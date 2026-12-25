@@ -1,5 +1,6 @@
 import {
   ALLERGENS,
+  APPEAL_WINDOW_DAYS,
   type DishInput,
   type OrderCreate,
   type OrderIssueInput,
@@ -349,16 +350,18 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     const [claim] = await comida().orders.claims('revision', lost.restaurantId);
     expect(claim).toMatchObject({ orderId: lost.id, totalCents: 3090 });
     await expect(
-      comida().orders.answerClaim('revision', lost.id, true, crypto.randomUUID()),
+      comida().orders.answerClaim('revision', lost.id, true, { restaurantId: crypto.randomUUID() }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
 
-    await comida().orders.answerClaim('revision', lost.id, true, lost.restaurantId);
+    await comida().orders.answerClaim('revision', lost.id, true, {
+      restaurantId: lost.restaurantId,
+    });
     const settled = await comida().orders.get(MARTA, lost.id);
     expect(settled.issue?.refundCents).toBe(3090);
     expect(settled.issue?.status).toBeUndefined();
     expect(env.wallet.balance(MARTA)).toBe(10_000);
     await expect(
-      comida().orders.answerClaim('revision', lost.id, true, lost.restaurantId),
+      comida().orders.answerClaim('revision', lost.id, true, { restaurantId: lost.restaurantId }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
@@ -368,21 +371,33 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     later(2 * HOUR);
     await comida().orders.report(MARTA, refused.id, NOT_ARRIVED);
     await comida().orders.report(MARTA, ignored.id, NOT_ARRIVED);
-    await comida().orders.answerClaim('revision', refused.id, false, refused.restaurantId);
+    await comida().orders.answerClaim('revision', refused.id, false, {
+      restaurantId: refused.restaurantId,
+    });
     expect(await comida().escalateClaims()).toBe(0);
     later(25 * HOUR);
     expect(await comida().escalateClaims()).toBe(1);
-    expect((await comida().orders.claims('soporte')).map((claim) => claim.orderId)).toEqual([
-      refused.id,
-      ignored.id,
+    expect(await comida().orders.claims('soporte')).toMatchObject([
+      { orderId: refused.id, rejectedAt: expect.any(String) },
+      { orderId: ignored.id, rejectedAt: null },
     ]);
 
-    await comida().orders.answerClaim('soporte', refused.id, false);
+    // Con dinero por decidir no hay baja: la devolución no tendría a quién ir (RIN-02).
+    await expect(comida().assertSettled(MARTA)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
+    const answer = 'El repartidor tiene la firma de la entrega.';
+    await comida().orders.answerClaim('soporte', refused.id, false, { answer });
     await comida().orders.answerClaim('soporte', ignored.id, true);
     expect((await comida().orders.get(MARTA, refused.id)).issue).toMatchObject({
       refundCents: 0,
       status: 'denegada',
+      answer,
     });
+    await comida().assertSettled(MARTA);
+    // Quien reclamó se entera de que no se devuelve, y durante un mes (JOR-04).
+    const notices = () => comida().center.notices!({ accountId: MARTA, sessionId: 's' });
+    expect(await notices()).toMatchObject([{ kind: 'comida.denied', ref: refused.id }]);
+    later(31 * 24 * HOUR);
+    expect(await notices()).toEqual([]);
     expect((await comida().orders.get(MARTA, ignored.id)).issue?.refundCents).toBe(3090);
     expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
 
@@ -433,7 +448,9 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     env.wallet.failNextRefund = true;
     await comida().orders.report(MARTA, order.id, NOT_ARRIVED);
     // La respuesta queda dada aunque el dinero tarde: contestar otra vez no es la salida (PAN-10).
-    await comida().orders.answerClaim('revision', order.id, true, order.restaurantId);
+    await comida().orders.answerClaim('revision', order.id, true, {
+      restaurantId: order.restaurantId,
+    });
     expect(env.wallet.balance(MARTA)).toBeLessThan(10_000);
     await expectRefundRetried();
   });
@@ -497,6 +514,15 @@ describe('Favoritos y reseñas verificadas (COM-06, COM-07)', () => {
       code: 'NOT_FOUND',
     });
     expect((await reviews.save(MARTA, id, good)).reviews).toMatchObject([{ id: review, stars: 5 }]);
+    // Borrada del todo, a los seis meses no queda ni la fila (RED10-09).
+    await reviews.remove(MARTA, id);
+    later((APPEAL_WINDOW_DAYS - 1) * 24 * HOUR);
+    await comida().purgeReviews();
+    expect(await moderation.ownerOf('resena', review)).not.toBeNull();
+    later(2 * 24 * HOUR);
+    await comida().purgeReviews();
+    expect(await moderation.ownerOf('resena', review)).toBeNull();
+    await reviews.save(MARTA, id, good);
     await comida().purgeAccount(MARTA);
     expect((await comida().restaurants.get(id, LAIA)).rating).toBeNull();
   });

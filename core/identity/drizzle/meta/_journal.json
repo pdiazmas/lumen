@@ -57,6 +57,13 @@
       "when": 1798093421162,
       "tag": "0007_confirmacion",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798196864790,
+      "tag": "0008_bajas-a-medias",
+      "breakpoints": true
     }
   ]
 }
