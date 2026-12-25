@@ -82,11 +82,11 @@ describe('passkeys con una llave que firma de verdad (NUC-03)', () => {
     ).rejects.toMatchObject(expired);
   });
 
-  test('con la cuenta cerrada por moderación la passkey no abre sesión (TRV-22)', async () => {
+  test('con la cuenta cerrada por moderación la passkey solo abre una sesión limitada (TRV-22)', async () => {
     const { account, key } = await withPasskey();
     await env.identity.staff.close(account.id);
-    await expect(enter(key)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     expect(await env.identity.sessions.openIds(account.id)).toEqual([]);
+    expect(await enter(key)).toMatchObject({ account: { status: 'closed' } });
   });
 
   test('nadie quita la passkey de otra persona; quitada la propia, deja de abrir', async () => {

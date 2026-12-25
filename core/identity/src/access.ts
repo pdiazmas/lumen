@@ -12,7 +12,7 @@ import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation } from './db';
 import { OtpService, type VerifiedChallenge } from './otp';
 import { PasskeyService } from './passkeys';
-import { accounts, consents, contacts, pendingLogins } from './schema';
+import { accounts, closedContacts, consents, contacts, pendingLogins } from './schema';
 import { seal } from './sealing';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
@@ -96,6 +96,11 @@ export class AccessService {
         },
       ]);
     }
+    const [banned] = await this.ctx.db
+      .select({ digest: closedContacts.digest })
+      .from(closedContacts)
+      .where(eq(closedContacts.digest, verified.contactDigest));
+    if (banned) throw new LumenError('ACCOUNT_CLOSED');
     const now = this.ctx.clock.now();
     const accountId = uuidv7(now.getTime());
     await this.ctx.db.transaction(async (tx) => {

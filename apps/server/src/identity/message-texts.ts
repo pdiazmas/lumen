@@ -215,6 +215,81 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         "Our support team has signed you out on all your devices to protect your account. Sign in again and check your contacts and passkeys in Settings, Security. If you weren't expecting this, write to us from Help.",
     },
   },
+  username_changed: {
+    es: {
+      sms: () =>
+        'LUMEN: tu nombre de usuario ha cambiado. Si no has sido tu, recupera la cuenta con el de antes.',
+      subject: () => 'Tu nombre de usuario de LUMEN ha cambiado',
+      title: 'Nombre de usuario cambiado',
+      body: (v) =>
+        `Tu cuenta ya no se llama @${v.username}. Si no has sido tú, recupérala desde la pantalla de entrar de LUMEN: durante 30 días también puedes hacerlo con ese nombre.`,
+    },
+    ca: {
+      sms: () =>
+        "LUMEN: el teu nom d'usuari ha canviat. Si no has estat tu, recupera el compte amb el d'abans.",
+      subject: () => 'El teu nom d’usuari de LUMEN ha canviat',
+      title: 'Nom d’usuari canviat',
+      body: (v) =>
+        `El teu compte ja no es diu @${v.username}. Si no has estat tu, recupera’l des de la pantalla d’entrar de LUMEN: durant 30 dies també ho pots fer amb aquest nom.`,
+    },
+    en: {
+      sms: () =>
+        'LUMEN: your username has changed. If it was not you, recover your account with the old one.',
+      subject: () => 'Your LUMEN username has changed',
+      title: 'Username changed',
+      body: (v) =>
+        `Your account is no longer called @${v.username}. If it was not you, recover it from the LUMEN sign-in screen: for 30 days you can also do it with that name.`,
+    },
+  },
+  recovery_stopped: {
+    es: {
+      sms: () => 'LUMEN: soporte ha parado la recuperacion de tu cuenta que estaba en marcha.',
+      subject: () => 'Hemos parado la recuperación de tu cuenta de LUMEN',
+      title: 'Recuperación parada',
+      body: () =>
+        'El equipo de soporte ha parado la recuperación de tu cuenta que estaba en marcha. Nadie entrará con ella. Si la habías pedido tú, puedes empezar otra desde la pantalla de entrar.',
+    },
+    ca: {
+      sms: () => 'LUMEN: suport ha aturat la recuperacio del teu compte que estava en marxa.',
+      subject: () => 'Hem aturat la recuperació del teu compte de LUMEN',
+      title: 'Recuperació aturada',
+      body: () =>
+        'L’equip de suport ha aturat la recuperació del teu compte que estava en marxa. Ningú hi entrarà amb ella. Si l’havies demanat tu, en pots començar una altra des de la pantalla d’entrar.',
+    },
+    en: {
+      sms: () => 'LUMEN: support has stopped the recovery of your account that was under way.',
+      subject: () => 'We have stopped the recovery of your LUMEN account',
+      title: 'Recovery stopped',
+      body: () =>
+        'Our support team has stopped the recovery of your account that was under way. Nobody will get in with it. If you had asked for it, you can start another one from the sign-in screen.',
+    },
+  },
+  account_closed: {
+    es: {
+      sms: () =>
+        'LUMEN: hemos cerrado tu cuenta. Entra en la app para ver el motivo, reclamar o descargar tus datos.',
+      subject: () => 'Hemos cerrado tu cuenta de LUMEN',
+      title: 'Hemos cerrado tu cuenta',
+      body: () =>
+        'Ha sido una decisión de nuestro equipo de moderación. Entra en la app como siempre para ver el motivo, reclamar si no estás de acuerdo, descargar tus datos o borrar la cuenta.',
+    },
+    ca: {
+      sms: () =>
+        "LUMEN: hem tancat el teu compte. Entra a l'app per veure el motiu, reclamar o baixar les teves dades.",
+      subject: () => 'Hem tancat el teu compte de LUMEN',
+      title: 'Hem tancat el teu compte',
+      body: () =>
+        'Ha estat una decisió del nostre equip de moderació. Entra a l’app com sempre per veure el motiu, reclamar si no hi estàs d’acord, baixar les teves dades o esborrar el compte.',
+    },
+    en: {
+      sms: () =>
+        'LUMEN: we have closed your account. Open the app to see why, appeal or download your data.',
+      subject: () => 'We have closed your LUMEN account',
+      title: 'We have closed your account',
+      body: () =>
+        'Our moderation team took this decision. Sign in to the app as usual to see why, appeal if you disagree, download your data or delete the account.',
+    },
+  },
   notice_received: {
     es: notice(
       'Hemos recibido tu aviso',

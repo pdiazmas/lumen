@@ -1,9 +1,11 @@
-import { and, isNotNull, isNull, lt, notInArray } from 'drizzle-orm';
+import { and, inArray, isNotNull, isNull, lt, notInArray } from 'drizzle-orm';
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
+  closedContacts,
   otpChallenges,
   pendingLogins,
+  previousUsernames,
   recoveries,
   removedContacts,
   sessions,
@@ -29,6 +31,10 @@ export const IDENTITY_RETENTION_DAYS = {
   recoveries: 90,
   /** Contactos quitados: lo que puede tardar en deshacerse el cambio, más la propia recuperación. */
   removedContacts: 40,
+  /** @usuario anteriores: lo que sirven para recuperar la cuenta. */
+  previousUsernames: 30,
+  /** Huellas de los contactos de cuentas cerradas y borradas. */
+  closedContacts: 365,
   /** Comprobaciones de identidad ya decididas; el resultado queda en la cuenta. */
   verifications: 365,
 } as const;
@@ -71,9 +77,25 @@ export class RetentionService {
     await db
       .delete(recoveries)
       .where(lt(recoveries.createdAt, before(IDENTITY_RETENTION_DAYS.recoveries)));
+    await db.delete(removedContacts).where(
+      and(
+        lt(removedContacts.removedAt, before(IDENTITY_RETENTION_DAYS.removedContacts)),
+        // Con una recuperación abierta aún pueden hacer falta: la revisión a mano puede tardar.
+        notInArray(
+          removedContacts.accountId,
+          db
+            .select({ id: recoveries.accountId })
+            .from(recoveries)
+            .where(inArray(recoveries.status, ['verifying', 'waiting'])),
+        ),
+      ),
+    );
     await db
-      .delete(removedContacts)
-      .where(lt(removedContacts.removedAt, before(IDENTITY_RETENTION_DAYS.removedContacts)));
+      .delete(previousUsernames)
+      .where(lt(previousUsernames.changedAt, before(IDENTITY_RETENTION_DAYS.previousUsernames)));
+    await db
+      .delete(closedContacts)
+      .where(lt(closedContacts.deletedAt, before(IDENTITY_RETENTION_DAYS.closedContacts)));
     // Las que esperan revisión manual no se tocan: aún hay que decidirlas.
     await db
       .delete(verifications)

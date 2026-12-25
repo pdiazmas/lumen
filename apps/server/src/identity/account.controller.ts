@@ -26,7 +26,7 @@ import { z } from 'zod';
 import { perHour } from '../http/routes';
 import { APP_CONFIG, type AppConfig } from '../config';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen, RecentlyConfirmed } from '../security/decorators';
+import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { IDENTITY } from './tokens';
 
@@ -47,6 +47,7 @@ export class AccountController {
 
   @Get()
   @AllowFrozen()
+  @AllowClosed()
   me(@CurrentPrincipal() me: Principal): Promise<Account> {
     return describeAccount(this.identity.ctx, me.accountId);
   }
@@ -95,7 +96,7 @@ export class AccountController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(ContactVerifyRequestSchema) body: ContactVerifyRequest,
   ): Promise<void> {
-    return this.identity.contacts.verify(me.accountId, body.challengeId, body.code, body.language);
+    return this.identity.contacts.verify(me, body.challengeId, body.code, body.language);
   }
 
   @Delete('contacts/:channel')
@@ -105,7 +106,7 @@ export class AccountController {
     @CurrentPrincipal() me: Principal,
     @Param('channel', new ZodPipe(ContactChannelSchema)) channel: ContactChannel,
   ): Promise<void> {
-    return this.identity.contacts.remove(me.accountId, channel);
+    return this.identity.contacts.remove(me, channel);
   }
 
   /** Cada cambio cuesta un Argon2 de 256 MB: pocos por hora. */
@@ -167,6 +168,7 @@ export class AccountController {
   @Post('confirmation')
   @HttpCode(200)
   @AllowFrozen()
+  @AllowClosed()
   @Throttle(perHour(5))
   startConfirmation(
     @CurrentPrincipal() me: Principal,
@@ -178,6 +180,7 @@ export class AccountController {
   @Post('confirmation/verify')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
   @Throttle(perHour(20))
   confirm(
     @CurrentPrincipal() me: Principal,
@@ -188,6 +191,7 @@ export class AccountController {
 
   @Get('sessions')
   @AllowFrozen()
+  @AllowClosed()
   sessions(@CurrentPrincipal() me: Principal): Promise<Session[]> {
     return this.identity.sessions.list(me);
   }
@@ -201,6 +205,7 @@ export class AccountController {
   /** También con la cuenta congelada, para poder salir; ahí solo vale la sesión propia. */
   @Delete('sessions/:id')
   @AllowFrozen()
+  @AllowClosed()
   @HttpCode(204)
   closeSession(@CurrentPrincipal() me: Principal, @Param('id', new ZodPipe(IdSchema)) id: string) {
     return this.identity.sessions.close(me, id);

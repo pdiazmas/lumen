@@ -1,8 +1,10 @@
 import { LumenError, UsernameSchema, type SetUsernameRequest } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
-import type { IdentityContext } from './context';
-import { isUniqueViolation } from './db';
-import { accounts } from './schema';
+import { and, eq, gt } from 'drizzle-orm';
+import { tellContacts, accountContacts } from './accounts';
+import { CONTACT_UNDO_DAYS, recentlyRemoved } from './contact-history';
+import { addSeconds, type IdentityContext } from './context';
+import { isUniqueViolation, lockAccount } from './db';
+import { accounts, previousUsernames } from './schema';
 
 /** Nombres que podrían usarse para suplantar a LUMEN o a su equipo. */
 const RESERVED = new Set([
@@ -66,6 +68,19 @@ export function assertDisplayName(name: string | null): void {
     ]);
 }
 
+/** De quién era hasta hace poco un @usuario: durante ese tiempo sigue sirviendo para recuperarla. */
+export async function formerOwner(
+  ctx: IdentityContext,
+  username: string,
+): Promise<string | undefined> {
+  const since = addSeconds(ctx.clock.now(), -CONTACT_UNDO_DAYS * 24 * 3600);
+  const [row] = await ctx.db
+    .select({ accountId: previousUsernames.accountId })
+    .from(previousUsernames)
+    .where(and(eq(previousUsernames.username, username), gt(previousUsernames.changedAt, since)));
+  return row?.accountId;
+}
+
 /** @usuario único para contactar sin compartir el teléfono (NUC-02). */
 export class UsernameService {
   constructor(private readonly ctx: IdentityContext) {}
@@ -78,22 +93,47 @@ export class UsernameService {
       .select({ id: accounts.id })
       .from(accounts)
       .where(eq(accounts.username, parsed.data));
-    return !taken || taken.id === accountId;
+    const owner = taken?.id ?? (await formerOwner(this.ctx, parsed.data));
+    return !owner || owner === accountId;
   }
 
   async set(accountId: string, req: SetUsernameRequest): Promise<void> {
     assertDisplayName(req.displayName);
     if (!(await this.isAvailable(req.username, accountId))) throw new LumenError('USERNAME_TAKEN');
+    const changedAt = this.ctx.clock.now();
+    let previous: string | null;
     try {
-      await this.ctx.db
-        .update(accounts)
-        .set({ username: req.username, displayName: req.displayName })
-        .where(eq(accounts.id, accountId));
+      previous = await this.ctx.db.transaction(async (tx) => {
+        const { username } = await lockAccount(tx, accountId);
+        await tx
+          .update(accounts)
+          .set({ username: req.username, displayName: req.displayName })
+          .where(eq(accounts.id, accountId));
+        if (!username || username === req.username) return null;
+        await tx
+          .insert(previousUsernames)
+          .values({ username, accountId, changedAt })
+          .onConflictDoUpdate({
+            target: previousUsernames.username,
+            set: { accountId, changedAt },
+          });
+        return username;
+      });
     } catch (error) {
       // Dos altas a la vez con el mismo nombre: la restricción única decide.
       if (isUniqueViolation(error)) throw new LumenError('USERNAME_TAKEN');
       throw error;
     }
+    if (previous) await this.tellRename(accountId, previous);
+  }
+
+  /** El cambio ya está hecho: que falle el aviso no lo deshace. */
+  private async tellRename(accountId: string, previous: string): Promise<void> {
+    const own = await accountContacts(this.ctx, accountId);
+    const removed = await recentlyRemoved(this.ctx, accountId, this.ctx.clock.now());
+    await tellContacts(this.ctx, [...own, ...removed], 'username_changed', {
+      username: previous,
+    }).catch(() => undefined);
   }
 
   /** Nombre visible, editable desde el perfil social (SOC-01). */

@@ -63,7 +63,7 @@ export const PANEL_CONTRACT_HEADER = 'X-Lumen-Panel';
  * Sube de uno en uno al cambiar lo que mandan o reciben las rutas de `/v1/admin`. Panel y servidor se
  * despliegan juntos: si no coincide, se le contesta APP_OUTDATED en vez de un error en cada botón.
  */
-export const PANEL_CONTRACT = 3;
+export const PANEL_CONTRACT = 4;
 
 /** El código más general de cada estado, para uno que esta versión no conoce. */
 const GENERAL_CODES: ErrorCode[] = [

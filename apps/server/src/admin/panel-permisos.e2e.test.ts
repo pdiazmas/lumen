@@ -63,6 +63,7 @@ const OPEN = [
   // Exige además un acceso a esa persona: sin él, 403 a todos (admin.e2e.test.ts).
   'get people/accounts/:id',
   'post people/accounts/:id/sessions/close',
+  'post people/accounts/:id/recovery/stop',
 ];
 
 describe('permisos de cada rol en el panel (SEC-21)', () => {

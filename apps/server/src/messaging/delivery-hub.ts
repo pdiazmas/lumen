@@ -135,7 +135,7 @@ export class DeliveryHub implements DeliveryNotifier {
       try {
         const message = StreamClientMessageSchema.parse(JSON.parse(String(data)));
         const principal = await verifier.verify(message.accessToken);
-        if (!principal || principal.frozen) throw new Error('auth');
+        if (!principal || principal.frozen || principal.closed) throw new Error('auth');
         const device = await messaging.devices.requireOwn(principal);
         identified();
         this.register(`${device.accountId}.${device.deviceId}`, socket);

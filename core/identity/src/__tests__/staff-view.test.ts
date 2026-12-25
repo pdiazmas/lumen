@@ -1,5 +1,5 @@
 import { DEVICE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 
@@ -30,13 +30,11 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     expect(await env.identity.directory.profiles([adrian.account.id])).toHaveLength(1);
   });
 
-  test('cerrar corta sus sesiones y no le deja volver a entrar', async () => {
+  test('cerrar corta sus sesiones; al volver a entrar, solo una limitada', async () => {
     const adrian = await named('adrianr', '+34600000002');
     await env.identity.staff.close(adrian.account.id);
     expect(await env.identity.sessions.authenticate(adrian.tokens.accessToken)).toBeNull();
-    await expect(env.identity.sessions.open(adrian.account.id, DEVICE)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    });
+    expect(await sessionOf(env, adrian.account.id)).toMatchObject({ closed: true });
     const [view] = await env.identity.staff.search('adrianr', 'restringidos');
     expect(view).toMatchObject({ username: 'adrianr', status: 'cerrada' });
   });

@@ -27,7 +27,7 @@ export async function describeAccount(ctx: IdentityContext, accountId: string): 
     id: row.id,
     username: row.username,
     displayName: row.displayName,
-    status: row.status,
+    status: row.moderation === 'cerrada' ? 'closed' : row.status,
     frozenAt: row.frozenAt?.toISOString() ?? null,
     verified: row.verification === 'approved',
     verification: row.verification,

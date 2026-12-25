@@ -451,7 +451,8 @@
     "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte.",
     "deleted": "El teu compte està esborrat.",
     "beforeDeleteNote": "Els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar.",
-    "consentsEditIntro": "L’imprescindible està sempre actiu. La resta ho decideixes tu, i es desa a l’instant."
+    "consentsEditIntro": "L’imprescindible està sempre actiu. La resta ho decideixes tu, i es desa a l’instant.",
+    "recoveryOpen": "Algú està recuperant aquest compte. No es pot esborrar fins que acabi: mira-ho a Seguretat."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -565,7 +566,13 @@
     "recoveryLockedText": "Hi podrà entrar el {{date}}. Com que el teu correu o el teu telèfon han canviat fa poc, no es pot cancel·lar des d’aquí. Si no has estat tu, escriu ja a l’equip.",
     "recoverReviewTitle": "Ho està mirant una persona",
     "recoverReviewText": "La foto no es veu prou clara per decidir sola. Torna aquí més tard: si està bé, començaran les 24 hores d’espera.",
-    "recoverRejectedText": "Prova amb bona llum, sense reflexos i amb el document sencer a la foto. Comprova també el teu @usuari: només es recuperen comptes verificats."
+    "recoverRejectedText": "Prova amb bona llum, sense reflexos i amb el document sencer a la foto. Comprova també el teu @usuari: només es recuperen comptes verificats.",
+    "recoveryOldContact": "El codi ha d’arribar a un correu o telèfon que ja tinguessis fa més d’un mes. Si no pots, escriu a l’equip des d’Ajuda.",
+    "selfieReviewTitle": "Ho està mirant una persona",
+    "selfieReviewText": "La selfie no ha quedat clara. Quan l’aprovem, torna aquí per acabar de reactivar el compte: no cal repetir-la.",
+    "selfieAgainTitle": "Cal una altra selfie",
+    "selfieAgainText": "L’anterior ja no serveix: no s’ha pogut aprovar o s’hi han fallat massa contrasenyes.",
+    "selfieAgain": "Fer una altra selfie"
   },
   "messages": {
     "title": "Missatges",
@@ -3643,6 +3650,21 @@
     "removePhone": "Treure el telèfon",
     "removeText": "Ja no podràs entrar amb {{contact}}. L’avisarem que s’ha tret.",
     "recoveredTitle": "Has recuperat el teu compte",
-    "recoveredText": "Hem tornat als contactes que tenies abans dels canvis de l’últim mes, i hem tret les passkeys i la contrasenya de dos passos. Revisa els contactes i torna a activar els dos passos a Seguretat."
+    "recoveredText": "Hem tornat als contactes que tenies abans dels canvis de l’últim mes, i hem tret les passkeys i la contrasenya de dos passos. Revisa els contactes i torna a activar els dos passos a Seguretat.",
+    "recoveredNone": "Els contactes que tenies abans ja són d’un altre compte, i hem tret els de l’últim mes. Afegeix ara un correu o un telèfon: sense cap no podràs tornar a entrar. També hem tret les passkeys i la contrasenya de dos passos."
+  },
+  "closed": {
+    "title": "Compte tancat",
+    "alert": "Hem tancat el teu compte",
+    "text": "És una decisió del nostre equip de moderació. Ningú veu el teu perfil i no pots fer servir LUMEN, però pots llegir el motiu, reclamar i endur-te les teves dades.",
+    "disagree": "Si no hi estàs d’acord",
+    "reason": "Veure el motiu i reclamar",
+    "reasonSub": "Ho revisa una altra persona de l’equip",
+    "data": "Les teves dades",
+    "frozen": "El teu compte també està congelat. Reactiva’l per baixar o esborrar les teves dades.",
+    "signOut": "Podràs tornar a entrar per veure el motiu, reclamar o endur-te les teves dades.",
+    "error": "Aquest compte està tancat.",
+    "deleteTitle": "Perdràs la reclamació",
+    "deleteText": "Si l’esborres, deixem de revisar el que hagis reclamat. Durant un any no podràs obrir un altre compte amb aquest correu o telèfon."
   }
 }

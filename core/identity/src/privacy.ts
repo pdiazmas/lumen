@@ -1,5 +1,5 @@
-import { desc, eq } from 'drizzle-orm';
-import { accountContacts, describeAccount, findAccount } from './accounts';
+import { and, desc, eq } from 'drizzle-orm';
+import { accountContacts, describeAccount, findAccount, openContact } from './accounts';
 import type { BlockService } from './blocks';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
@@ -10,9 +10,13 @@ import type { PlusService } from './plus';
 import type { Principal, SessionService } from './sessions';
 import {
   accounts,
+  closedContacts,
+  contacts,
   deletedAccounts,
   invitations,
+  previousUsernames,
   recoveries,
+  removedContacts,
   sessions,
   verifications,
 } from './schema';
@@ -59,7 +63,7 @@ export class PrivacyService {
    */
   private async records(accountId: string) {
     const { db } = this.ctx;
-    const [devices, checks, recovered, invited] = await Promise.all([
+    const [devices, checks, recovered, invited, removed, names] = await Promise.all([
       db
         .select({
           deviceName: sessions.deviceName,
@@ -88,8 +92,26 @@ export class PrivacyService {
         .select({ invitedAt: invitations.acceptedAt })
         .from(invitations)
         .where(eq(invitations.inviterId, accountId)),
+      db.select().from(removedContacts).where(eq(removedContacts.accountId, accountId)),
+      db
+        .select({
+          username: previousUsernames.username,
+          changedAt: previousUsernames.changedAt,
+        })
+        .from(previousUsernames)
+        .where(eq(previousUsernames.accountId, accountId)),
     ]);
-    return { deviceHistory: devices, verifications: checks, recoveries: recovered, invited };
+    return {
+      deviceHistory: devices,
+      verifications: checks,
+      recoveries: recovered,
+      invited,
+      removedContacts: removed.map((row) => ({
+        ...openContact(this.ctx, { ...row, createdAt: row.addedAt }),
+        removedAt: row.removedAt,
+      })),
+      previousUsernames: names,
+    };
   }
 
   /**
@@ -111,8 +133,25 @@ export class PrivacyService {
     await this.ctx.db.delete(deletedAccounts).where(eq(deletedAccounts.id, accountId));
   }
 
-  /** Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos, consentimientos. */
+  /**
+   * Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos,
+   * consentimientos. Si estaba cerrada, queda la huella de sus contactos: borrarla no puede servir
+   * para volver a entrar como si nada.
+   */
   async deleteAccount(accountId: string): Promise<void> {
-    await this.ctx.db.delete(accounts).where(eq(accounts.id, accountId));
+    await this.ctx.db.transaction(async (tx) => {
+      const own = await tx
+        .select({ digest: contacts.digest })
+        .from(contacts)
+        .innerJoin(accounts, eq(accounts.id, contacts.accountId))
+        .where(and(eq(accounts.id, accountId), eq(accounts.moderation, 'cerrada')));
+      const deletedAt = this.ctx.clock.now();
+      if (own.length)
+        await tx
+          .insert(closedContacts)
+          .values(own.map(({ digest }) => ({ digest, deletedAt })))
+          .onConflictDoUpdate({ target: closedContacts.digest, set: { deletedAt } });
+      await tx.delete(accounts).where(eq(accounts.id, accountId));
+    });
   }
 }

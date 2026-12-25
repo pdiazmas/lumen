@@ -134,6 +134,17 @@ export class AdminAccountsController {
     await this.identity.staff.closeSessions(id);
   }
 
+  /** Alguien ha pedido recuperar la cuenta y su dueño no puede pararlo desde la app. */
+  @Post('accounts/:id/recovery/stop')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async stopRecovery(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    await this.access.assertNotOwn(me, [id]);
+    const grant = await this.staff.grants.require(me.member.id, id, 'caso');
+    await this.access.record(me, 'Recuperación parada', grant);
+    await this.identity.staff.stopRecovery(id);
+  }
+
   /** Pedir acceso: el de caso necesita un caso abierto o una verificación en revisión. */
   @Post('access')
   async request(

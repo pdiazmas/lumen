@@ -832,6 +832,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/people/accounts/{id}/recovery/stop',
+      summary: 'Parar la recuperación en marcha de una cuenta (exige acceso temporal)',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/people/access',
       summary: 'Pedir acceso temporal a los datos de una persona',
       body: AccessRequestSchema,

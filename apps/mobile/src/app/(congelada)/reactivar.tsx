@@ -1,18 +1,21 @@
 import { SecondFactorPasswordSchema, type UnfreezeRequest } from '@lumen/contracts';
-import { Button, StatusText, Text, TextField } from '@lumen/ui';
+import { Button, EmptyState, StatusText, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
 import { accountApi, authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
 import { refreshAccount } from '@/api/refreshAccount';
 import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
+import { useResource } from '@/api/useResource';
 import { CaptureFlow } from '@/features/kyc/CaptureFlow';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { pendingSelfie } from '@/state/selfie';
 import { useSession } from '@/state/session';
 
 /** Reactivar la cuenta (NUC-25): primero un selfie nuevo y después la passkey o la contraseña. */
@@ -23,12 +26,27 @@ export default function Reactivar() {
   const [password, setPassword] = useState('');
   const [recovering, setRecovering] = useState(false);
 
-  const takeSelfie = async () => {
-    const { sessionId } = await accountApi.startVerification();
+  const [review, setReview] = useState<'none' | 'waiting' | 'rejected'>('none');
+
+  /** También vale si dice que es menor: reactivada, puede llevarse o borrar sus datos. */
+  const check = useCallback(async (sessionId: string) => {
     const { verification } = await accountApi.completeVerification(sessionId);
-    if (verification !== 'approved') throw new Error('Selfie no aprobado');
-    setSelfie(sessionId);
-  };
+    if (verification === 'pending') {
+      await pendingSelfie.save({ sessionId });
+      return setReview('waiting');
+    }
+    await pendingSelfie.clear();
+    setReview(verification === 'rejected' ? 'rejected' : 'none');
+    if (verification !== 'rejected') setSelfie(sessionId);
+  }, []);
+  const takeSelfie = async () => check((await accountApi.startVerification()).sessionId);
+  /** Si ya hay uno esperando a una persona, se mira cómo va antes de pedir otro. */
+  const resume = useCallback(async () => {
+    const saved = await pendingSelfie.load();
+    if (saved) await check(saved.sessionId);
+    return true;
+  }, [check]);
+  const { data: resumed, failed, reload } = useResource(resume);
   const passkeyProof = async (): Promise<UnfreezeRequest['proof']> => {
     const { challengeId, options } = await authApi.passkeyOptions();
     return { kind: 'passkey', challengeId, response: { ...(await signWithPasskey(options)) } };
@@ -36,13 +54,54 @@ export default function Reactivar() {
   const unfreeze = useAction(
     async (kind: 'passkey' | 'password') => {
       const proof = kind === 'passkey' ? await passkeyProof() : { kind, password };
-      await safetyApi.unfreeze({ verificationSessionId: selfie ?? '', proof });
+      try {
+        await safetyApi.unfreeze({ verificationSessionId: selfie ?? '', proof });
+      } catch (error) {
+        // Gastado por demasiadas contraseñas falladas: hace falta otro.
+        if (error instanceof ApiError && error.code === 'FORBIDDEN') {
+          setPassword('');
+          setSelfie(null);
+          setReview('rejected');
+        }
+        throw error;
+      }
       await refreshAccount();
       router.replace('/inicio');
     },
     { INVALID_CREDENTIALS: 'auth.invalidPassword' },
   );
 
+  if (!selfie && (!resumed || review !== 'none'))
+    return (
+      <Screen
+        failed={failed}
+        onRefresh={reload}
+        header={<ScreenHeader title={t('safety.reactivateTitle')} leading={<BackButton />} />}
+      >
+        {review === 'waiting' ? (
+          <EmptyState
+            icon="calendario"
+            title={t('safety.selfieReviewTitle')}
+            text={t('safety.selfieReviewText')}
+            action={
+              <Button
+                label={t('safety.recoverCheck')}
+                variant="secondary"
+                onPress={() => void reload()}
+              />
+            }
+          />
+        ) : null}
+        {review === 'rejected' ? (
+          <EmptyState
+            icon="alerta"
+            title={t('safety.selfieAgainTitle')}
+            text={t('safety.selfieAgainText')}
+            action={<Button label={t('safety.selfieAgain')} onPress={() => setReview('none')} />}
+          />
+        ) : null}
+      </Screen>
+    );
   if (!selfie) return <CaptureFlow steps={['selfie']} onComplete={takeSelfie} />;
 
   const canPasskey = passkeysSupported() && (account?.passkeys ?? 0) > 0;

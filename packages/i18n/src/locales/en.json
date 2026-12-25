@@ -451,7 +451,8 @@
     "ordersOpen": "You have Shop or Food orders with money pending. Cancel them or wait until they are resolved before deleting your account.",
     "deleted": "Your account has been deleted.",
     "beforeDeleteNote": "Notes you wrote on payments and your business name may remain.",
-    "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away."
+    "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away.",
+    "recoveryOpen": "Someone is recovering this account. It can’t be deleted until that ends: check Security."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -565,7 +566,13 @@
     "recoveryLockedText": "They can sign in on {{date}}. Because your email or phone changed recently, it can’t be cancelled from here. If it wasn’t you, write to the team now.",
     "recoverReviewTitle": "Someone is reviewing it",
     "recoverReviewText": "The photo isn’t clear enough to decide automatically. Come back later: if it’s fine, the 24-hour wait will start.",
-    "recoverRejectedText": "Try with good light, no glare and the whole document in the photo. Check your @username too: only verified accounts can be recovered."
+    "recoverRejectedText": "Try with good light, no glare and the whole document in the photo. Check your @username too: only verified accounts can be recovered.",
+    "recoveryOldContact": "The code has to reach an email or phone you’ve had for more than a month. If you can’t, write to the team from Help.",
+    "selfieReviewTitle": "Someone is checking it",
+    "selfieReviewText": "The selfie wasn’t clear. Once we approve it, come back here to finish reactivating your account: you don’t need to retake it.",
+    "selfieAgainTitle": "We need another selfie",
+    "selfieAgainText": "The last one no longer works: it couldn’t be approved or there were too many wrong passwords.",
+    "selfieAgain": "Take another selfie"
   },
   "messages": {
     "title": "Messages",
@@ -3643,6 +3650,21 @@
     "removePhone": "Remove phone",
     "removeText": "You won’t be able to sign in with {{contact}} any more. We’ll let it know it was removed.",
     "recoveredTitle": "You recovered your account",
-    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security."
+    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security.",
+    "recoveredNone": "The contacts you had before now belong to another account, and we’ve removed last month’s. Add an email or phone now: without one you can’t sign in again. We’ve also removed your passkeys and two-step password."
+  },
+  "closed": {
+    "title": "Account closed",
+    "alert": "We’ve closed your account",
+    "text": "Our moderation team took this decision. Nobody can see your profile and you can’t use LUMEN, but you can read why, appeal and take your data with you.",
+    "disagree": "If you disagree",
+    "reason": "See why and appeal",
+    "reasonSub": "Someone else on the team reviews it",
+    "data": "Your data",
+    "frozen": "Your account is also frozen. Reactivate it to download or delete your data.",
+    "signOut": "You can sign in again to see why, appeal or take your data with you.",
+    "error": "This account is closed.",
+    "deleteTitle": "You’ll lose your appeal",
+    "deleteText": "If you delete it, we stop reviewing any appeal. For a year you won’t be able to open another account with this email or phone."
   }
 }

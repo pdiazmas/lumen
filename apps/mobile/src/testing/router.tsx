@@ -35,6 +35,7 @@ const ROUTES = [
   '(acceso)/recuperar/espera',
   '(congelada)/_layout',
   '(congelada)/congelada',
+  '(congelada)/cerrada',
   '(congelada)/reactivar',
   '(pilares)/_layout',
   '(pilares)/inicio',
