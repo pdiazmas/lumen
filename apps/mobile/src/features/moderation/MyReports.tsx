@@ -115,7 +115,7 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
   const { t } = useTranslation();
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
-  const { errorOf, submit } = useCheckedForm(AppealRequestSchema, { text: text.trim() });
+  const { errorOf, refOf, submit } = useCheckedForm(AppealRequestSchema, { text: text.trim() });
   const { caseId, decision } = entry;
   const sendOnce = useSendOnce(
     useCallback((appeal: AppealRequest) => moderationApi.appeal(caseId, appeal), [caseId]),
@@ -136,6 +136,7 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
         <>
           <Text variant="label">{itemTitle(entry, t)}</Text>
           <TextField
+            ref={refOf('text')}
             label={t('moderation.appealLabel')}
             value={text}
             onChangeText={setText}

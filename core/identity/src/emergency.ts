@@ -6,7 +6,7 @@ import { lockAccount } from './db';
 import type { PasskeyService } from './passkeys';
 import type { SecondFactorService } from './second-factor';
 import { dropUndecided } from './verification';
-import type { Principal, SessionService } from './sessions';
+import { assertOpen, type Principal, type SessionService } from './sessions';
 import { accounts, passkeys, pendingLogins, secondFactors, verifications } from './schema';
 
 /** Contraseñas que se pueden fallar al reactivar con un mismo selfie. */
@@ -30,8 +30,9 @@ export class EmergencyService {
    */
   async freeze(principal: Principal): Promise<void> {
     const { accountId } = principal;
-    await this.ctx.db.transaction(async (tx) => {
+    await this.sessions.closeOthers(principal, async (tx) => {
       await lockAccount(tx, accountId);
+      await assertOpen(tx, principal.sessionId);
       const proofs = await Promise.all(
         [passkeys, secondFactors].map((table) =>
           tx.select({ id: table.accountId }).from(table).where(eq(table.accountId, accountId)),
@@ -45,7 +46,6 @@ export class EmergencyService {
       // Quien ya había metido el código no termina de entrar.
       await tx.delete(pendingLogins).where(eq(pendingLogins.accountId, accountId));
     });
-    await this.sessions.closeOthers(principal);
   }
 
   /**
@@ -72,12 +72,16 @@ export class EmergencyService {
       );
     if (!selfie) throw new LumenError('FORBIDDEN');
     await this.checkProof(accountId, selfie.id, req.proof);
-    await this.ctx.db
-      .update(accounts)
-      .set({ status: 'active', frozenAt: null })
-      .where(eq(accounts.id, accountId));
-    await dropUndecided(this.ctx.db, accountId, 'reactivate');
-    await this.sessions.closeOthers(principal);
+    // Todo o nada: a medias quedaría dentro quien entró durante el bloqueo.
+    await this.sessions.closeOthers(principal, async (tx) => {
+      await lockAccount(tx, accountId);
+      await assertOpen(tx, principal.sessionId);
+      await tx
+        .update(accounts)
+        .set({ status: 'active', frozenAt: null })
+        .where(eq(accounts.id, accountId));
+      await dropUndecided(tx, accountId, 'reactivate');
+    });
   }
 
   private async checkProof(

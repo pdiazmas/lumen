@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
+import { refreshAccount } from '@/api/refreshAccount';
 import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -18,6 +19,8 @@ const loadFrozen = async () => {
   const [sessions, recovery] = await Promise.all([
     accountApi.sessions(),
     safetyApi.pendingRecovery(),
+    // Si ya se ha reactivado en otro dispositivo, de aquí se sale a Inicio.
+    refreshAccount(),
   ]);
   return { sessions: sessions.length, recovery };
 };

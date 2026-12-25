@@ -65,11 +65,22 @@ describe('Cuenta congelada', () => {
     const calls = mockServer({
       '/v1/account/sessions': [[], []],
       '/v1/account/recovery': [recovery, null, none],
+      '/v1/account': [frozen, frozen],
     });
     await open('/congelada');
     await fireEvent.press(await screen.findByRole('button', { name: /Cancelar/ }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /Cancelar/ })).toBeNull());
     expect(calls.filter((c) => c.path === '/v1/account/recovery')).toHaveLength(3);
+  });
+
+  test('reactivada en otro dispositivo, sigue a Inicio (APA8-02)', async () => {
+    mockServer({
+      '/v1/account/sessions': [[]],
+      '/v1/account/recovery': [{ ...recovery, pending: false }],
+      '/v1/account': [TEST_ACCOUNT],
+    });
+    await open('/congelada');
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
   });
 
   test('puede cancelar LUMEN Plus, pero no comprarlo', async () => {
@@ -83,6 +94,7 @@ describe('Cuenta congelada', () => {
     mockServer({
       '/v1/account/sessions': [[]],
       '/v1/account/recovery': [recovery],
+      '/v1/account': [frozen],
       '/v1/plus': [plan],
     });
     await open('/congelada');

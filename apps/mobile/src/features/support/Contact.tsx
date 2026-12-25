@@ -18,7 +18,7 @@ export default function Contact() {
   const [email, setEmail] = useState(typed?.channel === 'email' ? typed.destination : '');
   const { fields, written } = useCaseText();
   const [sent, setSent] = useState<string | null>(null);
-  const { errorOf, submit } = useCheckedForm(SupportContactSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(SupportContactSchema, {
     email: email.trim(),
     ...written,
     language: LocaleSchema.safeParse(i18n.language).data,
@@ -52,6 +52,7 @@ export default function Contact() {
     >
       <Text tone="inkMuted">{t('support.contactIntro')}</Text>
       <TextField
+        ref={refOf('email')}
         label={t('support.contactEmail')}
         help={t('support.contactEmailHelp')}
         value={email}
@@ -63,7 +64,12 @@ export default function Contact() {
         keyboardType="email-address"
         autoComplete="email"
       />
-      <CaseFields {...fields} errorOf={errorOf} textHelp={t('support.contactTextHelp')} />
+      <CaseFields
+        {...fields}
+        errorOf={errorOf}
+        refOf={refOf}
+        textHelp={t('support.contactTextHelp')}
+      />
       <Text variant="bodySm" tone="inkMuted">
         {t('support.contactPrivacy')}
       </Text>

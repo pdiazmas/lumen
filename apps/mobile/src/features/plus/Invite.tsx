@@ -1,4 +1,4 @@
-import { Avatar, Button, ListItem, Text, space } from '@lumen/ui';
+import { Avatar, Button, ListItem, Text, space, useAnnouncement } from '@lumen/ui';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,7 @@ export default function Invite() {
   const { data, failed, reload } = useFocusedResource(plusApi.invitations);
   const [copied, setCopied] = useState(false);
   const link = data?.code ? inviteLink(data.code) : null;
+  useAnnouncement(copied ? t('invite.copied') : null, true);
   const reward = euros(data?.rewardCents ?? 0);
 
   return (
@@ -34,7 +35,7 @@ export default function Invite() {
             {t('invite.reward')}
           </Text>
           {link ? (
-            <Text variant="mono" selectable>
+            <Text variant="mono" align="center" selectable style={{ alignSelf: 'stretch' }}>
               {link.replace('https://', '')}
             </Text>
           ) : (
@@ -43,8 +44,8 @@ export default function Invite() {
         </View>
       ) : null}
       {link ? (
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          <View style={{ flexGrow: 1 }}>
             <Button
               label={copied ? t('invite.copied') : t('invite.copy')}
               icon="copiar"
@@ -53,7 +54,7 @@ export default function Invite() {
               onPress={() => void Clipboard.setStringAsync(link).then(() => setCopied(true))}
             />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flexGrow: 1 }}>
             <Button
               label={t('invite.share')}
               icon="compartir"

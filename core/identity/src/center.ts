@@ -1,5 +1,5 @@
 import type { CenterSource, Notice } from '@lumen/contracts';
-import { and, desc, eq, gt, isNull, notExists } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, notExists } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { recoveries, sessions, verifications } from './schema';
 
@@ -60,9 +60,9 @@ export function identityCenterSource(ctx: IdentityContext): CenterSource {
   };
 }
 
-/** Solo la última: la que se repitió ya no dice nada. Las de una recuperación tienen su propio aviso. */
-const lastReview = (ctx: IdentityContext, accountId: string, since: Date) =>
-  ctx.db
+/** Solo la última, y si la decidió el equipo: la que se repitió ya no dice nada. Las de una recuperación tienen su propio aviso. */
+async function lastReview(ctx: IdentityContext, accountId: string, since: Date) {
+  const decided = await ctx.db
     .select({
       id: verifications.id,
       status: verifications.status,
@@ -73,11 +73,14 @@ const lastReview = (ctx: IdentityContext, accountId: string, since: Date) =>
       and(
         eq(verifications.accountId, accountId),
         eq(verifications.purpose, 'identity'),
-        gt(verifications.reviewedAt, since),
+        inArray(verifications.status, ['approved', 'rejected']),
+        gt(verifications.completedAt, since),
         notExists(
           ctx.db.select().from(recoveries).where(eq(recoveries.verificationId, verifications.id)),
         ),
       ),
     )
-    .orderBy(desc(verifications.reviewedAt))
+    .orderBy(desc(verifications.completedAt))
     .limit(1);
+  return decided.filter(({ at }) => at !== null);
+}

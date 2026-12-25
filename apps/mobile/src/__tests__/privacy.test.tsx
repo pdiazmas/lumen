@@ -249,7 +249,9 @@ describe('Cerrar sesión (AUD-53)', () => {
     await fireEvent.press(await screen.findByText('Nombre de usuario'));
     await waitFor(() => expect(screen).toHavePathname('/ajustes/usuario'));
     const save = () => screen.getByRole('button', { name: 'Guardar' });
-    expect(save()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Nombre de usuario'), '');
+    await fireEvent.press(save());
+    expect(calls.map((c) => c.path)).not.toContain('/v1/account/username');
     await fireEvent.changeText(screen.getByLabelText('Nombre de usuario'), '@Marta.S');
     expect(await screen.findByText(/Disponible/)).toBeTruthy();
     await fireEvent.press(save());
@@ -258,7 +260,29 @@ describe('Cerrar sesión (AUD-53)', () => {
     await waitFor(() => expect(useSession.getState().account?.username).toBe('marta.s'));
     expect(calls.filter((c) => c.path === '/v1/account/username').at(-1)?.body).toEqual({
       username: 'marta.s',
-      displayName: TEST_ACCOUNT.displayName,
     });
+  });
+
+  test('si para cambiarlo hay que confirmar quién eres, pide el código y lo repite', async () => {
+    const calls = mockServer({
+      '/v1/account/username-availability/marta.s': [{ available: true }],
+      '/v1/account/username': [serverFailure(403, 'CONFIRMATION_REQUIRED'), null],
+      '/v1/account/confirmation': [
+        {
+          challengeId: 'c'.repeat(32),
+          channel: 'email',
+          expiresAt: '2026-12-25T20:00:00Z',
+          resendAfterSeconds: 45,
+        },
+      ],
+      '/v1/account': [{ ...TEST_ACCOUNT, username: 'marta.s' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes/usuario' });
+    await fireEvent.changeText(screen.getByLabelText('Nombre de usuario'), 'marta.s');
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
+    await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(useSession.getState().account?.username).toBe('marta.s'));
+    expect(calls.filter((c) => c.path === '/v1/account/username')).toHaveLength(2);
   });
 });

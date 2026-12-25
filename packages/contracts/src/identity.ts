@@ -198,7 +198,8 @@ export const RefreshRequestSchema = z
   .strict();
 
 export const SetUsernameRequestSchema = z
-  .object({ username: UsernameSchema, displayName: DisplayNameSchema })
+  // Sin nombre visible no se toca el que hay: al cambiar solo el @usuario no se repone uno antiguo.
+  .object({ username: UsernameSchema, displayName: DisplayNameSchema.optional() })
   .strict();
 export type SetUsernameRequest = z.infer<typeof SetUsernameRequestSchema>;
 

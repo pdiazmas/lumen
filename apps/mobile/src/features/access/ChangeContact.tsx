@@ -4,15 +4,16 @@ import {
   type Locale,
   type OtpStartResponse,
 } from '@lumen/contracts';
-import { Button, OtpField, StatusText, Text } from '@lumen/ui';
+import { Button, OtpField, Text } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
-import { parseContact } from './contact';
+import { ContactEntrySchema, parseContact } from './contact';
 import { ContactField } from './ContactField';
 import { ResendCode } from './ResendCode';
 
@@ -28,6 +29,7 @@ export default function ChangeContact() {
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<OtpStartResponse | null>(null);
   const contact = parseContact(channel, typed);
+  const { failed, refOf, submit } = useCheckedForm(ContactEntrySchema, { contact });
 
   // Se enseña el error de lo último que se ha hecho: pedido otro código, el fallo anterior sobra.
   const [last, setLast] = useState<'send' | 'verify'>('send');
@@ -68,9 +70,8 @@ export default function ChangeContact() {
           <Button
             label={t('common.continue')}
             block
-            disabled={!contact}
             loading={send.busy}
-            onPress={() => void send.run()}
+            onPress={submit(() => void send.run())}
           />
         )
       }
@@ -88,8 +89,8 @@ export default function ChangeContact() {
             value={code}
             onChange={setCode}
             autoFocus
+            error={(last === 'verify' ? verify : send).error}
           />
-          <StatusText variant="bodySm" message={(last === 'verify' ? verify : send).error} />
           <ResendCode sent={sent} busy={send.busy} onPress={() => void send.run()} />
           <Button
             label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
@@ -105,7 +106,9 @@ export default function ChangeContact() {
             channel={channel}
             value={typed}
             onChange={setTyped}
-            onSubmit={() => void send.run()}
+            onSubmit={submit(() => void send.run())}
+            ref={refOf('contact')}
+            missing={failed('contact')}
             error={send.error}
           />
         </>

@@ -1,5 +1,5 @@
 import type { ConfirmationStart, Locale } from '@lumen/contracts';
-import { Button, OtpField, Sheet, StatusText, Text, space } from '@lumen/ui';
+import { Button, OtpField, Sheet, Text, space } from '@lumen/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -66,8 +66,8 @@ export function ConfirmIdentitySheet({
           value={code}
           onChange={setCode}
           autoFocus
+          error={error}
         />
-        <StatusText variant="bodySm" message={error} />
         {sent ? <ResendCode sent={sent} busy={sending} onPress={() => void send()} /> : null}
         {!sent && sendError ? (
           <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />

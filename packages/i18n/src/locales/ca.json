@@ -120,6 +120,7 @@
     "account": "Compte",
     "username": "Nom d'usuari",
     "usernameChangeText": "Avisarem els teus contactes d'accés. Durant 30 dies desem l'anterior: ningú més el pot agafar i les invitacions que has enviat continuen valent. El pots canviar fins a 5 vegades en aquest temps.",
+    "usernameChanged": "El teu nom d’usuari ja és @{{username}}.",
     "preferences": "Preferències",
     "securitySub": "Passkeys, sessions, dos passos",
     "help": "Ajuda",
@@ -223,6 +224,7 @@
     "tooManyDays_one": "Massa canvis o intents. Torna-ho a provar d'aquí a {{count}} dia.",
     "tooManyDays_other": "Massa canvis o intents. Torna-ho a provar d'aquí a {{count}} dies.",
     "readTerms": "Llegir les condicions i la privadesa",
+    "checkBoxes": "Marca les dues caselles per continuar.",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
     "phoneInvalid": "Revisa el número: ha de ser un mòbil. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
     "emailInvalid": "Revisa el correu: sembla incomplet.",
@@ -241,7 +243,7 @@
     "newPassword": "Contrasenya nova",
     "hintReveals": "La pista no pot portar la contrasenya.",
     "secondFactorActive": "Està activada",
-    "secondFactorActiveText": "Es demana en entrar des d’un dispositiu nou. Aquí la pots canviar.",
+    "secondFactorActiveText": "Es demana cada vegada que entres amb un codi. Aquí la pots canviar.",
     "secondFactorRemove": "Treure els dos passos",
     "secondFactorRemoveText": "Per entrar n’hi haurà prou amb el codi que t’enviem. No podràs congelar el compte si no tens una passkey.",
     "secondFactorUnverified": "Apunta-la bé: si l’oblides, només pots recuperar el compte si has verificat la teva identitat.",
@@ -388,7 +390,7 @@
     "rejectAll": "Rebutjar tot l’opcional",
     "save": "Desar",
     "purpose": {
-      "terms": "Termes i privadesa",
+      "terms": "Condicions i privadesa",
       "analytics": "Analítica d’ús",
       "ads": "Publicitat personalitzada",
       "news": "Avisos de novetats",
@@ -484,6 +486,7 @@
     "noFactorAction": "Activar dos passos",
     "freezeNow": "Congelar ara",
     "freezeNote": "Per reactivar-lo necessitaràs un selfie i la teva passkey.",
+    "freezeNoteBoth": "Per reactivar-lo necessitaràs un selfie i la teva passkey o la contrasenya de dos passos.",
     "frozenTitle": "Compte congelat",
     "frozenAlert": "El teu compte està congelat",
     "frozenText": "Des del {{date}}. Ningú pot pagar ni enviar diners. Només s’hi pot entrar per reactivar-lo.",
@@ -2231,7 +2234,7 @@
     "includes": "Inclou",
     "perk": {
       "citas": {
-        "plus": "Veure qui t'ha fet like, filtrar i 5 likes destacats per setmana",
+        "plus": "Veure qui t'ha fet like, filtrar per intenció i 5 likes destacats per setmana",
         "total": "El de Plus, 10 likes destacats per setmana i els teus likes surten abans"
       }
     },

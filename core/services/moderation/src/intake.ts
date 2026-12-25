@@ -7,7 +7,7 @@ import {
   type ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { openCaseOf, PRIORITY } from './cases';
 import { FLAG_THRESHOLD } from './classifier';
 import type { ModerationContext, ModerationDb } from './context';
@@ -105,6 +105,35 @@ export class IntakeService {
       this.openCase(tx, target, reason, 'automatica', URGENT.includes(reason)),
     );
     return id;
+  }
+
+  /**
+   * Cuentas que la verificación da por menores: un caso para que una persona decida qué hacer con
+   * cada una. Uno solo por cuenta, aunque se resuelva: después no hay nada nuevo que mirar.
+   */
+  async minors(accountIds: string[]): Promise<void> {
+    if (!accountIds.length) return;
+    const seen = await this.ctx.db
+      .select({ accountId: cases.accountId })
+      .from(cases)
+      .where(
+        and(
+          inArray(cases.accountId, accountIds),
+          eq(cases.origin, 'nucleo'),
+          eq(cases.target, 'cuenta'),
+          eq(cases.reason, 'menor'),
+        ),
+      );
+    const known = new Set(seen.map(({ accountId }) => accountId));
+    for (const accountId of accountIds.filter((id) => !known.has(id))) {
+      const target = {
+        origin: 'nucleo',
+        target: 'cuenta',
+        targetId: accountId,
+        accountId,
+      } as const;
+      await this.ctx.db.transaction((tx) => this.openCase(tx, target, 'menor', 'automatica', true));
+    }
   }
 
   /**

@@ -97,7 +97,7 @@ export default function Plus() {
         onChange={(key) => setChosen(key as PlusTier)}
         modes={PlusTierSchema.options.map((key) => ({ key, label: t(`plus.tier.${key}`) }))}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
         <Text variant="titleMd">
           {tier === 'gratis'
             ? t('plus.free')
@@ -147,6 +147,7 @@ export default function Plus() {
               icon={p.pillar}
               title={t(`nav.${p.pillar}`)}
               subtitle={p.text}
+              fullText
               last={i === perks.length - 1}
             />
           ))}

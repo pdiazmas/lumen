@@ -219,18 +219,24 @@ export class SessionService {
     this.onClosed(principal.accountId);
   }
 
-  /** «Cerrar todas las demás»: deja abierta solo la sesión actual. */
-  async closeOthers(principal: Principal): Promise<void> {
-    await this.ctx.db
-      .update(sessions)
-      .set({ revokedAt: this.ctx.clock.now() })
-      .where(
-        and(
-          eq(sessions.accountId, principal.accountId),
-          ne(sessions.id, principal.sessionId),
-          isNull(sessions.revokedAt),
-        ),
-      );
+  /** «Cerrar todas las demás»: deja abierta solo la sesión actual. `also`, como en `closeAll`. */
+  async closeOthers(
+    principal: Principal,
+    also: (tx: IdentityTx) => Promise<void> = async () => {},
+  ): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      await also(tx);
+      await tx
+        .update(sessions)
+        .set({ revokedAt: this.ctx.clock.now() })
+        .where(
+          and(
+            eq(sessions.accountId, principal.accountId),
+            ne(sessions.id, principal.sessionId),
+            isNull(sessions.revokedAt),
+          ),
+        );
+    });
     this.onClosed(principal.accountId);
   }
 

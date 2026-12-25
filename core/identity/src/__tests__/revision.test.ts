@@ -28,6 +28,42 @@ test.each([
   expect(await reviews(id)).toMatchObject([{ topic: 'seguridad', detail }]);
 });
 
+test('si después lo aprueba el proveedor, el rechazo del equipo deja de avisarse (APA8-05)', async () => {
+  const { id, sessionId } = await inReview();
+  await env.identity.staff.decideKyc(sessionId, { outcome: 'rechazar' });
+  env.clock.advance(60);
+  env.verifier.outcome = 'approved';
+  const again = await env.identity.verification.start(id);
+  await env.identity.verification.complete(id, again.sessionId);
+  expect(await reviews(id)).toEqual([]);
+});
+
+test('si el equipo decide mientras contesta el proveedor, vale lo del equipo (APA8-07)', async () => {
+  const { id, sessionId } = await inReview();
+  const result = env.verifier.result.bind(env.verifier);
+  const slow = jest.spyOn(env.verifier, 'result').mockImplementationOnce(async () => {
+    const answer = await result();
+    await env.identity.staff.decideKyc(sessionId, { outcome: 'rechazar' });
+    return answer;
+  });
+  await expect(env.identity.verification.complete(id, sessionId)).resolves.toEqual({
+    verification: 'rejected',
+  });
+  expect((await env.identity.staff.account(id)).verification).toBe('rejected');
+  slow.mockRestore();
+});
+
+test('las cuentas de menores salen en la lista del equipo hasta que se cierran', async () => {
+  const { account } = await signUp(env);
+  expect(await env.identity.staff.underage()).toEqual([]);
+  env.verifier.outcome = 'underage';
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  expect(await env.identity.staff.underage()).toEqual([account.id]);
+  await env.identity.staff.close(account.id);
+  expect(await env.identity.staff.underage()).toEqual([]);
+});
+
 test('con la insignia conseguida, la que esperaba a alguien ya no se guarda (NEG7-01)', async () => {
   const { account } = await signUp(env);
   const { start, complete } = {

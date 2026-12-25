@@ -44,9 +44,10 @@ export class SecondFactorService {
   }
 
   /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
-  async disable(accountId: string): Promise<void> {
+  async disable(accountId: string, sessionId?: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
       assertActive(await lockAccount(tx, accountId));
+      if (sessionId) await assertOpen(tx, sessionId);
       await tx.delete(secondFactors).where(eq(secondFactors.accountId, accountId));
       await tx.delete(pendingLogins).where(eq(pendingLogins.accountId, accountId));
     });

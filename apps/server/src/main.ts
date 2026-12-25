@@ -158,6 +158,7 @@ async function main() {
       ['personal', async () => staff?.sessions.purgeExpired()],
       ['registro del personal', async () => staff && checkStaffAudit(staff)],
       ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
+      ['menores', async () => moderation?.intake.minors((await identity?.staff.underage()) ?? [])],
       ['soporte sin cuenta', async () => support?.cases.purgeExpired()],
       ['analítica', async () => analytics?.purgeExpired()],
       ['espacio de las bases', () => checkSpace(config.databaseLimit)],

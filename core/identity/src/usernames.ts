@@ -5,6 +5,7 @@ import { CONTACT_UNDO_DAYS, recentlyRemoved } from './contact-history';
 import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation, lockAccount } from './db';
 import { accounts, previousUsernames } from './schema';
+import { assertOpen } from './sessions';
 
 /** Nombres que podrían usarse para suplantar a LUMEN o a su equipo. */
 const RESERVED = new Set([
@@ -56,8 +57,8 @@ const plainWords = (name: string) =>
     .filter(Boolean);
 
 /** Un nombre visible no puede decir que es LUMEN ni su equipo: «Soporte LUMEN», «L U M E N ✔». */
-export function assertDisplayName(name: string | null): void {
-  if (name === null) return;
+export function assertDisplayName(name?: string | null): void {
+  if (!name) return;
   const words = plainWords(name);
   // «L U M E N» letra a letra también cuenta; «Illumenia» no.
   const spelled = words.filter((word) => word.length === 1).join('');
@@ -117,7 +118,8 @@ export class UsernameService {
     return !owner || owner === accountId;
   }
 
-  async set(accountId: string, req: SetUsernameRequest): Promise<void> {
+  /** `sessionId`: la sesión que lo pide, que tiene que seguir abierta al guardarlo. */
+  async set(accountId: string, req: SetUsernameRequest, sessionId?: string): Promise<void> {
     assertDisplayName(req.displayName);
     if (!(await this.isAvailable(req.username, accountId))) throw new LumenError('USERNAME_TAKEN');
     const changedAt = this.ctx.clock.now();
@@ -125,6 +127,7 @@ export class UsernameService {
     try {
       previous = await this.ctx.db.transaction(async (tx) => {
         const { username, ...account } = await lockAccount(tx, accountId);
+        if (sessionId) await assertOpen(tx, sessionId);
         const changes = username !== null && username !== req.username;
         await tx
           .update(accounts)

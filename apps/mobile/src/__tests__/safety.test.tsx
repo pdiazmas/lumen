@@ -1,7 +1,14 @@
 import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { useSession } from '@/state/session';
-import { mockServer, routes, signedIn, signedOut, TEST_ACCOUNT } from '@/testing/router';
+import {
+  mockServer,
+  routes,
+  serverFailure,
+  signedIn,
+  signedOut,
+  TEST_ACCOUNT,
+} from '@/testing/router';
 
 const frozen = { ...TEST_ACCOUNT, status: 'frozen', frozenAt: '2026-12-20T10:02:00Z' };
 
@@ -24,10 +31,17 @@ describe('Bloqueo de emergencia (NUC-25)', () => {
   beforeEach(signedIn);
 
   test('congelar lleva a la pantalla de cuenta congelada', async () => {
-    const calls = mockServer({ '/v1/account': [frozen], '/v1/account/sessions': [[]] });
-    // Congelar pide tener con qué reactivar después (SEG-06).
-    useSession.setState({ account: { ...TEST_ACCOUNT, secondFactor: true } as never });
+    const calls = mockServer({
+      // Con qué reactivar después (SEG-06) se ha podido poner en otro dispositivo (APA8-03).
+      '/v1/account': [{ ...TEST_ACCOUNT, secondFactor: true }, frozen, frozen],
+      // La primera respuesta se perdió: ya estaba congelada (APA8-04).
+      '/v1/account/freeze': [serverFailure(423, 'ACCOUNT_FROZEN')],
+      '/v1/account/sessions': [[]],
+    });
     await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Congelar ahora' })).toBeEnabled(),
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Congelar ahora' }));
     // Se confirma en la hoja: congelar cierra todas las sesiones.
     expect(screen.getByText('¿Congelar tu cuenta?')).toBeTruthy();
@@ -35,18 +49,18 @@ describe('Bloqueo de emergencia (NUC-25)', () => {
     const [confirm] = screen.getAllByRole('button', { name: 'Congelar ahora' });
     await fireEvent.press(confirm!);
     expect(await screen.findByText('Tu cuenta está congelada')).toBeTruthy();
-    expect(calls[0]!.path).toBe('/v1/account/freeze');
+    expect(calls.map((c) => c.path)).toContain('/v1/account/freeze');
   });
 
   test('sin passkey ni contraseña no se puede congelar: no habría vuelta (SEG-06)', async () => {
-    mockServer({});
+    mockServer({ '/v1/account': [TEST_ACCOUNT] });
     await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
     expect(screen.getByRole('button', { name: 'Congelar ahora' })).toBeDisabled();
   });
 
   test('con la cuenta congelada no se puede volver a los pilares', async () => {
     useSession.setState({ account: frozen as never });
-    mockServer({ '/v1/account/sessions': [[]] });
+    mockServer({ '/v1/account': [frozen], '/v1/account/sessions': [[]] });
     await renderRouter(routes(), { initialUrl: '/inicio' });
     await waitFor(() => expect(screen).toHavePathname('/congelada'));
   });

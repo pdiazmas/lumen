@@ -25,19 +25,23 @@ const authenticated = (account: object) => ({
 describe('Crear cuenta (NUC-01)', () => {
   beforeEach(signedOut);
 
-  test('no deja continuar sin teléfono válido, términos y mayoría de edad', async () => {
+  test('sin teléfono válido, términos y mayoría de edad dice qué falta y no manda nada', async () => {
+    const calls = mockServer({});
+    const sent = () => calls.filter((c) => c.path === '/v1/auth/otp/start');
     await renderRouter(routes(), { initialUrl: '/registro' });
-    const next = screen.getByRole('button', { name: 'Continuar' });
-    expect(next.props.accessibilityState.disabled).toBe(true);
+    const next = () => fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await next();
+    expect(screen.getByText(/Revisa el número/)).toBeTruthy();
+    expect(screen.getByText('Marca las dos casillas para seguir.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '+34 612 345 678');
     await fireEvent.press(screen.getByRole('button', { name: /Acepto los Términos/ }));
-    expect(
-      screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState.disabled,
-    ).toBe(true);
+    await next();
+    expect(screen.queryByText(/Revisa el número/)).toBeNull();
+    expect(screen.getByText('Marca las dos casillas para seguir.')).toBeTruthy();
+    expect(sent()).toHaveLength(0);
     await fireEvent.press(screen.getByRole('button', { name: /18 años o más/ }));
-    expect(
-      screen.getByRole('button', { name: 'Continuar' }).props.accessibilityState.disabled,
-    ).toBe(false);
+    await next();
+    await waitFor(() => expect(sent()).toHaveLength(1));
   });
 
   test('envía el código, lo verifica y pide el nombre de usuario', async () => {

@@ -92,6 +92,30 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     });
   });
 
+  it('una cuenta verificada como menor abre un solo caso, primero en la cola (LEG-02)', async () => {
+    const { moderation } = await createTestModeration();
+    await moderation.intake.minors([]);
+    await moderation.intake.minors([ADRIAN]);
+    await moderation.intake.minors([ADRIAN, LAIA]);
+    const { cases: open } = await moderation.cases.queue();
+    expect(open).toHaveLength(2);
+    expect(open[0]).toMatchObject({
+      origin: 'nucleo',
+      target: 'cuenta',
+      reason: 'menor',
+      detection: 'automatica',
+    });
+    const own = open.find(({ accountId }) => accountId === ADRIAN)!;
+    await moderation.decisions.decide(own.id, MOD_A, {
+      action: 'sin-infraccion',
+      ground: 'condiciones',
+      statement: 'La cuenta ya no entra en los pilares para mayores.',
+    });
+    // Resuelto, no se vuelve a abrir en cada pasada.
+    await moderation.intake.minors([ADRIAN]);
+    expect((await moderation.cases.queue()).total).toBe(1);
+  });
+
   it('reclamar: una vez, dentro de plazo y solo quien está implicado', async () => {
     const { moderation, clock } = await createTestModeration();
     const caseId = await moderation.intake.report(report());

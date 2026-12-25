@@ -1,5 +1,5 @@
 import { SUPPORT_SUBJECT_MAX, SUPPORT_TEXT_MAX } from '@lumen/contracts';
-import { Text, TextField } from '@lumen/ui';
+import { Text, TextField, type TextFieldProps } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,14 +21,17 @@ export function CaseFields({
   setText,
   textHelp,
   errorOf,
+  refOf,
 }: ReturnType<typeof useCaseText>['fields'] & {
   textHelp?: string;
   errorOf: (field: 'subject' | 'text', message: string) => string | undefined;
+  refOf: (field: 'subject' | 'text') => TextFieldProps['ref'];
 }) {
   const { t } = useTranslation();
   return (
     <>
       <TextField
+        ref={refOf('subject')}
         label={t('support.newSubject')}
         value={subject}
         onChangeText={setSubject}
@@ -36,6 +39,7 @@ export function CaseFields({
         maxLength={SUPPORT_SUBJECT_MAX}
       />
       <TextField
+        ref={refOf('text')}
         label={t('support.newText')}
         help={textHelp}
         value={text}

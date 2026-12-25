@@ -19,7 +19,7 @@ export default function RecuperarIdentidad() {
   const { t, i18n } = useTranslation();
   const { username, setUsername } = useAccessFlow();
   const [recoveryId, setRecoveryId] = useState<string | null>(null);
-  const { errorOf, submit } = useCheckedForm(RecoveryStartRequestSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(RecoveryStartRequestSchema, {
     username: plain(username),
   });
   const start = useAction(async () => {
@@ -55,6 +55,7 @@ export default function RecuperarIdentidad() {
       }
     >
       <TextField
+        ref={refOf('username')}
         label={t('safety.recoverUsername')}
         value={username}
         onChangeText={setUsername}

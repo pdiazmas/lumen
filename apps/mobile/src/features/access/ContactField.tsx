@@ -1,5 +1,5 @@
 import type { Destination } from '@lumen/contracts';
-import { TextField } from '@lumen/ui';
+import { TextField, type TextFieldProps } from '@lumen/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseContact } from './contact';
@@ -32,13 +32,18 @@ export function ContactField({
   value,
   onChange,
   onSubmit,
+  missing,
   error,
+  ref,
 }: {
   channel: Channel;
   value: string;
   onChange: (typed: string) => void;
   onSubmit: () => void;
+  /** Se ha intentado seguir sin escribir uno que valga. */
+  missing: boolean;
   error: string | null;
+  ref?: TextFieldProps['ref'];
 }) {
   const { t } = useTranslation();
   const [checked, setChecked] = useState(false);
@@ -47,9 +52,10 @@ export function ContactField({
     return () => clearTimeout(pause);
   }, [value]);
   const field = FIELDS[channel];
-  const invalid = checked && value.trim() !== '' && !parseContact(channel, value);
+  const invalid = missing || (checked && value.trim() !== '' && !parseContact(channel, value));
   return (
     <TextField
+      ref={ref}
       label={t(field.label)}
       help={t('auth.codeHelp')}
       error={invalid ? t(field.invalid) : (error ?? undefined)}
