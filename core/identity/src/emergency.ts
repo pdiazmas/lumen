@@ -1,5 +1,5 @@
 import { LumenError, type UnfreezeRequest } from '@lumen/contracts';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { findAccount } from './accounts';
 import type { IdentityContext } from './context';
 import { lockAccount } from './db';
@@ -7,6 +7,9 @@ import type { PasskeyService } from './passkeys';
 import type { SecondFactorService } from './second-factor';
 import type { Principal, SessionService } from './sessions';
 import { accounts, passkeys, pendingLogins, secondFactors, verifications } from './schema';
+
+/** Contraseñas que se pueden fallar al reactivar con un mismo selfie. */
+export const UNFREEZE_ATTEMPTS = 5;
 
 /**
  * Bloqueo de emergencia (NUC-25): congela la cuenta y cierra las demás sesiones. Los módulos de
@@ -44,7 +47,10 @@ export class EmergencyService {
     await this.sessions.closeOthers(principal);
   }
 
-  /** Reactivar exige un selfie aprobado después de congelar y otra prueba: passkey o contraseña. */
+  /**
+   * Reactivar exige un selfie aprobado después de congelar y otra prueba: passkey o contraseña. Los
+   * fallos se cuentan por selfie: quien ha entrado solo con el código no gasta los del dueño.
+   */
   async unfreeze(accountId: string, req: UnfreezeRequest): Promise<void> {
     const account = await findAccount(this.ctx, accountId);
     if (account.status !== 'frozen' || !account.frozenAt) throw new LumenError('CONFLICT');
@@ -58,19 +64,48 @@ export class EmergencyService {
           eq(verifications.status, 'approved'),
           eq(verifications.isAdult, true),
           gt(verifications.completedAt, account.frozenAt),
+          lt(verifications.failedProofs, UNFREEZE_ATTEMPTS),
         ),
       );
     if (!selfie) throw new LumenError('FORBIDDEN');
-    await this.checkProof(accountId, req.proof);
+    await this.checkProof(accountId, selfie.id, req.proof);
     await this.ctx.db
       .update(accounts)
       .set({ status: 'active', frozenAt: null })
       .where(eq(accounts.id, accountId));
   }
 
-  private async checkProof(accountId: string, proof: UnfreezeRequest['proof']) {
-    if (proof.kind === 'password') return this.secondFactor.check(accountId, proof.password);
+  private async checkProof(
+    accountId: string,
+    selfieId: string,
+    proof: UnfreezeRequest['proof'],
+  ): Promise<void> {
+    if (proof.kind === 'password') {
+      // Se cuenta antes de mirarla: muchas a la vez no dan más intentos.
+      const counted = await this.count(selfieId, 1);
+      if (!counted) throw new LumenError('FORBIDDEN');
+      await this.secondFactor.check(accountId, proof.password).catch(async (error: unknown) => {
+        if ((error as { code?: string }).code !== 'INVALID_CREDENTIALS')
+          await this.count(selfieId, -1);
+        throw error;
+      });
+      return;
+    }
     const owner = await this.passkeys.authenticate(proof.challengeId, proof.response);
     if (owner !== accountId) throw new LumenError('INVALID_CREDENTIALS');
+  }
+
+  private async count(selfieId: string, by: 1 | -1): Promise<boolean> {
+    const counted = await this.ctx.db
+      .update(verifications)
+      .set({ failedProofs: sql`${verifications.failedProofs} + ${by}` })
+      .where(
+        and(
+          eq(verifications.id, selfieId),
+          by > 0 ? lt(verifications.failedProofs, UNFREEZE_ATTEMPTS) : undefined,
+        ),
+      )
+      .returning({ id: verifications.id });
+    return counted.length > 0;
   }
 }

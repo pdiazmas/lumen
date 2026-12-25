@@ -5,6 +5,7 @@ import {
   otpChallenges,
   pendingLogins,
   recoveries,
+  removedContacts,
   sessions,
   sessionTokens,
   verifications,
@@ -26,6 +27,8 @@ export const IDENTITY_RETENTION_DAYS = {
   closedSessions: 90,
   /** Recuperaciones de cuenta, desde que se empezaron. */
   recoveries: 90,
+  /** Contactos quitados: lo que puede tardar en deshacerse el cambio, más la propia recuperación. */
+  removedContacts: 40,
   /** Comprobaciones de identidad ya decididas; el resultado queda en la cuenta. */
   verifications: 365,
 } as const;
@@ -68,6 +71,9 @@ export class RetentionService {
     await db
       .delete(recoveries)
       .where(lt(recoveries.createdAt, before(IDENTITY_RETENTION_DAYS.recoveries)));
+    await db
+      .delete(removedContacts)
+      .where(lt(removedContacts.removedAt, before(IDENTITY_RETENTION_DAYS.removedContacts)));
     // Las que esperan revisión manual no se tocan: aún hay que decidirlas.
     await db
       .delete(verifications)

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { completeSignIn } from '@/api/completeSignIn';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
-import { mmss, useCountdown } from '@/features/access/useCountdown';
+import { ResendCode } from '@/features/access/ResendCode';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
 
@@ -18,7 +18,6 @@ export default function Codigo() {
   const [code, setCode] = useState('');
   /** Solo se enseña el resultado de lo último que se ha hecho. */
   const [last, setLast] = useState<'verify' | 'resend'>('verify');
-  const left = useCountdown(resendAfterSeconds, challengeId);
 
   const verify = useAction(async (typed: string) => {
     setLast('verify');
@@ -76,19 +75,11 @@ export default function Codigo() {
           onPress={() => router.replace('/registro')}
         />
       ) : null}
-      {left > 0 ? (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('auth.resendIn', { time: mmss(left) })}
-        </Text>
-      ) : (
-        <Button
-          label={t('auth.resend')}
-          variant="ghost"
-          small
-          loading={resend.busy}
-          onPress={() => void resend.run()}
-        />
-      )}
+      <ResendCode
+        sent={{ challengeId: challengeId ?? '', resendAfterSeconds }}
+        busy={resend.busy}
+        onPress={() => void resend.run()}
+      />
       <Button
         label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
         variant="ghost"

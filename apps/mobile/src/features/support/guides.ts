@@ -4,7 +4,7 @@ import { compiledPillars } from '@/pillars/registry';
 
 /** Guías de ayuda: las del Núcleo y las de los pilares que ya existen en la app (D-107). */
 export const GUIDES = {
-  nucleo: { icon: 'candado', questions: ['code', 'lost', 'blocked', 'delete'] },
+  nucleo: { icon: 'candado', questions: ['code', 'lost', 'blocked', 'delete', 'plus'] },
   social: { icon: 'social', questions: ['private', 'report', 'encryption'] },
   citas: { icon: 'citas', questions: ['verify', 'date', 'hide'] },
   banco: { icon: 'banco', questions: ['topup', 'request', 'card'] },

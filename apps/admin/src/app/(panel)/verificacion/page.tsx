@@ -61,6 +61,12 @@ function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
           Ver ficha
         </Link>
       </div>
+      {review.recovery ? (
+        <p>
+          <strong>Es una recuperación de cuenta.</strong> Aprueba solo si el documento es de la
+          misma persona que verificó la cuenta: a las 24 horas podrá entrar en ella.
+        </p>
+      ) : null}
       <span className="mut">
         El documento y el selfie se ven en la consola del proveedor de verificación: LUMEN no guarda
         las imágenes.

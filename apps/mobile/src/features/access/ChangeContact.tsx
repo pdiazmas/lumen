@@ -9,13 +9,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
-import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { parseContact } from './contact';
 import { ContactField } from './ContactField';
-import { mmss, useCountdown } from './useCountdown';
+import { ResendCode } from './ResendCode';
 
 const CODE_LENGTH = 6;
 
@@ -28,16 +27,19 @@ export default function ChangeContact() {
   const [typed, setTyped] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState<OtpStartResponse | null>(null);
-  const left = useCountdown(sent?.resendAfterSeconds ?? 0, sent?.challengeId ?? null);
   const contact = parseContact(channel, typed);
 
+  // Se enseña el error de lo último que se ha hecho: pedido otro código, el fallo anterior sobra.
+  const [last, setLast] = useState<'send' | 'verify'>('send');
   const send = useConfirmedAction(async () => {
+    setLast('send');
     if (!contact) return;
     setSent(await accountApi.startContact({ contact, language }));
     setCode('');
   });
-  const verify = useAction(
+  const verify = useConfirmedAction(
     async () => {
+      setLast('verify');
       if (!sent) return;
       await accountApi.verifyContact({ challengeId: sent.challengeId, code, language });
       router.back();
@@ -87,20 +89,8 @@ export default function ChangeContact() {
             onChange={setCode}
             autoFocus
           />
-          <StatusText variant="bodySm" message={verify.error ?? send.error} />
-          {left > 0 ? (
-            <Text variant="bodySm" tone="inkMuted">
-              {t('auth.resendIn', { time: mmss(left) })}
-            </Text>
-          ) : (
-            <Button
-              label={t('auth.resend')}
-              variant="ghost"
-              small
-              loading={send.busy}
-              onPress={() => void send.run()}
-            />
-          )}
+          <StatusText variant="bodySm" message={(last === 'verify' ? verify : send).error} />
+          <ResendCode sent={sent} busy={send.busy} onPress={() => void send.run()} />
           <Button
             label={t(channel === 'email' ? 'auth.changeEmail' : 'auth.changePhone')}
             variant="ghost"
@@ -121,6 +111,7 @@ export default function ChangeContact() {
         </>
       )}
       {send.sheet}
+      {verify.sheet}
     </Screen>
   );
 }

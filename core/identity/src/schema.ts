@@ -64,7 +64,6 @@ export const accounts = identity.table(
       .notNull()
       .default('none'),
     moderatedAt: ts('moderated_at'),
-    /** Baja pedida: ya no se puede entrar ni se ve, y sus datos se están borrando (NUC-17). */
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('accounts_username_prefix_idx').on(t.username.op('text_pattern_ops'))],
@@ -82,23 +81,45 @@ export const verifications = identity.table(
     isAdult: boolean('is_adult'),
     createdAt: ts('created_at').notNull(),
     completedAt: ts('completed_at'),
+    /** Contraseñas falladas al reactivar con este selfie: cada uno vale para unas pocas (NUC-25). */
+    failedProofs: integer('failed_proofs').notNull().default(0),
   },
   (t) => [index('verifications_account_idx').on(t.accountId)],
 );
+
+const contactColumns = () => ({
+  accountId: uuid('account_id')
+    .notNull()
+    .references(() => accounts.id, { onDelete: 'cascade' }),
+  channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
+  sealedValue: text('sealed_value').notNull(),
+});
 
 /** Teléfono o email: se busca por huella con clave y se guarda cifrado (SEC-15). */
 export const contacts = identity.table(
   'contacts',
   {
     digest: text('digest').primaryKey(),
-    accountId: uuid('account_id')
-      .notNull()
-      .references(() => accounts.id, { onDelete: 'cascade' }),
-    channel: text('channel', { enum: ['phone', 'email'] }).notNull(),
-    sealedValue: text('sealed_value').notNull(),
+    ...contactColumns(),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('contacts_account_idx').on(t.accountId)],
+);
+
+/**
+ * Contactos quitados hace poco. Quien roba una sesión cambia el correo por el suyo: al recuperar la
+ * cuenta vuelve el que había antes (NUC-14).
+ */
+export const removedContacts = identity.table(
+  'removed_contacts',
+  {
+    id: uuid('id').primaryKey(),
+    digest: text('digest').notNull(),
+    ...contactColumns(),
+    addedAt: ts('added_at').notNull(),
+    removedAt: ts('removed_at').notNull(),
+  },
+  (t) => [index('removed_contacts_account_idx').on(t.accountId)],
 );
 
 export const otpChallenges = identity.table(
@@ -289,6 +310,8 @@ export const recoveries = identity.table(
     }).notNull(),
     readyAt: ts('ready_at'),
     completedAt: ts('completed_at'),
+    /** La sesión que abrió al terminar: solo mientras siga abierta se puede repetir el final. */
+    sessionId: uuid('session_id'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('recoveries_account_idx').on(t.accountId)],

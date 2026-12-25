@@ -598,6 +598,8 @@ export const KycReviewSchema = z
     username: z.string().nullable(),
     checks: KycChecksSchema,
     createdAt: IsoDateTimeSchema,
+    /** Es de alguien que quiere recuperar la cuenta sin poder entrar (NUC-14). */
+    recovery: z.boolean(),
   })
   .strict();
 export type KycReview = z.infer<typeof KycReviewSchema>;

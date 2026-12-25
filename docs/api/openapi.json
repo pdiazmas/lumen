@@ -6597,6 +6597,9 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "canCancel": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -46852,6 +46855,9 @@
                         "type": "string",
                         "format": "date-time"
                       },
+                      "recovery": {
+                        "type": "boolean"
+                      },
                       "secondPerson": {
                         "type": "object",
                         "properties": {
@@ -46960,6 +46966,7 @@
                       "username",
                       "checks",
                       "createdAt",
+                      "recovery",
                       "secondPerson"
                     ],
                     "additionalProperties": false

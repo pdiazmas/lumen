@@ -151,6 +151,13 @@ describe('Espera de la recuperación (NUC-14)', () => {
     expect(useSession.getState().status).toBe('signedOut');
   });
 
+  test('si la foto la mira una persona, se dice que espera sin fecha', async () => {
+    mockServer({ '/v1/recovery/status': [{ status: 'waiting', readyAt: null }] });
+    await renderRouter(routes(), { initialUrl: '/recuperar/espera' });
+    expect(await screen.findByText('Lo está mirando una persona')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Comprobar' })).toBeTruthy();
+  });
+
   test('una recuperación rechazada lo dice y no deja entrar', async () => {
     mockServer({ '/v1/recovery/status': [{ status: 'rejected', readyAt: null }] });
     await renderRouter(routes(), { initialUrl: '/recuperar/espera' });
@@ -295,6 +302,52 @@ describe('Seguridad: lo que se manda al servidor (NUC-13, NUC-14, NUC-25)', () =
     );
     expect(screen.queryByLabelText('Contraseña')).toBeNull();
     expect(requests()).not.toContain('POST /v1/account/unfreeze');
+  });
+});
+
+describe('Salidas cuando algo no sirve en este dispositivo', () => {
+  beforeEach(signedIn);
+
+  test('con el contacto cambiado hace poco, la recuperación la para soporte', async () => {
+    mockServer({
+      '/v1/account': [TEST_ACCOUNT],
+      '/v1/account/sessions': [[]],
+      '/v1/account/recovery': [{ pending: true, readyAt: at(3600), canCancel: false }],
+    });
+    await renderRouter(routes(), { initialUrl: '/seguridad' });
+    expect(await screen.findByText(/no se puede cancelar desde aquí/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Cancelar la recuperación' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hablar con soporte' }));
+    await waitFor(() => expect(screen).toHavePathname('/ayuda/nuevo'));
+  });
+
+  test('sin la passkey a mano, reactivar lleva a recuperar con el documento', async () => {
+    useSession.setState({
+      account: { ...TEST_ACCOUNT, status: 'frozen', frozenAt: at(-60), passkeys: 1 },
+    });
+    const sessionId = 'fake_sesion_123456';
+    mockServer({
+      '/v1/identity-verification': [{ sessionId }],
+      [`/v1/identity-verification/${sessionId}/complete`]: [{ verification: 'approved' }],
+      '/v1/account/sessions': [[]],
+    });
+    await renderRouter(routes(), { initialUrl: '/reactivar' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Hacer la foto' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Recuperar con mi documento' }),
+    );
+    const [confirm] = screen.getAllByRole('button', { name: 'Recuperar con mi documento' });
+    await fireEvent.press(confirm!);
+    await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
+    expect(screen).toHavePathname('/recuperar');
+  });
+
+  test('solo con passkey, congelar avisa de que puede estar en el móvil perdido', async () => {
+    useSession.setState({ account: { ...TEST_ACCOUNT, passkeys: 1 } });
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
+    expect(screen.getByText('¿Tu passkey está en el móvil perdido?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Activar dos pasos' })).toBeTruthy();
   });
 });
 

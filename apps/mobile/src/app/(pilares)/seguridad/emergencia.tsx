@@ -48,11 +48,11 @@ export default function Emergencia() {
       }
     >
       {/* Arriba, para que se vea y se pueda pulsar antes de congelar. */}
-      {canReactivate ? null : (
+      {account?.secondFactor ? null : (
         <SecurityAlert
           tone="warning"
-          title={t('safety.noFactorTitle')}
-          text={t('safety.noFactorText')}
+          title={t(passkey ? 'safety.passkeyOnlyTitle' : 'safety.noFactorTitle')}
+          text={t(passkey ? 'safety.passkeyOnlyText' : 'safety.noFactorText')}
           actions={
             <Button
               label={t('safety.noFactorAction')}

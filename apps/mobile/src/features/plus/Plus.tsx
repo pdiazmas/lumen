@@ -51,7 +51,11 @@ export default function Plus() {
   };
   const current = data?.tier === tier;
   const trial = !!data?.trialAvailable;
-  const renewal = new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
+  // Con un plan en marcha (o cancelado sin acabar) se cambia de nivel sin tocar el periodo: hoy no se
+  // cobra nada y el precio nuevo empieza en la renovación.
+  const periodEnd = data?.renewsAt ?? data?.endsAt;
+  const renewal =
+    periodEnd ?? new Date(Date.now() + (trial ? PLUS_TRIAL_DAYS : 30) * DAY_MS).toISOString();
 
   const footer = (() => {
     if (!data || tier === 'gratis') return undefined;
@@ -144,7 +148,7 @@ export default function Plus() {
           title={t('purchase.title')}
           plan={t(`plus.tier.${paid}`)}
           productId={PLUS_PRODUCTS[paid]}
-          todayCents={trial ? 0 : PLUS_PRICE_CENTS[paid]}
+          todayCents={trial || periodEnd ? 0 : PLUS_PRICE_CENTS[paid]}
           monthlyCents={PLUS_PRICE_CENTS[paid]}
           renewal={date(renewal)}
           onBought={async (purchase) => {

@@ -103,6 +103,26 @@ describe('Consentimientos y centro de privacidad (NUC-17, NUC-23, NUC-24)', () =
     });
   });
 
+  test('en el Centro de privacidad cada interruptor se guarda al momento, y si falla vuelve', async () => {
+    const calls = mockServer({
+      '/v1/consents': [consents(), consents(), serverFailure(500, 'INTERNAL')],
+    });
+    await renderRouter(routes(), { initialUrl: '/privacidad/consentimientos' });
+    const ads = () => screen.getByRole('switch', { name: 'Publicidad personalizada' });
+    await screen.findByRole('switch', { name: 'Publicidad personalizada' });
+    await fireEvent.press(ads());
+    await waitFor(() =>
+      expect(calls.at(-1)).toEqual({
+        path: '/v1/consents',
+        body: { decisions: [{ purpose: 'ads', granted: true }] },
+      }),
+    );
+    expect(ads().props.accessibilityState.checked).toBe(true);
+    await fireEvent.press(ads());
+    await waitFor(() => expect(calls).toHaveLength(3));
+    await waitFor(() => expect(ads().props.accessibilityState.checked).toBe(true));
+  });
+
   test('el historial muestra cada respuesta con su versión', async () => {
     mockServer({
       '/v1/consents/history': [

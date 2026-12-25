@@ -5,15 +5,25 @@ import {
   type Locale,
   type OtpStartResponse,
 } from '@lumen/contracts';
-import { and, eq } from 'drizzle-orm';
-import { accountContacts } from './accounts';
+import { eq } from 'drizzle-orm';
+import { accountContacts, openContact, tellContacts } from './accounts';
+import { dropContact } from './contact-history';
 import type { IdentityContext } from './context';
-import { isUniqueViolation, lockAccount } from './db';
+import { isUniqueViolation, lockAccount, type IdentityTx } from './db';
 import type { OtpService } from './otp';
 import { contacts } from './schema';
 import { seal } from './sealing';
 
-const senderChannel = (channel: Destination['channel']) => (channel === 'phone' ? 'sms' : 'email');
+type ContactRow = typeof contacts.$inferSelect;
+
+/** Los contactos de una clase, y los demás. */
+const split = (
+  rows: ContactRow[],
+  channel: Destination['channel'],
+): [ContactRow[], ContactRow[]] => [
+  rows.filter((c) => c.channel === channel),
+  rows.filter((c) => c.channel !== channel),
+];
 
 /**
  * Correo y teléfono con los que se entra: uno de cada, y siempre al menos uno. Uno nuevo se
@@ -34,64 +44,61 @@ export class ContactService {
     return this.otp.start({ contact, language }, 'contact');
   }
 
-  /** Guarda el contacto comprobado en lugar del que hubiera de su clase. */
+  /**
+   * Guarda el contacto comprobado en lugar del que hubiera de su clase. Se avisa al que sale y a
+   * los demás: si no ha sido su dueño, aún está a tiempo de recuperar la cuenta.
+   */
   async verify(accountId: string, challengeId: string, code: string, language?: Locale) {
     const { contact, contactDigest } = await this.otp.verify(challengeId, code, 'contact');
-    const before = await accountContacts(this.ctx, accountId);
-    const replaced = before.find((c) => c.channel === contact.channel);
+    const now = this.ctx.clock.now();
+    let before: ContactRow[];
     try {
-      await this.ctx.db.transaction(async (tx) => {
-        await lockAccount(tx, accountId);
-        await tx.delete(contacts).where(this.of(accountId, contact.channel));
+      before = await this.ctx.db.transaction(async (tx) => {
+        const own = await this.own(tx, accountId);
+        if (own.some((c) => c.digest === contactDigest)) return [];
+        const replaced = own.find((c) => c.channel === contact.channel);
+        if (replaced) await dropContact(tx, replaced, now);
         await tx.insert(contacts).values({
           digest: contactDigest,
           accountId,
           channel: contact.channel,
           sealedValue: seal(this.ctx.keys, `contact:${accountId}`, contact.destination),
-          createdAt: this.ctx.clock.now(),
+          createdAt: now,
         });
+        return own;
       });
     } catch (error) {
       // El contacto es de otra cuenta. Quien pregunta ya ha demostrado que es suyo.
       if (isUniqueViolation(error)) throw new LumenError('CONFLICT');
       throw error;
     }
-    if (replaced && replaced.value !== contact.destination) await this.notify(replaced, language);
+    const [removed, others] = split(before, contact.channel);
+    await this.notify(removed, 'contact_removed', language);
+    await this.notify(others, 'contact_added', language);
   }
 
   async remove(accountId: string, channel: Destination['channel'], language?: Locale) {
-    const before = await accountContacts(this.ctx, accountId);
-    await this.ctx.db.transaction(async (tx) => {
-      await lockAccount(tx, accountId);
-      const own = await tx
-        .select({ channel: contacts.channel })
-        .from(contacts)
-        .where(eq(contacts.accountId, accountId));
-      if (!own.some((c) => c.channel === channel)) throw new LumenError('NOT_FOUND');
+    const removed = await this.ctx.db.transaction(async (tx) => {
+      const own = await this.own(tx, accountId);
+      const [chosen] = split(own, channel);
+      if (!chosen[0]) throw new LumenError('NOT_FOUND');
       // Sin ningún contacto no se podría volver a entrar.
       if (own.length === 1) throw new LumenError('CONFLICT');
-      await tx.delete(contacts).where(this.of(accountId, channel));
+      await dropContact(tx, chosen[0], this.ctx.clock.now());
+      return chosen;
     });
-    await this.notify(
-      before.find((c) => c.channel === channel)!,
-      language,
-    );
+    await this.notify(removed, 'contact_removed', language);
   }
 
-  private of(accountId: string, channel: Destination['channel']) {
-    return and(eq(contacts.accountId, accountId), eq(contacts.channel, channel));
+  /** Los contactos de la cuenta, con la cuenta bloqueada: dos cambios a la vez van de uno en uno. */
+  private async own(tx: IdentityTx, accountId: string): Promise<ContactRow[]> {
+    await lockAccount(tx, accountId);
+    return tx.select().from(contacts).where(eq(contacts.accountId, accountId));
   }
 
-  /** Avisa al contacto que deja de valer. El cambio ya está hecho: que falle el aviso no lo deshace. */
-  private async notify(
-    contact: { channel: Destination['channel']; value: string },
-    language?: Locale,
-  ) {
-    const to = {
-      channel: senderChannel(contact.channel),
-      address: contact.value,
-      language,
-    } as const;
-    await this.ctx.sender.send(to, 'contact_removed', {}).catch(() => undefined);
+  /** El cambio ya está hecho: que falle el aviso no lo deshace. */
+  private async notify(to: ContactRow[], template: string, language?: Locale) {
+    const open = to.map((row) => openContact(this.ctx, row));
+    await tellContacts(this.ctx, open, template, {}, language).catch(() => undefined);
   }
 }

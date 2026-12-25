@@ -45,6 +45,12 @@ export default function RecuperarEspera() {
     if (!recovery) return { icon: 'alerta' as const, title: t('safety.recoverNone') };
     if (recovery.status === 'ready')
       return { icon: 'verificado' as const, title: t('safety.recoverReady') };
+    if (recovery.status === 'waiting' && !recovery.readyAt)
+      return {
+        icon: 'calendario' as const,
+        title: t('safety.recoverReviewTitle'),
+        text: t('safety.recoverReviewText'),
+      };
     if (recovery.status === 'waiting')
       return {
         icon: 'calendario' as const,
@@ -52,7 +58,11 @@ export default function RecuperarEspera() {
         text: t('safety.recoverWaiting', { date: date(recovery.readyAt!) }),
       };
     if (recovery.status === 'rejected')
-      return { icon: 'alerta' as const, title: t('safety.recoverRejected') };
+      return {
+        icon: 'alerta' as const,
+        title: t('safety.recoverRejected'),
+        text: t('safety.recoverRejectedText'),
+      };
     return { icon: 'alerta' as const, title: t('safety.recoverClosed') };
   })();
 

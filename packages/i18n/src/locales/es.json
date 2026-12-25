@@ -221,7 +221,7 @@
     "tooManyMinutes_other": "Demasiados intentos. Vuelve a probar dentro de {{count}} minutos.",
     "readTerms": "Leer los términos y la privacidad",
     "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
-    "phoneInvalid": "Revisa el número. Si no es de España, escríbelo con su prefijo, como +33.",
+    "phoneInvalid": "Revisa el número: tiene que ser un móvil. Si no es de España, escríbelo con su prefijo, como +33.",
     "emailInvalid": "Revisa el email: parece incompleto.",
     "codeSentEmail": "Lo hemos enviado a {{destination}}. Caduca en 10 minutos. Si no lo ves, mira en el correo no deseado.",
     "changePhone": "Cambiar el teléfono",
@@ -277,7 +277,8 @@
     "protectedTextNoPasskey_other": "Verificación en dos pasos activa y {{count}} sesiones abiertas.",
     "noPasskeys": "Aún no tienes ninguna passkey",
     "closeOne": "Cerrar la sesión de {{name}}",
-    "confirmSending": "Te enviamos un código para comprobar que eres tú."
+    "confirmSending": "Te enviamos un código para comprobar que eres tú.",
+    "improvePasskey": "Activa también una passkey."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -400,7 +401,7 @@
     "centerTitle": "Centro de privacidad",
     "yourData": "Tus datos",
     "download": "Descargar mis datos",
-    "downloadSub": "Copia completa en un archivo",
+    "downloadSub": "Tus datos principales en un archivo",
     "permissions": "Permisos concedidos",
     "permissionsSub": "Del móvil, y el historial de tus respuestas",
     "consents": "Consentimientos",
@@ -437,7 +438,7 @@
     "deleteWarn": "Esto no se puede deshacer",
     "deleteWarnText": "Se eliminarán tu perfil, tus publicaciones, tus chats y tus datos de cada pilar.",
     "balanceRemaining": "Deja a cero tu cuenta de Banco y tus huchas antes de borrar la cuenta.",
-    "beforeDelete": "Se conserva, sin tu nombre ni tu dirección",
+    "beforeDelete": "Se conserva, sin tus datos de contacto",
     "kept": {
       "banco": "Movimientos de dinero",
       "comida": "Pedidos",
@@ -448,7 +449,9 @@
     "confirmLabel": "Escribe {{word}} para confirmar",
     "cancel": "Cancelar",
     "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta.",
-    "deleted": "Tu cuenta está borrada."
+    "deleted": "Tu cuenta está borrada.",
+    "beforeDeleteNote": "Los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí.",
+    "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -473,17 +476,17 @@
     "sessionsClosed": "Todas las sesiones cerradas",
     "sessionsClosedSub": "Menos este dispositivo",
     "emergencySubCore": "Cierra todas las sesiones y congela la cuenta",
-    "frozenTextCore": "Desde el {{date}}. Nadie puede iniciar sesión ni usar tu cuenta.",
+    "frozenTextCore": "Desde el {{date}}. Nadie puede usar tu cuenta. Solo se puede entrar para reactivarla.",
     "freezeConfirm": "¿Congelar tu cuenta?",
     "freezeNoteNoFactor": "Para reactivarla necesitarás un selfie y la contraseña de dos pasos, que aún no tienes.",
     "noFactorTitle": "Sin forma de reactivarla",
     "noFactorText": "Activa la contraseña de dos pasos antes: sin ella no podrás reactivar la cuenta tú mismo.",
     "noFactorAction": "Activar dos pasos",
     "freezeNow": "Congelar ahora",
-    "freezeNote": "Podrás reactivarla con tu passkey y un selfie.",
+    "freezeNote": "Para reactivarla necesitarás un selfie y tu passkey.",
     "frozenTitle": "Cuenta congelada",
     "frozenAlert": "Tu cuenta está congelada",
-    "frozenText": "Desde el {{date}}. Nadie puede pagar, enviar dinero ni iniciar sesión.",
+    "frozenText": "Desde el {{date}}. Nadie puede pagar ni enviar dinero. Solo se puede entrar para reactivarla.",
     "state": "Estado",
     "cards": "Tarjetas",
     "cardsValue": "Congeladas",
@@ -496,11 +499,11 @@
     "proofTitle": "Confirma que eres tú",
     "proofText": "Usa tu passkey o la contraseña de la verificación en dos pasos.",
     "usePasskey": "Usar passkey",
-    "noProof": "No tienes passkey ni contraseña de dos pasos en esta cuenta. Escribe a soporte para reactivarla.",
+    "noProof": "En este dispositivo no puedes usar tu passkey, y la cuenta no tiene contraseña de dos pasos. Puedes recuperarla con tu documento.",
     "frozenError": "Tu cuenta está congelada. Reactívala para seguir.",
     "blocked": "Bloqueados",
     "people": "Personas",
-    "blockedIntro": "Un bloqueo vale en todos los pilares: no te ven, no te escriben y no pueden pagarte.",
+    "blockedIntro": "No ven tu perfil, no te escriben y no pueden pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos.",
     "blockedOn": "Bloqueado el {{date}}",
     "unblock": "Desbloquear",
     "noBlocked": "No has bloqueado a nadie",
@@ -554,7 +557,15 @@
     "frozenSignOut": "Tu cuenta seguirá congelada. Podrás volver a entrar con tu código para reactivarla.",
     "recoverOngoing": "Continuar la recuperación",
     "recoverOngoingSub": "Ya has empezado una en este dispositivo",
-    "recoverClosed": "Esta recuperación ya no vale. Se ha cancelado o ha caducado."
+    "recoverClosed": "Esta recuperación ya no vale. Se ha cancelado o ha caducado.",
+    "passkeyOnlyTitle": "¿Tu passkey está en el móvil perdido?",
+    "passkeyOnlyText": "Entonces no podrás reactivar la cuenta con ella. Activa antes la contraseña de dos pasos, que sirve en cualquier dispositivo.",
+    "noProofAction": "Recuperar con mi documento",
+    "noProofConfirm": "Cerraremos esta sesión y te pediremos tu @usuario, el documento y un selfie. Tu @usuario es @{{username}}. Podrás entrar 24 horas después.",
+    "recoveryLockedText": "Podrá entrar el {{date}}. Como tu correo o tu teléfono han cambiado hace poco, no se puede cancelar desde aquí. Si no has sido tú, escribe ya al equipo.",
+    "recoverReviewTitle": "Lo está mirando una persona",
+    "recoverReviewText": "La foto no se ve lo bastante clara para decidir sola. Vuelve aquí más tarde: si está bien, empezarán las 24 horas de espera.",
+    "recoverRejectedText": "Prueba con buena luz, sin reflejos y con el documento entero en la foto. Comprueba también tu @usuario: solo se recuperan cuentas verificadas."
   },
   "messages": {
     "title": "Mensajes",
@@ -797,7 +808,7 @@
     "unverified": "Sin verificar",
     "decline": "Borrar",
     "block": "Bloquear",
-    "blockConfirmText": "No podrá escribirte, verte ni encontrarte en ningún pilar, y dejaréis de seguiros. Si le desbloqueas, tendréis que volver a seguiros.",
+    "blockConfirmText": "No podrá ver tu perfil, escribirte ni pagarte, y dejaréis de seguiros. Si le desbloqueas, tendréis que volver a seguiros.",
     "blockName": "Bloquear a {{name}}",
     "report": "Denunciar",
     "contactInfo": "Info del contacto",
@@ -1850,21 +1861,25 @@
         },
         "lost": {
           "q": "Me han robado o he perdido el móvil",
-          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra las demás sesiones. Hace falta tener una passkey o una contraseña. Para reactivarla te pediremos un selfie y tu passkey o tu contraseña."
+          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra las demás sesiones. Para reactivarla te pediremos un selfie y tu contraseña de dos pasos o tu passkey. Si solo tenías una passkey y estaba en ese móvil, recupera la cuenta con tu documento desde «No puedo entrar»: tarda 24 horas."
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
-          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. El bloqueo vale para todos los pilares: no podrá escribirte, verte ni encontrarte."
+          "a": "Abre su perfil, toca «Más» (los tres puntos) y luego Bloquear. No podrá ver tu perfil, escribirte ni pagarte. Lo que vendes, tu restaurante y tus ofertas de trabajo siguen siendo públicos."
         },
         "delete": {
           "q": "Cómo descargar o borrar mis datos",
-          "a": "En Ajustes › Centro de privacidad puedes descargar una copia completa de tus datos o borrar tu cuenta."
+          "a": "En Ajustes › Centro de privacidad puedes descargar tus datos o borrar tu cuenta."
+        },
+        "plus": {
+          "q": "Cómo cancelar Plus o desistir de la suscripción",
+          "a": "En Ajustes › LUMEN Plus, elige tu plan y toca Cancelar suscripción: no se renovará. Para desistir en los 14 días siguientes a la compra, toca Hablar con soporte aquí en Ayuda y dinos que quieres desistir de Plus. Te devolveremos la parte que no hayas usado."
         }
       },
       "social": {
         "private": {
           "q": "Cómo hacer mi perfil privado",
-          "a": "En Ajustes › Modos y privacidad elige quién te ve en Social: perfil público o privado."
+          "a": "En Social, abre tu perfil, toca Editar perfil y activa Cuenta privada: solo verán lo que publicas quienes te siguen."
         },
         "report": {
           "q": "Cómo denunciar una publicación",
@@ -2073,11 +2088,11 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas y las decisiones de moderación quedan sin tu nombre ni tu dirección. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir."
           },
           {
             "heading": "Tus derechos",
-            "text": "Puedes descargar tus datos, corregirlos o borrar la cuenta desde Ajustes › Centro de privacidad. También puedes reclamar ante la Agencia Española de Protección de Datos."
+            "text": "Puedes descargar tus datos o borrar la cuenta desde Ajustes › Centro de privacidad, y corregirlos en cada perfil. También puedes reclamar ante la Agencia Española de Protección de Datos."
           }
         ]
       },
@@ -2225,8 +2240,8 @@
       "verificada": "Verificado"
     },
     "pending": "Pendiente",
-    "walletNote": "La recompensa llega a tu cartera cuando Banco esté disponible en tu ciudad.",
-    "invitedBy": "Te invita @{{user}}. Cuando verifiques tu identidad, los dos tendréis la recompensa."
+    "walletNote": "En esta versión de prueba la recompensa todavía no se paga.",
+    "invitedBy": "Te invita @{{user}}."
   },
   "time": {
     "justNow": "ahora",
@@ -2261,7 +2276,7 @@
       "otro": "Otra"
     },
     "custodyTitle": "Quién guarda tu dinero",
-    "custodyText": "Los fondos los custodia la entidad socia con licencia. Garantía de depósitos hasta 100.000 €.",
+    "custodyText": "En esta versión de prueba el dinero es inventado: no hay fondos reales ni garantía de depósitos.",
     "acceptTerms": "Acepto el contrato de la cuenta y la tabla de comisiones.",
     "openAccount": "Abrir cuenta",
     "balance": "Saldo disponible",
@@ -3628,6 +3643,6 @@
     "removePhone": "Quitar el teléfono",
     "removeText": "Ya no podrás entrar con {{contact}}. Le avisaremos de que se ha quitado.",
     "recoveredTitle": "Has recuperado tu cuenta",
-    "recoveredText": "Si ya no usas alguno de estos contactos, cámbialo ahora. Hemos quitado las passkeys y la contraseña de dos pasos: vuelve a activarla en Seguridad."
+    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad."
   }
 }

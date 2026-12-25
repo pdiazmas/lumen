@@ -5,13 +5,13 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { passkeysSupported } from '@/api/passkeys';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 const loadSecurity = async () => {
@@ -21,6 +21,14 @@ const loadSecurity = async () => {
     safetyApi.pendingRecovery(),
   ]);
   return { account, sessions: sessions.length, recovery };
+};
+
+/** Lo que le falta a la cuenta para estar protegida, sin pedir lo que ya tiene. */
+const missingText = (account: Account, passkeys: boolean) => {
+  if (account.secondFactor) return 'security.improvePasskey';
+  return passkeys && account.passkeys === 0
+    ? 'security.improveText'
+    : 'security.improveTextNoPasskey';
 };
 
 const identityStatus = (account: Account, t: TFunction) => {
@@ -33,13 +41,15 @@ export default function Seguridad() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(loadSecurity);
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const cancelRecovery = useAction(async () => {
+  const cancelRecovery = useConfirmedAction(async () => {
     await safetyApi.cancelRecovery();
     await reload();
   });
   // Donde no se pueden crear passkeys (iOS y Android, D-21), basta con los dos pasos.
   const passkeys = passkeysSupported();
   const strong = !!data && data.account.secondFactor && (!passkeys || data.account.passkeys > 0);
+  // Con un contacto cambiado hace poco, la sesión podría ser robada: solo la para el equipo.
+  const locked = data?.recovery.canCancel === false;
   return (
     <Screen
       failed={failed && !data}
@@ -51,19 +61,22 @@ export default function Seguridad() {
           tone="danger"
           icon="alerta"
           title={t('safety.recoveryPending')}
-          text={t('safety.recoveryPendingText', { date: date(data.recovery.readyAt!) })}
+          text={t(locked ? 'safety.recoveryLockedText' : 'safety.recoveryPendingText', {
+            date: date(data.recovery.readyAt!),
+          })}
           actions={
             <Button
-              label={t('safety.recoveryCancel')}
+              label={t(locked ? 'support.contact' : 'safety.recoveryCancel')}
               variant="solid"
               small
               loading={cancelRecovery.busy}
-              onPress={() => void cancelRecovery.run()}
+              onPress={() => (locked ? router.push('/ayuda/nuevo') : void cancelRecovery.run())}
             />
           }
         />
       ) : null}
       <StatusText variant="bodySm" message={cancelRecovery.error} />
+      {cancelRecovery.sheet}
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}
@@ -77,7 +90,7 @@ export default function Seguridad() {
                     : 'security.protectedTextNoPasskey',
                   { count: data.sessions },
                 )
-              : t(passkeys ? 'security.improveText' : 'security.improveTextNoPasskey')
+              : t(missingText(data.account, passkeys))
           }
         />
       ) : null}
