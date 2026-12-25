@@ -10,6 +10,8 @@ interface AccessFlow {
   setUsername: (username: string) => void;
   /** Petición que pidió el código: reenviarlo tras un alta debe llevar también los Términos. */
   request: OtpStartRequest | null;
+  /** El último código pedido, haya contestado ya el servidor o no. */
+  asking: OtpStartRequest | null;
   challengeId: string | null;
   resendAfterSeconds: number;
   pending: { id: string; hint: string | null; username: string | null } | null;
@@ -22,6 +24,7 @@ const initial = {
   contact: null,
   username: '',
   request: null,
+  asking: null,
   challengeId: null,
   resendAfterSeconds: 0,
   pending: null,

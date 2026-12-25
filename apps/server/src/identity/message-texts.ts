@@ -405,6 +405,29 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         'Our moderation team took this decision. Sign in to the app as usual to see why, appeal if you disagree, download your data or delete the account. If you were paying for LUMEN Plus or a Dating plan, it will not renew.',
     },
   },
+  account_reopened: {
+    es: {
+      sms: () => 'LUMEN: hemos vuelto a abrir tu cuenta. Entra en la app para ver la decision.',
+      subject: () => 'Hemos vuelto a abrir tu cuenta de LUMEN',
+      title: 'Tu cuenta vuelve a estar abierta',
+      body: () =>
+        'Nuestro equipo ha revisado tu caso y ya no está cerrada. Entra en la app para leer la decisión. Si pagabas LUMEN Plus o un plan de Citas, tendrás que volver a contratarlo.',
+    },
+    ca: {
+      sms: () => "LUMEN: hem tornat a obrir el teu compte. Entra a l'app per veure la decisio.",
+      subject: () => 'Hem tornat a obrir el teu compte de LUMEN',
+      title: 'El teu compte torna a estar obert',
+      body: () =>
+        'El nostre equip ha revisat el teu cas i ja no està tancat. Entra a l’app per llegir la decisió. Si pagaves LUMEN Plus o un pla de Cites, l’hauràs de tornar a contractar.',
+    },
+    en: {
+      sms: () => 'LUMEN: we have reopened your account. Open the app to read the decision.',
+      subject: () => 'We have reopened your LUMEN account',
+      title: 'Your account is open again',
+      body: () =>
+        'Our team has reviewed your case and it is no longer closed. Sign in to the app to read the decision. If you were paying for LUMEN Plus or a Dating plan, you will need to subscribe again.',
+    },
+  },
   notice_received: {
     es: notice(
       'Hemos recibido tu aviso',

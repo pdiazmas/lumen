@@ -170,7 +170,9 @@ export class AccountController {
   @HttpCode(200)
   @AllowFrozen()
   @AllowClosed()
-  @Throttle(perHour(5))
+  // Los que no se usan ya los limita la identidad, a cinco: confirmar varias cosas seguidas no deja
+  // sin código a quien después quiere parar una recuperación (REC10-01).
+  @Throttle(perHour(20))
   startConfirmation(
     @CurrentPrincipal() me: Principal,
     @ZodBody(ConfirmationStartRequestSchema) body: z.infer<typeof ConfirmationStartRequestSchema>,

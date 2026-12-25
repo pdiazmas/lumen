@@ -110,12 +110,17 @@ export class IntakeService {
   /**
    * Cuentas que la verificación da por menores, y desde cuándo: un caso para que una persona decida
    * qué hacer con cada una. Uno solo por resultado, aunque se resuelva: después no hay nada nuevo
-   * que mirar. Lo que se decidió antes de saberlo, o sobre una simple denuncia, no cuenta (ESP9-02).
+   * que mirar. Lo que se decidió antes de saberlo, o sobre una denuncia o un aviso, no cuenta
+   * (ESP9-02, REG10-01); un aviso aún abierto sí: el panel enseña en él cómo está la verificación.
    */
   async minors(found: { accountId: string; since: Date }[]): Promise<void> {
     if (!found.length) return;
     const told = await this.ctx.db
-      .select({ accountId: cases.accountId, closedAt: cases.closedAt })
+      .select({
+        accountId: cases.accountId,
+        detection: cases.detection,
+        closedAt: cases.closedAt,
+      })
       .from(cases)
       .where(
         and(
@@ -130,7 +135,11 @@ export class IntakeService {
         ),
       );
     const isTold = ({ accountId, since }: (typeof found)[number]) =>
-      told.some((c) => c.accountId === accountId && (!c.closedAt || c.closedAt >= since));
+      told.some(
+        (c) =>
+          c.accountId === accountId &&
+          (!c.closedAt || (c.detection === 'automatica' && c.closedAt >= since)),
+      );
     for (const { accountId } of found.filter((minor) => !isTold(minor))) {
       const target = {
         origin: 'nucleo',

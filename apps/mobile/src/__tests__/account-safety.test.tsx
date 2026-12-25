@@ -378,7 +378,9 @@ describe('Salidas cuando algo no sirve en este dispositivo', () => {
     const [confirm] = screen.getAllByRole('button', { name: 'Recuperar con mi documento' });
     await fireEvent.press(confirm!);
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
-    expect(screen).toHavePathname('/recuperar');
+    expect(screen).toHavePathname('/recuperar/identidad');
+    // Ya lo sabemos: no se le vuelve a pedir.
+    expect(await screen.findByDisplayValue(TEST_ACCOUNT.username!)).toBeTruthy();
   });
 
   test('solo con passkey, congelar avisa de que puede estar en el móvil perdido', async () => {

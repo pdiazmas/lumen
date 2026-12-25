@@ -71,7 +71,11 @@ export default function RecuperarEspera() {
 
   const action = (() => {
     if (recovery?.status === 'ready') return undefined;
-    if (recovery?.status === 'waiting') return <CheckAgain check={reload} failed={failed} />;
+    // Con otra clave al aprobarla el equipo: ya no «sigue igual».
+    if (recovery?.status === 'waiting')
+      return (
+        <CheckAgain key={recovery.readyAt ? 'approved' : 'review'} check={reload} failed={failed} />
+      );
     return (
       <Button label={t('auth.startAgain')} variant="secondary" onPress={() => void restart()} />
     );

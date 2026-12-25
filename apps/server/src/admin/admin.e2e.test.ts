@@ -406,6 +406,20 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const { body } = await http().get('/v1/account').set(ana.auth).expect(200);
     expect(body.verification).toBe('none');
     expect(sent().at(-1)).toMatchObject({ template: 'verification_again' });
+
+    // Cerrada por error y vuelta a abrir: sin sesión, solo se entera si se le escribe (REG10-02).
+    const path = `/v1/admin/moderation/cases/${opened!.id}`;
+    const decide = async (action: string) =>
+      http()
+        .post(`${path}/decision`)
+        .set(mod)
+        .send({ ...REMOVAL, action, seen: (await seen()).revision })
+        .expect(204);
+    await decide('cerrar');
+    expect(sent().at(-1)).toMatchObject({ template: 'account_closed' });
+    await http().post(`${path}/reopen`).set(mod).expect(200);
+    await decide('sin-infraccion');
+    expect(sent().at(-1)).toMatchObject({ template: 'account_reopened' });
   });
 
   const JUSTIFICATION = 'Comprobar lo que cuenta la denuncia.';

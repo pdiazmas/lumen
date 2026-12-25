@@ -194,6 +194,29 @@ describe('Códigos por teléfono y email', () => {
     expect(useAccessFlow.getState().challengeId).toBeNull();
   });
 
+  test('si el código sale con otra pantalla abierta encima, se pide al volver (REG10-04)', async () => {
+    mockServer({});
+    const quick = global.fetch;
+    let answer = () => undefined as void;
+    await renderRouter(routes(), { initialUrl: '/registro' });
+    await fireEvent.changeText(screen.getByLabelText('Número de teléfono'), '612345678');
+    await acceptAll();
+    global.fetch = jest.fn((...args: Parameters<typeof fetch>) =>
+      String(args[0]).endsWith('/otp/start')
+        ? new Promise((resolve) => {
+            const response = { ok: true, status: 200, json: async () => challenge };
+            answer = () => resolve(response as Response);
+          })
+        : quick(...args),
+    ) as unknown as typeof fetch;
+    await fireEvent.press(next());
+    await act(async () => router.push('/recuperar'));
+    await act(async () => answer());
+    expect(screen).toHavePathname('/recuperar');
+    await act(async () => router.back());
+    await waitFor(() => expect(screen).toHavePathname('/codigo'));
+  });
+
   test('si el servidor falla, el código escrito se queda (ESP9-08)', async () => {
     mockServer({
       '/v1/auth/otp/start': [challenge],

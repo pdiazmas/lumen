@@ -138,7 +138,14 @@ export class AdminCasesController {
       );
     }
     await this.access.record(me, `Decisión: ${ACTION[body.action]}`, grant);
+    const { accountId } = item;
+    const isClosed = async () =>
+      !!accountId && (await this.identity.staff.accountIfAny(accountId))?.status === 'cerrada';
+    const wasClosed = await isClosed();
     await this.moderation.decisions.decide(id, me.member.id, body, { seen });
+    // Lo último que supo es que se la habían cerrado (REG10-02).
+    if (accountId && wasClosed && !(await isClosed()))
+      await this.identity.staff.tell(accountId, 'account_reopened');
   }
 
   @Post('cases/:id/proposal')
