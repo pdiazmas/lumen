@@ -105,7 +105,7 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
   it('el registro guarda cada acción con la persona seudonimizada y no se puede tocar', async () => {
     const { staff, mod, db } = await team();
     await staff.grants.request(mod.principal, { ...request, scope: 'caso' }, true);
-    const page = await staff.audit.page({ days: 1, accountId: ACCOUNT });
+    const page = await staff.audit.page({ days: 1, text: ACCOUNT });
     expect(page.intact).toBe(true);
     expect(page.entries).toHaveLength(1);
     expect(page.entries[0]).toMatchObject({

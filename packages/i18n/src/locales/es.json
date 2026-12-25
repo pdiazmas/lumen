@@ -1705,6 +1705,7 @@
       "spam": "Spam",
       "otro": "Otro motivo"
     },
+    "reportReview": "Denunciar reseña",
     "alsoBlock": "Bloquear también a esta persona en todo LUMEN",
     "sent": "Gracias. Revisaremos tu denuncia y te contaremos qué hicimos.",
     "done": "Hecho",
@@ -1718,7 +1719,8 @@
       "mensajes": "Mensajes",
       "enlace": "Enlace",
       "producto": "Producto",
-      "oferta": "Oferta de trabajo"
+      "oferta": "Oferta de trabajo",
+      "resena": "Reseña"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1747,7 +1749,7 @@
     },
     "measure": {
       "retirar": "Hemos retirado el contenido.",
-      "restringir": "Hemos restringido tu cuenta: las demás personas dejan de verla.",
+      "restringir": "Hemos restringido tu cuenta: las demás personas no la ven, no puedes escribir ni llamar, y lo que vendes u ofreces deja de estar disponible. Lo que tengas por cobrar en la Tienda espera hasta que se levante.",
       "cerrar": "Hemos cerrado tu cuenta.",
       "avisar": "Es un aviso: tu cuenta sigue igual.",
       "sin-infraccion": "Lo hemos revisado y no incumple nuestras normas."
@@ -1765,6 +1767,7 @@
     "appeal": "Reclamar una decisión",
     "appealLabel": "Cuéntanos por qué no estás de acuerdo",
     "appealShort": "Explícalo con al menos 10 letras.",
+    "appealChanged": "Hemos tomado otra decisión mientras escribías. Cierra, léela y reclama si hace falta.",
     "appealSend": "Enviar reclamación",
     "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
     "appealAnswer": "Respuesta a tu reclamación",
@@ -1989,7 +1992,7 @@
           },
           {
             "heading": "Normas y moderación",
-            "text": "Si incumples las Normas de la comunidad podemos avisarte, retirar contenido, restringir la cuenta o cerrarla. Siempre te diremos el motivo y podrás reclamar: lo revisa otra persona del equipo."
+            "text": "Si incumples las Normas de la comunidad podemos avisarte, retirar contenido, restringir la cuenta o cerrarla. Una cuenta restringida no la ven las demás personas, y no puede escribir, llamar ni vender. Siempre te diremos el motivo y podrás reclamar: lo revisa otra persona del equipo."
           },
           {
             "heading": "Cambios",

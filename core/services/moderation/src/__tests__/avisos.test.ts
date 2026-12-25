@@ -38,6 +38,9 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     ['https://lumen.app/u/@Marta', 'cuenta', 'marta'],
     [`https://lumen.app/trabajo/oferta/${POST}`, 'oferta', POST],
     [`https://lumen.app/tienda/producto/${POST}`, 'producto', POST],
+    [`https://lumen.app/tienda/tiendas/${POST}`, 'cuenta', POST],
+    [`https://lumen.app/comida/restaurante/${POST}`, 'cuenta', POST],
+    [`https://lumen.app/trabajo/empresa/${POST}`, 'cuenta', POST],
   ])('%s lleva a su contenido', (url, target, ref) => {
     expect(contentAt(url)).toMatchObject({ target, ref });
   });
@@ -267,5 +270,29 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     await moderation.retention.purgeExpired();
     await moderation.retention.purgeExpired();
     expect(sender.sent.slice(before)).toMatchObject([{ template: 'notice_dismissed' }]);
+  });
+
+  it('a quien avisa mucho se le contesta todo: lo que espera por el tope va junto (RED-07)', async () => {
+    const { moderation, sender, clock, social } = await withPost();
+    const refs = new Set<string>();
+    for (let i = 0; i < 90; i += 1) {
+      social.owners.set(id(100 + i), ADRIAN);
+      const url = `https://lumen.app/p/${id(100 + i)}`;
+      const caseId = await moderation.intake.notice({ ...notice, url }, null);
+      refs.add((await moderation.cases.summary(caseId)).ref);
+      await moderation.decisions.decide(caseId, MOD, decision('sin-infraccion'));
+    }
+    const answered = () =>
+      sender.sent
+        .filter(({ template }) => template === 'notice_dismissed')
+        .flatMap(({ vars }) => vars.ref!.split(', '));
+    expect(answered()).toHaveLength(10);
+    await moderation.retention.purgeExpired();
+    expect(answered()).toHaveLength(10);
+    clock.offsetMs = 86_400_001;
+    await moderation.retention.purgeExpired();
+    expect(new Set(answered())).toEqual(refs);
+    expect(answered()).toHaveLength(90);
+    expect(sender.sent.at(-1)!.vars.ref!.split(', ')).toHaveLength(80);
   });
 });

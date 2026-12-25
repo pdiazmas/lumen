@@ -32,10 +32,23 @@ Límites del plan gratuito (diciembre de 2026):
 
 - El servidor se duerme tras 15 minutos sin uso y tarda alrededor de un minuto en despertar.
 - Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
-- 1 GB de base de datos, 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
+- 1 GB entre todas las bases (`DATABASE_LIMIT_MB`: al 80 % falla la tarea «espacio de las bases» del panel), 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
 - Sin las copias nocturnas de `infra/online`.
 - 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
 - Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
+
+### La primera persona del panel
+
+El plan gratuito de Render no tiene consola: la primera invitación se hace desde un ordenador, con el
+**mismo commit desplegado** (aplica sus migraciones) y los dos valores de Render → Environment:
+
+```sh
+pnpm install && pnpm turbo run build --filter=@lumen/server
+DATABASE_SERVER_URL=… STAFF_MASTER_KEY=… node apps/server/dist/staff-invite.js "Nombre"
+```
+
+En la máquina propia: `lumen compose exec server node dist/staff-invite.js "Nombre"`. Solo funciona si no hay
+nadie; si se han perdido las llaves, `security/playbooks/averias.md`, «Volver a entrar al panel».
 
 Si con varias personas a la vez alguien recibe «demasiadas peticiones» sin motivo, puede que delante haya
 más proxies que uno y todas compartan IP: se ajusta con `TRUST_PROXY_HOPS`. No ponerlo a ojo: con uno de
@@ -64,12 +77,34 @@ vale, no se toca nada y el servidor vuelve con lo que había. La base de un mód
 existía queda vacía, y los pilares en pausa siguen en pausa. Nunca se restaura una base sola: si el
 libro de Banco y los pedidos son de días distintos, habrá cobros sin pedido.
 
-1. Mirar los días que hay en `/var/backups/lumen` y restaurar uno.
-2. Entrar con una cuenta y comprobar que está lo que tiene que estar. Lo de antes sigue en las bases
-   `lumen_*_anterior`; ocupan lo mismo que las buenas.
-3. **Repetir las bajas** de cuentas hechas después de ese día: al volver atrás, esas cuentas reaparecen.
-4. Borrar las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para que una
-   segunda vuelta atrás no se lleve por delante los datos buenos.
+Los días que hay los dice `lumen estado`. Si un día tiene más de una copia, la última lleva la fecha sola y
+las anteriores, también la hora: `lumen restaurar 2026-12-25_0310`.
+
+#### Después de restaurar
+
+1. Entrar con una cuenta y comprobar que está lo que tiene que estar. Lo de antes sigue en las bases
+   `lumen_*_anterior`, que ocupan lo mismo que las buenas.
+2. **`lumen repetir-bajas`**: las cuentas borradas después de la copia han reaparecido, y esa gente pidió
+   que no estuvieran. Las busca comparando con `lumen_identity_anterior`, así que va antes del paso 4; el
+   servidor las borra en la hora siguiente.
+3. Revisar lo que también ha vuelto atrás y nadie repite solo: las decisiones de moderación tomadas desde
+   entonces (panel, «Moderación», «Resueltos»), las cuentas del equipo dadas de baja («Personal») y las
+   sesiones cerradas. Ante la duda, cerrarlas todas (`security/playbooks/incidentes.md`).
+4. `lumen terminar` borra las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para
+   que una segunda vuelta atrás no se lleve por delante los datos buenos.
+
+#### En Neon
+
+«Restore» es hoy la única copia que hay, y en el plan gratuito alcanza **6 horas** atrás o 1 GB de cambios,
+lo que llegue antes: lo que se rompe de madrugada y se ve por la tarde ya no vuelve.
+
+1. **Suspender el servicio en Render**, para que nadie escriba mientras tanto.
+2. En Neon, crear una rama con lo que hay ahora: sin ella no se sabrá qué cuentas se borraron después.
+3. «Restore» de la rama principal a la hora de antes del fallo. Vuelven las doce bases a la vez.
+4. Revisar las pausas antes de abrir: las puestas después de esa hora ya no están. En `lumen_staff`,
+   `select * from staff.pauses`.
+5. Reanudar en Render y seguir los pasos 1 y 3 de «Después de restaurar». Las cuentas que hay que volver a
+   borrar son las de `identity.accounts` que no están en la rama del paso 2.
 
 Cada base guarda la huella de su clave maestra (`server.master_key`). Si las `*_MASTER_KEY` no son las
 de antes, el servidor no arranca y dice cuál: hay que recuperar la clave, no borrar la huella. Borrarla
@@ -102,6 +137,23 @@ El instalador pone Docker, cortafuegos y actualizaciones de seguridad, genera la
 
 **Guarda aparte `/etc/lumen/lumen.env`**, en un gestor de contraseñas. Sin esas claves, ni los datos
 cifrados ni las copias se pueden recuperar.
+
+### Cambiar una clave
+
+Todo cambio en `lumen.env` necesita `lumen desplegar` para que el servidor lo lea. Además:
+
+- **`POSTGRES_PASSWORD`**: PostgreSQL solo la lee al crearse. Primero en la base y después en el archivo; al
+  revés, ni el servidor ni las copias pueden entrar.
+
+  ```sh
+  lumen compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "\password $POSTGRES_USER"'
+  ```
+
+- **`BACKUP_KEY`**: las copias hechas con la anterior solo se abren con ella. Guardarla 14 días más.
+- **`*_MASTER_KEY`**: no se cambian. `security/playbooks/incidentes.md` dice por qué.
+
+En Neon, cambiar la contraseña del usuario anula la anterior al momento: hay corte hasta que Render arranca
+con la nueva `DATABASE_SERVER_URL`.
 
 ## Apuntar la app del iPhone
 
@@ -137,15 +189,20 @@ contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en
 
 ## Día a día de la máquina propia
 
-| Orden                                   | Qué hace                                                    |
-| --------------------------------------- | ----------------------------------------------------------- |
-| (sola, cada 5 minutos)                  | Trae los cambios de `beta` y los despliega                  |
-| (sola, cada noche)                      | Copia cifrada de las bases en `/var/backups/lumen`, 14 días |
-| `lumen comprobar`                       | Restaura la última copia en bases temporales y la compara   |
-| `lumen restaurar AAAA-MM-DD`            | Vuelve a la copia de ese día                                |
-| `lumen compose ps`                      | Estado de los contenedores                                  |
-| `lumen compose logs -f server`          | Registro del servidor                                       |
-| `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                   |
+| Orden                                   | Qué hace                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| (sola, cada 5 minutos)                  | Trae los cambios de `beta` y los despliega                               |
+| (sola, cada noche)                      | Copia cifrada de las bases en `/var/backups/lumen`, 14 días              |
+| (sola, cada semana)                     | `lumen comprobar`                                                        |
+| `lumen estado`                          | Versión en marcha, averiada, copias, última comprobación y disco         |
+| `lumen volver`                          | Pone la versión anterior y no repone la averiada                         |
+| `lumen comprobar`                       | Restaura la última copia en bases temporales y la compara                |
+| `lumen restaurar AAAA-MM-DD`            | Vuelve a la copia de ese día                                             |
+| `lumen repetir-bajas`                   | Tras restaurar, vuelve a borrar las cuentas borradas después de la copia |
+| `lumen terminar`                        | Tras restaurar, borra las bases de antes                                 |
+| `lumen compose ps`                      | Estado de los contenedores                                               |
+| `lumen compose logs -f server`          | Registro del servidor                                                    |
+| `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                                |
 
 Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio. Si
 lo que falla es construirla (la red, por ejemplo), se reintenta en la pasada siguiente.

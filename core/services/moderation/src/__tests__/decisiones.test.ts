@@ -58,7 +58,7 @@ describe('medidas sobre la cuenta y orden de la cola (TRV-07, CUM-02)', () => {
     expect(accounts.state.get(ADRIAN)).toBe('restringida');
     // Mientras espera a la segunda persona no está en la cola: tiene su lista (VIS-01).
     expect(await moderation.cases.queue()).toMatchObject({ cases: [], total: 0 });
-    await moderation.decisions.decide(caseId, MOD_A, decision('cerrar'), MOD_B);
+    await moderation.decisions.decide(caseId, MOD_A, decision('cerrar'), { approvedBy: MOD_B });
     expect(accounts.state.get(ADRIAN)).toBe('cerrada');
     const appeal = await moderation.decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
     for (const staffId of [MOD_A, MOD_B])
@@ -366,7 +366,7 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
     const [MOD_C, MOD_D] = [id(7), id(8)] as const;
     const caseId = await moderation.intake.report(report());
     await decisions.hold(caseId, MOD_A, decision('cerrar'));
-    await decisions.decide(caseId, MOD_A, decision('cerrar'), MOD_B);
+    await decisions.decide(caseId, MOD_A, decision('cerrar'), { approvedBy: MOD_B });
     const appeal = await decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
     // De dos respuestas a la vez vale una.
     const both = await Promise.allSettled([
@@ -386,9 +386,9 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
     }
     expect(accounts.state.has(ADRIAN)).toBe(false);
     await decisions.hold(caseId, MOD_C, decision('cerrar'));
-    await expect(decisions.decide(caseId, MOD_C, decision('cerrar'), MOD_A)).rejects.toMatchObject(
-      forbidden,
-    );
+    await expect(
+      decisions.decide(caseId, MOD_C, decision('cerrar'), { approvedBy: MOD_A }),
+    ).rejects.toMatchObject(forbidden);
     expect(accounts.state.get(ADRIAN)).toBe('restringida');
   });
 
@@ -421,5 +421,116 @@ describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
       (await moderation.center.notices!({ accountId, sessionId: '' })).map((n) => n.kind);
     expect(await kinds(MARTA)).toContain('seguridad.appeal');
     expect(await kinds(ADRIAN)).toEqual(['seguridad.decision']);
+  });
+});
+
+/** Adrián, restringido por un caso ya cerrado, y con otra denuncia igual abierta. */
+async function reportedAgain() {
+  const { moderation, accounts } = await createTestModeration();
+  const first = await moderation.intake.report(report());
+  await moderation.decisions.decide(first, MOD_A, decision('restringir'));
+  return { moderation, accounts, first, second: await moderation.intake.report(report()) };
+}
+
+describe('nada se decide sin haberlo leído, y toda medida se puede deshacer (ronda 8)', () => {
+  it('si llega un aviso mientras se lee el caso, no se cierra hasta leerlo (CAR-01)', async () => {
+    const { moderation } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    const { revision: seen } = await moderation.cases.detail(caseId);
+    // La misma persona denuncia otra vez: no suma una denuncia, pero cambia el motivo.
+    await moderation.intake.report(report({ reason: 'menor' }));
+    await expect(
+      moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'), { seen }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(
+      moderation.decisions.hold(caseId, MOD_A, decision('cerrar'), seen),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    const now = await moderation.cases.detail(caseId);
+    expect(now.case).toMatchObject({ status: 'abierto', reason: 'menor' });
+    await moderation.decisions.decide(caseId, MOD_A, decision('cerrar'), { seen: now.revision });
+    expect(await moderation.cases.summary(caseId)).toMatchObject({ status: 'resuelto' });
+  });
+
+  it('una medida que falla a medias se deshace sola, y la decisión siguiente también la corrige (CAR-02)', async () => {
+    const { moderation, accounts, social } = await createTestModeration();
+    const target = { target: 'publicacion', targetId: id(9) } as const;
+    const caseId = await moderation.intake.report(report(target));
+    const broken = new Error('sin conexión');
+    const remove = jest.spyOn(social, 'remove').mockImplementation(async () => {
+      social.removed.add(id(9));
+      throw broken;
+    });
+    const attempt = () => moderation.decisions.decide(caseId, MOD_A, decision('retirar'));
+    await expect(attempt()).rejects.toBe(broken);
+    expect(social.removed.has(id(9))).toBe(false);
+
+    // El servidor se cae entre las dos bases: nadie llega a deshacerlo hasta la decisión siguiente.
+    const restore = jest.spyOn(social, 'restore').mockRejectedValueOnce(broken);
+    await expect(attempt()).rejects.toBe(broken);
+    await accounts.close(ADRIAN);
+    expect(social.removed.has(id(9))).toBe(true);
+    remove.mockRestore();
+    await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
+    expect(restore).toHaveBeenCalled();
+    expect(social.removed.has(id(9))).toBe(false);
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+  });
+
+  it('reabrir con otro caso abierto de lo mismo deja que ese lo decida todo (RED-01)', async () => {
+    const { moderation, accounts, first, second } = await reportedAgain();
+    // Uno aparte, sobre otra cosa de la misma cuenta.
+    const apart = await moderation.intake.report(
+      report({ target: 'publicacion', targetId: id(9) }),
+    );
+    expect((await moderation.cases.detail(second)).elsewhere).toMatchObject([
+      { id: first, action: 'restringir' },
+    ]);
+    expect(await moderation.decisions.reopen(first)).toBe(second);
+    // Hasta que se decida, la medida sigue, también si se decide otra cosa entretanto.
+    await moderation.decisions.decide(apart, MOD_A, decision('avisar'));
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+    await moderation.decisions.decide(second, MOD_A, decision('sin-infraccion'));
+    expect(accounts.state.has(ADRIAN)).toBe(false);
+    expect((await moderation.cases.detail(second)).elsewhere).toEqual([]);
+  });
+
+  it('un caso que no se ha reabierto sigue mandando, y se ve cuál es', async () => {
+    const { moderation, accounts, second } = await reportedAgain();
+    await moderation.decisions.decide(second, MOD_A, decision('sin-infraccion'));
+    expect(accounts.state.get(ADRIAN)).toBe('restringida');
+    expect((await moderation.cases.detail(second)).elsewhere).toHaveLength(1);
+  });
+
+  it('no se reclama una decisión que no se ha leído, y repetir el envío no cuenta dos veces (CAR-04, CAR-05)', async () => {
+    const { moderation, clock } = await createTestModeration();
+    const caseId = await moderation.intake.report(report());
+    await moderation.decisions.decide(caseId, MOD_A, decision('avisar'));
+    const read = async () => (await moderation.mine.get(ADRIAN)).decisions[0]!.decision!.decidedAt;
+    const old = await read();
+    clock.offsetMs = 1000;
+    await moderation.decisions.reopen(caseId);
+    await moderation.decisions.decide(caseId, MOD_A, decision('restringir'));
+    const appeal = (decidedAt: string, who = ADRIAN) =>
+      moderation.decisions.appeal(who, caseId, { text: 'No envío nada.', id: id(20), decidedAt });
+    await expect(appeal(old)).rejects.toMatchObject({ code: 'CONFLICT' });
+    const now = await read();
+    expect(await appeal(now)).toBe(id(20));
+    expect(await appeal(now)).toBe(id(20));
+    expect(await moderation.decisions.openAppeals(MOD_B)).toHaveLength(1);
+    // El id de otra persona no sirve para saber nada.
+    await expect(appeal(now, MARTA)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('el plazo para reclamar nunca se queda corto de seis meses (CAR-06)', () => {
+    const DAY = 86_400_000;
+    for (let day = Date.UTC(2027, 0, 1); day < Date.UTC(2028, 11, 31); day += DAY) {
+      const until = new Date(day);
+      const month = until.getUTCMonth() + 6;
+      // El mismo día seis meses después, o el último de ese mes.
+      const last = new Date(Date.UTC(until.getUTCFullYear(), month + 1, 0)).getUTCDate();
+      until.setUTCDate(1);
+      until.setUTCMonth(month, Math.min(new Date(day).getUTCDate(), last));
+      expect(day + APPEAL_WINDOW_DAYS * DAY).toBeGreaterThanOrEqual(until.getTime() + DAY / 24);
+    }
   });
 });

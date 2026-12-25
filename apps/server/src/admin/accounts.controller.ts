@@ -57,8 +57,9 @@ export class AdminAccountsController {
     @ZodQuery(AccountSearchSchema) q: z.infer<typeof AccountSearchSchema>,
   ): Promise<StaffAccount[]> {
     const found = await this.identity.staff.search(q.q, q.filter);
-    const counts = await this.moderation.cases.reportCounts(found.map((a) => a.id));
-    await this.access.record(me, 'Búsqueda de usuarios', null);
+    const ids = found.map((a) => a.id);
+    const counts = await this.moderation.cases.reportCounts(ids);
+    await this.access.record(me, 'Búsqueda de usuarios', null, ids);
     return found.map((a) => ({ ...a, reports: counts.get(a.id) ?? 0 }));
   }
 
@@ -114,6 +115,23 @@ export class AdminAccountsController {
       openCases: history.cases.filter((c) => c.status === 'abierto'),
       contact: contactGrant ? await this.identity.staff.contact(id) : null,
     };
+  }
+
+  /**
+   * Cuenta robada: fuera de todos los dispositivos, sin restringirla. Pide el mismo acceso que la
+   * ficha, y el caso que lo justifica queda en el registro.
+   */
+  @Post('accounts/:id/sessions/close')
+  @HttpCode(204)
+  @RequiresStaff('support')
+  async closeSessions(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<void> {
+    await this.access.assertNotOwn(me, [id]);
+    const grant = await this.staff.grants.require(me.member.id, id, 'caso');
+    await this.access.record(me, 'Sesiones cerradas', grant);
+    await this.identity.staff.closeSessions(id);
   }
 
   /** Pedir acceso: el de caso necesita un caso abierto o una verificación en revisión. */

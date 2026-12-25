@@ -57,27 +57,27 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     const proposal = async () =>
       (await http().get(url).set(marc.auth).expect(200)).body.secondPerson.proposal;
 
-    await post(nuria, 'decision', CLOSING).expect(204);
+    await post(nuria, 'decision', { ...CLOSING, seen: 0 }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('restringida');
     const first = await proposal();
     expect(first).toMatchObject({ by: { name: 'Núria V.' }, decision: CLOSING });
     // Mientras espera, ni la aprueba quien la hizo ni se decide otra cosa.
-    await post(nuria, 'proposal', { id: first.id, approve: true }).expect(403);
-    await post(marc, 'decision', { ...CLOSING, action: 'avisar' }).expect(409);
+    await post(nuria, 'proposal', { id: first.id, approve: true, seen: 0 }).expect(403);
+    await post(marc, 'decision', { ...CLOSING, seen: 0, action: 'avisar' }).expect(409);
 
     // Rechazada, el caso sigue abierto y la cuenta restringida hasta la nueva decisión.
-    await post(marc, 'proposal', { id: first.id, approve: false }).expect(204);
+    await post(marc, 'proposal', { id: first.id, approve: false, seen: 0 }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('restringida');
-    await post(marc, 'proposal', { id: first.id, approve: true }).expect(409);
+    await post(marc, 'proposal', { id: first.id, approve: true, seen: 0 }).expect(409);
 
-    await post(nuria, 'decision', CLOSING).expect(204);
+    await post(nuria, 'decision', { ...CLOSING, seen: 0 }).expect(204);
     const list = async (who: Person, path = 'cases/closings') =>
       (await http().get(`/v1/admin/moderation/${path}`).set(who.auth).expect(200)).body;
     expect(await list(marc)).toMatchObject([{ id: cases[0].id }]);
     // Está en esa lista y no en la cola: «Siguiente caso» no puede quedarse en él (VIS-01).
     expect(await list(marc, 'cases')).toEqual({ cases: [], total: 0, next: null });
     const second = await proposal();
-    await post(marc, 'proposal', { id: second.id, approve: true }).expect(204);
+    await post(marc, 'proposal', { id: second.id, approve: true, seen: 0 }).expect(204);
     expect(await stateOf(laia.accountId, nuria)).toBe('cerrada');
     const { decisions } = (await http().get(url).set(marc.auth).expect(200)).body;
     expect(decisions).toMatchObject([
@@ -119,7 +119,7 @@ describe('decisiones de dos personas (SEG-56) y cuentas propias (PER-14)', () =>
     await http()
       .post(`/v1/admin/moderation/cases/${id}/decision`)
       .set(nuria.auth)
-      .send(CLOSING)
+      .send({ ...CLOSING, seen: 0 })
       .expect(204);
     expect(await get('cases/closings')).toHaveLength(1);
     await http()

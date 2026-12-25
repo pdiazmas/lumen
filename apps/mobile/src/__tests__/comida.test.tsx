@@ -522,6 +522,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
         },
       ],
       [`${RESTAURANT_PATH}/review`]: [{ rating: null, reviews: [], canReview: true }],
+      [`/v1/comida/reviews/${other.id}/report`]: [null],
     });
     await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
     expect(await screen.findByText('Buen arroz.')).toBeTruthy();
@@ -532,6 +533,12 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(await screen.findByText('4,5 · 2 reseñas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cambiar mi reseña' })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/review'))?.body).toEqual({ stars: 5, text: '' });
+    // Solo se denuncia la de otra persona, y va por su id porque no lleva nombre (MED-07).
+    await fireEvent.press(screen.getByRole('button', { name: 'Denunciar reseña' }));
+    await fireEvent.press(screen.getByText('Acoso'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(/Gracias/)).toBeTruthy();
+    expect(calls.at(-1)).toMatchObject({ body: { reason: 'harassment' } });
   });
 
   test('sin haber comido allí no hay botón de reseña y se explica por qué', async () => {

@@ -44,6 +44,7 @@ export async function bootstrapMessaging(
     MESSAGING_MIGRATIONS,
   );
   const hub = new DeliveryHub();
+  identity.sessions.onClosed = (accountId) => hub.drop(accountId);
   const messaging = createMessaging({
     db,
     identity: identityPort(identity),

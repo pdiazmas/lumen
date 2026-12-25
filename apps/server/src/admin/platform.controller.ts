@@ -23,6 +23,7 @@ import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
 import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { ANALYTICS } from '../analytics/tokens';
+import { APP_CONFIG, type AppConfig } from '../config';
 import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
@@ -46,6 +47,7 @@ export class AdminPlatformController {
     @Inject(STAFF) private readonly staff: Staff,
     private readonly access: AdminAccess,
     private readonly flags: FlagService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Optional() @Inject(SUPPORT) private readonly support?: Support,
     @Optional() @Inject(ANALYTICS) private readonly analytics?: Analytics,
     @Optional() @Inject(COMIDA) private readonly comida?: Comida,
@@ -107,6 +109,7 @@ export class AdminPlatformController {
       version: VERSION,
       startedAt: new Date(Date.now() - process.uptime() * 1_000).toISOString(),
       databases: await databaseSizes(),
+      databaseLimit: this.config.databaseLimit,
       tasks: taskOutcomes.list(),
       messages: messageOutcomes.list(),
     };

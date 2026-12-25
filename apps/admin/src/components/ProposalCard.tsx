@@ -3,7 +3,7 @@ import type { ProposalAnswer, StaffProposal } from '@lumen/contracts';
 import { useStaffSession } from '@/components/Shell';
 import { Button, ConfirmButton, Quote } from '@/components/ui';
 import { api } from '@/lib/api';
-import { NOT_INDEPENDENT, formatDateTime } from '@/lib/text';
+import { CASE_CHANGED, NOT_INDEPENDENT, formatDateTime } from '@/lib/text';
 import type { RunAction } from '@/lib/useAction';
 
 /** Una decisión que espera a otra persona (SEG-56): quien la propuso solo puede retirarla. */
@@ -12,6 +12,7 @@ export function ProposalCard({
   path,
   what,
   onDiscard = 'Propuesta descartada.',
+  seen,
   run,
 }: {
   proposal: StaffProposal;
@@ -21,14 +22,23 @@ export function ProposalCard({
   what: string;
   /** Qué se dice si no sigue adelante. */
   onDiscard?: string;
+  /** En un caso, la `revision` que se está leyendo. */
+  seen?: number;
   run: RunAction;
 }) {
   const mine = useStaffSession().member.id === by.id;
   const answer = (approve: boolean, done: string) =>
-    run(() => api('POST', path, { id, approve } satisfies ProposalAnswer), done, {
-      CONFLICT: 'Alguien ya la ha contestado, o lo que se decide ha cambiado.',
-      FORBIDDEN: NOT_INDEPENDENT,
-    });
+    run(
+      () => api('POST', path, { id, approve, seen } satisfies ProposalAnswer & { seen?: number }),
+      done,
+      {
+        CONFLICT:
+          seen === undefined
+            ? 'Alguien ya la ha contestado, o lo que se decide ha cambiado.'
+            : CASE_CHANGED,
+        FORBIDDEN: NOT_INDEPENDENT,
+      },
+    );
   return (
     <section className="card" aria-label="Pendiente de otra persona">
       <h2>

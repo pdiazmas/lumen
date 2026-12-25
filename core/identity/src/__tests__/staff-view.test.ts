@@ -45,6 +45,19 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     expect(view).toMatchObject({ username: 'adrianr', status: 'cerrada' });
   });
 
+  test('cerrar las sesiones de una cuenta robada la echa de todas, sin restringirla, y se lo dice (MED-11)', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    const closed: string[] = [];
+    env.identity.sessions.onClosed = (accountId) => closed.push(accountId);
+    await env.identity.staff.closeSessions(adrian.account.id);
+    expect(closed).toEqual([adrian.account.id]);
+    expect(await env.identity.sessions.authenticate(adrian.tokens.accessToken)).toBeNull();
+    expect(env.sender.sent.at(-1)).toMatchObject({ template: 'sessions_closed' });
+    await expect(env.identity.sessions.open(adrian.account.id, DEVICE)).resolves.toBeTruthy();
+    const [view] = await env.identity.staff.search('adrianr', 'todos');
+    expect(view).toMatchObject({ status: 'activa' });
+  });
+
   test('busca por @usuario o identificador y solo da el contacto si se pide aparte', async () => {
     const marta = await named('martasoler', '+34600000001');
     const [byName] = await env.identity.staff.search('@marta', 'todos');

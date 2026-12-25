@@ -255,6 +255,22 @@ describe('Opiniones y datos', () => {
       average: 5,
       count: 1,
     });
+    // Retirada por moderación no la ve nadie, no cuenta y no se puede poner otra (MED-07).
+    const { moderation, reviews, catalog } = env.tienda;
+    const { id } = seen.reviews[0]!;
+    await moderation.remove('resena', id);
+    expect(await reviews.list(CARLA, product.id)).toEqual({ canReview: false, reviews: [] });
+    expect((await catalog.get(CARLA, product.id)).rating).toBeNull();
+    await expect(review(1)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.restore('resena', id);
+    expect(await reviews.list(DANI, product.id)).toEqual(seen);
+    // La de una cuenta con una medida tampoco se ve, y vuelve al levantarla.
+    env.inactive.add(CARLA);
+    expect((await reviews.list(DANI, product.id)).reviews).toEqual([]);
+    env.inactive.delete(CARLA);
+    expect(
+      await moderation.ownerOf('cuenta', (await catalog.get(DANI, product.id)).shop.id),
+    ).toEqual({ accountId: ANA });
   });
 
   test('con dinero pendiente no se puede dar de baja ni quien compra ni quien vende (EST-45)', async () => {

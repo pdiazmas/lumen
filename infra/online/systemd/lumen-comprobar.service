@@ -1,0 +1,8 @@
+[Unit]
+Description=LUMEN: prueba de que la última copia se puede restaurar
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock /run/lumen.lock /usr/local/sbin/lumen comprobar

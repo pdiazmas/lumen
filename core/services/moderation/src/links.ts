@@ -7,13 +7,17 @@ const PATHS: readonly [RegExp, ModerationOrigin, ModerationTarget][] = [
   [/^\/(?:p|social\/publicacion)\/([^/]+)$/, 'social', 'publicacion'],
   [/^\/(?:u|social\/perfil)\/([^/]+)$/, 'nucleo', 'cuenta'],
   [/^\/tienda\/producto\/([^/]+)$/, 'tienda', 'producto'],
+  // Un restaurante, una tienda o una empresa no se retiran: responde la cuenta de quien los lleva.
+  [/^\/comida\/(?:restaurante|resenas|plato|reservar)\/([^/]+)$/, 'comida', 'cuenta'],
+  [/^\/tienda\/tiendas\/([^/]+)$/, 'tienda', 'cuenta'],
+  [/^\/trabajo\/empresa\/([^/]+)$/, 'trabajo', 'cuenta'],
   [/^\/trabajo\/oferta\/([^/]+)$/, 'trabajo', 'oferta'],
 ];
 
 export interface LinkedContent {
   origin: ModerationOrigin;
   target: ModerationTarget;
-  /** El id del contenido o, si es una cuenta, su nombre de usuario. */
+  /** El id del contenido o, si es una cuenta (`nucleo`), su nombre de usuario. */
   ref: string;
 }
 
@@ -30,7 +34,7 @@ export function contentAt(url: string, webHosts: readonly string[] = []): Linked
     const ref = pattern.exec(path)?.[1];
     if (!ref) continue;
     // Los nombres de usuario van en minúsculas; quien avisa puede escribirlo con @ o mayúsculas.
-    if (target === 'cuenta')
+    if (origin === 'nucleo')
       return { origin, target, ref: ref.replace(/^(@|%40)/, '').toLowerCase() };
     return IdSchema.safeParse(ref).success ? { origin, target, ref } : null;
   }

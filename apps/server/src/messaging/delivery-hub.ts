@@ -42,6 +42,16 @@ export class DeliveryHub implements DeliveryNotifier {
     }
   }
 
+  /**
+   * Corta los canales de una cuenta cuando se cierra alguna de sus sesiones: los de las que siguen
+   * abiertas vuelven a conectar solos y los demás ya no pueden.
+   */
+  drop(accountId: string): void {
+    for (const [device, sockets] of this.sockets) {
+      if (device.startsWith(`${accountId}.`)) sockets.forEach((socket) => socket.terminate());
+    }
+  }
+
   attach(
     http: Server,
     verifier: AuthVerifier,

@@ -59,13 +59,19 @@ export class AdminAccess {
    * Anota una acción. Va siempre antes de hacerla: una línea de algo que luego falló es preferible
    * a un cambio del que no queda rastro.
    */
-  async record(who: StaffPrincipal, action: string, about: About | null): Promise<void> {
+  async record(
+    who: StaffPrincipal,
+    action: string,
+    about: About | null,
+    listed?: string[],
+  ): Promise<void> {
     await this.staff.audit.record({
       memberId: who.member.id,
       action,
       accountId: about?.accountId,
       caseRef: about?.caseRef,
       approvedBy: about && 'scope' in about ? (about.approvedBy?.name ?? 'Automático') : null,
+      listed,
     });
   }
 }

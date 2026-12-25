@@ -241,6 +241,18 @@ export default function CasePage() {
                   run={run}
                 />
               ))}
+              {data.elsewhere.length > 0 ? (
+                <Alert title="Hay otras medidas en vigor">
+                  Lo que se decida aquí no las quita:{' '}
+                  {data.elsewhere.map(({ id: other, ref, action }, i) => (
+                    <span key={ref}>
+                      {i > 0 ? ', ' : null}
+                      <Link href={`/moderacion/${other}`}>{ref}</Link> ({ACTION[action]})
+                    </span>
+                  ))}
+                  .
+                </Alert>
+              ) : null}
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />
               ) : null}
@@ -254,12 +266,14 @@ export default function CasePage() {
                   proposal={secondPerson.proposal}
                   path={`moderation/cases/${id}/proposal`}
                   what="Cerrar la cuenta y sus sesiones"
+                  seen={data.revision}
                   onDiscard="Cierre descartado. La cuenta sigue restringida hasta la nueva decisión."
                   run={run}
                 />
               ) : c.status === 'abierto' ? (
                 <DecisionForm
                   item={c}
+                  seen={data.revision}
                   closingNeedsTwo={secondPerson.needed}
                   measured={decisions.some((d) => d.action !== 'sin-infraccion')}
                   run={run}

@@ -1705,6 +1705,7 @@
       "spam": "Correu brossa",
       "otro": "Un altre motiu"
     },
+    "reportReview": "Denunciar la ressenya",
     "alsoBlock": "Bloquejar també aquesta persona a tot LUMEN",
     "sent": "Gràcies. Revisarem la teva denúncia i t'explicarem què hem fet.",
     "done": "Fet",
@@ -1718,7 +1719,8 @@
       "mensajes": "Missatges",
       "enlace": "Enllaç",
       "producto": "Producte",
-      "oferta": "Oferta de feina"
+      "oferta": "Oferta de feina",
+      "resena": "Ressenya"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1747,7 +1749,7 @@
     },
     "measure": {
       "retirar": "Hem retirat el contingut.",
-      "restringir": "Hem restringit el teu compte: les altres persones deixen de veure'l.",
+      "restringir": "Hem restringit el teu compte: les altres persones no el veuen, no pots escriure ni trucar, i el que vens o ofereixes deixa d'estar disponible. El que tinguis per cobrar a la Botiga espera fins que s'aixequi.",
       "cerrar": "Hem tancat el teu compte.",
       "avisar": "És un avís: el teu compte continua igual.",
       "sin-infraccion": "Ho hem revisat i no incompleix les nostres normes."
@@ -1765,6 +1767,7 @@
     "appeal": "Reclamar una decisió",
     "appealLabel": "Explica'ns per què no hi estàs d'acord",
     "appealShort": "Explica-ho amb almenys 10 lletres.",
+    "appealChanged": "Hem pres una altra decisió mentre escrivies. Tanca, llegeix-la i reclama si cal.",
     "appealSend": "Enviar la reclamació",
     "appealSent": "Hem rebut la teva reclamació. La revisarà una altra persona de l'equip.",
     "appealAnswer": "Resposta a la teva reclamació",
@@ -1989,7 +1992,7 @@
           },
           {
             "heading": "Normes i moderació",
-            "text": "Si incompleixes les Normes de la comunitat et podem avisar, retirar contingut, restringir el compte o tancar-lo. Sempre et direm el motiu i podràs reclamar: ho revisa una altra persona de l’equip."
+            "text": "Si incompleixes les Normes de la comunitat et podem avisar, retirar contingut, restringir el compte o tancar-lo. Un compte restringit no el veuen les altres persones, i no pot escriure, trucar ni vendre. Sempre et direm el motiu i podràs reclamar: ho revisa una altra persona de l’equip."
           },
           {
             "heading": "Canvis",

@@ -7,7 +7,13 @@ import { join } from 'node:path';
 import { Client } from 'pg';
 import { generateKey, initCrypto } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { applyMigrations, createPool, openDatabase, POOL_LIMITS } from './database';
+import {
+  applyMigrations,
+  createPool,
+  openDatabase,
+  POOL_LIMITS,
+  rememberDatabases,
+} from './database';
 import { DATABASES } from './ops/backup';
 import { toErrorResponse } from './security/errors';
 import { freshDatabase, onServer } from './testing/postgres';
@@ -78,6 +84,21 @@ describe('Base de datos con PostgreSQL real', () => {
     );
     expect(rows).toEqual([{ once: true }]);
     await Promise.all(opened.map(({ close }) => close()));
+  });
+
+  test('una base que ya existía y falta no se crea vacía: el servidor se para (SIM-02)', async () => {
+    const other = await freshDatabase('lumen_vecina');
+    const open = (at: string) => openDatabase(at, supportSchema, SUPPORT_MIGRATIONS);
+    const [one, two] = [await open(url), await open(other)];
+    await rememberDatabases();
+    await rememberDatabases();
+    await Promise.all([one.close(), two.close()]);
+    await freshDatabase(NAME);
+    await expect(open(url)).rejects.toThrow(`Falta ${NAME}, que ya existía`);
+    // Borrada a propósito, se crea a mano y todo sigue.
+    await onServer(`create database ${NAME}`);
+    await open(url).then(({ close }) => close());
+    await freshDatabase('lumen_vecina');
   });
 
   test('abrir una base ya migrada gasta una sola conexión antes del grupo (REN-04)', async () => {

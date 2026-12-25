@@ -266,6 +266,8 @@ const OutcomeSchema = z
     okAt: IsoDateTimeSchema.nullable(),
     failedAt: IsoDateTimeSchema.nullable(),
     failing: z.boolean(),
+    /** Lo que tardó la última vez que salió bien; nulo si no se mide. */
+    ms: z.number().int().min(0).nullable(),
   })
   .strict();
 export type Outcome = z.infer<typeof OutcomeSchema>;
@@ -279,6 +281,8 @@ export const ServiceStatusSchema = z
     databases: z.array(
       z.object({ name: z.string(), bytes: z.number().int().min(0).nullable() }).strict(),
     ),
+    /** Lo que cabe entre todas, si el alojamiento pone un tope. */
+    databaseLimit: z.number().int().positive().nullable(),
     tasks: z.array(OutcomeSchema),
     /** Correo y SMS; vacío si van al buzón simulado. */
     messages: z.array(OutcomeSchema),
@@ -357,7 +361,7 @@ export type TransparencyPeriod = z.infer<typeof TransparencyPeriodSchema>;
 export const AuditQuerySchema = z
   .object({
     days: z.coerce.number().int().min(1).max(90).default(7),
-    /** Parte del nombre del miembro, de la acción o del número de caso. */
+    /** Parte del nombre del miembro, de la acción o del número de caso, o el identificador de una cuenta. */
     text: z.string().trim().max(60).optional(),
     before: z.coerce.number().int().positive().optional(),
   })
@@ -397,6 +401,13 @@ export type StaffProposal = z.infer<typeof StaffProposalSchema>;
 
 export const ProposalAnswerSchema = z.object({ id: IdSchema, approve: z.boolean() }).strict();
 export type ProposalAnswer = z.infer<typeof ProposalAnswerSchema>;
+
+/** Lo que había en el caso al decidir (`revision`): si ha llegado algo más, no se decide sin leerlo. */
+const seen = z.number().int().min(0);
+export const CaseDecisionSchema = DecisionRequestSchema.extend({ seen });
+export type CaseDecision = z.infer<typeof CaseDecisionSchema>;
+export const ClosingAnswerSchema = ProposalAnswerSchema.extend({ seen });
+export type ClosingAnswer = z.infer<typeof ClosingAnswerSchema>;
 
 /** Si la decisión grave de un caso o una verificación la toman dos, y la que espera respuesta. */
 export const SecondPersonSchema = z
@@ -438,6 +449,12 @@ export const CaseDetailSchema = z
     ),
     decisions: z.array(StaffDecisionSchema),
     appeals: z.array(StaffAppealSchema),
+    /** Sube con cada denuncia o aviso que se suma: se manda de vuelta al decidir. */
+    revision: z.number().int(),
+    /** Medidas sobre lo mismo que ponen otros casos: decidir en este no las quita. */
+    elsewhere: z.array(
+      z.object({ id: IdSchema, ref: z.string(), action: DecisionActionSchema }).strict(),
+    ),
   })
   .strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;

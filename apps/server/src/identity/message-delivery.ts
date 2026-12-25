@@ -17,10 +17,14 @@ type Transport = (message: Message) => Promise<void>;
 const PROVIDERS: Record<Channel, string> = { email: 'Brevo', sms: 'Twilio' };
 const TIMEOUT_MS = 10_000;
 /**
- * Respuestas que dicen algo del servicio: clave, saldo, cupo o avería. Las demás hablan de ese
- * destinatario, y un número mal escrito no es una avería (RES-04).
+ * Códigos que hablan de ese destinatario: un número mal escrito, fijo o que no quiere mensajes no es
+ * una avería (RES-04). Todo lo demás es del servicio o de cómo lo tenemos puesto, como un remitente
+ * que no vale (RED-04).
  */
-const isOutage = (status: number) => status >= 500 || [401, 402, 403, 429].includes(status);
+const RECIPIENT_CODES: readonly (string | number | undefined)[] = [
+  'invalid_parameter',
+  ...[21211, 21214, 21610, 21612, 21614, 21635],
+];
 const logger = new Logger('Mensajes');
 
 /**
@@ -49,7 +53,7 @@ async function post(channel: Channel, url: string, init: RequestInit): Promise<v
   const { code } = (await response.json().catch(() => ({}))) as { code?: string | number };
   throw failed(
     `ha rechazado el envío: ${response.status} ${code ?? ''}`,
-    isOutage(response.status),
+    response.status !== 400 || !RECIPIENT_CODES.includes(code),
   );
 }
 

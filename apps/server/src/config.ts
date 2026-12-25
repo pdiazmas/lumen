@@ -104,6 +104,8 @@ export const EnvSchema = z.object({
   S3_ACCESS_KEY: credential.optional(),
   S3_SECRET_KEY: credential.optional(),
   /** Ancho máximo de los vídeos recodificados: con 720 basta un servidor de 512 MB. */
+  /** Lo que caben todas las bases juntas, si el alojamiento pone un tope. */
+  DATABASE_LIMIT_MB: z.coerce.number().int().positive().optional(),
   VIDEO_MAX_WIDTH: z.coerce.number().int().min(360).max(1080).default(1080),
   /** Solo en desarrollo sin S3: carpeta donde se guardan los archivos subidos. */
   DEV_BLOB_DIR: z.string().min(1).default('.data/blobs'),
@@ -143,6 +145,8 @@ export interface AppConfig {
   /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
   trustedProxies: number;
   videoMaxWidth: number;
+  /** En bytes; nulo si no hay tope. */
+  databaseLimit: number | null;
   identity?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -301,7 +305,6 @@ function citasConfig(e: EnvValues): AppConfig['citas'] {
 function staffConfig(e: EnvValues): AppConfig['staff'] {
   if (!e.STAFF_DATABASE_URL) return undefined;
   if (!e.STAFF_MASTER_KEY) throw new Error('Falta STAFF_MASTER_KEY para el panel interno');
-  if (!e.MODERATION_DATABASE_URL) throw new Error('El panel interno necesita la moderación');
   return {
     databaseUrl: e.STAFF_DATABASE_URL,
     masterKey: masterKey('STAFF_MASTER_KEY', e.STAFF_MASTER_KEY),
@@ -337,7 +340,7 @@ const DATABASE_MODULES = [
   'comida',
   'tienda',
   'trabajo',
-];
+] as const;
 
 /** Con todas las bases en el mismo PostgreSQL basta DATABASE_SERVER_URL; la de un módulo manda. */
 function withModuleDatabases(env: Env): Env {
@@ -362,8 +365,28 @@ const OURS =
 export const unknownVariables = (env: Env = process.env): string[] =>
   Object.keys(env).filter((name) => OURS.test(name) && !(name in EnvSchema.shape));
 
+const read = (env: Env) => EnvSchema.parse(withModuleDatabases(withoutEmpty(env)));
+
+/** Lo del personal y nada más: las órdenes de emergencia no piden las claves de todo LUMEN (SIM-12). */
+export function loadStaffConfig(env: Env = process.env): NonNullable<AppConfig['staff']> {
+  const staff = staffConfig(read(env));
+  if (!staff) throw new Error('Falta DATABASE_SERVER_URL o STAFF_DATABASE_URL');
+  return staff;
+}
+
+/** La base de un módulo, para una orden que solo necesita esa. */
+export function moduleDatabaseUrl(module: (typeof DATABASE_MODULES)[number], env: Env): string {
+  const name = `${module.toUpperCase()}_DATABASE_URL`;
+  const url = withModuleDatabases(withoutEmpty(env))[name];
+  if (!url) throw new Error(`Falta DATABASE_SERVER_URL o ${name}`);
+  return url;
+}
+
 export function loadConfig(env: Env = process.env): AppConfig {
-  const e = EnvSchema.parse(withModuleDatabases(withoutEmpty(env)));
+  const e = read(env);
+  const staff = staffConfig(e);
+  if (staff && !e.MODERATION_DATABASE_URL)
+    throw new Error('El panel interno necesita la moderación');
   return {
     env: e.NODE_ENV,
     devOutbox: devOutboxConfig(e),
@@ -377,6 +400,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     corsOrigins: list(e.CORS_ORIGINS),
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
+    databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,
     identity: identityConfig(e),
     confirmSensitive: e.CONFIRM_SENSITIVE_ACTIONS
       ? e.CONFIRM_SENSITIVE_ACTIONS === 'true'
@@ -386,7 +410,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
     moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
-    staff: staffConfig(e),
+    staff,
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
     ledger: e.LEDGER_DATABASE_URL

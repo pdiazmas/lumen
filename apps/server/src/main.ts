@@ -14,11 +14,13 @@ import { bootstrapComida } from './comida/bootstrap';
 import { bootstrapTienda } from './tienda/bootstrap';
 import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
+import { rememberDatabases } from './database';
+import { AccountDeletion } from './identity/account-deletion';
 import { S3BlobStore } from './messaging/s3-blobs';
 import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
 import { VERSION } from './observability/version';
-import { checkStaffAudit, scheduleTasks } from './ops/tasks';
+import { checkSpace, checkStaffAudit, scheduleTasks } from './ops/tasks';
 import { safeError } from './security/logging';
 import { Logger } from '@nestjs/common';
 
@@ -78,8 +80,12 @@ async function main() {
   const { trabajo } = await bootstrapTrabajo(config, identity, wallet, comida);
   const { moderation, staff } = await bootstrapModeration(
     config,
-    { identity, messaging, social, citas, tienda, trabajo },
+    { identity, messaging, social, citas, comida, tienda, trabajo },
     sender,
+  );
+  // Sin esperar: quien despierta al servidor no tiene por qué notarlo.
+  void rememberDatabases().catch((error: unknown) =>
+    logger.warn({ error: safeError(error) }, 'No se ha podido apuntar qué bases hay'),
   );
   const app = await createApp({
     config,
@@ -141,11 +147,14 @@ async function main() {
       ['sobres', async () => messaging?.messages.purgeUndelivered()],
       ['recomendaciones', async () => social?.recommendations.purgeExpired()],
       ['anuncios', async () => social?.ads.purgeExpired()],
+      // Lo que se borró después de la copia a la que se ha vuelto (SIM-09).
+      ['bajas repetidas', async () => identity && app.get(AccountDeletion).repeat()],
       ['identidad', async () => identity?.retention.purgeExpired()],
       ['personal', async () => staff?.sessions.purgeExpired()],
       ['registro del personal', async () => staff && checkStaffAudit(staff)],
       ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
       ['analítica', async () => analytics?.purgeExpired()],
+      ['espacio de las bases', () => checkSpace(config.databaseLimit)],
       // Los archivos: adjuntos caducados y fotos y audios subidos que nadie usa (SEC-31).
       ['almacén', async () => storage?.prepare()],
       ['adjuntos', async () => messaging?.attachments.purgeExpired()],

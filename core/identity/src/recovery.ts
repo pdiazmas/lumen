@@ -9,7 +9,7 @@ import {
 import { randomToken } from '@lumen/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { AccessService } from './access';
-import { accountContacts, assertActive, findAccount } from './accounts';
+import { assertActive, findAccount, tellOwner } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import type { SessionService } from './sessions';
 import { accounts, recoveries } from './schema';
@@ -64,7 +64,10 @@ export class RecoveryService {
       .update(recoveries)
       .set(approved ? { status: 'waiting', readyAt } : { status: 'rejected' })
       .where(eq(recoveries.digest, row.digest));
-    if (approved) await this.notifyOwner(row.accountId);
+    if (approved)
+      await tellOwner(this.ctx, row.accountId, 'recovery_started', {
+        hours: String(RECOVERY_WAIT_SECONDS / 3600),
+      });
     return this.status(recoveryId);
   }
 
@@ -109,16 +112,6 @@ export class RecoveryService {
           inArray(recoveries.status, ['verifying', 'waiting']),
         ),
       );
-  }
-
-  private async notifyOwner(accountId: string) {
-    for (const contact of await accountContacts(this.ctx, accountId)) {
-      await this.ctx.sender.send(
-        { channel: contact.channel === 'phone' ? 'sms' : 'email', address: contact.value },
-        'recovery_started',
-        { hours: String(RECOVERY_WAIT_SECONDS / 3600) },
-      );
-    }
   }
 
   private async find(recoveryId: string) {

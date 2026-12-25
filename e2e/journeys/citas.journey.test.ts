@@ -131,6 +131,7 @@ describe('recorrido de Citas', () => {
         action: 'retirar',
         ground: 'condiciones',
         statement: 'Los mensajes insistentes tras una negativa van contra las normas de Citas.',
+        seen: 0,
       })
       .expect(204);
 

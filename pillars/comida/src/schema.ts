@@ -258,6 +258,8 @@ export const reviews = comida.table(
     /** Respuesta pública del restaurante (EMP-05). */
     reply: text('reply'),
     updatedAt: at('updated_at').notNull(),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
+    removedAt: at('removed_at'),
   },
   (t) => [
     uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),

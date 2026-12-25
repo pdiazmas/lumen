@@ -19,20 +19,15 @@ import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
-import {
-  ACCOUNT_EXPORTERS,
-  ACCOUNT_PURGERS,
-  IDENTITY,
-  type AccountExporters,
-  type AccountPurger,
-} from './tokens';
+import { AccountDeletion } from './account-deletion';
+import { ACCOUNT_EXPORTERS, IDENTITY, type AccountExporters } from './tokens';
 
 /** Modos, privacidad por modo y consentimientos de la cuenta propia (NUC-09, NUC-10, NUC-23, NUC-24). */
 @Controller('v1')
 export class PrivacyController {
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
-    @Inject(ACCOUNT_PURGERS) private readonly purgers: AccountPurger[],
+    private readonly deletion: AccountDeletion,
     /** Cada módulo aporta su parte de la copia; las de pilares que no están no aparecen. */
     @Inject(ACCOUNT_EXPORTERS) private readonly exporters: AccountExporters,
   ) {}
@@ -99,8 +94,8 @@ export class PrivacyController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(DeleteAccountRequestSchema) _body: { confirm: true },
   ): Promise<void> {
-    // Primero los datos de los demás módulos; la cuenta, al final, para poder reintentar.
-    for (const purge of this.purgers) await purge(me.accountId);
-    await this.identity.privacy.deleteAccount(me.accountId);
+    // Nadie más escribe con esta cuenta mientras se vacía (CAR-03).
+    await this.identity.sessions.closeOthers(me);
+    await this.deletion.run(me.accountId);
   }
 }

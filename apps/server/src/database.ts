@@ -12,6 +12,8 @@ const logger = new Logger('Base de datos');
 
 /** PostgreSQL responde esto al conectar con una base que no existe. */
 const MISSING_DATABASE = '3D000';
+/** Ya no existe, o la acaban de borrar con alguien conectado. */
+const DROPPED = new Set([MISSING_DATABASE, '57P01']);
 /** Otro proceso ha creado la misma base entre la comprobación y la orden. */
 const ALREADY_CREATED = new Set(['42P04', '23505']);
 /** Cerrojo con el que un solo proceso a la vez aplica las migraciones de una base. */
@@ -63,6 +65,58 @@ async function connectOrCreate(connectionString: string): Promise<Client> {
   return created;
 }
 
+/**
+ * Las bases que ya ha usado este LUMEN, apuntadas en todas ellas: si un día falta una, no es nueva, y
+ * crearla vacía daría cuentas nuevas a quien entrara y taparía la copia buena (SIM-02).
+ */
+export async function rememberDatabases(): Promise<void> {
+  const names = [...pools.values()];
+  await Promise.all(
+    [...pools.keys()].map(async (pool) => {
+      await pool.query(
+        'CREATE SCHEMA IF NOT EXISTS server; CREATE TABLE IF NOT EXISTS server.databases (name text PRIMARY KEY)',
+      );
+      await pool.query(
+        'INSERT INTO server.databases SELECT unnest($1::text[]) ON CONFLICT DO NOTHING',
+        [names],
+      );
+    }),
+  );
+}
+
+/** ¿La recuerda esta base? Si la están borrando en ese momento, ya no recuerda nada. */
+async function remembers(url: string, name: string): Promise<boolean> {
+  const client = connection(url);
+  client.on('error', () => undefined);
+  try {
+    await client.connect();
+    const { rows } = await client.query<{ kept: boolean }>(
+      "SELECT to_regclass('server.databases') IS NOT NULL AS kept",
+    );
+    if (!rows[0]!.kept) return false;
+    return !!(await client.query('SELECT FROM server.databases WHERE name = $1', [name])).rowCount;
+  } catch (error) {
+    if (DROPPED.has((error as { code?: string }).code ?? '')) return false;
+    throw error;
+  } finally {
+    await client.end();
+  }
+}
+
+/** ¿La recuerda alguna de las demás? Solo se mira al ir a crearla. */
+async function isRemembered(maintenance: Client, admin: URL, name: string): Promise<boolean> {
+  const { rows } = await maintenance.query<{ datname: string }>(
+    "SELECT datname FROM pg_database WHERE datname ~ '^lumen_[a-z]+$' AND datname <> $1",
+    [name],
+  );
+  for (const { datname } of rows) {
+    const url = new URL(admin);
+    url.pathname = `/${datname}`;
+    if (await remembers(url.href, name)) return true;
+  }
+  return false;
+}
+
 async function createDatabase(connectionString: string): Promise<void> {
   const admin = new URL(connectionString);
   const name = admin.pathname.slice(1);
@@ -71,6 +125,10 @@ async function createDatabase(connectionString: string): Promise<void> {
   const maintenance = connection(admin.href);
   await maintenance.connect();
   try {
+    if (await isRemembered(maintenance, admin, name))
+      throw new Error(
+        `Falta ${name}, que ya existía: restaura una copia. Si la has borrado a propósito, créala vacía a mano`,
+      );
     // CREATE DATABASE no admite parámetros: la orden la escribe PostgreSQL, con el nombre escapado.
     const { rows } = await maintenance.query<{ statement: string }>(
       "SELECT format('CREATE DATABASE %I', $1::text) AS statement",

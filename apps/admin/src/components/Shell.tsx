@@ -93,9 +93,10 @@ function useMinutesLeft(expiresAt: string | undefined) {
   }, []);
   // Ya caducada en el servidor, con margen: preguntar antes la alargaría.
   const over = now > activity.at + (STAFF_IDLE_MINUTES + 1) * MINUTE;
+  // Hasta que conteste: sin red no se sabe, y los datos seguirían a la vista (RED-06).
   useEffect(() => {
     if (over) void keepAlive();
-  }, [over]);
+  }, [over, now]);
   const left = (until: number) => Math.max(0, Math.floor((until - now) / MINUTE));
   return {
     shift: expiresAt ? left(new Date(expiresAt).getTime()) : 0,

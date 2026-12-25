@@ -107,7 +107,7 @@ export default function AccessLog() {
       {can(session, 'access') ? <PendingGrants /> : null}
       <div className="row">
         <SearchForm
-          label="Buscar por persona del equipo, acción o caso"
+          label="Buscar por persona del equipo, acción, caso o identificador de una cuenta"
           onSearch={(value) => {
             setBefore(null);
             setText(value);

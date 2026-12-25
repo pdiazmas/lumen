@@ -67,6 +67,24 @@ describe('límites del acceso del personal (SEC-21)', () => {
     await expect(staff.keys.enrollOptions(invite)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('con todas las llaves perdidas, el rescate da de baja a quien las tenía y entra otra (SIM-01)', async () => {
+    const { staff, boss, mod } = await team();
+    await expect(staff.keys.bootstrapInvite('Rosa F.')).rejects.toMatchObject({ code: 'CONFLICT' });
+    const lost = await staff.keys.invite(boss.memberId, { name: 'Pep R.', role: 'soporte' });
+    const half = await staff.keys.bootstrapInvite('Rosa F.', { rescue: true });
+    const invite = await staff.keys.bootstrapInvite('Rosa F.', { rescue: true });
+    expect(await staff.sessions.authenticate(boss.token)).toBeNull();
+    expect(await staff.sessions.authenticate(mod.token)).not.toBeNull();
+    for (const old of [lost, half])
+      await expect(staff.keys.enrollOptions(old)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const { token } = await enrollMember(staff, invite);
+    expect(await staff.sessions.authenticate(token)).toMatchObject({
+      member: { role: 'seguridad' },
+    });
+    const { entries } = await staff.audit.page({ days: 1, text: 'rescate' });
+    expect(entries).toMatchObject([{ staff: null, action: 'Rescate: baja de Rosa F.' }]);
+  });
+
   it('un reto caduca a los 5 minutos y solo sirve para su invitación', async () => {
     const { staff, clock, mod, boss } = await team();
     const login = await staff.keys.loginOptions();
@@ -238,7 +256,10 @@ describe('bajas, rescate y registro (PER-05 a PER-18)', () => {
     await db.execute(sql`update staff.audit_check set at = at + interval '1 day'`);
     await expect(restart().audit.check()).rejects.toThrow('no está intacto');
     clock.offsetMs = 86_400_001;
-    await expect(restart().audit.check()).rejects.toThrow('no está intacto');
+    const { audit } = restart();
+    await expect(audit.check()).rejects.toThrow('no está intacto');
+    // Y quien mira el registro lo ve, no solo la tarea de cada hora (RED-03).
+    expect(await audit.page({ days: 2 })).toMatchObject({ intact: false });
   });
 
   it('pausar y reanudar un pilar quedan en el registro, con el motivo (TRV-18)', async () => {

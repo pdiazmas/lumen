@@ -4,6 +4,11 @@
  *   node dist/ops/backup.js copia        → una copia cifrada de cada base en BACKUP_DIR/AAAA-MM-DD/
  *   node dist/ops/backup.js comprobar    → restaura la última copia en bases temporales y compara
  *   node dist/ops/backup.js restaurar AAAA-MM-DD → vuelve a la copia de ese día (servidor parado)
+ *   node dist/ops/backup.js repetir-bajas → el servidor vuelve a borrar las cuentas borradas después de
+ *                                           la copia a la que se ha vuelto
+ *   node dist/ops/backup.js terminar     → borra lo que había antes de restaurar (`<base>_anterior`)
+ *
+ * Si ya había copia de ese día, la primera se conserva con su hora: AAAA-MM-DD_HHMM.
  *
  * Al copiar se guarda la huella de cada base, tomada de la misma instantánea que el volcado:
  * `comprobar` compara con ella y no con la base viva, que para entonces ya ha cambiado. Las
@@ -16,7 +21,7 @@
  */
 import { spawn } from 'node:child_process';
 import { createReadStream, createWriteStream, mkdirSync, readdirSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -51,6 +56,8 @@ export const DATABASES = [
 const SUFFIX = '.dump.enc';
 const FINGERPRINTS = 'huellas.json';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Una copia: la última de ese día o, con su hora, una anterior. */
+const COPY = /^\d{4}-\d{2}-\d{2}(_\d{4})?$/;
 
 /** Reparte un flujo en trozos de tamaño fijo y marca el último. */
 async function* fixedChunks(source: AsyncIterable<Buffer>, size: number) {
@@ -199,7 +206,9 @@ export async function backup(
 ) {
   await initCrypto();
   const key = backupKey();
-  const target = join(dir, day);
+  // Aparte hasta que esté entera: a medias no puede llevarse por delante la buena de hoy (SIM-02).
+  const target = join(dir, `${day}.parcial`);
+  await rm(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true, mode: 0o700 });
   const fingerprints: Record<string, string> = {};
   const clients = databases.map(clientOf);
@@ -217,7 +226,20 @@ export async function backup(
   }
   // Va lo último: una copia sin huellas es una copia a medias.
   await writeFile(join(target, FINGERPRINTS), JSON.stringify(fingerprints), { mode: 0o600 });
-  return target;
+  const final = join(dir, day);
+  await setAside(final);
+  await rename(target, final);
+  return final;
+}
+
+/** Si ya hay una copia de ese día, pasa a llamarse también con la hora en que se terminó. */
+async function setAside(folder: string): Promise<void> {
+  const done = await stat(join(folder, FINGERPRINTS)).catch(() => null);
+  // Sin huellas no llegó a acabarse: no vale nada.
+  if (!done) return rm(folder, { recursive: true, force: true });
+  const time = done.mtime.toISOString().slice(11, 16).replace(':', '');
+  await rm(`${folder}_${time}`, { recursive: true, force: true });
+  await rename(folder, `${folder}_${time}`);
 }
 
 const onServer = (order: string) => withDatabase('postgres', (client) => client.query(order));
@@ -266,14 +288,15 @@ async function restoreDay(folder: string, fingerprints: Record<string, string>, 
   if (failures.length) throw new Error(`Restauración incompleta: ${failures.join(', ')}`);
 }
 
-/** Quita las bases a medio restaurar. Las de `_anterior` no: pueden ser lo único bueno que queda. */
-const dropAll = (suffix: '_nueva' | '_restore_check') =>
+/** Quita las bases de una restauración. Las de `_anterior`, solo cuando alguien lo pide. */
+const dropAll = (suffix: '_nueva' | '_restore_check' | '_anterior') =>
   withDatabase('postgres', async (client) => {
     const { rows } = await client.query<{ statement: string }>(
       "select format('drop database %I', datname) as statement from pg_database where datname ~ $1",
       [`^lumen_[a-z]+${suffix}$`],
     );
     for (const { statement } of rows) await client.query(statement);
+    return rows.length;
   });
 
 /** Restaura la última copia en bases temporales y falla si falta alguna o no coincide con su huella. */
@@ -335,7 +358,7 @@ export async function restore(
   expected = DATABASES,
   staff = 'lumen_staff',
 ) {
-  if (!DAY.test(day)) throw new Error('El día se escribe AAAA-MM-DD');
+  if (!COPY.test(day)) throw new Error('El día se escribe AAAA-MM-DD, o AAAA-MM-DD_HHMM');
   await initCrypto();
   const copy = await copyOf(dir, day);
   const databases = [...new Set([...expected, ...Object.keys(copy)])];
@@ -371,11 +394,47 @@ export async function restore(
     ];
     // Una sola orden es una sola transacción.
     await onServer(renames.join(';'));
+    if (current.length)
+      process.stdout.write(
+        'Lo decidido y borrado después de la copia ha vuelto a estar como antes. Mira «Después de restaurar» en docs/ALOJAMIENTO.md\n',
+      );
   } catch (error) {
     await dropAll('_nueva');
     throw error;
   }
 }
+
+const accountIds = async (client: Client): Promise<string[]> => {
+  const { rows } = await client.query<{ id: string }>('select id from identity.accounts');
+  return rows.map(({ id }) => id);
+};
+
+/**
+ * Pide al servidor que repita las bajas posteriores a la copia: las cuentas que han vuelto y ya no
+ * estaban en lo que había antes de restaurar (SIM-09). No se hace solo al restaurar: si lo que se
+ * arregla es justo un borrado por error, las volvería a borrar. Las sesiones se cierran ya.
+ */
+export async function repeatDeletions(identity = 'lumen_identity'): Promise<number> {
+  const before = new Set(await withDatabase(`${identity}_anterior`, accountIds));
+  return withDatabase(identity, async (client) => {
+    const deleted = (await accountIds(client)).filter((id) => !before.has(id));
+    await client.query('begin');
+    await client.query('create schema if not exists server');
+    await client.query('create table if not exists server.deleted_accounts (id uuid primary key)');
+    await client.query(
+      'insert into server.deleted_accounts select unnest($1::uuid[]) on conflict do nothing',
+      [deleted],
+    );
+    await client.query(
+      'update identity.sessions set revoked_at = now() where revoked_at is null and account_id = any($1::uuid[])',
+      [deleted],
+    );
+    await client.query('commit');
+    return deleted.length;
+  });
+}
+
+const say = (text: string) => process.stdout.write(`${text}\n`);
 
 if (require.main === module) {
   const dir = process.env.BACKUP_DIR ?? 'backups';
@@ -384,10 +443,15 @@ if (require.main === module) {
     copia: () => backup(dir),
     comprobar: () => restoreCheck(dir),
     restaurar: () => restore(dir, day),
+    'repetir-bajas': async () =>
+      say(`Bajas por repetir: ${await repeatDeletions()}. El servidor las hace en la próxima hora`),
+    terminar: async () => say(`Bases «_anterior» borradas: ${await dropAll('_anterior')}`),
   };
   const task = commands[command ?? '']?.();
   if (!task) {
-    console.error('Uso: backup.js copia | comprobar | restaurar AAAA-MM-DD');
+    console.error(
+      'Uso: backup.js copia | comprobar | restaurar AAAA-MM-DD | repetir-bajas | terminar',
+    );
     process.exit(2);
   }
   task.catch((error: Error) => {

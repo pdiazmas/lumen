@@ -8,15 +8,21 @@ import { useResource } from '@/lib/useResource';
 
 const CHANNEL: Record<string, string> = { email: 'Correo', sms: 'SMS' };
 const megabytes = (bytes: number) => `${(bytes / 1024 ** 2).toFixed(0)} MB`;
+const seconds = (ms: number) =>
+  `${(ms / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`;
 const when = (at: string | null) => (at ? formatDateTime(at) : 'Aún no');
 
 /** Cuándo salió bien y cuándo falló por última vez cada cosa que el servidor hace por su cuenta. */
 function Outcomes({ label, list }: { label: string; list: Outcome[] }) {
+  const timed = list.some(({ ms }) => ms !== null);
   return (
     <section className="card" aria-label={label}>
       <h2>{label}</h2>
-      <Table label={label} head={['Qué', 'Estado', 'Última vez bien', 'Último fallo']}>
-        {list.map(({ name, okAt, failedAt, failing }) => (
+      <Table
+        label={label}
+        head={['Qué', 'Estado', 'Última vez bien', ...(timed ? ['Tardó'] : []), 'Último fallo']}
+      >
+        {list.map(({ name, okAt, failedAt, failing, ms }) => (
           <tr key={name}>
             <td className="free">{CHANNEL[name] ?? name}</td>
             <td>
@@ -29,6 +35,7 @@ function Outcomes({ label, list }: { label: string; list: Outcome[] }) {
               )}
             </td>
             <td className="fix">{when(okAt)}</td>
+            {timed ? <td className="fix">{ms === null ? '' : seconds(ms)}</td> : null}
             <td className="fix">{failedAt ? formatDateTime(failedAt) : 'Ninguno'}</td>
           </tr>
         ))}
@@ -37,7 +44,9 @@ function Outcomes({ label, list }: { label: string; list: Outcome[] }) {
   );
 }
 
-function Inside({ status: { databases, tasks, messages, startedAt } }: { status: ServiceStatus }) {
+function Inside({ status }: { status: ServiceStatus }) {
+  const { databases, databaseLimit, tasks, messages, startedAt } = status;
+  const used = databases.reduce((total, { bytes }) => total + (bytes ?? 0), 0);
   return (
     <>
       <p className="t-body-sm mut">
@@ -45,6 +54,13 @@ function Inside({ status: { databases, tasks, messages, startedAt } }: { status:
       </p>
       <section className="card" aria-label="Bases de datos">
         <h2>Bases de datos</h2>
+        <span className="mut">
+          Entre todas ocupan {megabytes(used)}
+          {databaseLimit
+            ? ` de ${megabytes(databaseLimit)} (${Math.round((used / databaseLimit) * 100)} %)`
+            : ''}
+          .
+        </span>
         <Table label="Bases de datos" head={['Base', 'Estado', 'Ocupa']}>
           {databases.map(({ name, bytes }) => (
             <tr key={name}>

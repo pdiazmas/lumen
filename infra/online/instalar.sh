@@ -80,5 +80,5 @@ ln -sf "$app/infra/online/lumen.sh" /usr/local/sbin/lumen
 install -m 0644 infra/online/systemd/* /etc/systemd/system/
 systemctl daemon-reload
 lumen desplegar
-systemctl enable --now lumen-actualizar.timer lumen-copia.timer
+systemctl enable --now lumen-actualizar.timer lumen-copia.timer lumen-comprobar.timer
 echo "✓ LUMEN en https://$domain"

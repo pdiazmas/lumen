@@ -1,0 +1,9 @@
+[Unit]
+Description=LUMEN: prueba semanal de la copia de seguridad
+
+[Timer]
+OnCalendar=Sun *-*-* 05:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

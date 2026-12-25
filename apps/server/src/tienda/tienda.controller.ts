@@ -18,6 +18,8 @@ import {
   type Shop,
   type ShopOrder,
   type ShopOrders,
+  ReviewReportSchema,
+  type ReviewReport,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
 import type { Tienda } from '@lumen/tienda';
@@ -131,6 +133,19 @@ export class TiendaController {
     await this.reports.report(
       reportFrom(me.accountId, target, body.reason, report.id, body.text || null),
     );
+  }
+
+  /** Denuncia de una opinión, igual que la de un producto (MED-07). */
+  @Post('reviews/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    const reviews = this.tienda.moderation;
+    return this.reports.reportReview({ origin: 'tienda', id, reviews }, me.accountId, body);
   }
 
   @Get('shops/:id')

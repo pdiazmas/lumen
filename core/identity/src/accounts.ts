@@ -49,3 +49,24 @@ export async function accountContacts(ctx: IdentityContext, accountId: string) {
     addedAt: c.createdAt,
   }));
 }
+
+/** Escribe a la persona por todos sus contactos. */
+export async function tellOwner(
+  ctx: IdentityContext,
+  accountId: string,
+  template: string,
+  vars: Record<string, string> = {},
+): Promise<void> {
+  const sent = await Promise.allSettled(
+    (await accountContacts(ctx, accountId)).map(({ channel, value }) =>
+      ctx.sender.send(
+        { channel: channel === 'phone' ? 'sms' : 'email', address: value },
+        template,
+        vars,
+      ),
+    ),
+  );
+  // Con que llegue por uno, se ha enterado.
+  const failed = sent.find((result) => result.status === 'rejected');
+  if (failed && !sent.some((result) => result.status === 'fulfilled')) throw failed.reason;
+}

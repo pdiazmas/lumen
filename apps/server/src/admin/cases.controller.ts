@@ -1,22 +1,22 @@
 import {
   AppealResolutionSchema,
   CaseNumberSchema,
-  DecisionRequestSchema,
+  CaseDecisionSchema,
+  ClosingAnswerSchema,
   ModerationQueueQuerySchema,
   NoticeContentSchema,
-  ProposalAnswerSchema,
   TransparencyPeriodSchema,
   type AppealResolution,
   type CaseNumber,
   type DecisionAction,
-  type DecisionRequest,
+  type CaseDecision,
+  type ClosingAnswer,
   LumenError,
   type ModerationCase,
   type ModerationQueue,
   type ModerationQueueQuery,
   type NoticeContent,
   type OpenAppeal,
-  type ProposalAnswer,
   type StaffCase,
   type TransparencyPeriod,
   type TransparencyReport,
@@ -106,7 +106,7 @@ export class AdminCasesController {
   async decide(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(DecisionRequestSchema) body: DecisionRequest,
+    @ZodBody(CaseDecisionSchema) { seen, ...body }: CaseDecision,
   ): Promise<void> {
     const item = await this.moderation.cases.summary(id);
     if (item.status !== 'abierto') throw new LumenError('CONFLICT');
@@ -118,11 +118,11 @@ export class AdminCasesController {
       return proposals.propose(
         me,
         { kind: 'cierre', targetId: id, accountId, decision: body },
-        () => this.moderation.decisions.hold(id, me.member.id, body),
+        () => this.moderation.decisions.hold(id, me.member.id, body, seen),
       );
     }
     await this.access.record(me, `Decisión: ${ACTION[body.action]}`, grant);
-    await this.moderation.decisions.decide(id, me.member.id, body);
+    await this.moderation.decisions.decide(id, me.member.id, body, { seen });
   }
 
   @Post('cases/:id/proposal')
@@ -130,14 +130,16 @@ export class AdminCasesController {
   async answer(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
-    @ZodBody(ProposalAnswerSchema) body: ProposalAnswer,
+    @ZodBody(ClosingAnswerSchema) { seen, ...body }: ClosingAnswer,
   ): Promise<void> {
     const item = await this.moderation.cases.summary(id);
     const action = `Cierre de cuenta ${body.approve ? 'aprobado' : 'rechazado'}`;
     await this.access.record(me, action, await this.accessTo(me, item, true));
     const { decisions } = this.moderation;
     await this.staff.proposals.answer(me, 'cierre', id, body, ({ by, decision }) =>
-      body.approve ? decisions.decide(id, by.id, decision!, me.member.id) : decisions.release(id),
+      body.approve
+        ? decisions.decide(id, by.id, decision!, { approvedBy: me.member.id, seen })
+        : decisions.release(id),
     );
   }
 

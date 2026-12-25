@@ -79,6 +79,32 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         `Someone asked to recover your account. If it wasn't you, open LUMEN and cancel it within ${v.hours} hours.`,
     },
   },
+  sessions_closed: {
+    es: {
+      sms: () =>
+        'LUMEN: soporte ha cerrado todas tus sesiones para proteger tu cuenta. Entra de nuevo y revisa Seguridad.',
+      subject: () => 'Hemos cerrado tus sesiones de LUMEN',
+      title: 'Hemos cerrado todas tus sesiones',
+      body: () =>
+        'El equipo de soporte ha cerrado la sesión en todos tus dispositivos para proteger tu cuenta. Entra de nuevo y revisa en Ajustes, Seguridad, tus contactos y tus llaves de acceso. Si no lo esperabas, escríbenos desde Ayuda.',
+    },
+    ca: {
+      sms: () =>
+        'LUMEN: suport ha tancat totes les teves sessions per protegir el compte. Torna a entrar i revisa Seguretat.',
+      subject: () => 'Hem tancat les teves sessions de LUMEN',
+      title: 'Hem tancat totes les teves sessions',
+      body: () =>
+        "L'equip de suport ha tancat la sessió a tots els teus dispositius per protegir el teu compte. Torna a entrar i revisa a Ajustos, Seguretat, els teus contactes i les teves claus d'accés. Si no t'ho esperaves, escriu-nos des d'Ajuda.",
+    },
+    en: {
+      sms: () =>
+        'LUMEN: support has closed all your sessions to protect your account. Sign in again and check Security.',
+      subject: () => 'We have closed your LUMEN sessions',
+      title: 'We have closed all your sessions',
+      body: () =>
+        "Our support team has signed you out on all your devices to protect your account. Sign in again and check your contacts and passkeys in Settings, Security. If you weren't expecting this, write to us from Help.",
+    },
+  },
   notice_received: {
     es: notice(
       'Hemos recibido tu aviso',

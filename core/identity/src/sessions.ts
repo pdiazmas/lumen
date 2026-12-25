@@ -32,6 +32,9 @@ export interface Principal {
  * Reutilizar un token de refresco ya usado revoca la sesión entera: es señal de robo.
  */
 export class SessionService {
+  /** A quién se le dice que una cuenta tiene menos sesiones abiertas: al canal de avisos en directo. */
+  onClosed: (accountId: string) => void = () => {};
+
   constructor(private readonly ctx: IdentityContext) {}
 
   async open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
@@ -153,6 +156,7 @@ export class SessionService {
       )
       .returning({ id: sessions.id });
     if (closed.length === 0) throw new LumenError('NOT_FOUND');
+    this.onClosed(principal.accountId);
   }
 
   /** «Cerrar todas las demás»: deja abierta solo la sesión actual. */
@@ -167,6 +171,7 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
+    this.onClosed(principal.accountId);
   }
 
   /** Ids de las sesiones abiertas: la mensajería solo entrega a sus dispositivos. */
@@ -178,19 +183,31 @@ export class SessionService {
     return rows.map((r) => r.id);
   }
 
-  /** Cierra todas las sesiones de una cuenta (bloqueo de emergencia, borrado). */
-  async closeAll(accountId: string): Promise<void> {
-    await this.ctx.db
-      .update(sessions)
-      .set({ revokedAt: this.ctx.clock.now() })
-      .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+  /**
+   * Cierra todas las sesiones de una cuenta. Con `also`, a la vez que otro cambio de la cuenta: o
+   * las dos cosas, o ninguna.
+   */
+  async closeAll(
+    accountId: string,
+    also: (tx: IdentityContext['db']) => Promise<void> = async () => {},
+  ): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      await also(tx);
+      await tx
+        .update(sessions)
+        .set({ revokedAt: this.ctx.clock.now() })
+        .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+    });
+    this.onClosed(accountId);
   }
 
   private async revoke(sessionId: string) {
-    await this.ctx.db
+    const [session] = await this.ctx.db
       .update(sessions)
       .set({ revokedAt: this.ctx.clock.now() })
-      .where(eq(sessions.id, sessionId));
+      .where(eq(sessions.id, sessionId))
+      .returning({ accountId: sessions.accountId });
+    if (session) this.onClosed(session.accountId);
   }
 
   /**

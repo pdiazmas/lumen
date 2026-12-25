@@ -66,6 +66,8 @@ const detail = {
   mine: true,
   secondPerson: { needed: false, proposal: null as unknown },
   deciders: [],
+  revision: 3,
+  elsewhere: [] as { id: string; ref: string; action: string }[],
 };
 const proposed = (id: string, decision: unknown = null) => ({
   needed: true,
@@ -151,10 +153,45 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     const sent = calls.filter((c) => c.route === decision);
     expect(sent).toMatchObject([
       {
-        body: { action: 'retirar', ground: 'ilegal' },
+        body: { action: 'retirar', ground: 'ilegal', seen: 3 },
         headers: { Authorization: 'Bearer token-de-prueba' },
       },
     ]);
+  });
+
+  test('si llega otra denuncia mientras se escribe, se recarga el caso y no se pierde nada (CAR-01)', async () => {
+    const calls = await open(
+      {},
+      {
+        [`GET admin/moderation/cases/${ID}`]: [
+          { body: detail },
+          { body: { ...detail, revision: 4, reasons: [{ reason: 'menor', reports: 3 }] } },
+        ],
+        [decision]: [{ status: 409, body: { error: { code: 'CONFLICT' } } }, DONE],
+      },
+    );
+    click('Retirar contenido');
+    type('Motivos que leerá la persona', 'La publicación insulta y amenaza a otra persona.');
+    click('Guardar decisión');
+    expect(await screen.findByText(/ha llegado otra denuncia o alguien/)).toBeTruthy();
+    await waitFor(() => expect(calls).toHaveLength(3));
+    click('Guardar decisión');
+    expect(await screen.findByText('Decisión guardada.')).toBeTruthy();
+    expect(calls.filter((c) => c.route === decision).map((c) => c.body)).toMatchObject([
+      { seen: 3 },
+      { seen: 4, statement: 'La publicación insulta y amenaza a otra persona.' },
+    ]);
+  });
+
+  test('se ve qué otros casos mantienen una medida, con su enlace', async () => {
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: { ...detail, elsewhere: [{ id: OTHER, ref: 'M-12', action: 'restringir' }] },
+      },
+    });
+    as('moderacion', <CasePage />);
+    const link = (await screen.findByText('M-12')) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(`/moderacion/${OTHER}`);
   });
 
   test('una cuenta no se retira: se restringe o, confirmándolo, se cierra', async () => {
@@ -223,7 +260,7 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     click('Avisar');
     type('Motivos que leerá la persona', 'La publicación insulta a otra persona.');
     click('Guardar decisión');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/ya está decidido/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/alguien lo ha decidido/);
   });
 
   test('si la sesión caduca a medias, el texto sigue ahí al volver (PAN-05)', async () => {
@@ -480,6 +517,7 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
         },
       ],
       'POST admin/people/access': { body: { status: 'activo' } },
+      [`POST admin/people/accounts/${ID}/sessions/close`]: { status: 204 },
     });
     as('soporte', <AccountPage />);
     await screen.findByLabelText('Por qué lo necesitas');
@@ -492,6 +530,10 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
     expect(screen.getByText('Rechazada')).toBeTruthy();
     expect(screen.getByText(/1 denuncia$/)).toBeTruthy();
     expect(screen.queryByText('Decidir')).toBeNull();
+    // Una cuenta robada: se confirma antes de cerrar nada (MED-11).
+    click('Cerrar todas las sesiones');
+    click('Sí, cerrar todas');
+    expect(await screen.findByText('Sesiones cerradas en todos sus dispositivos.')).toBeTruthy();
   });
 
   test('buscar pregunta una vez, al enviar (INT-14)', async () => {
@@ -788,7 +830,7 @@ describe('personal del panel (SEG-52)', () => {
     expect(screen.queryByText('Guardar decisión')).toBeNull();
     click('Retirar la propuesta');
     expect(await screen.findByText('Guardar decisión')).toBeTruthy();
-    expect(calls[1]).toMatchObject({ body: { id: OTHER, approve: false } });
+    expect(calls[1]).toMatchObject({ body: { id: OTHER, approve: false, seen: 3 } });
   });
 
   test('antes de aprobar un acceso se ve de quién son los datos y qué se abre (INT-11)', async () => {
@@ -880,6 +922,7 @@ describe('sesión y estado (INT-06, INT-12)', () => {
       okAt: failing ? null : NOW,
       failedAt: failing ? NOW : null,
       failing,
+      ms: name === 'email' ? null : 1_240,
     });
     const health = { status: 'ok', version: 'abc1234', pillars: [] };
     const status = (failing: boolean) => ({
@@ -887,6 +930,7 @@ describe('sesión y estado (INT-06, INT-12)', () => {
         version: 'abc1234',
         startedAt: NOW,
         databases: [{ name: 'lumen_social', bytes: 9_437_184 }],
+        databaseLimit: 94_371_840,
         tasks: [outcome('pagos programados', failing)],
         messages: [outcome('email', false)],
       },
@@ -900,7 +944,9 @@ describe('sesión y estado (INT-06, INT-12)', () => {
     expect(await screen.findByText('Funciona a medias')).toBeTruthy();
     const task = screen.getByText('pagos programados').closest('tr')!;
     expect(within(task).getByText('Falla')).toBeTruthy();
+    expect(within(task).getByText('1,2 s')).toBeTruthy();
     expect(screen.getByText('9 MB')).toBeTruthy();
+    expect(screen.getByText('Entre todas ocupan 9 MB de 90 MB (10 %).')).toBeTruthy();
     expect(within(screen.getByText('Correo').closest('tr')!).getByText('Bien')).toBeTruthy();
     cleanup();
     as('seguridad', <ServiceStatus />);

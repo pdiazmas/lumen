@@ -1,4 +1,5 @@
 import type {
+  DecisionAction,
   CaseDetail,
   CaseEvidence,
   Decision,
@@ -14,14 +15,20 @@ import {
   desc,
   eq,
   exists,
+  gte,
   inArray,
   isNotNull,
   isNull,
+  lte,
   min,
+  ne,
   or,
+  notExists,
   sql,
+  type SQL,
 } from 'drizzle-orm';
-import type { ModerationContext } from './context';
+import { alias } from 'drizzle-orm/pg-core';
+import type { ModerationContext, ModerationDb } from './context';
 import { appeals, cases, decisions, notices, reports } from './schema';
 
 type CaseRow = typeof cases.$inferSelect;
@@ -71,6 +78,47 @@ export const openCaseOf = (t: Pick<CaseRow, 'origin' | 'target' | 'targetId'>) =
     eq(cases.targetId, t.targetId),
     eq(cases.status, 'abierto'),
   );
+
+/** Los casos, abiertos o no, sobre el mismo contenido. */
+export const sameContent = (row: CaseRow) =>
+  and(eq(cases.origin, row.origin), eq(cases.target, row.target), eq(cases.targetId, row.targetId));
+
+/** Las medidas que recaen en la cuenta y no en un contenido. */
+export const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
+
+/**
+ * La decisión vigente de cada caso que cumple `where`: la última, salvo que la haya sustituido la del
+ * caso al que se unió.
+ */
+export function decisionsInForce(db: ModerationDb, where: SQL | undefined) {
+  const later = alias(decisions, 'later');
+  return db
+    .selectDistinctOn([decisions.caseId], {
+      id: decisions.caseId,
+      seq: cases.seq,
+      action: decisions.action,
+    })
+    .from(decisions)
+    .innerJoin(cases, eq(cases.id, decisions.caseId))
+    .where(
+      and(
+        where,
+        notExists(
+          db
+            .select({ id: later.id })
+            .from(later)
+            .where(
+              and(
+                eq(later.caseId, cases.joinedTo),
+                gte(later.decidedAt, cases.joinedAt),
+                lte(decisions.decidedAt, cases.joinedAt),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(decisions.caseId, desc(decisions.decidedAt), desc(decisions.id));
+}
 
 export function toDecision(row: DecisionRow): Decision {
   return {
@@ -228,7 +276,7 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [[summary], evidence, received, reasons, history] = await Promise.all([
+    const [[summary], evidence, received, reasons, history, elsewhere] = await Promise.all([
       this.withCounts([row]),
       this.evidence(row),
       this.ctx.db
@@ -243,6 +291,7 @@ export class CaseService {
         .groupBy(reports.reason)
         .orderBy(desc(people), asc(reports.reason)),
       this.decisions(caseId),
+      this.elsewhere(row),
     ]);
     return {
       case: summary!,
@@ -256,7 +305,23 @@ export class CaseService {
         approvedBy: d.approvedBy,
       })),
       appeals: await this.appeals(row, history),
+      revision: row.revision,
+      elsewhere,
     };
+  }
+
+  /** Las medidas que otros casos mantienen sobre este contenido o sobre su cuenta. */
+  private async elsewhere(row: CaseRow) {
+    const others = (where: SQL | undefined) =>
+      decisionsInForce(this.ctx.db, and(where, ne(cases.id, row.id)));
+    const [onContent, onAccount] = await Promise.all([
+      others(sameContent(row)),
+      row.accountId ? others(eq(cases.accountId, row.accountId)) : [],
+    ]);
+    return [
+      ...onContent.filter(({ action }) => action === 'retirar'),
+      ...onAccount.filter(({ action }) => ON_ACCOUNT.includes(action)),
+    ].map(({ id, seq, action }) => ({ id, ref: caseRef(seq), action }));
   }
 
   /** Lo denunciado, con los mensajes o fotos concretos que señaló quien denunció. */
