@@ -42,6 +42,8 @@ export interface Refund {
   /** Cuenta que pagó y a la que vuelve el dinero. */
   account: AccountRow;
   from: AccountRow;
+  /** A dónde va si esa cuenta ya está cerrada; sin ella, no se devuelve. */
+  unclaimed?: AccountRow;
   /** Sin importe se devuelve el cargo entero. */
   amountCents?: number;
 }
@@ -196,8 +198,8 @@ export class Ledger {
    * primero: así las devoluciones y el cashback de una persona van en fila y ninguna suma de más.
    */
   async refund(tx: WalletTx, refund: Refund): Promise<TransferRow> {
-    const { chargeId, account, from, idempotencyKey } = refund;
-    await this.lock(tx, { debit: from, credit: account });
+    const { chargeId, account, from, unclaimed, idempotencyKey } = refund;
+    const open = await this.lock(tx, { debit: from, credit: account });
     const [charge] = await tx
       .select()
       .from(transfers)
@@ -210,16 +212,19 @@ export class Ledger {
       );
     if (!charge) throw new LumenError('NOT_FOUND');
     const amountCents = refund.amountCents ?? charge.amountCents;
-    if (!(await this.find(account.ownerId!, idempotencyKey, tx))) {
-      const refunded = await this.refundedCents(tx, charge.id);
-      if (refunded + amountCents > charge.amountCents) throw new LumenError('CONFLICT');
+    const done = await this.find(account.ownerId!, idempotencyKey, tx);
+    if (done) {
+      if (done.refundOf === charge.id && done.amountCents === amountCents) return done;
+      throw new LumenError('CONFLICT');
     }
+    const refunded = await this.refundedCents(tx, charge.id);
+    if (refunded + amountCents > charge.amountCents) throw new LumenError('CONFLICT');
     return this.post(tx, {
       kind: 'reembolso',
       initiatorId: account.ownerId!,
       idempotencyKey,
       debit: from,
-      credit: account,
+      credit: open || !unclaimed ? account : unclaimed,
       amountCents,
       concept: charge.concept,
       refundOf: charge.id,

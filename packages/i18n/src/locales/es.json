@@ -479,6 +479,7 @@
     "cardsFrozen": "Tarjetas congeladas",
     "cardsFrozenSub": "No se podrá pagar ni retirar",
     "paymentsStopped": "Pagos y transferencias parados",
+    "paymentsStoppedSub": "Tampoco salen los programados",
     "sessionsClosed": "Todas las sesiones cerradas",
     "sessionsClosedSub": "Menos este dispositivo",
     "emergencySubCore": "Cierra todas las sesiones y congela la cuenta",
@@ -493,7 +494,7 @@
     "freezeNoteBoth": "Para reactivarla necesitarás un selfie y tu passkey o tu contraseña de dos pasos.",
     "frozenTitle": "Cuenta congelada",
     "frozenAlert": "Tu cuenta está congelada",
-    "frozenText": "Desde el {{date}}. Nadie puede pagar ni enviar dinero. Solo se puede entrar para reactivarla.",
+    "frozenText": "Desde el {{date}}. Nadie puede pagar ni enviar dinero, y los pagos programados no salen. Solo se puede entrar para reactivarla.",
     "state": "Estado",
     "cards": "Tarjetas",
     "cardsValue": "Congeladas",
@@ -2756,7 +2757,27 @@
       "limite": "Pasa de tu límite mensual.",
       "comercio": "Has bloqueado ese comercio.",
       "saldo": "No tenías saldo suficiente.",
-      "seguridad": "Tus envíos estaban parados por seguridad."
+      "seguridad": "Tus envíos estaban parados por seguridad.",
+      "cancelada": "Esta tarjeta ya no vale."
+    },
+    "cashOut": {
+      "title": "Sacar tu dinero",
+      "text": "Transfiérelo a una cuenta tuya en otro banco. Lo que tengas en huchas pasa antes a tu cuenta.",
+      "transfer": "Transferir a otro banco",
+      "emptyPots": "Pasar las huchas a la cuenta",
+      "none": "No queda dinero",
+      "noneText": "Tu cuenta y tus huchas están a cero.",
+      "onlyOut": "Ahora solo puedes transferir a otros bancos, no a cuentas de LUMEN.",
+      "restricted": "Tu cuenta está limitada",
+      "restrictedText": "Mientras dure no puedes pagar ni recargar. Lo que cobres entra igual y puedes sacar tu dinero a otro banco.",
+      "unverified": "Verifica tu identidad",
+      "unverifiedText": "Hasta entonces no puedes pagar ni recargar, pero sí sacar tu dinero a otro banco.",
+      "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar."
+    },
+    "repeated": {
+      "title": "Esto ya estaba hecho",
+      "text": "Se hizo el {{at}} y no se ha enviado otra vez.",
+      "again": "Hacer otro igual"
     }
   },
   "comida": {

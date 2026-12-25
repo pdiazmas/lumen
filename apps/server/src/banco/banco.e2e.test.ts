@@ -453,6 +453,9 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     'get /v1/banco/debits',
     'put /v1/banco/debits/mandates/{id}',
     'post /v1/banco/debits/{id}/return',
+    // Llevárselo a otro banco; pagar a alguien de LUMEN lo corta la Cartera (EST3-03).
+    'post /v1/banco/transfers',
+    'post /v1/banco/transfers/check',
   ]);
 
   test('cada ruta pide sesión y, salvo las de ver y proteger lo propio, identidad verificada', async () => {

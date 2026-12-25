@@ -16,7 +16,7 @@ import {
   type PhysicalCardOrder,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gte, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import { monthOf, monthRange, idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
@@ -32,6 +32,7 @@ type CardRow = typeof cards.$inferSelect;
 const IN_USE: CardStatus[] = ['activa', 'congelada'];
 const VALID_YEARS = 4;
 const DECLINES_SHOWN = 10;
+const DECLINES_KEPT_MS = 365 * 24 * 3600_000;
 
 /** Una compra que la tarjeta no deja pasar, con el porqué. */
 class DeclinedPurchase extends LumenError {
@@ -85,8 +86,7 @@ export class CardService {
   }
 
   private async holderName(ownerId: string): Promise<string> {
-    const [profile] = await this.ctx.identity.profiles([ownerId]);
-    return (profile?.displayName ?? profile?.username ?? '').toUpperCase();
+    return (await this.ctx.identity.standing(ownerId)).name.toUpperCase();
   }
 
   private async view(row: CardRow, holder: string): Promise<Card> {
@@ -247,7 +247,7 @@ export class CardService {
   /** Por qué los controles de la tarjeta no dejan pasar la compra; `null` si la dejan. */
   private refusal(row: CardRow, purchase: CardPurchase, spentCents: number) {
     const channelOn = { online: row.online, contactless: row.contactless, cajero: row.atm };
-    if (row.status === 'congelada') return 'congelada';
+    if (row.status === 'congelada' || row.status === 'cancelada') return row.status;
     if (row.status !== 'activa') return 'inactiva';
     if (this.isExpired(row)) return 'caducada';
     if (!channelOn[purchase.channel]) return 'canal';
@@ -290,8 +290,15 @@ export class CardService {
   /** Las rechazadas con cualquiera de sus tarjetas desde una fecha, para avisar. */
   async declinesSince(ownerId: string, since: Date) {
     return this.ctx.db
-      .select()
+      .select({
+        id: cardDeclines.id,
+        amountCents: cardDeclines.amountCents,
+        createdAt: cardDeclines.createdAt,
+        /** Una tarjeta cancelada ya no se puede abrir. */
+        cardId: sql<string | null>`case when ${cards.status} <> 'cancelada' then ${cards.id} end`,
+      })
       .from(cardDeclines)
+      .innerJoin(cards, eq(cards.id, cardDeclines.cardId))
       .where(and(eq(cardDeclines.ownerId, ownerId), gte(cardDeclines.id, idFrom(since))))
       .orderBy(desc(cardDeclines.id))
       .limit(DECLINES_SHOWN);
@@ -309,16 +316,20 @@ export class CardService {
       if (reason) {
         const createdAt = this.ctx.clock.now();
         const { merchant, amountCents, channel } = input;
-        await this.ctx.db.insert(cardDeclines).values({
-          id: uuidv7(createdAt.getTime()),
-          ownerId,
-          cardId,
-          merchant,
-          amountCents,
-          channel,
-          reason,
-          createdAt,
-        });
+        await this.ctx.db
+          .insert(cardDeclines)
+          .values({
+            id: uuidv7(createdAt.getTime()),
+            ownerId,
+            cardId,
+            merchant,
+            amountCents,
+            channel,
+            reason,
+            operationKey: input.idempotencyKey,
+            createdAt,
+          })
+          .onConflictDoNothing();
       }
       throw error;
     }
@@ -330,7 +341,7 @@ export class CardService {
    */
   private async charge(ownerId: string, cardId: string, input: CardPurchase): Promise<Movement> {
     const [account, exterior] = await Promise.all([
-      this.accountService.require(ownerId),
+      this.accountService.requireVerified(ownerId),
       this.accountService.exterior(),
     ]);
     const transfer = await this.ledger.run(async (tx) => {
@@ -362,6 +373,12 @@ export class CardService {
     });
     const [movement] = await this.movements.hydrate(account, [transfer]);
     return movement!;
+  }
+
+  /** Las compras rechazadas se borran pasado un año: solo sirven para saber qué pasó. */
+  async purgeExpired(): Promise<void> {
+    const limit = new Date(this.ctx.clock.now().getTime() - DECLINES_KEPT_MS);
+    await this.ctx.db.delete(cardDeclines).where(lt(cardDeclines.createdAt, limit));
   }
 
   /** Baja de la cuenta de LUMEN: las tarjetas se cancelan y pierden nombre y dirección. */

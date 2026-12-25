@@ -4,4 +4,4 @@ import { perHour } from '../http/routes';
 export const MONEY_THROTTLE = perHour(60);
 
 /** Comprobar el nombre de un IBAN: suficiente para enviar, poco para ir probando nombres. */
-export const CHECK_THROTTLE = perHour(60);
+export const CHECK_THROTTLE = perHour(30);

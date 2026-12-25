@@ -52979,6 +52979,12 @@
                     "verified": {
                       "type": "boolean"
                     },
+                    "restricted": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "sandbox": {
                       "type": "boolean"
                     }
@@ -56909,6 +56915,7 @@
                             "type": "string",
                             "enum": [
                               "inactiva",
+                              "cancelada",
                               "congelada",
                               "caducada",
                               "canal",

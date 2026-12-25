@@ -92,12 +92,16 @@ export function createCenter({ sources, seen, topics, clock, ...options }: Cente
     return { items, failed: [...failed] };
   }
 
-  async function noticesFrom(from: CenterSource[], viewer: CenterViewer): Promise<Notices> {
+  async function noticesFrom(
+    from: CenterSource[],
+    viewer: CenterViewer,
+    adapt: (notice: Notice) => Notice | null = (notice) => notice,
+  ): Promise<Notices> {
     const [{ items, failed }, seenAt] = await Promise.all([
       collect(from, (s) => s.notices?.(viewer)),
       seen.seenAt(viewer.accountId),
     ]);
-    const shown = capped(items);
+    const shown = capped(items.flatMap((item) => adapt(item) ?? []));
     const since = seenAt?.toISOString() ?? '';
     return {
       notices: shown,
@@ -107,7 +111,9 @@ export function createCenter({ sources, seen, topics, clock, ...options }: Cente
   }
 
   return {
-    notices: async (viewer: CenterViewer) => noticesFrom(await active(viewer.accountId), viewer),
+    /** `adapt` cambia o quita avisos para una app que no los conoce todos; lo quitado no cuenta. */
+    notices: async (viewer: CenterViewer, adapt?: (notice: Notice) => Notice | null) =>
+      noticesFrom(await active(viewer.accountId), viewer, adapt),
 
     /** Inicio unificado (TRV-02): lo destacado de cada pilar y cuántos avisos quedan por ver. */
     async home(viewer: CenterViewer): Promise<Home> {

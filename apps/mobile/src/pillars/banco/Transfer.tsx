@@ -8,7 +8,8 @@ import {
   type TransferCheckResult,
 } from '@lumen/contracts';
 import { Button, ListItem, Switch, TextField } from '@lumen/ui';
-import { useCallback, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
@@ -18,6 +19,7 @@ import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
+import { useSession } from '@/state/session';
 import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
@@ -38,29 +40,36 @@ export default function Transfer() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { spoken } = useBalance();
+  const closed = useSession((s) => s.account?.status === 'closed');
+  const { importe } = useLocalSearchParams<{ importe?: string }>();
   const load = useCallback(
     async () => ({
-      saved: (await bancoApi.beneficiaries()).beneficiaries,
+      // Con la cuenta cerrada no se ven, pero se puede sacar el dinero escribiendo el IBAN.
+      saved: closed ? [] : (await bancoApi.beneficiaries()).beneficiaries,
       balance: (await bancoApi.status()).account?.balanceCents ?? 0,
     }),
-    [],
+    [closed],
   );
   const { data, failed, reload } = useResource(load);
   const [beneficiary, setBeneficiary] = useState('');
   const [iban, setIban] = useState('');
   // El IBAN se corrige al salir del campo: mientras se escribe siempre estaría «mal».
   const [ibanDone, setIbanDone] = useState(false);
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(importe ?? '');
   const [concept, setConcept] = useState('');
   const [instant, setInstant] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [sent, setSent] = useState<Movement | null>(null);
   const [checked, setChecked] = useState(UNCHECKED);
   const date = useFormatDate({ dateStyle: 'long', timeZone: 'UTC' });
-  /** Otro IBAN: lo comprobado del anterior ya no vale. */
-  const changeIban = (text: string) => {
-    setIban(text);
+  /** A quién va lo escrito ahora mismo: una comprobación que llega tarde no vale para otro destino. */
+  const written = useRef('');
+  /** Otro destino: lo comprobado del anterior ya no vale. */
+  const changeTo = (to: { iban?: string; beneficiary?: string }) => {
+    if (to.iban !== undefined) setIban(to.iban);
+    if (to.beneficiary !== undefined) setBeneficiary(to.beneficiary);
     setChecked(UNCHECKED);
+    written.current = '';
   };
   const cents = parseAmount(amount);
   const balance = data?.balance ?? 0;
@@ -76,17 +85,26 @@ export default function Transfer() {
   const send = useMoneyAction(
     'transferencia',
     async (transfer: Omit<SepaTransferCreate, 'idempotencyKey'>, idempotencyKey) => {
-      setSent(await bancoApi.transfer({ ...transfer, idempotencyKey }));
+      const movement = await bancoApi.transfer({ ...transfer, idempotencyKey });
+      setSent(movement);
       setConfirming(false);
+      return movement;
     },
-    { NOT_FOUND: 'banco.payeeGone', VALIDATION_FAILED: 'banco.transferSelf' },
+    {
+      FORBIDDEN: 'banco.cashOut.onlyOut',
+      NOT_FOUND: 'banco.payeeGone',
+      VALIDATION_FAILED: 'banco.transferSelf',
+    },
   );
   const review = useAction(async () => {
     if (!body.success) return;
+    const to = JSON.stringify([body.data.iban, body.data.beneficiary]);
+    written.current = to;
     // Si no se puede comprobar, se sigue: la transferencia tiene sus propias reglas.
     const result = await bancoApi
       .checkTransfer({ iban: body.data.iban, beneficiary: body.data.beneficiary })
       .catch(() => UNCHECKED);
+    if (written.current !== to) return;
     setChecked(result);
     setConfirming(!result.availableOn);
   });
@@ -104,6 +122,7 @@ export default function Transfer() {
           name: sent.concept,
         })}
         text={t(instant ? 'banco.transferInstantText' : 'banco.transferOrdinaryText')}
+        repeated={send.repeated && { at: sent.at, onAgain: () => setSent(null) }}
       >
         <Details rows={[{ label: t('banco.reference'), value: sent.reference }]} />
       </Done>
@@ -136,10 +155,7 @@ export default function Transfer() {
                 subtitle={maskIban(item.iban)}
                 accessibilityLabel={`${item.name}. ${t('banco.ibanEnding', { last: item.iban.slice(-4) })}`}
                 last={i === data.saved.length - 1}
-                onPress={() => {
-                  setBeneficiary(item.name);
-                  changeIban(formatIban(item.iban));
-                }}
+                onPress={() => changeTo({ beneficiary: item.name, iban: formatIban(item.iban) })}
               />
             ))}
           </View>
@@ -154,7 +170,7 @@ export default function Transfer() {
       <TextField
         label={t('banco.beneficiary')}
         value={beneficiary}
-        onChangeText={setBeneficiary}
+        onChangeText={(text) => changeTo({ beneficiary: text })}
         maxLength={BENEFICIARY_NAME_MAX}
         autoComplete="name"
       />
@@ -166,7 +182,7 @@ export default function Transfer() {
         value={iban}
         onChangeText={(text) => {
           setIbanDone(false);
-          changeIban(text);
+          changeTo({ iban: text });
         }}
         autoCapitalize="characters"
         autoCorrect={false}

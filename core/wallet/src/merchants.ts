@@ -65,7 +65,7 @@ export class MerchantService {
    */
   async payout(payeeId: string, input: MerchantPayout): Promise<Movement> {
     const [account, merchants, fees] = await Promise.all([
-      this.accounts.requireVerified(payeeId),
+      this.accounts.require(payeeId),
       this.accounts.system('comercios'),
       this.accounts.system('comisiones'),
     ]);
@@ -96,11 +96,15 @@ export class MerchantService {
     return movement!;
   }
 
-  /** Devuelve un cobro, entero o en parte. Nunca se devuelve más de lo que se cobró. */
+  /**
+   * Devuelve un cobro, entero o en parte. Nunca se devuelve más de lo que se cobró. Si quien pagó ya
+   * no tiene cuenta, el dinero espera en `sin-titular`.
+   */
   async refund(ownerId: string, input: MerchantRefund): Promise<Movement> {
-    const [account, merchants] = await Promise.all([
-      this.accounts.require(ownerId),
+    const [account, merchants, unclaimed] = await Promise.all([
+      this.accounts.everOf(ownerId),
       this.accounts.system('comercios'),
+      this.accounts.system('sin-titular'),
     ]);
     const row = await this.ledger.run((tx) =>
       this.ledger.refund(tx, {
@@ -109,6 +113,7 @@ export class MerchantService {
         idempotencyKey: input.idempotencyKey,
         account,
         from: merchants,
+        unclaimed,
         amountCents: input.amountCents,
       }),
     );

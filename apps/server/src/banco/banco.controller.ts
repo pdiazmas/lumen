@@ -28,7 +28,7 @@ import { Delete, Get, HttpCode, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowUnverified } from '../security/decorators';
+import { AllowClosed, AllowUnverified } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
@@ -41,6 +41,7 @@ const SEARCH_THROTTLE = perHour(300);
 @BancoRoutes()
 export class BancoController extends BancoEndpoints {
   @AllowUnverified()
+  @AllowClosed()
   @Get('account')
   status(@CurrentPrincipal() me: Principal): Promise<BankStatus> {
     return this.wallet.accounts.status(me.accountId);

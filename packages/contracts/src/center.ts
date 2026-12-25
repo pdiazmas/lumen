@@ -102,6 +102,13 @@ export const LATER_NOTICE_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
   'banco.cardDeclined',
 ]);
 
+/** Un aviso como lo entiende una app que no tolera los nuevos; `null` si no se le puede dar. */
+export function noticeForOldApp(notice: Notice): Notice | null {
+  // Que te paguen una petición es que te pagan: antes llegaba así.
+  if (notice.kind === 'banco.requestPaid') return { ...notice, kind: 'banco.payment' };
+  return LATER_NOTICE_KINDS.has(notice.kind) ? null : notice;
+}
+
 /** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
 export const ReceivedNoticesSchema = z.object({
   notices: knownOnly(NoticeSchema),

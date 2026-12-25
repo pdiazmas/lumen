@@ -2,7 +2,7 @@ import { LumenError, type Split, type SplitCreate } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import type { WalletContext, WalletTx } from './context';
+import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
 import type { PaymentService } from './payments';
 import type { RequestService } from './requests';
@@ -22,6 +22,8 @@ export class SplitService {
   ) {}
 
   async create(ownerId: string, input: SplitCreate): Promise<Split> {
+    const known = await this.repeated(this.ctx.db, ownerId, input);
+    if (known) return (await this.list(ownerId, known))[0]!;
     // Las mismas reglas que pedir dinero a cada una: con cuenta abierta y sin bloqueos.
     for (const person of input.people) await this.payments.parties(person, ownerId);
     const shareCents = Math.floor(input.totalCents / (input.people.length + 1));
@@ -61,7 +63,7 @@ export class SplitService {
   }
 
   /** El gasto que ya se dividió con esa clave; con otros datos, la clave no vale. */
-  private async repeated(tx: WalletTx, ownerId: string, input: SplitCreate) {
+  private async repeated(tx: WalletDb | WalletTx, ownerId: string, input: SplitCreate) {
     if (!input.idempotencyKey) return null;
     const [row] = await tx
       .select()

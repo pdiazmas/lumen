@@ -105,6 +105,8 @@ export class ScheduledPaymentService {
   }
 
   async create(ownerId: string, input: ScheduledPaymentCreate): Promise<ScheduledPayment> {
+    const known = await this.repeated(this.ctx.db, ownerId, input);
+    if (known) return this.one(known);
     // Las mismas comprobaciones que al pagar: cuenta propia, cuenta de destino y sin bloqueo.
     const { from, to } = await this.payments.parties(ownerId, input.to);
     const now = this.ctx.clock.now();
@@ -139,12 +141,16 @@ export class ScheduledPaymentService {
       });
       return newId;
     });
-    const [created] = await this.views(eq(scheduledPayments.id, id));
-    return created!;
+    return this.one(id);
+  }
+
+  private async one(id: string): Promise<ScheduledPayment> {
+    const [view] = await this.views(eq(scheduledPayments.id, id));
+    return view!;
   }
 
   /** El que ya se programó con esa clave: un reintento no crea dos cobros cada mes. */
-  private async repeated(tx: WalletTx, ownerId: string, input: ScheduledPaymentCreate) {
+  private async repeated(tx: WalletDb | WalletTx, ownerId: string, input: ScheduledPaymentCreate) {
     if (!input.idempotencyKey) return null;
     const [row] = await tx
       .select()

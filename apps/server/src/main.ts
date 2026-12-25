@@ -147,6 +147,7 @@ async function main() {
       ['reseñas borradas de Comida', async () => comida?.purgeReviews()],
       // Pagos programados que vencen hoy (BAN-40).
       ['pagos programados', async () => wallet?.scheduled.runDue(), 'banco'],
+      ['compras rechazadas', async () => wallet?.cards.purgeExpired(), 'banco'],
       // Lo que pasa su plazo de conservación se borra cada hora (SEC-32, docs/RETENCION.md).
       ['llamadas', async () => messaging?.calls.purgeExpired()],
       ['sobres', async () => messaging?.messages.purgeUndelivered()],

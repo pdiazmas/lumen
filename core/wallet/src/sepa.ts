@@ -34,8 +34,12 @@ export class SepaService {
     private readonly movements: MovementService,
   ) {}
 
+  /**
+   * Llevarse el dinero a otro banco se puede siempre, también con una medida de moderación o sin la
+   * identidad verificada (EST3-03): lo que esas dos cosas impiden es pagar a alguien de LUMEN.
+   */
   async send(ownerId: string, input: SepaTransferCreate): Promise<Movement> {
-    const from = await this.accounts.requireVerified(ownerId);
+    const from = await this.accounts.require(ownerId);
     // A la propia cuenta no hay nada que transferir.
     if (from.iban === input.iban) throw new LumenError('VALIDATION_FAILED');
     // Un reintento de lo ya enviado no vuelve a pasar las reglas del destino: el dinero ya salió.
@@ -79,6 +83,7 @@ export class SepaService {
     const [[owner], blocked] = await Promise.all([
       this.ctx.identity.profiles([inside.ownerId!]),
       this.ctx.identity.isBlockedBetween(from.ownerId!, inside.ownerId!),
+      this.accounts.requireVerified(from.ownerId!),
     ]);
     if (inside.closedAt || !owner || blocked) throw new LumenError('NOT_FOUND');
     return inside;
@@ -132,12 +137,10 @@ export class SepaService {
       this.ctx.identity.isBlockedBetween(ownerId, inside.ownerId!),
     ]);
     if (inside.closedAt || !owner || blocked) return { name: 'sin-comprobar', availableOn: null };
-    const { displayName, username } = owner;
-    if (isSameName(displayName ?? username, beneficiary)) {
-      return { name: 'coincide', availableOn: null };
-    }
-    // Un @usuario solo no dice cómo se llama: que no se parezca no significa nada.
-    return { name: displayName ? 'no-coincide' : 'sin-comprobar', availableOn: null };
+    // Un @usuario solo no dice cómo se llama: ni que se parezca ni que no significa nada.
+    if (!owner.displayName) return { name: 'sin-comprobar', availableOn: null };
+    const same = isSameName(owner.displayName, beneficiary);
+    return { name: same ? 'coincide' : 'no-coincide', availableOn: null };
   }
 
   /** Lo que se envió con un movimiento propio; `null` si no es una transferencia suya. */

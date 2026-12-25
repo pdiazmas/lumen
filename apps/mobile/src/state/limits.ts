@@ -16,5 +16,11 @@ const PAYING = /^\/ajustes\/plus$/;
 /** Llevarse o borrar los datos. Congelada no: quien ha entrado puede tener solo el código. */
 const DATA = /^\/privacidad\/(descargar|borrar)$/;
 
+/** Sacar el dinero a otro banco con la cuenta cerrada (EST3-03). */
+const MONEY = /^\/banco\/(sacar|transferir)$/;
+
 export const openWhenLimited = (account: Account | null, path: string) =>
-  ALWAYS.test(path) || PAYING.test(path) || (!account?.frozenAt && DATA.test(path));
+  ALWAYS.test(path) ||
+  PAYING.test(path) ||
+  (!account?.frozenAt && DATA.test(path)) ||
+  (account?.status === 'closed' && !account.frozenAt && MONEY.test(path));

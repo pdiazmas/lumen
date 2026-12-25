@@ -27,6 +27,13 @@ export class AccountService {
     return row ?? null;
   }
 
+  /** La cuenta de una persona, también si ya la cerró: para el dinero que vuelve. */
+  async everOf(ownerId: string): Promise<AccountRow> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.ownerId, ownerId));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
   async byOwners(ownerIds: string[]): Promise<AccountRow[]> {
     if (!ownerIds.length) return [];
     return this.ctx.db
@@ -63,9 +70,10 @@ export class AccountService {
   }
 
   /**
-   * La cuenta de quien va a mover dinero. La verificación de edad se mira cada vez (NUC-06): si se
-   * retira, la cuenta deja de pagar, de ser cobrada y de recibir liquidaciones desde cualquier
-   * pilar, también desde los que no son Banco (Comida, eventos de Social).
+   * La cuenta de quien va a pagar a alguien o a meter dinero. La verificación de edad y las medidas de
+   * moderación se miran cada vez (NUC-06): sin una o con otra no se paga ni se recarga desde ningún
+   * pilar. Lo que ya es suyo (liquidaciones, nóminas, devoluciones) le sigue llegando y se lo puede
+   * llevar a otro banco (EST3-03).
    */
   async requireVerified(ownerId: string): Promise<AccountRow> {
     const [row, [profile]] = await Promise.all([
@@ -107,13 +115,14 @@ export class AccountService {
   }
 
   async status(ownerId: string): Promise<BankStatus> {
-    const [row, [profile]] = await Promise.all([
+    const [row, { verified, restricted }] = await Promise.all([
       this.find(ownerId),
-      this.ctx.identity.profiles([ownerId]),
+      this.ctx.identity.standing(ownerId),
     ]);
     return {
       account: row ? await this.view(row) : null,
-      verified: profile?.verified ?? false,
+      verified,
+      ...(restricted ? { restricted: true as const } : {}),
       sandbox: this.ctx.bank.sandbox,
     };
   }

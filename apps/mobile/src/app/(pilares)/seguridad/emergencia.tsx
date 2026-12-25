@@ -80,7 +80,11 @@ export default function Emergencia() {
               title={t('safety.cardsFrozen')}
               subtitle={t('safety.cardsFrozenSub')}
             />
-            <ListItem icon="banco" title={t('safety.paymentsStopped')} />
+            <ListItem
+              icon="banco"
+              title={t('safety.paymentsStopped')}
+              subtitle={t('safety.paymentsStoppedSub')}
+            />
           </>
         ) : null}
         <ListItem

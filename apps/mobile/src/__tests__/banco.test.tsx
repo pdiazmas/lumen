@@ -5,10 +5,12 @@ import type {
   Movement,
   MovementDetails,
   Pot,
+  TransferCheckResult,
 } from '@lumen/contracts';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { AppState } from 'react-native';
 import { act, fireEvent, renderHook, renderRouter, screen, waitFor } from '@/testing/render';
+import { bancoApi } from '@/pillars/banco/api';
 import { isWrongAmount, maskIban, monthsAgo, parseAmount } from '@/pillars/banco/money';
 import { useCardControls } from '@/pillars/banco/useCardControls';
 import { dayFromToday } from '@/shell/calendarDay';
@@ -100,6 +102,7 @@ const opened = (item: Movement, details: Partial<MovementDetails> = {}) => ({
   [`/v1/banco/movements/${item.id}/details`]: twice({ ...NO_DETAILS, ...details }),
 });
 const UUID = /^[0-9a-f-]{36}$/;
+const NO_POTS = { pots: [], totalCents: 0 };
 const NO_ACCOUNT = { account: null, verified: true, sandbox: true };
 /** Las pantallas que recargan al volver piden dos veces al abrirse. */
 const twice = <T,>(value: T) => [value, value];
@@ -223,6 +226,15 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     [`/v1/banco/payees/${LAIA.accountId}`]: [{ person: LAIA, firstTime: true }],
   });
 
+  const pay = async () => {
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+  };
+  const keysOf = (calls: { path: string; body: unknown }[]) =>
+    calls
+      .filter((c) => c.path === '/v1/banco/payments')
+      .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
+
   test('se busca por @usuario y se elige a quién enviar', async () => {
     const calls = mockServer({
       '/v1/banco/payees': [
@@ -276,14 +288,7 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
       '/v1/banco/payments': [noAnswer(), noAnswer(), movement(), movement()],
     });
     const url = `/banco/importe?para=${LAIA.accountId}&importe=12,50&concepto=Cena`;
-    const pay = async () => {
-      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
-      await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
-    };
-    const keys = () =>
-      calls
-        .filter((c) => c.path === '/v1/banco/payments')
-        .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
+    const keys = () => keysOf(calls);
     await renderRouter(routes(), { initialUrl: url });
     await pay();
     expect(await screen.findByText(/No hemos recibido respuesta/)).toBeTruthy();
@@ -292,6 +297,38 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     await pay();
     await waitFor(() => expect(new Set(keys()).size).toBe(1));
     expect(keys().length).toBeGreaterThan(1);
+  });
+
+  test('un «demasiados intentos» entre medias no olvida el primer envío, y si salió lo dice', async () => {
+    const calls = mockServer({
+      ...payee(),
+      '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/payments': [
+        noAnswer(),
+        noAnswer(),
+        serverFailure(429, 'RATE_LIMITED'),
+        movement(),
+        movement(),
+      ],
+    });
+    const url = `/banco/importe?para=${LAIA.accountId}&importe=12,50&concepto=Taxi`;
+    const keys = () => keysOf(calls);
+    await renderRouter(routes(), { initialUrl: url });
+    await pay();
+    expect(await screen.findByText(/No hemos recibido respuesta/)).toBeTruthy();
+    while (!screen.queryByText('Esto ya estaba hecho')) {
+      const before = keys().length;
+      await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+      await waitFor(() => expect(keys().length).toBeGreaterThan(before));
+      await act(async () => undefined);
+    }
+    expect(new Set(keys()).size).toBe(1);
+    // Hacer otro es una operación nueva.
+    const before = keys().length;
+    await fireEvent.press(screen.getByRole('button', { name: 'Hacer otro igual' }));
+    await pay();
+    await waitFor(() => expect(keys().length).toBeGreaterThan(before));
+    expect(new Set(keys()).size).toBe(2);
   });
 
   test('avisa de que no hay saldo al escribir el importe, sin llegar a confirmar', async () => {
@@ -662,6 +699,71 @@ describe('Transferir a un IBAN (BAN-10)', () => {
     expect(screen.queryByText('Completado')).toBeNull();
   });
 
+  test('una comprobación que llega tarde no vale para el destino nuevo', async () => {
+    mockServer({
+      '/v1/banco/beneficiaries': [
+        {
+          beneficiaries: [
+            { iban: IBAN, name: 'Casero' },
+            { iban: ACCOUNT.account!.iban, name: 'Hermana' },
+          ],
+        },
+      ],
+      '/v1/banco/account': [ACCOUNT],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/transferir' });
+    await fireEvent.press(await screen.findByText('Casero'));
+    await fireEvent.changeText(screen.getByLabelText('Importe en euros'), '40');
+    let answer: (value: TransferCheckResult) => void = () => undefined;
+    const check = jest
+      .spyOn(bancoApi, 'checkTransfer')
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(screen.getByText('Hermana'));
+    await act(async () => answer({ name: 'coincide', availableOn: null }));
+    expect(screen.queryByText('Confirmar transferencia')).toBeNull();
+    check.mockRestore();
+  });
+
+  test('sacar el dinero pasa las huchas a la cuenta y rellena todo el saldo (EST3-03)', async () => {
+    const calls = mockServer({
+      '/v1/banco/account': [ACCOUNT, ACCOUNT, ACCOUNT],
+      '/v1/banco/pots': [{ pots: [pot()], totalCents: 62_000 }, NO_POTS, NO_POTS],
+      [`/v1/banco/pots/${pot().id}`]: [undefined],
+      '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/sacar' });
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Pasar las huchas a la cuenta' }),
+    );
+    await waitFor(() => expect(screen.queryByText('Viaje a Menorca')).toBeNull());
+    expect(calls.some((c) => c.path.endsWith(pot().id))).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Transferir a otro banco' }));
+    expect(await screen.findByDisplayValue('248,60')).toBeTruthy();
+  });
+
+  test.each([
+    ['limitada', { restricted: true as const }, 'Tu cuenta está limitada'],
+    ['sin verificar', { verified: false }, 'Verifica tu identidad'],
+  ])('con la cuenta %s la portada solo ofrece sacar el dinero', async (_, status, title) => {
+    mockServer({
+      '/v1/banco/account': [{ ...ACCOUNT, ...status }],
+      '/v1/banco/movements': [{ movements: [], next: null }],
+      '/v1/banco/requests': [{ requests: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco' });
+    expect(await screen.findByText(title)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sacar tu dinero' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Recargar' })).toBeNull();
+  });
+
+  test('limitada y sin cuenta no se le pide verificarse', async () => {
+    mockServer({ '/v1/banco/account': [{ ...NO_ACCOUNT, restricted: true }] });
+    await renderRouter(routes(), { initialUrl: '/banco' });
+    expect(await screen.findByText('Tu cuenta está limitada')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Verificar mi identidad' })).toBeNull();
+  });
+
   test('con un IBAN que no lo parece no se continúa', async () => {
     mockServer({
       '/v1/banco/beneficiaries': [{ beneficiaries: [] }],
@@ -917,6 +1019,24 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     await fireEvent.press(screen.getByRole('button', { name: /^Quitar de la lista/ }));
     expect(await screen.findByText('No tienes pagos programados')).toBeTruthy();
     expect(calls.some((c) => c.path.endsWith(scheduled.id))).toBe(true);
+  });
+
+  test('pagar a mano uno que no salió lo quita de la lista al enviarlo', async () => {
+    const calls = mockServer({
+      '/v1/banco/scheduled': [
+        { scheduled: [{ ...scheduled, nextOn: '2026-12-01', ended: true }] },
+        { scheduled: [] },
+      ],
+      [`/v1/banco/payees/${LAIA.accountId}`]: [{ person: LAIA, firstTime: false }],
+      '/v1/banco/account': [{ ...ACCOUNT, account: { ...ACCOUNT.account, balanceCents: 90_000 } }],
+      '/v1/banco/payments': [movement({ amountCents: -45_000 })],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/programados' });
+    await fireEvent.press(await screen.findByRole('button', { name: /^Pagar 450,00/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText(/^450,00\s€ enviados a Laia$/)).toBeTruthy();
+    expect(calls.some((c) => c.path === `/v1/banco/scheduled/${scheduled.id}`)).toBe(true);
   });
 
   test('uno que falló y se reintenta no llama «próxima» a una fecha pasada', async () => {

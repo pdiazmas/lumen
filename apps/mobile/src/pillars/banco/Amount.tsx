@@ -29,12 +29,14 @@ export default function Amount() {
   const euros = useEuros();
   const { spoken } = useBalance();
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const { para, modo, importe, concepto } = useLocalSearchParams<{
+  const { para, modo, importe, concepto, programado } = useLocalSearchParams<{
     para: string;
     modo?: string;
     /** Ya puestos al repetir un pago. */
     importe?: string;
     concepto?: string;
+    /** El pago programado que no salió y se hace ahora a mano: al enviarlo se quita de la lista. */
+    programado?: string;
   }>();
   const asking = modo === 'pedir';
   const load = useCallback(
@@ -52,8 +54,12 @@ export default function Amount() {
   const pay = useMoneyAction(
     'pago',
     async (payment: typeof body & { to: string }, idempotencyKey) => {
-      setSent(await bancoApi.pay({ ...payment, idempotencyKey }));
+      const movement = await bancoApi.pay({ ...payment, idempotencyKey });
+      // Si no se puede quitar, sigue en Programados con su botón «Quitar»; el pago ya está hecho.
+      if (programado) await bancoApi.cancelScheduled(programado).catch(() => undefined);
+      setSent(movement);
       setConfirming(false);
+      return movement;
     },
     { NOT_FOUND: 'banco.payeeGone' },
   );
@@ -96,6 +102,7 @@ export default function Amount() {
         title={t('banco.sentTitle')}
         headline={t('banco.sentHeadline', { amount: euros(-sent.amountCents), name: first })}
         text={t('banco.sentText')}
+        repeated={pay.repeated && { at: sent.at, onAgain: () => setSent(null) }}
       >
         <Details
           rows={[
