@@ -1,5 +1,11 @@
 import { Controller, Get, Logger, Post } from '@nestjs/common';
-import { APP_CONTRACT, APP_CONTRACT_HEADER, OLDEST_APP_CONTRACT } from '@lumen/contracts';
+import {
+  APP_CONTRACT,
+  APP_CONTRACT_HEADER,
+  OLDEST_APP_CONTRACT,
+  PANEL_CONTRACT,
+  PANEL_CONTRACT_HEADER,
+} from '@lumen/contracts';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { inspect } from 'node:util';
 import request from 'supertest';
@@ -172,6 +178,13 @@ describe('Base de seguridad del servidor', () => {
       .set(APP_CONTRACT_HEADER, String(OLDEST_APP_CONTRACT - 1))
       .expect(426);
     expect(res.body.error.code).toBe('APP_OUTDATED');
+  });
+
+  test('un panel de otra versión lo sabe a la primera, también si es más nuevo (SOL-01)', async () => {
+    const team = (contract: number) =>
+      request(app.getHttpServer()).get('/v1/admin/me').set(PANEL_CONTRACT_HEADER, String(contract));
+    for (const other of [PANEL_CONTRACT - 1, PANEL_CONTRACT + 1]) await team(other).expect(426);
+    expect((await team(PANEL_CONTRACT)).status).not.toBe(426);
   });
 
   test('las rutas de un pilar apagado no existen, ni siquiera con token (TRV-18)', async () => {

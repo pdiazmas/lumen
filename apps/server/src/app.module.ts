@@ -32,6 +32,7 @@ import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
+import { TaskRunner } from './ops/tasks';
 import { AUTH_VERIFIER, AuthGuard, DenyAllVerifier, type AuthVerifier } from './security/auth';
 import { AllExceptionsFilter } from './security/errors';
 import { loggerParams } from './security/logging';
@@ -305,6 +306,7 @@ export class AppModule {
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: FlagService, useValue: flags },
+        TaskRunner,
         {
           provide: AUTH_VERIFIER,
           useValue: verifier ?? (identity ? new SessionVerifier(identity) : new DenyAllVerifier()),

@@ -38,7 +38,7 @@ desplegar() {
   compose --profile backup build
   if ! compose up -d --remove-orphans --wait --wait-timeout 300; then
     compose logs --tail 50 server >&2
-    echo "$current" >"$state/averiado"
+    echo "$current" >>"$state/averiado"
     commit=
     if [[ -n "$previous" ]]; then
       docker tag "$previous" lumen-server
@@ -76,14 +76,14 @@ volver() {
   bad="$(cat "$state/desplegado")"
   git checkout -q --detach "$(cat "$state/anterior")"
   desplegar
-  echo "$bad" >"$state/averiado"
+  echo "$bad" >>"$state/averiado"
   # Lo apuntado ahora es la averiada: volver otra vez no puede ponerla.
   rm "$state/anterior"
 }
 
 estado() {
   echo "En marcha:  $(cat "$state/desplegado" 2>/dev/null || echo '?')"
-  echo "Averiada:   $(cat "$state/averiado" 2>/dev/null || echo 'ninguna')"
+  echo "Averiada:   $(tail -n 1 "$state/averiado" 2>/dev/null || echo 'ninguna')"
   echo "Copias:     $(find "$backups" -mindepth 1 -maxdepth 1 -name '20??-??-??*' ! -name '*.parcial' -printf '%f\n' | sort | tail -3 | xargs)"
   echo "Comprobada: $(cat "$state/comprobada" 2>/dev/null || echo 'nunca')"
   echo "Apartadas:  $(compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -Atc "select datname from pg_database where datname like \$\$%_anterior\$\$"' | xargs)"

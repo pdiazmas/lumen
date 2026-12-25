@@ -1,7 +1,7 @@
 import { FlagService } from '@lumen/flags';
 import { metricsRegistry } from '../observability/metrics';
 import { taskOutcomes } from '../observability/outcomes';
-import { checkSpace, runTasks, scheduleTasks, type Task } from './tasks';
+import { checkSpace, runTasks, TaskRunner, type Task } from './tasks';
 
 const flags = new FlagService(['citas', 'banco']);
 
@@ -51,7 +51,7 @@ test('si se pausa su pilar, una tarea que fallaba deja de contar como averiada o
 });
 
 test('una tarea atascada desde el arranque ya tiene hora para las alertas (VIG-07)', async () => {
-  scheduleTasks([['atascada', () => new Promise(() => {})]], 3_600_000, flags);
+  new TaskRunner(flags).start([['atascada', () => new Promise(() => {})]], 3_600_000);
   expect(await metricsRegistry.metrics()).toMatch(
     /lumen_task_last_success_seconds\{task="atascada"\} \d{10}/,
   );
@@ -62,6 +62,47 @@ test('una tarea atascada desde el arranque ya tiene hora para las alertas (VIG-0
     failing: false,
     ms: null,
   });
+});
+
+test('la que falla al despertar se repite a los dos y a los diez minutos, y las demás no (DOR-08)', async () => {
+  jest.useFakeTimers();
+  const done: string[] = [];
+  let answers = 0;
+  new TaskRunner(flags).start(
+    [
+      ['pagos', async () => ((answers += 1) < 3 ? Promise.reject(new Error('corte')) : undefined)],
+      ['limpieza', async () => done.push('limpieza')],
+    ],
+    3_600_000,
+  );
+  await jest.advanceTimersByTimeAsync(119_000);
+  expect(answers).toBe(1);
+  await jest.advanceTimersByTimeAsync(2_000);
+  expect(answers).toBe(2);
+  await jest.advanceTimersByTimeAsync(480_000);
+  expect(answers).toBe(3);
+  expect(done).toEqual(['limpieza']);
+  jest.useRealTimers();
+});
+
+test('al parar se acaba la tarea a medias y no se empieza otra (DOR-03)', async () => {
+  const done: string[] = [];
+  let finish = () => {};
+  const runner = new TaskRunner(flags);
+  runner.start(
+    [
+      ['correo', () => new Promise<void>((resolve) => (finish = resolve))],
+      ['siguiente', async () => done.push('siguiente')],
+    ],
+    3_600_000,
+  );
+  runner.onModuleDestroy();
+  const stopped = runner.onApplicationShutdown().then(() => done.push('parado'));
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(done).toEqual([]);
+  finish();
+  await stopped;
+  expect(done).toEqual(['parado']);
 });
 
 test('sin sitio para mucho más, la tarea del espacio falla para que se vea (SIM-07)', async () => {

@@ -181,6 +181,15 @@ describe('rutas de la Tienda (TIE)', () => {
         expect.objectContaining({ target: 'cuenta', accountId: laia.accountId }),
       ]),
     );
+    // Cambiarla después no esconde lo que se denunció (REP9-04).
+    const edited = { stars: 5, text: 'Todo estupendo' };
+    await put(marta, `/v1/tienda/products/${product.id}/review`, edited).expect(200);
+    const reported = cases.find((item: { target: string }) => item.target === 'resena');
+    const seen = await http().get(`/v1/admin/moderation/cases/${reported.id}`).set(staff);
+    expect(seen.body).toMatchObject({
+      evidence: { text: edited.text },
+      changedFrom: [review.text],
+    });
   });
 
   test('un producto denunciado llega a moderación, que puede retirarlo', async () => {

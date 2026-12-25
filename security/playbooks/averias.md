@@ -24,7 +24,12 @@ un código de ocho caracteres: es el principio del `req.id` del registro.
 
 ## Volver a la versión anterior
 
-Las migraciones se quedan: las versiones anteriores las leen.
+Las migraciones se quedan: las versiones anteriores las leen. **El panel vuelve a la vez** que el servidor:
+con versiones distintas dice que no coinciden y no deja hacer nada.
+
+Volviendo a una versión anterior a `f412b7c` (25-12-2026), además: el registro del personal sale como
+manipulado sin estarlo, y se comprueba al reponer la nueva; y las reseñas retiradas vuelven a verse, así que
+sus casos se dejan para después.
 
 - **Render.** «Rollback» al despliegue anterior y, después, deshacer el cambio en `beta`. Tiene dos efectos
   que no se ven:
@@ -45,9 +50,9 @@ Seguridad que había, cierra sus sesiones y queda en el registro:
 
 ```sh
 # Máquina propia
-lumen compose exec server node dist/staff-invite.js "Nombre" --rescate
+lumen compose exec server node dist/staff-invite.js --rescate "Nombre"
 # Render, desde un ordenador con el mismo commit desplegado, ya compilado
-DATABASE_SERVER_URL=… STAFF_MASTER_KEY=… node apps/server/dist/staff-invite.js "Nombre" --rescate
+DATABASE_SERVER_URL=… STAFF_MASTER_KEY=… node apps/server/dist/staff-invite.js --rescate "Nombre"
 ```
 
 El código que imprime se pega en `/entrar`, y al entrar se registran **dos** llaves: con una sola, la

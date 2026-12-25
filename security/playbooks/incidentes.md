@@ -33,6 +33,9 @@ Hoy no hay guardia, ni CISO, ni DPO: los papeles de este plan los hace quien est
   las del panel, después de cambiar la clave. Con `--desde` solo se cierran las abiertas desde esa hora.
 
   ```sh
+  # Máquina propia
+  lumen compose exec server node dist/ops/sessions.js cerrar-todas
+  # Render, desde un ordenador con el mismo commit desplegado, ya compilado
   DATABASE_SERVER_URL=… STAFF_MASTER_KEY=… node apps/server/dist/ops/sessions.js cerrar-todas
   ```
 
@@ -66,7 +69,7 @@ Hoy no hay guardia, ni CISO, ni DPO: los papeles de este plan los hace quien est
 | Pregunta                                          | Dónde                                                                                                                                                  | Cuánto se guarda                 |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
 | Qué ha hecho alguien del equipo                   | Panel, «Registro de accesos», buscando su nombre                                                                                                       | Siempre; el panel enseña 90 días |
-| Quién del equipo ha visto a una persona           | El mismo sitio, buscando el identificador de su cuenta. Incluye las búsquedas en las que salió                                                         | Igual                            |
+| Quién del equipo ha visto a una persona           | El mismo sitio, buscando el identificador de su cuenta. Incluye las búsquedas y colas en las que salió                                                 | Igual                            |
 | De qué personas abrió la ficha alguien del equipo | En la base `lumen_staff`, la consulta de abajo                                                                                                         | 90 días                          |
 | Desde qué dispositivos ha entrado una persona     | En la base `lumen_identity`, `identity.sessions`                                                                                                       | `docs/RETENCION.md`              |
 | Peticiones con error y arranques                  | Registro de Render, o `lumen compose logs server`                                                                                                      | 7 días en Render                 |

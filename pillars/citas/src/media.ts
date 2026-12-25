@@ -140,7 +140,6 @@ export class CitasMediaService {
     const id = uuidv7();
     const objectKey = `citas/media/${id}`;
     const sealed = sealBytes(this.ctx.keys.media, purpose(id), data);
-    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
     const bytes = data.length;
     const row = {
       id,
@@ -151,7 +150,9 @@ export class CitasMediaService {
       durationMs,
       createdAt: this.ctx.clock.now(),
     };
+    // Su fila antes que el archivo: si algo se corta en medio, la limpieza sabe qué borrar (DOR-02).
     await this.ctx.db.insert(media).values(row);
+    await this.ctx.blobs.put(objectKey, Readable.from([sealed]), sealed.length);
     return toDatingMedia(row);
   }
 

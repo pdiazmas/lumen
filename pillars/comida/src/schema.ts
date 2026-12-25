@@ -260,6 +260,11 @@ export const reviews = comida.table(
     updatedAt: at('updated_at').notNull(),
     /** Retirada por moderación: nadie la ve ni cuenta en la media. */
     removedAt: at('removed_at'),
+    /**
+     * Borrada por quien la escribió, ya sin su texto. La fila se queda para que, si vuelve a escribir,
+     * sea la misma reseña y no se libre de lo que se le denunció.
+     */
+    deletedAt: at('deleted_at'),
   },
   (t) => [
     uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),

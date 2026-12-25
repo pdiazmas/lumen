@@ -30,6 +30,7 @@ export class RetentionService {
         .update(notices)
         .set({ url: '', explanation: '' })
         .where(inArray(notices.caseId, own));
+      await tx.update(reports).set({ quote: null }).where(inArray(reports.caseId, own));
       const theirs = or(eq(appeals.accountId, accountId), inArray(appeals.decisionId, onOwn));
       await tx.delete(appeals).where(and(theirs, eq(appeals.status, 'abierta')));
       await tx
@@ -58,8 +59,8 @@ export class RetentionService {
   }
 
   /**
-   * Nombre y correo de quien avisó sin cuenta: hasta que ya no cabe reclamar. Antes, las
-   * contestaciones que no salieron.
+   * Nombre y correo de quien avisó sin cuenta y el texto denunciado: hasta que ya no cabe reclamar.
+   * Antes, las contestaciones que no salieron.
    */
   async purgeExpired(): Promise<void> {
     await this.replies.retry();
@@ -74,5 +75,9 @@ export class RetentionService {
       .where(
         and(inArray(notices.caseId, closed), or(isNotNull(notices.name), isNotNull(notices.email))),
       );
+    await this.ctx.db
+      .update(reports)
+      .set({ quote: null })
+      .where(and(inArray(reports.caseId, closed), isNotNull(reports.quote)));
   }
 }

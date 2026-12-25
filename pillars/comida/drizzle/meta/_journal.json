@@ -92,6 +92,13 @@
       "when": 1798190094094,
       "tag": "0012_resena-retirada",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798192927265,
+      "tag": "0013_resena-borrada",
+      "breakpoints": true
     }
   ]
 }

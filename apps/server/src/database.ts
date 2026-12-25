@@ -6,6 +6,7 @@ import { keyedDigest } from '@lumen/crypto';
 import { Logger } from '@nestjs/common';
 import { Gauge } from '@prometheus-io/client';
 import { metricsRegistry } from './observability/metrics';
+import { isUnavailable } from './security/errors';
 import { safeError } from './security/logging';
 
 const logger = new Logger('Base de datos');
@@ -20,6 +21,8 @@ const ALREADY_CREATED = new Set(['42P04', '23505']);
 const MIGRATION_LOCK = 7_214_001;
 /** Lo que contesta PostgreSQL al vencer `lock_timeout`. */
 const LOCK_NOT_AVAILABLE = '55P03';
+/** Las veces que se insiste al arrancar con una base que corta la conexión. */
+const CUT_RETRIES = 3;
 /** Lo que dice `pg` cuando vence `query_timeout`: no le pone código. */
 const QUERY_TIMEOUT = 'Query read timeout';
 
@@ -180,12 +183,17 @@ export async function applyMigrations(
   masterKey?: MasterKey,
   waits = { lockMs: 3_000, retryMs: 2_000, tries: 10 },
 ): Promise<void> {
+  // Doce bases por arranque, despertando a la vez: un corte en una no lo echa todo abajo (DOR-04).
+  let cuts = CUT_RETRIES;
   for (let left = waits.tries - 1; ; left -= 1) {
     try {
       return await migrateOnce(url, migrationsFolder, waits.lockMs, masterKey);
     } catch (error) {
-      if (!left || !isLocked(error)) throw error;
-      logger.warn({ database: nameOf(url) }, 'Una tabla está en uso: la migración se reintenta');
+      const locked = isLocked(error);
+      if (!left || !(locked || (cuts > 0 && isUnavailable(error)))) throw error;
+      if (!locked) cuts -= 1;
+      const reason = locked ? 'Una tabla está en uso' : 'La base no contesta';
+      logger.warn({ database: nameOf(url) }, `${reason}: la migración se reintenta`);
       await sleep(waits.retryMs);
     }
   }

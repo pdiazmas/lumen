@@ -125,6 +125,27 @@ describe('acceso del personal (SEC-21, SEC-36, TRV-22)', () => {
     expect(await staff.audit.verify()).toBe(false);
   });
 
+  it('las líneas ya firmadas valen con esta versión: si falla, el cambio invalida el registro entero (SOL-02)', async () => {
+    const { staff, db } = await createTestStaff({ master: new Uint8Array(32).fill(7) });
+    // Firmadas en la ronda 9. No se regeneran: lo que se firma se cambia en dos despliegues (D-190).
+    await db.insert(staffSchema.audit).values([
+      {
+        at: new Date('2026-12-20T10:00:00Z'),
+        action: 'Ver cuenta',
+        subject: 's1',
+        caseRef: 'M-12',
+        mac: 'eb8973f4c2f2732a00708e8c85eeb2636e9dbb644f02abfa546e41508e599d8f',
+      },
+      {
+        at: new Date('2026-12-25T09:00:00Z'),
+        action: 'Buscar cuentas',
+        listed: ['s1', 's2'],
+        mac: 'ffb8b3aa5bdd943e4c606e770e98e6ea7a96528285671eb4b9482912a4de52a6',
+      },
+    ]);
+    expect(await staff.audit.verify()).toBe(true);
+  });
+
   it('la baja de un miembro le cierra las sesiones y nadie se da de baja a sí mismo (SEG-52)', async () => {
     const { staff, boss, mod } = await team();
     await expect(staff.team.disable(boss.memberId, boss.memberId)).rejects.toMatchObject({

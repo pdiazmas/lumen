@@ -188,7 +188,8 @@ export class AdminAccountsController {
   async kyc(@CurrentStaff() me: StaffPrincipal): Promise<StaffKycReview[]> {
     const queue = await this.identity.staff.kycQueue();
     const proposals = await this.staff.proposals.pending('kyc');
-    await this.access.record(me, 'Cola de verificación', null);
+    const seen = queue.map(({ accountId }) => accountId);
+    await this.access.record(me, 'Cola de verificación', null, seen);
     return queue.map((review) => ({
       ...review,
       secondPerson: {

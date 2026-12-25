@@ -1,5 +1,18 @@
 import type { DecisionAction } from '@lumen/contracts';
-import { and, count, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { caseRef } from './cases';
 import type { ModerationContext } from './context';
 import { cases, decisions, notices } from './schema';
@@ -18,7 +31,10 @@ const RETRY_DAYS = 7;
 
 const address = sql<string>`lower(${notices.email})`;
 
-const PENDING = isNull(notices.answeredAt);
+/** Más que cualquier envío: pasado esto, el servidor que lo mandaba ya no está. */
+const SENDING_MAX_MS = 10 * 60_000;
+/** Cuándo se le escribió, o se le está escribiendo, a una dirección. */
+const written = sql`coalesce(other.answering_at, other.answered_at)`;
 
 const templateOf = (action: DecisionAction) =>
   action === 'sin-infraccion' ? 'notice_dismissed' : 'notice_upheld';
@@ -61,7 +77,7 @@ export class ReplyService {
           eq(cases.status, 'resuelto'),
           gt(cases.closedAt, since),
           isNotNull(notices.email),
-          PENDING,
+          this.pending(),
         ),
       )
       .orderBy(cases.id, desc(decisions.decidedAt));
@@ -72,7 +88,7 @@ export class ReplyService {
       await this.answer(
         list.map(({ id }) => id),
         template,
-        PENDING,
+        this.pending(),
       );
   }
 
@@ -88,34 +104,56 @@ export class ReplyService {
    */
   private async answer(caseIds: string[], template: string, which?: SQL): Promise<void> {
     const { db, clock } = this.ctx;
-    const rows = await db
+    const waiting = await db
       .select({
         id: notices.id,
         email: sql<string>`${notices.email}`,
         language: notices.language,
         ref: sql<number>`coalesce(${notices.ref}, ${cases.seq})`,
-        lately: sql<number>`(select count(distinct other.answered_at) from ${notices} other where lower(other.email) = ${address} and other.answered_at > ${this.dayAgo().toISOString()}::timestamptz)::int`,
+        lately: sql<number>`(select count(distinct ${written}) from ${notices} other where lower(other.email) = ${address} and ${written} > ${this.dayAgo().toISOString()}::timestamptz)::int`,
       })
       .from(notices)
       .innerJoin(cases, eq(cases.id, notices.caseId))
       .where(and(inArray(notices.caseId, caseIds), isNotNull(notices.email), which));
-    const letters = Map.groupBy(rows, (row) => row.email.toLowerCase());
-    const answeredAt = (at: Date | null, ids: string[]) =>
-      db.update(notices).set({ answeredAt: at }).where(inArray(notices.id, ids));
-    await answeredAt(
-      clock.now(),
-      rows.map((row) => row.id),
+    const now = clock.now();
+    const note = (ids: string[], change: Partial<typeof notices.$inferInsert>, where?: SQL) =>
+      db
+        .update(notices)
+        .set({ answeringAt: null, ...change })
+        .where(and(inArray(notices.id, ids), where))
+        .returning({ id: notices.id });
+    // Si otra pasada ya lleva alguna, aquí no se manda.
+    const taken = await note(
+      waiting.map(({ id }) => id),
+      { answeredAt: null, answeringAt: now },
+      which,
     );
-    const pending = await Promise.all(
+    const mine = new Set(taken.map(({ id }) => id));
+    const letters = Map.groupBy(
+      waiting.filter(({ id }) => mine.has(id)),
+      (row) => row.email.toLowerCase(),
+    );
+    await Promise.all(
       [...letters.values()].map(async (same) => {
         const { email, language, lately } = same[0]!;
         const refs = [...new Set(same.map((row) => row.ref))];
         const sent =
           lately < DECISIONS_PER_ADDRESS && (await this.write(email, language, template, refs));
-        return sent ? [] : same.map((row) => row.id);
+        await note(
+          same.map(({ id }) => id),
+          sent ? { answeredAt: now } : {},
+        );
       }),
     );
-    await answeredAt(null, pending.flat());
+  }
+
+  /** Sin contestar, y sin que se esté haciendo ahora mismo. */
+  private pending() {
+    const stopped = new Date(this.ctx.clock.now().getTime() - SENDING_MAX_MS);
+    return and(
+      isNull(notices.answeredAt),
+      or(isNull(notices.answeringAt), lt(notices.answeringAt, stopped)),
+    );
   }
 
   private dayAgo() {

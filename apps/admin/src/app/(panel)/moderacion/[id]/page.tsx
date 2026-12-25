@@ -39,7 +39,37 @@ const APPEAL_STATUS: Record<AppealStatus, string> = {
   revocada: 'Revocada',
 };
 
-function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseDetail }) {
+/** Lo que otros casos ya decidieron sobre lo mismo, y si decidir en este lo cambia. */
+function Elsewhere({ measures }: { measures: StaffCase['elsewhere'] }) {
+  const [here, apart] = [true, false].map((joined) => measures.filter((m) => m.joined === joined));
+  const list = (some: typeof measures) =>
+    some.map(({ id, ref, action }, i) => (
+      <span key={ref}>
+        {i > 0 ? ', ' : null}
+        <Link href={`/moderacion/${id}`}>{ref}</Link> ({ACTION[action]})
+      </span>
+    ));
+  return (
+    <>
+      {here!.length > 0 ? (
+        <Alert title="También se decide aquí">
+          Se reabrió y se unió a este caso: {list(here!)}. Si no repites la medida, se quita.
+        </Alert>
+      ) : null}
+      {apart!.length > 0 ? (
+        <Alert title="Hay otras medidas en vigor">
+          Lo que se decida aquí no las quita: {list(apart!)}.
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
+function Evidence({
+  detail: { case: item, evidence, notices, changedFrom },
+}: {
+  detail: CaseDetail;
+}) {
   const { text, mediaIds, messages, told } = evidence;
   const nothing = !text && mediaIds.length === 0 && messages.length === 0;
   return (
@@ -55,7 +85,14 @@ function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseD
       {item.target === 'enlace' ? null : (
         <section className="card" aria-label="Pruebas">
           <h2>Pruebas</h2>
-          {text ? <Quote>{text}</Quote> : null}
+          {changedFrom.map((words, i) => (
+            <Quote key={i} by="Lo que decía al denunciarlo">
+              {words}
+            </Quote>
+          ))}
+          {text ? (
+            <Quote by={changedFrom.length > 0 ? 'Lo que dice ahora' : null}>{text}</Quote>
+          ) : null}
           {mediaIds.length > 0 ? (
             <span className="mut">Fotos o vídeos adjuntos: {mediaIds.length}</span>
           ) : null}
@@ -241,18 +278,7 @@ export default function CasePage() {
                   run={run}
                 />
               ))}
-              {data.elsewhere.length > 0 ? (
-                <Alert title="Hay otras medidas en vigor">
-                  Lo que se decida aquí no las quita:{' '}
-                  {data.elsewhere.map(({ id: other, ref, action }, i) => (
-                    <span key={ref}>
-                      {i > 0 ? ', ' : null}
-                      <Link href={`/moderacion/${other}`}>{ref}</Link> ({ACTION[action]})
-                    </span>
-                  ))}
-                  .
-                </Alert>
-              ) : null}
+              <Elsewhere measures={data.elsewhere} />
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />
               ) : null}

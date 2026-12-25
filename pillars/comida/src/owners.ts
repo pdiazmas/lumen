@@ -318,7 +318,7 @@ export class OwnerService {
   /** Respuesta pública a una reseña del restaurante propio; vacía la quita. */
   async reply(ownerId: string, reviewId: string, text: string): Promise<void> {
     const [review] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, reviewId));
-    if (!review) throw new LumenError('NOT_FOUND');
+    if (!review || review.deletedAt) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, review.restaurantId);
     await this.ctx.db
       .update(reviews)

@@ -45,6 +45,22 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     expect(env().blobs.objects.size).toBe(0);
   });
 
+  test('una subida que se corta a medias no deja nada en el almacén (DOR-02)', async () => {
+    const { blobs } = env();
+    const put = blobs.put.bind(blobs);
+    // Guarda el archivo y se cae antes de contestar.
+    const cut = jest.spyOn(blobs, 'put').mockImplementationOnce(async (...args) => {
+      await put(...args);
+      throw new Error('corte');
+    });
+    await expect(upload(MARTA)).rejects.toThrow('corte');
+    cut.mockRestore();
+    expect(blobs.objects.size).toBe(1);
+    later(25 * HOUR);
+    await social().media.purgeOrphans();
+    expect(blobs.objects.size).toBe(0);
+  });
+
   test('una foto grande se enseña en las cuadrículas con una miniatura (REN-08)', async () => {
     const photo = await sharp({
       create: { width: 1600, height: 1200, channels: 3, background: '#884422' },
