@@ -1,5 +1,5 @@
-import { POT_NAME_MAX, type Pot } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, Sheet, Text, TextField, space } from '@lumen/ui';
+import { MONEY_MAX_CENTS, POT_NAME_MAX, type Pot } from '@lumen/contracts';
+import { Button, EmptyState, ListItem, Sheet, Text, TextField, space, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,26 +11,35 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { AccountGate } from './AccountGate';
 import { bancoApi } from './api';
-import { parseAmount } from './money';
+import { isWrongAmount, parseAmount } from './money';
+import { useBalance } from './useBalance';
 
 /** Texto bajo el nombre de una hucha: lo que lleva hacia su objetivo, si lo tiene. */
 export function usePotProgress() {
   const { t } = useTranslation();
   const euros = useEuros();
-  return (pot: Pot) =>
-    pot.goalCents
-      ? t('banco.potProgress', { saved: euros(pot.balanceCents), goal: euros(pot.goalCents) })
-      : t('banco.noGoal');
+  const { hidden } = useBalance();
+  return (pot: Pot) => {
+    if (!pot.goalCents) return t('banco.noGoal');
+    const goal = euros(pot.goalCents);
+    // «Oculto de 900 €» no se entiende: con el saldo tapado queda el objetivo.
+    return hidden
+      ? t('banco.potGoalOnly', { goal })
+      : t('banco.potProgress', { saved: euros(pot.balanceCents), goal });
+  };
 }
 
 function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose: () => void }) {
   const { t } = useTranslation();
+  const euros = useEuros();
   const [name, setName] = useState('');
   const [goal, setGoal] = useState('');
   const goalCents = parseAmount(goal);
   const goalOk = !goal.trim() || goalCents !== null;
-  const create = useAction(async () =>
-    onCreated(await bancoApi.createPot({ name, goalCents: goal.trim() ? goalCents : null })),
+  const create = useAction(
+    async () =>
+      onCreated(await bancoApi.createPot({ name, goalCents: goal.trim() ? goalCents : null })),
+    { CONFLICT: 'banco.tooManyPots' },
   );
   return (
     <Sheet visible title={t('banco.newPot')} onClose={onClose}>
@@ -43,12 +52,17 @@ function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose
       <TextField
         label={t('banco.potGoal')}
         help={t('banco.amountHelp')}
+        error={
+          isWrongAmount(goal)
+            ? t('banco.amountRange', { min: euros(1), max: euros(MONEY_MAX_CENTS) })
+            : undefined
+        }
         value={goal}
         onChangeText={setGoal}
         keyboardType="decimal-pad"
-        maxLength={8}
+        maxLength={9}
       />
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('banco.createPot')}
         block
@@ -62,7 +76,7 @@ function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose
 /** Huchas (m-ban-huchas, BAN-13): lo ahorrado y cada hucha con su objetivo. */
 export default function Pots() {
   const { t } = useTranslation();
-  const euros = useEuros();
+  const balance = useBalance();
   const progress = usePotProgress();
   const { data, failed, missing, reload } = useFocusedResource(bancoApi.pots);
   const [creating, setCreating] = useState(false);
@@ -82,8 +96,12 @@ export default function Pots() {
           <Text variant="bodySm" tone="inkMuted">
             {t('banco.saved')}
           </Text>
-          <Text variant="amountXl" accessibilityRole="header">
-            {euros(data.totalCents)}
+          <Text
+            variant="amountXl"
+            accessibilityRole="header"
+            accessibilityLabel={balance.spoken(data.totalCents)}
+          >
+            {balance.shown(data.totalCents)}
           </Text>
         </View>
       ) : null}
@@ -97,7 +115,7 @@ export default function Pots() {
             icon="hucha"
             title={pot.name}
             subtitle={progress(pot)}
-            amount={euros(pot.balanceCents)}
+            amount={balance.spoken(pot.balanceCents)}
             last={i === data.pots.length - 1}
             onPress={() => open(pot)}
           />

@@ -1,5 +1,5 @@
 import { DISPOSABLE_CARDS_MAX, type Card, type CardCreate } from '@lumen/contracts';
-import { Button, ListItem, Text } from '@lumen/ui';
+import { Button, ListItem, StatusText } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -68,6 +68,7 @@ export default function Cards() {
               trailing={
                 <Button
                   label={t('banco.create')}
+                  accessibilityLabel={`${t('banco.create')}: ${t('banco.createVirtual')}`}
                   small
                   loading={create.busy}
                   onPress={() => void create.run('virtual')}
@@ -84,7 +85,9 @@ export default function Cards() {
               trailing={
                 <Button
                   label={t('banco.create')}
+                  accessibilityLabel={`${t('banco.create')}: ${t('banco.createDisposable')}`}
                   small
+                  loading={create.busy}
                   variant="secondary"
                   onPress={() => void create.run('desechable')}
                 />
@@ -102,7 +105,7 @@ export default function Cards() {
           onPress={() => router.push('/banco/comercios')}
         />
       ) : null}
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
     </Screen>
   );
 }

@@ -7,6 +7,7 @@ import * as s from './schema';
 /** Tablas con datos de la cuenta que no salen en ninguna lista de Banco, y de quién son. */
 const OWN: Record<string, [PgTable, PgColumn]> = {
   cards: [s.cards, s.cards.ownerId],
+  cardDeclines: [s.cardDeclines, s.cardDeclines.ownerId],
   bankTransfers: [s.sepaTransfers, s.sepaTransfers.ownerId],
   splits: [s.splits, s.splits.ownerId],
   blockedMerchants: [s.merchantBlocks, s.merchantBlocks.ownerId],

@@ -1,9 +1,12 @@
 import type { CenterSource, HomeItem, Movement, MovementKind, Notice } from '@lumen/contracts';
 import type { AccountService } from './accounts';
+import type { CardService } from './cards';
 import type { WalletContext } from './context';
 import type { FraudGuard } from './fraud';
+import type { InsightService } from './insights';
 import type { MovementService } from './movements';
 import type { RequestService } from './requests';
+import type { ScheduledPaymentService } from './scheduled';
 
 const RECENT_MS = 7 * 24 * 3600_000;
 const ACTORS_MAX = 3;
@@ -13,7 +16,27 @@ const MOVEMENTS_MAX = 100;
 /** Cargos que se avisan: lo que sale de la cuenta sin que la persona lo acabe de teclear aquí. */
 const CHARGES: readonly MovementKind[] = ['tarjeta', 'compra', 'recibo'];
 /** Ingresos que no vienen de un pago entre personas (esos llevan su propio aviso, con quién). */
-const INCOMES: readonly MovementKind[] = ['nomina', 'liquidacion', 'reembolso', 'cashback'];
+const INCOMES: readonly MovementKind[] = [
+  'nomina',
+  'liquidacion',
+  'reembolso',
+  'cashback',
+  'transferencia',
+];
+
+const notice = (
+  kind: Notice['kind'],
+  key: string,
+  { at, ...rest }: Pick<Notice, 'ref' | 'detail'> & { actors?: Notice['actors']; at: Date },
+): Notice => ({
+  id: `${kind}:${key}`,
+  topic: 'banco',
+  kind,
+  actors: [],
+  others: 0,
+  ...rest,
+  at: at.toISOString(),
+});
 
 /**
  * Lo que la Cartera aporta al centro del Núcleo (BAN-34, TRV-02, TRV-04): cada cargo e ingreso de
@@ -25,49 +48,86 @@ export function walletCenterSource(
   accounts: AccountService,
   movements: MovementService,
   requests: RequestService,
+  scheduled: ScheduledPaymentService,
+  cards: CardService,
+  insights: InsightService,
 ): CenterSource {
   return {
     topic: 'banco',
 
     async notices({ accountId }): Promise<Notice[]> {
-      if (!(await accounts.find(accountId))) return [];
+      const account = await accounts.find(accountId);
+      if (!account) return [];
       const since = new Date(ctx.clock.now().getTime() - RECENT_MS);
-      const [latest, pending] = await Promise.all([
+      const [latest, pending, answered, planned, failures, declines, budget] = await Promise.all([
         movements.since(accountId, since, ['pago', ...CHARGES, ...INCOMES], MOVEMENTS_MAX),
         requests.pendingFor(accountId),
+        requests.answeredSince(accountId, since),
+        scheduled.paidSince(account.id, since),
+        scheduled.failures(accountId, since),
+        cards.declinesSince(accountId, since),
+        insights.budgetAlert(accountId),
       ]);
+      const paidRequests = new Set(answered.map((request) => request.transferId));
       const kindOf = (m: Movement): Notice['kind'] | null => {
-        if (m.kind === 'pago') return m.amountCents > 0 && m.counterparty ? 'banco.payment' : null;
+        if (m.kind === 'pago' && m.amountCents > 0) {
+          if (!m.counterparty) return null;
+          return paidRequests.has(m.id) ? 'banco.requestPaid' : 'banco.payment';
+        }
+        // De lo que uno paga a otra persona solo se avisa si salió solo, en su fecha.
+        if (m.kind === 'pago') return planned.has(m.id) ? 'banco.scheduledPaid' : null;
         if (m.amountCents < 0) return CHARGES.includes(m.kind) ? 'banco.charge' : null;
         return INCOMES.includes(m.kind) ? 'banco.income' : null;
       };
-      const payments = latest.flatMap((m): Notice[] => {
+      const payments = latest.flatMap((m) => {
         const kind = kindOf(m);
         if (!kind) return [];
-        return [
-          {
-            id: `${kind}:${m.id}`,
-            topic: 'banco',
-            kind,
-            actors: kind === 'banco.payment' ? [m.counterparty!] : [],
-            others: 0,
-            ref: m.id,
-            detail: String(Math.abs(m.amountCents)),
-            at: m.at,
-          },
-        ];
+        const actors = m.kind === 'pago' && m.counterparty ? [m.counterparty] : [];
+        const detail = String(Math.abs(m.amountCents));
+        return [notice(kind, m.id, { actors, ref: m.id, detail, at: new Date(m.at) })];
       });
-      const asked: Notice[] = pending.map((r) => ({
-        id: `banco.request:${r.id}`,
-        topic: 'banco',
-        kind: 'banco.request',
-        actors: [r.person],
-        others: 0,
-        ref: r.id,
-        detail: String(r.amountCents),
-        at: r.at,
-      }));
-      return [...payments, ...asked];
+      const asked = pending.map((r) =>
+        notice('banco.request', r.id, {
+          actors: [r.person],
+          ref: r.id,
+          detail: String(r.amountCents),
+          at: new Date(r.at),
+        }),
+      );
+      const declined = answered
+        .filter((r) => r.status === 'rechazada')
+        .map((r) =>
+          notice('banco.requestDeclined', r.id, {
+            actors: [r.person],
+            ref: r.id,
+            detail: String(r.amountCents),
+            at: r.resolvedAt,
+          }),
+        );
+      const failed = failures.map(({ id, amountCents, failedAt }) =>
+        notice('banco.scheduledFailed', `${id}:${failedAt.getTime()}`, {
+          ref: id,
+          detail: String(amountCents),
+          at: failedAt,
+        }),
+      );
+      const refused = declines.map(({ id, cardId, amountCents, createdAt }) =>
+        notice('banco.cardDeclined', id, {
+          ref: cardId,
+          detail: String(amountCents),
+          at: createdAt,
+        }),
+      );
+      const overBudget = budget
+        ? [
+            notice('banco.budget', `${budget.month}:${budget.percent}`, {
+              ref: budget.month,
+              detail: String(budget.percent),
+              at: budget.at,
+            }),
+          ]
+        : [];
+      return [...failed, ...refused, ...overBudget, ...payments, ...declined, ...asked];
     },
 
     async homeItems({ accountId }): Promise<HomeItem[]> {
@@ -78,7 +138,10 @@ export function walletCenterSource(
         {
           topic: 'banco',
           kind: 'banco.requests',
-          actors: pending.slice(0, ACTORS_MAX).map((r) => r.person),
+          actors: [...new Map(pending.map((r) => [r.person.accountId, r.person])).values()].slice(
+            0,
+            ACTORS_MAX,
+          ),
           count: pending.length,
           at: latest.at,
         },

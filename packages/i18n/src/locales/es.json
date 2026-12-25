@@ -1688,8 +1688,16 @@
       "verifiedSub": "Ya puedes usar todo LUMEN",
       "charge": "Cargo de {{amount}} en tu cuenta",
       "income": "Has recibido {{amount}}",
+      "scheduledPaid": "Se ha enviado tu pago programado de {{amount}}",
+      "requestPaid": "{{name}} ha pagado los {{amount}} que pediste",
+      "requestDeclined": "{{name}} no va a pagar los {{amount}} que pediste",
+      "budget": "Has gastado el {{percent}} % de tu presupuesto del mes",
+      "cardDeclined": "Compra de {{amount}} rechazada",
+      "cardDeclinedSub": "Entra en la tarjeta para ver el motivo",
       "hold": "Hemos parado tus envíos por seguridad",
       "holdSub": "Entra en Banco y dinos si has sido tú",
+      "scheduledFailed": "El pago programado de {{amount}} no se ha podido hacer",
+      "scheduledFailedSub": "Revisa el saldo y la persona en Pagos programados",
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
       "orderDenied": "No se ha devuelto tu pedido",
@@ -2326,7 +2334,6 @@
     "seeAll": "Ver todos",
     "noMovements": "Aún no hay movimientos",
     "noMovementsText": "Recarga tu cuenta para empezar.",
-    "topupTitle": "Recarga",
     "topupFrom": {
       "tarjeta": "Recarga con tarjeta",
       "monedero": "Recarga con el monedero del móvil"
@@ -2356,7 +2363,8 @@
       "transferencia": "Transferencia",
       "liquidacion": "Liquidación",
       "nomina": "Nómina",
-      "cashback": "Cashback"
+      "cashback": "Cashback",
+      "recibo": "Recibo"
     },
     "sendTitle": "Enviar dinero",
     "requestTitle": "Pedir dinero",
@@ -2369,7 +2377,6 @@
     "unverifiedPerson": "Sin verificar",
     "sendTo": "Enviar a {{name}}",
     "requestFrom": "Pedir a {{name}}",
-    "amount": "Importe",
     "amountHelp": "En euros, por ejemplo 12,50",
     "available": "Disponible: {{amount}}",
     "continue": "Continuar",
@@ -2414,7 +2421,6 @@
       "cancelada": "Retirada"
     },
     "asksYou": "{{name}} te pide {{amount}}",
-    "youAsked": "Has pedido {{amount}} a {{name}}",
     "pendingRequests_one": "1 petición espera tu respuesta",
     "pendingRequests_other": "{{count}} peticiones esperan tu respuesta",
     "cards": "Tarjetas",
@@ -2505,7 +2511,6 @@
     "inPot": "En la hucha: {{amount}}",
     "add": "Añadir {{amount}}",
     "take": "Retirar {{amount}}",
-    "askedYou": "{{name}} te pidió {{amount}}",
     "refundFrom": "Reembolso de {{name}}",
     "potMissing": "{{percent}} % · te faltan {{amount}}",
     "potReached": "Objetivo conseguido",
@@ -2544,10 +2549,10 @@
     "noSplitsText": "Reparte una cena o un regalo y mira aquí quién ha pagado.",
     "splitThis": "Dividir este gasto",
     "insights": "Resumen y presupuesto",
-    "spent": "Gastado este mes",
+    "spent": "Gastado",
     "received": "Recibido: {{amount}}",
     "spentOn": "En qué se ha ido",
-    "nothingSpent": "Sin gastos este mes.",
+    "nothingSpent": "Sin gastos en este mes.",
     "statement": "Extracto",
     "shareStatement": "Compartir extracto",
     "opening": "Saldo inicial",
@@ -2608,7 +2613,16 @@
       "startsOn": "Primer pago",
       "startsHelp": "Día, mes y año, de mañana en adelante: 09/01/2027",
       "confirm": "Programar pago a {{name}}",
-      "note": "El dinero sale de tu cuenta el día que toca. Si ese día no hay saldo, no se cobra y te lo decimos aquí."
+      "note": "El dinero sale de tu cuenta el día que toca. Si no hay saldo, lo intentamos hasta el día siguiente y te avisamos.",
+      "startsWrong": "Elige un día de mañana en adelante, dentro de un año.",
+      "retrying": "No salió el {{date}}. Lo volvemos a intentar",
+      "tooMany": "Has llegado al máximo de pagos programados. Cancela alguno antes.",
+      "ended": "No salió el {{date}} y ya no se intentará",
+      "payNow": "Pagar ahora",
+      "remove": "Quitar",
+      "removeTo": "Quitar de la lista el pago a {{name}}",
+      "cancelConfirm": "Cancelar los pagos",
+      "keep": "Mantener el pago"
     },
     "subs": {
       "title": "Suscripciones",
@@ -2618,7 +2632,8 @@
       "count": "Suscripciones",
       "blocked": "Bloqueada",
       "block": "Bloquear",
-      "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí."
+      "help": "Bloquear un comercio rechaza sus próximos cargos con tu tarjeta. No cancela el contrato con ese comercio: date de baja también allí.",
+      "blockTo": "Bloquear {{merchant}}"
     },
     "dispute": {
       "title": "Reclamaciones",
@@ -2628,7 +2643,6 @@
       "text": "Cuéntanos qué pasa con el cargo de {{merchant}}. Lo revisamos con la entidad de la tarjeta.",
       "details": "Qué ha pasado",
       "send": "Enviar reclamación",
-      "sent": "Reclamación enviada. La verás en Banco, en Reclamaciones.",
       "reason": {
         "no-reconozco": "No reconozco este cargo",
         "no-recibido": "No he recibido lo que pagué",
@@ -2639,7 +2653,10 @@
         "abierta": "En revisión",
         "aceptada": "Aceptada",
         "rechazada": "Rechazada"
-      }
+      },
+      "already": "Ya has reclamado este cargo. Míralo en Reclamaciones.",
+      "see": "Reclamación: {{status}}",
+      "tooLate": "Ha pasado el plazo para reclamar este cargo."
     },
     "cashback": {
       "title": "Cashback",
@@ -2648,7 +2665,7 @@
       "claim": "Pasar {{amount}} a mi cuenta",
       "none": "Aún no tienes cashback",
       "noneText": "Paga un pedido de Comida con tu cuenta y te devolvemos el 1 %.",
-      "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí a los tres días del pago, cuando ya no admite devolución."
+      "help": "Te devolvemos el 1 % de lo que pagas en LUMEN con tu cuenta. Aparece aquí cuando el pago ya no admite devolución: a los 3 días en Comida y a los 60 en la Tienda."
     },
     "security": {
       "heldTitle": "Hemos parado tus envíos",
@@ -2663,8 +2680,10 @@
       "tip": {
         "never": "LUMEN nunca te pedirá por teléfono tu código de acceso, tus claves ni que envíes dinero a una «cuenta segura».",
         "hangUp": "Si dudas, cuelga y abre esta pantalla: cuando el equipo te llama de verdad, aquí lo verás.",
-        "report": "Si ya has dado algún dato, bloquea tus tarjetas en Banco y escríbenos desde Ayuda."
-      }
+        "report": "Si ya has dado algún dato, congela tus tarjetas en Banco y escríbenos desde Ayuda."
+      },
+      "unknownTitle": "Ahora no podemos comprobarlo",
+      "unknownText": "No hay conexión. Si te llaman en nombre de LUMEN, cuelga y vuelve a mirarlo aquí."
     },
     "debits": {
       "title": "Recibos domiciliados",
@@ -2685,7 +2704,9 @@
       "billFrom": "Recibo de {{name}}",
       "sampleTitle": "Banco de pruebas",
       "sampleText": "Pasa un recibo de ejemplo para ver cómo funciona. No es dinero real.",
-      "sample": "Recibo de prueba"
+      "sample": "Recibo de prueba",
+      "tooLate": "Este recibo ya no se puede devolver.",
+      "notAllowed": "Has quitado el permiso a esta empresa. Permítele recibos para probar otro."
     },
     "payeeNoBank": "Todavía no usa Banco",
     "payeeNoBankText": "No puedes enviarle ni pedirle dinero hasta que abra su cuenta de Banco en LUMEN.",
@@ -2694,9 +2715,49 @@
     "cardEnding": "Tarjeta terminada en {{last}}",
     "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante.",
     "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes.",
+    "hidden": "oculto",
+    "amountInEuros": "Importe en euros",
+    "amountRange": "Escribe un importe entre {{min}} y {{max}}",
+    "ibanWrong": "Este IBAN no es correcto. Revisa las cifras.",
+    "payeeGone": "Esta persona ya no puede recibir dinero en LUMEN.",
+    "transferSelf": "No se puede enviar. Comprueba que el IBAN no es el de tu propia cuenta.",
+    "tooManyRequests": "Ya tiene varias peticiones tuyas sin contestar. Espera a que responda.",
+    "tooManyPots": "Has llegado al máximo de huchas. Cierra una para abrir otra.",
+    "tooManyBlocks": "Has llegado al máximo de comercios bloqueados. Desbloquea alguno antes.",
+    "requestGone": "Esta petición ya no está pendiente.",
+    "requestsText": "Míralas y decide si pagas.",
+    "payTo": "Pagar {{amount}} a {{name}}",
+    "declineTo": "Rechazar la petición de {{name}}",
+    "withdrawTo": "Retirar la petición a {{name}}",
+    "splitText": "Cada persona recibe un aviso y decide si paga su parte.",
     "balanceHidden": "Saldo oculto",
     "hideBalance": "Ocultar el saldo",
-    "showBalance": "Mostrar el saldo"
+    "showBalance": "Mostrar el saldo",
+    "uncertain": "No hemos recibido respuesta. Mira tus movimientos o vuelve a intentarlo: no se hará dos veces.",
+    "moreFailed": "No se han podido cargar más movimientos.",
+    "transferFrom": "Aún no puedes transferir a este banco. Podrás a partir del {{date}}; a cuentas de LUMEN ya puedes.",
+    "nameMismatch": "El nombre no coincide con el del titular de esta cuenta. Compruébalo antes de enviar: no se puede anular.",
+    "ordinary": "Ordinaria",
+    "transferSpeed": "Tipo",
+    "arrivesOn": "Llegada",
+    "onTheWay": "En camino",
+    "shareReceipt": "Compartir justificante",
+    "payAgain": "Repetir este pago",
+    "potGoalOnly": "Objetivo: {{goal}}",
+    "keepCard": "Conservar la tarjeta",
+    "declined": "Compras rechazadas",
+    "declineReason": {
+      "inactiva": "La tarjeta no está activada.",
+      "congelada": "La tarjeta está congelada.",
+      "caducada": "La tarjeta ha caducado.",
+      "canal": "Tienes apagada esa forma de pagar.",
+      "extranjero": "Tienes apagados los pagos en el extranjero.",
+      "categoria": "Has bloqueado ese tipo de comercio.",
+      "limite": "Pasa de tu límite mensual.",
+      "comercio": "Has bloqueado ese comercio.",
+      "saldo": "No tenías saldo suficiente.",
+      "seguridad": "Tus envíos estaban parados por seguridad."
+    }
   },
   "comida": {
     "all": "Todo",

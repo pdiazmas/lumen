@@ -13,7 +13,7 @@ import {
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, IdParam, ZodBody, type Principal } from '../http/pillar';
-import { RecentlyConfirmed } from '../security/decorators';
+import { AllowUnverified, RecentlyConfirmed } from '../security/decorators';
 import { MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
@@ -21,12 +21,14 @@ import { BancoEndpoints, BancoRoutes } from './routes';
 @BancoRoutes()
 export class BancoSafetyController extends BancoEndpoints {
   /** Envíos parados por sospecha de fraude y llamada en curso del equipo de LUMEN (BAN-31, 32). */
+  @AllowUnverified()
   @Get('security')
   security(@CurrentPrincipal() me: Principal): Promise<BankSecurity> {
     return this.wallet.fraud.state(me.accountId);
   }
 
   /** «He sido yo»: reanuda los envíos parados. Quien lo dice confirma antes que es quien es. */
+  @AllowUnverified()
   @Post('security/release')
   @HttpCode(204)
   @RecentlyConfirmed()
@@ -36,12 +38,14 @@ export class BancoSafetyController extends BancoEndpoints {
   }
 
   /** Quién puede pasar recibos a la cuenta y los últimos recibos (BAN-39). */
+  @AllowUnverified()
   @Get('debits')
   debits(@CurrentPrincipal() me: Principal): Promise<DirectDebitList> {
     return this.wallet.debits.list(me.accountId);
   }
 
   /** Quitar o devolver a una empresa el permiso de pasar recibos. */
+  @AllowUnverified()
   @Put('debits/mandates/:id')
   @HttpCode(204)
   @Throttle(MONEY_THROTTLE)
@@ -54,6 +58,7 @@ export class BancoSafetyController extends BancoEndpoints {
   }
 
   /** Devolver un recibo en plazo: el dinero vuelve a la cuenta. */
+  @AllowUnverified()
   @Post('debits/:id/return')
   @Throttle(MONEY_THROTTLE)
   returnDebit(

@@ -4,11 +4,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
-import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { bancoApi } from './api';
-import { newOperationKey } from './money';
+import { ReturnDebitSheet, useReturnLabel } from './ReturnDebitSheet';
 
 /**
  * Últimos recibos (BAN-39). Uno en plazo se puede devolver, tras confirmar: el dinero vuelve y la
@@ -25,13 +23,7 @@ export function DebitList({
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
   const [returning, setReturning] = useState<DirectDebit | null>(null);
-  const giveBack = async (debit: DirectDebit) => {
-    await bancoApi.returnDebit(debit.id, newOperationKey());
-    setReturning(null);
-    await onReturned();
-  };
-  const returnLabel = (debit: DirectDebit) =>
-    t('banco.debits.returnTo', { name: debit.creditor, amount: euros(debit.amountCents) });
+  const returnLabel = useReturnLabel();
   if (!debits.length) return null;
   return (
     <ListSection title={t('banco.debits.latest')}>
@@ -39,7 +31,8 @@ export function DebitList({
         {debits.map((debit, i) => (
           <ListItem
             key={debit.id}
-            title={`${debit.creditor} · ${euros(debit.amountCents)}`}
+            title={debit.creditor}
+            amount={euros(debit.amountCents)}
             subtitle={date(debit.at)}
             trailing={
               debit.returnable ? (
@@ -59,10 +52,9 @@ export function DebitList({
         ))}
       </View>
       {returning ? (
-        <ConfirmSheet
-          title={returnLabel(returning)}
-          text={t('banco.debits.returnText')}
-          onConfirm={() => giveBack(returning)}
+        <ReturnDebitSheet
+          debit={returning}
+          onReturned={onReturned}
           onClose={() => setReturning(null)}
         />
       ) : null}

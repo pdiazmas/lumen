@@ -42,7 +42,8 @@ export default function Disputes() {
           <ListItem
             key={item.id}
             icon="escudo-alerta"
-            title={`${item.merchant} · ${euros(item.amountCents)}`}
+            title={item.merchant}
+            amount={euros(item.amountCents)}
             subtitle={`${t(`banco.dispute.reason.${item.reason}`)} · ${date(item.at)}`}
             trailing={
               <Badge label={t(`banco.dispute.status.${item.status}`)} tone={TONE[item.status]} />

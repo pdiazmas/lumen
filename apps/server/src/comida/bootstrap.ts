@@ -34,7 +34,7 @@ export async function bootstrapComida(
   const { db } = await openDatabase(config.comida.databaseUrl, comidaSchema, COMIDA_MIGRATIONS);
   const comida = createComida({
     db,
-    wallet: merchantPort(wallet),
+    wallet: merchantPort(wallet, 'comida'),
     ...comidaPeople(identity),
     clock: { now: () => new Date() },
   });

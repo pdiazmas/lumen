@@ -270,6 +270,9 @@ class ServerFailure {
 export const serverFailure = (status: number, code: string, headers: Record<string, string> = {}) =>
   new ServerFailure(status, code, headers);
 
+/** Para `mockServer`: la petición sale y no llega respuesta. */
+export const noAnswer = () => new TypeError('Network request failed');
+
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */
 export function mockServer(responses: Record<string, unknown[]>) {
   /** `query` solo aparece si la URL lleva parámetros. */
@@ -281,6 +284,7 @@ export function mockServer(responses: Record<string, unknown[]>) {
     if (path !== '/v1/health') calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
+    if (next instanceof TypeError) throw next;
     if (next instanceof ServerFailure) {
       const error = { code: next.code, message: '' };
       return {

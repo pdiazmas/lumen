@@ -18,7 +18,7 @@ export const tiendaPorts = (
   identity: Identity,
   wallet: Wallet,
 ): Pick<TiendaContext, 'wallet' | 'isVerified' | 'activeAmong'> => ({
-  wallet: merchantPort(wallet),
+  wallet: merchantPort(wallet, 'tienda'),
   isVerified: isVerified(identity),
   activeAmong: (ids) => identity.directory.activeAmong(ids),
 });

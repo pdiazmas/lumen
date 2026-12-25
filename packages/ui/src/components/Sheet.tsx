@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -29,6 +30,8 @@ export interface SheetProps {
   visible: boolean;
   title: string;
   onClose: () => void;
+  /** Hay una operación en marcha: la hoja no se cierra hasta saber cómo ha acabado. */
+  busy?: boolean;
   children: ReactNode;
 }
 
@@ -83,9 +86,12 @@ function useKeyboardHeight(): number {
  * para que los campos y los botones de dentro sigan a la vista, y si no cabe, se desplaza. Se cierra
  * tocando fuera o arrastrando la cabecera hacia abajo.
  */
-export function Sheet({ visible, title, onClose, children }: SheetProps) {
+export function Sheet({ visible, title, onClose: close, busy, children }: SheetProps) {
+  const onClose = useCallback(() => {
+    if (!busy) close();
+  }, [busy, close]);
   const { colors, shadowSheet, reduceMotion, skin } = useTheme();
-  const { close } = useUiLabels();
+  const { close: closeLabel } = useUiLabels();
   const safeBottom = useContext(SheetInsetContext);
   const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
@@ -116,13 +122,13 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
         onMoveShouldSetPanResponderCapture: (_event, gesture) => gesture.dy > DRAG_START,
         onPanResponderMove: (_event, gesture) => drag.setValue(Math.max(0, gesture.dy)),
         onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY) return onClose();
+          if (!busy && (gesture.dy > CLOSE_DRAG || gesture.vy > CLOSE_VELOCITY)) return onClose();
           // Un toque sin arrastre baja el teclado; un arrastre corto devuelve la hoja a su sitio.
           Keyboard.dismiss();
           Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
         },
       }),
-    [drag, onClose],
+    [busy, drag, onClose],
   );
   return (
     <Modal
@@ -168,7 +174,7 @@ export function Sheet({ visible, title, onClose, children }: SheetProps) {
             <View {...pan.panHandlers} style={{ gap: space[4] }}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={close}
+                accessibilityLabel={closeLabel}
                 accessibilityActions={[{ name: 'activate' }]}
                 onAccessibilityAction={onClose}
                 // Con el teclado abierto un toque lo baja, como en el resto de la cabecera.

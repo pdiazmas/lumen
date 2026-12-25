@@ -1,14 +1,12 @@
-import { Button, EmptyState, Text } from '@lumen/ui';
-import { useRef } from 'react';
+import { Button, EmptyState, Text, StatusText } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { bancoApi } from './api';
-import { newOperationKey } from './money';
+import { useMoneyAction } from './useMoneyAction';
 
 /**
  * Cashback (BAN-21): el 1 % de lo pagado en LUMEN (pedidos de Comida), cuando el pago ya no admite
@@ -18,11 +16,8 @@ export default function Cashback() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { data, failed, reload } = useFocusedResource(bancoApi.cashback);
-  // Una clave por abono: si la red falla y se reintenta, no se abona dos veces.
-  const key = useRef(newOperationKey());
-  const claim = useAction(async () => {
-    await bancoApi.claimCashback(key.current);
-    key.current = newOperationKey();
+  const claim = useMoneyAction('cashback', async (_cents: number, idempotencyKey) => {
+    await bancoApi.claimCashback(idempotencyKey);
     await reload();
   });
   const pending = data?.pendingCents ?? 0;
@@ -38,7 +33,7 @@ export default function Cashback() {
             variant="primary"
             block
             loading={claim.busy}
-            onPress={() => void claim.run()}
+            onPress={() => void claim.run(pending)}
           />
         ) : undefined
       }
@@ -61,7 +56,7 @@ export default function Cashback() {
       <Text variant="bodySm" tone="inkMuted">
         {t('banco.cashback.help')}
       </Text>
-      {claim.error ? <Text tone="danger">{claim.error}</Text> : null}
+      <StatusText message={claim.error} />
     </Screen>
   );
 }

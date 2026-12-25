@@ -1,5 +1,6 @@
 import {
   LumenError,
+  PENDING_REQUESTS_MAX,
   type MoneyRequest,
   type MoneyRequestCreate,
   type MoneyRequestList,
@@ -8,8 +9,10 @@ import {
   type Movement,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, or } from 'drizzle-orm';
-import type { WalletContext } from './context';
+import { and, count, desc, eq, gte, inArray, or } from 'drizzle-orm';
+import type { AccountService } from './accounts';
+import type { WalletContext, WalletTx } from './context';
+import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 import type { PaymentService } from './payments';
 import { requests, transfers } from './schema';
@@ -22,6 +25,8 @@ const LIST_MAX = 50;
 export class RequestService {
   constructor(
     private readonly ctx: WalletContext,
+    private readonly accounts: AccountService,
+    private readonly ledger: Ledger,
     private readonly payments: PaymentService,
     private readonly movements: MovementService,
   ) {}
@@ -29,20 +34,67 @@ export class RequestService {
   async create(ownerId: string, input: MoneyRequestCreate): Promise<MoneyRequest> {
     // Mismas reglas que un pago, con los papeles cambiados: paga la otra persona.
     await this.payments.parties(input.from, ownerId);
-    const [row] = await this.ctx.db
-      .insert(requests)
-      .values({
-        id: uuidv7(this.ctx.clock.now().getTime()),
-        requesterId: ownerId,
-        payerId: input.from,
-        amountCents: input.amountCents,
-        concept: input.concept,
-        status: 'pendiente',
-        createdAt: this.ctx.clock.now(),
-      })
-      .returning();
+    const createdAt = this.ctx.clock.now();
+    const [row] = await this.ledger.run(async (tx) => {
+      await this.accounts.lock(tx, ownerId);
+      const repeated = await this.repeated(tx, ownerId, input);
+      if (repeated) return [repeated];
+      await this.assertRoom(tx, ownerId, [input.from]);
+      return tx
+        .insert(requests)
+        .values({
+          id: uuidv7(createdAt.getTime()),
+          requesterId: ownerId,
+          payerId: input.from,
+          amountCents: input.amountCents,
+          concept: input.concept,
+          status: 'pendiente',
+          operationKey: input.idempotencyKey,
+          createdAt,
+        })
+        .returning();
+    });
     const [view] = await this.views(ownerId, [row!]);
     return view!;
+  }
+
+  /** La petición que ya se hizo con esa clave; con otra cosa dentro, la clave no vale. */
+  private async repeated(tx: WalletTx, ownerId: string, input: MoneyRequestCreate) {
+    if (!input.idempotencyKey) return null;
+    const [row] = await tx
+      .select()
+      .from(requests)
+      .where(
+        and(eq(requests.requesterId, ownerId), eq(requests.operationKey, input.idempotencyKey)),
+      );
+    if (!row) return null;
+    const same =
+      row.payerId === input.from &&
+      row.amountCents === input.amountCents &&
+      row.concept === input.concept;
+    if (!same) throw new LumenError('CONFLICT');
+    return row;
+  }
+
+  /**
+   * Con la cuenta de quien pide ya bloqueada. Nadie llena la bandeja de otra persona: con unas cuantas peticiones suyas sin contestar no se le
+   * pide más. Vale también para las partes de un gasto dividido.
+   */
+  async assertRoom(tx: WalletTx, requesterId: string, payerIds: string[]): Promise<void> {
+    const pending = await tx
+      .select({ total: count() })
+      .from(requests)
+      .where(
+        and(
+          eq(requests.requesterId, requesterId),
+          inArray(requests.payerId, payerIds),
+          eq(requests.status, 'pendiente'),
+        ),
+      )
+      .groupBy(requests.payerId);
+    if (pending.some(({ total }) => total >= PENDING_REQUESTS_MAX)) {
+      throw new LumenError('RATE_LIMITED');
+    }
   }
 
   /** Las peticiones hechas y recibidas, de la más reciente a la más antigua. */
@@ -67,6 +119,27 @@ export class RequestService {
     return this.views(ownerId, rows);
   }
 
+  /** Las que hizo una persona y se han contestado desde una fecha, para avisarle. */
+  async answeredSince(ownerId: string, since: Date) {
+    const rows = await this.ctx.db
+      .select()
+      .from(requests)
+      .where(
+        and(
+          eq(requests.requesterId, ownerId),
+          inArray(requests.status, ['pagada', 'rechazada']),
+          gte(requests.resolvedAt, since),
+        ),
+      )
+      .orderBy(desc(requests.resolvedAt))
+      .limit(LIST_MAX);
+    const views = new Map((await this.views(ownerId, rows)).map((view) => [view.id, view]));
+    return rows.flatMap(({ id, transferId, resolvedAt }) => {
+      const view = views.get(id);
+      return view ? [{ ...view, transferId, resolvedAt: resolvedAt! }] : [];
+    });
+  }
+
   /** Paga una petición recibida. El pago y el cambio de estado van juntos o no van. */
   async pay(ownerId: string, id: string, input: MoneyRequestPay): Promise<Movement> {
     const mine = and(eq(requests.id, id), eq(requests.payerId, ownerId));
@@ -76,9 +149,7 @@ export class RequestService {
     // con la petición bloqueada, para que dos pagos a la vez no la paguen dos veces.
     const parties =
       found.status === 'pendiente' ? await this.payments.parties(ownerId, found.requesterId) : null;
-    // Pagar una petición es un envío como otro cualquiera: mismas reglas de fraude (SEG-90).
-    if (parties) await this.payments.screen(parties.from, parties.to);
-    const transfer = await this.ctx.db.transaction(async (tx) => {
+    const transfer = await this.ledger.run(async (tx) => {
       const [request] = await tx.select().from(requests).where(mine).for('update');
       if (request?.status === 'pagada') {
         // Reintento de la misma operación: se devuelve el pago que ya se hizo.
@@ -91,14 +162,11 @@ export class RequestService {
       if (request?.status !== 'pendiente' || !parties) throw new LumenError('CONFLICT');
       const row = await this.payments.transfer(
         tx,
-        {
-          to: request.requesterId,
-          amountCents: request.amountCents,
-          concept: request.concept,
-          ...input,
-        },
+        { amountCents: request.amountCents, concept: request.concept, ...input },
         parties.from,
         parties.to,
+        // Un pago hecho con otra pantalla y la misma clave no salda la petición.
+        { origin: `peticion:${id}` },
       );
       await tx
         .update(requests)
@@ -135,8 +203,12 @@ export class RequestService {
       );
   }
 
-  /** Al cerrar la cuenta se retira todo lo pendiente en lo que participa. */
-  async cancelAll(ownerId: string): Promise<void> {
+  /** Baja de la cuenta: se retira lo pendiente y lo que escribió la persona. */
+  async purge(ownerId: string): Promise<void> {
+    await this.ctx.db
+      .update(requests)
+      .set({ concept: '' })
+      .where(eq(requests.requesterId, ownerId));
     await this.ctx.db
       .update(requests)
       .set({ status: 'cancelada', resolvedAt: this.ctx.clock.now() })

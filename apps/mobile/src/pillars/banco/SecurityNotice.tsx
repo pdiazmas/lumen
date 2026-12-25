@@ -1,31 +1,31 @@
 import { Button, SecurityAlert } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
+import { useSecurity } from './useSecurity';
 
 /**
  * Seguridad de la cuenta en la portada de Banco: envíos parados por sospecha de fraude, con
- * «He sido yo» (BAN-32), y la confirmación de que una llamada es del equipo de LUMEN (BAN-31). Que nadie de LUMEN llama se dice en su propia pantalla.
+ * «He sido yo» (BAN-32), y la confirmación de que una llamada es del equipo de LUMEN (BAN-31). Que nadie
+ * de LUMEN llama se dice en su propia pantalla.
  * Si el estado no carga no se pinta nada: el propio pago avisa de que los envíos están parados.
  */
 export function SecurityNotice() {
   const { t } = useTranslation();
   const time = useFormatDate({ timeStyle: 'short' });
-  const { data, reload } = useFocusedResource(bancoApi.security);
+  const { heldUntil, calling, reload } = useSecurity();
   const release = useConfirmedAction(async () => {
     await bancoApi.releaseHold();
     reload();
   });
-  if (!data) return null;
   return (
     <>
-      {data.heldUntil ? (
+      {heldUntil ? (
         <SecurityAlert
           tone="danger"
           title={t('banco.security.heldTitle')}
-          text={release.error ?? t('banco.security.heldText', { time: time(data.heldUntil) })}
+          text={release.error ?? t('banco.security.heldText', { time: time(heldUntil) })}
           actions={
             <Button
               label={t('banco.security.itWasMe')}
@@ -37,7 +37,7 @@ export function SecurityNotice() {
           }
         />
       ) : null}
-      {data.staffCallSince ? (
+      {calling ? (
         <SecurityAlert
           tone="success"
           icon="telefono"

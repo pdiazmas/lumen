@@ -1,9 +1,10 @@
 import type { Subscription, SubscriptionList } from '@lumen/contracts';
 import { and, desc, eq, gte } from 'drizzle-orm';
 import type { AccountService } from './accounts';
+import { addDays, dayOf, idFrom } from './calendar';
 import type { WalletContext } from './context';
 import type { MerchantBlockService } from './merchant-blocks';
-import { dayOf } from './scheduled';
+import { nameKey } from './names';
 import { transfers } from './schema';
 
 const DAY_MS = 24 * 3600_000;
@@ -23,12 +24,16 @@ export interface CardCharge {
 
 /**
  * Suscripciones entre los cargos con tarjeta (BAN-08): el mismo comercio cobra el mismo importe al
- * menos dos veces y a un ritmo semanal o mensual. Los cargos llegan del más reciente al más antiguo.
+ * menos dos veces y a un ritmo semanal o mensual, y el siguiente cargo aún no se ha pasado de fecha. Los cargos llegan
+ * del más reciente al más antiguo.
  */
-export function detectSubscriptions(charges: CardCharge[]): Omit<Subscription, 'blocked'>[] {
+export function detectSubscriptions(
+  charges: CardCharge[],
+  now: Date,
+): Omit<Subscription, 'blocked'>[] {
   const groups = new Map<string, CardCharge[]>();
   for (const charge of charges) {
-    const key = `${charge.merchant.trim().toLowerCase()}:${charge.amountCents}`;
+    const key = `${nameKey(charge.merchant)}:${charge.amountCents}`;
     groups.set(key, [...(groups.get(key) ?? []), charge]);
   }
   return [...groups.values()].flatMap(([last, previous]) => {
@@ -36,13 +41,16 @@ export function detectSubscriptions(charges: CardCharge[]): Omit<Subscription, '
     const gapDays = (last.at.getTime() - previous.at.getTime()) / DAY_MS;
     const rhythm = RHYTHMS.find(({ days, slack }) => Math.abs(gapDays - days) <= slack);
     if (!rhythm) return [];
+    const nextOn = addDays(dayOf(last.at), rhythm.days);
+    // El cargo que tocaba no llegó: la suscripción ya no está.
+    if (addDays(nextOn, rhythm.slack) < dayOf(now)) return [];
     return [
       {
         merchant: last.merchant,
         amountCents: last.amountCents,
         every: rhythm.every,
         lastAt: last.at.toISOString(),
-        nextOn: dayOf(new Date(last.at.getTime() + rhythm.days * DAY_MS)),
+        nextOn,
         yearlyCents: last.amountCents * rhythm.perYear,
       },
     ];
@@ -72,16 +80,16 @@ export class SubscriptionService {
           and(
             eq(transfers.debitAccountId, account.id),
             eq(transfers.kind, 'tarjeta'),
-            gte(transfers.createdAt, since),
+            gte(transfers.id, idFrom(since)),
           ),
         )
         .orderBy(desc(transfers.id))
         .limit(CHARGES_MAX),
       this.merchantBlocks.list(ownerId),
     ]);
-    const blockedKeys = new Set(blocked.map((item) => item.merchant.trim().toLowerCase()));
-    const subscriptions = detectSubscriptions(rows)
-      .map((item) => ({ ...item, blocked: blockedKeys.has(item.merchant.trim().toLowerCase()) }))
+    const blockedKeys = new Set(blocked.map((item) => nameKey(item.merchant)));
+    const subscriptions = detectSubscriptions(rows, this.ctx.clock.now())
+      .map((item) => ({ ...item, blocked: blockedKeys.has(nameKey(item.merchant)) }))
       .sort((a, b) => b.yearlyCents - a.yearlyCents);
     const active = subscriptions.filter((item) => !item.blocked);
     return { subscriptions, yearlyCents: active.reduce((sum, item) => sum + item.yearlyCents, 0) };

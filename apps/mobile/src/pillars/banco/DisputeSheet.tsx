@@ -4,7 +4,7 @@ import {
   type Dispute,
   type DisputeReason,
 } from '@lumen/contracts';
-import { Button, ListItem, Sheet, Text, TextField } from '@lumen/ui';
+import { Button, ListItem, Sheet, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -26,12 +26,15 @@ export function DisputeSheet({
   const { t } = useTranslation();
   const [reason, setReason] = useState<DisputeReason | null>(null);
   const [details, setDetails] = useState('');
-  const send = useAction(async () => {
-    if (!reason) return;
-    onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
-  });
+  const send = useAction(
+    async () => {
+      if (!reason) return;
+      onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
+    },
+    { CONFLICT: 'banco.dispute.already', VALIDATION_FAILED: 'banco.dispute.tooLate' },
+  );
   return (
-    <Sheet visible title={t('banco.dispute.open')} onClose={onClose}>
+    <Sheet visible title={t('banco.dispute.open')} onClose={onClose} busy={send.busy}>
       <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>
       <View accessibilityRole="radiogroup">
         {DISPUTE_REASONS.map((item, i) => (
@@ -52,7 +55,7 @@ export function DisputeSheet({
         maxLength={DISPUTE_DETAILS_MAX}
         multiline
       />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('banco.dispute.send')}
         variant="primary"

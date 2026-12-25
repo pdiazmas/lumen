@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ActionError } from './actionError';
 import { ApiError, NoAnswerError } from './client';
 
-type MessageKeys = Partial<Record<ApiError['code'], string>>;
+/** Mensajes propios de una pantalla para un código que en ella significa algo concreto. */
+export type ErrorMessages = Partial<Record<ApiError['code'], string>>;
 
-const MESSAGE_KEYS: MessageKeys = {
+const MESSAGE_KEYS: ErrorMessages = {
   INVALID_CREDENTIALS: 'auth.invalidCode',
   ACCOUNT_NOT_FOUND: 'auth.noAccount',
   CHALLENGE_EXPIRED: 'auth.expired',
@@ -42,7 +43,7 @@ const DAY = 24 * 60;
  */
 export function useAction<A extends unknown[]>(
   action: (...args: A) => Promise<unknown>,
-  messages?: MessageKeys,
+  messages?: ErrorMessages,
 ) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -75,9 +76,10 @@ export function useAction<A extends unknown[]>(
               : t(
                   e instanceof ActionError
                     ? e.key
-                    : e instanceof NoAnswerError
-                      ? 'errors.noAnswer'
-                      : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+                    : ((code && messages?.[code]) ??
+                        (e instanceof NoAnswerError ? 'errors.noAnswer' : null) ??
+                        (code && MESSAGE_KEYS[code]) ??
+                        'errors.generic'),
                 ),
         );
       } finally {
@@ -87,6 +89,11 @@ export function useAction<A extends unknown[]>(
     },
     [action, messages, t],
   );
+  /** Olvida el último fallo: al volver a abrir una hoja no se ve el de la vez anterior. */
+  const reset = useCallback(() => {
+    setError(null);
+    setErrorCode(null);
+  }, []);
   /** errorCode deja a la pantalla ofrecer una salida según el fallo (p. ej. crear la cuenta). */
-  return { run, busy, error, errorCode };
+  return { run, busy, error, errorCode, reset };
 }

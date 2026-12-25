@@ -2,15 +2,15 @@ import {
   CONCEPT_MAX,
   SPLIT_PEOPLE_MAX,
   type PublicProfile,
+  type SplitCreate,
   type Split as SplitView,
 } from '@lumen/contracts';
-import { Button, Checkbox, EmptyState, Text, TextField } from '@lumen/ui';
+import { Button, Checkbox, EmptyState, TextField, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
-import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
@@ -19,6 +19,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Done } from './Done';
 import { parseAmount } from './money';
+import { useMoneyAction } from './useMoneyAction';
 import { personName } from './useMovementText';
 
 const QUERY_MIN = 2;
@@ -50,15 +51,18 @@ export default function Split() {
   }, [con]);
   const cents = parseAmount(amount);
   const shareCents = cents && chosen.length ? Math.floor(cents / (chosen.length + 1)) : 0;
-  const create = useAction(async () => {
-    setDone(
-      await bancoApi.split({
-        totalCents: cents!,
-        concept: concept.trim(),
-        people: chosen.map((person) => person.accountId),
-      }),
-    );
-  });
+  const create = useMoneyAction(
+    'division',
+    async (split: SplitCreate, idempotencyKey) =>
+      setDone(await bancoApi.split({ ...split, idempotencyKey })),
+    { RATE_LIMITED: 'banco.tooManyRequests', NOT_FOUND: 'banco.payeeGone' },
+  );
+  const send = () =>
+    void create.run({
+      totalCents: cents!,
+      concept: concept.trim(),
+      people: chosen.map((person) => person.accountId),
+    });
   if (done) {
     return (
       <Done
@@ -67,7 +71,7 @@ export default function Split() {
           amount: euros(done.shareCents),
           count: done.shares.length,
         })}
-        text={t('banco.requestedText')}
+        text={t('banco.splitText')}
       />
     );
   }
@@ -100,14 +104,19 @@ export default function Split() {
         />
       }
       footer={
-        <Button
-          label={
-            shareCents ? t('banco.splitAsk', { amount: euros(shareCents) }) : t('banco.splitAction')
-          }
-          block
-          loading={create.busy}
-          onPress={shareCents && concept.trim() ? () => void create.run() : undefined}
-        />
+        <View style={{ gap: space[2] }}>
+          <StatusText message={create.error} />
+          <Button
+            label={
+              shareCents
+                ? t('banco.splitAsk', { amount: euros(shareCents) })
+                : t('banco.splitAction')
+            }
+            block
+            loading={create.busy}
+            onPress={shareCents && concept.trim() ? send : undefined}
+          />
+        </View>
       }
     >
       <AmountField help={t('banco.splitHelp')} value={amount} onChangeText={setAmount} />
@@ -143,7 +152,6 @@ export default function Split() {
         })}
       </View>
       {data && !people.length ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
     </Screen>
   );
 }

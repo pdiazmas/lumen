@@ -39,6 +39,12 @@ export const NOTICE_KINDS = [
   'banco.charge',
   'banco.income',
   'banco.hold',
+  'banco.scheduledPaid',
+  'banco.scheduledFailed',
+  'banco.requestPaid',
+  'banco.requestDeclined',
+  'banco.budget',
+  'banco.cardDeclined',
   'trabajo.status',
   'comida.table',
   'comida.denied',
@@ -79,6 +85,22 @@ export const NoticesSchema = z
   })
   .strict();
 export type Notices = z.infer<typeof NoticesSchema>;
+
+/**
+ * Las primeras versiones de la app rechazan la lista entera si trae un tipo que no conocen: a quien
+ * no dice que los tolera no se le mandan los tipos añadidos después. Se puede quitar cuando ya no
+ * quede ninguna instalada.
+ */
+export const NoticesQuerySchema = z.object({ tolerant: z.literal('1').optional() }).strict();
+export type NoticesQuery = z.infer<typeof NoticesQuerySchema>;
+export const LATER_NOTICE_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
+  'banco.scheduledPaid',
+  'banco.scheduledFailed',
+  'banco.requestPaid',
+  'banco.requestDeclined',
+  'banco.budget',
+  'banco.cardDeclined',
+]);
 
 /** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
 export const ReceivedNoticesSchema = z.object({

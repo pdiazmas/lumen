@@ -5,6 +5,7 @@ import {
   DirectDebitListSchema,
   BeneficiaryListSchema,
   BlockedMerchantListSchema,
+  CardDeclineListSchema,
   CardDetailsSchema,
   CardListSchema,
   CardSchema,
@@ -14,6 +15,7 @@ import {
   MoneyRequestListSchema,
   MoneyRequestSchema,
   MonthSummarySchema,
+  MovementDetailsSchema,
   MovementPageSchema,
   MovementSchema,
   PayeeSchema,
@@ -26,6 +28,7 @@ import {
   SplitSchema,
   StatementSchema,
   SubscriptionListSchema,
+  TransferCheckResultSchema,
   type BankAccountOpen,
   type CardCreate,
   type CardPurchase,
@@ -42,6 +45,7 @@ import {
   type SepaTransferCreate,
   type SplitCreate,
   type TopupCreate,
+  type TransferCheck,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
 
@@ -62,6 +66,8 @@ export const bancoApi = {
     }),
   movement: (movementId: string) =>
     authedRequest(`${BASE}/movements/${id(movementId)}`, { schema: MovementSchema }),
+  movementDetails: (movementId: string) =>
+    authedRequest(`${BASE}/movements/${id(movementId)}/details`, { schema: MovementDetailsSchema }),
   topup: (body: TopupCreate) =>
     authedRequest(`${BASE}/topups`, { method: 'POST', body, schema: MovementSchema }),
   payees: (query: string) =>
@@ -95,6 +101,8 @@ export const bancoApi = {
   closePot: (potId: string) => authedRequest(`${BASE}/pots/${id(potId)}`, { method: 'DELETE' }),
   cards: () => authedRequest(`${BASE}/cards`, { schema: CardListSchema }),
   card: (cardId: string) => authedRequest(`${BASE}/cards/${id(cardId)}`, { schema: CardSchema }),
+  cardDeclines: (cardId: string) =>
+    authedRequest(`${BASE}/cards/${id(cardId)}/declines`, { schema: CardDeclineListSchema }),
   createCard: (body: CardCreate) =>
     authedRequest(`${BASE}/cards`, { method: 'POST', body, schema: CardSchema }),
   orderCard: (body: PhysicalCardOrder) =>
@@ -117,6 +125,12 @@ export const bancoApi = {
       schema: MovementSchema,
     }),
   beneficiaries: () => authedRequest(`${BASE}/beneficiaries`, { schema: BeneficiaryListSchema }),
+  checkTransfer: (body: TransferCheck) =>
+    authedRequest(`${BASE}/transfers/check`, {
+      method: 'POST',
+      body,
+      schema: TransferCheckResultSchema,
+    }),
   transfer: (body: SepaTransferCreate) =>
     authedRequest(`${BASE}/transfers`, { method: 'POST', body, schema: MovementSchema }),
   splits: () => authedRequest(`${BASE}/splits`, { schema: SplitListSchema }),

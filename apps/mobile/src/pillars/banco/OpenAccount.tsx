@@ -8,6 +8,7 @@ import {
   Text,
   TextField,
   space,
+  StatusText,
 } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -87,10 +88,10 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
             tone="info"
             icon="candado"
             title={t('banco.custodyTitle')}
-            text={t('banco.custodyText')}
+            text={t('banco.fees.custodyText')}
           />
           <Checkbox label={t('banco.acceptTerms')} value={accepted} onChange={setAccepted} />
-          {open.error ? <Text tone="danger">{open.error}</Text> : null}
+          <StatusText message={open.error} />
         </>
       ) : null}
     </Screen>

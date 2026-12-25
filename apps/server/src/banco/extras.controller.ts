@@ -4,6 +4,7 @@ import {
   MonthQuerySchema,
   SepaTransferCreateSchema,
   SplitCreateSchema,
+  TransferCheckSchema,
   type BeneficiaryList,
   type BlockedMerchantList,
   type MerchantBlock,
@@ -16,11 +17,14 @@ import {
   type SplitCreate,
   type SplitList,
   type Statement,
+  type TransferCheck,
+  type TransferCheckResult,
 } from '@lumen/contracts';
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, ZodBody, ZodQuery, type Principal } from '../http/pillar';
-import { MONEY_THROTTLE } from './limits';
+import { AllowUnverified } from '../security/decorators';
+import { CHECK_THROTTLE, MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
 /**
@@ -29,6 +33,7 @@ import { BancoEndpoints, BancoRoutes } from './routes';
  */
 @BancoRoutes()
 export class BancoExtrasController extends BancoEndpoints {
+  @AllowUnverified()
   @Get('beneficiaries')
   async beneficiaries(@CurrentPrincipal() me: Principal): Promise<BeneficiaryList> {
     return { beneficiaries: await this.wallet.sepa.beneficiaries(me.accountId) };
@@ -43,11 +48,25 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.sepa.send(me.accountId, body);
   }
 
+  /** Antes de confirmar: si el nombre es el del titular y desde cuándo se puede (USO-06, SEG-72). */
+  @Post('transfers/check')
+  @HttpCode(200)
+  @Throttle(CHECK_THROTTLE)
+  checkTransfer(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(TransferCheckSchema) body: TransferCheck,
+  ): Promise<TransferCheckResult> {
+    return this.wallet.sepa.check(me.accountId, body);
+  }
+
+  @AllowUnverified()
   @Get('blocked-merchants')
   async blockedMerchants(@CurrentPrincipal() me: Principal): Promise<BlockedMerchantList> {
     return { merchants: await this.wallet.merchantBlocks.list(me.accountId) };
   }
 
+  /** Frenar a un comercio protege la cuenta: vale también sin verificar. */
+  @AllowUnverified()
   @Put('blocked-merchants')
   @Throttle(MONEY_THROTTLE)
   @HttpCode(204)
@@ -67,6 +86,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.merchantBlocks.unblock(me.accountId, body.merchant);
   }
 
+  @AllowUnverified()
   @Get('splits')
   async splits(@CurrentPrincipal() me: Principal): Promise<SplitList> {
     return { splits: await this.wallet.splits.list(me.accountId) };
@@ -81,6 +101,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.splits.create(me.accountId, body);
   }
 
+  @AllowUnverified()
   @Get('summary')
   summary(
     @CurrentPrincipal() me: Principal,
@@ -89,6 +110,7 @@ export class BancoExtrasController extends BancoEndpoints {
     return this.wallet.insights.summary(me.accountId, query.month);
   }
 
+  @AllowUnverified()
   @Get('statement')
   statement(
     @CurrentPrincipal() me: Principal,

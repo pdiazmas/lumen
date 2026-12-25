@@ -72,8 +72,31 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       const key = notice.kind === 'banco.charge' ? 'charge' : 'income';
       return { title: t(`center.notice.${key}`, { amount }), subtitle: topic };
     }
+    case 'banco.scheduledPaid':
+    case 'banco.requestPaid':
+    case 'banco.requestDeclined': {
+      const amount = euros(Number(notice.detail ?? 0));
+      const key = notice.kind.slice('banco.'.length) as
+        'scheduledPaid' | 'requestPaid' | 'requestDeclined';
+      return { title: t(`center.notice.${key}`, { name, amount }), subtitle: topic };
+    }
+    case 'banco.budget':
+      return {
+        title: t('center.notice.budget', { percent: notice.detail ?? '100' }),
+        subtitle: topic,
+      };
+    case 'banco.cardDeclined':
+      return {
+        title: t('center.notice.cardDeclined', { amount: euros(Number(notice.detail ?? 0)) }),
+        subtitle: t('center.notice.cardDeclinedSub'),
+      };
     case 'banco.hold':
       return { title: t('center.notice.hold'), subtitle: t('center.notice.holdSub') };
+    case 'banco.scheduledFailed':
+      return {
+        title: t('center.notice.scheduledFailed', { amount: euros(Number(notice.detail ?? 0)) }),
+        subtitle: t('center.notice.scheduledFailedSub'),
+      };
     case 'trabajo.status':
       return {
         title: t('center.notice.jobStatus', { status: t(`trabajo.status.${notice.detail}`) }),
@@ -128,13 +151,24 @@ export function noticeTarget(notice: Notice): Href {
     case 'banco.payment':
     case 'banco.charge':
     case 'banco.income':
+    case 'banco.scheduledPaid':
+    case 'banco.requestPaid':
       return notice.ref
         ? { pathname: '/banco/movimiento/[id]', params: { id: notice.ref } }
         : '/banco/movimientos';
     case 'banco.request':
+    case 'banco.requestDeclined':
       return '/banco/peticiones';
+    case 'banco.budget':
+      return '/banco/resumen';
+    case 'banco.cardDeclined':
+      return notice.ref
+        ? { pathname: '/banco/tarjeta/[id]', params: { id: notice.ref } }
+        : '/banco/tarjetas';
     case 'banco.hold':
       return '/banco';
+    case 'banco.scheduledFailed':
+      return '/banco/programados';
     case 'trabajo.status':
       return notice.ref
         ? { pathname: '/trabajo/oferta/[id]', params: { id: notice.ref } }

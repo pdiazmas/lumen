@@ -105,6 +105,7 @@ export class SettlementService {
   private async pay(row: SettlementRow, merchant: string): Promise<SettlementRow> {
     const { id: payoutId } = await this.ctx.wallet.payout(row.payeeId, {
       amountCents: row.netCents,
+      feeCents: row.commissionCents,
       merchant,
       idempotencyKey: row.id,
     });

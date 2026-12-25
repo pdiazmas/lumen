@@ -91,12 +91,16 @@ export class SocialEventsController {
   ): Promise<SocialEvent> {
     if (!this.wallet) throw new LumenError('PILLAR_DISABLED');
     const { hostId, title } = await this.social.events.potTarget(me.accountId, id);
-    const payment = await this.wallet.payments.pay(me.accountId, {
-      to: hostId,
-      amountCents: body.amountCents,
-      concept: `Bote: ${title}`.slice(0, CONCEPT_MAX),
-      idempotencyKey: body.idempotencyKey,
-    });
+    const payment = await this.wallet.payments.pay(
+      me.accountId,
+      {
+        to: hostId,
+        amountCents: body.amountCents,
+        concept: `Bote: ${title}`.slice(0, CONCEPT_MAX),
+        idempotencyKey: body.idempotencyKey,
+      },
+      { origin: `evento:${id}` },
+    );
     return this.social.events.recordContribution(me.accountId, id, {
       id: payment.id,
       amountCents: body.amountCents,

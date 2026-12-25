@@ -122,12 +122,16 @@ jobs:
       # Aparte de las demás pruebas: con ellas a la vez mediría el reparto de CPU y no la API.
       - name: Tiempo de respuesta de la API (NFR-03)
         run: pnpm test:latency
+      # PGlite pone en fila lo que llega a la vez: los bloqueos del dinero solo se prueban de verdad aquí.
+      - name: Carreras del dinero con PostgreSQL (BAN-02)
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          pnpm --filter @lumen/wallet test:pg
       # Arranque real (main.js) con PostgreSQL, como en docs/PROBAR.md: las pruebas montan el
       # servidor por piezas y no ven fallos del arranque. Claves de un solo uso, generadas aquí.
       - name: El servidor arranca con PostgreSQL
         run: |
-          sudo systemctl start postgresql
-          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
           pnpm test:postgres
           url=postgres://postgres:postgres@localhost:5432
           export NODE_ENV=development LUMEN_PILLARS=social,citas

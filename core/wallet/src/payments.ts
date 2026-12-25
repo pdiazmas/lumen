@@ -1,5 +1,6 @@
 import {
   LumenError,
+  MONEY_MAX_CENTS,
   type Movement,
   type Payee,
   type Payees,
@@ -9,7 +10,6 @@ import {
 import { and, desc, eq } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletTx } from './context';
-import type { FraudGuard } from './fraud';
 import type { AccountRow, Ledger } from './ledger';
 import type { MovementService } from './movements';
 import { accounts, transfers } from './schema';
@@ -18,6 +18,13 @@ const RECENT_PAYEES = 8;
 /** Asientos recientes que se miran para sacar a quién se ha pagado. */
 const RECENT_WINDOW = 50;
 
+/** Cómo consta un pago que no sale de la pantalla de enviar. */
+export interface PaymentOptions {
+  kind?: 'pago' | 'nomina';
+  /** De qué sale (ver `transfers.origin`): la petición, el evento o el pago programado. */
+  origin?: string;
+}
+
 /** Recargas y pagos entre personas (BAN-09, BAN-11). */
 export class PaymentService {
   constructor(
@@ -25,7 +32,6 @@ export class PaymentService {
     private readonly accounts: AccountService,
     private readonly ledger: Ledger,
     private readonly movements: MovementService,
-    private readonly fraud: FraudGuard,
   ) {}
 
   /** Recarga simulada: el dinero entra desde fuera sin cobrar nada a nadie. */
@@ -34,7 +40,7 @@ export class PaymentService {
       this.accounts.require(ownerId),
       this.accounts.exterior(),
     ]);
-    const row = await this.ctx.db.transaction((tx) =>
+    const row = await this.ledger.run((tx) =>
       this.ledger.post(tx, {
         kind: 'recarga',
         initiatorId: ownerId,
@@ -50,14 +56,21 @@ export class PaymentService {
     return movement!;
   }
 
-  /** Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. */
-  async parties(payerId: string, payeeId: string): Promise<{ from: AccountRow; to: AccountRow }> {
+  /**
+   * Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. Una
+   * nómina sí se paga aunque haya bloqueo: es dinero que ya se debe.
+   */
+  async parties(
+    payerId: string,
+    payeeId: string,
+    kind?: PaymentOptions['kind'],
+  ): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
     const [from, to, open, blocked] = await Promise.all([
       this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
       this.ctx.identity.isOpen(payeeId),
-      this.ctx.identity.isBlockedBetween(payerId, payeeId),
+      kind === 'nomina' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);
     // Con bloqueo, sin cuenta o cerrada por moderación, la otra persona no existe para quien paga:
     // quien la tiene cerrada no podría ni devolverlo (MED-02).
@@ -65,13 +78,26 @@ export class PaymentService {
     return { from, to };
   }
 
+  /**
+   * Las cuentas de un pago que ya se hizo con esa clave. Un reintento no vuelve a pasar las reglas:
+   * aunque entre medias haya habido un bloqueo, el dinero ya salió y hay que decirlo.
+   */
+  private async doneParties(payerId: string, { to: payeeId, idempotencyKey }: PaymentCreate) {
+    if (!(await this.ledger.find(payerId, idempotencyKey))) return null;
+    const [from, to] = await Promise.all([
+      this.accounts.require(payerId),
+      this.accounts.find(payeeId),
+    ]);
+    return to && { from, to };
+  }
+
   /** Asiento de un pago entre personas, dentro de la transacción de quien llama. */
-  async transfer(
+  transfer(
     tx: WalletTx,
-    payment: PaymentCreate,
+    payment: Omit<PaymentCreate, 'to'>,
     from: AccountRow,
     to: AccountRow,
-    kind: 'pago' | 'nomina' = 'pago',
+    { kind = 'pago', origin }: PaymentOptions = {},
   ) {
     return this.ledger.post(tx, {
       kind,
@@ -81,26 +107,23 @@ export class PaymentService {
       credit: to,
       amountCents: payment.amountCents,
       concept: payment.concept,
+      origin,
     });
   }
 
-  /** Regla de fraude y envíos parados, antes de cualquier pago nuevo a una persona. */
-  screen(from: AccountRow, to: AccountRow): Promise<void> {
-    return this.fraud.beforePayment(from, to);
-  }
-
-  async pay(ownerId: string, input: PaymentCreate, kind?: 'pago' | 'nomina'): Promise<Movement> {
-    const { from, to } = await this.parties(ownerId, input.to);
-    // Repetir una operación ya hecha no es un envío nuevo: no pasa por la regla de fraude.
-    if (!(await this.ledger.find(ownerId, input.idempotencyKey))) await this.screen(from, to);
-    const row = await this.ctx.db.transaction((tx) => this.transfer(tx, input, from, to, kind));
+  async pay(ownerId: string, input: PaymentCreate, options?: PaymentOptions): Promise<Movement> {
+    const { from, to } =
+      (await this.doneParties(ownerId, input)) ??
+      (await this.parties(ownerId, input.to, options?.kind));
+    const row = await this.ledger.run((tx) => this.transfer(tx, input, from, to, options));
     const [movement] = await this.movements.hydrate(from, [row]);
     return movement!;
   }
 
   /** Nómina o pago de un turno de Trabajo (BAN-18): un pago entre personas que consta como tal. */
-  payroll(employerId: string, input: PaymentCreate): Promise<Movement> {
-    return this.pay(employerId, input, 'nomina');
+  async payroll(employerId: string, input: PaymentCreate, origin: string): Promise<Movement> {
+    if (input.amountCents > MONEY_MAX_CENTS) throw new LumenError('VALIDATION_FAILED');
+    return this.pay(employerId, input, { kind: 'nomina', origin });
   }
 
   /** Cuentas a las que ya se ha pagado, de la más reciente a la más antigua. */

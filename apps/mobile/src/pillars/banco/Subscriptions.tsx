@@ -1,9 +1,11 @@
 import { Badge, Button, EmptyState, ListItem, Text } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { StatGrid } from '@/shell/StatGrid';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -18,8 +20,10 @@ export default function Subscriptions() {
   const euros = useEuros();
   const date = useFormatDate({ dateStyle: 'medium' });
   const { data, failed, reload } = useFocusedResource(bancoApi.subscriptions);
+  const [blocking, setBlocking] = useState<string | null>(null);
   const block = async (merchant: string) => {
     await bancoApi.blockMerchant(merchant);
+    setBlocking(null);
     await reload();
   };
   const list = data?.subscriptions ?? [];
@@ -58,8 +62,8 @@ export default function Subscriptions() {
                   label={t('banco.subs.block')}
                   variant="ghost"
                   small
-                  accessibilityLabel={t('banco.blockMerchantText', { merchant: item.merchant })}
-                  onPress={() => void block(item.merchant)}
+                  accessibilityLabel={t('banco.subs.blockTo', { merchant: item.merchant })}
+                  onPress={() => setBlocking(item.merchant)}
                 />
               )
             }
@@ -71,6 +75,15 @@ export default function Subscriptions() {
         <Text variant="bodySm" tone="inkMuted">
           {t('banco.subs.help')}
         </Text>
+      ) : null}
+      {blocking ? (
+        <ConfirmSheet
+          title={t('banco.subs.blockTo', { merchant: blocking })}
+          text={t('banco.blockMerchantText', { merchant: blocking })}
+          messages={{ CONFLICT: 'banco.tooManyBlocks' }}
+          onConfirm={() => block(blocking)}
+          onClose={() => setBlocking(null)}
+        />
       ) : null}
     </Screen>
   );

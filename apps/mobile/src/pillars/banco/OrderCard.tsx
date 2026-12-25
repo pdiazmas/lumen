@@ -1,5 +1,5 @@
 import { CARD_NAME_MAX, type Card } from '@lumen/contracts';
-import { Button, Text, TextField } from '@lumen/ui';
+import { Button, Text, TextField, StatusText } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -67,7 +67,7 @@ export default function OrderCard() {
       <Text variant="bodySm" tone="inkMuted">
         {t('banco.orderNote')}
       </Text>
-      {order.error ? <Text tone="danger">{order.error}</Text> : null}
+      <StatusText message={order.error} />
     </Screen>
   );
 }

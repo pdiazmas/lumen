@@ -1,5 +1,5 @@
 import { MOVEMENT_FILTERS, type Movement, type MovementFilter } from '@lumen/contracts';
-import { Button, Chip, EmptyState, Text, space } from '@lumen/ui';
+import { Button, Chip, EmptyState, space, StatusText } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -36,9 +36,14 @@ export default function Movements() {
     },
     [filter],
   );
-  const { items, next, loaded, failed, more } = usePaged<Movement>(fetchPage);
+  const { items, next, loaded, failed, moreFailed, busy, reload, more } =
+    usePaged<Movement>(fetchPage);
   return (
-    <Screen header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}>
+    <Screen
+      onRefresh={async () => reload()}
+      failed={failed}
+      header={<ScreenHeader title={t('banco.movements')} leading={<BackButton />} />}
+    >
       <HorizontalRow>
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space[2] }}>
           {MOVEMENT_FILTERS.map((option) => (
@@ -51,7 +56,6 @@ export default function Movements() {
           ))}
         </View>
       </HorizontalRow>
-      {failed ? <Text tone="danger">{t('banco.loadFailed')}</Text> : null}
       {loaded && !items.length ? (
         <EmptyState icon="tarjeta" title={t('banco.noMovements')} />
       ) : null}
@@ -64,7 +68,10 @@ export default function Movements() {
           </View>
         </ListSection>
       ))}
-      {next ? <Button label={t('banco.loadMore')} variant="ghost" onPress={more} /> : null}
+      <StatusText message={moreFailed ? t('banco.moreFailed') : null} />
+      {next ? (
+        <Button label={t('banco.loadMore')} variant="ghost" loading={busy} onPress={more} />
+      ) : null}
     </Screen>
   );
 }

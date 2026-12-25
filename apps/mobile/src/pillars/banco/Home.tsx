@@ -67,7 +67,11 @@ export function Home({ account }: { account: BankAccount }) {
           actions={
             <IconButton
               icon="descargar"
-              label={t('banco.requests')}
+              label={
+                pending.length
+                  ? `${t('banco.requests')}. ${t('banco.pendingRequests', { count: pending.length })}`
+                  : t('banco.requests')
+              }
               dot={!!pending.length}
               onPress={() => router.push('/banco/peticiones')}
             />
@@ -120,7 +124,7 @@ export function Home({ account }: { account: BankAccount }) {
                 })
               : t('banco.pendingRequests', { count: pending.length })
           }
-          text={pending[0].concept || t('banco.requestsToPay')}
+          text={(pending.length === 1 && pending[0].concept) || t('banco.requestsText')}
           actions={
             <Button
               label={t('banco.requests')}

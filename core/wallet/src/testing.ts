@@ -53,12 +53,22 @@ export class FakeIdentity implements IdentityPort {
   }
 }
 
+/** Una base con las migraciones ya pasadas: copiarla cuesta diez veces menos que montarla otra vez. */
+let migrated: Promise<File | Blob> | undefined;
+const migratedDatabase = () =>
+  (migrated ??= (async () => {
+    const client = new PGlite();
+    await migrate(drizzle({ client }), { migrationsFolder: WALLET_MIGRATIONS });
+    const copy = await client.dumpDataDir('none');
+    await client.close();
+    return copy;
+  })());
+
 /** La Cartera sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
 export async function createTestWallet(identity: IdentityPort) {
   await initCrypto();
-  const client = new PGlite();
+  const client = new PGlite({ loadDataDir: await migratedDatabase() });
   const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder: WALLET_MIGRATIONS });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const wallet = createWallet({
     db: db as unknown as WalletDb,

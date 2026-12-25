@@ -37,7 +37,7 @@ export function PaymentSheet({
   note,
 }: PaymentSheetProps) {
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet visible={visible} title={title} onClose={onClose} busy={loading}>
       <Text variant="amountXl" align="center">
         {amount}
       </Text>
@@ -49,7 +49,13 @@ export function PaymentSheet({
       <StatusText message={error} />
       <View style={{ gap: space[2] }}>
         <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
-        <Button label={cancelLabel} variant="secondary" block onPress={onClose} />
+        <Button
+          label={cancelLabel}
+          variant="secondary"
+          block
+          disabled={loading}
+          onPress={onClose}
+        />
       </View>
       {note ? (
         <Text variant="bodySm" tone="inkMuted" align="center">
