@@ -163,7 +163,9 @@
       "remove": "Quitar la foto {{n}}",
       "add": "Añadir foto",
       "failed": "No se ha podido subir. Inténtalo otra vez."
-    }
+    },
+    "loading": "Cargando…",
+    "copied": "Copiado"
   },
   "auth": {
     "createTitle": "Crear cuenta",
@@ -2275,7 +2277,6 @@
     "reward": "para ti y para cada amigo que se verifique",
     "needUsername": "Elige tu @usuario para tener enlace de invitación.",
     "copy": "Copiar enlace",
-    "copied": "Copiado",
     "share": "Compartir",
     "message": "Únete a LUMEN conmigo: {{link}}",
     "yours": "Tus invitaciones",
@@ -2684,7 +2685,9 @@
         "report": "Si ya has dado algún dato, congela tus tarjetas en Banco y escríbenos desde Ayuda."
       },
       "unknownTitle": "Ahora no podemos comprobarlo",
-      "unknownText": "No hay conexión. Si te llaman en nombre de LUMEN, cuelga y vuelve a mirarlo aquí."
+      "unknownText": "No hay conexión. Si te llaman en nombre de LUMEN, cuelga y vuelve a mirarlo aquí.",
+      "checking": "Comprobando…",
+      "checkingText": "Miramos si alguien del equipo te está llamando ahora mismo."
     },
     "debits": {
       "title": "Recibos domiciliados",
@@ -2772,13 +2775,22 @@
       "restrictedText": "Mientras dure no puedes pagar ni recargar. Lo que cobres entra igual y puedes sacar tu dinero a otro banco.",
       "unverified": "Verifica tu identidad",
       "unverifiedText": "Hasta entonces no puedes pagar ni recargar, pero sí sacar tu dinero a otro banco.",
-      "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar."
+      "noOpening": "Mientras dure no puedes abrir una cuenta de Banco. En «Tus denuncias» puedes ver el motivo y reclamar.",
+      "emptyPotsText_one": "Se cierra tu hucha y su dinero vuelve a la cuenta.",
+      "emptyPotsText_other": "Se cierran tus {{count}} huchas y su dinero vuelve a la cuenta."
     },
     "repeated": {
       "title": "Esto ya estaba hecho",
       "text": "Se hizo el {{at}} y no se ha enviado otra vez.",
       "again": "Hacer otro igual"
-    }
+    },
+    "searchMovements": "Buscar por concepto, comercio o persona",
+    "noMovementsFound": "Ningún movimiento coincide",
+    "copyCardNumber": "Copiar el número",
+    "yourIban": "Tu IBAN",
+    "yourIbanText": "Dáselo a quien tenga que ingresarte dinero.",
+    "copyIban": "Copiar el IBAN",
+    "shareIban": "Compartir el IBAN"
   },
   "comida": {
     "all": "Todo",
@@ -2846,7 +2858,7 @@
     "notRefunded": "No reembolsable",
     "cancelFailed": "Ya no se puede cancelar este pedido.",
     "cannotCancel": "El pedido ya no se puede cancelar.",
-    "refundedText": "Te hemos devuelto {{amount}} a tu Cartera.",
+    "refundedText": "Te devolvemos {{amount}} a tu Cartera.",
     "repeat": "Repetir",
     "ongoing": "En curso",
     "past": "Anteriores",
@@ -2979,7 +2991,7 @@
       "text": "Cuéntanos más",
       "refund": "Te devolvemos {{amount}} a tu cuenta.",
       "send": "Enviar incidencia",
-      "done": "Incidencia: {{reason}}. Te hemos devuelto {{amount}}.",
+      "done": "Incidencia: {{reason}}. Te devolvemos {{amount}}.",
       "review": "Lo revisa el restaurante. Si no llegó, te devolvemos {{amount}} a tu cuenta.",
       "pending": "Incidencia: {{reason}}. La está revisando el restaurante.",
       "support": "Incidencia: {{reason}}. La está revisando el equipo de LUMEN.",
@@ -3087,7 +3099,7 @@
       "invoiceNote": "Documento de prueba sin validez fiscal.",
       "entry": "Cobros y facturas"
     },
-    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te hemos devuelto {{amount}}.",
+    "rejectedText": "El restaurante no ha podido preparar tu pedido. Te devolvemos {{amount}}.",
     "bookingDiscount": "−{{percent}} % al reservar",
     "bookingDiscountText": "El descuento se aplica en la carta al llegar, al reservar por LUMEN.",
     "discountAtTable": "−{{percent}} % en la carta con esta reserva",

@@ -21,6 +21,7 @@ import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
 import { messageOutcomes, rememberOutcomes } from './observability/outcomes';
 import { VERSION } from './observability/version';
+import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
 import { Logger } from '@nestjs/common';
@@ -148,6 +149,8 @@ async function main() {
       // Pagos programados que vencen hoy (BAN-40).
       ['pagos programados', async () => wallet?.scheduled.runDue(), 'banco'],
       ['compras rechazadas', async () => wallet?.cards.purgeExpired(), 'banco'],
+      // Después de las del dinero: lo que ellas arreglan ya no cuenta como descuadre.
+      ['conciliación', async () => wallet && reconcile(wallet, comida, tienda), 'banco'],
       // Lo que pasa su plazo de conservación se borra cada hora (SEC-32, docs/RETENCION.md).
       ['llamadas', async () => messaging?.calls.purgeExpired()],
       ['sobres', async () => messaging?.messages.purgeUndelivered()],

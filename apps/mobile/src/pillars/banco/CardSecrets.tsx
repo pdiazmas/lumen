@@ -3,6 +3,7 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState } from 'react-native';
+import { CopyButton } from '@/shell/CopyButton';
 import { Details } from './Details';
 
 const PAN_GROUP = /(\d{4})(?=\d)/g;
@@ -29,12 +30,15 @@ export function CardSecrets({ details, onHide }: { details: CardDetails; onHide:
     };
   }, []);
   return (
-    <Details
-      rows={[
-        { label: t('banco.cardNumber'), value: details.pan.replace(PAN_GROUP, '$1 ') },
-        { label: t('banco.expiry'), value: details.expiry },
-        { label: t('banco.cvv'), value: details.cvv },
-      ]}
-    />
+    <>
+      <Details
+        rows={[
+          { label: t('banco.cardNumber'), value: details.pan.replace(PAN_GROUP, '$1 ') },
+          { label: t('banco.expiry'), value: details.expiry },
+          { label: t('banco.cvv'), value: details.cvv },
+        ]}
+      />
+      <CopyButton label={t('banco.copyCardNumber')} text={details.pan} />
+    </>
   );
 }

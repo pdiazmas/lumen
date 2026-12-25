@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
-import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { euroText } from '@/shell/euroCents';
 import { HorizontalRow } from '@/shell/HorizontalRow';
@@ -17,6 +16,7 @@ import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { monthsAgo, parseAmount } from './money';
 import { ProgressBar } from './ProgressBar';
+import { useBalance } from './useBalance';
 
 const MONTHS_SHOWN = 6;
 
@@ -66,7 +66,7 @@ function BudgetSheet({
 
 function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void }) {
   const { t } = useTranslation();
-  const euros = useEuros();
+  const { spoken } = useBalance();
   const { budgetCents, spentCents } = summary;
   if (budgetCents === null) {
     return (
@@ -86,7 +86,7 @@ function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void
       <ProgressBar value={ratio} label={t('banco.budgetTitle')} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text variant="bodySm" tone="inkMuted">
-          {t('banco.budgetOf', { spent: euros(spentCents), limit: euros(budgetCents) })}
+          {t('banco.budgetOf', { spent: spoken(spentCents), limit: spoken(budgetCents) })}
         </Text>
         <Button label={t('banco.budgetChange')} variant="ghost" small onPress={onEdit} />
       </View>
@@ -107,16 +107,20 @@ function Budget({ summary, onEdit }: { summary: MonthSummary; onEdit: () => void
  */
 export default function Insights() {
   const { t } = useTranslation();
-  const euros = useEuros();
+  const { shown, spoken } = useBalance();
   const monthLabel = useMonthLabel();
   const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => monthsAgo(i));
   const [month, setMonth] = useState(months[0]!);
   const [editing, setEditing] = useState(false);
-  const { data, failed, reload } = useResource(useCallback(() => bancoApi.summary(month), [month]));
+  const summary = useResource(useCallback(() => bancoApi.summary(month), [month]));
+  const { failed, reload } = summary;
+  // Al cambiar de mes, lo del anterior no puede verse con el nombre del nuevo.
+  const data = summary.data?.month === month ? summary.data : null;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.insights')} leading={<BackButton />} />}
     >
       <HorizontalRow>
@@ -135,11 +139,15 @@ export default function Insights() {
             <Text variant="bodySm" tone="inkMuted">
               {t('banco.spent')}
             </Text>
-            <Text variant="amountXl" accessibilityRole="header">
-              {euros(data.spentCents)}
+            <Text
+              variant="amountXl"
+              accessibilityRole="header"
+              accessibilityLabel={spoken(data.spentCents)}
+            >
+              {shown(data.spentCents)}
             </Text>
             <Text tone="inkMuted">
-              {t('banco.received', { amount: euros(data.receivedCents) })}
+              {t('banco.received', { amount: spoken(data.receivedCents) })}
             </Text>
           </View>
           {month === months[0] ? <Budget summary={data} onEdit={() => setEditing(true)} /> : null}
@@ -150,7 +158,7 @@ export default function Insights() {
                   <View key={item.kind} style={{ gap: space[1] }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                       <Text>{t(`banco.kind.${item.kind}`)}</Text>
-                      <Text>{euros(item.cents)}</Text>
+                      <Text accessibilityLabel={spoken(item.cents)}>{shown(item.cents)}</Text>
                     </View>
                     <ProgressBar
                       value={item.cents / data.spentCents}

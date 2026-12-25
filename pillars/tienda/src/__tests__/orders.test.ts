@@ -41,6 +41,7 @@ describe('Comprar', () => {
     // Repetir la misma compra no cobra ni pide otra vez.
     expect((await env.buy(input)).map((o) => o.id).sort()).toEqual(orders.map((o) => o.id).sort());
     expect(env.wallet.balance(CARLA)).toBe(START - 5_700);
+    expect(await env.tienda.orders.heldCents()).toBe(5_700);
     expect(await env.tienda.orders.list(CARLA)).toHaveLength(2);
     expect(await env.tienda.orders.list(DANI)).toEqual([]);
   });
@@ -90,6 +91,7 @@ describe('Comprar', () => {
     env.later(11 * 60_000);
     await env.tienda.settle();
     expect(env.wallet.balance(CARLA)).toBe(START);
+    expect(await env.tienda.orders.heldCents()).toBe(0);
     await expect(env.buy(input)).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(await stock(cup.id)).toEqual([5]);
   });

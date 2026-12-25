@@ -1,11 +1,12 @@
-import { Button, EmptyState, ListItem, StatusText, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, Text } from '@lumen/ui';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { unlessGone } from '@/api/unlessGone';
-import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { euroText } from '@/shell/euroCents';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -25,10 +26,12 @@ export default function CashOut() {
   const { t } = useTranslation();
   const { shown, spoken } = useBalance();
   const { data, failed, reload } = useFocusedResource(load);
-  const empty = useAction(async () => {
+  const [closing, setClosing] = useState(false);
+  const closePots = async () => {
     for (const pot of data?.pots ?? []) await unlessGone(bancoApi.closePot(pot.id));
     await reload();
-  });
+    setClosing(false);
+  };
   const balance = data?.account?.balanceCents ?? 0;
   const pots = data?.pots ?? [];
   const nothing = data && !balance && !pots.length;
@@ -36,20 +39,20 @@ export default function CashOut() {
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={<ScreenHeader title={t('banco.cashOut.title')} leading={<BackButton />} />}
       footer={
-        data && !nothing ? (
+        pots.length ? (
+          <Button label={t('banco.cashOut.emptyPots')} block onPress={() => setClosing(true)} />
+        ) : balance ? (
           <Button
             label={t('banco.cashOut.transfer')}
             block
-            onPress={
-              balance
-                ? () =>
-                    router.push({
-                      pathname: '/banco/transferir',
-                      params: { importe: euroText(balance) },
-                    })
-                : undefined
+            onPress={() =>
+              router.push({
+                pathname: '/banco/transferir',
+                params: { importe: euroText(balance) },
+              })
             }
           />
         ) : undefined
@@ -88,15 +91,15 @@ export default function CashOut() {
               />
             ))}
           </View>
-          <StatusText message={empty.error} />
-          <Button
-            label={t('banco.cashOut.emptyPots')}
-            variant="secondary"
-            block
-            loading={empty.busy}
-            onPress={() => void empty.run()}
-          />
         </ListSection>
+      ) : null}
+      {closing && pots.length ? (
+        <ConfirmSheet
+          title={t('banco.cashOut.emptyPots')}
+          text={t('banco.cashOut.emptyPotsText', { count: pots.length })}
+          onConfirm={closePots}
+          onClose={() => setClosing(false)}
+        />
       ) : null}
     </Screen>
   );

@@ -39,7 +39,14 @@ export default function CallCheck() {
           title={t('banco.security.unknownTitle')}
           text={t('banco.security.unknownText')}
         />
-      ) : null}
+      ) : (
+        <SecurityAlert
+          tone="info"
+          icon="telefono"
+          title={t('banco.security.checking')}
+          text={t('banco.security.checkingText')}
+        />
+      )}
       {TIPS.map((tip) => (
         <Text key={tip} variant="body" tone="inkMuted">
           {t(`banco.security.tip.${tip}`)}

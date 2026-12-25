@@ -7,11 +7,10 @@ import {
 } from '@lumen/contracts';
 import { Button, Checkbox, EmptyState, TextField, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
-import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -21,8 +20,7 @@ import { Done } from './Done';
 import { parseAmount } from './money';
 import { useMoneyAction } from './useMoneyAction';
 import { personName } from './useMovementText';
-
-const QUERY_MIN = 2;
+import { usePayeeSearch } from './usePayeeSearch';
 
 /**
  * Dividir un gasto (m-ban-dividir, BAN-12): total, concepto y con quién. A cada persona le llega una
@@ -34,12 +32,9 @@ export default function Split() {
   const params = useLocalSearchParams<{ importe?: string; concepto?: string; con?: string }>();
   const [amount, setAmount] = useState(params.importe ?? '');
   const [concept, setConcept] = useState(params.concepto ?? '');
-  const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<PublicProfile[]>([]);
   const [done, setDone] = useState<SplitView | null>(null);
-  const term = query.trim().replace(/^@/, '').toLowerCase();
-  const search = term.length >= QUERY_MIN ? term : '';
-  const { data } = useResource(useCallback(() => bancoApi.payees(search), [search]));
+  const { query, setQuery, results, recent, nobody, empty, failed, reload } = usePayeeSearch();
   // Desde un chat llega ya con la persona puesta (CIT-27).
   const { con } = params;
   useEffect(() => {
@@ -76,7 +71,7 @@ export default function Split() {
     );
   }
   // Las elegidas siguen a la vista aunque la búsqueda cambie.
-  const found = [...(data?.results ?? []), ...(data?.recent ?? [])];
+  const found = [...results, ...recent];
   const people = [
     ...chosen,
     ...found.filter(
@@ -89,6 +84,8 @@ export default function Split() {
     setChosen(on ? [...chosen, person] : chosen.filter((c) => c.accountId !== person.accountId));
   return (
     <Screen
+      onRefresh={reload}
+      failed={failed}
       header={
         <ScreenHeader
           title={t('banco.splitTitle')}
@@ -136,6 +133,7 @@ export default function Split() {
         autoCorrect={false}
         maxLength={40}
       />
+      {nobody ? <EmptyState icon="buscar" title={t('banco.noResults')} /> : null}
       <View>
         {people.map((person) => {
           const on = chosen.some((c) => c.accountId === person.accountId);
@@ -151,7 +149,7 @@ export default function Split() {
           );
         })}
       </View>
-      {data && !people.length ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
+      {empty && !people.length ? <EmptyState icon="perfil" title={t('banco.searchHint')} /> : null}
     </Screen>
   );
 }

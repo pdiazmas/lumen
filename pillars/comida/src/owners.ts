@@ -336,10 +336,12 @@ export class OwnerService {
       .update(dishes)
       .set({ description: '' })
       .where(inArray(dishes.restaurantId, own));
-    await this.ctx.db
+    const closed = await this.ctx.db
       .update(restaurants)
       // El nombre queda en los pedidos de los demás; lo demás del local ya no le hace falta a nadie.
       .set({ active: false, ownerId: null, address: '', description: '' })
-      .where(eq(restaurants.ownerId, ownerId));
+      .where(eq(restaurants.ownerId, ownerId))
+      .returning({ id: restaurants.id });
+    await this.orderService.rejectUnsettled(closed.map(({ id }) => id));
   }
 }

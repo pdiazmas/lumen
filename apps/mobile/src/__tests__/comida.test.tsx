@@ -393,7 +393,7 @@ describe('Seguimiento y cancelación (COM-12, COM-38)', () => {
     expect(screen.getByText('1,90 €')).toBeTruthy();
     expect(screen.getByText('29,00 €')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar pedido' }).at(-1)!);
-    expect(await screen.findByText('Te hemos devuelto 1,90 € a tu Cartera.')).toBeTruthy();
+    expect(await screen.findByText('Te devolvemos 1,90 € a tu Cartera.')).toBeTruthy();
     expect(calls.some((c) => c.path === `${ORDER_PATH}/cancellation`)).toBe(true);
     expect(screen.queryByRole('button', { name: 'Cancelar pedido' })).toBeNull();
   });
@@ -571,7 +571,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(screen.getByText(/^Te devolvemos 29,00\s€ a tu cuenta\.$/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar incidencia' }));
     expect(
-      await screen.findByText(/^Incidencia: Falta algo\. Te hemos devuelto 29,00\s€\.$/),
+      await screen.findByText(/^Incidencia: Falta algo\. Te devolvemos 29,00\s€\.$/),
     ).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/issue'))?.body).toEqual({
       reason: 'falta-algo',

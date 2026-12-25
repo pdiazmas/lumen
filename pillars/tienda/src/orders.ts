@@ -429,6 +429,15 @@ export class ShopOrderService {
     await this.ctx.db.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, row.id));
   }
 
+  /** Lo cobrado que aún no se ha devuelto ni ingresado: tiene que estar en la cuenta `comercios`. */
+  async heldCents(): Promise<number> {
+    const open = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
+    return open.reduce((sum, row) => sum + totalOf(row), 0);
+  }
+
   /**
    * Antes de una baja: con dinero por devolverle o por ingresarle no se cierra la cuenta, porque se
    * quedaría sin dueño (EST-45). Lo ya enviado a quien compra no la impide: solo pierde la devolución.

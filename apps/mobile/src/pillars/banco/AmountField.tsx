@@ -1,7 +1,7 @@
 import { MONEY_MAX_CENTS } from '@lumen/contracts';
 import { Text, size, space, textStyle, useTheme } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
 import { isWrongAmount } from './money';
 
@@ -54,8 +54,11 @@ export function AmountField({
           style={[
             textStyle('amountXl'),
             { minHeight: size.control, minWidth: size.control, textAlign: 'center' },
-            // En la web un campo mide veinte letras: sin encoger, el símbolo se sale de la pantalla.
             { flexShrink: 1 },
+            // En la web un campo mide veinte letras: con el ancho de lo escrito, el símbolo va al lado.
+            Platform.OS === 'web' && {
+              width: `${Math.max(value.length, 1) + 0.5}ch` as `${number}%`,
+            },
             { color: wrong ? colors.danger : colors.ink },
           ]}
         />

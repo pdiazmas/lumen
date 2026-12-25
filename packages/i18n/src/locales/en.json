@@ -163,7 +163,9 @@
       "remove": "Remove photo {{n}}",
       "add": "Add photo",
       "failed": "Couldn't upload. Try again."
-    }
+    },
+    "loading": "Loading…",
+    "copied": "Copied"
   },
   "auth": {
     "createTitle": "Create account",
@@ -2275,7 +2277,6 @@
     "reward": "for you and for each friend who gets verified",
     "needUsername": "Choose your @username to get an invite link.",
     "copy": "Copy link",
-    "copied": "Copied",
     "share": "Share",
     "message": "Join me on LUMEN: {{link}}",
     "yours": "Your invitations",
@@ -2684,7 +2685,9 @@
         "report": "If you have already shared any details, freeze your cards in Bank and write to us from Help."
       },
       "unknownTitle": "We can’t check right now",
-      "unknownText": "There is no connection. If someone calls on behalf of LUMEN, hang up and check here again."
+      "unknownText": "There is no connection. If someone calls on behalf of LUMEN, hang up and check here again.",
+      "checking": "Checking…",
+      "checkingText": "We’re checking whether anyone from the team is calling you right now."
     },
     "debits": {
       "title": "Direct debits",
@@ -2772,13 +2775,22 @@
       "restrictedText": "Until it ends you can't pay or top up. Money you earn still comes in and you can withdraw it to another bank.",
       "unverified": "Verify your identity",
       "unverifiedText": "Until then you can't pay or top up, but you can withdraw your money to another bank.",
-      "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal."
+      "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal.",
+      "emptyPotsText_one": "Your pot closes and its money goes back to the account.",
+      "emptyPotsText_other": "Your {{count}} pots close and their money goes back to the account."
     },
     "repeated": {
       "title": "This was already done",
       "text": "It was done on {{at}} and has not been sent again.",
       "again": "Make another one"
-    }
+    },
+    "searchMovements": "Search by note, merchant or person",
+    "noMovementsFound": "No matching transactions",
+    "copyCardNumber": "Copy number",
+    "yourIban": "Your IBAN",
+    "yourIbanText": "Give it to anyone who needs to pay you.",
+    "copyIban": "Copy IBAN",
+    "shareIban": "Share IBAN"
   },
   "comida": {
     "all": "All",
@@ -2846,7 +2858,7 @@
     "notRefunded": "Non-refundable",
     "cancelFailed": "This order can't be cancelled any more.",
     "cannotCancel": "The order can't be cancelled any more.",
-    "refundedText": "We refunded {{amount}} to your Wallet.",
+    "refundedText": "We’re refunding {{amount}} to your Wallet.",
     "repeat": "Order again",
     "ongoing": "In progress",
     "past": "Past",
@@ -2979,7 +2991,7 @@
       "text": "Tell us more",
       "refund": "We will refund {{amount}} to your account.",
       "send": "Send report",
-      "done": "Report: {{reason}}. We refunded {{amount}}.",
+      "done": "Report: {{reason}}. We’re refunding {{amount}}.",
       "review": "The restaurant reviews it. If it did not arrive, we refund {{amount}} to your account.",
       "pending": "Issue: {{reason}}. The restaurant is reviewing it.",
       "support": "Issue: {{reason}}. The LUMEN team is reviewing it.",
@@ -3087,7 +3099,7 @@
       "invoiceNote": "Test document with no tax validity.",
       "entry": "Payouts and invoices"
     },
-    "rejectedText": "The restaurant couldn’t prepare your order. We’ve refunded {{amount}}.",
+    "rejectedText": "The restaurant couldn’t prepare your order. We’re refunding {{amount}}.",
     "bookingDiscount": "−{{percent}}% when you book",
     "bookingDiscountText": "The discount applies to the menu when you arrive, for bookings made through LUMEN.",
     "discountAtTable": "−{{percent}}% off the menu with this booking",

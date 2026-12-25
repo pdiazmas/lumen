@@ -139,6 +139,7 @@ export function SectionPager({
                 accessibilityRole="tab"
                 accessibilityLabel={label}
                 accessibilityState={{ selected: on }}
+                aria-selected={on}
                 testID={`section-${link.key}`}
                 accessibilityShowsLargeContentViewer
                 accessibilityLargeContentTitle={label}
