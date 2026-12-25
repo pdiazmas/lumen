@@ -12,6 +12,7 @@ import { useAccessFlow } from '@/state/accessFlow';
 export default function DosPasosEntrar() {
   const { t } = useTranslation();
   const pending = useAccessFlow((s) => s.pending);
+  const setUsername = useAccessFlow((s) => s.setUsername);
   const [password, setPassword] = useState('');
   // Suelto y con «?»: el compilador de React lee lo que usa la acción al pintar, y al terminar de
   // entrar `pending` ya no está.
@@ -59,7 +60,11 @@ export default function DosPasosEntrar() {
         label={t('auth.forgotPassword')}
         variant="ghost"
         small
-        onPress={() => router.push('/recuperar')}
+        onPress={() => {
+          // La recuperación se lo pide, y quizá no lo recuerde.
+          if (pending.username) setUsername(pending.username);
+          router.push('/recuperar');
+        }}
       />
     </AuthScreen>
   );

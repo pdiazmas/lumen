@@ -43,6 +43,7 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
       status: 'second_factor_required',
       pendingId: expect.any(String),
       hint: 'el castillo',
+      username: 'martasoler',
     });
     const { pendingId } = step.body;
     const wrong = await http()

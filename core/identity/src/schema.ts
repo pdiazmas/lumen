@@ -88,6 +88,8 @@ export const verifications = identity.table(
     isAdult: boolean('is_adult'),
     createdAt: ts('created_at').notNull(),
     completedAt: ts('completed_at'),
+    /** Cuándo la decidió una persona del equipo: a su dueño hay que avisarle, porque no estaba mirando. */
+    reviewedAt: ts('reviewed_at'),
     /** Contraseñas falladas al reactivar con este selfie: cada uno vale para unas pocas (NUC-25). */
     failedProofs: integer('failed_proofs').notNull().default(0),
   },

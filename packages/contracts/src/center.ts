@@ -25,6 +25,7 @@ export const NOTICE_KINDS = [
   'seguridad.measure',
   'seguridad.appeal',
   'seguridad.soporte',
+  'seguridad.verificacion',
   'social.like',
   'social.comment',
   'social.mention',

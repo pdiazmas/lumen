@@ -5,7 +5,7 @@ import type { IdentityContext } from './context';
 import { lockAccount } from './db';
 import type { PasskeyService } from './passkeys';
 import type { SecondFactorService } from './second-factor';
-import { dropUnusedSelfies } from './verification';
+import { dropUndecided } from './verification';
 import type { Principal, SessionService } from './sessions';
 import { accounts, passkeys, pendingLogins, secondFactors, verifications } from './schema';
 
@@ -76,7 +76,7 @@ export class EmergencyService {
       .update(accounts)
       .set({ status: 'active', frozenAt: null })
       .where(eq(accounts.id, accountId));
-    await dropUnusedSelfies(this.ctx.db, accountId);
+    await dropUndecided(this.ctx.db, accountId, 'reactivate');
     await this.sessions.closeOthers(principal);
   }
 

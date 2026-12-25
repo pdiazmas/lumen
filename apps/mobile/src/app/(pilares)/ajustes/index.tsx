@@ -61,6 +61,12 @@ export default function Ajustes() {
         title={t('settings.account')}
         entries={[
           {
+            icon: 'perfil',
+            title: t('settings.username'),
+            subtitle: handle || undefined,
+            href: '/ajustes/usuario',
+          },
+          {
             icon: 'social',
             title: t('modes.privacyTitle'),
             subtitle: t('settings.modesSub'),

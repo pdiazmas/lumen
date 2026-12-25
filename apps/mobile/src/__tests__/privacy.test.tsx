@@ -1,6 +1,6 @@
 import { CONSENT_PURPOSES, MODE_DEFAULTS, MODES } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import * as Sharing from 'expo-sharing';
 import { compiledModes, isCompiled } from '@/pillars/registry';
 import { useSession } from '@/state/session';
@@ -236,5 +236,29 @@ describe('Cerrar sesión (AUD-53)', () => {
     await fireEvent.press(confirm.at(-1)!);
     await waitFor(() => expect(useSession.getState().status).toBe('signedOut'));
     expect(calls.map((c) => c.path)).toContain(`/v1/account/sessions/${session.id}`);
+  });
+
+  test('el nombre de usuario se cambia desde Ajustes sin tocar el visible (USO-17)', async () => {
+    const days = serverFailure(429, 'RATE_LIMITED', { 'Retry-After': `${3 * 86_400}` });
+    const calls = mockServer({
+      '/v1/account/username-availability/marta.s': [{ available: true }],
+      '/v1/account/username': [days, null],
+      '/v1/account': [{ ...TEST_ACCOUNT, username: 'marta.s' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    await fireEvent.press(await screen.findByText('Nombre de usuario'));
+    await waitFor(() => expect(screen).toHavePathname('/ajustes/usuario'));
+    const save = () => screen.getByRole('button', { name: 'Guardar' });
+    expect(save()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Nombre de usuario'), '@Marta.S');
+    expect(await screen.findByText(/Disponible/)).toBeTruthy();
+    await fireEvent.press(save());
+    expect(await screen.findByText(/dentro de 3 días/)).toBeTruthy();
+    await fireEvent.press(save());
+    await waitFor(() => expect(useSession.getState().account?.username).toBe('marta.s'));
+    expect(calls.filter((c) => c.path === '/v1/account/username').at(-1)?.body).toEqual({
+      username: 'marta.s',
+      displayName: TEST_ACCOUNT.displayName,
+    });
   });
 });

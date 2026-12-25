@@ -1,0 +1,65 @@
+import { DEVICE, PHONE, signUp } from '../testing';
+import { buy, freshIdentity, sessionOf } from './env';
+
+const env = freshIdentity();
+
+/** Una verificación que ha quedado a la espera de una persona del equipo. */
+async function inReview() {
+  env.verifier.outcome = 'needs_review';
+  const { account } = await signUp(env);
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  return { id: account.id, sessionId };
+}
+
+const reviews = async (accountId: string) =>
+  (await env.identity.center.notices!(await sessionOf(env, accountId))).filter(
+    ({ kind }) => kind === 'seguridad.verificacion',
+  );
+
+test.each([
+  ['aprobar', 'approved'],
+  ['rechazar', 'rejected'],
+  ['nuevas-fotos', 'rejected'],
+] as const)('lo que decide el equipo llega como aviso: %s (USO-26)', async (outcome, detail) => {
+  const { id, sessionId } = await inReview();
+  expect(await reviews(id)).toEqual([]);
+  await env.identity.staff.decideKyc(sessionId, { outcome });
+  expect(await reviews(id)).toMatchObject([{ topic: 'seguridad', detail }]);
+});
+
+test('con la insignia conseguida, la que esperaba a alguien ya no se guarda (NEG7-01)', async () => {
+  const { account } = await signUp(env);
+  const { start, complete } = {
+    start: async () => (await env.identity.verification.start(account.id)).sessionId,
+    complete: (id: string) => env.identity.verification.complete(account.id, id),
+  };
+  const [first, second] = [await start(), await start()];
+  env.verifier.outcome = 'needs_review';
+  await complete(first);
+  env.verifier.outcome = 'approved';
+  await complete(second);
+  await expect(complete(first)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  expect((await env.identity.staff.account(account.id)).verification).toBe('approved');
+});
+
+test('a quien resulta ser menor no se le sigue renovando Plus (NEG7-04)', async () => {
+  const { account } = await signUp(env);
+  await env.identity.plus.subscribe(account.id, buy('plus'));
+  expect(await env.identity.plus.forStaff(account.id)).toMatchObject({ tier: 'plus', trial: true });
+  env.verifier.outcome = 'underage';
+  const { sessionId } = await env.identity.verification.start(account.id);
+  await env.identity.verification.complete(account.id, sessionId);
+  expect(await env.identity.plus.status(account.id)).toMatchObject({ renewsAt: null });
+});
+
+test('tras un código correcto se dice el @usuario, para poder recuperarla (PER6-01)', async () => {
+  const { account } = await signUp(env);
+  await env.identity.usernames.set(account.id, { username: 'marta', displayName: 'Marta' });
+  await env.identity.secondFactor.enable(account.id, { password: 'castillo-gardeny-1' });
+  const { challengeId } = await env.identity.otp.start({ contact: PHONE });
+  const code = env.sender.lastCode();
+  expect(await env.identity.access.verifyCode({ challengeId, code, device: DEVICE })).toMatchObject(
+    { status: 'second_factor_required', username: 'marta' },
+  );
+});

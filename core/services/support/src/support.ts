@@ -1,5 +1,6 @@
 import {
   LumenError,
+  SUPPORT_CONTACT_OPEN_MAX,
   SUPPORT_OPEN_MAX,
   type CenterSource,
   type Notice,
@@ -25,6 +26,7 @@ import {
   max,
   min,
   ne,
+  or,
   sql,
 } from 'drizzle-orm';
 import type { SupportAgent, SupportContext, SupportDb } from './context';
@@ -41,6 +43,8 @@ export type QueuedCase = Omit<StaffSupportCase, 'username'>;
 const NOTICE_DAYS = 30;
 /** Lo que se guarda, ya resuelto, lo que escribió alguien sin cuenta (docs/RETENCION.md). */
 export const CONTACT_KEEP_DAYS = 90;
+/** Y sin resolver: a quien no se contestó en medio año ya no le sirve la respuesta. */
+export const CONTACT_WAIT_DAYS = 180;
 /** Lo más que devuelve de una vez la cola del panel. */
 const QUEUE_PAGE = 100;
 
@@ -62,6 +66,13 @@ function toCase(row: CaseRow): SupportCase {
     updatedAt: row.updatedAt.toISOString(),
   };
 }
+
+/** Los de una cuenta y los que se escribieron sin entrar con su correo. */
+const ownedBy = (accountId: string, email?: string | null) =>
+  or(
+    eq(cases.accountId, accountId),
+    email ? eq(cases.contactEmail, email.toLowerCase()) : undefined,
+  );
 
 const toMessage = (row: MessageRow): SupportMessage => ({
   id: row.id,
@@ -116,7 +127,8 @@ export class SupportService {
         cases,
         and(own, ne(cases.status, 'resuelto'), isNotNull(cases.waitingSince)),
       );
-      if (open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
+      if (open >= (from.accountId ? SUPPORT_OPEN_MAX : SUPPORT_CONTACT_OPEN_MAX))
+        throw new LumenError('CONFLICT');
       const [created] = await tx
         .insert(cases)
         .values({ id, ...from, ...about, waitingSince: now, openedAt: now, updatedAt: now })
@@ -142,11 +154,18 @@ export class SupportService {
     return { case: toCase(row), messages: await this.messagesOf(caseId) };
   }
 
-  /** Los casos de la cuenta con su conversación, para la copia de datos (NUC-17). */
-  async export(accountId: string) {
-    const own = await this.mine(accountId);
+  /**
+   * Los casos de la cuenta con su conversación, para la copia de datos (NUC-17). También los que se
+   * escribieron sin entrar con su correo (`email`): él los recibe.
+   */
+  async export(accountId: string, email?: string | null) {
+    const own = await this.ctx.db
+      .select()
+      .from(cases)
+      .where(ownedBy(accountId, email))
+      .orderBy(desc(cases.updatedAt));
     return Promise.all(
-      own.map(async (item) => ({ case: item, messages: await this.messagesOf(item.id) })),
+      own.map(async (row) => ({ case: toCase(row), messages: await this.messagesOf(row.id) })),
     );
   }
 
@@ -295,17 +314,33 @@ export class SupportService {
   }
 
   /** Borra los casos de una cuenta que se ha borrado, con sus mensajes (SEC-32). */
-  async purgeAccount(accountId: string): Promise<void> {
-    await this.ctx.db.delete(cases).where(eq(cases.accountId, accountId));
+  async purgeAccount(accountId: string, email?: string | null): Promise<void> {
+    await this.ctx.db.delete(cases).where(ownedBy(accountId, email));
+  }
+
+  /** Quien escribió sin cuenta no tiene dónde borrarlo: lo pide y lo hace el equipo. */
+  async remove(caseId: string): Promise<void> {
+    const removed = await this.ctx.db
+      .delete(cases)
+      .where(and(eq(cases.id, caseId), isNull(cases.accountId)))
+      .returning({ id: cases.id });
+    if (removed.length === 0) throw new LumenError('NOT_FOUND');
   }
 
   /** Lo que escribió alguien sin cuenta no se va con ninguna: tiene su propio plazo. */
   async purgeExpired(): Promise<void> {
-    const before = new Date(this.ctx.clock.now().getTime() - CONTACT_KEEP_DAYS * 86_400_000);
+    const before = (days: number) =>
+      lt(cases.updatedAt, new Date(this.ctx.clock.now().getTime() - days * 86_400_000));
     await this.ctx.db
       .delete(cases)
       .where(
-        and(isNull(cases.accountId), eq(cases.status, 'resuelto'), lt(cases.updatedAt, before)),
+        and(
+          isNull(cases.accountId),
+          or(
+            and(eq(cases.status, 'resuelto'), before(CONTACT_KEEP_DAYS)),
+            before(CONTACT_WAIT_DAYS),
+          ),
+        ),
       );
   }
 

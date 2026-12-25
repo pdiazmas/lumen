@@ -118,6 +118,8 @@
     "systemTextSize": "Use the system text size",
     "systemTextSizeHelp": "Up to 200%",
     "account": "Account",
+    "username": "Username",
+    "usernameChangeText": "We'll let your sign-in contacts know. We keep the previous one for 30 days: nobody else can take it and the invites you've sent still work. You can change it up to 5 times in that period.",
     "preferences": "Preferences",
     "securitySub": "Passkeys, sessions, two-step",
     "help": "Help",
@@ -218,6 +220,8 @@
     "tooMany": "Too many attempts. Wait a moment.",
     "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
     "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
+    "tooManyDays_one": "Too many changes or attempts. Try again in {{count}} day.",
+    "tooManyDays_other": "Too many changes or attempts. Try again in {{count}} days.",
     "readTerms": "Read the terms and privacy policy",
     "notDelivered": "We couldn't send you the code. Try again in a moment.",
     "phoneInvalid": "Check the number: it has to be a mobile. If it isn't Spanish, include the prefix, like +33.",
@@ -1671,6 +1675,7 @@
       "supportSub": "See the reply",
       "supportDone": "Support closed your case",
       "supportDoneSub": "If it is still not solved, write and we will reopen it",
+      "verifiedSub": "You can now use all of LUMEN",
       "charge": "{{amount}} charged to your account",
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
@@ -1982,7 +1987,8 @@
     "contactTextHelp": "If you remember it, tell us your username.",
     "contactSentTitle": "We have received it: {{ref}}",
     "contactSent": "We'll reply to {{email}}. Keep that number in case you write to us again.",
-    "contactFull": "We already have several messages from you waiting. We'll write to you as soon as we can."
+    "contactFull": "There are too many unanswered messages with this email. Try another one.",
+    "contactPrivacy": "We only use your email and what you write to reply to you. It's erased 90 days after the case is closed, or sooner if you ask us here."
   },
   "accessibility": {
     "title": "Accessibility",
@@ -2098,11 +2104,11 @@
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number; and whoever checks your document and selfie if you verify your identity."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity."
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it."
           },
           {
             "heading": "Your rights",
@@ -2259,6 +2265,7 @@
       "verificada": "Verified"
     },
     "pending": "Pending",
+    "overLimit": "Limit reached",
     "walletNote": "In this test version the reward isn’t paid yet.",
     "invitedBy": "@{{user}} invited you."
   },

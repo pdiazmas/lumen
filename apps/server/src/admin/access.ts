@@ -13,6 +13,9 @@ export const decidersOf = (d: { staffId: string; approvedBy: string | null }): s
  */
 @Injectable()
 export class AdminAccess {
+  /** Lo último que se anotó en cada petición, por si luego no se llega a hacer. */
+  private readonly announced = new WeakMap<StaffPrincipal, Announced>();
+
   constructor(@Inject(STAFF) private readonly staff: Staff) {}
 
   /**
@@ -52,12 +55,13 @@ export class AdminAccess {
   ): Promise<void> {
     if (!accounts.some(await this.ownership(who))) return;
     await this.record(who, 'Acceso denegado: le afecta a sí mismo', { accountId: null, caseRef });
+    this.announced.delete(who);
     throw new LumenError('OWN_ACCOUNT');
   }
 
   /**
    * Anota una acción. Va siempre antes de hacerla: una línea de algo que luego falló es preferible
-   * a un cambio del que no queda rastro.
+   * a un cambio del que no queda rastro. Si falla, `undone` lo dice en otra.
    */
   async record(
     who: StaffPrincipal,
@@ -73,8 +77,20 @@ export class AdminAccess {
       approvedBy: about && 'scope' in about ? (about.approvedBy?.name ?? 'Automático') : null,
       listed,
     });
+    this.announced.set(who, { action, about });
+  }
+
+  /** La petición ha fallado: lo que se anotó en ella no se hizo. */
+  async undone(who: StaffPrincipal): Promise<void> {
+    const last = this.announced.get(who);
+    if (last) await this.record(who, `No se hizo: ${last.action}`, last.about);
   }
 }
 
 /** Sobre quién y qué caso es una acción: el acceso que la permite o, si no lo pide, los dos datos. */
+interface Announced {
+  action: string;
+  about: About | null;
+}
+
 type About = AccessGrant | { accountId: string | null; caseRef: string | null };

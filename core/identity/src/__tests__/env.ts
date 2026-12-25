@@ -20,8 +20,9 @@ export async function sessionOf(env: IdentityEnv, accountId: string): Promise<Pr
   return (await env.identity.sessions.authenticate(accessToken))!;
 }
 
-/** Cuenta con nombre de usuario; devuelve su identificador. */
+/** Cuenta con nombre de usuario, un segundo más nueva que la anterior; devuelve su identificador. */
 export async function namedAccount(env: IdentityEnv, username: string, phone: string) {
+  env.clock.advance(1);
   const { account } = await signUp(env, DEVICE, phone);
   await env.identity.usernames.set(account.id, { username, displayName: username });
   return account.id;

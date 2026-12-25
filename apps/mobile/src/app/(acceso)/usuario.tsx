@@ -1,11 +1,7 @@
-import {
-  SetUsernameRequestSchema,
-  UsernameSchema,
-  type SetUsernameRequest,
-} from '@lumen/contracts';
+import { SetUsernameRequestSchema, type SetUsernameRequest } from '@lumen/contracts';
 import { Button, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -13,35 +9,9 @@ import { refreshAccount } from '@/api/refreshAccount';
 import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
 import { afterUsername, goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
+import { UsernameField, useAvailability } from '@/features/access/UsernameField';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useCheckedForm } from '@/shell/useCheckedForm';
-
-/** `unchecked`: no se ha podido preguntar; se deja seguir porque el servidor lo mira al guardar. */
-type Availability = 'unknown' | 'available' | 'taken' | 'invalid' | 'unchecked';
-
-/** Comprueba la disponibilidad mientras se escribe, con una pausa para no saturar al servidor. */
-function useAvailability(username: string): Availability {
-  const [state, setState] = useState<Availability>('unknown');
-  useEffect(() => {
-    if (!UsernameSchema.safeParse(username).success) {
-      setState(username ? 'invalid' : 'unknown');
-      return;
-    }
-    setState('unknown');
-    let current = true;
-    const timer = setTimeout(() => {
-      accountApi
-        .usernameAvailable(username)
-        .then((r) => current && setState(r.available ? 'available' : 'taken'))
-        .catch(() => current && setState('unchecked'));
-    }, 400);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [username]);
-  return state;
-}
 
 /** Elige tu nombre de usuario (m-nuc-usuario, NUC-02). */
 export default function Usuario() {
@@ -65,14 +35,6 @@ export default function Usuario() {
     router.replace('/');
   });
 
-  const feedback: Record<Availability, { help?: string; error?: string }> = {
-    unknown: { help: t('auth.usernameRules') },
-    available: { help: t('auth.usernameAvailable') },
-    taken: { error: t('auth.usernameTaken') },
-    invalid: { error: t('auth.usernameRules') },
-    unchecked: { help: t('auth.usernameUnchecked') },
-  };
-  const { help, error: availabilityError } = feedback[availability];
   // El usuario ya está comprobado: lo que el servidor puede rechazar es el nombre visible.
   const nameRejected = errorCode === 'VALIDATION_FAILED';
 
@@ -92,20 +54,14 @@ export default function Usuario() {
       }
     >
       <Text tone="inkMuted">{t('auth.usernameIntro')}</Text>
-      <TextField
-        label={t('auth.usernameLabel')}
+      <UsernameField
         value={username}
         onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        help={help}
+        availability={availability}
         error={
-          availabilityError ??
           errorOf('username', t('auth.usernameRules')) ??
           (nameRejected ? undefined : (error ?? undefined))
         }
-        autoComplete="username"
-        placeholder="martasoler"
       />
       <TextField
         label={t('auth.displayName')}

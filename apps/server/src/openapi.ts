@@ -999,6 +999,11 @@ const ADMIN_ROUTES: Route[] = (
       summary: 'Reabrir un caso resuelto por error',
     },
     {
+      method: 'delete',
+      path: '/v1/admin/support/cases/{id}',
+      summary: 'Borrar lo que escribió alguien sin entrar en su cuenta, si lo pide',
+    },
+    {
       method: 'post',
       path: '/v1/admin/support/cases/{id}/call',
       summary: 'Anunciar en la app de la persona que LUMEN la va a llamar',

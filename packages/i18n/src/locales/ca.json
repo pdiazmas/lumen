@@ -118,6 +118,8 @@
     "systemTextSize": "Fer servir la mida de text del sistema",
     "systemTextSizeHelp": "Fins a un 200 %",
     "account": "Compte",
+    "username": "Nom d'usuari",
+    "usernameChangeText": "Avisarem els teus contactes d'accés. Durant 30 dies desem l'anterior: ningú més el pot agafar i les invitacions que has enviat continuen valent. El pots canviar fins a 5 vegades en aquest temps.",
     "preferences": "Preferències",
     "securitySub": "Passkeys, sessions, dos passos",
     "help": "Ajuda",
@@ -218,6 +220,8 @@
     "tooMany": "Massa intents. Espera un moment.",
     "tooManyMinutes_one": "Massa intents. Torna-ho a provar d’aquí a {{count}} minut.",
     "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
+    "tooManyDays_one": "Massa canvis o intents. Torna-ho a provar d'aquí a {{count}} dia.",
+    "tooManyDays_other": "Massa canvis o intents. Torna-ho a provar d'aquí a {{count}} dies.",
     "readTerms": "Llegir les condicions i la privadesa",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
     "phoneInvalid": "Revisa el número: ha de ser un mòbil. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
@@ -1671,6 +1675,7 @@
       "supportSub": "Mira la resposta",
       "supportDone": "Suport ha tancat el teu cas",
       "supportDoneSub": "Si continua sense resoldre’s, escriu i el reobrim",
+      "verifiedSub": "Ja pots fer servir tot LUMEN",
       "charge": "Càrrec de {{amount}} al teu compte",
       "income": "Has rebut {{amount}}",
       "hold": "Hem aturat els teus enviaments per seguretat",
@@ -1982,7 +1987,8 @@
     "contactTextHelp": "Si el recordes, digues-nos el teu nom d’usuari.",
     "contactSentTitle": "Ho hem rebut: {{ref}}",
     "contactSent": "Et contestarem a {{email}}. Guarda aquest número per si ens tornes a escriure.",
-    "contactFull": "Ja tenim diversos missatges teus sense contestar. T’escriurem tan aviat com puguem."
+    "contactFull": "Hi ha massa missatges sense resposta amb aquest correu. Prova-ho amb un altre.",
+    "contactPrivacy": "Fem servir el teu correu i el que escrius només per respondre't. S'esborra 90 dies després de tancar el cas, o abans si ens ho demanes per aquí."
   },
   "accessibility": {
     "title": "Accessibilitat",
@@ -2098,11 +2104,11 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon, i qui comprova el teu document i la teva selfie si verifiques la teva identitat."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i la teva selfie si verifiques la teva identitat."
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell."
           },
           {
             "heading": "Els teus drets",
@@ -2259,6 +2265,7 @@
       "verificada": "Verificat"
     },
     "pending": "Pendent",
+    "overLimit": "Màxim assolit",
     "walletNote": "En aquesta versió de prova la recompensa encara no es paga.",
     "invitedBy": "Et convida @{{user}}."
   },

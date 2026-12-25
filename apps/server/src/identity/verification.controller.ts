@@ -1,7 +1,9 @@
 import { VerificationSessionIdSchema, type VerificationResult } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import { Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import type { Citas } from '@lumen/citas';
+import { Controller, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { CITAS } from '../citas/tokens';
 import { perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowClosed, AllowFrozen } from '../security/decorators';
@@ -13,7 +15,10 @@ import { IDENTITY } from './tokens';
 @AllowFrozen()
 @AllowClosed()
 export class VerificationController {
-  constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+  constructor(
+    @Inject(IDENTITY) private readonly identity: Identity,
+    @Optional() @Inject(CITAS) private readonly citas?: Citas,
+  ) {}
 
   @Post()
   @HttpCode(200)
@@ -24,10 +29,14 @@ export class VerificationController {
 
   @Post(':sessionId/complete')
   @HttpCode(200)
-  complete(
+  async complete(
     @CurrentPrincipal() me: Principal,
     @Param('sessionId', new ZodPipe(VerificationSessionIdSchema)) sessionId: string,
   ): Promise<VerificationResult> {
-    return this.identity.verification.complete(me.accountId, sessionId);
+    const result = await this.identity.verification.complete(me.accountId, sessionId);
+    // Ya no puede entrar en Citas: que no se le siga cobrando su plan.
+    if (result.verification === 'underage')
+      await this.citas?.plans.change(me.accountId, { plan: 'gratis' });
+    return result;
   }
 }

@@ -188,6 +188,7 @@ export function citasAppHarness() {
     staff: (): Staff => current().staffEnv!.staff,
     /** Reloj del personal, para probar plazos. */
     staffClock: () => current().staffEnv!.clock,
+    clock: () => current().identityEnv.clock,
     /** El proveedor de verificación simulado: se elige qué contesta. */
     verifier: () => current().identityEnv.verifier,
     /** Correos y SMS que han salido, con su plantilla. */

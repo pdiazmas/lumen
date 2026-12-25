@@ -5,11 +5,10 @@ import {
   LumenError,
   type Invitations,
 } from '@lumen/contracts';
-import { and, asc, eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { findAccount } from './accounts';
 import type { BlockService } from './blocks';
 import { addSeconds, type IdentityContext } from './context';
-import { lockAccount, type IdentityTx } from './db';
 import type { DirectoryService } from './directory';
 import { accounts, invitations } from './schema';
 import { formerOwner } from './usernames';
@@ -31,23 +30,21 @@ export class InvitationService {
     const now = this.ctx.clock.now();
     const inviter = await this.inviter(code);
     const late = addSeconds(invitee.createdAt, INVITE_WINDOW_DAYS * 86_400) < now;
+    // Quien invita ya estaba: si no, varias personas se invitarían en círculo por nadie nuevo.
+    const wasHere =
+      inviter && (await findAccount(this.ctx, inviter.accountId)).createdAt < invitee.createdAt;
     const valid =
       inviter &&
-      inviter.accountId !== inviteeId &&
+      wasHere &&
       !late &&
       !(await this.blocks.isBlockedBetween(inviteeId, inviter.accountId));
     if (!valid) throw this.refused();
-    await this.ctx.db.transaction(async (tx) => {
-      // Las dos cuentas, siempre en el mismo orden: dos que se aceptan a la vez van una tras otra.
-      for (const id of [inviteeId, inviter.accountId].sort()) await lockAccount(tx, id);
-      if (await this.invited(tx, inviteeId, inviter.accountId)) throw this.refused();
-      const inserted = await tx
-        .insert(invitations)
-        .values({ inviteeId, inviterId: inviter.accountId, acceptedAt: now })
-        .onConflictDoNothing()
-        .returning();
-      if (!inserted.length) throw new LumenError('CONFLICT');
-    });
+    const inserted = await this.ctx.db
+      .insert(invitations)
+      .values({ inviteeId, inviterId: inviter.accountId, acceptedAt: now })
+      .onConflictDoNothing()
+      .returning();
+    if (!inserted.length) throw new LumenError('CONFLICT');
   }
 
   private refused = () =>
@@ -61,15 +58,6 @@ export class InvitationService {
     if (current) return current;
     const former = await formerOwner(this.ctx, code.replace(/^@/, '').toLowerCase());
     return former ? (await this.directory.profiles([former]))[0] : undefined;
-  }
-
-  /** Dos personas no pueden invitarse la una a la otra: cobrarían las dos por nadie nuevo. */
-  private async invited(tx: IdentityTx, inviterId: string, inviteeId: string): Promise<boolean> {
-    const [row] = await tx
-      .select({ inviteeId: invitations.inviteeId })
-      .from(invitations)
-      .where(and(eq(invitations.inviterId, inviterId), eq(invitations.inviteeId, inviteeId)));
-    return row !== undefined;
   }
 
   async mine(inviterId: string): Promise<Invitations> {

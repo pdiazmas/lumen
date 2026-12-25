@@ -1,0 +1,1 @@
+ALTER TABLE "identity"."verifications" ADD COLUMN "reviewed_at" timestamp with time zone;

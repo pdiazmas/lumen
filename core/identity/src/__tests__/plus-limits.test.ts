@@ -66,9 +66,10 @@ describe('invitaciones: justo en el límite (TRV-13)', () => {
     await person('marta', '+34600000101');
     const jordi = await person('jordi', '+34600000102');
     const aina = await person('aina', '+34600000103');
-    env.clock.advance(INVITE_WINDOW_DAYS * DAY);
+    // Jordi llegó un segundo antes que Aina, que es quien acaba de darse de alta.
+    env.clock.advance(INVITE_WINDOW_DAYS * DAY - 1);
     await env.identity.invitations.accept(jordi, 'marta');
-    env.clock.advance(1);
+    env.clock.advance(2);
     await expect(env.identity.invitations.accept(aina, 'marta')).rejects.toMatchObject({
       code: 'VALIDATION_FAILED',
     });

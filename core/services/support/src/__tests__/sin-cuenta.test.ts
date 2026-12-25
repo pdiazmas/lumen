@@ -1,5 +1,5 @@
-import { SUPPORT_OPEN_MAX } from '@lumen/contracts';
-import { CONTACT_KEEP_DAYS } from '../support';
+import { SUPPORT_CONTACT_OPEN_MAX } from '@lumen/contracts';
+import { CONTACT_KEEP_DAYS, CONTACT_WAIT_DAYS } from '../support';
 import { closeTestSupport, createTestSupport } from '../testing';
 
 const NURIA = { id: '01900000-0000-7000-8000-0000000000f1', name: 'Núria Vidal' };
@@ -53,7 +53,7 @@ describe('escribir a soporte sin haber entrado (USO-05)', () => {
     await expect(
       support.cases.contact({ ...letter, id, email: 'otra@example.test' }),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
-    for (let i = 1; i < SUPPORT_OPEN_MAX; i++) await support.cases.contact(letter);
+    for (let i = 1; i < SUPPORT_CONTACT_OPEN_MAX; i++) await support.cases.contact(letter);
     await expect(support.cases.contact(letter)).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 
@@ -69,5 +69,35 @@ describe('escribir a soporte sin haber entrado (USO-05)', () => {
     await support.cases.purgeExpired();
     await expect(support.cases.summary(first!.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(support.cases.summary(second!.id)).resolves.toBeDefined();
+    // Medio año después ya nadie espera la respuesta.
+    clock.offsetMs = (CONTACT_WAIT_DAYS + 1) * 86_400_000;
+    await support.cases.purgeExpired();
+    await expect(support.cases.summary(second!.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('con el correo de una cuenta, sale en su copia y se va con ella (DAT7-01)', async () => {
+    const account = '01900000-0000-7000-8000-0000000000a1';
+    const { support } = await createTestSupport();
+    await support.cases.contact(letter);
+    await support.cases.contact({ ...letter, email: 'otra@example.test' });
+    await support.cases.open(account, { topic: 'nucleo', subject: 'Hola', text: 'Una duda.' });
+    expect(await support.cases.export(account)).toHaveLength(1);
+    expect(await support.cases.export(account, 'Marta@example.test')).toHaveLength(2);
+    await support.cases.purgeAccount(account, 'marta@example.test');
+    expect((await support.cases.queue()).total).toBe(1);
+  });
+
+  test('el equipo borra lo que pide quien no tiene cuenta, no lo de una cuenta (DAT7-02)', async () => {
+    const { support } = await createTestSupport();
+    await support.cases.contact(letter);
+    const [queued] = (await support.cases.queue()).cases;
+    await support.cases.remove(queued!.id);
+    expect((await support.cases.queue()).total).toBe(0);
+    const own = await support.cases.open(NURIA.id, {
+      topic: 'nucleo',
+      subject: 'Hola',
+      text: 'Una duda.',
+    });
+    await expect(support.cases.remove(own.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
