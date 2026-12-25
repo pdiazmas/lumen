@@ -213,6 +213,8 @@
     "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
     "expired": "Ha caducado. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
+    "tooManyMinutes_one": "Demasiados intentos. Vuelve a probar dentro de {{count}} minuto.",
+    "tooManyMinutes_other": "Demasiados intentos. Vuelve a probar dentro de {{count}} minutos.",
     "readTerms": "Leer los términos y la privacidad",
     "notDelivered": "No hemos podido enviarte el código. Inténtalo de nuevo en un momento.",
     "phoneInvalid": "Revisa el número. Si no es de España, escríbelo con su prefijo, como +33.",
@@ -263,7 +265,7 @@
     "badge": "Insignia de verificado",
     "badgeSub": "Visible en todos tus modos",
     "dataTitle": "Qué hacemos con tus datos",
-    "dataText": "El documento se cifra y solo lo ve el equipo de verificación. Comprobamos que eres mayor de 18 años.",
+    "dataText": "El proveedor de verificación comprueba tu documento y tu selfie, y LUMEN guarda solo el resultado. Comprobamos que eres mayor de 18 años.",
     "start": "Empezar",
     "docTitle": "Foto del documento",
     "docFront": "Coloca el anverso del DNI dentro del marco",
@@ -1753,7 +1755,7 @@
     "thanks": "Gracias por avisar.",
     "onYou": "Decisiones sobre tu cuenta",
     "sentByYou": "Denuncias que has enviado",
-    "onYouTitle": "Decisión sobre tu {{target}}",
+    "onYouTitle": "Decisión: {{target}}",
     "automated": "Se detectó de forma automática y lo decidió una persona del equipo.",
     "appealHint": "Si no estás de acuerdo con una decisión, puedes reclamarla durante 6 meses.",
     "appeal": "Reclamar una decisión",
@@ -2041,7 +2043,7 @@
           },
           {
             "heading": "Tus derechos",
-            "text": "Puedes descargar tus datos, corregirlos o borrar la cuenta desde Privacidad. También puedes reclamar ante la Agencia Española de Protección de Datos."
+            "text": "Puedes descargar tus datos, corregirlos o borrar la cuenta desde Ajustes › Centro de privacidad. También puedes reclamar ante la Agencia Española de Protección de Datos."
           }
         ]
       },

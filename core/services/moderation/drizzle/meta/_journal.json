@@ -36,6 +36,13 @@
       "when": 1798170967193,
       "tag": "0004_segunda-persona",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798174195046,
+      "tag": "0005_cuentas-borradas",
+      "breakpoints": true
     }
   ]
 }

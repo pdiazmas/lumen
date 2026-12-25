@@ -222,12 +222,59 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     await open();
     const box = () => screen.getByLabelText(/^Motivos/) as HTMLTextAreaElement;
     expect(box().value).toBe(reason);
+    // También la decisión: sin ella, volver llevaría a firmar otra (VIS-05).
+    expect(button('Avisar').getAttribute('aria-pressed')).toBe('true');
     // «Sin infracción» no le llega a nadie: no se dice que lo vaya a leer.
     click('Sin infracción');
     expect(screen.getByText('Motivos para el historial del equipo')).toBeTruthy();
     click('Guardar decisión');
     await screen.findByText('Decisión guardada.');
     expect(box().value).toBe('');
+    expect(button('Sin infracción').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('con un límite por hora se dice cuánto falta (CON-09)', async () => {
+    const limited = { ...failure(429, 'RATE_LIMITED', 'Demasiados intentos.') };
+    await open({}, { [decision]: { ...limited, headers: { 'Retry-After': '1500' } } });
+    click('Avisar');
+    type('Motivos que leerá la persona', 'La publicación insulta a otra persona.');
+    click('Guardar decisión');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Demasiados intentos. Vuelve a probar dentro de 25 minutos.',
+    );
+  });
+
+  test('si al reabrir ya había otro caso abierto de lo mismo, se va a él (CON-03)', async () => {
+    await open(
+      { status: 'resuelto' },
+      { [`POST admin/moderation/cases/${ID}/reopen`]: { body: { id: OTHER } } },
+    );
+    click('Reabrir el caso');
+    click('Devolver M-1 a la cola');
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/moderacion/${OTHER}`));
+  });
+
+  test('desde Reclamaciones, el siguiente es otra que se pueda resolver (VIS-08)', async () => {
+    mockQuery = 'ver=reclamaciones';
+    const third = '0191e7a0-0000-7000-8000-0000000000b3';
+    const claim = (id: string, mine: boolean) => ({
+      id,
+      case: { ...item, id },
+      createdAt: NOW,
+      mine,
+    });
+    await open(
+      { status: 'resuelto' },
+      {
+        'GET admin/moderation/appeals': {
+          body: [claim(ID, true), claim(OTHER, false), claim(third, true)],
+        },
+      },
+    );
+    click('Siguiente caso');
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(`/moderacion/${third}?ver=reclamaciones`),
+    );
   });
 
   test('un caso cerrado que ya no se puede ver se reabre desde su ficha (PAN-01)', async () => {
@@ -247,7 +294,8 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
 
   test('por su número se llega a cualquier caso, y tras uno cerrado, al siguiente', async () => {
     mockApi({
-      'GET admin/moderation/cases': { body: { cases: [], total: 0 } },
+      'GET admin/moderation/cases': { body: { cases: [], total: 0, next: null } },
+      'GET admin/moderation/cases/closings': { body: [] },
       'GET admin/moderation/cases/numbered?n=12': { body: { id: OTHER } },
       'GET admin/moderation/cases/numbered?n=99': failure(404, 'NOT_FOUND', 'No encontrado'),
     });
@@ -269,7 +317,7 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
         body: { ...detail, case: { ...item, status: 'resuelto' } },
       },
       'GET admin/moderation/cases?origin=social': {
-        body: { cases: [{ ...item, id: OTHER }], total: 1 },
+        body: { cases: [{ ...item, id: OTHER }], total: 1, next: null },
       },
     });
     as('moderacion', <CasePage />);
@@ -315,19 +363,23 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     });
     as('moderacion', <CasePage />);
     await screen.findByText('No insulté a nadie.');
-    expect(screen.queryByText('Revocar la decisión') !== null).toBe(canResolve);
+    expect(screen.queryByText('Dar la razón a quien reclama') !== null).toBe(canResolve);
     expect(screen.queryByText('La tiene que resolver otra persona') !== null).toBe(!canResolve);
     expect(screen.queryByText('Reabrir el caso')).toBeNull();
   });
 
   test('la cola dice cuántos hay de verdad y no enseña los de otro filtro si falla', async () => {
     mockApi({
-      'GET admin/moderation/cases': { body: { cases: [item], total: 131 } },
-      [`GET admin/moderation/cases?after=${ID}`]: {
-        body: { cases: [{ ...item, id: OTHER, ref: 'M-2' }], total: 131 },
+      'GET admin/moderation/cases': { body: { cases: [item], total: 131, next: '1.0.5' } },
+      // Uno de la primera página se ha vuelto urgente y sale también en la segunda.
+      'GET admin/moderation/cases?after=1.0.5': {
+        body: { cases: [item, { ...item, id: OTHER, ref: 'M-2' }], total: 2, next: null },
       },
+      'GET admin/moderation/cases/closings': { body: [{ ...item, id: ME, ref: 'M-3' }] },
       'GET admin/moderation/cases?origin=citas': failure(500, 'INTERNAL', 'Algo ha ido mal.'),
-      'GET admin/moderation/appeals': { body: [{ id: ID, case: item, createdAt: NOW }] },
+      'GET admin/moderation/appeals': {
+        body: [{ id: ID, case: item, createdAt: NOW, mine: true }],
+      },
     });
     const { rerender } = render(<ModerationPage />);
     const filter = (name: string, key: string) => {
@@ -338,7 +390,12 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     };
     expect(await screen.findByText('1 de 131 abiertos')).toBeTruthy();
     click('Ver más');
-    expect(await screen.findByText('2 de 131 abiertos')).toBeTruthy();
+    expect(await screen.findByText('2 abiertos')).toBeTruthy();
+    expect(screen.queryByText('Ver más')).toBeNull();
+    expect(screen.getAllByText(/M-1/)).toHaveLength(1);
+    // Los que esperan a una segunda persona, con su título (VIS-11).
+    const held = screen.getByRole('region', { name: 'Cierres por aprobar' });
+    expect(within(held).getByText(/M-3/)).toBeTruthy();
     filter('Citas', 'citas');
     expect((await screen.findByRole('alert')).textContent).toContain('Algo ha ido mal.');
     expect(screen.queryByText(/M-1/)).toBeNull();
@@ -406,11 +463,15 @@ describe('ficha de usuario con acceso temporal (SEC-21)', () => {
       'GET admin/people/accounts?q=&filter=todos': { body: [account] },
       'GET admin/people/accounts?q=%40nadie&filter=todos': { body: [] },
     });
-    render(<Accounts />);
+    const { rerender } = render(<Accounts />);
     await screen.findByText('@adrianr');
     const box = screen.getByRole('searchbox');
     for (const value of ['@', '@na', '@nadie']) fireEvent.change(box, { target: { value } });
     fireEvent.submit(box);
+    // Queda en la dirección, para volver de una ficha a la misma lista (VIS-12).
+    mockQuery = 'q=%40nadie&filter=todos';
+    expect(mockReplace).toHaveBeenCalledWith(`/usuarios?${mockQuery}`);
+    rerender(<Accounts />);
     expect(await screen.findByText('No hay nadie que coincida.')).toBeTruthy();
     expect(calls).toHaveLength(2);
   });

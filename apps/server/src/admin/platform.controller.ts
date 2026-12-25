@@ -1,5 +1,7 @@
 import type { Comida } from '@lumen/comida';
 import {
+  AuditQuerySchema,
+  type AuditQuery,
   PILLARS,
   PausablePillarSchema,
   PillarPauseSchema,
@@ -19,7 +21,6 @@ import type { Staff, StaffPrincipal } from '@lumen/staff';
 import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
 import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
-import { z } from 'zod';
 import { ANALYTICS } from '../analytics/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
@@ -28,15 +29,6 @@ import { applyPauses } from '../flags/pauses';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
-
-const AuditQuery = z
-  .object({
-    days: z.coerce.number().int().min(1).max(90).default(7),
-    /** Parte del nombre del miembro, de la acción o del número de caso. */
-    text: z.string().trim().max(60).optional(),
-    before: z.coerce.number().int().positive().optional(),
-  })
-  .strict();
 
 const minutesSince = (date: Date | string | null, now: number) =>
   date === null ? null : Math.max(0, Math.round((now - new Date(date).getTime()) / 60_000));
@@ -107,7 +99,7 @@ export class AdminPlatformController {
   @RequiresStaff('audit')
   async audit(
     @CurrentStaff() me: StaffPrincipal,
-    @ZodQuery(AuditQuery) q: z.infer<typeof AuditQuery>,
+    @ZodQuery(AuditQuerySchema) q: AuditQuery,
   ): Promise<AuditPage> {
     // Quien lo mira también queda; al pasar de página no se repite.
     if (!q.before) await this.access.record(me, 'Registro de accesos', null);

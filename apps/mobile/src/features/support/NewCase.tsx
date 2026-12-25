@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSendOnce } from '@/api/useSendOnce';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -35,8 +36,9 @@ export default function NewCase() {
     subject: subject.trim(),
     text: text.trim(),
   });
+  const open = useSendOnce(supportApi.open);
   const send = useAction(async (body: SupportOpen) => {
-    const created = await supportApi.open(body);
+    const created = await open(body);
     router.replace({ pathname: '/ayuda/caso/[id]', params: { id: created.id } });
   });
 

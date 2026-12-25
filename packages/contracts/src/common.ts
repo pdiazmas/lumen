@@ -1,8 +1,16 @@
 import { z } from 'zod';
+import { parseResponse } from './response';
 
 /** Identificadores opacos (UUID v7 generados en el servidor). */
 export const IdSchema = z.uuid();
-export const IsoDateTimeSchema = z.iso.datetime({ offset: true });
+/**
+ * Un instante. Los años que PostgreSQL no guarda o que solo salen de un reloj roto se rechazan al
+ * entrar: si no, fallaría la consulta.
+ */
+export const IsoDateTimeSchema = z.iso.datetime({ offset: true }).refine((text) => {
+  const year = new Date(text).getUTCFullYear();
+  return year >= 1970 && year <= 9999;
+});
 /** Día del calendario, `AAAA-MM-DD`. */
 export const IsoDateSchema = z.iso.date();
 
@@ -37,7 +45,25 @@ export const visibleText = (max: number, min = 1) =>
         .replace(/\n{3,}/g, '\n\n')
         .trim(),
     )
-    .pipe(z.string().min(min).max(max).regex(READABLE));
+    .pipe(z.string().min(min).max(max).regex(READABLE))
+    // Lo que se declara en OpenAPI: la transformación esconde los topes de dentro.
+    .meta({ minLength: min, maxLength: max });
+
+/**
+ * Una lista que llega del servidor, elemento a elemento: lo que esta versión de la app no conoce (un
+ * tipo de aviso, un estado más nuevo) se descarta y el resto se enseña. Los campos de más de un
+ * elemento, a cualquier profundidad, no lo descartan.
+ */
+export const knownOnly = <T extends z.ZodType>(item: T) =>
+  z.array(z.unknown()).transform((list) =>
+    list.flatMap((entry): z.infer<T>[] => {
+      try {
+        return [parseResponse(item, entry)];
+      } catch {
+        return [];
+      }
+    }),
+  );
 
 export const LocaleSchema = z.enum(['es', 'ca', 'en']);
 export type Locale = z.infer<typeof LocaleSchema>;

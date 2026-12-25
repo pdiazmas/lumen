@@ -7,6 +7,7 @@ import {
   type SupportCase,
   type SupportMessage,
   type SupportOpen,
+  type SupportWrite,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, count, desc, eq, gt, isNotNull, max, min, ne, sql } from 'drizzle-orm';
@@ -54,17 +55,22 @@ const toMessage = (row: MessageRow): SupportMessage => ({
 export class SupportService {
   constructor(private readonly ctx: SupportContext) {}
 
-  async open(accountId: string, { topic, subject, text }: SupportOpen): Promise<SupportCase> {
+  /** Con el mismo `id` es el mismo caso: quien lo manda no supo si había llegado. */
+  async open(
+    accountId: string,
+    { id = uuidv7(), topic, subject, text }: SupportOpen,
+  ): Promise<SupportCase> {
     const now = this.ctx.clock.now();
-    const id = uuidv7();
     const row = await this.ctx.db.transaction(async (tx) => {
       // De uno en uno por persona, para que varios a la vez no pasen del tope.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${accountId}))`);
+      const [sent] = await tx.select().from(cases).where(eq(cases.id, id));
+      if (sent?.accountId === accountId) return sent;
       const open = await tx.$count(
         cases,
         and(eq(cases.accountId, accountId), ne(cases.status, 'resuelto')),
       );
-      if (open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
+      if (sent || open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
       const [created] = await tx
         .insert(cases)
         .values({ id, accountId, topic, subject, waitingSince: now, openedAt: now, updatedAt: now })
@@ -98,11 +104,21 @@ export class SupportService {
   }
 
   /** Escribir en un caso resuelto lo vuelve a abrir. */
-  async write(accountId: string, caseId: string, text: string): Promise<void> {
+  async write(
+    accountId: string,
+    caseId: string,
+    { id = uuidv7(), text }: SupportWrite,
+  ): Promise<void> {
     const row = await this.owned(accountId, caseId);
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
-      await tx.insert(messages).values({ id: uuidv7(), caseId, text, sentAt: now });
+      const written = await tx
+        .insert(messages)
+        .values({ id, caseId, text, sentAt: now })
+        .onConflictDoNothing()
+        .returning({ id: messages.id });
+      // Ya había llegado: es el mismo mensaje, repetido porque se cortó la red.
+      if (written.length === 0) return;
       await tx
         .update(cases)
         .set({

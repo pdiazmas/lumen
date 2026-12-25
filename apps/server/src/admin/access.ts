@@ -32,6 +32,11 @@ export class AdminAccess {
     );
   }
 
+  /** Para saber si una cuenta es la suya, sin dejar rastro: en una lista no se ha intentado nada. */
+  ownership(who: StaffPrincipal): Promise<(accountId: string) => boolean> {
+    return this.staff.team.ownership(who.member.id);
+  }
+
   /**
    * Nadie ve un caso que le afecta ni decide sobre su propia cuenta (PER-14); el intento queda
    * anotado. `accounts`: la persona afectada y, en una denuncia, también quien denunció o reclamó.
@@ -41,7 +46,7 @@ export class AdminAccess {
     accounts: string[],
     caseRef: string | null = null,
   ): Promise<void> {
-    if (!(await this.staff.team.owns(who.member.id, accounts))) return;
+    if (!accounts.some(await this.ownership(who))) return;
     await this.record(who, 'Acceso denegado: le afecta a sí mismo', { accountId: null, caseRef });
     throw new LumenError('OWN_ACCOUNT');
   }

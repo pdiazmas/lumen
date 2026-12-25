@@ -2,7 +2,7 @@
 import { StaffEnrollStartSchema, type StaffLoginResult } from '@lumen/contracts';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Alert, Button, Field, Result } from '@/components/ui';
+import { Alert, Button, Field, Form, Result } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import { keyFailure, registerKey, touchKey } from '@/lib/keys';
 import { insidePath, staffToken } from '@/lib/session';
@@ -58,7 +58,7 @@ export default function SignIn() {
         ) : null}
         <Button onClick={signIn}>Entrar con la llave</Button>
         <Result value={result} />
-        <div className="card">
+        <Form className="card">
           <Field label="¿Tienes una invitación? Registra tu llave" error={issue}>
             {(control) => (
               <input
@@ -69,10 +69,10 @@ export default function SignIn() {
               />
             )}
           </Field>
-          <Button variant="secondary" onClick={enroll}>
+          <Button type="submit" variant="secondary" onClick={enroll}>
             Registrar llave
           </Button>
-        </div>
+        </Form>
       </div>
     </main>
   );

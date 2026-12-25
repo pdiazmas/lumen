@@ -5,7 +5,7 @@ import {
   type AccessScope,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { aliasedTable, and, desc, eq, gt, inArray } from 'drizzle-orm';
+import { aliasedTable, and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, assertIndependent, type StaffContext } from './context';
 import { grants, members } from './schema';
@@ -54,7 +54,24 @@ export class GrantService {
     const now = this.ctx.clock.now();
     const automatic = request.scope === 'caso';
     const id = uuidv7();
-    await this.ctx.db.transaction(async (tx) => {
+    const repeated = await this.ctx.db.transaction(async (tx) => {
+      if (!automatic) {
+        // Pedido dos veces (se cortó la red), sigue siendo una petición: aprobarla la contesta.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${who.member.id}))`);
+        const [waiting] = await tx
+          .select({ id: grants.id })
+          .from(grants)
+          .where(
+            and(
+              eq(grants.memberId, who.member.id),
+              eq(grants.accountId, request.accountId),
+              eq(grants.scope, request.scope),
+              eq(grants.caseRef, request.caseRef),
+              this.waiting(),
+            ),
+          );
+        if (waiting) return waiting.id;
+      }
       await tx.insert(grants).values({
         id,
         memberId: who.member.id,
@@ -73,8 +90,9 @@ export class GrantService {
         },
         tx,
       );
+      return null;
     });
-    return this.get(id);
+    return this.get(repeated ?? id);
   }
 
   /** Aprueba otra persona con permiso de accesos; nunca quien lo pidió. */

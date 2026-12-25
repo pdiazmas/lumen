@@ -213,6 +213,8 @@
     "noAccount": "Aquest número o correu encara no té compte. Crea'n un per començar.",
     "expired": "Ha caducat. Demana'n un de nou.",
     "tooMany": "Massa intents. Espera un moment.",
+    "tooManyMinutes_one": "Massa intents. Torna-ho a provar d’aquí a {{count}} minut.",
+    "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
     "readTerms": "Llegir els termes i la privadesa",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
     "phoneInvalid": "Revisa el número. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
@@ -263,7 +265,7 @@
     "badge": "Insígnia de verificat",
     "badgeSub": "Visible en tots els teus modes",
     "dataTitle": "Què fem amb les teves dades",
-    "dataText": "El document es xifra i només el veu l'equip de verificació. Comprovem que tens més de 18 anys.",
+    "dataText": "El proveïdor de verificació comprova el teu document i el teu selfie, i LUMEN només desa el resultat. Comprovem que tens més de 18 anys.",
     "start": "Comença",
     "docTitle": "Foto del document",
     "docFront": "Col·loca l'anvers del DNI dins del marc",
@@ -1753,7 +1755,7 @@
     "thanks": "Gràcies per avisar.",
     "onYou": "Decisions sobre el teu compte",
     "sentByYou": "Denúncies que has enviat",
-    "onYouTitle": "Decisió sobre el teu {{target}}",
+    "onYouTitle": "Decisió: {{target}}",
     "automated": "Es va detectar de manera automàtica i ho va decidir una persona de l'equip.",
     "appealHint": "Si no hi estàs d'acord, pots reclamar una decisió durant 6 mesos.",
     "appeal": "Reclamar una decisió",
@@ -2041,7 +2043,7 @@
           },
           {
             "heading": "Els teus drets",
-            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Privacitat. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
+            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Configuració › Centre de privadesa. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
           }
         ]
       },

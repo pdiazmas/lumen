@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IsoDateTimeSchema } from './common';
+import { IsoDateTimeSchema, knownOnly } from './common';
 import { PublicProfileSchema } from './identity';
 
 /**
@@ -67,18 +67,6 @@ export const NoticeSchema = z
   .strict();
 export type Notice = z.infer<typeof NoticeSchema>;
 
-/**
- * Una lista que llega del servidor, elemento a elemento: lo que esta versión de la app no conoce
- * (un tipo de aviso más nuevo) se descarta y el resto se enseña.
- */
-const knownOnly = <T extends z.ZodType>(item: T) =>
-  z.array(z.unknown()).transform((list) =>
-    list.flatMap((entry): z.infer<T>[] => {
-      const parsed = item.safeParse(entry);
-      return parsed.success ? [parsed.data] : [];
-    }),
-  );
-
 export const NoticesSchema = z
   .object({
     notices: z.array(NoticeSchema),
@@ -92,7 +80,7 @@ export type Notices = z.infer<typeof NoticesSchema>;
 
 /** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
 export const ReceivedNoticesSchema = z.object({
-  notices: knownOnly(NoticeSchema.strip()),
+  notices: knownOnly(NoticeSchema),
   unread: NoticesSchema.shape.unread,
   failed: knownOnly(NoticeTopicSchema).optional(),
 });
@@ -128,7 +116,7 @@ export type Home = z.infer<typeof HomeSchema>;
 
 /** Inicio como lo lee la app: tolera lo que todavía no conoce. */
 export const ReceivedHomeSchema = z.object({
-  items: knownOnly(HomeItemSchema.strip()),
+  items: knownOnly(HomeItemSchema),
   unread: HomeSchema.shape.unread,
 });
 

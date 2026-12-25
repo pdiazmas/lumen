@@ -181,6 +181,27 @@ describe('Base de seguridad del servidor', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
+  test('el panel lee también los rechazos de antes de llegar a la ruta (CON-08)', async () => {
+    const origin = 'https://panel.example';
+    const panel = await make({
+      CORS_ORIGINS: origin,
+      BODY_LIMIT: '1kb',
+      RATE_LIMIT_PER_MINUTE: '1',
+    });
+    const send = (text: string) =>
+      request(panel.getHttpServer())
+        .post('/v1/test/notes')
+        .set({ Authorization: `Bearer ${TOKEN}`, Origin: origin })
+        .send({ text });
+    const big = await send('a'.repeat(2_000)).expect(413);
+    await send('hola');
+    const busy = await send('hola').expect(429);
+    for (const { headers } of [big, busy])
+      expect(headers['access-control-allow-origin']).toBe(origin);
+    expect(busy.headers['access-control-expose-headers']).toBe('Retry-After');
+    await panel.close();
+  });
+
   test('los logs ocultan credenciales', () => {
     expect(REDACT_PATHS).toEqual(
       expect.arrayContaining(['req.headers.authorization', 'req.headers.cookie', '*.password']),

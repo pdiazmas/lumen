@@ -14,7 +14,7 @@ describe('cola de soporte (TRV-08)', () => {
     clock.offsetMs = 10 * 60_000;
     const second = await support.cases.open(LAIA, question);
     clock.offsetMs = 20 * 60_000;
-    await support.cases.write(MARTA, first.id, '¿Hola?');
+    await support.cases.write(MARTA, first.id, { text: '¿Hola?' });
     const { cases, total } = await support.cases.queue();
     expect(total).toBe(2);
     expect(cases.map((c) => [c.id, c.waitingMinutes])).toEqual([

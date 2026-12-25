@@ -19,10 +19,15 @@ compose() {
   docker compose --env-file "$config" -f docker-compose.yml -f infra/online/compose.yml "$@"
 }
 
+# El mismo cerrojo que las órdenes automáticas, que ya vienen con él: nada despliega, copia ni restaura
+# a la vez.
+solo() { exec 9>/run/lumen.lock && flock 9; }
+
 # Si la versión nueva no responde, vuelve la imagen anterior. Las migraciones ya aplicadas se quedan.
 desplegar() {
-  local previous current
+  local previous current backup
   previous="$(docker image inspect --format '{{.Id}}' lumen-server 2>/dev/null || true)"
+  backup="$(docker image inspect --format '{{.Id}}' lumen-backup 2>/dev/null || true)"
   current="$(git rev-parse HEAD)"
   compose --profile backup build
   if ! compose up -d --remove-orphans --wait --wait-timeout 300; then
@@ -30,6 +35,8 @@ desplegar() {
     echo "$current" >"$state/averiado"
     if [[ -n "$previous" ]]; then
       docker tag "$previous" lumen-server
+      # La copia de la noche, con la misma versión: la nueva puede buscar una base que no llegó a crearse.
+      if [[ -n "$backup" ]]; then docker tag "$backup" lumen-backup; fi
       compose up -d --no-build --wait --wait-timeout 300
     fi
     return 1
@@ -52,7 +59,10 @@ actualizar() {
 }
 
 case "${1:-}" in
-  desplegar) desplegar ;;
+  desplegar)
+    solo
+    desplegar
+    ;;
   actualizar) actualizar ;;
   copia)
     compose run --rm backup copia
@@ -60,8 +70,7 @@ case "${1:-}" in
     ;;
   comprobar) compose run --rm backup comprobar ;;
   restaurar)
-    # Con el mismo cerrojo que las órdenes automáticas: nada despliega ni copia a mitad.
-    exec 9>/run/lumen.lock && flock 9
+    solo
     compose stop server
     # Si alguna base no vale no se ha tocado nada: el servidor vuelve igual, con lo que había.
     status=0

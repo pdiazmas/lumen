@@ -3,7 +3,10 @@ import {
   AddressInputSchema,
   CommentCreateSchema,
   IllegalContentNoticeSchema,
+  IsoDateTimeSchema,
+  knownOnly,
   LinkSchema,
+  LocaleSchema,
   ErrorResponseSchema,
   LumenError,
   parsePillarList,
@@ -174,5 +177,24 @@ describe('Texto de un comentario (ROB-02, ROB-03)', () => {
   test('las líneas que solo llevan espacios cuentan como líneas en blanco', () => {
     const parsed = CommentCreateSchema.parse({ body: `a${'\n \n'.repeat(50)}b` });
     expect(parsed.body).toBe('a\n\nb');
+  });
+});
+
+describe('fechas y listas que llegan de fuera (CON-01, CON-05)', () => {
+  test.each([
+    ['2026-12-25T10:00:00.000Z', true],
+    ['2026-12-25T10:00:00+01:00', true],
+    ['0000-01-01T00:00:00Z', false],
+    ['1969-12-31T23:59:59Z', false],
+    // Dentro de su huso es 9999, pero en UTC ya no cabe.
+    ['9999-12-31T23:59:59-14:00', false],
+  ])('%s: %s', (text, valid) => {
+    expect(IsoDateTimeSchema.safeParse(text).success).toBe(valid);
+  });
+
+  test('de una lista se quita solo lo que esta versión no conoce', () => {
+    const list = knownOnly(LocaleSchema).parse(['es', 'fr', 'ca', 3]);
+    expect(list).toEqual(['es', 'ca']);
+    expect(() => knownOnly(LocaleSchema).parse({ es: 1 })).toThrow();
   });
 });

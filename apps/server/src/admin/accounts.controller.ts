@@ -30,6 +30,13 @@ import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
+/** Cómo se llama cada resultado en el registro de accesos, que lo lee una persona. */
+const KYC_ACTION: Record<KycDecision['outcome'], string> = {
+  aprobar: 'aprobada',
+  'nuevas-fotos': 'nuevas fotos pedidas',
+  rechazar: 'rechazada',
+};
+
 /**
  * Personas (d-adm-usuarios, d-adm-usuario), accesos temporales y verificación de identidad
  * (d-adm-kyc). La lista no enseña teléfono, correo ni mensajes; la ficha pide acceso.
@@ -191,7 +198,7 @@ export class AdminAccountsController {
       const { accountId } = review;
       return proposals.propose(me, { kind: 'kyc', targetId: sessionId, accountId });
     }
-    await this.recordKyc(me, review, `Verificación: ${body.outcome}`);
+    await this.recordKyc(me, review, `Verificación: ${KYC_ACTION[body.outcome]}`);
     await this.identity.staff.decideKyc(sessionId, body);
   }
 

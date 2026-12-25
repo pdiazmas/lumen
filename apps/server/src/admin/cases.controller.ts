@@ -2,40 +2,42 @@ import {
   AppealResolutionSchema,
   CaseNumberSchema,
   DecisionRequestSchema,
-  IdSchema,
-  ModerationOriginSchema,
+  ModerationQueueQuerySchema,
   NoticeContentSchema,
   ProposalAnswerSchema,
+  TransparencyPeriodSchema,
   type AppealResolution,
   type CaseNumber,
+  type DecisionAction,
   type DecisionRequest,
   LumenError,
   type ModerationCase,
   type ModerationQueue,
+  type ModerationQueueQuery,
   type NoticeContent,
   type OpenAppeal,
   type ProposalAnswer,
   type StaffCase,
+  type TransparencyPeriod,
   type TransparencyReport,
 } from '@lumen/contracts';
 import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Get, HttpCode, Inject, Post } from '@nestjs/common';
-import { z } from 'zod';
 import { IdParam } from '../http/routes';
 import { MODERATION, STAFF } from '../moderation/tokens';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
-const PeriodSchema = z
-  .object({ from: z.iso.datetime(), to: z.iso.datetime() })
-  .strict()
-  // Al revés saldría todo a cero, como un informe bueno; y PostgreSQL no tiene año 0.
-  .refine(({ from, to }) => from >= '2020' && Date.parse(from) < Date.parse(to));
-const QueueQuery = z
-  .object({ origin: ModerationOriginSchema.optional(), after: IdSchema.optional() })
-  .strict();
+/** Cómo se llama cada decisión en el registro de accesos, que lo lee una persona. */
+const ACTION: Record<DecisionAction, string> = {
+  retirar: 'retirar el contenido',
+  restringir: 'restringir la cuenta',
+  cerrar: 'cerrar la cuenta',
+  avisar: 'avisar a la persona',
+  'sin-infraccion': 'sin infracción',
+};
 
 /** Cola de moderación, decisiones motivadas, reclamaciones y transparencia (d-adm-moderacion). */
 @AdminRoutes('moderation', 'moderation')
@@ -47,15 +49,21 @@ export class AdminCasesController {
   ) {}
 
   @Get('cases')
-  queue(@ZodQuery(QueueQuery) q: z.infer<typeof QueueQuery>): Promise<ModerationQueue> {
-    return this.moderation.cases.queue(q.origin, q.after);
+  async queue(
+    @CurrentStaff() me: StaffPrincipal,
+    @ZodQuery(ModerationQueueQuerySchema) q: ModerationQueueQuery,
+  ): Promise<ModerationQueue> {
+    const { cases, total, next } = await this.moderation.cases.queue(q.origin, q.after);
+    const theirs = await this.uninvolved(me, cases);
+    return { cases: theirs, total: total - cases.length + theirs.length, next };
   }
 
   /** Cierres de cuenta que esperan a una segunda persona (SEG-56). */
   @Get('cases/closings')
-  async closings(): Promise<ModerationCase[]> {
+  async closings(@CurrentStaff() me: StaffPrincipal): Promise<ModerationCase[]> {
     const ids = [...(await this.staff.proposals.pending('cierre')).keys()];
-    return Promise.all(ids.map((id) => this.moderation.cases.summary(id)));
+    const items = await Promise.all(ids.map((id) => this.moderation.cases.summary(id)));
+    return this.uninvolved(me, items);
   }
 
   /** Los últimos decididos, por si hay que reabrir uno cerrado por error. */
@@ -102,7 +110,7 @@ export class AdminCasesController {
         () => this.moderation.decisions.hold(id, me.member.id, body),
       );
     }
-    await this.access.record(me, `Decisión: ${body.action}`, grant);
+    await this.access.record(me, `Decisión: ${ACTION[body.action]}`, grant);
     await this.moderation.decisions.decide(id, me.member.id, body);
   }
 
@@ -138,22 +146,32 @@ export class AdminCasesController {
     return { id: await this.moderation.intake.link(id, body.url) };
   }
 
-  /** Vuelve a poner en la cola un caso decidido por error. */
+  /** Vuelve a poner en la cola un caso decidido por error; devuelve el que queda en ella. */
   @Post('cases/:id/reopen')
-  @HttpCode(204)
-  async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+  @HttpCode(200)
+  async reopen(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+  ): Promise<{ id: string }> {
     const item = await this.moderation.cases.summary(id);
     await this.assertUninvolved(me, item);
     await this.access.record(me, 'Caso de moderación reabierto', {
       accountId: item.accountId,
       caseRef: item.ref,
     });
-    await this.moderation.decisions.reopen(id);
+    return { id: await this.moderation.decisions.reopen(id) };
   }
 
   @Get('appeals')
-  appeals(): Promise<OpenAppeal[]> {
-    return this.moderation.decisions.openAppeals();
+  async appeals(@CurrentStaff() me: StaffPrincipal): Promise<OpenAppeal[]> {
+    const open = await this.moderation.decisions.openAppeals(me.member.id);
+    const theirs = new Set(
+      await this.uninvolved(
+        me,
+        open.map((appeal) => appeal.case),
+      ),
+    );
+    return open.map((appeal) => ({ ...appeal, mine: appeal.mine && theirs.has(appeal.case) }));
   }
 
   @Post('appeals/:id')
@@ -165,7 +183,8 @@ export class AdminCasesController {
   ): Promise<void> {
     const item = await this.moderation.decisions.caseOfAppeal(id);
     const grant = await this.accessTo(me, item, true);
-    await this.access.record(me, `Reclamación ${body.outcome}`, grant);
+    const outcome = body.outcome === 'revocada' ? 'aceptada' : 'desestimada';
+    await this.access.record(me, `Reclamación ${outcome}`, grant);
     await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
     // Con la razón dada a la persona, un cierre propuesto en ese caso ya no viene a cuento.
     if (body.outcome === 'revocada') await this.staff.proposals.withdraw('cierre', item.id);
@@ -179,13 +198,21 @@ export class AdminCasesController {
       : { accountId: null, caseRef: item.ref };
   }
 
+  /** Los que no le afectan: el suyo no lo podría abrir y se quedaría el primero para siempre. */
+  private async uninvolved(me: StaffPrincipal, items: ModerationCase[]): Promise<ModerationCase[]> {
+    const own = await this.access.ownership(me);
+    const parties = await this.moderation.cases.partiesOf(items);
+    const about = new Set(parties.flatMap(({ caseId, id }) => (own(id) ? [caseId] : [])));
+    return items.filter((item) => !about.has(item.id));
+  }
+
   private async assertUninvolved(me: StaffPrincipal, { id, ref }: ModerationCase) {
     await this.access.assertNotOwn(me, await this.moderation.cases.parties(id), ref);
   }
 
   @Get('transparency')
   transparency(
-    @ZodQuery(PeriodSchema) q: z.infer<typeof PeriodSchema>,
+    @ZodQuery(TransparencyPeriodSchema) q: TransparencyPeriod,
   ): Promise<TransparencyReport> {
     return this.moderation.transparency.report(new Date(q.from), new Date(q.to));
   }

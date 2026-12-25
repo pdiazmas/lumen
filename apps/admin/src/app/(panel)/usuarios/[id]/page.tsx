@@ -43,7 +43,7 @@ function OpenCases({ cases }: { cases: ModerationCase[] }) {
       >
         {cases.map((c) => (
           <tr key={c.id}>
-            <td>{c.ref}</td>
+            <td className="fix">{c.ref}</td>
             <td>{REASON[c.reason]}</td>
             <td>{ORIGIN[c.origin]}</td>
             <td>
@@ -99,9 +99,9 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
       >
         {events.map((e, i) => (
           <tr key={`${e.at}-${i}`}>
-            <td>{formatDate(e.at)}</td>
+            <td className="fix">{formatDate(e.at)}</td>
             <td>{EVENT[e.kind].label}</td>
-            <td>{e.caseRef ?? '—'}</td>
+            <td className="fix">{e.caseRef ?? '—'}</td>
             <td>{ORIGIN[e.origin]}</td>
             <td>{EVENT[e.kind].detail(e.detail)}</td>
           </tr>

@@ -1,9 +1,11 @@
 import { generateKey, initCrypto } from '@lumen/crypto';
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { freshDatabase, onServer } from '../testing/postgres';
+import { STAFF_MIGRATIONS, staffSchema } from '@lumen/staff';
+import { openDatabase } from '../database';
 import { backup, restore, restoreCheck } from './backup';
 
 const NAME = 'lumen_copiada';
@@ -32,7 +34,7 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
 
   test('se compara con lo que había al copiar, no con la base viva', async () => {
     await run('insert into social.posts values (6)');
-    await expect(restoreCheck(dir, [NAME])).resolves.toBeUndefined();
+    await expect(restoreCheck(dir)).resolves.toBeUndefined();
   });
 
   test('una copia con menos filas que su huella no vale', async () => {
@@ -40,13 +42,14 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
     await backup(join(dir, 'otra'), DAY, [NAME]);
     const file = `${NAME}.dump.enc`;
     await cp(join(dir, 'otra', DAY, file), join(dir, DAY, file));
-    await expect(restoreCheck(dir, [NAME])).rejects.toThrow(NAME);
+    await expect(restoreCheck(dir)).rejects.toThrow(NAME);
   });
 
-  test('falta una base o la copia no se terminó: falla', async () => {
-    await expect(restoreCheck(dir, [NAME, 'lumen_perdida'])).rejects.toThrow('lumen_perdida');
+  test('falta el archivo de una base o la copia no se terminó: falla', async () => {
+    await rm(join(dir, DAY, `${NAME}.dump.enc`));
+    await expect(restoreCheck(dir)).rejects.toThrow(NAME);
     await rm(join(dir, DAY, 'huellas.json'));
-    await expect(restoreCheck(dir, [NAME])).rejects.toThrow('no se terminó');
+    await expect(restoreCheck(dir)).rejects.toThrow('no se terminó');
   });
 
   describe('volver a una copia (OPE-02)', () => {
@@ -69,9 +72,46 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
       await expect(restore(dir, DAY, [NAME])).rejects.toThrow('_anterior');
     });
 
+    test('una copia de antes de un módulo nuevo vale, y el módulo queda vacío (ACT-01)', async () => {
+      await freshDatabase('lumen_estrenada');
+      await run('delete from social.posts');
+      await restore(dir, DAY, [NAME, 'lumen_estrenada']);
+      expect(await count()).toBe(5);
+      const created = await onServer('select from pg_database where datname = $1', [
+        'lumen_estrenada',
+      ]);
+      expect(created).toHaveLength(1);
+      await freshDatabase('lumen_estrenada');
+    });
+
+    test('lo que estaba en pausa sigue en pausa (ACT-02)', async () => {
+      const staffUrl = await freshDatabase('lumen_personal');
+      await onServer('drop database if exists lumen_personal_anterior');
+      await openDatabase(staffUrl, staffSchema, STAFF_MIGRATIONS).then(({ close }) => close());
+      const staff = async (sql: string) => {
+        const client = new Client({ connectionString: staffUrl });
+        await client.connect();
+        return client.query<{ reason: string }>(sql).finally(() => client.end());
+      };
+      const member = '01900000-0000-7000-8000-000000000001';
+      await staff(`insert into staff.members (id, name, role, active, created_at)
+        values ('${member}', 'Marta', 'seguridad', true, now())`);
+      await backup(dir, DAY, ['lumen_personal']);
+      await staff(`insert into staff.pauses values ('banco', '${member}', 'Cobros dobles', now())`);
+      await restore(dir, DAY, ['lumen_personal'], 'lumen_personal');
+      expect((await staff('select reason from staff.pauses')).rows).toEqual([
+        { reason: 'Cobros dobles' },
+      ]);
+      await freshDatabase('lumen_personal');
+      await onServer('drop database if exists lumen_personal_anterior');
+    });
+
     test('si una base no vale o el servidor está en marcha, no se toca nada', async () => {
       await run('delete from social.posts where n > 2');
-      await expect(restore(dir, DAY, [NAME, 'lumen_perdida'])).rejects.toThrow('lumen_perdida');
+      const file = join(dir, DAY, `${NAME}.dump.enc`);
+      await rename(file, `${file}.fuera`);
+      await expect(restore(dir, DAY, [NAME])).rejects.toThrow(NAME);
+      await rename(`${file}.fuera`, file);
       expect(await count()).toBe(2);
       const using = new Client({ connectionString: url });
       await using.connect();

@@ -15,6 +15,7 @@ import {
   Button,
   ConfirmButton,
   Field,
+  Form,
   Loaded,
   Page,
   Result,
@@ -107,9 +108,9 @@ function Members({ members, run }: { members: StaffTeamMember[]; run: RunAction 
       <Table label="Personas con acceso" head={['Nombre', 'Función', 'Desde', 'Acción']}>
         {members.map((m) => (
           <tr key={m.id}>
-            <td>{m.name}</td>
+            <td className="free">{m.name}</td>
             <td>{ROLE[m.role]}</td>
-            <td>{formatDateTime(m.since)}</td>
+            <td className="fix">{formatDateTime(m.since)}</td>
             <td>
               {!m.active ? (
                 <Badge>De baja</Badge>
@@ -147,10 +148,10 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
       >
         {invites.map((i) => (
           <tr key={i.id}>
-            <td>{i.name}</td>
+            <td className="free">{i.name}</td>
             <td>{ROLE[i.role]}</td>
-            <td>{i.invitedBy ?? 'Arranque'}</td>
-            <td>{formatDateTime(i.expiresAt)}</td>
+            <td className="free">{i.invitedBy ?? 'Arranque'}</td>
+            <td className="fix">{formatDateTime(i.expiresAt)}</td>
             <td>
               {i.approved ? (
                 <Badge tone="success">Lista</Badge>
@@ -194,9 +195,11 @@ function InviteForm({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState('');
   const [role, setRole] = useState<StaffRole>('soporte');
   const [created, setCreated] = useState<StaffInviteCreated | null>(null);
+  const [copied, setCopied] = useState(false);
   const { result, run } = useAction(onCreated);
   const invite = async () => {
     setCreated(null);
+    setCopied(false);
     await run(async () => {
       setCreated(await api<StaffInviteCreated>('POST', 'invites', { name: name.trim(), role }));
       setName('');
@@ -205,7 +208,7 @@ function InviteForm({ onCreated }: { onCreated: () => void }) {
   return (
     <section className="card" aria-label="Invitar a una persona">
       <h2>Invitar a una persona</h2>
-      <div className="row row--end">
+      <Form className="row row--end">
         <Field label="Nombre">
           {(control) => (
             <input
@@ -231,14 +234,26 @@ function InviteForm({ onCreated }: { onCreated: () => void }) {
             </select>
           )}
         </Field>
-        <Button onClick={invite} disabled={name.trim().length < 2}>
+        <Button type="submit" onClick={invite} disabled={name.trim().length < 2}>
           Crear invitación
         </Button>
-      </div>
+      </Form>
       <Result value={result}>
         {created ? (
           <>
             <code>{created.invite}</code>
+            <div>
+              <Button
+                small
+                variant="secondary"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(created.invite);
+                  setCopied(true);
+                }}
+              >
+                {copied ? 'Copiado' : 'Copiar'}
+              </Button>
+            </div>
             {created.needsApproval ? (
               <span className="mut">No sirve hasta que la apruebe otra persona de seguridad.</span>
             ) : null}

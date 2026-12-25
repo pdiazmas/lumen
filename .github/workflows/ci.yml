@@ -32,7 +32,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        # Con el commit anterior, para ver si cambia una migración ya publicada.
+        with: { persist-credentials: false, fetch-depth: 2 }
       - uses: ./.github/actions/preparar
       - name: Núcleo criptográfico sin avisos de clippy
         run: cargo clippy --locked --all-targets --features ffi -- -D warnings
@@ -45,8 +46,9 @@ jobs:
         run: pnpm case:check
       - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
         run: pnpm design:check
-      - name: Migraciones en orden de fecha
+      - name: Migraciones en orden de fecha y sin cambiar las publicadas
         run: pnpm migrations:check
+        env: { MIGRATIONS_BASE: HEAD^ }
       - run: pnpm format:check
       - run: pnpm lint
       - name: Las propias comprobaciones detectan lo que dicen

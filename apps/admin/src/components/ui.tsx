@@ -54,6 +54,15 @@ export function Button({ variant, small, className, onClick, ...props }: ButtonP
   );
 }
 
+/** Campos con su botón `submit`: Intro lo pulsa, con la misma espera que un clic. */
+export function Form({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <form className={className} onSubmit={(event) => event.preventDefault()}>
+      {children}
+    </form>
+  );
+}
+
 /** Acción que mueve dinero, cierra algo o no tiene vuelta atrás: se confirma en el mismo sitio. */
 export function ConfirmButton({
   label,
@@ -231,12 +240,15 @@ export function Field({
 /** Buscador que pregunta al enviar, no en cada tecla: cada búsqueda queda en el registro. */
 export function SearchForm({
   label,
+  initial = '',
   onSearch,
 }: {
   label: string;
+  /** Lo que ya se estaba buscando al llegar. */
+  initial?: string;
   onSearch: (text: string) => void;
 }) {
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSearch(text.trim());

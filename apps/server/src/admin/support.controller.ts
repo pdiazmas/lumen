@@ -44,9 +44,12 @@ export class AdminSupportController {
   ) {}
 
   @Get('cases')
-  async queue(): Promise<StaffSupportQueue> {
+  async queue(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportQueue> {
     const { cases, total } = await this.support.cases.queue();
-    return { cases: await this.named(cases), total };
+    // El suyo no lo podría abrir (PER-14).
+    const own = await this.access.ownership(me);
+    const theirs = cases.filter((item) => !own(item.accountId));
+    return { cases: await this.named(theirs), total: total - cases.length + theirs.length };
   }
 
   /** Los últimos resueltos, por si hay que reabrir uno cerrado por error. */

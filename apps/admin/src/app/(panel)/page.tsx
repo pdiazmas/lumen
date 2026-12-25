@@ -74,7 +74,7 @@ export default function Summary() {
                   <td>{QUEUE[q.queue]}</td>
                   <td>{q.available ? q.pending : '—'}</td>
                   <td>{q.oldestMinutes === null ? '—' : formatMinutes(q.oldestMinutes)}</td>
-                  <td>{formatMinutes(q.targetMinutes)}</td>
+                  <td className="fix">{formatMinutes(q.targetMinutes)}</td>
                   <td>
                     <QueueBadge queue={q} />
                   </td>

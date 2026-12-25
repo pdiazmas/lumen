@@ -52,6 +52,6 @@ export class SupportController {
     @IdParam('id') id: string,
     @ZodBody(SupportWriteSchema) body: SupportWrite,
   ): Promise<void> {
-    return this.support.cases.write(me.accountId, id, body.text);
+    return this.support.cases.write(me.accountId, id, body);
   }
 }

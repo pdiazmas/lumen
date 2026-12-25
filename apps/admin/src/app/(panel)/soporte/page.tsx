@@ -33,13 +33,13 @@ function OrderClaims() {
             >
               {list.map((claim) => (
                 <tr key={claim.orderId}>
-                  <td>{claim.restaurantName}</td>
-                  <td>
+                  <td className="free">{claim.restaurantName}</td>
+                  <td className="free">
                     {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
                     {claim.text ? <Quote>{claim.text}</Quote> : null}
                   </td>
-                  <td>{formatEuros(claim.totalCents)}</td>
-                  <td>{formatDateTime(claim.createdAt)}</td>
+                  <td className="fix">{formatEuros(claim.totalCents)}</td>
+                  <td className="fix">{formatDateTime(claim.createdAt)}</td>
                   <td>
                     <div className="row">
                       <ConfirmButton
@@ -92,9 +92,9 @@ function Cases({
     >
       {cases.map((c) => (
         <tr key={c.id}>
-          <td>{c.ref}</td>
-          <td>{personName(c.username, c.accountId)}</td>
-          <td>{c.subject}</td>
+          <td className="fix">{c.ref}</td>
+          <td className="free">{personName(c.username, c.accountId)}</td>
+          <td className="free">{c.subject}</td>
           <td>{ORIGIN[c.topic]}</td>
           <td>
             <Waiting item={c} />

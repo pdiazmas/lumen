@@ -297,13 +297,51 @@ export type CaseNumber = z.infer<typeof CaseNumberSchema>;
 
 /** La cola que se enseña y cuántos casos esperan en total. */
 export const ModerationQueueSchema = z
-  .object({ cases: z.array(ModerationCaseSchema), total: z.number().int().min(0) })
+  .object({
+    cases: z.array(ModerationCaseSchema),
+    total: z.number().int().min(0),
+    /** Para pedir la página siguiente; `null` si no hay más. */
+    next: z.string().nullable(),
+  })
   .strict();
 export type ModerationQueue = z.infer<typeof ModerationQueueSchema>;
 
+export const ModerationQueueQuerySchema = z
+  .object({
+    origin: ModerationOriginSchema.optional(),
+    /** El `next` de la página anterior. */
+    after: z.string().max(80).optional(),
+  })
+  .strict();
+export type ModerationQueueQuery = z.infer<typeof ModerationQueueQuerySchema>;
+
+/** De cuándo a cuándo va el informe de transparencia. */
+export const TransparencyPeriodSchema = z
+  .object({ from: IsoDateTimeSchema, to: IsoDateTimeSchema })
+  .strict()
+  // Al revés saldría todo a cero, como un informe bueno.
+  .refine(({ from, to }) => Date.parse(from) < Date.parse(to));
+export type TransparencyPeriod = z.infer<typeof TransparencyPeriodSchema>;
+
+export const AuditQuerySchema = z
+  .object({
+    days: z.coerce.number().int().min(1).max(90).default(7),
+    /** Parte del nombre del miembro, de la acción o del número de caso. */
+    text: z.string().trim().max(60).optional(),
+    before: z.coerce.number().int().positive().optional(),
+  })
+  .strict();
+export type AuditQuery = z.infer<typeof AuditQuerySchema>;
+
 /** Una reclamación por resolver, con la fecha en que se presentó. */
 export const OpenAppealSchema = z
-  .object({ id: IdSchema, case: ModerationCaseSchema, createdAt: IsoDateTimeSchema })
+  .object({
+    id: IdSchema,
+    case: ModerationCaseSchema,
+    createdAt: IsoDateTimeSchema,
+    /** La puede resolver quien mira: ni decidió lo reclamado ni le afecta. */
+    mine: z.boolean(),
+  })
   .strict();
 export type OpenAppeal = z.infer<typeof OpenAppealSchema>;
 

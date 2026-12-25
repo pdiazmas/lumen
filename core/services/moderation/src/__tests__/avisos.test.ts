@@ -185,8 +185,14 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     const first = await moderation.cases.queue();
     expect(first.total).toBe(102);
     expect(first.cases[0]!.id).toBe(real);
-    const second = await moderation.cases.queue(undefined, first.cases.at(-1)!.id);
+    // Decidir el último de la página no cambia por dónde sigue la siguiente (CON-04).
+    await moderation.decisions.decide(first.cases.at(-1)!.id, MOD, decision('sin-infraccion'));
+    const second = await moderation.cases.queue(undefined, first.next!);
+    expect(second).toMatchObject({ total: 101, next: null });
     expect(second.cases).toHaveLength(2);
+    await expect(moderation.cases.queue(undefined, 'otra-cosa')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
     expect(new Set([...first.cases, ...second.cases].map((c) => c.id)).size).toBe(102);
   });
 

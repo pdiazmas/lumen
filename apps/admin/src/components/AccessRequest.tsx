@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, Field, Result } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import { useAction } from '@/lib/useAction';
+import { useDraft } from '@/lib/useDraft';
 
 const COPY: Record<AccessScope, { title: string; button: string }> = {
   caso: { title: 'Para abrir la ficha hace falta un caso', button: 'Pedir acceso' },
@@ -24,7 +25,7 @@ export function AccessRequest({
   onGranted: () => void;
 }) {
   const [caseRef, setCaseRef] = useState(initialRef);
-  const [justification, setJustification] = useState('');
+  const { text: justification, write, sent } = useDraft(`acceso.${scope}.${accountId}`);
   const [issue, setIssue] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
   const { result, run } = useAction();
@@ -42,6 +43,7 @@ export function AccessRequest({
     await run(
       async () => {
         const grant = await api<AccessGrant>('POST', 'people/access', request);
+        sent(justification);
         if (grant.status === 'activo') onGranted();
         else setAsked(true);
       },
@@ -71,7 +73,7 @@ export function AccessRequest({
                 {...control}
                 maxLength={500}
                 value={justification}
-                onChange={(e) => setJustification(e.target.value)}
+                onChange={(e) => write(e.target.value)}
               />
             )}
           </Field>

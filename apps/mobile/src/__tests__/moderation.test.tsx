@@ -74,7 +74,7 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     mockServer({ '/v1/moderation': [mine] });
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     expect(await screen.findByText('Decisiones sobre tu cuenta')).toBeTruthy();
-    expect(screen.getByText('Decisión sobre tu publicación')).toBeTruthy();
+    expect(screen.getByText('Decisión: Publicación')).toBeTruthy();
     expect(screen.getByText('Hemos retirado el contenido.')).toBeTruthy();
     expect(screen.getByText(decision().statement)).toBeTruthy();
     expect(screen.getByText('Se basa en las condiciones de uso de LUMEN.')).toBeTruthy();

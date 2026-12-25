@@ -1,4 +1,4 @@
-import { SUPPORT_TEXT_MAX, SupportWriteSchema } from '@lumen/contracts';
+import { SUPPORT_TEXT_MAX, SupportWriteSchema, type SupportWrite } from '@lumen/contracts';
 import { Badge, ChatBubble, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { useSendOnce } from '@/api/useSendOnce';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -27,8 +28,9 @@ export default function CaseChat() {
   const time = useFormatDate({ hour: '2-digit', minute: '2-digit' });
   const day = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const [text, setText] = useState('');
+  const write = useSendOnce(useCallback((body: SupportWrite) => supportApi.write(id, body), [id]));
   const send = useAction(async () => {
-    await supportApi.write(id, { text: text.trim() });
+    await write({ text: text.trim() });
     setText('');
     await reload();
   });
