@@ -120,6 +120,13 @@ export function citasAppHarness() {
             walletEnv && trabajoWalletPort(walletEnv.wallet),
           )
         : undefined;
+      const comidaEnv = walletEnv
+        ? comida
+          ? await createTestComida(merchantPort(walletEnv.wallet), (ids) =>
+              identity.directory.activeAmong(ids),
+            )
+          : undefined
+        : undefined;
       const moderationEnv = moderation
         ? await createTestModeration({
             accounts: identity.staff,
@@ -129,6 +136,7 @@ export function citasAppHarness() {
             enforcers: {
               citas: citasEnv.citas.moderation,
               ...(socialEnv && { social: socialEnv.social.moderation }),
+              ...(comidaEnv && { comida: comidaEnv.comida.moderation }),
               ...(tiendaEnv && { tienda: tiendaEnv.tienda.moderation }),
               ...(trabajoEnv && { trabajo: trabajoEnv.trabajo.moderation }),
             },
@@ -137,13 +145,6 @@ export function citasAppHarness() {
       const staffEnv = moderation ? await createTestStaff({ dualControl }) : undefined;
       const supportEnv = support ? await createTestSupport() : undefined;
       const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
-      const comidaEnv = walletEnv
-        ? comida
-          ? await createTestComida(merchantPort(walletEnv.wallet), (ids) =>
-              identity.directory.activeAmong(ids),
-            )
-          : undefined
-        : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',

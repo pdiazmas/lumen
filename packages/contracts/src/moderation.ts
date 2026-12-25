@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import type { DatingReportReason } from './citas';
-import type { ReportReason } from './messaging';
+import { ReportReasonSchema, type ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
 import type { JobReport } from './trabajo';
 
@@ -25,6 +25,7 @@ export const MODERATION_TARGETS = [
   'historia',
   'producto',
   'oferta',
+  'resena',
   'mensajes',
   'enlace',
 ] as const;
@@ -38,6 +39,7 @@ export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
   'historia',
   'producto',
   'oferta',
+  'resena',
 ];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
@@ -63,6 +65,10 @@ export const FROM_REPORT_REASON: Record<ReportReason, ModerationReason> = {
   explicit: 'sexual',
   other: 'otro',
 };
+
+/** Denuncia de una reseña de un restaurante o de un producto. */
+export const ReviewReportSchema = z.object({ reason: ReportReasonSchema }).strict();
+export type ReviewReport = z.infer<typeof ReviewReportSchema>;
 
 /** Motivos de las denuncias de Citas en la cola común. */
 export const FROM_DATING_REASON: Record<DatingReportReason, ModerationReason> = {
@@ -113,8 +119,11 @@ export const actionFits = (
 export const DecisionGroundSchema = z.enum(['condiciones', 'ilegal']);
 export type DecisionGround = z.infer<typeof DecisionGroundSchema>;
 
-/** Plazo para reclamar una decisión (DSA art. 20.1). */
-export const APPEAL_WINDOW_DAYS = 183;
+/**
+ * Plazo para reclamar una decisión: seis meses como poco (DSA art. 20.1), que pueden ser 184 días, y
+ * uno más por el cambio de hora.
+ */
+export const APPEAL_WINDOW_DAYS = 185;
 export const STATEMENT_MAX = 1000;
 
 export const DecisionRequestSchema = z
@@ -145,7 +154,15 @@ export type Decision = z.infer<typeof DecisionSchema>;
 export const AppealStatusSchema = z.enum(['abierta', 'confirmada', 'revocada']);
 export type AppealStatus = z.infer<typeof AppealStatusSchema>;
 
-export const AppealRequestSchema = z.object({ text: visibleText(STATEMENT_MAX, 10) }).strict();
+export const AppealRequestSchema = z
+  .object({
+    text: visibleText(STATEMENT_MAX, 10),
+    /** Lo pone la app para poder repetir el envío sin que cuente dos veces. */
+    id: IdSchema.optional(),
+    /** La decisión que se ha leído: si ya hay otra, no se reclama a ciegas. */
+    decidedAt: IsoDateTimeSchema.optional(),
+  })
+  .strict();
 export type AppealRequest = z.infer<typeof AppealRequestSchema>;
 
 /** Denuncia de una cuenta desde cualquier parte de LUMEN (m-trv-denunciar). */

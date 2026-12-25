@@ -6,6 +6,10 @@
 #   lumen copia         copia cifrada de las bases; borra las de más de 14 días (cada noche)
 #   lumen comprobar     restaura la última copia en bases temporales y la compara
 #   lumen restaurar DÍA vuelve a la copia de AAAA-MM-DD; para el servidor mientras tanto
+#   lumen repetir-bajas borra otra vez las cuentas borradas después de esa copia
+#   lumen terminar      borra lo que había antes de restaurar
+#   lumen volver        deja en marcha la versión anterior hasta el siguiente cambio de la rama
+#   lumen estado        versión, copias, bases apartadas y disco libre
 #   lumen compose ...   cualquier orden de docker compose (logs, ps...)
 set -euo pipefail
 
@@ -44,6 +48,10 @@ desplegar() {
     fi
     return 1
   fi
+  # Para `volver`: la que estaba en marcha, salvo que sea la misma.
+  if [[ -s "$state/desplegado" && "$(cat "$state/desplegado")" != "$current" ]]; then
+    cp "$state/desplegado" "$state/anterior"
+  fi
   echo "$current" >"$state/desplegado"
   docker image prune -f >/dev/null
   docker builder prune -f --filter until=168h >/dev/null
@@ -61,6 +69,27 @@ actualizar() {
   desplegar
 }
 
+# La versión que se deja se apunta como averiada: si no, la pasada siguiente la volvería a poner.
+volver() {
+  local bad
+  [[ -s "$state/anterior" ]] || { echo 'No hay ninguna versión anterior apuntada' >&2; return 1; }
+  bad="$(cat "$state/desplegado")"
+  git checkout -q --detach "$(cat "$state/anterior")"
+  desplegar
+  echo "$bad" >"$state/averiado"
+  # Lo apuntado ahora es la averiada: volver otra vez no puede ponerla.
+  rm "$state/anterior"
+}
+
+estado() {
+  echo "En marcha:  $(cat "$state/desplegado" 2>/dev/null || echo '?')"
+  echo "Averiada:   $(cat "$state/averiado" 2>/dev/null || echo 'ninguna')"
+  echo "Copias:     $(find "$backups" -mindepth 1 -maxdepth 1 -name '20??-??-??*' ! -name '*.parcial' -printf '%f\n' | sort | tail -3 | xargs)"
+  echo "Comprobada: $(cat "$state/comprobada" 2>/dev/null || echo 'nunca')"
+  echo "Apartadas:  $(compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -Atc "select datname from pg_database where datname like \$\$%_anterior\$\$"' | xargs)"
+  df -h --output=avail,pcent "$backups" | sed '1s/^/Disco:\n/'
+}
+
 case "${1:-}" in
   desplegar)
     solo
@@ -69,9 +98,18 @@ case "${1:-}" in
   actualizar) actualizar ;;
   copia)
     compose run --rm backup copia
-    find "$backups" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??' -mtime +14 -exec rm -r {} +
+    find "$backups" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??*' -mtime +14 -exec rm -r {} +
     ;;
-  comprobar) compose run --rm backup comprobar ;;
+  comprobar)
+    compose run --rm backup comprobar
+    date -u +%F >"$state/comprobada"
+    ;;
+  repetir-bajas | terminar) compose run --rm backup "$1" ;;
+  volver)
+    solo
+    volver
+    ;;
+  estado) estado ;;
   restaurar)
     solo
     compose stop server
@@ -82,5 +120,5 @@ case "${1:-}" in
     exit "$status"
     ;;
   compose) compose "${@:2}" ;;
-  *) sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

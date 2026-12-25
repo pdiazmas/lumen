@@ -1,6 +1,6 @@
 import type { AuditEntry, AuditPage, StaffMember } from '@lumen/contracts';
 import { keyedDigest, pseudonymize } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, gte, ilike, lt, or, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, desc, eq, gt, gte, ilike, lt, or, sql } from 'drizzle-orm';
 import type { StaffContext, StaffDb } from './context';
 import { audit, auditCheck, members } from './schema';
 
@@ -13,12 +13,13 @@ export interface AuditInput {
   caseRef?: string | null;
   /** «Automático» o el nombre de quien aprobó el acceso. */
   approvedBy?: string | null;
+  /** Cuentas que salieron en una lista: también se han visto (SIM-06). */
+  listed?: string[];
 }
 
 export interface AuditFilter {
   days: number;
-  accountId?: string;
-  /** Parte del nombre del miembro, de la acción o del número de caso. */
+  /** Parte del nombre del miembro, de la acción o del número de caso, o el identificador de una cuenta. */
   text?: string;
   /** Solo las anteriores a esta línea. */
   before?: number;
@@ -26,6 +27,7 @@ export interface AuditFilter {
 
 type AuditRow = typeof audit.$inferSelect;
 const GENESIS = 'lumen.staff.audit';
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const PAGE = 200;
 /** Líneas que se comprueban de una vez: pocas, porque entre tanda y tanda pasan las peticiones. */
 const VERIFY_BATCH = 200;
@@ -47,17 +49,31 @@ const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
     row.subject,
     row.caseRef,
     row.approvedBy,
+    // Las líneas sin lista se firman como siempre: las anteriores a esta columna siguen valiendo.
+    ...(row.listed ? [row.listed] : []),
   ]);
 
 /** Registro de accesos y acciones del personal (SEC-21, TRV-22). */
 export class AuditService {
   /** Última línea comprobada por este servidor o, recién arrancado, por el anterior. */
   private anchor: Anchor = { seq: 0, mac: GENESIS };
+  /** El último repaso no cuadró: la página parte de la última línea comprobada y no lo vería. */
+  private broken = false;
 
   constructor(private readonly ctx: StaffContext) {}
 
   subject(accountId: string): string {
     return pseudonymize(accountId, this.ctx.keys.audit);
+  }
+
+  /** Con el identificador de una cuenta, todo lo que se ha hecho o visto de esa persona. */
+  private matching(text: string) {
+    if (UUID.test(text)) {
+      const subject = this.subject(text.toLowerCase());
+      return or(eq(audit.subject, subject), arrayContains(audit.listed, [subject]));
+    }
+    const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    return or(ilike(audit.action, like), ilike(audit.caseRef, like), ilike(members.name, like));
   }
 
   /** Con `db`, dentro de la transacción de la acción: sin línea no hay acción, ni al revés. */
@@ -77,6 +93,7 @@ export class AuditService {
         subject: input.accountId ? this.subject(input.accountId) : null,
         caseRef: input.caseRef ?? null,
         approvedBy: input.approvedBy ?? null,
+        listed: input.listed?.length ? input.listed.map((id) => this.subject(id)) : null,
       };
       const mac = keyedDigest(payload(row, last?.mac ?? GENESIS), this.ctx.keys.audit);
       await tx.insert(audit).values({ ...row, mac });
@@ -84,9 +101,8 @@ export class AuditService {
   }
 
   /** Líneas de los últimos días, de la más nueva a la más antigua, y si la cadena sigue intacta. */
-  async page({ days, accountId, text, before }: AuditFilter): Promise<AuditPage> {
+  async page({ days, text, before }: AuditFilter): Promise<AuditPage> {
     const since = new Date(this.ctx.clock.now().getTime() - days * 86_400_000);
-    const like = text && `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     const rows = await this.ctx.db
       .select({ row: audit, member: members })
       .from(audit)
@@ -95,10 +111,7 @@ export class AuditService {
         and(
           gte(audit.at, since),
           before ? lt(audit.seq, before) : undefined,
-          accountId ? eq(audit.subject, this.subject(accountId)) : undefined,
-          like
-            ? or(ilike(audit.action, like), ilike(audit.caseRef, like), ilike(members.name, like))
-            : undefined,
+          text ? this.matching(text) : undefined,
         ),
       )
       .orderBy(desc(audit.seq))
@@ -113,7 +126,7 @@ export class AuditService {
       approvedBy: row.approvedBy,
     }));
     const next = rows.length > PAGE ? entries.at(-1)!.seq : null;
-    return { entries, next, intact: await this.verify() };
+    return { entries, next, intact: !this.broken && (await this.verify()) };
   }
 
   /**
@@ -142,8 +155,9 @@ export class AuditService {
     const now = this.ctx.clock.now();
     const whole = await this.lastWhole();
     const recent = whole && now.getTime() - whole.at.getTime() < WHOLE_EVERY_MS;
-    if (!(await this.verify()) || !(recent || (await this.verifyFrom({ seq: 0, mac: GENESIS }))))
-      throw new Error('El registro del personal no está intacto');
+    this.broken =
+      !(await this.verify()) || !(recent || (await this.verifyFrom({ seq: 0, mac: GENESIS })));
+    if (this.broken) throw new Error('El registro del personal no está intacto');
     if (!recent) await this.saveWhole(now);
     return this.anchor;
   }

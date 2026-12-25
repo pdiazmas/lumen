@@ -121,6 +121,7 @@ import {
   RestaurantSchema,
   ReviewInputSchema,
   ReviewListSchema,
+  ReviewReportSchema,
   ReviewReplySchema,
   SettlementListSchema,
   SettlementSchema,
@@ -527,6 +528,7 @@ export const COMIDA_ROUTES = routes([
     ReviewListSchema,
   ],
   ['delete', '/v1/comida/restaurants/{id}/review', 'Borrar la reseña propia'],
+  ['post', '/v1/comida/reviews/{id}/report', 'Denunciar una reseña', ReviewReportSchema],
   [
     'get',
     '/v1/comida/restaurants/{id}/availability',
@@ -722,6 +724,7 @@ export const TIENDA_ROUTES = routes([
     ProductReviewsSchema,
   ],
   ['post', '/v1/tienda/products/{id}/report', 'Denunciar un producto', ProductReportSchema],
+  ['post', '/v1/tienda/reviews/{id}/report', 'Denunciar una opinión', ReviewReportSchema],
   ['get', '/v1/tienda/shops/{id}', 'Una tienda', undefined, ShopSchema],
   [
     'post',

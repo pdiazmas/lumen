@@ -1,12 +1,12 @@
 import { generateKey, initCrypto } from '@lumen/crypto';
-import { cp, mkdtemp, rename, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { freshDatabase, onServer } from '../testing/postgres';
 import { STAFF_MIGRATIONS, staffSchema } from '@lumen/staff';
 import { openDatabase } from '../database';
-import { backup, restore, restoreCheck } from './backup';
+import { backup, repeatDeletions, restore, restoreCheck } from './backup';
 
 const NAME = 'lumen_copiada';
 const DAY = '2026-12-24';
@@ -50,6 +50,23 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
     await expect(restoreCheck(dir)).rejects.toThrow(NAME);
     await rm(join(dir, DAY, 'huellas.json'));
     await expect(restoreCheck(dir)).rejects.toThrow('no se terminó');
+  });
+
+  test('la segunda copia del día no pisa la primera, y si falla a medias la deja como estaba (SIM-02)', async () => {
+    await expect(backup(dir, DAY, [NAME, 'lumen_falta'])).rejects.toThrow();
+    await expect(restoreCheck(dir)).resolves.toBeUndefined();
+    await run('delete from social.posts');
+    await backup(dir, DAY, [NAME]);
+    const [last, first] = (await readdir(dir)).sort();
+    expect([last, first]).toEqual([DAY, expect.stringMatching(/^2026-12-24_\d{4}$/)]);
+    await onServer(`drop database if exists ${NAME}_anterior`);
+    await restore(dir, first!, [NAME]);
+    const client = new Client({ connectionString: url });
+    await client.connect();
+    const { rowCount } = await client.query('select from social.posts');
+    await client.end();
+    expect(rowCount).toBe(5);
+    await onServer(`drop database if exists ${NAME}_anterior`);
   });
 
   describe('volver a una copia (OPE-02)', () => {
@@ -111,6 +128,27 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
       ]);
       await freshDatabase('lumen_personal');
       await onServer('drop database if exists lumen_personal_anterior');
+    });
+
+    test('las cuentas borradas después de la copia se pueden volver a borrar (SIM-09)', async () => {
+      const [ana, beto] = [1, 2].map((n) => `01900000-0000-7000-8000-00000000000${n}`);
+      await run(`create schema identity; create table identity.accounts (id uuid primary key);
+        create table identity.sessions (account_id uuid, revoked_at timestamptz);
+        insert into identity.accounts values ('${ana}'), ('${beto}');
+        insert into identity.sessions values ('${ana}', null), ('${beto}', null)`);
+      await backup(dir, DAY, [NAME]);
+      await run(`delete from identity.accounts where id = '${beto}'`);
+      await restore(dir, DAY, [NAME]);
+      expect(await repeatDeletions(NAME)).toBe(1);
+      const client = new Client({ connectionString: url });
+      await client.connect();
+      const asked = await client.query('select id from server.deleted_accounts');
+      const open = await client.query(
+        'select account_id from identity.sessions where revoked_at is null',
+      );
+      await client.end();
+      expect(asked.rows).toEqual([{ id: beto }]);
+      expect(open.rows).toEqual([{ account_id: ana }]);
     });
 
     test('si una base no vale o el servidor está en marcha, no se toca nada', async () => {

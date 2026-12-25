@@ -3,7 +3,7 @@ import {
   actionFits,
   AppealResolutionSchema,
   DECISION_ACTIONS,
-  DecisionRequestSchema,
+  CaseDecisionSchema,
   STATEMENT_MAX,
   type AppealResolution,
   type DecisionGround,
@@ -12,18 +12,21 @@ import {
 import { useState } from 'react';
 import { Button, ConfirmButton, Field } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
-import { ACTION, GROUND } from '@/lib/text';
+import { ACTION, CASE_CHANGED, GROUND } from '@/lib/text';
 import type { RunAction } from '@/lib/useAction';
 import { useDraft } from '@/lib/useDraft';
 
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
 export function DecisionForm({
   item,
+  seen,
   measured,
   closingNeedsTwo,
   run,
 }: {
   item: ModerationCase;
+  /** La `revision` del caso que se está leyendo. */
+  seen: number;
   /** Ya hubo una medida: levantarla sí se le cuenta a la persona. */
   measured: boolean;
   /** Cerrar la cuenta queda propuesto hasta que otra persona lo apruebe (SEG-56). */
@@ -43,8 +46,8 @@ export function DecisionForm({
 
   const submit = async () => {
     if (!action) return setIssue('action');
-    const request = { action, ground, statement: statement.trim() };
-    if (!isValid(DecisionRequestSchema, request)) return setIssue('statement');
+    const request = { action, ground, statement: statement.trim(), seen };
+    if (!isValid(CaseDecisionSchema, request)) return setIssue('statement');
     setIssue(null);
     const saved = await run(
       () => api('POST', `moderation/cases/${item.id}/decision`, request),
@@ -52,7 +55,7 @@ export function DecisionForm({
         ? 'Cierre propuesto. Mientras otra persona lo aprueba, la cuenta queda restringida.'
         : 'Decisión guardada.',
       {
-        CONFLICT: 'Este caso ya está decidido. Vuelve a cargarlo para ver qué se decidió.',
+        CONFLICT: CASE_CHANGED,
         FORBIDDEN:
           'Lo tiene que decidir otra persona: una reclamación dio la razón contra tu decisión.',
       },

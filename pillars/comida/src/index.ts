@@ -2,6 +2,7 @@ import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
 import { GroupOrderService } from './groups';
 import { HomeService } from './home';
+import { ComidaModeration } from './moderation';
 import { OrderService } from './orders';
 import { OwnerService } from './owners';
 import { SettlementService } from './settlements';
@@ -40,6 +41,7 @@ export function createComida(ctx: ComidaContext) {
     orders,
     addresses,
     reviews,
+    moderation: new ComidaModeration(ctx),
     reservations,
     waitlist: waiting,
     /** Avisos para el centro del Núcleo: horas en espera que ya tienen sitio. */

@@ -7,7 +7,7 @@ import {
   type StaffSession,
 } from '@lumen/contracts';
 import { keyedDigest, randomToken } from '@lumen/crypto';
-import { and, eq, gt, isNull, lt, ne } from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, lt, ne } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, type StaffContext } from './context';
 import { challenges, grants, invites, members, proposals, sessions } from './schema';
@@ -45,6 +45,19 @@ export class StaffSessionService {
     const [member] = await this.ctx.db.select().from(members).where(eq(members.id, memberId));
     await this.audit.record({ memberId, action: 'Entrada al panel' });
     return { token, session: { member: toMember(member!), expiresAt: expiresAt.toISOString() } };
+  }
+
+  /** Cierra las de todo el equipo, o las abiertas desde `since`, y lo apunta. Devuelve cuántas. */
+  async closeAll(since?: Date): Promise<number> {
+    return this.ctx.db.transaction(async (tx) => {
+      const closed = await tx
+        .update(sessions)
+        .set({ revokedAt: this.ctx.clock.now() })
+        .where(and(isNull(sessions.revokedAt), since && gte(sessions.createdAt, since)))
+        .returning({ digest: sessions.digest });
+      await this.audit.record({ memberId: null, action: 'Cierre de todas las sesiones' }, tx);
+      return closed.length;
+    });
   }
 
   /** Sesión vigente, sin cerrar, usada en los últimos 30 minutos y de un miembro activo. */

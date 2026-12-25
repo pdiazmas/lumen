@@ -143,6 +143,8 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     await waitFor(() =>
       expect(calls.find((c) => c.path === `/v1/moderation/${CASE_ON_ME}/appeals`)?.body).toEqual({
         text: 'Era una foto mía y la publiqué con permiso.',
+        id: expect.any(String),
+        decidedAt: expect.any(String),
       }),
     );
   });

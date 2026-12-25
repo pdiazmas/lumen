@@ -48,6 +48,7 @@ const joined = (reason: ModerationReason, detection: Detection, priority: number
     priority: sql`greatest(${cases.priority}, ${priority})`,
     reason: sql<ModerationReason>`case when ${cases.priority} < ${priority} then ${reason} else ${cases.reason} end`,
     detection: sql<Detection>`case when ${cases.detection} = 'usuario' then ${detection} else ${cases.detection} end`,
+    revision: sql`${cases.revision} + 1`,
   }) satisfies Partial<Record<keyof typeof cases.$inferInsert, SQL>>;
 
 /** Entrada de casos: denuncias, revisión automática y avisos de la DSA (TRV-07, CUM-02). */
@@ -175,11 +176,14 @@ export class IntakeService {
     const content = contentAt(url, this.ctx.webHosts);
     if (!content) return null;
     const { origin, target, ref } = content;
+    const owner =
+      origin === 'nucleo'
+        ? { accountId: await this.ctx.accountByUsername(ref) }
+        : await this.ctx.enforcers[origin]?.ownerOf?.(target, ref);
     if (target === 'cuenta') {
-      const accountId = await this.ctx.accountByUsername(ref);
-      return accountId ? { origin, target, targetId: accountId, accountId } : null;
+      const accountId = owner?.accountId;
+      return accountId ? { origin: 'nucleo', target, targetId: accountId, accountId } : null;
     }
-    const owner = await this.ctx.enforcers[origin]?.ownerOf?.(target, ref);
     return owner ? { origin, target, targetId: ref, accountId: owner.accountId } : null;
   }
 

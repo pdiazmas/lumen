@@ -474,6 +474,21 @@ describe('Favoritos y reseñas verificadas (COM-06, COM-07)', () => {
     });
     expect((await comida().reviews.list(id, LAIA)).reviews[0]!.mine).toBe(false);
     expect((await comida().restaurants.get(id, LAIA)).rating).toEqual({ average: 4, count: 1 });
+    // Retirada por moderación no la ve nadie, no cuenta y no se puede poner otra en su lugar (MED-07).
+    const review = changed.reviews[0]!.id;
+    const { moderation, reviews } = comida();
+    expect(await moderation.ownerOf('resena', review)).toEqual({ accountId: MARTA });
+    expect(await moderation.ownerOf('cuenta', id)).toEqual({ accountId: null });
+    await expect(moderation.reportedReview(MARTA, review)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    await moderation.remove('resena', review);
+    await reviews.remove(MARTA, id);
+    expect(await reviews.list(id, MARTA)).toEqual({ rating: null, reviews: [], canReview: false });
+    await expect(reviews.save(MARTA, id, good)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect((await moderation.evidence('resena', review)).text).toBe('Bien.');
+    await moderation.restore('resena', review);
+    expect(await reviews.list(id, MARTA)).toEqual(changed);
     await comida().purgeAccount(MARTA);
     expect((await comida().restaurants.get(id, LAIA)).rating).toBeNull();
   });

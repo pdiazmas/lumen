@@ -11,7 +11,15 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AccessRequest } from '@/components/AccessRequest';
 import { can, useStaffSession } from '@/components/Shell';
-import { Button, Loaded, Page, Table, TemporaryAccess } from '@/components/ui';
+import {
+  Button,
+  ConfirmButton,
+  Loaded,
+  Page,
+  Result,
+  Table,
+  TemporaryAccess,
+} from '@/components/ui';
 import { api } from '@/lib/api';
 import {
   ACCOUNT_STATUS,
@@ -23,6 +31,7 @@ import {
   personName,
   reports,
 } from '@/lib/text';
+import { useAction } from '@/lib/useAction';
 import { isForbidden, useResource } from '@/lib/useResource';
 
 const EVENT: Record<AccountEvent['kind'], { label: string; detail: (value: string) => string }> = {
@@ -58,6 +67,35 @@ function OpenCases({ cases }: { cases: ModerationCase[] }) {
           </tr>
         ))}
       </Table>
+    </section>
+  );
+}
+
+/** Para una cuenta robada: restringirla o cerrarla castigaría a su dueño. */
+function CloseSessions({ accountId }: { accountId: string }) {
+  const { result, run } = useAction();
+  return (
+    <section className="card" aria-label="Sesiones">
+      <h2>Sesiones</h2>
+      <span className="mut">
+        Si alguien ha entrado en la cuenta, ciérralas todas: se le avisa a la persona por correo o
+        SMS y tendrá que entrar de nuevo. Quien tenga su teléfono o una llave suya podrá volver a
+        entrar.
+      </span>
+      <div className="row">
+        <ConfirmButton
+          small
+          label="Cerrar todas las sesiones"
+          confirm="Sí, cerrar todas"
+          onConfirm={() =>
+            run(
+              () => api('POST', `people/accounts/${accountId}/sessions/close`),
+              'Sesiones cerradas en todos sus dispositivos.',
+            )
+          }
+        />
+      </div>
+      <Result value={result} />
     </section>
   );
 }
@@ -108,6 +146,7 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
           </tr>
         ))}
       </Table>
+      {can(session, 'support') ? <CloseSessions accountId={account.id} /> : null}
       {can(session, 'moderation') ? <OpenCases cases={openCases} /> : null}
     </>
   );

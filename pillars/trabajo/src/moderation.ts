@@ -8,7 +8,7 @@ import {
 } from '@lumen/contracts';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { TrabajoContext } from './context';
-import { jobs, members, reports } from './schema';
+import { companies, jobs, members, reports } from './schema';
 
 /**
  * Denuncias de ofertas (TRA-36) y lo que Trabajo hace con las decisiones de moderación (TRV-07). Al
@@ -38,20 +38,29 @@ export class TrabajoModeration implements ModerationEnforcer {
     return row;
   }
 
-  /** Responde de la oferta quien es propietario de la empresa; las de prueba no tienen a nadie. */
-  async ownerOf(_target: ModerationTarget, id: string) {
-    const [row] = await this.ctx.db
-      .select({ accountId: members.accountId })
-      .from(jobs)
-      .leftJoin(
-        members,
-        and(
-          eq(members.companyId, jobs.companyId),
-          eq(members.role, 'propietario'),
-          eq(members.pending, false),
-        ),
-      )
-      .where(eq(jobs.id, id));
+  /**
+   * Responde de la oferta, o de la empresa (`cuenta`), quien es propietario de ella; las de prueba no
+   * tienen a nadie.
+   */
+  async ownerOf(target: ModerationTarget, id: string) {
+    const owner = (companyId: typeof jobs.companyId | typeof companies.id) =>
+      and(
+        eq(members.companyId, companyId),
+        eq(members.role, 'propietario'),
+        eq(members.pending, false),
+      );
+    const [row] =
+      target === 'cuenta'
+        ? await this.ctx.db
+            .select({ accountId: members.accountId })
+            .from(companies)
+            .leftJoin(members, owner(companies.id))
+            .where(eq(companies.id, id))
+        : await this.ctx.db
+            .select({ accountId: members.accountId })
+            .from(jobs)
+            .leftJoin(members, owner(jobs.companyId))
+            .where(eq(jobs.id, id));
     return row ?? null;
   }
 

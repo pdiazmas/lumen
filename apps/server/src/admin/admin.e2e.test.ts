@@ -11,6 +11,7 @@ const REMOVAL = {
   action: 'retirar',
   ground: 'condiciones',
   statement: 'La oferta pide dinero por adelantado, algo que prohíben las condiciones.',
+  seen: 0,
 };
 
 describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)', () => {
@@ -121,6 +122,18 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .post(`/v1/admin/moderation/cases/${queue.body.cases[0].id}/decision`)
       .set(modAuth)
       .send({ ...REMOVAL, action: 'sin-infraccion' })
+      .expect(409);
+    // Llegaron tres: primero hay que leer las dos últimas (CAR-01).
+    const { revision: seen } = (
+      await http()
+        .get(`/v1/admin/moderation/cases/${queue.body.cases[0].id}`)
+        .set(modAuth)
+        .expect(200)
+    ).body;
+    await http()
+      .post(`/v1/admin/moderation/cases/${queue.body.cases[0].id}/decision`)
+      .set(modAuth)
+      .send({ ...REMOVAL, action: 'sin-infraccion', seen })
       .expect(204);
     await http().get(url).set(marta.auth).expect(200);
     const mine = await http().get('/v1/moderation').set(marta.auth).expect(200);
@@ -183,6 +196,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
           action: 'retirar',
           ground: 'condiciones',
           statement: 'El perfil usa fotos de otra persona, algo que prohíben las condiciones.',
+          seen: 0,
         })
         .expect(204);
     const reopen = (auth: typeof modAuth) =>
@@ -327,6 +341,38 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(modAuth)
       .expect(200);
     expect(withContact.body.contact.phone).toMatch(/^\+34/);
+    // Verla en una búsqueda también cuenta: en una fuga hay que saber a quién avisar (SIM-06).
+    const { entries } = (
+      await http()
+        .get(`/v1/admin/platform/audit?days=1&text=${laia.accountId}`)
+        .set(bossAuth)
+        .expect(200)
+    ).body;
+    expect(entries.map((entry: { action: string }) => entry.action)).toContain(
+      'Búsqueda de usuarios',
+    );
+  });
+
+  test('soporte cierra las sesiones de una cuenta robada, con un caso que lo justifica (MED-11)', async () => {
+    await start('', { moderation: true, support: true });
+    const ana = await user('anaprats');
+    const { id } = (await http().post('/v1/support/cases').set(ana.auth).send(ASK).expect(201))
+      .body;
+    const [support, boss] = [await staffAuth('soporte'), await staffAuth()];
+    const close = () =>
+      http().post(`/v1/admin/people/accounts/${ana.accountId}/sessions/close`).set(support);
+    await close().expect(403);
+    await http().get('/v1/account').set(ana.auth).expect(200);
+    await http().get(`/v1/admin/support/cases/${id}`).set(support).expect(200);
+    await close().expect(204);
+    await http().get('/v1/account').set(ana.auth).expect(401);
+    const { entries } = (
+      await http()
+        .get(`/v1/admin/platform/audit?days=1&text=${ana.accountId}`)
+        .set(boss)
+        .expect(200)
+    ).body;
+    expect(entries[0]).toMatchObject({ action: 'Sesiones cerradas', caseRef: 'S-1' });
   });
 
   const JUSTIFICATION = 'Comprobar lo que cuenta la denuncia.';

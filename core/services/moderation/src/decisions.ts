@@ -2,6 +2,7 @@ import {
   actionFits,
   APPEAL_WINDOW_DAYS,
   LumenError,
+  REMOVABLE_TARGETS,
   type AppealRequest,
   type AppealResolution,
   type DecisionAction,
@@ -12,20 +13,23 @@ import {
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
-import { CaseService, openCaseOf, PRIORITY } from './cases';
+import {
+  CaseService,
+  decisionsInForce,
+  ON_ACCOUNT,
+  openCaseOf,
+  PRIORITY,
+  sameContent,
+} from './cases';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
 import { appeals, cases, decisions, reports } from './schema';
 
-const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
 const DAY_MS = 86_400_000;
 const UNIQUE_VIOLATION = '23505';
 
 type CaseRow = typeof cases.$inferSelect;
 type DecisionRow = typeof decisions.$inferSelect;
-
-const sameContent = (row: CaseRow) =>
-  and(eq(cases.origin, row.origin), eq(cases.target, row.target), eq(cases.targetId, row.targetId));
 
 async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionRow | undefined> {
   const [last] = await db
@@ -61,16 +65,11 @@ async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: str
   if ((await barredFor(db, [caseId], staffIds)).size) throw new LumenError('FORBIDDEN');
 }
 
-/** La última acción de cada caso que cumple `where`. */
+/** Lo que mandan los casos que cumplen `where`. */
 async function actionsInForce(db: ModerationDb, row: CaseRow, where: SQL | undefined) {
   // De una en una por cuenta: dos casos decididos a la vez no calculan la medida sin verse.
   await db.execute(sql`select pg_advisory_xact_lock(hashtext(${row.accountId ?? row.targetId}))`);
-  const rows = await db
-    .selectDistinctOn([decisions.caseId], { action: decisions.action })
-    .from(decisions)
-    .innerJoin(cases, eq(cases.id, decisions.caseId))
-    .where(where)
-    .orderBy(decisions.caseId, desc(decisions.decidedAt), desc(decisions.id));
+  const rows = await decisionsInForce(db, where);
   return rows.map(({ action }) => action);
 }
 
@@ -88,23 +87,27 @@ export class DecisionService {
   /**
    * Cierra el caso con una decisión nueva, que sustituye a la anterior si la hubo. El caso se
    * reserva antes de aplicar la medida: de dos decisiones a la vez solo vale una, y si la medida
-   * falla no queda nada escrito. `approvedBy` es la segunda persona, cuando hace falta (SEG-56).
+   * falla no queda nada escrito. `approvedBy` es la segunda persona, cuando hace falta (SEG-56), y
+   * `seen`, la `revision` del caso que leyó quien decide: si ha llegado algo más, CONFLICT.
    */
   async decide(
     caseId: string,
     staffId: string,
     request: DecisionRequest,
-    approvedBy: string | null = null,
+    { approvedBy = null, seen }: { approvedBy?: string | null; seen?: number } = {},
   ): Promise<void> {
-    // Si no existe, NOT_FOUND; que siga abierto lo decide la reserva.
-    await this.cases.find(caseId);
     const now = this.ctx.clock.now();
-    await this.ctx.db.transaction(async (tx) => {
-      const row = await this.reserve(tx, caseId, !!approvedBy, {
-        status: 'resuelto',
-        closedAt: now,
-        heldAt: null,
-      });
+    await this.measure(caseId, async (tx) => {
+      const row = await this.reserve(
+        tx,
+        caseId,
+        { held: !!approvedBy, seen },
+        {
+          status: 'resuelto',
+          closedAt: now,
+          heldAt: null,
+        },
+      );
       this.assertPossible(row, request.action);
       await assertOtherPeople(tx, caseId, approvedBy ? [staffId, approvedBy] : [staffId]);
       await this.record(tx, row, request, staffId, approvedBy);
@@ -112,18 +115,37 @@ export class DecisionService {
     await this.replies.decided(caseId, request.action);
   }
 
-  /** Toma un caso abierto, con un cierre pendiente (`held`) o sin él; si ya no está así, CONFLICT. */
+  /**
+   * Hace en una transacción algo que cambia medidas. La cuenta y el contenido están en otras bases y
+   * no se deshacen con ella: si falla, se vuelven a dejar como mandan las decisiones que hay (CAR-02).
+   */
+  private async measure(caseId: string, work: (tx: ModerationDb) => Promise<void>) {
+    // Si no existe, NOT_FOUND; que siga abierto lo decide la reserva.
+    const row = await this.cases.find(caseId);
+    await this.ctx.db.transaction(work).catch(async (error: unknown) => {
+      // Un error nuestro sale antes de tocar nada.
+      if (!(error instanceof LumenError))
+        await this.ctx.db.transaction((tx) => this.enforce(tx, row)).catch(() => undefined);
+      throw error;
+    });
+  }
+
+  /**
+   * Toma un caso abierto, con un cierre pendiente (`held`) o sin él, y sin nada que no haya leído
+   * quien decide (`seen`); si ya no está así, CONFLICT.
+   */
   private async reserve(
     tx: ModerationDb,
     caseId: string,
-    held: boolean,
+    { held, seen }: { held: boolean; seen: number | undefined },
     change: Partial<CaseRow>,
   ): Promise<CaseRow> {
     const waiting = held ? isNotNull(cases.heldAt) : isNull(cases.heldAt);
+    const read = seen === undefined ? undefined : eq(cases.revision, seen);
     const [row] = await tx
       .update(cases)
       .set(change)
-      .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto'), waiting))
+      .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto'), waiting, read))
       .returning();
     if (!row) throw new LumenError('CONFLICT');
     return row;
@@ -137,7 +159,6 @@ export class DecisionService {
     staffId: string,
     approvedBy: string | null,
   ) {
-    const previous = await lastDecision(tx, row.id);
     await tx.insert(decisions).values({
       id: uuidv7(),
       caseId: row.id,
@@ -147,17 +168,22 @@ export class DecisionService {
       approvedBy,
       decidedAt: this.ctx.clock.now(),
     });
-    await this.enforce(tx, row, [request.action, previous?.action]);
+    await this.enforce(tx, row);
   }
 
   /**
    * Un cierre que tiene que aprobar otra persona (SEG-56). Mientras tanto la cuenta queda restringida
    * con una decisión como las demás: la persona ve los motivos y puede reclamar.
    */
-  async hold(caseId: string, staffId: string, request: DecisionRequest): Promise<void> {
-    await this.cases.find(caseId);
-    await this.ctx.db.transaction(async (tx) => {
-      const row = await this.reserve(tx, caseId, false, { heldAt: this.ctx.clock.now() });
+  async hold(
+    caseId: string,
+    staffId: string,
+    request: DecisionRequest,
+    seen?: number,
+  ): Promise<void> {
+    await this.measure(caseId, async (tx) => {
+      const heldAt = this.ctx.clock.now();
+      const row = await this.reserve(tx, caseId, { held: false, seen }, { heldAt });
       this.assertPossible(row, request.action);
       await assertOtherPeople(tx, caseId, [staffId]);
       // Si este mismo caso ya la tenía cerrada, sigue cerrada.
@@ -191,14 +217,27 @@ export class DecisionService {
     return this.backToQueue(this.ctx.db, row);
   }
 
-  /** Reclama la persona afectada o quien denunció, una vez por decisión y dentro de plazo. */
-  async appeal(accountId: string, caseId: string, { text }: AppealRequest): Promise<string> {
+  /**
+   * Reclama la persona afectada o quien denunció, una vez por decisión y dentro de plazo. Repetir el
+   * mismo envío no es otra reclamación, y una decisión que no ha leído no se reclama.
+   */
+  async appeal(
+    accountId: string,
+    caseId: string,
+    { text, id = uuidv7(), decidedAt }: AppealRequest,
+  ): Promise<string> {
+    const [repeated] = await this.ctx.db
+      .select({ id: appeals.id })
+      .from(appeals)
+      .where(and(eq(appeals.id, id), eq(appeals.accountId, accountId)));
+    if (repeated) return id;
     const row = await this.cases.find(caseId);
     const decision = await lastDecision(this.ctx.db, caseId);
     if (!decision || !(await this.involved(row, accountId))) throw new LumenError('NOT_FOUND');
+    if (decidedAt && new Date(decidedAt).getTime() !== decision.decidedAt.getTime())
+      throw new LumenError('CONFLICT');
     const deadline = decision.decidedAt.getTime() + APPEAL_WINDOW_DAYS * DAY_MS;
     if (this.ctx.clock.now().getTime() > deadline) throw new LumenError('CONFLICT');
-    const id = uuidv7();
     const inserted = await this.ctx.db
       .insert(appeals)
       .values({ id, decisionId: decision.id, accountId, text, createdAt: this.ctx.clock.now() })
@@ -257,7 +296,7 @@ export class DecisionService {
       throw new LumenError('FORBIDDEN');
     const row = await this.cases.find(decision.caseId);
     const now = this.ctx.clock.now();
-    await this.ctx.db.transaction(async (tx) => {
+    await this.measure(row.id, async (tx) => {
       const resolved = await tx
         .update(appeals)
         .set({
@@ -273,7 +312,7 @@ export class DecisionService {
       // Si después hubo otra decisión, la reclamada ya no se puede deshacer sola: se decide de nuevo.
       const current = (await lastDecision(tx, row.id))?.id === decision.id;
       if (current && appeal.accountId === row.accountId)
-        await this.revert(tx, row, decision, staffId, resolution, now);
+        await this.revert(tx, row, decision.ground, staffId, resolution, now);
       else await this.backToQueue(tx, row);
     });
   }
@@ -295,16 +334,12 @@ export class DecisionService {
 
   /**
    * Deja el contenido y la cuenta como mandan las decisiones vigentes: la última de cada caso. Una
-   * misma cuenta puede tener varios casos, y la medida más grave no la tapa ni la levanta otro.
-   * `changed` son las acciones que entran o salen, para no tocar lo que no cambia.
+   * misma cuenta puede tener varios casos, y la medida más grave no la tapa ni la levanta otro. Se
+   * repasa todo siempre: así se corrige también lo que otra vez quedó a medias.
    */
-  private async enforce(
-    tx: ModerationDb,
-    row: CaseRow,
-    changed: readonly (DecisionAction | undefined)[],
-  ) {
+  private async enforce(tx: ModerationDb, row: CaseRow) {
     const enforcer = this.ctx.enforcers[row.origin];
-    if (changed.includes('retirar') || enforcer?.hidesOnReports) {
+    if (REMOVABLE_TARGETS.includes(row.target)) {
       const inForce = await actionsInForce(tx, row, sameContent(row));
       // Lo que las denuncias habían retirado solas no vuelve si se cierra o restringe a su cuenta.
       const measures = enforcer?.hidesOnReports ? ['retirar', ...ON_ACCOUNT] : ['retirar'];
@@ -312,7 +347,7 @@ export class DecisionService {
         await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);
     }
-    if (row.accountId && changed.some((action) => action && ON_ACCOUNT.includes(action))) {
+    if (row.accountId) {
       const inForce = await actionsInForce(tx, row, eq(cases.accountId, row.accountId));
       if (inForce.includes('cerrar')) await this.ctx.accounts.close(row.accountId);
       else if (inForce.includes('restringir')) await this.ctx.accounts.restrict(row.accountId);
@@ -327,7 +362,7 @@ export class DecisionService {
   private async revert(
     tx: ModerationDb,
     row: CaseRow,
-    { action, ground }: DecisionRow,
+    ground: DecisionRow['ground'],
     staffId: string,
     statement: string,
     decidedAt: Date,
@@ -346,7 +381,7 @@ export class DecisionService {
       .update(cases)
       .set({ status: 'resuelto', closedAt: decidedAt, heldAt: null })
       .where(eq(cases.id, row.id));
-    await this.enforce(tx, row, [action]);
+    await this.enforce(tx, row);
   }
 
   /**
@@ -358,7 +393,12 @@ export class DecisionService {
       .select({ id: cases.id })
       .from(cases)
       .where(and(openCaseOf(row), ne(cases.id, row.id)));
-    // Si ya hay otro caso abierto sobre lo mismo (denuncias nuevas), se decide en ese.
+    // Si ya hay otro caso abierto sobre lo mismo (denuncias nuevas), se decide en ese (RED-01).
+    if (open)
+      await tx
+        .update(cases)
+        .set({ joinedTo: open.id, joinedAt: this.ctx.clock.now() })
+        .where(eq(cases.id, row.id));
     const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
     const id = open?.id ?? row.id;
     await tx

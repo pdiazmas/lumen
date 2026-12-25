@@ -38960,6 +38960,7 @@
                               "historia",
                               "producto",
                               "oferta",
+                              "resena",
                               "mensajes",
                               "enlace"
                             ]
@@ -39107,6 +39108,7 @@
                               "historia",
                               "producto",
                               "oferta",
+                              "resena",
                               "mensajes",
                               "enlace"
                             ]
@@ -39331,6 +39333,14 @@
                     "type": "string",
                     "minLength": 10,
                     "maxLength": 1000
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "decidedAt": {
+                    "type": "string",
+                    "format": "date-time"
                   }
                 },
                 "required": [
@@ -43635,6 +43645,13 @@
                         "additionalProperties": false
                       }
                     },
+                    "databaseLimit": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
+                    },
                     "tasks": {
                       "type": "array",
                       "items": {
@@ -43659,13 +43676,21 @@
                           },
                           "failing": {
                             "type": "boolean"
+                          },
+                          "ms": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
                           }
                         },
                         "required": [
                           "name",
                           "okAt",
                           "failedAt",
-                          "failing"
+                          "failing",
+                          "ms"
                         ],
                         "additionalProperties": false
                       }
@@ -43694,13 +43719,21 @@
                           },
                           "failing": {
                             "type": "boolean"
+                          },
+                          "ms": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
                           }
                         },
                         "required": [
                           "name",
                           "okAt",
                           "failedAt",
-                          "failing"
+                          "failing",
+                          "ms"
                         ],
                         "additionalProperties": false
                       }
@@ -43710,6 +43743,7 @@
                     "version",
                     "startedAt",
                     "databases",
+                    "databaseLimit",
                     "tasks",
                     "messages"
                   ],
@@ -44984,6 +45018,7 @@
                               "historia",
                               "producto",
                               "oferta",
+                              "resena",
                               "mensajes",
                               "enlace"
                             ]
@@ -45088,6 +45123,117 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/people/accounts/{id}/sessions/close": {
+      "post": {
+        "summary": "Cerrar todas las sesiones de una cuenta (exige acceso temporal)",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hecho"
           },
           "default": {
             "description": "Error",
@@ -46692,6 +46838,7 @@
                               "historia",
                               "producto",
                               "oferta",
+                              "resena",
                               "mensajes",
                               "enlace"
                             ]
@@ -46931,6 +47078,7 @@
                           "historia",
                           "producto",
                           "oferta",
+                          "resena",
                           "mensajes",
                           "enlace"
                         ]
@@ -47288,6 +47436,7 @@
                             "historia",
                             "producto",
                             "oferta",
+                            "resena",
                             "mensajes",
                             "enlace"
                           ]
@@ -47585,6 +47734,40 @@
                         "additionalProperties": false
                       }
                     },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "elsewhere": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "retirar",
+                              "restringir",
+                              "cerrar",
+                              "avisar",
+                              "sin-infraccion"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ref",
+                          "action"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
                     "mine": {
                       "type": "boolean"
                     },
@@ -47729,6 +47912,8 @@
                     "reasons",
                     "decisions",
                     "appeals",
+                    "revision",
+                    "elsewhere",
                     "mine",
                     "secondPerson",
                     "deciders"
@@ -47872,12 +48057,17 @@
                     "type": "string",
                     "minLength": 20,
                     "maxLength": 1000
+                  },
+                  "seen": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 },
                 "required": [
                   "action",
                   "ground",
-                  "statement"
+                  "statement",
+                  "seen"
                 ],
                 "additionalProperties": false
               }
@@ -48007,11 +48197,16 @@
                   },
                   "approve": {
                     "type": "boolean"
+                  },
+                  "seen": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 },
                 "required": [
                   "id",
-                  "approve"
+                  "approve",
+                  "seen"
                 ],
                 "additionalProperties": false
               }
@@ -48168,6 +48363,7 @@
                           "historia",
                           "producto",
                           "oferta",
+                          "resena",
                           "mensajes",
                           "enlace"
                         ]
@@ -48667,6 +48863,7 @@
                               "historia",
                               "producto",
                               "oferta",
+                              "resena",
                               "mensajes",
                               "enlace"
                             ]
@@ -63371,6 +63568,142 @@
         }
       }
     },
+    "/v1/comida/reviews/{id}/report": {
+      "post": {
+        "summary": "Denunciar una reseña",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "spam",
+                      "harassment",
+                      "scam",
+                      "explicit",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comida/restaurants/{id}/availability": {
       "get": {
         "summary": "Horas libres de un día para un número de personas",
@@ -71511,6 +71844,142 @@
                 "required": [
                   "reason",
                   "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tienda/reviews/{id}/report": {
+      "post": {
+        "summary": "Denunciar una opinión",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "spam",
+                      "harassment",
+                      "scam",
+                      "explicit",
+                      "other"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason"
                 ],
                 "additionalProperties": false
               }

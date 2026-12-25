@@ -1,5 +1,5 @@
 import { REVIEW_TEXT_MAX, type Review } from '@lumen/contracts';
-import { Badge, Button, Card, EmptyState, Text, space } from '@lumen/ui';
+import { Badge, Button, Card, EmptyState, IconButton, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +7,22 @@ import { View } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { RatingSheet } from '@/shell/RatingSheet';
+import { ReportSheet } from '@/shell/ReportSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { comidaApi } from './api';
 import { ReplySheet } from './ReplySheet';
 import { useRatingLabel } from './texts';
 
-function ReviewCard({ review, onReply }: { review: Review; onReply?: () => void }) {
+function ReviewCard({
+  review,
+  onReply,
+  onReport,
+}: {
+  review: Review;
+  onReply?: () => void;
+  onReport: () => void;
+}) {
   const { t } = useTranslation();
   const date = useFormatDate();
   return (
@@ -21,10 +30,19 @@ function ReviewCard({ review, onReply }: { review: Review; onReply?: () => void 
       <View style={{ gap: space[2] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           <Badge label={t('comida.stars', { count: review.stars })} icon="estrella" />
-          <Text variant="bodySm" tone="inkMuted">
-            {review.mine ? t('comida.yourReview') : t('comida.verifiedCustomer')} ·{' '}
-            {date(review.updatedAt)}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text variant="bodySm" tone="inkMuted">
+              {review.mine ? t('comida.yourReview') : t('comida.verifiedCustomer')} ·{' '}
+              {date(review.updatedAt)}
+            </Text>
+          </View>
+          {review.mine ? null : (
+            <IconButton
+              icon="escudo-alerta"
+              label={t('moderation.reportReview')}
+              onPress={onReport}
+            />
+          )}
         </View>
         {review.text ? <Text>{review.text}</Text> : null}
         {review.reply ? (
@@ -62,6 +80,7 @@ export default function Reviews() {
   const { data, failed, reload } = useResource(useCallback(() => comidaApi.reviews(id), [id]));
   const [writing, setWriting] = useState(false);
   const [replying, setReplying] = useState<Review | null>(null);
+  const [reporting, setReporting] = useState<Review | null>(null);
   const mine = data?.reviews.find((review) => review.mine);
   return (
     <Screen
@@ -93,6 +112,7 @@ export default function Reviews() {
         <ReviewCard
           key={review.id}
           review={review}
+          onReport={() => setReporting(review)}
           onReply={responder ? () => setReplying(review) : undefined}
         />
       ))}
@@ -114,6 +134,13 @@ export default function Reviews() {
             await reload();
           }}
           onClose={() => setWriting(false)}
+        />
+      ) : null}
+      {reporting ? (
+        <ReportSheet
+          title={t('moderation.reportReview')}
+          onSend={(reason) => comidaApi.reportReview(reporting.id, { reason })}
+          onClose={() => setReporting(null)}
         />
       ) : null}
       {replying ? (

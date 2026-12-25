@@ -9,7 +9,7 @@ import {
 import { keyedDigest, randomToken, uuidv7 } from '@lumen/crypto';
 import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
-import { and, count, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, count, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { AuditService } from './audit';
 import { addMinutes, assertSeasoned, type StaffContext } from './context';
 import { challenges, invites, members, securityKeys, sessions } from './schema';
@@ -136,8 +136,12 @@ export class SecurityKeyService {
    * Desde la consola del servidor: la primera invitación, o el rescate cuando ya no queda nadie de
    * seguridad en activo (todas las llaves perdidas). Con doble control vale también si solo queda
    * una persona: no tiene a nadie que apruebe sus invitaciones. Queda en el registro.
+   *
+   * Quien pierde su única llave sigue en activo sin poder entrar: con `rescue` se da de baja a todo
+   * seguridad y se cierran sus sesiones (SIM-01). Quien puede hacerlo ya tiene la base y la clave.
    */
-  async bootstrapInvite(name: string): Promise<string> {
+  async bootstrapInvite(name: string, { rescue = false } = {}): Promise<string> {
+    if (rescue) await this.dismissSecurity();
     const [security] = await this.ctx.db
       .select({
         ever: count(),
@@ -148,6 +152,36 @@ export class SecurityKeyService {
     const alone = this.ctx.dualControl && security!.ever > 1 ? 1 : 0;
     if (security!.active > alone) throw new LumenError('CONFLICT');
     return (await this.createInvite(null, { name, role: 'seguridad' })).token;
+  }
+
+  private async dismissSecurity(): Promise<void> {
+    const now = this.ctx.clock.now();
+    await this.ctx.db.transaction(async (tx) => {
+      const gone = await tx
+        .update(members)
+        .set({ active: false })
+        .where(and(eq(members.role, 'seguridad'), eq(members.active, true)))
+        .returning();
+      const ids = gone.map(({ id }) => id);
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(and(inArray(sessions.memberId, ids), isNull(sessions.revokedAt)));
+      // Las que dejaron hechas, y las de otro rescate a medias.
+      await tx
+        .update(invites)
+        .set({ expiresAt: now })
+        .where(
+          and(
+            or(inArray(invites.createdBy, ids), eq(invites.role, 'seguridad')),
+            isNull(invites.usedAt),
+            gt(invites.expiresAt, now),
+          ),
+        );
+      const names = gone.map((member) => member.name).join(', ');
+      if (names)
+        await this.audit.record({ memberId: null, action: `Rescate: baja de ${names}` }, tx);
+    });
   }
 
   /** Las llaves de una persona, de la más antigua a la más nueva. */

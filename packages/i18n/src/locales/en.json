@@ -1705,6 +1705,7 @@
       "spam": "Spam",
       "otro": "Something else"
     },
+    "reportReview": "Report review",
     "alsoBlock": "Also block this person across LUMEN",
     "sent": "Thanks. We'll review your report and tell you what we did.",
     "done": "Done",
@@ -1718,7 +1719,8 @@
       "mensajes": "Messages",
       "enlace": "Link",
       "producto": "Product",
-      "oferta": "Job offer"
+      "oferta": "Job offer",
+      "resena": "Review"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -1747,7 +1749,7 @@
     },
     "measure": {
       "retirar": "We removed the content.",
-      "restringir": "We restricted your account: other people can no longer see it.",
+      "restringir": "We restricted your account: other people can't see it, you can't write or call, and what you sell or offer is no longer available. Anything you're owed in the Shop waits until it is lifted.",
       "cerrar": "We closed your account.",
       "avisar": "This is a warning: your account stays the same.",
       "sin-infraccion": "We reviewed it and it does not break our rules."
@@ -1765,6 +1767,7 @@
     "appeal": "Appeal a decision",
     "appealLabel": "Tell us why you disagree",
     "appealShort": "Explain it in at least 10 letters.",
+    "appealChanged": "We made a new decision while you were writing. Close this, read it and appeal if you need to.",
     "appealSend": "Send appeal",
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
     "appealAnswer": "Our answer to your appeal",
@@ -1989,7 +1992,7 @@
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. We will always tell you why and you can appeal: a different person on the team reviews it."
+            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can't see a restricted account, and it can't write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",

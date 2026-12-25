@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { accountContacts, describeAccount, findAccount } from './accounts';
 import type { ConsentService } from './consents';
 import type { IdentityContext } from './context';
@@ -40,6 +40,22 @@ export class PrivacyService {
   }
 
   /** Borra la cuenta y, en cascada, todo lo que cuelga de ella: sesiones, contactos, modos, consentimientos. */
+  /**
+   * Cuentas borradas después de la copia a la que se ha vuelto, si el equipo ha pedido repetir sus
+   * bajas: la lista la deja `backup.js repetir-bajas`.
+   */
+  async deletionsToRepeat(): Promise<string[]> {
+    const { rows } = (await this.ctx.db.execute(
+      sql`select to_regclass('server.deleted_accounts') is not null as asked`,
+    )) as { rows: { asked: boolean }[] };
+    if (!rows[0]?.asked) return [];
+    const pending = await this.ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(sql`${accounts.id} in (select id from server.deleted_accounts)`);
+    return pending.map(({ id }) => id);
+  }
+
   async deleteAccount(accountId: string): Promise<void> {
     await findAccount(this.ctx, accountId);
     await this.ctx.db.delete(accounts).where(eq(accounts.id, accountId));

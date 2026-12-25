@@ -13,6 +13,7 @@ import { APP_CONFIG, type AppConfig } from './config';
 import { FlagsController } from './flags/flags.controller';
 import { HealthController } from './health/health.controller';
 import { AccountController } from './identity/account.controller';
+import { AccountDeletion } from './identity/account-deletion';
 import { AuthController } from './identity/auth.controller';
 import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
@@ -237,6 +238,7 @@ export class AppModule {
       ? [
           { provide: IDENTITY, useValue: identity },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
+          AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
           { provide: CENTER_SOURCES, useValue: centerSources },

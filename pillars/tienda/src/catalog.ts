@@ -161,7 +161,7 @@ export class CatalogService {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .where(inArray(reviews.productId, ids))
+      .where(and(inArray(reviews.productId, ids), isNull(reviews.removedAt)))
       .groupBy(reviews.productId);
     return new Map(rows.map(({ id, ...summary }) => [id, summary]));
   }

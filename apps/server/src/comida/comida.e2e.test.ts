@@ -120,7 +120,8 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(saved.body.restaurants).toMatchObject([{ id, favorite: true, reservable: true }]);
     await http().delete(`${base}/favorite`).set(me.auth).expect(204);
 
-    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    // Dos días después del reloj de las pruebas de Comida, no del de verdad.
+    const date = '2026-12-23';
     await http().get(`${base}/availability?date=${date}&party=40`).set(me.auth).expect(400);
     const free = await http().get(`${base}/availability?date=${date}&party=2`).set(me.auth);
     expect(free.body.slots[0]).toEqual({ time: '12:00', free: true });

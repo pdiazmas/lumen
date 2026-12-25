@@ -166,7 +166,8 @@ import {
   StaffCaseSchema,
   StaffKycReviewSchema,
   StaffOwnAccountSchema,
-  DecisionRequestSchema,
+  CaseDecisionSchema,
+  ClosingAnswerSchema,
   IllegalContentNoticeSchema,
   KycDecisionSchema,
   ModerationCaseSchema,
@@ -793,6 +794,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/people/accounts/{id}/sessions/close',
+      summary: 'Cerrar todas las sesiones de una cuenta (exige acceso temporal)',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/people/access',
       summary: 'Pedir acceso temporal a los datos de una persona',
       body: AccessRequestSchema,
@@ -859,13 +865,13 @@ const ADMIN_ROUTES: Route[] = (
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/decision',
       summary: 'Decisión motivada; con doble control, un cierre de cuenta queda propuesto',
-      body: DecisionRequestSchema,
+      body: CaseDecisionSchema,
     },
     {
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/proposal',
       summary: 'Aprobar o rechazar el cierre de cuenta que propuso otra persona',
-      body: ProposalAnswerSchema,
+      body: ClosingAnswerSchema,
     },
     {
       method: 'get',

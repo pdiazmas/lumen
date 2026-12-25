@@ -40,7 +40,7 @@ export class ReplyService {
       .from(notices)
       .where(and(isNotNull(notices.email), gt(notices.createdAt, this.dayAgo())));
     if (today!.same > RECEIPTS_PER_ADDRESS || today!.total > RECEIPTS_PER_DAY) return;
-    await this.write(email, language, 'notice_received', ref);
+    await this.write(email, language, 'notice_received', [ref]);
   }
 
   /** La decisión, sin los motivos: pueden llevar datos de la persona afectada. */
@@ -65,8 +65,15 @@ export class ReplyService {
         ),
       )
       .orderBy(cases.id, desc(decisions.decidedAt));
-    for (const { id, action } of waiting)
-      await this.answer([id], action ? templateOf(action) : 'notice_gone', PENDING);
+    const same = Map.groupBy(waiting, ({ action }) =>
+      action ? templateOf(action) : 'notice_gone',
+    );
+    for (const [template, list] of same)
+      await this.answer(
+        list.map(({ id }) => id),
+        template,
+        PENDING,
+      );
   }
 
   /** La cuenta avisada ha borrado lo suyo antes de que se decidiera. */
@@ -75,8 +82,9 @@ export class ReplyService {
   }
 
   /**
-   * Un correo por dirección y número de aviso, aunque haya avisado varias veces de lo mismo. Lo que
-   * no sale, o pasa del tope de hoy, queda pendiente para `retry` (RES-09).
+   * Un correo por dirección con los números de sus avisos, aunque haya avisado varias veces de lo
+   * mismo. Lo que no sale, o pasa del tope de hoy, queda pendiente para `retry`, que junta en uno
+   * todo lo que espera (RES-09, RED-07).
    */
   private async answer(caseIds: string[], template: string, which?: SQL): Promise<void> {
     const { db, clock } = this.ctx;
@@ -86,30 +94,24 @@ export class ReplyService {
         email: sql<string>`${notices.email}`,
         language: notices.language,
         ref: sql<number>`coalesce(${notices.ref}, ${cases.seq})`,
-        lately: sql<number>`(select count(distinct other.ref) from ${notices} other where lower(other.email) = ${address} and other.answered_at > ${this.dayAgo().toISOString()}::timestamptz)::int`,
+        lately: sql<number>`(select count(distinct other.answered_at) from ${notices} other where lower(other.email) = ${address} and other.answered_at > ${this.dayAgo().toISOString()}::timestamptz)::int`,
       })
       .from(notices)
       .innerJoin(cases, eq(cases.id, notices.caseId))
       .where(and(inArray(notices.caseId, caseIds), isNotNull(notices.email), which));
-    const letters = new Map<string, typeof rows>();
-    for (const row of rows) {
-      const key = `${row.email.toLowerCase()} ${row.ref}`;
-      letters.set(key, [...(letters.get(key) ?? []), row]);
-    }
+    const letters = Map.groupBy(rows, (row) => row.email.toLowerCase());
     const answeredAt = (at: Date | null, ids: string[]) =>
       db.update(notices).set({ answeredAt: at }).where(inArray(notices.id, ids));
     await answeredAt(
       clock.now(),
       rows.map((row) => row.id),
     );
-    const today = new Map<string, number>();
     const pending = await Promise.all(
       [...letters.values()].map(async (same) => {
-        const { email, language, ref, lately } = same[0]!;
-        const n = (today.get(email.toLowerCase()) ?? lately) + 1;
-        today.set(email.toLowerCase(), n);
+        const { email, language, lately } = same[0]!;
+        const refs = [...new Set(same.map((row) => row.ref))];
         const sent =
-          n <= DECISIONS_PER_ADDRESS && (await this.write(email, language, template, ref));
+          lately < DECISIONS_PER_ADDRESS && (await this.write(email, language, template, refs));
         return sent ? [] : same.map((row) => row.id);
       }),
     );
@@ -125,11 +127,11 @@ export class ReplyService {
     to: string,
     language: (typeof notices.$inferSelect)['language'],
     template: string,
-    ref: number,
+    refs: number[],
   ): Promise<boolean> {
     return this.ctx.sender
       .send({ channel: 'email', address: to, language: language ?? undefined }, template, {
-        ref: caseRef(ref),
+        ref: refs.map(caseRef).join(', '),
       })
       .then(
         () => true,

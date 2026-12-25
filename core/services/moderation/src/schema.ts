@@ -58,6 +58,14 @@ export const cases = moderation.table(
     closedAt: ts('closed_at'),
     /** Un cierre de cuenta espera a otra persona: hasta entonces no se decide otra cosa (SEG-56). */
     heldAt: ts('held_at'),
+    /** Sube con cada denuncia que se suma, para no decidir sin haberla leído. */
+    revision: integer('revision').notNull().default(0),
+    /**
+     * Al reabrirlo ya había otro caso abierto de lo mismo: lo que se decida en ese desde entonces
+     * sustituye a lo decidido en este.
+     */
+    joinedTo: uuid('joined_to'),
+    joinedAt: ts('joined_at'),
   },
   (t) => [
     uniqueIndex('cases_open_once')

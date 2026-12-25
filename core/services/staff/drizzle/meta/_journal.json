@@ -43,6 +43,13 @@
       "when": 1798186280993,
       "tag": "0005_repaso-registro",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798189552095,
+      "tag": "0006_lista-vista",
+      "breakpoints": true
     }
   ]
 }

@@ -18,11 +18,12 @@ import {
   space,
 } from '@lumen/ui';
 import type { TFunction } from 'i18next';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
+import { useSendOnce } from '@/api/useSendOnce';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -115,8 +116,13 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
   const { errorOf, submit } = useCheckedForm(AppealRequestSchema, { text: text.trim() });
+  const { caseId, decision } = entry;
+  const sendOnce = useSendOnce(
+    useCallback((appeal: AppealRequest) => moderationApi.appeal(caseId, appeal), [caseId]),
+  );
   const send = useAction(async (appeal: AppealRequest) => {
-    await moderationApi.appeal(entry.caseId, appeal);
+    // Con la decisión que se ha leído: si el equipo ya ha tomado otra, no se reclama a ciegas.
+    await sendOnce({ ...appeal, decidedAt: decision?.decidedAt });
     setSent(true);
   });
   return (
@@ -137,7 +143,9 @@ function AppealSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) 
             maxLength={STATEMENT_MAX}
             multiline
           />
-          <StatusText message={send.error} />
+          <StatusText
+            message={send.errorCode === 'CONFLICT' ? t('moderation.appealChanged') : send.error}
+          />
           <Button
             label={t('moderation.appealSend')}
             block

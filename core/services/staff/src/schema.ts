@@ -162,6 +162,8 @@ export const audit = staff.table(
     caseRef: text('case_ref'),
     approvedBy: text('approved_by'),
     mac: text('mac').notNull(),
+    /** Seudónimos de quienes salieron en una búsqueda. */
+    listed: text('listed').array(),
   },
   (t) => [index('audit_subject').on(t.subject), index('audit_at').on(t.at)],
 );

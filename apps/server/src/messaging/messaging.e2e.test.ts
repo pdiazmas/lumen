@@ -34,6 +34,7 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
   beforeEach(async () => {
     identityEnv = await setupIdentity();
     hub = new DeliveryHub();
+    identityEnv.identity.sessions.onClosed = (accountId) => hub.drop(accountId);
     messagingEnv = await createTestMessaging(identityPort(identityEnv.identity), hub);
     const config = loadConfig({
       NODE_ENV: 'test',
@@ -118,7 +119,10 @@ describe('rutas de mensajería (MSG-01, MSG-28, SEC-18)', () => {
     await waitFor(() => messages.includes('ready'));
     await marta.client.send(jordi.accountId, text('hola'));
     await waitFor(() => messages.includes('envelopes'));
-    socket.close();
+    // Al cerrar sus sesiones, el canal ya abierto se corta en el momento (MED-11).
+    const cut = new Promise<number>((resolve) => socket.on('close', resolve));
+    await identityEnv.identity.staff.closeSessions(jordi.accountId);
+    expect(await cut).toBe(1006);
 
     const intruder = new WebSocket(`ws://127.0.0.1:${port}${STREAM_PATH}`);
     const code = await new Promise<number>((resolve) => {

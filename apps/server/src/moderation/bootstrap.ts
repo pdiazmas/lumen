@@ -1,4 +1,5 @@
 import type { Citas } from '@lumen/citas';
+import type { Comida } from '@lumen/comida';
 import type { MessageSender } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
@@ -34,6 +35,7 @@ interface Modules {
   messaging?: Messaging;
   social?: Social;
   citas?: Citas;
+  comida?: Comida;
   tienda?: Tienda;
   trabajo?: Trabajo;
 }
@@ -43,7 +45,7 @@ const clock = { now: () => new Date() };
 /** Moderación con lo que aporta cada módulo activo y, si se configura, el panel del personal. */
 export async function bootstrapModeration(
   config: AppConfig,
-  { identity, messaging, social, citas, tienda, trabajo }: Modules,
+  { identity, messaging, social, citas, comida, tienda, trabajo }: Modules,
   sender?: MessageSender,
 ): Promise<ModerationRuntime> {
   if (!config.moderation || !identity || !sender) return {};
@@ -64,6 +66,7 @@ export async function bootstrapModeration(
       ...(messaging ? { nucleo: messaging.reports } : {}),
       ...(social ? { social: social.moderation } : {}),
       ...(citas ? { citas: citas.moderation } : {}),
+      ...(comida ? { comida: comida.moderation } : {}),
       ...(tienda ? { tienda: tienda.moderation } : {}),
       ...(trabajo ? { trabajo: trabajo.moderation } : {}),
     },

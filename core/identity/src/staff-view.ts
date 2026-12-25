@@ -20,7 +20,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { accountContacts, findAccount, type AccountRow } from './accounts';
+import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
 import { accounts, verifications } from './schema';
 import type { SessionService } from './sessions';
@@ -127,10 +127,19 @@ export class StaffViewService {
     await this.setModeration(accountId, 'restringida');
   }
 
-  /** Cierra la cuenta y todas sus sesiones al momento. */
+  /** Cierra la cuenta y todas sus sesiones al momento, o ninguna de las dos cosas. */
   async close(accountId: string): Promise<void> {
-    await this.setModeration(accountId, 'cerrada');
+    await this.sessions.closeAll(accountId, (tx) => this.setModeration(accountId, 'cerrada', tx));
+  }
+
+  /**
+   * Echa de la cuenta a quien esté dentro sin castigar a su dueño, y se lo dice por cada contacto:
+   * es lo que pide una cuenta robada (MED-11).
+   */
+  async closeSessions(accountId: string): Promise<void> {
     await this.sessions.closeAll(accountId);
+    // Cerradas ya están: que un mensaje no salga no lo deshace, y queda en el registro de envíos.
+    await tellOwner(this.ctx, accountId, 'sessions_closed').catch(() => {});
   }
 
   async reinstate(accountId: string): Promise<void> {
@@ -229,12 +238,17 @@ export class StaffViewService {
       .$dynamic();
   }
 
-  private async setModeration(accountId: string, moderation: AccountRow['moderation']) {
-    const updated = await this.ctx.db
+  private async setModeration(
+    accountId: string,
+    moderation: AccountRow['moderation'],
+    db: Pick<IdentityContext['db'], 'update'> = this.ctx.db,
+  ) {
+    const updated = await db
       .update(accounts)
       .set({ moderation, moderatedAt: moderation === 'none' ? null : this.ctx.clock.now() })
       .where(eq(accounts.id, accountId))
       .returning({ id: accounts.id });
-    if (updated.length === 0) throw new LumenError('NOT_FOUND');
+    // Si la cuenta se ha borrado entretanto, no queda medida que levantar.
+    if (updated.length === 0 && moderation !== 'none') throw new LumenError('NOT_FOUND');
   }
 }

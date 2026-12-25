@@ -8,15 +8,17 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import type { TiendaContext } from './context';
-import { products, reports, shops } from './schema';
+import { products, reports, reviews, shops } from './schema';
 
-/** Lo que la Tienda hace con las decisiones de moderación (TRV-07): retirar un producto y devolverlo. */
+/** Lo que la Tienda hace con las decisiones de moderación (TRV-07): retirar un producto o una opinión y devolverlos. */
 export class TiendaModeration implements ModerationEnforcer {
   constructor(private readonly ctx: TiendaContext) {}
 
   private async mark(target: ModerationTarget, id: string, removedAt: Date | null): Promise<void> {
     if (target === 'producto')
       await this.ctx.db.update(products).set({ removedAt }).where(eq(products.id, id));
+    if (target === 'resena')
+      await this.ctx.db.update(reviews).set({ removedAt }).where(eq(reviews.id, id));
   }
 
   remove(target: ModerationTarget, id: string): Promise<void> {
@@ -36,16 +38,33 @@ export class TiendaModeration implements ModerationEnforcer {
     return row;
   }
 
-  async ownerOf(_target: ModerationTarget, id: string) {
+  private async review(id: string) {
+    const [row] = await this.ctx.db.select().from(reviews).where(eq(reviews.id, id));
+    return row;
+  }
+
+  /** De una opinión, quien la escribió; de un producto o de una tienda (`cuenta`), quien vende. */
+  async ownerOf(target: ModerationTarget, id: string) {
+    if (target === 'resena') {
+      const row = await this.review(id);
+      return row ? { accountId: row.authorId } : null;
+    }
+    if (target === 'cuenta') {
+      const [shop] = await this.ctx.db
+        .select({ accountId: shops.ownerId })
+        .from(shops)
+        .where(eq(shops.id, id));
+      return shop ?? null;
+    }
     const row = await this.product(id);
     return row ? { accountId: row.sellerId } : null;
   }
 
-  async evidence(
-    _target: ModerationTarget,
-    id: string,
-    sourceIds: string[],
-  ): Promise<CaseEvidence> {
+  async evidence(target: ModerationTarget, id: string, sourceIds: string[]): Promise<CaseEvidence> {
+    if (target === 'resena') {
+      const text = (await this.review(id))?.text ?? null;
+      return { text, mediaIds: [], messages: [], told: [] };
+    }
     const [row, told] = await Promise.all([
       this.product(id),
       sourceIds.length
@@ -77,6 +96,16 @@ export class TiendaModeration implements ModerationEnforcer {
       .onConflictDoUpdate({ target: [reports.productId, reports.reporterId], set: input })
       .returning({ id: reports.id });
     return { id: report!.id, sellerId: row.sellerId };
+  }
+
+  /** De quién es la opinión ajena que se denuncia, y qué dice. */
+  async reportedReview(
+    reporterId: string,
+    id: string,
+  ): Promise<{ accountId: string; text: string }> {
+    const row = await this.review(id);
+    if (!row || row.removedAt || row.authorId === reporterId) throw new LumenError('NOT_FOUND');
+    return { accountId: row.authorId, text: row.text };
   }
 
   async purge(reporterId: string): Promise<void> {

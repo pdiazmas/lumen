@@ -43,6 +43,13 @@
       "when": 1798174195046,
       "tag": "0005_cuentas-borradas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798188828420,
+      "tag": "0006_caso-leido",
+      "breakpoints": true
     }
   ]
 }

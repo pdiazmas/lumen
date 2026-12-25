@@ -110,6 +110,7 @@ describe('recorrido de Social', () => {
         action: 'retirar',
         ground: 'condiciones',
         statement: 'La publicación promete dinero fácil para atraer a otras personas a una estafa.',
+        seen: 0,
       })
       .expect(204);
 

@@ -85,6 +85,13 @@
       "when": 1798185904268,
       "tag": "0011_indices_de_baja",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798188894258,
+      "tag": "0012_devolver-retirado",
+      "breakpoints": true
     }
   ]
 }
