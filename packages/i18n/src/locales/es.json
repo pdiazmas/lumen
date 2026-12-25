@@ -1708,7 +1708,8 @@
       "historia": "Historia",
       "mensajes": "Mensajes",
       "enlace": "Enlace",
-      "producto": "Producto"
+      "producto": "Producto",
+      "oferta": "Oferta de trabajo"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -3106,7 +3107,7 @@
     "report": "Denunciar oferta",
     "sendReport": "Enviar denuncia",
     "reported": "Denuncia enviada",
-    "reportedText": "Gracias. Si varias personas la denuncian, la oferta se retira hasta que la revisemos.",
+    "reportedText": "Gracias. Una persona del equipo revisará la oferta y te contaremos qué hicimos en «Tus denuncias».",
     "reason": {
       "pide-dinero": "Pide dinero para empezar",
       "pide-datos": "Pide datos bancarios o documentos",

@@ -164,6 +164,7 @@ import {
   KycDecisionSchema,
   KycReviewSchema,
   ModerationQueueSchema,
+  NoticeContentSchema,
   OpenAppealSchema,
   MyModerationSchema,
   QueueStatsSchema,
@@ -806,6 +807,13 @@ const ADMIN_ROUTES: Route[] = (
       path: '/v1/admin/moderation/cases/{id}/decision',
       summary: 'Decisión motivada',
       body: DecisionRequestSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/content',
+      summary: 'Decir de qué contenido trata un aviso',
+      body: NoticeContentSchema,
+      response: CreatedIdSchema,
     },
     {
       method: 'post',

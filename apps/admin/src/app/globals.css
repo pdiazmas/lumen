@@ -177,6 +177,8 @@ h2 {
 }
 .card {
   display: grid;
+  /* Junto a otra más alta, el hueco va debajo y no entre sus partes. */
+  align-content: start;
   gap: var(--s-3);
 }
 .tile strong {

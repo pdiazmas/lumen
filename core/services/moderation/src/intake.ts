@@ -1,15 +1,18 @@
-import type {
-  Detection,
-  IllegalContentNotice,
-  ModerationOrigin,
-  ModerationReason,
-  ModerationTarget,
+import {
+  LumenError,
+  type Detection,
+  type IllegalContentNotice,
+  type ModerationOrigin,
+  type ModerationReason,
+  type ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { eq, sql } from 'drizzle-orm';
-import { PRIORITY } from './cases';
+import { openCaseOf, PRIORITY } from './cases';
 import { FLAG_THRESHOLD } from './classifier';
 import type { ModerationContext, ModerationDb } from './context';
+import { contentAt } from './links';
+import type { ReplyService } from './replies';
 import { cases, notices, reports } from './schema';
 
 /** A qué apunta una denuncia: contenido o cuenta de un pilar, y la cuenta afectada. */
@@ -17,7 +20,8 @@ export interface ReportedTarget {
   origin: ModerationOrigin;
   target: ModerationTarget;
   targetId: string;
-  accountId: string;
+  /** Null si detrás no hay ninguna cuenta (las empresas de prueba). */
+  accountId: string | null;
 }
 
 export interface ReportInput extends ReportedTarget {
@@ -37,7 +41,10 @@ const priorityOf = (reason: ModerationReason, urgent: boolean) =>
 
 /** Entrada de casos: denuncias, revisión automática y avisos de la DSA (TRV-07, CUM-02). */
 export class IntakeService {
-  constructor(private readonly ctx: ModerationContext) {}
+  constructor(
+    private readonly ctx: ModerationContext,
+    private readonly replies: ReplyService,
+  ) {}
 
   /** Suma la denuncia al caso abierto de ese contenido o abre uno. */
   async report(input: ReportInput): Promise<string> {
@@ -76,43 +83,84 @@ export class IntakeService {
     );
   }
 
-  /** Aviso de contenido ilegal de cualquiera, con o sin cuenta (DSA art. 16). */
+  /**
+   * Aviso de contenido ilegal de cualquiera, con o sin cuenta (DSA art. 16). Si la dirección lleva a
+   * algo de LUMEN, el caso es de ese contenido y se puede retirar; si no, lo busca el equipo.
+   */
   async notice(notice: IllegalContentNotice, reporterId: string | null): Promise<string> {
     const id = uuidv7();
     const now = this.ctx.clock.now();
     // Un aviso de abuso sexual infantil no espera entre los demás (PRI-04).
     const reason: ModerationReason = notice.childAbuse ? 'menor' : 'ilegal';
-    await this.ctx.db.transaction(async (tx) => {
-      await tx.insert(cases).values({
-        id,
-        origin: 'nucleo',
-        target: 'enlace',
-        targetId: id,
-        accountId: null,
-        reason,
-        detection: 'aviso',
-        priority: priorityOf(reason, true),
-        openedAt: now,
-      });
+    const target = (await this.linked(notice.url)) ?? {
+      origin: 'nucleo',
+      target: 'enlace',
+      targetId: id,
+      accountId: null,
+    };
+    const opened = await this.ctx.db.transaction(async (tx) => {
+      const caseId = await this.openCase(tx, target, reason, 'aviso', true);
       await tx.insert(notices).values({
         id,
-        caseId: id,
+        caseId,
         url: notice.url,
         explanation: notice.explanation,
         name: notice.name,
         email: notice.email,
+        language: notice.language,
         createdAt: now,
       });
       await tx.insert(reports).values({
         id: uuidv7(),
-        caseId: id,
+        caseId,
         reporterId,
         reason,
         sourceId: null,
         createdAt: now,
       });
+      return caseId;
     });
-    return id;
+    await this.replies.received(id);
+    return opened;
+  }
+
+  /**
+   * El equipo ha encontrado a qué se refiere un aviso cuya dirección no lo decía: el caso pasa a ser
+   * de ese contenido. Si ya había uno abierto, el aviso se suma a él. Devuelve el que queda.
+   */
+  async link(caseId: string, url: string): Promise<string> {
+    const target = await this.linked(url);
+    if (!target) throw new LumenError('NOT_FOUND');
+    return this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(cases).where(eq(cases.id, caseId)).for('update');
+      if (row?.target !== 'enlace' || row.status !== 'abierto') throw new LumenError('CONFLICT');
+      const [open] = await tx.select({ id: cases.id }).from(cases).where(openCaseOf(target));
+      if (!open) {
+        await tx.update(cases).set(target).where(eq(cases.id, caseId));
+        return caseId;
+      }
+      await tx.update(notices).set({ caseId: open.id }).where(eq(notices.caseId, caseId));
+      await tx.update(reports).set({ caseId: open.id }).where(eq(reports.caseId, caseId));
+      await tx
+        .update(cases)
+        .set({ priority: sql`greatest(${cases.priority}, ${row.priority})` })
+        .where(eq(cases.id, open.id));
+      await tx.delete(cases).where(eq(cases.id, caseId));
+      return open.id;
+    });
+  }
+
+  /** El contenido de LUMEN al que lleva una dirección, con su cuenta, si existe. */
+  private async linked(url: string): Promise<ReportedTarget | null> {
+    const content = contentAt(url);
+    if (!content) return null;
+    const { origin, target, ref } = content;
+    if (target === 'cuenta') {
+      const accountId = await this.ctx.accountByUsername(ref);
+      return accountId ? { origin, target, targetId: accountId, accountId } : null;
+    }
+    const owner = await this.ctx.enforcers[origin]?.ownerOf?.(target, ref);
+    return owner ? { origin, target, targetId: ref, accountId: owner.accountId } : null;
   }
 
   /**

@@ -38191,6 +38191,7 @@
                               "comentario",
                               "historia",
                               "producto",
+                              "oferta",
                               "mensajes",
                               "enlace"
                             ]
@@ -38333,6 +38334,7 @@
                               "comentario",
                               "historia",
                               "producto",
+                              "oferta",
                               "mensajes",
                               "enlace"
                             ]
@@ -38715,6 +38717,14 @@
                     "type": "boolean",
                     "enum": [
                       true
+                    ]
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "es",
+                      "ca",
+                      "en"
                     ]
                   }
                 },
@@ -43290,6 +43300,7 @@
                               "comentario",
                               "historia",
                               "producto",
+                              "oferta",
                               "mensajes",
                               "enlace"
                             ]
@@ -44711,6 +44722,7 @@
                               "comentario",
                               "historia",
                               "producto",
+                              "oferta",
                               "mensajes",
                               "enlace"
                             ]
@@ -44947,6 +44959,7 @@
                             "comentario",
                             "historia",
                             "producto",
+                            "oferta",
                             "mensajes",
                             "enlace"
                           ]
@@ -45049,33 +45062,40 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "told": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
                         "text",
                         "mediaIds",
-                        "messages"
+                        "messages",
+                        "told"
                       ],
                       "additionalProperties": false
                     },
-                    "notice": {
-                      "type": [
-                        "object",
-                        "null"
-                      ],
-                      "properties": {
-                        "url": {
-                          "type": "string"
+                    "notices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          }
                         },
-                        "explanation": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "url",
-                        "explanation"
-                      ],
-                      "additionalProperties": false
+                        "required": [
+                          "url",
+                          "explanation"
+                        ],
+                        "additionalProperties": false
+                      }
                     },
                     "decisions": {
                       "type": "array",
@@ -45193,7 +45213,7 @@
                   "required": [
                     "case",
                     "evidence",
-                    "notice",
+                    "notices",
                     "decisions",
                     "appeals"
                   ],
@@ -45349,6 +45369,151 @@
         "responses": {
           "204": {
             "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/moderation/cases/{id}/content": {
+      "post": {
+        "summary": "Decir de qué contenido trata un aviso",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -45609,6 +45774,7 @@
                               "comentario",
                               "historia",
                               "producto",
+                              "oferta",
                               "mensajes",
                               "enlace"
                             ]

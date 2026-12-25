@@ -1,4 +1,5 @@
 import {
+  actionFits,
   APPEAL_WINDOW_DAYS,
   LumenError,
   type AppealRequest,
@@ -6,22 +7,15 @@ import {
   type DecisionAction,
   type DecisionRequest,
   type ModerationCase,
-  type ModerationTarget,
   type OpenAppeal,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { CaseService, openCaseOf, PRIORITY } from './cases';
 import type { ModerationContext, ModerationDb } from './context';
+import type { ReplyService } from './replies';
 import { appeals, cases, decisions, reports } from './schema';
 
-const REMOVABLE: readonly ModerationTarget[] = [
-  'perfil',
-  'publicacion',
-  'comentario',
-  'historia',
-  'producto',
-];
 const ON_ACCOUNT: readonly DecisionAction[] = ['restringir', 'cerrar'];
 const DAY_MS = 86_400_000;
 
@@ -73,6 +67,7 @@ export class DecisionService {
   constructor(
     private readonly ctx: ModerationContext,
     private readonly cases: CaseService,
+    private readonly replies: ReplyService,
   ) {}
 
   /**
@@ -104,6 +99,7 @@ export class DecisionService {
       });
       await this.enforce(tx, row, [request.action, previous?.action]);
     });
+    await this.replies.decided(caseId, request.action);
   }
 
   /**
@@ -199,11 +195,8 @@ export class DecisionService {
   }
 
   private assertPossible(row: CaseRow, action: DecisionAction) {
-    const possible =
-      action === 'retirar'
-        ? REMOVABLE.includes(row.target) && !!this.ctx.enforcers[row.origin]?.remove
-        : !ON_ACCOUNT.includes(action) || row.accountId !== null;
-    if (!possible) throw new LumenError('VALIDATION_FAILED');
+    const enforceable = action !== 'retirar' || !!this.ctx.enforcers[row.origin]?.remove;
+    if (!enforceable || !actionFits(action, row)) throw new LumenError('VALIDATION_FAILED');
   }
 
   /**
@@ -217,9 +210,12 @@ export class DecisionService {
     changed: readonly (DecisionAction | undefined)[],
   ) {
     const enforcer = this.ctx.enforcers[row.origin];
-    if (changed.includes('retirar')) {
+    if (changed.includes('retirar') || enforcer?.hidesOnReports) {
       const inForce = await actionsInForce(tx, row, sameContent(row));
-      if (inForce.includes('retirar')) await enforcer?.remove?.(row.target, row.targetId);
+      // Lo que las denuncias habían retirado solas no vuelve si se cierra o restringe a su cuenta.
+      const measures = enforcer?.hidesOnReports ? ['retirar', ...ON_ACCOUNT] : ['retirar'];
+      if (inForce.some((action) => measures.includes(action)))
+        await enforcer?.remove?.(row.target, row.targetId);
       else await enforcer?.restore?.(row.target, row.targetId);
     }
     if (row.accountId && changed.some((action) => action && ON_ACCOUNT.includes(action))) {

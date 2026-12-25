@@ -4,14 +4,26 @@ import type { Locale } from '@lumen/contracts';
 type Vars = Record<string, string>;
 
 interface MessageText {
-  /** Sin acentos fuera del alfabeto GSM: uno solo parte el SMS en dos y dobla su precio. */
-  sms: (v: Vars) => string;
+  /** Solo los que pueden salir por SMS. Sin acentos fuera del alfabeto GSM: uno solo parte el SMS en dos y dobla su precio. */
+  sms?: (v: Vars) => string;
   subject: (v: Vars) => string;
   title: string;
   /** Lo que va destacado en grande, si lo hay. */
   highlight?: (v: Vars) => string;
   body: (v: Vars) => string;
 }
+
+/** Acuse y decisión de un aviso de contenido ilegal (DSA art. 16.4 y 16.5): solo por correo. */
+const notice = (subject: string, title: string, body: string): MessageText => ({
+  subject: (v) => `${subject} ${v.ref}`,
+  title,
+  body: () => body,
+});
+const MORE = {
+  es: 'Si no estás de acuerdo, puedes enviarnos otro aviso con más información, acudir a un órgano de resolución de litigios certificado o ir a los tribunales.',
+  ca: "Si no hi estàs d'acord, pots enviar-nos un altre avís amb més informació, acudir a un òrgan de resolució de litigis certificat o anar als tribunals.",
+  en: 'If you disagree, you can send us another notice with more information, go to a certified dispute settlement body or go to court.',
+};
 
 const TEXTS: Record<string, Record<Locale, MessageText>> = {
   otp: {
@@ -67,10 +79,67 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         `Someone asked to recover your account. If it wasn't you, open LUMEN and cancel it within ${v.hours} hours.`,
     },
   },
+  notice_received: {
+    es: notice(
+      'Hemos recibido tu aviso',
+      'Hemos recibido tu aviso',
+      'Una persona del equipo revisará el contenido y te escribiremos a esta dirección con la decisión. Si no has avisado tú, no hagas nada.',
+    ),
+    ca: notice(
+      'Hem rebut el teu avís',
+      'Hem rebut el teu avís',
+      "Una persona de l'equip revisarà el contingut i t'escriurem a aquesta adreça amb la decisió. Si no has avisat tu, no facis res.",
+    ),
+    en: notice(
+      'We have received your notice',
+      'We have received your notice',
+      "Someone on our team will review the content and we'll write to this address with the decision. If it wasn't you, you can ignore this.",
+    ),
+  },
+  notice_upheld: {
+    es: notice(
+      'Hemos revisado tu aviso',
+      'Hemos tomado una medida',
+      `Una persona del equipo ha revisado lo que nos contaste y ha tomado una medida. ${MORE.es}`,
+    ),
+    ca: notice(
+      'Hem revisat el teu avís',
+      'Hem pres una mesura',
+      `Una persona de l'equip ha revisat el que ens vas explicar i ha pres una mesura. ${MORE.ca}`,
+    ),
+    en: notice(
+      'We have reviewed your notice',
+      'We have taken action',
+      `Someone on our team has reviewed what you told us and has taken action. ${MORE.en}`,
+    ),
+  },
+  notice_dismissed: {
+    es: notice(
+      'Hemos revisado tu aviso',
+      'No hemos encontrado una infracción',
+      `Una persona del equipo ha revisado lo que nos contaste y no ha encontrado una infracción. ${MORE.es}`,
+    ),
+    ca: notice(
+      'Hem revisat el teu avís',
+      'No hem trobat cap infracció',
+      `Una persona de l'equip ha revisat el que ens vas explicar i no ha trobat cap infracció. ${MORE.ca}`,
+    ),
+    en: notice(
+      'We have reviewed your notice',
+      'We did not find a violation',
+      `Someone on our team has reviewed what you told us and did not find a violation. ${MORE.en}`,
+    ),
+  },
 };
 
 export function messageText(template: string, language: Locale = 'es') {
   const text = TEXTS[template]?.[language];
   if (!text) throw new Error(`No hay texto para el mensaje ${template}`);
   return text;
+}
+
+export function smsText(template: string, vars: Vars, language?: Locale): string {
+  const { sms } = messageText(template, language);
+  if (!sms) throw new Error(`El mensaje ${template} no sale por SMS`);
+  return sms(vars);
 }

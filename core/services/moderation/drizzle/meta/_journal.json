@@ -15,6 +15,13 @@
       "when": 1798160158708,
       "tag": "0001_cola",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798161662140,
+      "tag": "0002_avisos",
+      "breakpoints": true
     }
   ]
 }

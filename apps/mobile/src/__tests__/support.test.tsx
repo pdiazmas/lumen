@@ -216,6 +216,7 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
         name: null,
         email: null,
         goodFaith: true,
+        language: 'es',
       },
     });
   });

@@ -12,6 +12,7 @@ import {
 import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
+import { isVerified } from '../http/ports';
 
 /**
  * La identidad vista desde Trabajo: si la persona es adulta verificada (NUC-06) y si tiene passkey
@@ -19,10 +20,7 @@ import { openDatabase } from '../database';
  * crearlas) se da por buena.
  */
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
-  isVerified: async (accountId) => {
-    const [profile] = await identity.directory.profiles([accountId]);
-    return profile?.verified ?? false;
-  },
+  isVerified: isVerified(identity),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>

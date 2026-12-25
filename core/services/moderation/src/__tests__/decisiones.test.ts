@@ -204,7 +204,7 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     const { moderation, clock, db } = await createTestModeration();
     const caseId = await moderation.intake.notice(notice, null);
     const name = async () => (await db.select().from(moderationSchema.notices))[0]!.name;
-    await moderation.decisions.decide(caseId, MOD_A, decision('avisar'));
+    await moderation.decisions.decide(caseId, MOD_A, decision('sin-infraccion'));
     await moderation.retention.purgeExpired();
     expect(await name()).toBe('Rosa Ferrer');
     clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;

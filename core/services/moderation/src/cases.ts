@@ -42,7 +42,7 @@ export function toDecision(row: DecisionRow): Decision {
   };
 }
 
-const EMPTY_EVIDENCE: CaseEvidence = { text: null, mediaIds: [], messages: [] };
+const EMPTY_EVIDENCE: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
 /** Cola de moderación y ficha de cada caso para el personal (TRV-22). */
 export class CaseService {
@@ -138,19 +138,20 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [[summary], evidence, [notice], history] = await Promise.all([
+    const [[summary], evidence, received, history] = await Promise.all([
       this.withCounts([row]),
       this.evidence(row),
       this.ctx.db
         .select({ url: notices.url, explanation: notices.explanation })
         .from(notices)
-        .where(eq(notices.caseId, caseId)),
+        .where(eq(notices.caseId, caseId))
+        .orderBy(asc(notices.createdAt)),
       this.decisions(caseId),
     ]);
     return {
       case: summary!,
       evidence,
-      notice: notice ?? null,
+      notices: received,
       decisions: history.map((d) => ({ ...toDecision(d), id: d.id, staffId: d.staffId })),
       appeals: await this.appeals(row, history),
     };

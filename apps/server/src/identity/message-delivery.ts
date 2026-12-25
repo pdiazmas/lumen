@@ -1,7 +1,7 @@
 import { LumenError, type Locale, type MessageSender } from '@lumen/contracts';
 import { Logger } from '@nestjs/common';
 import type { AppConfig, EmailConfig, SmsConfig } from '../config';
-import { messageText } from './message-texts';
+import { messageText, smsText } from './message-texts';
 
 type Channel = MessageSender['channels'][number];
 interface Message {
@@ -82,7 +82,7 @@ export function twilioSms({ accountSid, authToken, from, prefixes }: SmsConfig):
         body: new URLSearchParams({
           To: address,
           [sender]: from,
-          Body: messageText(template, language).sms(vars),
+          Body: smsText(template, vars, language),
         }),
       },
     );

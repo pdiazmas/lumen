@@ -121,7 +121,6 @@ export type UpdateConsentsRequest = z.infer<typeof UpdateConsentsRequestSchema>;
 
 /** Lo que queda en el historial: los Términos aceptados al crear la cuenta y cada consentimiento. */
 export const RECORDED_PURPOSES = ['terms', ...CONSENT_PURPOSES] as const;
-export type RecordedPurpose = (typeof RECORDED_PURPOSES)[number];
 
 export const ConsentRecordSchema = ConsentSchema.extend({
   purpose: z.enum(RECORDED_PURPOSES),

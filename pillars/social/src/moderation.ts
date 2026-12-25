@@ -3,7 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import type { SocialContext } from './context';
 import { comments, media, posts, profiles, stories } from './schema';
 
-const none: CaseEvidence = { text: null, mediaIds: [], messages: [] };
+const none: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
 /**
  * Lo que Social hace con las decisiones de moderación (TRV-07): retirar y devolver publicaciones,
@@ -18,6 +18,15 @@ export class SocialModeration implements ModerationEnforcer {
 
   async restore(target: ModerationTarget, targetId: string): Promise<void> {
     await this.mark(target, targetId, null);
+  }
+
+  async ownerOf(target: ModerationTarget, targetId: string) {
+    if (target !== 'publicacion') return null;
+    const [post] = await this.ctx.db
+      .select({ accountId: posts.authorId })
+      .from(posts)
+      .where(eq(posts.id, targetId));
+    return post ?? null;
   }
 
   async evidence(target: ModerationTarget, targetId: string): Promise<CaseEvidence> {

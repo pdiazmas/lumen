@@ -1708,7 +1708,8 @@
       "historia": "Story",
       "mensajes": "Messages",
       "enlace": "Link",
-      "producto": "Product"
+      "producto": "Product",
+      "oferta": "Job offer"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -3106,7 +3107,7 @@
     "report": "Report job",
     "sendReport": "Send report",
     "reported": "Report sent",
-    "reportedText": "Thank you. If several people report it, the job is taken down until we review it.",
+    "reportedText": "Thanks. Someone on our team will review the offer and tell you what we did in “Your reports”.",
     "reason": {
       "pide-dinero": "It asks for money to start",
       "pide-datos": "It asks for bank details or documents",

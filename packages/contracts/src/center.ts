@@ -108,7 +108,6 @@ export const HOME_ITEM_KINDS = [
   'banco.requests',
 ] as const;
 export const HomeItemKindSchema = z.enum(HOME_ITEM_KINDS);
-export type HomeItemKind = z.infer<typeof HomeItemKindSchema>;
 
 /** Lo relevante de un pilar para «Para ti» en Inicio (m-trv-inicio). */
 export const HomeItemSchema = z

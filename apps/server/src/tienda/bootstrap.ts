@@ -8,19 +8,18 @@ import {
   type TiendaContext,
 } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
-import { comidaWalletPort } from '../comida/bootstrap';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
+import { isVerified, merchantPort } from '../http/ports';
 import { blobStore } from '../storage';
-import { trabajoIdentityPort } from '../trabajo/bootstrap';
 
 /** Lo que la Tienda ve del Núcleo: cobrar, devolver e ingresar, y si la persona está verificada. */
 export const tiendaPorts = (
   identity: Identity,
   wallet: Wallet,
 ): Pick<TiendaContext, 'wallet' | 'isVerified'> => ({
-  wallet: comidaWalletPort(wallet),
-  isVerified: trabajoIdentityPort(identity).isVerified,
+  wallet: merchantPort(wallet),
+  isVerified: isVerified(identity),
 });
 
 /** La Tienda, si su base de datos está configurada. Necesita la Cartera para cobrar. */

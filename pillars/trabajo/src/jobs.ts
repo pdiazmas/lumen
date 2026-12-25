@@ -1,5 +1,4 @@
 import {
-  JOB_REPORTS_TO_HIDE,
   LumenError,
   type ApplicationStatus,
   type Company,
@@ -7,7 +6,6 @@ import {
   type JobCard,
   type JobCreate,
   type JobQuery,
-  type JobReport,
   type WorkProfile,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
@@ -17,7 +15,7 @@ import type { TrabajoContext } from './context';
 import { assertLegitimate } from './fraud';
 import type { ProfileService } from './profiles';
 import type { RatingService } from './ratings';
-import { applications, jobs, reports } from './schema';
+import { applications, jobs } from './schema';
 
 export type JobRow = typeof jobs.$inferSelect;
 
@@ -208,6 +206,7 @@ export class JobService {
       publishedAt: this.ctx.clock.now(),
       closedAt: null,
       hiddenAt: null,
+      reviewedAt: null,
     };
     await this.ctx.db.insert(jobs).values(row);
     await this.companies.log(companyId, actorId, 'oferta-publicada', row.title);
@@ -226,29 +225,6 @@ export class JobService {
     if (row.closedAt) return;
     await this.ctx.db.update(jobs).set({ closedAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
     await this.companies.log(row.companyId, actorId, 'oferta-cerrada', row.title);
-  }
-
-  /**
-   * Denuncia de una oferta (TRA-36). Cada persona cuenta una vez; al llegar al umbral la oferta
-   * se retira de la búsqueda hasta que alguien de LUMEN la revise.
-   */
-  async report(reporterId: string, id: string, { reason }: JobReport): Promise<void> {
-    const row = await this.row(id);
-    await this.ctx.db
-      .insert(reports)
-      .values({ jobId: id, reporterId, reason, at: this.ctx.clock.now() })
-      .onConflictDoNothing();
-    const [{ total } = { total: 0 }] = await this.ctx.db
-      .select({ total: count() })
-      .from(reports)
-      .where(eq(reports.jobId, id));
-    if (total >= JOB_REPORTS_TO_HIDE && !row.hiddenAt) {
-      await this.ctx.db.update(jobs).set({ hiddenAt: this.ctx.clock.now() }).where(eq(jobs.id, id));
-    }
-  }
-
-  async purge(accountId: string): Promise<void> {
-    await this.ctx.db.delete(reports).where(eq(reports.reporterId, accountId));
   }
 }
 

@@ -135,7 +135,6 @@ export const ATTACHMENT_RETENTION_DAYS = 30;
 /** Lo que una cuenta puede tener subido a la vez; se libera al caducar cada adjunto. */
 export const ATTACHMENT_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
 export const AttachmentUploadResponseSchema = z.object({ id: IdSchema }).strict();
-export type AttachmentUploadResponse = z.infer<typeof AttachmentUploadResponseSchema>;
 
 /**
  * Contenido que viaja cifrado entre dispositivos. El receptor lo valida como cualquier entrada

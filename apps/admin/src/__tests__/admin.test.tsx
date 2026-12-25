@@ -55,8 +55,8 @@ const item: ModerationCase = {
 };
 const detail = {
   case: item,
-  evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [] },
-  notice: null,
+  evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [], told: [] },
+  notices: [],
   decisions: [],
   appeals: [],
 };
@@ -137,6 +137,52 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     expect(document.activeElement?.textContent).toBe('Cancelar');
     fireEvent.click(await screen.findByText('Cerrar la cuenta y sus sesiones'));
     await waitFor(() => expect(calls[1]).toMatchObject({ body: { action: 'cerrar' } }));
+  });
+
+  test('lo que cuenta quien denunció va aparte, y sin pruebas no se dice que se borraran (USO-20)', async () => {
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: {
+          ...detail,
+          case: { ...item, target: 'cuenta' },
+          evidence: { text: null, mediaIds: [], messages: [], told: ['Usa mis fotos'] },
+        },
+      },
+    });
+    as('moderacion', <CasePage />);
+    expect((await screen.findByText('Usa mis fotos')).closest('.quote')!.textContent).toMatch(
+      /^Lo que cuenta quien denunció/,
+    );
+    expect(screen.getByText('Quien denunció no adjuntó pruebas.')).toBeTruthy();
+  });
+
+  test('un aviso sin contenido no ofrece medidas que no harían nada; se vincula y se abre su caso (USO-06)', async () => {
+    const OTHER = '01900000-0000-7000-8000-000000000099';
+    const content = `POST admin/moderation/cases/${ID}/content`;
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: {
+          ...detail,
+          case: { ...item, target: 'enlace', accountId: null },
+          notices: [{ url: 'https://lumen.app/', explanation: 'Vende entradas falsas.' }],
+        },
+      },
+      [content]: { body: { id: OTHER } },
+    });
+    as('moderacion', <CasePage />);
+    await screen.findByText('Vende entradas falsas.');
+    for (const action of ['Retirar contenido', 'Avisar', 'Cerrar cuenta'])
+      expect(button(action).disabled).toBe(true);
+    expect(button('Sin infracción').disabled).toBe(false);
+    type('Dirección en LUMEN', 'p/123');
+    click('Vincular');
+    expect((await screen.findByRole('alert')).textContent).toBe('Escribe la dirección completa.');
+    type('Dirección en LUMEN', `https://lumen.app/p/${OTHER}`);
+    click('Vincular');
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(`/moderacion/${OTHER}`));
+    expect(calls.find((c) => c.route === content)).toMatchObject({
+      body: { url: `https://lumen.app/p/${OTHER}` },
+    });
   });
 
   test('si otra persona ya ha decidido, se explica', async () => {

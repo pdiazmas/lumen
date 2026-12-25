@@ -1708,7 +1708,8 @@
       "historia": "Història",
       "mensajes": "Missatges",
       "enlace": "Enllaç",
-      "producto": "Producte"
+      "producto": "Producte",
+      "oferta": "Oferta de feina"
     },
     "origin": {
       "nucleo": "LUMEN",
@@ -3106,7 +3107,7 @@
     "report": "Denuncia l’oferta",
     "sendReport": "Envia la denúncia",
     "reported": "Denúncia enviada",
-    "reportedText": "Gràcies. Si diverses persones la denuncien, l’oferta es retira fins que la revisem.",
+    "reportedText": "Gràcies. Una persona de l'equip revisarà l'oferta i t'explicarem què hem fet a «Les teves denúncies».",
     "reason": {
       "pide-dinero": "Demana diners per començar",
       "pide-datos": "Demana dades bancàries o documents",

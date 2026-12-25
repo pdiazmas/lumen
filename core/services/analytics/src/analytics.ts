@@ -1,5 +1,5 @@
 import type { AnalyticsCount, AnalyticsEvent } from '@lumen/contracts';
-import { desc, gte, lt, sql } from 'drizzle-orm';
+import { asc, desc, gte, lt, sql } from 'drizzle-orm';
 import type { AnalyticsContext } from './context';
 import { dailyCounts } from './schema';
 
@@ -55,7 +55,7 @@ export class AnalyticsService {
       .select()
       .from(dailyCounts)
       .where(gte(dailyCounts.day, since))
-      .orderBy(desc(dailyCounts.day), desc(dailyCounts.count));
+      .orderBy(desc(dailyCounts.day), desc(dailyCounts.count), asc(dailyCounts.name));
     return rows.map((r) => ({ ...r, to: r.to || null }));
   }
 

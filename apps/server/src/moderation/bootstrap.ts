@@ -1,4 +1,5 @@
 import type { Citas } from '@lumen/citas';
+import type { MessageSender } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
 import type { Messaging } from '@lumen/messaging';
@@ -18,6 +19,7 @@ import {
   type Staff,
 } from '@lumen/staff';
 import type { Tienda } from '@lumen/tienda';
+import type { Trabajo } from '@lumen/trabajo';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 
@@ -33,6 +35,7 @@ interface Modules {
   social?: Social;
   citas?: Citas;
   tienda?: Tienda;
+  trabajo?: Trabajo;
 }
 
 const clock = { now: () => new Date() };
@@ -40,9 +43,10 @@ const clock = { now: () => new Date() };
 /** Moderación con lo que aporta cada módulo activo y, si se configura, el panel del personal. */
 export async function bootstrapModeration(
   config: AppConfig,
-  { identity, messaging, social, citas, tienda }: Modules,
+  { identity, messaging, social, citas, tienda, trabajo }: Modules,
+  sender?: MessageSender,
 ): Promise<ModerationRuntime> {
-  if (!config.moderation || !identity) return {};
+  if (!config.moderation || !identity || !sender) return {};
   const mod = await openDatabase(
     config.moderation.databaseUrl,
     moderationSchema,
@@ -53,11 +57,15 @@ export async function bootstrapModeration(
     clock,
     classifier: new RuleClassifier(),
     accounts: identity.staff,
+    accountByUsername: async (username) =>
+      (await identity.directory.byUsername(username))?.accountId ?? null,
+    sender,
     enforcers: {
       ...(messaging ? { nucleo: messaging.reports } : {}),
       ...(social ? { social: social.moderation } : {}),
       ...(citas ? { citas: citas.moderation } : {}),
       ...(tienda ? { tienda: tienda.moderation } : {}),
+      ...(trabajo ? { trabajo: trabajo.moderation } : {}),
     },
   });
   if (!config.staff) return { moderation, close: mod.close };

@@ -1,4 +1,4 @@
-import { parsePillarList, PILLARS, type Pillar } from '@lumen/contracts';
+import { PILLARS, type Pillar } from '@lumen/contracts';
 
 /**
  * Interruptores de LUMEN (TRV-18) en dos niveles:
@@ -27,12 +27,6 @@ export interface FlagRule {
 export type FlagRules = Record<string, FlagRule>;
 
 export const pillarFlag = (p: Pillar) => `pillar.${p}`;
-
-export function compiledPillarsFromEnv(
-  env: Record<string, string | undefined> = process.env,
-): Pillar[] {
-  return parsePillarList(env.LUMEN_PILLARS);
-}
 
 export class FlagService {
   private rules: FlagRules;
@@ -74,37 +68,6 @@ export class FlagService {
 
   enabledPillars(ctx: EvaluationContext = {}): Pillar[] {
     return PILLARS.filter((p) => this.isPillarEnabled(p, ctx));
-  }
-
-  /** Proveedor compatible con OpenFeature (resolución booleana). */
-  asOpenFeatureProvider() {
-    return {
-      metadata: { name: 'lumen-flags' },
-      runsOn: 'server' as const,
-      resolveBooleanEvaluation: async (
-        flagKey: string,
-        _default: boolean,
-        context: EvaluationContext & { targetingKey?: string },
-      ) => {
-        const value = this.isEnabled(flagKey, {
-          ...context,
-          userId: context.targetingKey ?? context.userId,
-        });
-        return { value, reason: value ? 'TARGETING_MATCH' : 'DISABLED' };
-      },
-      resolveStringEvaluation: async (_k: string, defaultValue: string) => ({
-        value: defaultValue,
-        reason: 'DEFAULT',
-      }),
-      resolveNumberEvaluation: async (_k: string, defaultValue: number) => ({
-        value: defaultValue,
-        reason: 'DEFAULT',
-      }),
-      resolveObjectEvaluation: async <T>(_k: string, defaultValue: T) => ({
-        value: defaultValue,
-        reason: 'DEFAULT',
-      }),
-    };
   }
 }
 

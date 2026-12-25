@@ -2,12 +2,14 @@ import {
   AppealResolutionSchema,
   DecisionRequestSchema,
   ModerationOriginSchema,
+  NoticeContentSchema,
   type AppealResolution,
   type CaseDetail,
   type DecisionRequest,
   LumenError,
   type ModerationCase,
   type ModerationQueue,
+  type NoticeContent,
   type OpenAppeal,
   type TransparencyReport,
 } from '@lumen/contracts';
@@ -62,6 +64,22 @@ export class AdminCasesController {
     if (item.status !== 'abierto') throw new LumenError('CONFLICT');
     await this.access.record(me, `Decisión: ${body.action}`, await this.accessTo(me, item, true));
     await this.moderation.decisions.decide(id, me.member.id, body);
+  }
+
+  /** Dice de qué contenido trata un aviso cuya dirección no llevaba a él; devuelve el caso que queda. */
+  @Post('cases/:id/content')
+  @HttpCode(200)
+  async link(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(NoticeContentSchema) body: NoticeContent,
+  ): Promise<{ id: string }> {
+    const { ref } = await this.moderation.cases.summary(id);
+    await this.access.record(me, 'Aviso vinculado a su contenido', {
+      accountId: null,
+      caseRef: ref,
+    });
+    return { id: await this.moderation.intake.link(id, body.url) };
   }
 
   /** Vuelve a poner en la cola un caso decidido por error. */
