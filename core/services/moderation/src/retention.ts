@@ -1,21 +1,25 @@
 import { APPEAL_WINDOW_DAYS } from '@lumen/contracts';
 import { and, eq, inArray, isNotNull, lt, or, sql } from 'drizzle-orm';
 import type { ModerationContext } from './context';
+import type { ReplyService } from './replies';
 import { appeals, cases, decisions, notices, reports } from './schema';
 
 const DAY_MS = 86_400_000;
 
 /** Lo que se borra al cerrar una cuenta y al pasar los plazos (docs/RETENCION.md). */
 export class RetentionService {
-  constructor(private readonly ctx: ModerationContext) {}
+  constructor(
+    private readonly ctx: ModerationContext,
+    private readonly replies: ReplyService,
+  ) {}
 
   /**
    * Al borrar una cuenta quedan las cifras (motivo, decisión y fechas, para el informe de
    * transparencia) y se va todo lo que dice de quién eran. Sus casos abiertos se cierran sin
-   * decisión: ya no hay a quién aplicarla.
+   * decisión: ya no hay a quién aplicarla, y se le dice a quien avisó por correo.
    */
   async purgeAccount(accountId: string): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
+    const closed = await this.ctx.db.transaction(async (tx) => {
       const own = tx.select({ id: cases.id }).from(cases).where(eq(cases.accountId, accountId));
       const onOwn = tx
         .select({ id: decisions.id })
@@ -32,12 +36,15 @@ export class RetentionService {
         .update(reports)
         .set({ reporterId: null, sourceId: null })
         .where(eq(reports.reporterId, accountId));
-      await tx
+      const open = await tx
         .update(cases)
         .set({ status: 'resuelto', closedAt: this.ctx.clock.now() })
-        .where(and(eq(cases.accountId, accountId), eq(cases.status, 'abierto')));
+        .where(and(eq(cases.accountId, accountId), eq(cases.status, 'abierto')))
+        .returning({ id: cases.id });
       await tx.update(cases).set({ accountId: null }).where(eq(cases.accountId, accountId));
+      return open.map(({ id }) => id);
     });
+    await this.replies.gone(closed);
   }
 
   /** Nombre y correo de quien avisó sin cuenta: hasta que ya no cabe reclamar. */

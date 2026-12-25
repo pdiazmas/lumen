@@ -1,4 +1,5 @@
 import {
+  ACCOUNTS_PAGE,
   LumenError,
   type AccountContact,
   type AccountFilter,
@@ -65,7 +66,7 @@ export class StaffViewService {
       .from(accounts)
       .where(and(match, FILTERS[filter]))
       .orderBy(desc(accounts.createdAt))
-      .limit(50);
+      .limit(ACCOUNTS_PAGE);
     return rows.map(toView);
   }
 

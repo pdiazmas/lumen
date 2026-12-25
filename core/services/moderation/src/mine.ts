@@ -6,7 +6,8 @@ import {
   type MyReport,
   type Notice,
 } from '@lumen/contracts';
-import { and, desc, eq, gt, inArray, ne, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, notExists } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { toDecision } from './cases';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, reports } from './schema';
@@ -51,6 +52,7 @@ export class MineService {
       ...forReporter(row, outcome(row)),
       reason: report.reason,
       reportedAt: report.createdAt.toISOString(),
+      closed: row.status === 'resuelto',
     }));
     // Una denuncia archivada sin que hubiera medida no se le cuenta: solo sabría que la denunciaron.
     const measured = new Set(
@@ -104,20 +106,27 @@ export class MineService {
   }
 
   /**
-   * Reclamaciones contestadas. Si a la persona afectada se le da la razón, ya se entera por la
-   * decisión nueva que revoca la suya.
+   * Reclamaciones contestadas. Si al darle la razón se deshizo la medida, ya se entera por esa
+   * decisión nueva, que lleva la misma fecha.
    */
   private async answered(accountId: string, since: Date): Promise<Notice[]> {
+    const undone = alias(decisions, 'undone');
     const rows = await this.ctx.db
       .select({ appeal: appeals, caseId: decisions.caseId })
       .from(appeals)
       .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
-      .innerJoin(cases, eq(cases.id, decisions.caseId))
       .where(
         and(
           eq(appeals.accountId, accountId),
           gt(appeals.resolvedAt, since),
-          or(eq(appeals.status, 'confirmada'), ne(cases.accountId, accountId)),
+          notExists(
+            this.ctx.db
+              .select()
+              .from(undone)
+              .where(
+                and(eq(undone.caseId, decisions.caseId), eq(undone.decidedAt, appeals.resolvedAt)),
+              ),
+          ),
         ),
       );
     return rows.map(({ appeal, caseId }) => ({
@@ -132,7 +141,10 @@ export class MineService {
     }));
   }
 
-  /** Última decisión de cada caso y si esta persona la reclamó. */
+  /**
+   * Última decisión de cada caso y si esta persona la reclamó. Con el caso otra vez en la cola,
+   * cuenta su última reclamación aunque fuera de una decisión anterior.
+   */
   private async outcomes(rows: CaseRow[], accountId: string) {
     const ids = [...new Set(rows.map((r) => r.id))];
     const history =
@@ -157,17 +169,21 @@ export class MineService {
             .from(appeals)
             .where(and(inArray(appeals.decisionId, decisionIds), eq(appeals.accountId, accountId)));
     const appealOf = new Map(claimed.map((a) => [a.decisionId, a]));
-    const caseAppeal = new Map(history.map((d) => [d.caseId, appealOf.get(d.id)]));
+    const lastAppeal = new Map(
+      history.flatMap((d) => (appealOf.has(d.id) ? [[d.caseId, appealOf.get(d.id)!]] : [])),
+    );
     return (row: CaseRow): MyDecision => {
       const decision = latest.get(row.id);
+      const appeal =
+        row.status === 'abierto' ? lastAppeal.get(row.id) : decision && appealOf.get(decision.id);
       return {
         caseId: row.id,
         origin: row.origin,
         target: row.target,
         reason: row.reason,
         decision: decision ? toDecision(decision) : null,
-        appeal: caseAppeal.get(row.id)?.status ?? null,
-        appealResolution: caseAppeal.get(row.id)?.resolution ?? null,
+        appeal: appeal?.status ?? null,
+        appealResolution: appeal?.resolution ?? null,
       };
     };
   }

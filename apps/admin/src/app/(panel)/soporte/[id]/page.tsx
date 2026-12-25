@@ -8,13 +8,13 @@ import {
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { CaseLoaded, Reopen } from '@/components/CaseLookup';
 import {
   Alert,
   Badge,
   Button,
   ConfirmButton,
   Field,
-  Loaded,
   Page,
   Quote,
   Result,
@@ -22,15 +22,18 @@ import {
 } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import { ORIGIN, formatDateTime, personName } from '@/lib/text';
+import { drafts } from '@/lib/session';
 import { useAction, type RunAction } from '@/lib/useAction';
+import { useDraft } from '@/lib/useDraft';
 import { useResource } from '@/lib/useResource';
 
 const CHANGED = {
-  CONFLICT: 'La persona ha escrito o alguien ya ha contestado. Lee lo nuevo antes de seguir.',
+  CONFLICT:
+    'El caso ha cambiado: hay un mensaje nuevo o alguien lo ha cerrado. Lee lo nuevo antes de seguir.',
 };
 
 function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction } & Reload) {
-  const [text, setText] = useState('');
+  const { text, write, sent: clear } = useDraft(`soporte.${item.id}`);
   const [issue, setIssue] = useState<string | null>(null);
   const post = (action: string, body?: unknown) =>
     api('POST', `support/cases/${item.id}/${action}`, body);
@@ -46,7 +49,7 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
       'Respuesta enviada.',
       CHANGED,
     );
-    if (sent) setText('');
+    if (sent) clear(text);
     else reload();
   };
   const resolve = async () => {
@@ -64,7 +67,7 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
             {...control}
             maxLength={SUPPORT_TEXT_MAX}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => write(e.target.value)}
           />
         )}
       </Field>
@@ -108,11 +111,11 @@ export default function SupportCasePage() {
   return (
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'}>
       <TemporaryAccess />
-      <Loaded resource={thread}>
+      <CaseLoaded resource={thread} path={`support/cases/${id}`}>
         {({ case: item, messages }) => (
           <>
             <div className="row">
-              <strong>{item.subject}</strong>
+              <strong className="wrap">{item.subject}</strong>
               <Badge>{ORIGIN[item.topic]}</Badge>
               <span className="mut">{personName(item.username, item.accountId)}</span>
               <Link
@@ -136,23 +139,18 @@ export default function SupportCasePage() {
               <div className="row">
                 <span className="mut">
                   Caso resuelto. Si la persona vuelve a escribir, se reabre.
+                  {drafts.get(`soporte.${item.id}`)
+                    ? ' Tu respuesta sin enviar se conserva: reábrelo para mandarla.'
+                    : ''}
                 </span>
-                <Button
-                  small
-                  variant="secondary"
-                  onClick={() =>
-                    run(() => api('POST', `support/cases/${id}/reopen`), 'Caso reabierto.')
-                  }
-                >
-                  Reabrir
-                </Button>
+                <Reopen path={`support/cases/${id}`} label={item.ref} run={run} />
               </div>
             ) : (
               <Answer item={item} run={run} reload={thread.reload} />
             )}
           </>
         )}
-      </Loaded>
+      </CaseLoaded>
       <Result value={result} />
     </Page>
   );

@@ -59,6 +59,7 @@ export async function bootstrapModeration(
     accounts: identity.staff,
     accountByUsername: async (username) =>
       (await identity.directory.byUsername(username))?.accountId ?? null,
+    webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),
     sender,
     enforcers: {
       ...(messaging ? { nucleo: messaging.reports } : {}),

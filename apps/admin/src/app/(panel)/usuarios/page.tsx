@@ -1,5 +1,5 @@
 'use client';
-import type { AccountFilter, StaffAccount } from '@lumen/contracts';
+import { ACCOUNTS_PAGE, type AccountFilter, type StaffAccount } from '@lumen/contracts';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Chips, Loaded, Page, SearchForm, Table } from '@/components/ui';
@@ -31,34 +31,39 @@ export default function Accounts() {
       </div>
       <Loaded resource={accounts}>
         {(list) => (
-          <Table
-            label="Usuarios"
-            head={['Usuario', 'Estado', 'Verificación', 'Alta', 'Denuncias', 'Acción']}
-            empty="No hay nadie que coincida."
-          >
-            {list.map((a) => (
-              <tr key={a.id}>
-                <td>{personName(a.username, a.id)}</td>
-                <td>
-                  <Badge tone={a.status === 'activa' ? undefined : 'danger'}>
-                    {ACCOUNT_STATUS[a.status]}
-                  </Badge>
-                </td>
-                <td>{VERIFICATION[a.verification]}</td>
-                <td>{formatDate(a.createdAt)}</td>
-                <td>{a.reports}</td>
-                <td>
-                  <Link
-                    className="btn btn--secondary btn--sm"
-                    href={`/usuarios/${a.id}`}
-                    aria-label={`Abrir ${personName(a.username, a.id)}`}
-                  >
-                    Abrir
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            {list.length === ACCOUNTS_PAGE ? (
+              <p className="mut">Se ven las {ACCOUNTS_PAGE} más recientes: busca para ver otras.</p>
+            ) : null}
+            <Table
+              label="Usuarios"
+              head={['Usuario', 'Estado', 'Verificación', 'Alta', 'Denuncias', 'Acción']}
+              empty="No hay nadie que coincida."
+            >
+              {list.map((a) => (
+                <tr key={a.id}>
+                  <td>{personName(a.username, a.id)}</td>
+                  <td>
+                    <Badge tone={a.status === 'activa' ? undefined : 'danger'}>
+                      {ACCOUNT_STATUS[a.status]}
+                    </Badge>
+                  </td>
+                  <td>{VERIFICATION[a.verification]}</td>
+                  <td>{formatDate(a.createdAt)}</td>
+                  <td>{a.reports}</td>
+                  <td>
+                    <Link
+                      className="btn btn--secondary btn--sm"
+                      href={`/usuarios/${a.id}`}
+                      aria-label={`Abrir ${personName(a.username, a.id)}`}
+                    >
+                      Abrir
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </>
         )}
       </Loaded>
       <p className="t-body-sm mut">

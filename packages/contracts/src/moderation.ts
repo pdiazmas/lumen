@@ -193,6 +193,8 @@ export const MyReportSchema = z
     target: ModerationTargetSchema,
     reason: ModerationReasonSchema,
     reportedAt: IsoDateTimeSchema,
+    /** El caso está cerrado; sin decisión, porque la cuenta denunciada ya no existe. */
+    closed: z.boolean(),
     /** Sin los motivos (`statement` vacío) si quien la lee es quien denunció. */
     decision: DecisionSchema.nullable(),
     appeal: AppealStatusSchema.nullable(),
@@ -203,7 +205,7 @@ export const MyReportSchema = z
 export type MyReport = z.infer<typeof MyReportSchema>;
 
 /** Una decisión sobre contenido o cuenta propios (DSA art. 17.1). */
-export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true });
+export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true, closed: true });
 export type MyDecision = z.infer<typeof MyDecisionSchema>;
 
 export const MyModerationSchema = z

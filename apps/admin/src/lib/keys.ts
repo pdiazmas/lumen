@@ -6,10 +6,17 @@ import type { ActionResult } from './useAction';
 type TouchOptions = Parameters<typeof startAuthentication>[0]['optionsJSON'];
 type RegisterOptions = Parameters<typeof startRegistration>[0]['optionsJSON'];
 
+const NO_KEY =
+  'No se ha usado ninguna llave. Conéctala, vuelve a intentarlo y tócala cuando parpadee.';
+
 /** Pide tocar una llave ya registrada y devuelve lo que la comprueba en el servidor. */
 export async function touchKey(): Promise<StaffLoginFinish> {
   const { challengeId, options } = await api<WebAuthnChallenge>('POST', 'session/options');
-  const response = await startAuthentication({ optionsJSON: options as unknown as TouchOptions });
+  const response = await startAuthentication({
+    optionsJSON: options as unknown as TouchOptions,
+  }).catch(() => {
+    throw new ApiError('NETWORK', NO_KEY);
+  });
   return { challengeId, response: { ...response } };
 }
 
@@ -25,8 +32,5 @@ export async function registerKey(invite: string): Promise<void> {
 /** El navegador falla así cuando se cancela, se acaba el tiempo o la llave ya está registrada. */
 export const keyFailure = (error: unknown): ActionResult => ({
   tone: 'danger',
-  text:
-    error instanceof ApiError
-      ? error.message
-      : 'No se ha usado ninguna llave. Conéctala, vuelve a intentarlo y tócala cuando parpadee.',
+  text: error instanceof ApiError ? error.message : NO_KEY,
 });

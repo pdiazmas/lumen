@@ -212,3 +212,49 @@ describe('avisos de menores y borrado (PRI-04, PRI-08, PRI-11)', () => {
     expect(await name()).toBeNull();
   });
 });
+
+describe('reclamaciones con varias decisiones (ADV-04, ADV-05, PAN-02)', () => {
+  /** Adrián y Marta reclaman la misma decisión; Marta denunció. */
+  async function twoAppeals() {
+    const env = await createTestModeration();
+    const { intake, decisions } = env.moderation;
+    const caseId = await intake.report(report());
+    await decisions.decide(caseId, MOD_A, decision('restringir'));
+    const affected = await decisions.appeal(ADRIAN, caseId, { text: 'No envío nada.' });
+    const reporter = await decisions.appeal(MARTA, caseId, { text: 'Tendría que cerrarse.' });
+    return { ...env, caseId, affected, reporter };
+  }
+
+  it('con una reclamación pendiente no se reabre', async () => {
+    const { moderation, caseId } = await twoAppeals();
+    await expect(moderation.decisions.reopen(caseId)).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
+  it('quien perdió la reclamación no vuelve a decidir, aunque reabra el caso', async () => {
+    const { moderation, caseId, affected, reporter } = await twoAppeals();
+    await moderation.decisions.resolveAppeal(affected, MOD_B, revoke);
+    await moderation.decisions.resolveAppeal(reporter, MOD_B, { ...revoke, outcome: 'confirmada' });
+    await moderation.decisions.reopen(caseId);
+    await expect(
+      moderation.decisions.decide(caseId, MOD_A, decision('restringir')),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await moderation.decisions.decide(caseId, MOD_B, decision('avisar'));
+  });
+
+  it('si prospera la de una decisión ya sustituida, el caso vuelve a la cola y se le contesta', async () => {
+    const { moderation, caseId, affected, reporter } = await twoAppeals();
+    await moderation.decisions.resolveAppeal(affected, MOD_B, revoke);
+    await moderation.decisions.resolveAppeal(reporter, MOD_B, revoke);
+    expect((await moderation.cases.summary(caseId)).status).toBe('abierto');
+    expect((await moderation.mine.get(MARTA)).reports[0]).toMatchObject({
+      closed: false,
+      decision: null,
+      appeal: 'revocada',
+      appealResolution: revoke.resolution,
+    });
+    const kinds = async (accountId: string) =>
+      (await moderation.center.notices({ accountId, pillars: [] })).map((n) => n.kind);
+    expect(await kinds(MARTA)).toContain('seguridad.appeal');
+    expect(await kinds(ADRIAN)).toEqual(['seguridad.decision']);
+  });
+});

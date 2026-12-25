@@ -28,6 +28,8 @@ export interface ModerationContext {
   accounts: AccountModeration;
   /** La cuenta de un nombre de usuario, para los avisos que enlazan un perfil. */
   accountByUsername(username: string): Promise<string | null>;
+  /** Dominios donde se sirve la web de LUMEN, para reconocer los enlaces copiados de ella. */
+  webHosts?: readonly string[];
   /** Correo a quien avisa de contenido ilegal sin cuenta. */
   sender: MessageSender;
   /** Cada pilar activo (y el Núcleo) aporta cómo retirar y enseñar su contenido. */

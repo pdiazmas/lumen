@@ -15,34 +15,50 @@ import { Button, ConfirmButton, Field } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import { ACTION, GROUND } from '@/lib/text';
 import type { RunAction } from '@/lib/useAction';
+import { useDraft } from '@/lib/useDraft';
 
 /** Decisión motivada (DSA art. 17): se explica a la persona afectada y puede reclamarse 6 meses. */
-export function DecisionForm({ item, run }: { item: ModerationCase; run: RunAction }) {
+export function DecisionForm({
+  item,
+  measured,
+  run,
+}: {
+  item: ModerationCase;
+  /** Ya hubo una medida: levantarla sí se le cuenta a la persona. */
+  measured: boolean;
+  run: RunAction;
+}) {
   const [action, setAction] = useState<DecisionAction | null>(null);
   const [ground, setGround] = useState<DecisionGround>('condiciones');
-  const [statement, setStatement] = useState('');
+  const { text: statement, write: setStatement, sent } = useDraft(`moderacion.${item.id}`);
   const [issue, setIssue] = useState<'action' | 'statement' | null>(null);
+
+  const quiet = action === 'sin-infraccion' && !measured;
 
   const submit = async () => {
     if (!action) return setIssue('action');
     const request = { action, ground, statement: statement.trim() };
     if (!isValid(DecisionRequestSchema, request)) return setIssue('statement');
     setIssue(null);
-    await run(
+    const saved = await run(
       () => api('POST', `moderation/cases/${item.id}/decision`, request),
       'Decisión guardada.',
       {
-        CONFLICT: 'Otra persona ya ha decidido este caso. Vuelve a cargarlo para ver qué decidió.',
-        FORBIDDEN: 'Lo tiene que decidir otra persona: la decisión anterior era tuya.',
+        CONFLICT: 'Este caso ya está decidido. Vuelve a cargarlo para ver qué se decidió.',
+        FORBIDDEN:
+          'Lo tiene que decidir otra persona: una reclamación dio la razón contra tu decisión.',
       },
     );
+    if (saved) sent(statement);
   };
 
   return (
     <section className="card" aria-label="Decisión">
       <strong>Caso {item.ref} · Motivos de la decisión</strong>
       <span className="t-body-sm mut">
-        Toda decisión se explica al usuario y puede reclamarse durante 6 meses.
+        {quiet
+          ? 'A la persona denunciada no se le dice nada: no se ha tomado ninguna medida.'
+          : 'La decisión se explica a la persona y puede reclamarse durante 6 meses.'}
       </span>
       <div className="row" role="group" aria-label="Qué decides">
         {DECISION_ACTIONS.map((a) => (
@@ -79,7 +95,7 @@ export function DecisionForm({ item, run }: { item: ModerationCase; run: RunActi
         )}
       </Field>
       <Field
-        label="Motivos que leerá la persona"
+        label={quiet ? 'Motivos para el historial del equipo' : 'Motivos que leerá la persona'}
         hint="No menciones a quien denunció ni nada que permita saber quién es."
         error={
           issue === 'statement'
@@ -116,18 +132,19 @@ export function DecisionForm({ item, run }: { item: ModerationCase; run: RunActi
 
 /** Resolver una reclamación: la revisa otra persona del equipo (DSA art. 20). */
 export function AppealForm({ appealId, run }: { appealId: string; run: RunAction }) {
-  const [resolution, setResolution] = useState('');
+  const { text: resolution, write: setResolution, sent } = useDraft(`reclamacion.${appealId}`);
   const [issue, setIssue] = useState<string | null>(null);
   const resolve = async (outcome: AppealResolution['outcome']) => {
     const request = { outcome, resolution: resolution.trim() };
     if (!isValid(AppealResolutionSchema, request))
       return setIssue('Explica la resolución (20 caracteres o más).');
     setIssue(null);
-    await run(
+    const saved = await run(
       () => api('POST', `moderation/appeals/${appealId}`, request),
       'Reclamación resuelta.',
-      { CONFLICT: 'Otra persona ya ha resuelto esta reclamación. Vuelve a cargar el caso.' },
+      { CONFLICT: 'Esta reclamación ya está resuelta. Vuelve a cargar el caso.' },
     );
+    if (saved) sent(resolution);
   };
   return (
     <>

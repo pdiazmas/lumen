@@ -1,7 +1,8 @@
 'use client';
 import type { StaffOrderClaim, StaffSupportCase, StaffSupportQueue } from '@lumen/contracts';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { CaseLookup, Reopen } from '@/components/CaseLookup';
 import { Badge, Chips, ConfirmButton, Loaded, Page, Quote, Result, Table } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ORIGIN, formatDateTime, formatEuros, formatMinutes, personName } from '@/lib/text';
@@ -23,47 +24,45 @@ function OrderClaims() {
   return (
     <>
       <Loaded resource={claims}>
-        {(list) =>
-          list.length === 0 ? null : (
-            <section aria-label="Pedidos que no llegaron">
-              <h2 className="t-title-sm">Pedidos que no llegaron</h2>
-              <Table
-                label="Pedidos que no llegaron"
-                head={['Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}
-              >
-                {list.map((claim) => (
-                  <tr key={claim.orderId}>
-                    <td>{claim.restaurantName}</td>
-                    <td>
-                      {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
-                      {claim.text ? <Quote>{claim.text}</Quote> : null}
-                    </td>
-                    <td>{formatEuros(claim.totalCents)}</td>
-                    <td>{formatDateTime(claim.createdAt)}</td>
-                    <td>
-                      <div className="row">
-                        <ConfirmButton
-                          small
-                          variant="solid"
-                          label="Devolver"
-                          confirm={`Devolver ${formatEuros(claim.totalCents)}`}
-                          onConfirm={() => decide(claim.orderId, true)}
-                        />
-                        <ConfirmButton
-                          small
-                          variant="secondary"
-                          label="Denegar"
-                          confirm="Denegar la devolución"
-                          onConfirm={() => decide(claim.orderId, false)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-            </section>
-          )
-        }
+        {(list) => (
+          <section aria-label="Pedidos que no llegaron">
+            <Table
+              label="Pedidos que no llegaron"
+              empty="No hay pedidos por revisar."
+              head={['Restaurante', 'Pedido', 'Importe', 'Reclamado', 'Decisión']}
+            >
+              {list.map((claim) => (
+                <tr key={claim.orderId}>
+                  <td>{claim.restaurantName}</td>
+                  <td>
+                    {claim.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+                    {claim.text ? <Quote>{claim.text}</Quote> : null}
+                  </td>
+                  <td>{formatEuros(claim.totalCents)}</td>
+                  <td>{formatDateTime(claim.createdAt)}</td>
+                  <td>
+                    <div className="row">
+                      <ConfirmButton
+                        small
+                        variant="solid"
+                        label="Devolver"
+                        confirm={`Devolver ${formatEuros(claim.totalCents)}`}
+                        onConfirm={() => decide(claim.orderId, true)}
+                      />
+                      <ConfirmButton
+                        small
+                        variant="secondary"
+                        label="Denegar"
+                        confirm="Denegar la devolución"
+                        onConfirm={() => decide(claim.orderId, false)}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </section>
+        )}
       </Loaded>
       <Result value={result} />
     </>
@@ -76,7 +75,15 @@ function Waiting({ item }: { item: StaffSupportCase }) {
   return formatMinutes(item.waitingMinutes);
 }
 
-function Cases({ cases, empty }: { cases: StaffSupportCase[]; empty: string }) {
+function Cases({
+  cases,
+  empty,
+  action,
+}: {
+  cases: StaffSupportCase[];
+  empty: string;
+  action?: (item: StaffSupportCase) => ReactNode;
+}) {
   return (
     <Table
       label="Casos de soporte"
@@ -93,13 +100,15 @@ function Cases({ cases, empty }: { cases: StaffSupportCase[]; empty: string }) {
             <Waiting item={c} />
           </td>
           <td>
-            <Link
-              className="btn btn--secondary btn--sm"
-              href={`/soporte/${c.id}`}
-              aria-label={`Abrir ${c.ref}`}
-            >
-              Abrir
-            </Link>
+            {action?.(c) ?? (
+              <Link
+                className="btn btn--secondary btn--sm"
+                href={`/soporte/${c.id}`}
+                aria-label={`Abrir ${c.ref}`}
+              >
+                Abrir
+              </Link>
+            )}
           </td>
         </tr>
       ))}
@@ -125,17 +134,29 @@ function Open() {
   );
 }
 
+/** Verlos pide un acceso que acabó al cerrarlos; reabrir uno cerrado por error, no. */
 function Resolved() {
   const list = useResource(() => api<StaffSupportCase[]>('GET', 'support/cases/resolved'), []);
+  const { result, run } = useAction(list.reload);
   return (
-    <Loaded resource={list}>
-      {(cases) => <Cases cases={cases} empty="Aún no hay casos resueltos." />}
-    </Loaded>
+    <>
+      <Loaded resource={list}>
+        {(cases) => (
+          <Cases
+            cases={cases}
+            empty="Aún no hay casos resueltos."
+            action={(c) => <Reopen path={`support/cases/${c.id}`} label={c.ref} run={run} />}
+          />
+        )}
+      </Loaded>
+      <Result value={result} />
+    </>
   );
 }
 
 const VIEWS = [
   ['abiertos', 'Abiertos'],
+  ['pedidos', 'Pedidos que no llegaron'],
   ['resueltos', 'Últimos resueltos'],
 ] as const;
 
@@ -144,9 +165,9 @@ export default function SupportPage() {
   const [view, setView] = useState<(typeof VIEWS)[number][0]>('abiertos');
   return (
     <Page title="Soporte">
-      <OrderClaims />
+      <CaseLookup letter="S" api="support" page="/soporte" />
       <Chips label="Qué casos ver" options={VIEWS} value={view} onChange={setView} />
-      {view === 'abiertos' ? <Open /> : <Resolved />}
+      {view === 'abiertos' ? <Open /> : view === 'pedidos' ? <OrderClaims /> : <Resolved />}
     </Page>
   );
 }

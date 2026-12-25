@@ -35,6 +35,7 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     [POST_URL, 'publicacion', POST],
     [`lumen://social/publicacion/${POST}/?de=chat`, 'publicacion', POST],
     ['https://www.lumen.app/u/marta', 'cuenta', 'marta'],
+    ['https://lumen.app/u/@Marta', 'cuenta', 'marta'],
     [`https://lumen.app/trabajo/oferta/${POST}`, 'oferta', POST],
     [`https://lumen.app/tienda/producto/${POST}`, 'producto', POST],
   ])('%s lleva a su contenido', (url, target, ref) => {
@@ -54,7 +55,7 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     const caseId = await moderation.intake.notice(notice, null);
     const { case: item, notices } = await moderation.cases.detail(caseId);
     expect(item).toMatchObject({ target: 'publicacion', accountId: ADRIAN, detection: 'aviso' });
-    expect(notices).toEqual([{ url: POST_URL, explanation: notice.explanation }]);
+    expect(notices).toEqual([{ ref: item.ref, url: POST_URL, explanation: notice.explanation }]);
     await moderation.decisions.decide(caseId, MOD, decision('retirar'));
     expect(social.removed.has(POST)).toBe(true);
     expect(sender.sent).toEqual(
@@ -110,6 +111,93 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     clock.offsetMs = 86_400_001;
     await moderation.intake.notice(notice, null);
     expect(sender.sent).toHaveLength(4);
+  });
+
+  it('un aviso de menores manda sobre el motivo que ya tenía el caso, y se ve quién dijo qué', async () => {
+    const { moderation } = await withPost();
+    const report = { origin: 'social' as const, target: 'publicacion' as const, targetId: POST };
+    const common = { ...report, accountId: ADRIAN, sourceId: null, text: null };
+    await moderation.intake.report({ ...common, reporterId: MARTA, reason: 'spam' });
+    const caseId = await moderation.intake.notice({ ...notice, childAbuse: true }, null);
+    await moderation.intake.report({ ...common, reporterId: MOD, reason: 'odio' });
+    const { case: item, reasons } = await moderation.cases.detail(caseId);
+    expect(item).toMatchObject({ reason: 'menor', detection: 'aviso', reports: 3 });
+    expect(reasons.map((r) => r.reason).sort()).toEqual(['menor', 'odio', 'spam']);
+  });
+
+  it('al decidir sale un correo por dirección, y los avisos de una sola persona cuentan como uno', async () => {
+    const { moderation, sender } = await withPost();
+    let caseId = '';
+    for (const email of ['rosa@example.com', 'Rosa@example.com', 'rosa@example.com'])
+      caseId = await moderation.intake.notice({ ...notice, email }, null);
+    expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(1);
+    sender.sent.length = 0;
+    await moderation.decisions.decide(caseId, MOD, decision('retirar'));
+    expect(sender.sent).toHaveLength(1);
+  });
+
+  it('nadie recibe más de diez decisiones al día aunque usen su correo en muchos avisos', async () => {
+    const { moderation, sender } = await withPost();
+    for (let i = 0; i < 12; i += 1) {
+      const caseId = await moderation.intake.notice({ ...notice, url: 'https://lumen.app/' }, null);
+      await moderation.decisions.decide(caseId, MOD, decision('sin-infraccion'));
+    }
+    expect(sender.sent.filter((m) => m.template === 'notice_dismissed')).toHaveLength(10);
+  });
+
+  it('un aviso vinculado a otro caso conserva su número y lo que ya se decidió', async () => {
+    const { moderation, sender } = await withPost();
+    const open = await moderation.intake.notice(notice, null);
+    const other = await moderation.intake.notice(
+      { ...notice, email: 'pau@example.com', url: 'https://lumen.app/' },
+      null,
+    );
+    const { ref } = await moderation.cases.summary(other);
+    await moderation.decisions.decide(other, MOD, decision('sin-infraccion'));
+    await moderation.decisions.reopen(other);
+    expect(await moderation.intake.link(other, POST_URL)).toBe(open);
+    expect((await moderation.cases.detail(other)).decisions).toHaveLength(1);
+    expect((await moderation.cases.summary(other)).status).toBe('resuelto');
+    expect(await moderation.cases.byRef(Number(ref.slice(2)))).toBe(open);
+    await moderation.decisions.decide(open, MOD, decision('retirar'));
+    expect(
+      sender.sent.filter((m) => m.address === 'pau@example.com').map((m) => m.vars.ref),
+    ).toEqual([ref, ref, ref]);
+  });
+
+  it('los avisos sin contenido no tapan una denuncia de menores, y la cola sigue en otra página', async () => {
+    const { moderation } = await withPost();
+    for (let i = 0; i < 101; i += 1)
+      await moderation.intake.notice(
+        { ...notice, childAbuse: true, email: null, name: null, url: 'https://lumen.app/' },
+        null,
+      );
+    const real = await moderation.intake.report({
+      origin: 'social',
+      target: 'publicacion',
+      targetId: POST,
+      accountId: ADRIAN,
+      reporterId: MARTA,
+      reason: 'menor',
+      sourceId: null,
+      text: null,
+    });
+    const first = await moderation.cases.queue();
+    expect(first.total).toBe(102);
+    expect(first.cases[0]!.id).toBe(real);
+    const second = await moderation.cases.queue(undefined, first.cases.at(-1)!.id);
+    expect(second.cases).toHaveLength(2);
+    expect(new Set([...first.cases, ...second.cases].map((c) => c.id)).size).toBe(102);
+  });
+
+  it('si la cuenta avisada se borra, se le dice a quien avisó', async () => {
+    const { moderation, sender } = await withPost();
+    await moderation.intake.notice(notice, MARTA);
+    await moderation.retention.purgeAccount(ADRIAN);
+    expect(sender.sent.at(-1)).toMatchObject({ template: 'notice_gone' });
+    expect((await moderation.mine.get(MARTA)).reports).toMatchObject([
+      { closed: true, decision: null },
+    ]);
   });
 
   it('un correo que no sale no pierde el aviso', async () => {

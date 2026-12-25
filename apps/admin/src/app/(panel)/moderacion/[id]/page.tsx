@@ -4,11 +4,13 @@ import {
   REMOVABLE_TARGETS,
   type AppealStatus,
   type CaseDetail,
+  type ModerationQueue,
   type StaffAppeal,
 } from '@lumen/contracts';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { CaseLoaded } from '@/components/CaseLookup';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
 import { useStaffSession } from '@/components/Shell';
 import {
@@ -17,7 +19,6 @@ import {
   Button,
   ConfirmButton,
   Field,
-  Loaded,
   Page,
   Quote,
   Result,
@@ -42,7 +43,7 @@ function Evidence({ detail: { case: item, evidence, notices } }: { detail: CaseD
     <>
       {notices.map((notice, i) => (
         <section key={i} className="card" aria-label="Aviso de contenido ilegal">
-          <strong>Aviso de contenido ilegal</strong>
+          <strong>Aviso de contenido ilegal · {notice.ref}</strong>
           {/* Sin enlace: la dirección la escribe quien avisa y puede llevar a cualquier sitio. */}
           <Quote>{notice.url}</Quote>
           <Quote>{notice.explanation}</Quote>
@@ -151,6 +152,28 @@ function Appeal({
   );
 }
 
+/** Tras cerrar uno, el primero que espera en la misma cola. */
+function NextCase() {
+  const router = useRouter();
+  const origin = useSearchParams().get('ver');
+  const { result, run } = useAction();
+  const next = () =>
+    run(async () => {
+      const query = origin ? `?origin=${origin}` : '';
+      const [first] = (await api<ModerationQueue>('GET', `moderation/cases${query}`)).cases;
+      const back = origin ? `?ver=${origin}` : '';
+      router.push(first ? `/moderacion/${first.id}${back}` : `/moderacion${back}`);
+    }, 'Abriendo el siguiente caso…');
+  return (
+    <div className="row">
+      <Button small variant="solid" onClick={next}>
+        Siguiente caso
+      </Button>
+      {result?.tone === 'danger' ? <Result value={result} /> : null}
+    </div>
+  );
+}
+
 /** Detalle de un caso: pruebas, historial de decisiones y reclamaciones. */
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
@@ -164,9 +187,10 @@ export default function CasePage() {
       action={item?.urgent ? <Badge tone="danger">Urgente</Badge> : null}
     >
       <TemporaryAccess />
-      <Loaded resource={detail}>
+      <CaseLoaded resource={detail} path={`moderation/cases/${id}`}>
         {(data) => {
-          const { case: c, decisions, appeals } = data;
+          const { case: c, decisions, appeals, reasons } = data;
+          const claimed = (a: StaffAppeal) => decisions.find((d) => d.id === a.decisionId);
           return (
             <>
               <div className="row">
@@ -174,7 +198,11 @@ export default function CasePage() {
                 <Badge>{TARGET[c.target]}</Badge>
                 <Badge>{REASON[c.reason]}</Badge>
                 <Badge>{DETECTION[c.detection]}</Badge>
-                <span className="t-body-sm mut">{reports(c.reports)}</span>
+                <span className="t-body-sm mut">
+                  {reasons.length > 1
+                    ? reasons.map((r) => `${REASON[r.reason]}: ${r.reports}`).join(' · ')
+                    : reports(c.reports)}
+                </span>
                 {c.accountId ? (
                   <Link
                     className="btn btn--secondary btn--sm"
@@ -201,18 +229,17 @@ export default function CasePage() {
                 </Table>
               ) : null}
               {appeals.map((a) => (
-                <Appeal
-                  key={a.id}
-                  appeal={a}
-                  decidedByMe={decisions.at(-1)?.staffId === me}
-                  run={run}
-                />
+                <Appeal key={a.id} appeal={a} decidedByMe={claimed(a)?.staffId === me} run={run} />
               ))}
               {c.status === 'abierto' && c.target === 'enlace' ? (
                 <FindContent caseId={c.id} run={run} />
               ) : null}
               {c.status === 'abierto' ? (
-                <DecisionForm item={c} run={run} />
+                <DecisionForm
+                  item={c}
+                  measured={decisions.some((d) => d.action !== 'sin-infraccion')}
+                  run={run}
+                />
               ) : appeals.some((a) => a.status === 'abierta') ? null : (
                 <div className="row">
                   <ConfirmButton
@@ -232,7 +259,8 @@ export default function CasePage() {
             </>
           );
         }}
-      </Loaded>
+      </CaseLoaded>
+      {item?.status === 'resuelto' ? <NextCase /> : null}
       <Result value={result} />
     </Page>
   );

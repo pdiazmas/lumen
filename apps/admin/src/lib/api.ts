@@ -14,6 +14,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Lo que se espera al servidor antes de darlo por perdido: los envíos lentos acaban mucho antes. */
+const TIMEOUT_MS = 20_000;
+const TOO_SLOW =
+  'El servidor tarda demasiado. Comprueba si se ha guardado antes de volver a intentarlo.';
 const UNREACHABLE = 'No hay conexión con el servidor. Inténtalo de nuevo.';
 const UNEXPECTED = 'El servidor no ha contestado bien. Inténtalo de nuevo.';
 
@@ -26,9 +30,14 @@ type Method = 'GET' | 'POST' | 'DELETE';
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_URL}/v1/${path}`, { cache: 'no-store', ...init });
-  } catch {
-    throw new ApiError('NETWORK', UNREACHABLE);
+    response = await fetch(`${API_URL}/v1/${path}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      ...init,
+    });
+  } catch (error) {
+    const slow = error instanceof DOMException && error.name === 'TimeoutError';
+    throw new ApiError('NETWORK', slow ? TOO_SLOW : UNREACHABLE);
   }
   if (!response.ok) {
     const { error } = (await response.json().catch(() => ({}))) as Partial<ErrorResponse>;
@@ -37,7 +46,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 
-/** Llamada con la sesión del personal. Si ha caducado, vuelve a la entrada y lo explica. */
+/** Llamada con la sesión del personal. Si ha caducado, pide entrar y después vuelve a esta página. */
 export async function api<T = void>(method: Method, path: string, body?: unknown): Promise<T> {
   const token = staffToken.get();
   try {
@@ -52,8 +61,10 @@ export async function api<T = void>(method: Method, path: string, body?: unknown
     });
   } catch (error) {
     if (token && error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
-      staffToken.clear();
-      window.location.assign('/entrar?motivo=caducada');
+      staffToken.expire();
+      const { pathname, search } = window.location;
+      const back = new URLSearchParams({ motivo: 'caducada', volver: pathname + search });
+      window.location.assign(`/entrar?${back}`);
     }
     throw error;
   }

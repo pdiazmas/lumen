@@ -150,6 +150,13 @@ export class SupportService {
     return rows.map((r) => supportRef(r.seq));
   }
 
+  /** El caso de un número S-n. */
+  async byRef(seq: number): Promise<string> {
+    const [row] = await this.ctx.db.select({ id: cases.id }).from(cases).where(eq(cases.seq, seq));
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row.id;
+  }
+
   /** Caso para comprobar el acceso, sin leer la conversación. */
   async summary(caseId: string): Promise<QueuedCase> {
     return this.toStaffCase(await this.find(caseId));

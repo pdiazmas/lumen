@@ -1,9 +1,11 @@
 import type { Comida } from '@lumen/comida';
 import {
+  CaseNumberSchema,
   ClaimAnswerSchema,
   LumenError,
   StaffSupportReplySchema,
   StaffSupportSeenSchema,
+  type CaseNumber,
   type ClaimAnswer,
   type StaffOrderClaim,
   type StaffSupportCase,
@@ -22,7 +24,7 @@ import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { SUPPORT } from '../moderation/tokens';
-import { ZodBody } from '../security/validation';
+import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
@@ -50,6 +52,12 @@ export class AdminSupportController {
   @Get('cases/resolved')
   async resolved(): Promise<StaffSupportCase[]> {
     return this.named(await this.support.cases.resolved());
+  }
+
+  /** A qué caso lleva el número que da quien escribe. */
+  @Get('cases/numbered')
+  async numbered(@ZodQuery(CaseNumberSchema) q: CaseNumber): Promise<{ id: string }> {
+    return { id: await this.support.cases.byRef(q.n) };
   }
 
   @Get('cases/:id')

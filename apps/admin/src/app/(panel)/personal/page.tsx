@@ -100,7 +100,19 @@ function Invites({ invites, run }: { invites: StaffPendingInvite[]; run: RunActi
                 </Button>
               ) : (
                 <Badge tone="warning">Falta que la apruebe otra persona</Badge>
-              )}
+              )}{' '}
+              <ConfirmButton
+                small
+                variant="secondary"
+                label="Anular"
+                confirm={`Anular la de ${i.name}`}
+                onConfirm={() =>
+                  run(
+                    () => api('POST', `invites/${i.id}/cancel`),
+                    `El código de ${i.name} ya no vale. Si lo ha perdido, crea otra invitación.`,
+                  )
+                }
+              />
             </td>
           </tr>
         ))}

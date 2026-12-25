@@ -98,11 +98,13 @@ export class AdminSessionController {
   @Post('keys/removal')
   @HttpCode(204)
   @UseGuards(StaffGuard)
+  @Throttle(KEY_THROTTLE)
   removeKey(
     @CurrentStaff() me: StaffPrincipal,
-    @ZodBody(StaffKeyRemoveSchema) body: StaffKeyRemove,
+    @Req() req: Request,
+    @ZodBody(StaffKeyRemoveSchema) { id, ...touch }: StaffKeyRemove,
   ): Promise<void> {
-    return this.staff.keys.removeOwn(me.member.id, body.id);
+    return this.staff.keys.removeOwn(me.member.id, id, { ...touch, token: staffToken(req) });
   }
 
   /** Solo seguridad invita; el token se enseña una vez y caduca en 24 horas. */
@@ -135,6 +137,15 @@ export class AdminSessionController {
   @RequiresStaff('staff')
   approveInvite(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     return this.staff.keys.approveInvite(me.member.id, id);
+  }
+
+  /** Deja sin valor un código perdido o que sobra. */
+  @Post('invites/:id/cancel')
+  @HttpCode(204)
+  @UseGuards(StaffGuard)
+  @RequiresStaff('staff')
+  cancelInvite(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
+    return this.staff.keys.cancelInvite(me.member.id, id);
   }
 
   /** Baja de un miembro: no vuelve a entrar y se le cierran las sesiones. */

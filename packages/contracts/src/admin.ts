@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { VerificationStateSchema } from './identity';
 import {
   AppealStatusSchema,
@@ -64,7 +64,7 @@ export const StaffSessionSchema = z
 export type StaffSession = z.infer<typeof StaffSessionSchema>;
 
 export const StaffInviteRequestSchema = z
-  .object({ name: z.string().trim().min(2).max(80), role: StaffRoleSchema })
+  .object({ name: visibleText(80, 2), role: StaffRoleSchema })
   .strict();
 export type StaffInviteRequest = z.infer<typeof StaffInviteRequestSchema>;
 
@@ -140,7 +140,10 @@ export const StaffKeySchema = z
   })
   .strict();
 export type StaffKey = z.infer<typeof StaffKeySchema>;
-export const StaffKeyRemoveSchema = z.object({ id: z.string().min(1).max(1_400) }).strict();
+/** Retirar una llave propia, tocando una de las registradas. */
+export const StaffKeyRemoveSchema = StaffLoginFinishSchema.extend({
+  id: z.string().min(1).max(1_400),
+}).strict();
 export type StaffKeyRemove = z.infer<typeof StaffKeyRemoveSchema>;
 
 /** Reto WebAuthn para la llave: se devuelve tal cual al navegador. */
@@ -261,6 +264,12 @@ export const ModerationCaseSchema = z
   .strict();
 export type ModerationCase = z.infer<typeof ModerationCaseSchema>;
 
+/** Número de un caso (M-12, S-3) sin su letra. */
+export const CaseNumberSchema = z
+  .object({ n: z.coerce.number().int().min(1).max(2_147_483_647) })
+  .strict();
+export type CaseNumber = z.infer<typeof CaseNumberSchema>;
+
 /** La cola que se enseña y cuántos casos esperan en total. */
 export const ModerationQueueSchema = z
   .object({ cases: z.array(ModerationCaseSchema), total: z.number().int().min(0) })
@@ -282,6 +291,8 @@ export const StaffAppealSchema = z
   .object({
     id: IdSchema,
     caseId: IdSchema,
+    /** La decisión reclamada, que puede no ser la última. */
+    decisionId: IdSchema,
     /** Si reclama la persona afectada o quien denunció. */
     by: z.enum(['afectada', 'denunciante']),
     text: z.string(),
@@ -300,9 +311,14 @@ export const CaseDetailSchema = z
   .object({
     case: ModerationCaseSchema,
     evidence: CaseEvidenceSchema,
-    /** Solo en avisos de la DSA: la dirección y la explicación de quien avisa. */
-    /** Avisos de contenido ilegal que tratan de esto (DSA art. 16). */
-    notices: z.array(z.object({ url: z.string(), explanation: z.string() }).strict()),
+    /** Avisos de contenido ilegal que tratan de esto (DSA art. 16), con el número que se les dio. */
+    notices: z.array(
+      z.object({ ref: z.string(), url: z.string(), explanation: z.string() }).strict(),
+    ),
+    /** Cuántas personas dan cada motivo. */
+    reasons: z.array(
+      z.object({ reason: ModerationReasonSchema, reports: z.number().int().min(1) }).strict(),
+    ),
     decisions: z.array(StaffDecisionSchema),
     appeals: z.array(StaffAppealSchema),
   })
@@ -346,6 +362,8 @@ export const StaffAccountSchema = z
   .strict();
 export type StaffAccount = z.infer<typeof StaffAccountSchema>;
 
+/** Lo más que devuelve una búsqueda de cuentas. */
+export const ACCOUNTS_PAGE = 50;
 export const AccountFilterSchema = z.enum(['todos', 'verificados', 'restringidos']);
 export type AccountFilter = z.infer<typeof AccountFilterSchema>;
 
