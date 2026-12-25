@@ -5,7 +5,7 @@ import {
   type ModeSettings,
   type UpdateModeRequest,
 } from '@lumen/contracts';
-import { ListItem, ModeSwitcher, StatusText, Switch, Text, type IconName } from '@lumen/ui';
+import { ListItem, ModeSwitcher, StatusText, Switch, type IconName } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -81,7 +81,7 @@ export default function ModosPrivacidad() {
                 key={key}
                 icon={ICONS[key]}
                 title={t(`modes.${key}`)}
-                trailing={<Text tone="inkMuted">{t(`modes.value.${settings[key]}`)}</Text>}
+                subtitle={t(`modes.value.${settings[key]}`)}
                 chevron={optionsOf(settings, key).length > 1}
                 last={i === all.length - 1}
                 onPress={optionsOf(settings, key).length > 1 ? () => setEditing(key) : undefined}

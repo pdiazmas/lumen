@@ -389,7 +389,7 @@
     "centerTitle": "Centre de privadesa",
     "yourData": "Les teves dades",
     "download": "Descarregar les meves dades",
-    "downloadSub": "Tot el que guardem de tu, en un fitxer. Les fotos i els vídeos no hi van.",
+    "downloadSub": "Tot en un fitxer, menys les fotos i els vídeos",
     "permissions": "Permisos concedits",
     "permissionsSub": "Del mòbil, i l’historial de les teves respostes",
     "consents": "Consentiments",
@@ -2206,7 +2206,7 @@
     "includes": "Inclou",
     "perk": {
       "citas": {
-        "plus": "Veure qui t'ha fet like, filtrar per intenció i 5 likes destacats per setmana",
+        "plus": "Veure qui t'ha fet like, filtrar i 5 likes destacats per setmana",
         "total": "El de Plus, 10 likes destacats per setmana i els teus likes surten abans"
       }
     },
