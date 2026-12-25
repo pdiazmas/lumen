@@ -57,6 +57,51 @@ describe('Libro contable de doble entrada (BAN-02)', () => {
     expect(await balance(LAIA)).toBe(6000);
   });
 
+  test('se busca por concepto, comercio, hucha, beneficiario o persona, y nada que no se vea', async () => {
+    await topup(MARTA, 50_000);
+    await pay(MARTA, LAIA, 1250);
+    const { iban } = await wallet().accounts.require(LAIA);
+    await wallet().sepa.send(MARTA, {
+      iban: iban!,
+      beneficiary: 'Fontanería Pons',
+      concept: 'Factura 12',
+      amountCents: 300,
+      instant: true,
+      idempotencyKey: uuidv7(),
+    });
+    await wallet().merchants.charge(
+      MARTA,
+      { amountCents: 900, merchant: 'Cafè Ç 100%', idempotencyKey: uuidv7() },
+      'comida',
+    );
+    const pot = await wallet().pots.create(MARTA, { name: 'Viaje a Menorca', goalCents: null });
+    await wallet().pots.move(
+      MARTA,
+      pot.id,
+      {
+        amountCents: 700,
+        idempotencyKey: uuidv7(),
+      },
+      'in',
+    );
+    const found = async (who: string, q: string, filter: 'todo' | 'ingresos' = 'todo') =>
+      (await wallet().movements.list(who, { filter, q })).movements.map((m) => m.amountCents);
+    expect(await found(MARTA, 'CENA')).toEqual([-1250]);
+    expect(await found(MARTA, 'cafe c')).toEqual([-900]);
+    expect(await found(MARTA, '100%')).toEqual([-900]);
+    expect(await found(MARTA, '_')).toEqual([]);
+    expect(await found(MARTA, 'menorca')).toEqual([-700]);
+    expect(await found(MARTA, 'fontaneria')).toEqual([-300]);
+    // Por persona sale el pago, pero no de quién es el IBAN al que se transfirió.
+    expect(await found(MARTA, 'laiag')).toEqual([-1250]);
+    expect(await found(MARTA, 'laiag', 'ingresos')).toEqual([]);
+    // Quien recibe una transferencia busca por su concepto; a quién iba escrito no se le dice.
+    expect(await found(LAIA, 'factura')).toEqual([300]);
+    expect(await found(LAIA, 'fontaneria')).toEqual([]);
+    expect(await found(LAIA, 'marta')).toEqual([300, 1250]);
+    expect(await found(MARTA, '  ')).toHaveLength(5);
+  });
+
   test('importes que no son céntimos enteros positivos se rechazan', async () => {
     await topup(MARTA, 10_000);
     for (const amount of [0, -5, 10.5, Number.NaN]) {

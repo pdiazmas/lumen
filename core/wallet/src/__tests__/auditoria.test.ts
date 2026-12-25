@@ -467,6 +467,44 @@ describe('Peticiones, recibos, nómina y baja', () => {
     await expect(payroll(1_000_001)).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
 
+  test('un turno se paga una vez aunque lo paguen dos personas del equipo (R4A-02)', async () => {
+    env.identity.add(PEOPLE[0]!.id, PEOPLE[0]!.username);
+    await wallet().accounts.open(PEOPLE[0]!.id, OPENING);
+    await topup(LAIA, 5000);
+    await topup(PEOPLE[0]!.id, 5000);
+    const key = uuidv7();
+    const payroll = (payer: string, origin = 'contrato:1') =>
+      wallet().payments.payroll(
+        payer,
+        { to: MARTA, amountCents: 1000, concept: 'Turno', idempotencyKey: key },
+        origin,
+      );
+    const [first, second] = await Promise.all([payroll(LAIA), payroll(PEOPLE[0]!.id)]);
+    expect(second.id).toBe(first.id);
+    expect(await balance(MARTA)).toBe(1000);
+    // Otro turno es otro pago.
+    await payroll(PEOPLE[0]!.id, 'contrato:2');
+    expect(await balance(MARTA)).toBe(2000);
+  });
+
+  test('la conciliación dice si el libro no suma cero o alguien está en negativo (R4A-07)', async () => {
+    await topup(MARTA, 10_000);
+    await charge('comida');
+    expect(await wallet().ledger.audit()).toEqual({
+      sumCents: 0,
+      overdrawn: 0,
+      merchantCents: 2000,
+    });
+    // La base no deja descuadrar un asiento: se quita ese freno para imitar una avería.
+    await env.client.exec('alter table wallet.entries disable trigger entries_balanced');
+    await env.client.query(
+      `insert into wallet.entries (transfer_id, account_id, amount_cents, created_at)
+       select transfer_id, $1, -9000, created_at from wallet.entries where amount_cents = -2000`,
+      [(await wallet().accounts.require(LAIA)).id],
+    );
+    expect(await wallet().ledger.audit()).toMatchObject({ sumCents: -9000, overdrawn: 1 });
+  });
+
   test('un pago que llega mientras se cierra la cuenta no deja dinero dentro', async () => {
     await topup(MARTA, 5000);
     const [paid, closed] = await Promise.allSettled([

@@ -105,6 +105,8 @@ export const orderIntents = comida.table(
     ownerId: uuid('owner_id').notNull(),
     idempotencyKey: uuid('idempotency_key').notNull(),
     createdAt: at('created_at').notNull(),
+    /** Se está devolviendo: ya no puede acabar en pedido. */
+    voidedAt: at('voided_at'),
   },
   (t) => [uniqueIndex('order_intents_key_idx').on(t.ownerId, t.idempotencyKey)],
 );

@@ -163,7 +163,9 @@
       "remove": "Treure la foto {{n}}",
       "add": "Afegir foto",
       "failed": "No s'ha pogut pujar. Torna-ho a provar."
-    }
+    },
+    "loading": "S’està carregant…",
+    "copied": "Copiat"
   },
   "auth": {
     "createTitle": "Crear compte",
@@ -2275,7 +2277,6 @@
     "reward": "per a tu i per a cada amic que es verifiqui",
     "needUsername": "Tria el teu @usuari per tenir enllaç d'invitació.",
     "copy": "Copiar l'enllaç",
-    "copied": "Copiat",
     "share": "Compartir",
     "message": "Uneix-te a LUMEN amb mi: {{link}}",
     "yours": "Les teves invitacions",
@@ -2551,7 +2552,7 @@
     "splitThis": "Divideix aquesta despesa",
     "insights": "Resum i pressupost",
     "spent": "Gastat",
-    "received": "Rebut: {{amount}}",
+    "received": "Has rebut: {{amount}}",
     "spentOn": "En què se n’ha anat",
     "nothingSpent": "Sense despeses en aquest mes.",
     "statement": "Extracte",
@@ -2619,11 +2620,11 @@
       "retrying": "No va sortir el {{date}}. Ho tornem a provar",
       "tooMany": "Has arribat al màxim de pagaments programats. Cancel·la’n algun abans.",
       "ended": "No va sortir el {{date}} i ja no es provarà",
-      "payNow": "Pagar ara",
-      "remove": "Treure",
-      "removeTo": "Treure de la llista el pagament a {{name}}",
+      "payNow": "Paga ara",
+      "remove": "Treu",
+      "removeTo": "Treu de la llista el pagament a {{name}}",
       "cancelConfirm": "Cancel·lar els pagaments",
-      "keep": "Mantenir el pagament"
+      "keep": "Mantén el pagament"
     },
     "subs": {
       "title": "Subscripcions",
@@ -2684,7 +2685,9 @@
         "report": "Si ja has donat alguna dada, congela les targetes a Banc i escriu-nos des d’Ajuda."
       },
       "unknownTitle": "Ara no ho podem comprovar",
-      "unknownText": "No hi ha connexió. Si et truquen en nom de LUMEN, penja i torna-ho a mirar aquí."
+      "unknownText": "No hi ha connexió. Si et truquen en nom de LUMEN, penja i torna-ho a mirar aquí.",
+      "checking": "S’està comprovant…",
+      "checkingText": "Mirem si algú de l’equip t’està trucant ara mateix."
     },
     "debits": {
       "title": "Rebuts domiciliats",
@@ -2742,10 +2745,10 @@
     "transferSpeed": "Tipus",
     "arrivesOn": "Arribada",
     "onTheWay": "En camí",
-    "shareReceipt": "Compartir justificant",
-    "payAgain": "Repetir aquest pagament",
+    "shareReceipt": "Comparteix el justificant",
+    "payAgain": "Repeteix aquest pagament",
     "potGoalOnly": "Objectiu: {{goal}}",
-    "keepCard": "Conservar la targeta",
+    "keepCard": "Conserva la targeta",
     "declined": "Compres rebutjades",
     "declineReason": {
       "inactiva": "La targeta no està activada.",
@@ -2761,10 +2764,10 @@
       "cancelada": "Aquesta targeta ja no val."
     },
     "cashOut": {
-      "title": "Treure els teus diners",
+      "title": "Treu els teus diners",
       "text": "Transfereix-los a un compte teu en un altre banc. El que tinguis en guardioles passa abans al teu compte.",
-      "transfer": "Transferir a un altre banc",
-      "emptyPots": "Passar les guardioles al compte",
+      "transfer": "Transfereix a un altre banc",
+      "emptyPots": "Passa les guardioles al compte",
       "none": "No queden diners",
       "noneText": "El teu compte i les teves guardioles estan a zero.",
       "onlyOut": "Ara només pots transferir a altres bancs, no a comptes de LUMEN.",
@@ -2772,13 +2775,22 @@
       "restrictedText": "Mentre duri no pots pagar ni recarregar. El que cobris entra igualment i pots treure els teus diners a un altre banc.",
       "unverified": "Verifica la teva identitat",
       "unverifiedText": "Fins llavors no pots pagar ni recarregar, però sí treure els teus diners a un altre banc.",
-      "noOpening": "Mentre duri no pots obrir un compte de Banc. A «Les teves denúncies» pots veure el motiu i reclamar."
+      "noOpening": "Mentre duri no pots obrir un compte de Banc. A «Les teves denúncies» pots veure el motiu i reclamar.",
+      "emptyPotsText_one": "Es tanca la teva guardiola i els diners tornen al compte.",
+      "emptyPotsText_other": "Es tanquen les teves {{count}} guardioles i els diners tornen al compte."
     },
     "repeated": {
       "title": "Això ja estava fet",
       "text": "Es va fer el {{at}} i no s'ha enviat una altra vegada.",
-      "again": "Fer-ne un altre d'igual"
-    }
+      "again": "Fes-ne un altre d’igual"
+    },
+    "searchMovements": "Cerca per concepte, comerç o persona",
+    "noMovementsFound": "Cap moviment coincideix",
+    "copyCardNumber": "Copia el número",
+    "yourIban": "El teu IBAN",
+    "yourIbanText": "Dona’l a qui t’hagi d’ingressar diners.",
+    "copyIban": "Copia l’IBAN",
+    "shareIban": "Comparteix l’IBAN"
   },
   "comida": {
     "all": "Tot",
@@ -2846,7 +2858,7 @@
     "notRefunded": "No reemborsable",
     "cancelFailed": "Aquesta comanda ja no es pot cancel·lar.",
     "cannotCancel": "La comanda ja no es pot cancel·lar.",
-    "refundedText": "T'hem tornat {{amount}} a la teva Cartera.",
+    "refundedText": "Et tornem {{amount}} a la teva Cartera.",
     "repeat": "Repeteix",
     "ongoing": "En curs",
     "past": "Anteriors",
@@ -2979,7 +2991,7 @@
       "text": "Explica’ns-ho",
       "refund": "Et tornem {{amount}} al teu compte.",
       "send": "Envia la incidència",
-      "done": "Incidència: {{reason}}. T’hem tornat {{amount}}.",
+      "done": "Incidència: {{reason}}. Et tornem {{amount}}.",
       "review": "Ho revisa el restaurant. Si no va arribar, et tornem {{amount}} al teu compte.",
       "pending": "Incidència: {{reason}}. L'està revisant el restaurant.",
       "support": "Incidència: {{reason}}. L'està revisant l'equip de LUMEN.",
@@ -3087,7 +3099,7 @@
       "invoiceNote": "Document de prova sense validesa fiscal.",
       "entry": "Cobraments i factures"
     },
-    "rejectedText": "El restaurant no ha pogut preparar la teva comanda. T’hem tornat {{amount}}.",
+    "rejectedText": "El restaurant no ha pogut preparar la teva comanda. Et tornem {{amount}}.",
     "bookingDiscount": "−{{percent}} % en reservar",
     "bookingDiscountText": "El descompte s'aplica a la carta en arribar, en reservar per LUMEN.",
     "discountAtTable": "−{{percent}} % a la carta amb aquesta reserva",

@@ -1,12 +1,11 @@
-import { Avatar, Button, ListItem, Text, space, useAnnouncement } from '@lumen/ui';
-import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { Avatar, Button, ListItem, Text, space } from '@lumen/ui';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { track } from '@/analytics/track';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
+import { CopyButton } from '@/shell/CopyButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { plusApi } from './api';
@@ -17,9 +16,7 @@ export default function Invite() {
   const { t } = useTranslation();
   const euros = useEuros();
   const { data, failed, reload } = useFocusedResource(plusApi.invitations);
-  const [copied, setCopied] = useState(false);
   const link = data?.code ? inviteLink(data.code) : null;
-  useAnnouncement(copied ? t('invite.copied') : null, true);
   const reward = euros(data?.rewardCents ?? 0);
 
   return (
@@ -46,13 +43,7 @@ export default function Invite() {
       {link ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           <View style={{ flexGrow: 1 }}>
-            <Button
-              label={copied ? t('invite.copied') : t('invite.copy')}
-              icon="copiar"
-              variant="secondary"
-              block
-              onPress={() => void Clipboard.setStringAsync(link).then(() => setCopied(true))}
-            />
+            <CopyButton label={t('invite.copy')} text={link} />
           </View>
           <View style={{ flexGrow: 1 }}>
             <Button

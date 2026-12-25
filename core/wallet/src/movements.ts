@@ -5,17 +5,38 @@ import {
   type MovementPage,
   type MovementQuery,
 } from '@lumen/contracts';
-import { and, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  ne,
+  not,
+  or,
+  sql,
+  type Column,
+  type SQL,
+} from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import { idFrom } from './calendar';
 import type { WalletContext } from './context';
 import type { AccountRow, TransferRow } from './ledger';
+import { nameKey } from './names';
 import { accounts, pots, sepaTransfers, transfers } from './schema';
 
 export const PAGE_SIZE = 30;
 
 /** Referencia legible de un movimiento, estable y sin datos de nadie. */
 const referenceOf = (id: string) => `LUM-${id.slice(-8).toUpperCase()}`;
+
+/** Letras con acento y la que les toca sin él, para buscar igual con acentos o sin ellos. */
+const ACCENTS = ['áàâäãéèêëíìîïóòôöõúùûüñç', 'aaaaaeeeeiiiiooooouuuunc'] as const;
+
+/** El texto lleva lo buscado (`key`, ya sin mayúsculas ni acentos) en cualquier sitio. */
+const contains = (text: Column, key: string) =>
+  sql`position(${key} in translate(lower(${text}), ${ACCENTS[0]}, ${ACCENTS[1]})) > 0`;
 
 /** Movimientos de una cuenta (BAN-02): cada asiento visto desde uno de sus dos lados. */
 export class MovementService {
@@ -27,6 +48,58 @@ export class MovementService {
   /** Transferir un céntimo a un IBAN no puede decir de quién es: solo se ve el nombre que se tecleó. */
   private hidesOwner(account: AccountRow, row: TransferRow): boolean {
     return row.kind === 'transferencia' && row.debitAccountId === account.id;
+  }
+
+  /**
+   * Los asientos que llevan lo buscado en lo que esta cuenta ve de ellos: el concepto, la hucha, el
+   * beneficiario de lo que ella envió o la otra persona. Lo que no se le enseña (a quién iba una
+   * transferencia que recibe, de quién es el IBAN al que envía) tampoco se puede buscar.
+   */
+  private async matching(account: AccountRow, key: string): Promise<SQL | undefined> {
+    const { db, identity } = this.ctx;
+    const outgoing = eq(transfers.debitAccountId, account.id);
+    const other = sql`case when ${outgoing} then ${transfers.creditAccountId} else ${transfers.debitAccountId} end`;
+    const known = await db
+      .selectDistinct({ id: accounts.id, ownerId: accounts.ownerId })
+      .from(transfers)
+      .innerJoin(accounts, sql`${accounts.id} = ${other}`)
+      .where(
+        and(
+          or(outgoing, eq(transfers.creditAccountId, account.id)),
+          sql`${accounts.ownerId} is not null`,
+        ),
+      );
+    const people = await identity.profiles(known.map((a) => a.ownerId!));
+    const found = new Set(
+      people
+        .filter((p) => [p.username, p.displayName ?? ''].some((n) => nameKey(n).includes(key)))
+        .map((p) => p.accountId),
+    );
+    const theirs = known.filter((a) => found.has(a.ownerId!)).map((a) => a.id);
+    const isTransfer = eq(transfers.kind, 'transferencia');
+    const inDetails = db
+      .select({ id: sepaTransfers.transferId })
+      .from(sepaTransfers)
+      .where(
+        and(
+          eq(sepaTransfers.transferId, transfers.id),
+          or(
+            contains(sepaTransfers.concept, key),
+            and(outgoing, contains(sepaTransfers.beneficiary, key)),
+          ),
+        ),
+      );
+    const inPots = db
+      .select({ id: pots.id })
+      .from(pots)
+      .where(and(eq(pots.ownerId, account.ownerId!), contains(pots.name, key)));
+    return or(
+      and(or(not(isTransfer), outgoing), contains(transfers.concept, key)),
+      and(isTransfer, sql`exists ${inDetails}`),
+      inArray(transfers.debitAccountId, inPots),
+      inArray(transfers.creditAccountId, inPots),
+      theirs.length ? and(not(and(isTransfer, outgoing)!), inArray(other, theirs)) : undefined,
+    );
   }
 
   /** Del más reciente al más antiguo. Los identificadores son UUID v7: ordenan por fecha. */
@@ -42,10 +115,17 @@ export class MovementService {
       ingresos: and(incoming, notSaving),
       personas: and(or(outgoing, incoming), eq(transfers.kind, 'pago')),
     }[query.filter];
+    const key = nameKey(query.q ?? '');
     const rows = await this.ctx.db
       .select()
       .from(transfers)
-      .where(and(mine, query.cursor ? lt(transfers.id, query.cursor) : undefined))
+      .where(
+        and(
+          mine,
+          key ? await this.matching(account, key) : undefined,
+          query.cursor ? lt(transfers.id, query.cursor) : undefined,
+        ),
+      )
       .orderBy(desc(transfers.id))
       .limit(PAGE_SIZE + 1);
     const page = rows.slice(0, PAGE_SIZE);

@@ -733,6 +733,7 @@ describe('Contrato, pago del turno y valoraciones (TRA-24, 26, 27, 28)', () => {
     // Si la Cartera falla, el turno queda sin pagar y el reintento repite la misma operación.
     walletDown = true;
     await expect(pay()).rejects.toBeTruthy();
+    expect((await trabajo().contracts.listMine(MARTA))[0]!.paidAt).toBeNull();
     walletDown = false;
     const both = await Promise.all([pay(), pay()]);
     expect(paid).toHaveLength(1);

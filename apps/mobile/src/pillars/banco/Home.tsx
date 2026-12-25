@@ -11,7 +11,7 @@ import {
   type IconName,
 } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -20,6 +20,7 @@ import { usePreferences } from '@/state/preferences';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { bancoApi } from './api';
+import { IbanSheet } from './IbanSheet';
 import { maskIban } from './money';
 import { MovementRow } from './MovementRow';
 import { SecurityNotice } from './SecurityNotice';
@@ -67,12 +68,14 @@ export function Home({
     };
   }, []);
   const { data, failed, reload } = useFocusedResource(load);
+  const [showingIban, setShowingIban] = useState(false);
   const pending = data?.pending ?? [];
   const delta = account.weekDeltaCents;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !data}
+      loading={!data && !failed}
       header={
         <ScreenHeader
           title={t('banco.title')}
@@ -104,12 +107,14 @@ export function Home({
         }
         iban={maskIban(account.iban)}
         ibanLabel={t('banco.ibanEnding', { last: account.iban.slice(-4) })}
+        onIbanPress={() => setShowingIban(true)}
         hidden={hideBalance}
         onHiddenChange={setHideBalance}
         hiddenLabel={t('banco.balanceHidden')}
         hideLabel={t('banco.hide')}
         showLabel={t('banco.show')}
       />
+      {showingIban ? <IbanSheet iban={account.iban} onClose={() => setShowingIban(false)} /> : null}
       {limited ? (
         <SecurityAlert
           tone="warning"

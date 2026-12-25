@@ -178,7 +178,8 @@ export class ContractService {
   /**
    * Paga el turno a la cuenta LUMEN de quien lo hizo (TRA-27). El importe lo calcula el servidor:
    * horas por precio de la hora. Paga quien gestiona la empresa, desde su cuenta de Banco, y el
-   * contrato hace de clave de la operación: no se paga dos veces.
+   * contrato hace de clave de la operación: la Cartera no lo paga dos veces, tampoco si lo intentan
+   * dos gestores o si la respuesta se perdió. Solo consta pagado cuando ella lo confirma (PRI-13).
    */
   async pay(actorId: string, id: string): Promise<WorkContract> {
     const row = await this.row(id);
@@ -187,32 +188,20 @@ export class ContractService {
     const amountCents = shiftTotal(row);
     if (!amountCents || !row.workerSignedAt) throw new LumenError('CONFLICT');
     if (!this.ctx.wallet) throw new LumenError('PILLAR_DISABLED');
-    // El turno se reserva antes de mover dinero: si dos gestores pagan a la vez, solo uno llega a
-    // la Cartera (cada uno tendría su propia clave de operación y no se frenarían entre sí).
-    const paidAt = this.ctx.clock.now();
-    const unpaid = and(eq(contracts.id, id), isNull(contracts.paidAt));
-    const claimed = await this.ctx.db
+    const payment = await this.ctx.wallet.pay(actorId, {
+      to: row.workerId,
+      amountCents,
+      concept: row.jobTitle.slice(0, 140),
+      idempotencyKey: id,
+    });
+    const [paid] = await this.ctx.db
       .update(contracts)
-      .set({ paidAt })
-      .where(unpaid)
-      .returning({ id: contracts.id });
-    if (!claimed.length) return this.view('empresa', await this.row(id));
-    const payment = await this.ctx.wallet
-      .pay(actorId, {
-        to: row.workerId,
-        amountCents,
-        concept: row.jobTitle.slice(0, 140),
-        // La clave es el propio contrato: un reintento tras un fallo a medias repite el mismo
-        // movimiento en la Cartera en vez de crear otro, venga con la clave que venga.
-        idempotencyKey: id,
-      })
-      .catch(async (error: unknown) => {
-        await this.ctx.db.update(contracts).set({ paidAt: null }).where(eq(contracts.id, id));
-        throw error;
-      });
-    await this.ctx.db.update(contracts).set({ paymentId: payment.id }).where(eq(contracts.id, id));
+      .set({ paidAt: this.ctx.clock.now(), paymentId: payment.id })
+      .where(and(eq(contracts.id, id), isNull(contracts.paidAt)))
+      .returning();
+    if (!paid) return this.view('empresa', await this.row(id));
     await this.companies.log(row.companyId, actorId, 'turno-pagado', row.jobTitle);
-    return this.view('empresa', { ...row, paidAt, paymentId: payment.id });
+    return this.view('empresa', paid);
   }
 
   /** Valoración a la otra parte (TRA-28): con el contrato firmado y una sola vez por lado. */

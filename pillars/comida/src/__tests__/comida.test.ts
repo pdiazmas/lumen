@@ -442,6 +442,32 @@ describe('Incidencias y reembolsos (COM-26)', () => {
     expect(await comida().settleIntents()).toBe(0);
   });
 
+  test('un cobro que ya se está devolviendo no puede acabar además en un pedido (R4A-03)', async () => {
+    const input = await twoRices();
+    env.wallet.loseNextChargeReply = true;
+    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    later(11 * MINUTE);
+    // La devolución se queda a medias: el intento sigue anulado y repetir el pedido no lo aprovecha.
+    env.wallet.failNextRefund = true;
+    await expect(comida().settleIntents()).rejects.toThrow();
+    await expect(comida().orders.create(MARTA, input)).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await comida().settleIntents()).toBe(1);
+    expect(env.wallet.balance(MARTA)).toBe(10_000);
+    expect(await comida().orders.list(MARTA)).toEqual([]);
+  });
+
+  test('el mismo pedido dos veces a la vez cobra y se guarda una sola vez', async () => {
+    const input = await twoRices();
+    const both = await Promise.all([
+      comida().orders.create(MARTA, input),
+      comida().orders.create(MARTA, input),
+    ]);
+    expect(both[0].id).toBe(both[1].id);
+    expect(env.wallet.balance(MARTA)).toBe(10_000 - 3090);
+    later(11 * MINUTE);
+    expect(await comida().settleIntents()).toBe(0);
+  });
+
   test('si la cartera falla, el reembolso de la incidencia se reintenta', async () => {
     const order = await comida().orders.create(MARTA, await twoRices());
     later(2 * HOUR);
@@ -731,7 +757,8 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     traces: [],
     diets: [],
   };
-  const open = () => comida().owners.create(LAIA, HOUSE);
+  const open = (change: Partial<OwnedRestaurantInput> = {}) =>
+    comida().owners.create(LAIA, { ...HOUSE, ...change });
   /** Marta pide fricandó para recoger en el restaurante de Laia. */
   const stews = (restaurantId: string, dishId: string, quantity: number): OrderCreate => ({
     restaurantId,
@@ -891,6 +918,57 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
       code: 'CONFLICT',
     });
     expect(env.wallet.balance(LAIA)).toBe(2160);
+  });
+
+  test('un pedido con un «no llegó» abierto no se liquida hasta que se decide (R4A-01)', async () => {
+    const { house, order } = await orderStew(2);
+    env.wallet.balances.set(LAIA, 0);
+    const claim: OrderIssueInput = { reason: 'no-llego', items: [], text: '' };
+    later(2 * HOUR);
+    await comida().orders.report(MARTA, order.id, claim);
+    expect(await comida().settlements.heldCents()).toBe(2400);
+    later(26 * HOUR);
+    const settle = () => comida().settlements.settle(LAIA, house.id);
+    await expect(settle()).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect((await comida().settlements.list(LAIA, house.id)).pending.orders).toBe(0);
+    // Quien vende tampoco se da de baja con eso sin decidir.
+    await expect(comida().assertSettled(LAIA)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
+    await comida().orders.answerClaim('revision', order.id, false, { restaurantId: house.id });
+    await expect(settle()).rejects.toMatchObject({ code: 'CONFLICT' });
+    await comida().orders.answerClaim('soporte', order.id, false, { answer: 'Consta la entrega.' });
+    expect(await settle()).toMatchObject({ orders: 1, netCents: 2160, paid: true });
+    expect(await comida().settlements.heldCents()).toBe(0);
+  });
+
+  test('el envío no se queda sin dueño: va con la comisión de LUMEN (R4A-06)', async () => {
+    const house = await open({ deliveryFeeCents: 250 });
+    const stew = await comida().owners.addDish(LAIA, house.id, STEW);
+    env.wallet.balances.set(LAIA, 0);
+    await comida().orders.create(MARTA, {
+      ...stews(house.id, stew.id, 1),
+      mode: 'domicilio',
+      address: 'Carrer Major 14',
+      expectedTotalCents: STEW.priceCents + 250,
+    });
+    later(48 * HOUR);
+    const payout = jest.spyOn(env.wallet, 'payout');
+    const paid = await comida().settlements.settle(LAIA, house.id);
+    expect(paid).toMatchObject({ grossCents: 1200, commissionCents: 120, netCents: 1080 });
+    expect(payout).toHaveBeenCalledWith(
+      LAIA,
+      expect.objectContaining({ amountCents: 1080, feeCents: 370 }),
+    );
+  });
+
+  test('lo que entra mientras se da de baja quien vende se cancela y se devuelve (R4A-04)', async () => {
+    const { order } = await orderStew(2);
+    env.wallet.failNextRefund = true;
+    await comida().purgeAccount(LAIA);
+    expect(await comida().orders.get(MARTA, order.id)).toMatchObject({
+      status: 'cancelado',
+      rejected: true,
+    });
+    await expectRefundRetried();
   });
 
   test('una baja ingresa antes lo vendido, y espera si el dinero aún puede moverse', async () => {

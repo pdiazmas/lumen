@@ -126,7 +126,12 @@ export const MovementFilterSchema = z.enum(MOVEMENT_FILTERS);
 export type MovementFilter = z.infer<typeof MovementFilterSchema>;
 
 export const MovementQuerySchema = z
-  .object({ cursor: IdSchema.optional(), filter: MovementFilterSchema.default('todo') })
+  .object({
+    cursor: IdSchema.optional(),
+    filter: MovementFilterSchema.default('todo'),
+    /** Parte del concepto, del comercio o del nombre de la otra persona. */
+    q: z.string().trim().max(40).optional(),
+  })
   .strict();
 export type MovementQuery = z.infer<typeof MovementQuerySchema>;
 

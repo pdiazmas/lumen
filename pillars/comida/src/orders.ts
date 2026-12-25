@@ -10,7 +10,7 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
@@ -20,9 +20,9 @@ import { cancellationOf, courierProgress, statusOf, timeline } from './timeline'
 type OrderRow = typeof orders.$inferSelect;
 type ItemRow = typeof orderItems.$inferSelect;
 
-/** Pedidos que se enseñan en la lista: los últimos. */
 /** Lo que se tiene a la vista en los avisos una devolución denegada. */
 const DENIED_MS = 30 * 24 * 3600_000;
+/** Pedidos que se enseñan en la lista: los últimos. */
 const ORDERS_SHOWN = 50;
 const HOUR_MS = 3_600_000;
 /** Incidencias «no llegó» que caben en una cola. */
@@ -191,16 +191,28 @@ export class OrderService {
     if (totalCents !== input.expectedTotalCents) throw new LumenError('CONFLICT');
 
     const createdAt = this.ctx.clock.now();
-    const id = uuidv7(createdAt.getTime());
-    const intent = and(
-      eq(orderIntents.ownerId, ownerId),
-      eq(orderIntents.idempotencyKey, input.idempotencyKey),
-    );
-    // Queda escrito que se va a cobrar antes de cobrar (EST-40).
+    // Queda escrito que se va a cobrar antes de cobrar (EST-40). Quien reintenta sigue con el mismo
+    // intento: así pedido y devolución llevan siempre su identificador.
     await this.ctx.db
       .insert(orderIntents)
-      .values({ id, ownerId, idempotencyKey: input.idempotencyKey, createdAt })
+      .values({
+        id: uuidv7(createdAt.getTime()),
+        ownerId,
+        idempotencyKey: input.idempotencyKey,
+        createdAt,
+      })
       .onConflictDoNothing();
+    const [intent] = await this.ctx.db
+      .select()
+      .from(orderIntents)
+      .where(
+        and(
+          eq(orderIntents.ownerId, ownerId),
+          eq(orderIntents.idempotencyKey, input.idempotencyKey),
+        ),
+      );
+    if (!intent || intent.voidedAt) throw new LumenError('CONFLICT');
+    const { id } = intent;
     // Si el cobro falla, el intento se queda: puede haberse cobrado sin llegar la respuesta, y
     // `settleIntents` lo comprueba después.
     const payment = await this.ctx.wallet.charge(ownerId, {
@@ -210,7 +222,12 @@ export class OrderService {
     });
     try {
       await this.ctx.db.transaction(async (tx) => {
-        await tx.delete(orderIntents).where(intent);
+        const [live] = await tx
+          .delete(orderIntents)
+          .where(and(eq(orderIntents.id, id), isNull(orderIntents.voidedAt)))
+          .returning();
+        // Ya lo ha guardado otra petición igual, o se está devolviendo: aquí no hay pedido que hacer.
+        if (!live) throw new LumenError('CONFLICT');
         if (group) await this.groups.hold(tx, group.id, group.paysFee);
         await tx.insert(orders).values({
           id,
@@ -243,7 +260,8 @@ export class OrderService {
         );
       });
     } catch (error) {
-      // Dos peticiones iguales a la vez: la otra ya ha guardado el pedido de este cobro.
+      // Anular espera a la otra petición igual que esté guardando el pedido de este cobro.
+      await this.voidIntent(id);
       const other = await this.byKey(ownerId, input.idempotencyKey);
       if (other) return this.get(ownerId, other.id);
       // Cobrado y sin pedido: se devuelve el dinero antes de avisar del fallo.
@@ -252,10 +270,20 @@ export class OrderService {
         amountCents: totalCents,
         idempotencyKey: id,
       });
-      await this.ctx.db.delete(orderIntents).where(intent);
+      await this.ctx.db.delete(orderIntents).where(eq(orderIntents.id, id));
       throw error;
     }
     return this.get(ownerId, id);
+  }
+
+  /** Desde aquí el intento ya no puede ser un pedido. Dice si seguía ahí. */
+  private async voidIntent(id: string): Promise<boolean> {
+    const voided = await this.ctx.db
+      .update(orderIntents)
+      .set({ voidedAt: this.ctx.clock.now() })
+      .where(eq(orderIntents.id, id))
+      .returning({ id: orderIntents.id });
+    return voided.length > 0;
   }
 
   /**
@@ -272,10 +300,9 @@ export class OrderService {
   }
 
   private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<void> {
-    const ordered = await this.byKey(row.ownerId, row.idempotencyKey);
-    const charge = ordered
-      ? null
-      : await this.ctx.wallet.findCharge(row.ownerId, row.idempotencyKey);
+    // Si ya no está, un reintento lo acaba de convertir en pedido.
+    if (!(await this.voidIntent(row.id))) return;
+    const charge = await this.ctx.wallet.findCharge(row.ownerId, row.idempotencyKey);
     if (charge) {
       await this.ctx.wallet.refund(row.ownerId, {
         movementId: charge.id,
@@ -545,6 +572,31 @@ export class OrderService {
       .from(orders)
       .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
     return eachOrFail(pending, (row) => this.refund(row));
+  }
+
+  /**
+   * Baja de quien vende: lo que entró mientras se cerraba la cuenta ya no tiene quien lo prepare ni
+   * a quién pagárselo, así que se cancela y se devuelve entero.
+   */
+  async rejectUnsettled(restaurantIds: string[]): Promise<void> {
+    if (!restaurantIds.length) return;
+    const rejected = await this.ctx.db
+      .update(orders)
+      .set({
+        cancelledAt: this.ctx.clock.now(),
+        refundCents: sql`${orders.totalCents}`,
+        rejected: true,
+      })
+      .where(
+        and(
+          inArray(orders.restaurantId, restaurantIds),
+          isNull(orders.settlementId),
+          isNull(orders.cancelledAt),
+          eq(orders.refundCents, 0),
+        ),
+      )
+      .returning();
+    for (const row of rejected) await this.refundNow(row);
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */

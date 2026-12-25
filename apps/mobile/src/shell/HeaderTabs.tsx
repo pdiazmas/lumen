@@ -33,6 +33,7 @@ export function HeaderTabs<K extends string>({
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => {
               if (selected) return;
               haptic.select();

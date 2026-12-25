@@ -7,6 +7,8 @@ import type {
   Pot,
   TransferCheckResult,
 } from '@lumen/contracts';
+import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { AppState } from 'react-native';
 import { act, fireEvent, renderHook, renderRouter, screen, waitFor } from '@/testing/render';
@@ -197,6 +199,107 @@ describe('Portada y movimientos (BAN-02)', () => {
     await fireEvent.press(screen.getByText('Recarga con tarjeta'));
     expect(await screen.findByText('LUM-000003A2')).toBeTruthy();
     expect(screen.getByText('Completado')).toBeTruthy();
+  });
+});
+
+describe('Ronda 4 de la auditoría', () => {
+  const HOME = {
+    '/v1/banco/account': twice(ACCOUNT),
+    '/v1/banco/movements': twice({ movements: [], next: null }),
+    '/v1/banco/requests': twice({ requests: [] }),
+  };
+
+  test('al tocar el IBAN se ve entero y se copia (R4B-08)', async () => {
+    const copy = jest.spyOn(Clipboard, 'setStringAsync').mockResolvedValue(true);
+    mockServer(HOME);
+    await renderRouter(routes(), { initialUrl: '/banco' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'IBAN terminado en 4417' }));
+    expect(await screen.findByText('ES12 9999 0001 0012 3456 4417')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Copiar el IBAN' }));
+    expect(await screen.findByRole('button', { name: 'Copiado' })).toBeTruthy();
+    expect(copy).toHaveBeenCalledWith('ES12 9999 0001 0012 3456 4417');
+    copy.mockRestore();
+  });
+
+  test('los movimientos se buscan en el servidor y se dice si no hay ninguno (R4B-09)', async () => {
+    const calls = mockServer({
+      '/v1/banco/movements': [
+        { movements: [movement(), TOPUP], next: null },
+        { movements: [], next: null },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/movimientos' });
+    await screen.findByText('Enviado a Laia Giró');
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar por concepto, comercio o persona'),
+      ' café & té ',
+    );
+    expect(await screen.findByText('Ningún movimiento coincide')).toBeTruthy();
+    expect(calls.at(-1)?.query).toBe('?filter=todo&q=caf%C3%A9%20%26%20t%C3%A9');
+  });
+
+  test('si otro mes no carga, no se ven las cifras del anterior con su nombre (R4B-01)', async () => {
+    const summary = {
+      month: monthsAgo(0),
+      spentCents: 42_000,
+      receivedCents: 0,
+      byKind: [],
+      budgetCents: null,
+    };
+    mockServer({ '/v1/banco/summary': [summary, serverFailure(500, 'INTERNAL')] });
+    await renderRouter(routes(), { initialUrl: '/banco/resumen' });
+    expect(await screen.findByText(/^420,00\s€$/)).toBeTruthy();
+    const [, before] = screen.getAllByRole('button', { name: / de 20\d\d$/ });
+    await fireEvent.press(before!);
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByText(/^420,00\s€$/)).toBeNull();
+  });
+
+  test.each(['/banco/enviar', '/banco/dividir'])(
+    'en %s, una búsqueda que falla no dice que no hay nadie (R4B-02, R4B-03)',
+    async (initialUrl) => {
+      const nobody = 'Nadie con ese usuario tiene cuenta en Banco';
+      mockServer({
+        '/v1/banco/payees': [
+          { recent: [LAIA], results: [] },
+          serverFailure(500, 'INTERNAL'),
+          { recent: [LAIA], results: [] },
+        ],
+      });
+      await renderRouter(routes(), { initialUrl });
+      await screen.findByText('Laia Giró');
+      await fireEvent.changeText(screen.getByLabelText('Buscar por @usuario'), 'montse');
+      const retry = await screen.findByRole('button', { name: 'Reintentar' });
+      expect(screen.queryByText(nobody)).toBeNull();
+      await fireEvent.press(retry);
+      expect(await screen.findByText(nobody)).toBeTruthy();
+    },
+  );
+
+  test('sin saber el saldo no se dice que falta dinero ni se puede seguir (R4B-04)', async () => {
+    mockServer({
+      '/v1/banco/beneficiaries': [serverFailure(500, 'INTERNAL')],
+      '/v1/banco/account': [ACCOUNT],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/transferir?importe=248,60' });
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(screen.queryByText('No tienes saldo suficiente')).toBeNull();
+    expect(screen.queryByText(/^Disponible/)).toBeNull();
+  });
+
+  test('una pantalla que tarda lo dice (ACC-14)', async () => {
+    let answer: (value: BankStatus) => void = () => undefined;
+    const status = jest
+      .spyOn(bancoApi, 'status')
+      .mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    mockServer({ '/v1/banco/pots': twice(NO_POTS) });
+    await renderRouter(routes(), { initialUrl: '/banco/comisiones' });
+    // Se abre ya con el reloj de verdad: el aviso sale pasado un momento.
+    await act(async () => router.push('/banco/sacar'));
+    expect(await screen.findByLabelText('Cargando…')).toBeTruthy();
+    await act(async () => answer(ACCOUNT));
+    expect(screen.queryByLabelText('Cargando…')).toBeNull();
+    status.mockRestore();
   });
 });
 
@@ -736,9 +839,18 @@ describe('Transferir a un IBAN (BAN-10)', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Pasar las huchas a la cuenta' }),
     );
-    await waitFor(() => expect(screen.queryByText('Viaje a Menorca')).toBeNull());
+    // Con dinero en huchas no se ofrece aún transferir, y cerrarlas se confirma.
+    expect(screen.queryByRole('button', { name: 'Transferir a otro banco' })).toBeNull();
+    expect(
+      await screen.findByText('Se cierra tu hucha y su dinero vuelve a la cuenta.'),
+    ).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith(pot().id))).toBe(false);
+    // En el árbol, la hoja va antes que el pie.
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Pasar las huchas a la cuenta' })[0]!,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir a otro banco' }));
     expect(calls.some((c) => c.path.endsWith(pot().id))).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Transferir a otro banco' }));
     expect(await screen.findByDisplayValue('248,60')).toBeTruthy();
   });
 

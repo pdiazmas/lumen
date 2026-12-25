@@ -184,6 +184,34 @@ export class Ledger {
     return row ?? null;
   }
 
+  /**
+   * Lo que tiene que cumplirse siempre: todo suma cero y nadie, ni una hucha, está en negativo. Da
+   * además lo que hay en `comercios`, para compararlo con lo que los pilares dicen tener pendiente.
+   */
+  async audit(): Promise<{ sumCents: number; overdrawn: number; merchantCents: number }> {
+    const totals = this.ctx.db
+      .select({
+        accountId: entries.accountId,
+        cents: sql<string>`sum(${entries.amountCents})`.as('cents'),
+      })
+      .from(entries)
+      .groupBy(entries.accountId)
+      .as('totals');
+    const [row] = await this.ctx.db
+      .select({
+        sum: sql<string>`coalesce(sum(${totals.cents}), 0)`,
+        overdrawn: sql<string>`count(*) filter (where ${accounts.system} is null and ${totals.cents} < 0)`,
+        merchants: sql<string>`coalesce(sum(${totals.cents}) filter (where ${accounts.system} = 'comercios'), 0)`,
+      })
+      .from(totals)
+      .innerJoin(accounts, eq(accounts.id, totals.accountId));
+    return {
+      sumCents: Number(row!.sum),
+      overdrawn: Number(row!.overdrawn),
+      merchantCents: Number(row!.merchants),
+    };
+  }
+
   /** Lo ya devuelto de un cargo. */
   async refundedCents(tx: WalletTx, chargeId: string): Promise<number> {
     const [row] = await tx
@@ -245,6 +273,21 @@ export class Ledger {
     if (existing) {
       if (sameOperation(existing, posting)) return existing;
       throw new LumenError('CONFLICT');
+    }
+    if (posting.kind === 'nomina') {
+      // La clave es de cada pagador; el turno, de toda la empresa: si ya lo pagó otra persona del
+      // equipo, es ese pago. Con la cuenta de quien cobra bloqueada, dos a la vez van en fila.
+      const [paid] = await tx
+        .select()
+        .from(transfers)
+        .where(
+          and(
+            eq(transfers.creditAccountId, posting.credit.id),
+            eq(transfers.kind, 'nomina'),
+            eq(transfers.origin, posting.origin!),
+          ),
+        );
+      if (paid) return paid;
     }
     if (!open) throw new LumenError('NOT_FOUND');
     if (posting.kind === 'nomina' || isSending(posting.kind)) {

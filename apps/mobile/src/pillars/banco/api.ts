@@ -60,10 +60,11 @@ export const bancoApi = {
   status: () => authedRequest(`${BASE}/account`, { schema: BankStatusSchema }),
   open: (body: BankAccountOpen) =>
     authedRequest(`${BASE}/account`, { method: 'POST', body, schema: BankAccountSchema }),
-  movements: (filter: MovementFilter, cursor: string | null) =>
-    authedRequest(`${BASE}/movements?filter=${filter}${cursor ? `&cursor=${id(cursor)}` : ''}`, {
-      schema: MovementPageSchema,
-    }),
+  movements: (filter: MovementFilter, cursor: string | null, search = '') =>
+    authedRequest(
+      `${BASE}/movements?filter=${filter}${search ? `&q=${id(search)}` : ''}${cursor ? `&cursor=${id(cursor)}` : ''}`,
+      { schema: MovementPageSchema },
+    ),
   movement: (movementId: string) =>
     authedRequest(`${BASE}/movements/${id(movementId)}`, { schema: MovementSchema }),
   movementDetails: (movementId: string) =>

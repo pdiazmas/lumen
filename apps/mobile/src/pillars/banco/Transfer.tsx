@@ -72,8 +72,8 @@ export default function Transfer() {
     written.current = '';
   };
   const cents = parseAmount(amount);
-  const balance = data?.balance ?? 0;
-  const short = cents !== null && cents > balance;
+  // Hasta saber el saldo no se dice ni que hay ni que falta dinero.
+  const short = !!data && cents !== null && cents > data.balance;
   const ibanWrong = ibanDone && !!iban.trim() && !IbanSchema.safeParse(iban).success;
   const body = SepaTransferCreateSchema.omit({ idempotencyKey: true }).safeParse({
     iban,
@@ -139,7 +139,9 @@ export default function Transfer() {
           block
           loading={review.busy}
           onPress={
-            body.success && !short && !checked.availableOn ? () => void review.run() : undefined
+            body.success && data && !short && !checked.availableOn
+              ? () => void review.run()
+              : undefined
           }
         />
       }
@@ -162,7 +164,7 @@ export default function Transfer() {
         </ListSection>
       ) : null}
       <AmountField
-        help={t('banco.available', { amount: spoken(balance) })}
+        help={data ? t('banco.available', { amount: spoken(data.balance) }) : undefined}
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
         onChangeText={setAmount}
@@ -205,7 +207,7 @@ export default function Transfer() {
         visible={confirming}
         title={t('banco.confirmTransfer')}
         amountCents={cents}
-        balanceCents={balance}
+        balanceCents={data?.balance ?? 0}
         details={[
           { label: t('banco.to'), value: beneficiary.trim() },
           { label: t('banco.iban'), value: formatIban(iban.toUpperCase()) },
