@@ -7,7 +7,19 @@ import {
   type KycReview,
   type StaffAccount,
 } from '@lumen/contracts';
-import { and, count, desc, eq, inArray, like, min, notInArray, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  like,
+  min,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { accountContacts, findAccount, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
 import { accounts, verifications } from './schema';
@@ -65,7 +77,8 @@ export class StaffViewService {
       .select()
       .from(accounts)
       .where(and(match, FILTERS[filter]))
-      .orderBy(desc(accounts.createdAt))
+      // El nombre exacto primero: puede haber más de una página que empiece igual.
+      .orderBy(sql`${accounts.username} is distinct from ${q}`, desc(accounts.createdAt))
       .limit(ACCOUNTS_PAGE);
     return rows.map(toView);
   }
@@ -119,15 +132,7 @@ export class StaffViewService {
 
   async kycQueue(): Promise<KycReview[]> {
     const rows = await this.inReview().orderBy(verifications.createdAt).limit(50);
-    return Promise.all(
-      rows.map(async ({ session, username }) => ({
-        sessionId: session.id,
-        accountId: session.accountId,
-        username,
-        checks: await this.ctx.verifier.checks(session.id),
-        createdAt: session.createdAt.toISOString(),
-      })),
-    );
+    return Promise.all(rows.map((row) => this.toReview(row)));
   }
 
   /** Cuántas esperan y desde cuándo la más antigua, sin preguntar al proveedor por cada una. */
@@ -150,11 +155,11 @@ export class StaffViewService {
     return rows.map((r) => r.id);
   }
 
-  /** De quién es una verificación en revisión, para anotar la decisión antes de tomarla. */
-  async kycAccount(sessionId: string): Promise<string> {
+  /** Una verificación en revisión, para anotar la decisión antes de tomarla. */
+  async kycReview(sessionId: string): Promise<KycReview> {
     const [row] = await this.inReview(eq(verifications.id, sessionId));
     if (!row) throw new LumenError('NOT_FOUND');
-    return row.session.accountId;
+    return this.toReview(row);
   }
 
   /**
@@ -188,6 +193,22 @@ export class StaffViewService {
         .returning({ id: accounts.id });
       if (approved && changed.length === 0) throw new LumenError('CONFLICT');
     });
+  }
+
+  private async toReview({
+    session,
+    username,
+  }: {
+    session: typeof verifications.$inferSelect;
+    username: string | null;
+  }): Promise<KycReview> {
+    return {
+      sessionId: session.id,
+      accountId: session.accountId,
+      username,
+      checks: await this.ctx.verifier.checks(session.id),
+      createdAt: session.createdAt.toISOString(),
+    };
   }
 
   private inReview(where?: SQL) {

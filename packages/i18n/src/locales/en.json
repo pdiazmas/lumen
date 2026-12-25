@@ -93,10 +93,11 @@
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again.",
+    "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
     "invalidData": "Some of the details aren't valid. Check them and try again.",
     "crashTitle": "Something went wrong",
-    "crashText": "We couldn't show this screen. Your data is safe."
+    "crashText": "We couldn't show this screen. Your data is safe.",
+    "paused": "This part of LUMEN is paused. Try again later."
   },
   "settings": {
     "title": "Settings",
@@ -381,7 +382,7 @@
     "consentsSub": "History with date and version",
     "danger": "Danger zone",
     "delete": "Delete my account",
-    "deleteSub": "Erases all your data",
+    "deleteSub": "Erases your data, except what the law requires",
     "permissionsTitle": "Permissions and consents",
     "device": "Device permissions",
     "deviceSub": "Changed in your phone settings",
@@ -1621,6 +1622,8 @@
       "decisionSub": "See what we did",
       "support": "Support replied to your case",
       "supportSub": "See the reply",
+      "supportDone": "Support closed your case",
+      "supportDoneSub": "If it is still not solved, write and we will reopen it",
       "charge": "{{amount}} charged to your account",
       "income": "You received {{amount}}",
       "hold": "We have paused your payments for your safety",
@@ -1992,7 +1995,7 @@
         "sections": [
           {
             "heading": "What data we process",
-            "text": "Your contact, your profile, what you post, your account’s security notices and what you write to support. Messages are end-to-end encrypted and we cannot read them."
+            "text": "Your contact, your profile, what you post, your account’s security notices and what you write to support. If you verify your identity, the provider checks your document and selfie, and we keep only the result. Messages are end-to-end encrypted and we cannot read them, except those someone attaches to a report."
           },
           {
             "pillar": "social",
@@ -2034,7 +2037,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders and sales remain without your name or address."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales and moderation decisions remain without your name or address. The name and email of anyone who reports illegal content are erased six months after the decision."
           },
           {
             "heading": "Your rights",

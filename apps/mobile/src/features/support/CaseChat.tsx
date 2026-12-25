@@ -21,7 +21,7 @@ const REFRESH_MS = 8_000;
 export default function CaseChat() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, missing, reload } = useFocusedResource(
+  const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => supportApi.thread(id), [id]),
   );
   const time = useFormatDate({ hour: '2-digit', minute: '2-digit' });
@@ -43,7 +43,9 @@ export default function CaseChat() {
   return (
     <Screen
       followEnd
+      failed={failed && !data}
       missing={missing}
+      onRefresh={reload}
       header={
         <ScreenHeader
           title={kase ? t('support.caseTitle', { ref: kase.ref }) : ''}

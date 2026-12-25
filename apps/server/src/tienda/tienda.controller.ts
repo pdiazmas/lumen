@@ -39,6 +39,7 @@ import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -160,6 +161,7 @@ export class TiendaController {
   }
 
   @Post('purchases')
+  @NeedsPillar('banco')
   @Throttle(PURCHASE_THROTTLE)
   async purchase(
     @CurrentPrincipal() me: Principal,

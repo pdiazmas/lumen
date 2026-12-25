@@ -5,8 +5,8 @@ import {
   IdSchema,
   ModerationOriginSchema,
   NoticeContentSchema,
+  ProposalAnswerSchema,
   type AppealResolution,
-  type CaseDetail,
   type CaseNumber,
   type DecisionRequest,
   LumenError,
@@ -14,14 +14,16 @@ import {
   type ModerationQueue,
   type NoticeContent,
   type OpenAppeal,
+  type ProposalAnswer,
+  type StaffCase,
   type TransparencyReport,
 } from '@lumen/contracts';
 import type { Moderation } from '@lumen/moderation';
-import type { StaffPrincipal } from '@lumen/staff';
+import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { IdParam } from '../http/routes';
-import { MODERATION } from '../moderation/tokens';
+import { MODERATION, STAFF } from '../moderation/tokens';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
@@ -40,12 +42,20 @@ const QueueQuery = z
 export class AdminCasesController {
   constructor(
     @Inject(MODERATION) private readonly moderation: Moderation,
+    @Inject(STAFF) private readonly staff: Staff,
     private readonly access: AdminAccess,
   ) {}
 
   @Get('cases')
   queue(@ZodQuery(QueueQuery) q: z.infer<typeof QueueQuery>): Promise<ModerationQueue> {
     return this.moderation.cases.queue(q.origin, q.after);
+  }
+
+  /** Cierres de cuenta que esperan a una segunda persona (SEG-56). */
+  @Get('cases/closings')
+  async closings(): Promise<ModerationCase[]> {
+    const ids = [...(await this.staff.proposals.pending('cierre')).keys()];
+    return Promise.all(ids.map((id) => this.moderation.cases.summary(id)));
   }
 
   /** Los últimos decididos, por si hay que reabrir uno cerrado por error. */
@@ -62,14 +72,16 @@ export class AdminCasesController {
 
   /** Abrir un caso da acceso temporal a esa persona y queda en el registro. */
   @Get('cases/:id')
-  async detail(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<CaseDetail> {
+  async detail(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<StaffCase> {
     const detail = await this.moderation.cases.detail(id);
     const { case: item, appeals } = detail;
     const open = item.status === 'abierto' || appeals.some((a) => a.status === 'abierta');
     await this.access.record(me, 'Caso de moderación', await this.accessTo(me, item, open));
-    return detail;
+    const proposal = (await this.staff.proposals.pending('cierre')).get(id) ?? null;
+    return { ...detail, secondPerson: { needed: this.staff.proposals.required, proposal } };
   }
 
+  /** Con doble control, cerrar una cuenta se propone; mientras otra persona contesta, queda restringida. */
   @Post('cases/:id/decision')
   @HttpCode(204)
   async decide(
@@ -79,8 +91,35 @@ export class AdminCasesController {
   ): Promise<void> {
     const item = await this.moderation.cases.summary(id);
     if (item.status !== 'abierto') throw new LumenError('CONFLICT');
-    await this.access.record(me, `Decisión: ${body.action}`, await this.accessTo(me, item, true));
+    const { proposals } = this.staff;
+    const grant = await this.accessTo(me, item, true);
+    if (body.action === 'cerrar' && item.accountId && proposals.required) {
+      await this.access.record(me, 'Cierre de cuenta propuesto', grant);
+      const { accountId } = item;
+      return proposals.propose(
+        me,
+        { kind: 'cierre', targetId: id, accountId, decision: body },
+        () => this.moderation.decisions.hold(id, me.member.id, body),
+      );
+    }
+    await this.access.record(me, `Decisión: ${body.action}`, grant);
     await this.moderation.decisions.decide(id, me.member.id, body);
+  }
+
+  @Post('cases/:id/proposal')
+  @HttpCode(204)
+  async answer(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @ZodBody(ProposalAnswerSchema) body: ProposalAnswer,
+  ): Promise<void> {
+    const item = await this.moderation.cases.summary(id);
+    const action = `Cierre de cuenta ${body.approve ? 'aprobado' : 'rechazado'}`;
+    await this.access.record(me, action, await this.accessTo(me, item, true));
+    const { decisions } = this.moderation;
+    await this.staff.proposals.answer(me, 'cierre', id, body, ({ by, decision }) =>
+      body.approve ? decisions.decide(id, by.id, decision!, me.member.id) : decisions.release(id),
+    );
   }
 
   /** Dice de qué contenido trata un aviso cuya dirección no llevaba a él; devuelve el caso que queda. */
@@ -104,6 +143,7 @@ export class AdminCasesController {
   @HttpCode(204)
   async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     const item = await this.moderation.cases.summary(id);
+    await this.assertUninvolved(me, item);
     await this.access.record(me, 'Caso de moderación reabierto', {
       accountId: item.accountId,
       caseRef: item.ref,
@@ -127,13 +167,20 @@ export class AdminCasesController {
     const grant = await this.accessTo(me, item, true);
     await this.access.record(me, `Reclamación ${body.outcome}`, grant);
     await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
+    // Con la razón dada a la persona, un cierre propuesto en ese caso ya no viene a cuento.
+    if (body.outcome === 'revocada') await this.staff.proposals.withdraw('cierre', item.id);
   }
 
   /** Acceso a la persona afectada por el caso; un aviso de un enlace no tiene a nadie detrás. */
-  private accessTo(me: StaffPrincipal, item: ModerationCase, justified: boolean) {
+  private async accessTo(me: StaffPrincipal, item: ModerationCase, justified: boolean) {
+    await this.assertUninvolved(me, item);
     return item.accountId
       ? this.access.forCase(me, item.accountId, item.ref, justified)
       : { accountId: null, caseRef: item.ref };
+  }
+
+  private async assertUninvolved(me: StaffPrincipal, { id, ref }: ModerationCase) {
+    await this.access.assertNotOwn(me, await this.moderation.cases.parties(id), ref);
   }
 
   @Get('transparency')

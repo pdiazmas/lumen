@@ -24,6 +24,7 @@ import { COMIDA } from '../comida/tokens';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { SUPPORT } from '../moderation/tokens';
+import { NeedsPillar } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
@@ -97,6 +98,7 @@ export class AdminSupportController {
   @HttpCode(204)
   async reopen(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     const { accountId, ref: caseRef } = await this.support.cases.summary(id);
+    await this.access.assertNotOwn(me, [accountId], caseRef);
     await this.access.record(me, 'Caso de soporte reabierto', { accountId, caseRef });
     await this.support.cases.reopen(id);
   }
@@ -106,6 +108,7 @@ export class AdminSupportController {
    * minutos que la llamada es de LUMEN (BAN-31). Sin Banco no hay dónde enseñarlo.
    */
   @Post('cases/:id/call')
+  @NeedsPillar('banco')
   @HttpCode(204)
   async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     if (!this.wallet) throw new LumenError('NOT_FOUND');
@@ -123,6 +126,7 @@ export class AdminSupportController {
   /** Escribir en un caso o cerrarlo pide el mismo acceso que leerlo, y deja rastro (EST-71). */
   private async audited(me: StaffPrincipal, item: QueuedCase, action: string): Promise<void> {
     const { accountId, ref, status } = item;
+    await this.access.assertNotOwn(me, [accountId], ref);
     const grant = await this.access.forCase(me, accountId, ref, status !== 'resuelto');
     await this.access.record(me, action, grant);
   }
@@ -151,6 +155,7 @@ export class AdminSupportController {
     if (!this.comida) throw new LumenError('NOT_FOUND');
     const claim = (await this.comida.orders.claims('soporte')).find((c) => c.orderId === id);
     if (!claim) throw new LumenError('NOT_FOUND');
+    await this.access.assertNotOwn(me, [claim.customerId]);
     const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
     await this.comida.orders.answerClaim('soporte', id, body.refund);

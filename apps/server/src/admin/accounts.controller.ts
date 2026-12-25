@@ -3,6 +3,9 @@ import {
   type AccessGrantList,
   AccountSearchSchema,
   KycDecisionSchema,
+  LumenError,
+  ProposalAnswerSchema,
+  kycClear,
   kycRef,
   type AccessGrant,
   type AccessRequest,
@@ -10,7 +13,9 @@ import {
   type AccountEvent,
   type KycDecision,
   type KycReview,
+  type ProposalAnswer,
   type StaffAccount,
+  type StaffKycReview,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import type { Moderation } from '@lumen/moderation';
@@ -56,6 +61,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
   ): Promise<AccountDetail> {
+    await this.access.assertNotOwn(me, [id]);
     const grant = await this.staff.grants.require(me.member.id, id, 'caso');
     const contactGrant = await this.staff.grants.active(me.member.id, id, 'contacto');
     const [view, history, verifications, counts] = await Promise.all([
@@ -104,6 +110,7 @@ export class AdminAccountsController {
     @CurrentStaff() me: StaffPrincipal,
     @ZodBody(AccessRequestSchema) body: AccessRequest,
   ): Promise<AccessGrant> {
+    await this.access.assertNotOwn(me, [body.accountId], body.caseRef);
     const refs = await this.openRefs(me, body.accountId);
     return this.staff.grants.request(me, body, refs.includes(body.caseRef.toUpperCase()));
   }
@@ -135,20 +142,35 @@ export class AdminAccountsController {
 
   @Post('access/:id')
   @RequiresStaff('access')
-  decide(
+  async decide(
     @CurrentStaff() me: StaffPrincipal,
     @IdParam('id') id: string,
     @ZodBody(z.object({ approve: z.boolean() }).strict()) body: { approve: boolean },
   ): Promise<AccessGrant> {
+    const { pending } = await this.staff.grants.list(me.member.id);
+    const asked = pending.filter((grant) => grant.id === id).map((grant) => grant.accountId);
+    await this.access.assertNotOwn(me, asked);
     return this.staff.grants.decide(me, id, body.approve);
   }
 
   @Get('kyc')
   @RequiresStaff('kyc')
-  async kyc(@CurrentStaff() me: StaffPrincipal): Promise<KycReview[]> {
+  async kyc(@CurrentStaff() me: StaffPrincipal): Promise<StaffKycReview[]> {
     const queue = await this.identity.staff.kycQueue();
+    const proposals = await this.staff.proposals.pending('kyc');
     await this.access.record(me, 'Cola de verificación', null);
-    return queue;
+    return queue.map((review) => ({
+      ...review,
+      secondPerson: {
+        needed: this.needsTwo(review),
+        proposal: proposals.get(review.sessionId) ?? null,
+      },
+    }));
+  }
+
+  /** Con doble control, aprobar una identidad con alguna comprobación en duda es cosa de dos. */
+  private needsTwo({ checks }: KycReview): boolean {
+    return this.staff.proposals.required && !kycClear(checks);
   }
 
   @Post('kyc/:sessionId')
@@ -159,9 +181,41 @@ export class AdminAccountsController {
     @Param('sessionId', new ZodPipe(z.string().min(8).max(100))) sessionId: string,
     @ZodBody(KycDecisionSchema) body: KycDecision,
   ): Promise<void> {
-    const accountId = await this.identity.staff.kycAccount(sessionId);
-    const caseRef = kycRef(sessionId);
-    await this.access.record(me, `Verificación: ${body.outcome}`, { accountId, caseRef });
+    const review = await this.identity.staff.kycReview(sessionId);
+    const { proposals } = this.staff;
+    await proposals.assertNone('kyc', sessionId);
+    if (body.outcome === 'aprobar' && this.needsTwo(review)) {
+      // Lo de alguien menor de edad no lo aprueban ni dos.
+      if (!review.checks.adult) throw new LumenError('CONFLICT');
+      await this.recordKyc(me, review, 'Verificación: aprobación propuesta');
+      const { accountId } = review;
+      return proposals.propose(me, { kind: 'kyc', targetId: sessionId, accountId });
+    }
+    await this.recordKyc(me, review, `Verificación: ${body.outcome}`);
     await this.identity.staff.decideKyc(sessionId, body);
+  }
+
+  /** La aprobación propuesta por otra persona; rechazarla devuelve la verificación a la cola. */
+  @Post('kyc/:sessionId/proposal')
+  @HttpCode(204)
+  @RequiresStaff('kyc')
+  async answerKyc(
+    @CurrentStaff() me: StaffPrincipal,
+    @Param('sessionId', new ZodPipe(z.string().min(8).max(100))) sessionId: string,
+    @ZodBody(ProposalAnswerSchema) body: ProposalAnswer,
+  ): Promise<void> {
+    const review = await this.identity.staff.kycReview(sessionId);
+    const answer = body.approve ? 'aprobación confirmada' : 'aprobación no confirmada';
+    await this.recordKyc(me, review, `Verificación: ${answer}`);
+    await this.staff.proposals.answer(me, 'kyc', sessionId, body, async () => {
+      if (body.approve) await this.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
+    });
+  }
+
+  private async recordKyc(me: StaffPrincipal, review: KycReview, action: string): Promise<void> {
+    const { accountId } = review;
+    const caseRef = kycRef(review.sessionId);
+    await this.access.assertNotOwn(me, [accountId], caseRef);
+    await this.access.record(me, action, { accountId, caseRef });
   }
 }

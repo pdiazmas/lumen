@@ -52,6 +52,7 @@ import {
   CurrentPrincipal,
   IdParam,
   AllowUnverified,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -393,6 +394,7 @@ export class TrabajoCompanyController {
   }
 
   @Post('contracts/:id/payment')
+  @NeedsPillar('banco')
   @HttpCode(200)
   @Throttle(PAY_THROTTLE)
   pay(

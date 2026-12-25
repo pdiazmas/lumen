@@ -211,7 +211,12 @@ export class CaseService {
       evidence,
       notices: received.map(({ seq, ...notice }) => ({ ...notice, ref: caseRef(seq ?? row.seq) })),
       reasons,
-      decisions: history.map((d) => ({ ...toDecision(d), id: d.id, staffId: d.staffId })),
+      decisions: history.map((d) => ({
+        ...toDecision(d),
+        id: d.id,
+        staffId: d.staffId,
+        approvedBy: d.approvedBy,
+      })),
       appeals: await this.appeals(row, history),
     };
   }
@@ -228,6 +233,23 @@ export class CaseService {
       row.target,
       row.targetId,
       sources.map((s) => s.id!),
+    );
+  }
+
+  /** A quién afecta un caso: la persona denunciada, quienes la denunciaron y quienes reclamaron. */
+  async parties(caseId: string): Promise<string[]> {
+    const { accountId } = await this.find(caseId);
+    const reporters = await this.ctx.db
+      .select({ id: reports.reporterId })
+      .from(reports)
+      .where(eq(reports.caseId, caseId));
+    const claimants = await this.ctx.db
+      .select({ id: appeals.accountId })
+      .from(appeals)
+      .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
+      .where(eq(decisions.caseId, caseId));
+    return [accountId, ...[...reporters, ...claimants].map((r) => r.id)].filter(
+      (id) => id !== null,
     );
   }
 

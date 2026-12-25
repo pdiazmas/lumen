@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { VerificationStateSchema } from './identity';
+import { PillarSchema } from './pillars';
 import {
   AppealStatusSchema,
   CaseEvidenceSchema,
   DecisionActionSchema,
   DecisionGroundSchema,
+  DecisionRequestSchema,
   DecisionSchema,
   DetectionSchema,
   ModerationOriginSchema,
@@ -40,17 +42,18 @@ export const STAFF_PERMISSIONS = [
   'access',
   'audit',
   'staff',
+  'platform',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Qué puede hacer cada función. `seguridad` aprueba accesos y lee el registro, sin colas. */
 export const ROLE_PERMISSIONS: Record<StaffRole, readonly StaffPermission[]> = {
-  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users'],
+  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users', 'platform'],
   moderacion: ['moderation', 'users'],
   verificacion: ['kyc', 'users'],
   soporte: ['support', 'users'],
   fraude: ['fraud', 'users'],
-  seguridad: ['access', 'audit', 'staff'],
+  seguridad: ['access', 'audit', 'staff', 'platform'],
 };
 
 export const StaffMemberSchema = z
@@ -98,8 +101,13 @@ export type StaffPendingInvite = z.infer<typeof StaffPendingInviteSchema>;
 export const StaffTeamMemberSchema = StaffMemberSchema.extend({
   active: z.boolean(),
   since: IsoDateTimeSchema,
+  /** Se ha apuntado cuál es su cuenta de LUMEN: no decide nada sobre ella (PER-14). */
+  ownAccount: z.boolean(),
 }).strict();
 export type StaffTeamMember = z.infer<typeof StaffTeamMemberSchema>;
+
+export const StaffOwnAccountSchema = z.object({ username: z.string().max(40).nullable() }).strict();
+export type StaffOwnAccount = z.infer<typeof StaffOwnAccountSchema>;
 
 export const StaffTeamSchema = z
   .object({ members: z.array(StaffTeamMemberSchema), invites: z.array(StaffPendingInviteSchema) })
@@ -169,7 +177,7 @@ export const AccessRequestSchema = z
     accountId: IdSchema,
     scope: AccessScopeSchema,
     caseRef: z.string().trim().min(1).max(40),
-    justification: z.string().trim().min(10).max(500),
+    justification: visibleText(500, 10),
   })
   .strict();
 export type AccessRequest = z.infer<typeof AccessRequestSchema>;
@@ -234,6 +242,23 @@ export const QUEUE_TARGET_MINUTES: Record<QueueName, number> = {
   support: 4 * 60,
 };
 
+/** Por qué se pone un pilar en pausa: lo lee el resto del personal. */
+export const PillarPauseSchema = z.object({ reason: visibleText(200, 5) }).strict();
+export type PillarPause = z.infer<typeof PillarPauseSchema>;
+
+/** Un pilar en este servidor: si está compilado y, si alguien lo ha puesto en pausa, quién y por qué. */
+export const PillarStatusSchema = z
+  .object({
+    pillar: PillarSchema,
+    compiled: z.boolean(),
+    paused: z
+      .object({ by: z.string(), reason: z.string(), since: IsoDateTimeSchema })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type PillarStatus = z.infer<typeof PillarStatusSchema>;
+
 export const QueueStatsSchema = z
   .object({
     queue: z.enum(QUEUES),
@@ -285,7 +310,30 @@ export type OpenAppeal = z.infer<typeof OpenAppealSchema>;
 export const StaffDecisionSchema = DecisionSchema.extend({
   id: IdSchema,
   staffId: IdSchema,
+  /** Segunda persona, si la decisión la necesitó. */
+  approvedBy: IdSchema.nullable(),
 });
+
+/** Una decisión que espera a otra persona (SEG-56): cerrar una cuenta o aprobar una identidad. */
+export const StaffProposalSchema = z
+  .object({
+    id: IdSchema,
+    by: StaffMemberSchema,
+    /** La decisión de un cierre; de una verificación solo se propone aprobarla. */
+    decision: DecisionRequestSchema.nullable(),
+    createdAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type StaffProposal = z.infer<typeof StaffProposalSchema>;
+
+export const ProposalAnswerSchema = z.object({ id: IdSchema, approve: z.boolean() }).strict();
+export type ProposalAnswer = z.infer<typeof ProposalAnswerSchema>;
+
+/** Si la decisión grave de un caso o una verificación la toman dos, y la que espera respuesta. */
+export const SecondPersonSchema = z
+  .object({ needed: z.boolean(), proposal: StaffProposalSchema.nullable() })
+  .strict();
+export type SecondPerson = z.infer<typeof SecondPersonSchema>;
 
 export const StaffAppealSchema = z
   .object({
@@ -324,11 +372,14 @@ export const CaseDetailSchema = z
   })
   .strict();
 export type CaseDetail = z.infer<typeof CaseDetailSchema>;
+/** Lo que ve el panel: además, si cerrar la cuenta necesita a otra persona. */
+export const StaffCaseSchema = CaseDetailSchema.extend({ secondPerson: SecondPersonSchema });
+export type StaffCase = z.infer<typeof StaffCaseSchema>;
 
 export const AppealResolutionSchema = z
   .object({
     outcome: z.enum(['confirmada', 'revocada']),
-    resolution: z.string().trim().min(20).max(STATEMENT_MAX),
+    resolution: visibleText(STATEMENT_MAX, 20),
   })
   .strict();
 export type AppealResolution = z.infer<typeof AppealResolutionSchema>;
@@ -414,6 +465,16 @@ export const KycChecksSchema = z
     noDuplicates: z.boolean(),
   })
   .strict();
+export type KycChecks = z.infer<typeof KycChecksSchema>;
+
+/** Parecido entre el selfie y el documento a partir del que se da por bueno. */
+export const FACE_MATCH_OK = 0.9;
+/** Nada que revisar: la aprueba una persona sola (SEG-56). */
+export const kycClear = (checks: KycChecks) =>
+  checks.documentAuthentic &&
+  checks.adult &&
+  checks.noDuplicates &&
+  checks.faceMatch >= FACE_MATCH_OK;
 
 export const KycReviewSchema = z
   .object({
@@ -425,6 +486,8 @@ export const KycReviewSchema = z
   })
   .strict();
 export type KycReview = z.infer<typeof KycReviewSchema>;
+export const StaffKycReviewSchema = KycReviewSchema.extend({ secondPerson: SecondPersonSchema });
+export type StaffKycReview = z.infer<typeof StaffKycReviewSchema>;
 
 /** Número de una verificación en revisión: K- y el final de su sesión. */
 export const kycRef = (sessionId: string) => `K-${sessionId.slice(-6).toUpperCase()}`;

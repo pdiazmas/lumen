@@ -1,5 +1,6 @@
 import type { PostCreate } from '@lumen/contracts';
 import { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import sharp from 'sharp';
 import { PEOPLE, publishPost, uploadPhoto } from '../testing';
 import { HOUR, socialHarness } from './harness';
@@ -42,6 +43,21 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     broken.mockRestore();
     expect(await social().media.purgeOrphans()).toBe(1);
     expect(env().blobs.objects.size).toBe(0);
+  });
+
+  test('una foto grande se enseña en las cuadrículas con una miniatura (REN-08)', async () => {
+    const photo = await sharp({
+      create: { width: 1600, height: 1200, channels: 3, background: '#884422' },
+    })
+      .png()
+      .toBuffer();
+    const { id } = await social().media.upload(MARTA, Readable.from([photo]));
+    const sizeOf = async (stream: Readable) => {
+      const { width, height } = await sharp(await buffer(stream)).metadata();
+      return [width, height];
+    };
+    expect(await sizeOf(await social().media.poster(MARTA, id))).toEqual([640, 480]);
+    expect(await sizeOf((await social().media.open(MARTA, id)).stream)).toEqual([1600, 1200]);
   });
 
   test('la foto de perfil se ve en el perfil y no caduca', async () => {
@@ -118,6 +134,19 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
     await social().posts.remove(MARTA, post.id);
     expect(env().blobs.objects.size).toBe(0);
     await expect(social().posts.get(MARTA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('si el almacén falla al borrarla, sus fotos se van en la limpieza del día siguiente', async () => {
+    const post = await publish(MARTA, {}, 2);
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValue(new Error('almacén'));
+    await social().posts.remove(MARTA, post.id);
+    broken.mockRestore();
+    await expect(social().media.open(LAIA, post.media[0]!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    later(25 * HOUR);
+    expect(await social().media.purgeOrphans()).toBe(2);
+    expect(env().blobs.objects.size).toBe(0);
   });
 
   test('una cuenta privada solo enseña sus publicaciones a quien la sigue', async () => {
@@ -286,10 +315,14 @@ describe('Borrado de cuenta (NUC-24)', () => {
     const theirs = await publish(LAIA);
     await social().interactions.like(MARTA, theirs.id);
     await social().saves.save(MARTA, theirs.id, null);
+    // Una baja a medias se puede repetir: ningún archivo se queda sin quien lo nombre.
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(social().purgeAccount(MARTA)).rejects.toThrow('Han fallado 1');
+    broken.mockRestore();
     await social().purgeAccount(MARTA);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await social().posts.get(LAIA, theirs.id)).likes).toBe(0);
-    expect(env().blobs.objects.size).toBe(1);
+    expect(env().blobs.objects.size).toBe(2);
   });
 });
 

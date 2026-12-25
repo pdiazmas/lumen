@@ -81,7 +81,7 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
       </div>
       {contact ? (
         <div className="card">
-          <strong>Contacto (acceso aprobado)</strong>
+          <h2>Contacto (acceso aprobado)</h2>
           <span>Teléfono: {contact.phone ?? '—'}</span>
           <span>Correo: {contact.email ?? '—'}</span>
         </div>

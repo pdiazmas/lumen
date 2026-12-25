@@ -173,7 +173,7 @@ export class AppModule {
       ...(citas ? [(id: string) => citas.purgeAccount(id)] : []),
       ...(support ? [(id: string) => support.cases.purgeAccount(id)] : []),
       ...(moderation ? [(id: string) => moderation.retention.purgeAccount(id)] : []),
-      ...(staff ? [(id: string) => staff.grants.purgeAccount(id)] : []),
+      ...(staff ? [(id: string) => staff.purgeAccount(id)] : []),
       ...(tienda ? [(id: string) => tienda.purgeAccount(id)] : []),
       ...(comida ? [(id: string) => comida.purgeAccount(id)] : []),
       ...(trabajo ? [(id: string) => trabajo.purgeAccount(id)] : []),

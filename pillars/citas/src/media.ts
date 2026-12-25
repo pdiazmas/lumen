@@ -3,6 +3,7 @@ import {
   MAX_PHOTO_BYTES,
   MAX_VOICE_BYTES,
   VOICE_ANSWER_MAX_SECONDS,
+  eachOrFail,
   type ByteRange,
   type DatingMedia,
 } from '@lumen/contracts';
@@ -147,13 +148,10 @@ export class CitasMediaService {
   }
 
   private async remove(rows: MediaRow[]): Promise<void> {
-    if (!rows.length) return;
-    await this.ctx.db.delete(media).where(
-      inArray(
-        media.id,
-        rows.map((r) => r.id),
-      ),
-    );
-    for (const row of rows) await this.ctx.blobs.delete(row.objectKey);
+    await eachOrFail(rows, async (row) => {
+      // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
+      await this.ctx.blobs.delete(row.objectKey);
+      await this.ctx.db.delete(media).where(eq(media.id, row.id));
+    });
   }
 }

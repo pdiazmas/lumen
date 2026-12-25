@@ -25,6 +25,11 @@ export class RetentionService {
         .select({ id: decisions.id })
         .from(decisions)
         .where(inArray(decisions.caseId, own));
+      // El aviso repite la dirección del perfil o del contenido, y lo que se escribió de ella.
+      await tx
+        .update(notices)
+        .set({ url: '', explanation: '' })
+        .where(inArray(notices.caseId, own));
       const theirs = or(eq(appeals.accountId, accountId), inArray(appeals.decisionId, onOwn));
       await tx.delete(appeals).where(and(theirs, eq(appeals.status, 'abierta')));
       await tx
@@ -41,6 +46,11 @@ export class RetentionService {
         .set({ status: 'resuelto', closedAt: this.ctx.clock.now() })
         .where(and(eq(cases.accountId, accountId), eq(cases.status, 'abierto')))
         .returning({ id: cases.id });
+      // En una denuncia a la cuenta, lo denunciado es la propia cuenta.
+      await tx
+        .update(cases)
+        .set({ targetId: sql`gen_random_uuid()` })
+        .where(eq(cases.targetId, accountId));
       await tx.update(cases).set({ accountId: null }).where(eq(cases.accountId, accountId));
       return open.map(({ id }) => id);
     });

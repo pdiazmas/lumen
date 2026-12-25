@@ -58,6 +58,19 @@ function CaseRow({
 
 const HEAD = ['Caso', 'Motivo', 'Pilar', 'Detección', 'Espera', 'Acción'];
 
+/** Cierres propuestos: van delante de la cola porque la cuenta ya está restringida (SEG-56). */
+function Closings() {
+  const { data } = useResource(() => api<ModerationCase[]>('GET', 'moderation/cases/closings'), []);
+  if (!data?.length) return null;
+  return (
+    <Table label="Cierres por aprobar" head={HEAD}>
+      {data.map((c) => (
+        <CaseRow key={c.id} item={c} since={c.openedAt} />
+      ))}
+    </Table>
+  );
+}
+
 function Queue({ origin }: { origin?: string }) {
   const page = (after?: string) => {
     const query = new URLSearchParams({ ...(origin && { origin }), ...(after && { after }) });
@@ -164,7 +177,10 @@ export default function ModerationPage() {
       ) : filter === 'decididos' ? (
         <Decided />
       ) : (
-        <Queue key={filter} origin={origin} />
+        <>
+          {origin ? null : <Closings />}
+          <Queue key={filter} origin={origin} />
+        </>
       )}
     </Page>
   );

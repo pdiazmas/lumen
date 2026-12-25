@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
 import ServiceStatus from '@/app/(panel)/estado/page';
+import Phases from '@/app/(panel)/fases/page';
 import KeysPage from '@/app/(panel)/llaves/page';
 import ModerationPage from '@/app/(panel)/moderacion/page';
 import CasePage from '@/app/(panel)/moderacion/[id]/page';
@@ -62,7 +63,17 @@ const detail = {
   reasons: [{ reason: 'acoso', reports: 2 }],
   decisions: [],
   appeals: [],
+  secondPerson: { needed: false, proposal: null as unknown },
 };
+const proposed = (id: string, decision: unknown = null) => ({
+  needed: true,
+  proposal: {
+    id: OTHER,
+    by: { id, name: 'Núria V.', role: 'moderacion' },
+    decision,
+    createdAt: NOW,
+  },
+});
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -439,6 +450,7 @@ describe('cola de soporte (TRV-08)', () => {
     subject: 'No me llega el código',
     status: 'abierto',
     awaiting: 'equipo',
+    waitingSince: NOW,
     openedAt: NOW,
     updatedAt: NOW,
     accountId: ID,
@@ -516,6 +528,44 @@ describe('cola de soporte (TRV-08)', () => {
   });
 });
 
+describe('pilares en pausa (D-184)', () => {
+  const status = (paused: unknown) => ({
+    body: [
+      { pillar: 'banco', compiled: true, paused },
+      { pillar: 'tienda', compiled: false, paused: null },
+    ],
+  });
+
+  test('parar un pilar pide el motivo y se confirma; quien no puede solo lo ve', async () => {
+    const calls = mockApi({
+      'GET admin/platform/pillars': [
+        status(null),
+        status({ by: 'Rosa F.', reason: 'Pagos dobles', since: NOW }),
+      ],
+      'POST admin/platform/pillars/banco/pause': DONE,
+    });
+    as('seguridad', <Phases />);
+    fireEvent.click(await screen.findByText('Poner en pausa'));
+    // Al cancelar, el foco vuelve al botón; sin motivo, se dice qué falta.
+    click('Cancelar');
+    expect(document.activeElement?.textContent).toBe('Poner en pausa');
+    click('Poner en pausa Banco');
+    click('Parar Banco para todo el mundo');
+    expect(await screen.findByText('Di qué pasa, en unas palabras.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Por qué se para Banco'), {
+      target: { value: 'Pagos dobles' },
+    });
+    click('Parar Banco para todo el mundo');
+    expect(await screen.findByText('Reanudar')).toBeTruthy();
+    expect(calls.find((call) => call.body)).toMatchObject({ body: { reason: 'Pagos dobles' } });
+    cleanup();
+    mockApi({ 'GET admin/platform/pillars': status(null) });
+    as('soporte', <Phases />);
+    expect(await screen.findByText('Activa')).toBeTruthy();
+    expect(screen.queryByText('Poner en pausa')).toBeNull();
+  });
+});
+
 describe('verificación de identidad (INT-01)', () => {
   const review = (n: number, adult = true) => ({
     sessionId: `sesion-00000${n}`,
@@ -523,6 +573,30 @@ describe('verificación de identidad (INT-01)', () => {
     username: `persona_${n}`,
     checks: { documentAuthentic: true, adult, faceMatch: 0.71, noDuplicates: true },
     createdAt: NOW,
+    secondPerson: { needed: false, proposal: null as unknown },
+  });
+
+  test('con doble control se propone, y lo confirma otra persona (SEG-56)', async () => {
+    const route = 'people/kyc/sesion-000001';
+    const calls = mockApi({
+      'GET admin/people/kyc': [
+        { body: [{ ...review(1), secondPerson: { needed: true, proposal: null } }] },
+        { body: [{ ...review(1), secondPerson: proposed(OTHER) }] },
+        { body: [] },
+      ],
+      [`POST admin/${route}`]: DONE,
+      [`POST admin/${route}/proposal`]: DONE,
+    });
+    as('verificacion', <Verification />);
+    fireEvent.click(await screen.findByText('Revisar'));
+    fireEvent.click(await screen.findByText('Aprobar'));
+    fireEvent.click(await screen.findByText('Aprobar a @persona_1'));
+    expect(await screen.findByText(/Aprobación propuesta/)).toBeTruthy();
+    expect(await screen.findByText(/Lo propone Núria V./)).toBeTruthy();
+    click('Aprobar la propuesta');
+    fireEvent.click(await screen.findByText('Aprobar a @persona_1'));
+    expect(await screen.findByText('Propuesta aprobada.')).toBeTruthy();
+    expect(calls.at(-2)).toMatchObject({ body: { id: OTHER, approve: true } });
   });
 
   test('nadie está elegido de entrada, se dice a quién se aprueba y no se pasa a la siguiente', async () => {
@@ -558,6 +632,7 @@ describe('personal del panel (SEG-52)', () => {
       role,
       active: true,
       since: NOW,
+      ownAccount: false,
     });
     const invite = {
       id: ID,
@@ -569,10 +644,17 @@ describe('personal del panel (SEG-52)', () => {
       canApprove: true,
     };
     const members = [member(ME, 'Rosa F.', 'seguridad'), member(OTHER, 'Núria V.', 'moderacion')];
+    const [rosa, nuria] = members;
+    const team = { body: { members, invites: [invite] } };
     const calls = mockApi({
-      'GET admin/staff': { body: { members, invites: [invite] } },
+      'GET admin/staff': [
+        team,
+        team,
+        { body: { members: [rosa, { ...nuria, active: false }], invites: [] } },
+      ],
       [`POST admin/invites/${ID}/approve`]: DONE,
       [`POST admin/staff/${OTHER}/disable`]: DONE,
+      [`POST admin/staff/${ME}/account`]: DONE,
     });
     as('seguridad', <StaffPage />);
     expect(await screen.findByText('Núria V.')).toBeTruthy();
@@ -580,10 +662,36 @@ describe('personal del panel (SEG-52)', () => {
     expect(screen.getByText('Solo hay una persona de Seguridad')).toBeTruthy();
     click('Aprobar');
     expect(await screen.findByText('Invitación de Ana P. aprobada.')).toBeTruthy();
+    // Dar de baja a quien está elegido para apuntar su cuenta no se la apunta después a esa persona.
+    type('Persona', OTHER);
     click('Dar de baja');
     fireEvent.click(await screen.findByText('Dar de baja a Núria V.'));
     expect(await screen.findByText('Núria V. ya no puede entrar en el panel.')).toBeTruthy();
-    expect(calls.filter((c) => c.route.startsWith('POST'))).toHaveLength(2);
+    type('Nombre de usuario', '@RosaF');
+    click('Apuntar');
+    expect(await screen.findByText('Cuenta de Rosa F. apuntada.')).toBeTruthy();
+    const sent = calls.filter((c) => c.route.startsWith('POST'));
+    expect(sent).toHaveLength(3);
+    expect(sent[2]).toMatchObject({ body: { username: 'rosaf' } });
+  });
+
+  test('quien propuso un cierre solo puede retirarlo (SEG-56)', async () => {
+    const statement = 'Suplanta a otra persona con sus fotos.';
+    const secondPerson = proposed(ME, { action: 'cerrar', ground: 'condiciones', statement });
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: [
+        { body: { ...detail, secondPerson } },
+        { body: detail },
+      ],
+      [`POST admin/moderation/cases/${ID}/proposal`]: DONE,
+    });
+    as('moderacion', <CasePage />);
+    expect(await screen.findByText(statement)).toBeTruthy();
+    expect(screen.queryByText('Aprobar la propuesta')).toBeNull();
+    expect(screen.queryByText('Guardar decisión')).toBeNull();
+    click('Retirar la propuesta');
+    expect(await screen.findByText('Guardar decisión')).toBeTruthy();
+    expect(calls[1]).toMatchObject({ body: { id: OTHER, approve: false } });
   });
 
   test('antes de aprobar un acceso se ve de quién son los datos y qué se abre (INT-11)', async () => {

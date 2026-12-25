@@ -172,12 +172,9 @@ export class StoryService {
 
   async remove(authorId: string, storyId: string): Promise<void> {
     await this.own(authorId, storyId);
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.storyId, storyId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
+    const rows = await this.ctx.db.select().from(media).where(eq(media.storyId, storyId));
     await this.ctx.db.delete(stories).where(eq(stories.id, storyId));
-    await this.media.deleteObjects(rows);
+    await this.media.discard(rows);
   }
 
   async purge(accountId: string): Promise<void> {

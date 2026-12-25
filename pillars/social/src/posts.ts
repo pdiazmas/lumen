@@ -85,12 +85,9 @@ export class PostService {
 
   async remove(authorId: string, postId: string): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(eq(media.postId, postId))
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
+    const rows = await this.ctx.db.select().from(media).where(eq(media.postId, postId));
     await this.ctx.db.delete(posts).where(eq(posts.id, postId));
-    await this.media.deleteObjects(rows);
+    await this.media.discard(rows);
   }
 
   async get(viewerId: string, postId: string): Promise<Post> {

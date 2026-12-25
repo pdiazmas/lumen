@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema, visibleText } from './common';
 import type { DatingReportReason } from './citas';
 import type { ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
@@ -122,7 +122,7 @@ export const DecisionRequestSchema = z
     action: DecisionActionSchema,
     ground: DecisionGroundSchema,
     /** Motivos que lee la persona afectada: hechos y norma o condición incumplida. */
-    statement: z.string().trim().min(20).max(STATEMENT_MAX),
+    statement: visibleText(STATEMENT_MAX, 20),
   })
   .strict();
 export type DecisionRequest = z.infer<typeof DecisionRequestSchema>;
@@ -145,9 +145,7 @@ export type Decision = z.infer<typeof DecisionSchema>;
 export const AppealStatusSchema = z.enum(['abierta', 'confirmada', 'revocada']);
 export type AppealStatus = z.infer<typeof AppealStatusSchema>;
 
-export const AppealRequestSchema = z
-  .object({ text: z.string().trim().min(10).max(STATEMENT_MAX) })
-  .strict();
+export const AppealRequestSchema = z.object({ text: visibleText(STATEMENT_MAX, 10) }).strict();
 export type AppealRequest = z.infer<typeof AppealRequestSchema>;
 
 /** Denuncia de una cuenta desde cualquier parte de LUMEN (m-trv-denunciar). */
@@ -178,10 +176,10 @@ const contactGiven = (field: 'name' | 'email') => ({
 export const IllegalContentNoticeSchema = z
   .object({
     url: z.url().max(NOTICE_URL_MAX),
-    explanation: z.string().trim().min(20).max(STATEMENT_MAX),
+    explanation: visibleText(STATEMENT_MAX, 20),
     /** El aviso trata de abuso sexual infantil: solo entonces se puede avisar sin identificarse. */
     childAbuse: z.boolean(),
-    name: z.string().trim().min(2).max(100).nullable(),
+    name: visibleText(100, 2).nullable(),
     email: z.email().max(200).nullable(),
     goodFaith: z.literal(true),
     /** Idioma en que se le contesta. */

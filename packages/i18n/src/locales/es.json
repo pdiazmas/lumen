@@ -93,10 +93,11 @@
     "offline": "Sin conexión",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
-    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
+    "loadFailedText": "Puede ser la conexión o una pausa nuestra. Vuelve a intentarlo en un momento.",
     "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
     "crashTitle": "Algo ha ido mal",
-    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien."
+    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien.",
+    "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde."
   },
   "settings": {
     "title": "Ajustes",
@@ -381,7 +382,7 @@
     "consentsSub": "Historial con fecha y versión",
     "danger": "Zona delicada",
     "delete": "Borrar mi cuenta",
-    "deleteSub": "Elimina todos tus datos",
+    "deleteSub": "Elimina tus datos, salvo lo que obliga la ley",
     "permissionsTitle": "Permisos y consentimientos",
     "device": "Permisos del dispositivo",
     "deviceSub": "Se cambian en los ajustes del teléfono",
@@ -1621,6 +1622,8 @@
       "decisionSub": "Mira qué hicimos",
       "support": "Soporte ha contestado a tu caso",
       "supportSub": "Mira la respuesta",
+      "supportDone": "Soporte ha cerrado tu caso",
+      "supportDoneSub": "Si sigue sin resolverse, escribe y lo reabrimos",
       "charge": "Cargo de {{amount}} en tu cuenta",
       "income": "Has recibido {{amount}}",
       "hold": "Hemos parado tus envíos por seguridad",
@@ -1992,7 +1995,7 @@
         "sections": [
           {
             "heading": "Qué datos tratamos",
-            "text": "Tu contacto, tu perfil, lo que publicas, los avisos de seguridad de tu cuenta y lo que escribes a soporte. Los mensajes van cifrados de extremo a extremo y no podemos leerlos."
+            "text": "Tu contacto, tu perfil, lo que publicas, los avisos de seguridad de tu cuenta y lo que escribes a soporte. Si verificas tu identidad, el proveedor comprueba tu documento y tu selfie, y nosotros guardamos solo el resultado. Los mensajes van cifrados de extremo a extremo y no podemos leerlos, salvo los que alguien adjunte a una denuncia."
           },
           {
             "pillar": "social",
@@ -2034,7 +2037,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos y las ventas quedan sin tu nombre ni tu dirección."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas y las decisiones de moderación quedan sin tu nombre ni tu dirección. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir."
           },
           {
             "heading": "Tus derechos",

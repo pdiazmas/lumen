@@ -1,3 +1,5 @@
+import { FlagService } from '@lumen/flags';
+import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
 import { loadConfig } from './config';
 import { bootstrapIdentity } from './identity/bootstrap';
@@ -63,6 +65,8 @@ async function main() {
     trabajo,
     devOutbox,
   });
+  const flags = app.get(FlagService);
+  if (staff) await followPauses(flags, staff);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
@@ -87,35 +91,36 @@ async function main() {
   }
   scheduleTasks(
     [
-      ['almacén', async () => storage?.prepare()],
-      // Los adjuntos y los sobres sin recoger caducan a los 30 días y las salas de llamada a las 24 horas.
-      ['adjuntos', async () => messaging?.attachments.purgeExpired()],
-      ['llamadas', async () => messaging?.calls.purgeExpired()],
-      ['sobres', async () => messaging?.messages.purgeUndelivered()],
-      // Las fotos y audios subidos que nadie usa se borran al día siguiente (SEC-31), y lo que pasa
-      // su plazo de conservación, cada hora (SEC-32, docs/RETENCION.md).
-      ['fotos de Social', async () => social?.media.purgeOrphans()],
-      ['recomendaciones', async () => social?.recommendations.purgeExpired()],
-      ['anuncios', async () => social?.ads.purgeExpired()],
-      ['fotos de Citas', async () => citas?.purgeOrphans()],
-      ['identidad', async () => identity?.retention.purgeExpired()],
-      ['personal', async () => staff?.sessions.purgeExpired()],
-      ['registro del personal', async () => staff && checkStaffAudit(staff)],
-      ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
-      ['analítica', async () => analytics?.purgeExpired()],
+      // El dinero va primero: si el almacén de archivos no contesta, no se queda esperando detrás.
       // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
       ['devoluciones de Comida', async () => comida?.settleRefunds()],
       // Cobros que se quedaron sin pedido porque el servidor se paró a medias (EST-40).
       ['cobros de Comida', async () => comida?.settleIntents()],
       // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
-      ['ventas de la Tienda', async () => tienda?.settle()],
-      ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
+      ['ventas de la Tienda', async () => tienda?.settle(), 'tienda', 'banco'],
       // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
       ['incidencias de Comida', async () => comida?.escalateClaims()],
       // Pagos programados que vencen hoy (BAN-40).
-      ['pagos programados', async () => wallet?.scheduled.runDue()],
+      ['pagos programados', async () => wallet?.scheduled.runDue(), 'banco'],
+      // Lo que pasa su plazo de conservación se borra cada hora (SEC-32, docs/RETENCION.md).
+      ['llamadas', async () => messaging?.calls.purgeExpired()],
+      ['sobres', async () => messaging?.messages.purgeUndelivered()],
+      ['recomendaciones', async () => social?.recommendations.purgeExpired()],
+      ['anuncios', async () => social?.ads.purgeExpired()],
+      ['identidad', async () => identity?.retention.purgeExpired()],
+      ['personal', async () => staff?.sessions.purgeExpired()],
+      ['registro del personal', async () => staff && checkStaffAudit(staff)],
+      ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
+      ['analítica', async () => analytics?.purgeExpired()],
+      // Los archivos: adjuntos caducados y fotos y audios subidos que nadie usa (SEC-31).
+      ['almacén', async () => storage?.prepare()],
+      ['adjuntos', async () => messaging?.attachments.purgeExpired()],
+      ['fotos de Social', async () => social?.media.purgeOrphans()],
+      ['fotos de Citas', async () => citas?.purgeOrphans()],
+      ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
     ],
     TASKS_EVERY_MS,
+    flags,
   );
 }
 

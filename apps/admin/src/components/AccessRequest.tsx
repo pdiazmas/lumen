@@ -52,7 +52,7 @@ export function AccessRequest({
 
   return (
     <section className="card" aria-label={COPY[scope].title}>
-      <strong>{COPY[scope].title}</strong>
+      <h2>{COPY[scope].title}</h2>
       {asked ? null : (
         <>
           <Field label="Caso">

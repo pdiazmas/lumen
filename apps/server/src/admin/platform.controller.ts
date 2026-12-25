@@ -1,9 +1,15 @@
 import type { Comida } from '@lumen/comida';
 import {
+  PILLARS,
+  PausablePillarSchema,
+  PillarPauseSchema,
   QUEUE_TARGET_MINUTES,
   type AnalyticsCount,
+  LumenError,
   type AuditPage,
   type Pillar,
+  type PillarPause,
+  type PillarStatus,
   type QueueStats,
 } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
@@ -12,13 +18,14 @@ import type { Moderation } from '@lumen/moderation';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import type { Analytics } from '@lumen/analytics';
 import type { Support } from '@lumen/support';
-import { Get, Inject, Optional } from '@nestjs/common';
+import { Get, HttpCode, Inject, Optional, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { ANALYTICS } from '../analytics/tokens';
 import { COMIDA } from '../comida/tokens';
 import { IDENTITY } from '../identity/tokens';
 import { MODERATION, STAFF, SUPPORT } from '../moderation/tokens';
-import { ZodQuery } from '../security/validation';
+import { applyPauses } from '../flags/pauses';
+import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff, RequiresStaff } from './staff.guard';
 
@@ -107,9 +114,41 @@ export class AdminPlatformController {
     return this.staff.audit.page(q);
   }
 
-  /** Solo lectura: encender un pilar se hace en la configuración, con dos aprobaciones (D-98). */
   @Get('pillars')
-  pillars(): { enabled: Pillar[] } {
-    return { enabled: this.flags.enabledPillars() };
+  async pillars(): Promise<PillarStatus[]> {
+    const paused = await this.staff.pauses.current();
+    return PILLARS.map((pillar) => ({
+      pillar,
+      compiled: this.flags.isCompiled(pillar),
+      paused: paused.get(pillar) ?? null,
+    }));
+  }
+
+  /**
+   * Corta un pilar ante una incidencia, sin desplegar (D-184). Encender uno que no está compilado
+   * sigue siendo cosa de la configuración, con dos aprobaciones (D-98).
+   */
+  @Post('pillars/:pillar/pause')
+  @RequiresStaff('platform')
+  @HttpCode(204)
+  async pause(
+    @CurrentStaff() me: StaffPrincipal,
+    @Param('pillar', new ZodPipe(PausablePillarSchema)) pillar: Pillar,
+    @ZodBody(PillarPauseSchema) { reason }: PillarPause,
+  ): Promise<void> {
+    if (!this.flags.isCompiled(pillar)) throw new LumenError('CONFLICT');
+    await this.staff.pauses.pause(me, pillar, reason);
+    await applyPauses(this.flags, this.staff);
+  }
+
+  @Post('pillars/:pillar/resume')
+  @RequiresStaff('platform')
+  @HttpCode(204)
+  async resume(
+    @CurrentStaff() me: StaffPrincipal,
+    @Param('pillar', new ZodPipe(PausablePillarSchema)) pillar: Pillar,
+  ): Promise<void> {
+    await this.staff.pauses.resume(me, pillar);
+    await applyPauses(this.flags, this.staff);
   }
 }

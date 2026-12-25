@@ -6,10 +6,10 @@ import {
   type StaffSession,
 } from '@lumen/contracts';
 import { keyedDigest, randomToken } from '@lumen/crypto';
-import { and, eq, gt, isNull, lt } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, ne } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, type StaffContext } from './context';
-import { challenges, grants, invites, members, sessions } from './schema';
+import { challenges, grants, invites, members, proposals, sessions } from './schema';
 
 const SESSION_MINUTES = 8 * 60;
 const IDLE_MINUTES = 30;
@@ -93,6 +93,9 @@ export class StaffSessionService {
     await this.ctx.db.delete(invites).where(lt(invites.expiresAt, before));
     await this.ctx.db.delete(sessions).where(lt(sessions.expiresAt, before));
     await this.ctx.db.delete(grants).where(lt(grants.createdAt, before));
+    await this.ctx.db
+      .delete(proposals)
+      .where(and(ne(proposals.status, 'pendiente'), lt(proposals.createdAt, before)));
   }
 
   private digest(token: string) {

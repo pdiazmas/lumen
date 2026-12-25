@@ -12,7 +12,8 @@ acceso indebido, fuga, robo de cuentas en masa, caída por ataque o una vulnerab
 
 ## 2. Contener (la primera hora)
 
-- Apagar la función afectada con su interruptor (TRV-18): `@lumen/flags`, sin desplegar.
+- Poner en pausa el pilar afectado (TRV-18): panel interno → Activación por fases, con el motivo. Sin desplegar; tarda
+  30 segundos como mucho y se quita en el mismo sitio.
 - Bloqueo de emergencia de las cuentas afectadas (NUC-25) y cierre de sus sesiones.
 - Revocar y rotar las claves o secretos implicados (SEC-16). Un secreto filtrado se rota siempre.
 - Guardar pruebas antes de tocar nada: logs, registro del personal, instantánea de la base.

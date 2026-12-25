@@ -3,6 +3,8 @@ import sharp from 'sharp';
 import { lightQueue, MediaUnavailableError } from './queue';
 
 const MAX_SIDE = 2048;
+/** Un tercio de la pantalla de un móvil grande: lo que mide una foto en una cuadrícula. */
+const THUMBNAIL_SIDE = 480;
 /** 24 MP: de sobra para una foto de móvil y lejos de una imagen hecha para agotar memoria (SEG-53). */
 const MAX_INPUT_PIXELS = 24_000_000;
 const ACCEPTED = new Set(['jpeg', 'png', 'webp']);
@@ -46,3 +48,17 @@ export async function cleanPhoto(input: Buffer, filter: Filter = 'normal') {
     throw known ? error : new LumenError('VALIDATION_FAILED');
   }
 }
+
+/** Miniatura de una foto ya limpia: su lado corto mide 480 px, para llenar un cuadrado. */
+export const thumbnail = (photo: Buffer): Promise<Buffer> =>
+  lightQueue(() =>
+    sharp(photo)
+      .resize({
+        width: THUMBNAIL_SIDE,
+        height: THUMBNAIL_SIDE,
+        fit: 'outside',
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer(),
+  );

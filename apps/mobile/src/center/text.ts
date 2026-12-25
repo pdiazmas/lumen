@@ -46,7 +46,9 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
     case 'seguridad.appeal':
       return { title: t('center.notice.appeal'), subtitle: t('center.notice.appealSub') };
     case 'seguridad.soporte':
-      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+      return notice.detail === 'resuelto'
+        ? { title: t('center.notice.supportDone'), subtitle: t('center.notice.supportDoneSub') }
+        : { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':

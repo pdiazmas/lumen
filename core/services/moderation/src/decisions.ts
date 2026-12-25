@@ -10,7 +10,7 @@ import {
   type OpenAppeal,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { CaseService, openCaseOf, PRIORITY } from './cases';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
@@ -36,10 +36,10 @@ async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionR
 }
 
 /**
- * Tras prosperar una reclamación, no vuelve a decidir quien tomó la decisión reclamada (art. 20.6),
+ * Tras prosperar una reclamación, no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6),
  * aunque después haya otras.
  */
-async function assertAnotherPerson(db: ModerationDb, caseId: string, staffId: string) {
+async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: string[]) {
   const [revoked] = await db
     .select({ id: appeals.id })
     .from(appeals)
@@ -47,7 +47,7 @@ async function assertAnotherPerson(db: ModerationDb, caseId: string, staffId: st
     .where(
       and(
         eq(decisions.caseId, caseId),
-        eq(decisions.staffId, staffId),
+        or(inArray(decisions.staffId, staffIds), inArray(decisions.approvedBy, staffIds)),
         eq(appeals.status, 'revocada'),
       ),
     )
@@ -82,33 +82,87 @@ export class DecisionService {
   /**
    * Cierra el caso con una decisión nueva, que sustituye a la anterior si la hubo. El caso se
    * reserva antes de aplicar la medida: de dos decisiones a la vez solo vale una, y si la medida
-   * falla no queda nada escrito.
+   * falla no queda nada escrito. `approvedBy` es la segunda persona, cuando hace falta (SEG-56).
    */
-  async decide(caseId: string, staffId: string, request: DecisionRequest): Promise<void> {
+  async decide(
+    caseId: string,
+    staffId: string,
+    request: DecisionRequest,
+    approvedBy: string | null = null,
+  ): Promise<void> {
     // Si no existe, NOT_FOUND; que siga abierto lo decide la reserva.
     await this.cases.find(caseId);
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
-      const [row] = await tx
-        .update(cases)
-        .set({ status: 'resuelto', closedAt: now })
-        .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto')))
-        .returning();
-      if (!row) throw new LumenError('CONFLICT');
-      this.assertPossible(row, request.action);
-      await assertAnotherPerson(tx, caseId, staffId);
-      const previous = await lastDecision(tx, caseId);
-      await tx.insert(decisions).values({
-        id: uuidv7(),
-        caseId,
-        ...request,
-        automatedDetection: row.detection === 'automatica',
-        staffId,
-        decidedAt: now,
+      const row = await this.reserve(tx, caseId, !!approvedBy, {
+        status: 'resuelto',
+        closedAt: now,
+        heldAt: null,
       });
-      await this.enforce(tx, row, [request.action, previous?.action]);
+      this.assertPossible(row, request.action);
+      await assertOtherPeople(tx, caseId, approvedBy ? [staffId, approvedBy] : [staffId]);
+      await this.record(tx, row, request, staffId, approvedBy);
     });
     await this.replies.decided(caseId, request.action);
+  }
+
+  /** Toma un caso abierto, con un cierre pendiente (`held`) o sin él; si ya no está así, CONFLICT. */
+  private async reserve(
+    tx: ModerationDb,
+    caseId: string,
+    held: boolean,
+    change: Partial<CaseRow>,
+  ): Promise<CaseRow> {
+    const waiting = held ? isNotNull(cases.heldAt) : isNull(cases.heldAt);
+    const [row] = await tx
+      .update(cases)
+      .set(change)
+      .where(and(eq(cases.id, caseId), eq(cases.status, 'abierto'), waiting))
+      .returning();
+    if (!row) throw new LumenError('CONFLICT');
+    return row;
+  }
+
+  /** Escribe la decisión, que sustituye a la anterior, y deja las medidas como toca. */
+  private async record(
+    tx: ModerationDb,
+    row: CaseRow,
+    request: DecisionRequest,
+    staffId: string,
+    approvedBy: string | null,
+  ) {
+    const previous = await lastDecision(tx, row.id);
+    await tx.insert(decisions).values({
+      id: uuidv7(),
+      caseId: row.id,
+      ...request,
+      automatedDetection: row.detection === 'automatica',
+      staffId,
+      approvedBy,
+      decidedAt: this.ctx.clock.now(),
+    });
+    await this.enforce(tx, row, [request.action, previous?.action]);
+  }
+
+  /**
+   * Un cierre que tiene que aprobar otra persona (SEG-56). Mientras tanto la cuenta queda restringida
+   * con una decisión como las demás: la persona ve los motivos y puede reclamar.
+   */
+  async hold(caseId: string, staffId: string, request: DecisionRequest): Promise<void> {
+    await this.cases.find(caseId);
+    await this.ctx.db.transaction(async (tx) => {
+      const row = await this.reserve(tx, caseId, false, { heldAt: this.ctx.clock.now() });
+      this.assertPossible(row, request.action);
+      await assertOtherPeople(tx, caseId, [staffId]);
+      // Si este mismo caso ya la tenía cerrada, sigue cerrada.
+      if ((await lastDecision(tx, caseId))?.action !== 'cerrar')
+        await this.record(tx, row, { ...request, action: 'restringir' }, staffId, null);
+    });
+  }
+
+  /** El cierre no se aprobó: el caso sigue en la cola y la restricción, hasta la nueva decisión. */
+  async release(caseId: string): Promise<void> {
+    await this.ctx.db.update(cases).set({ heldAt: null }).where(eq(cases.id, caseId));
   }
 
   /**
@@ -178,7 +232,8 @@ export class DecisionService {
   ) {
     const { appeal, decision } = await this.findAppeal(appealId);
     if (appeal.status !== 'abierta') throw new LumenError('CONFLICT');
-    if (decision.staffId === staffId) throw new LumenError('FORBIDDEN');
+    if ([decision.staffId, decision.approvedBy].includes(staffId))
+      throw new LumenError('FORBIDDEN');
     const row = await this.cases.find(decision.caseId);
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
@@ -244,7 +299,10 @@ export class DecisionService {
     }
   }
 
-  /** La reclamación de la persona afectada prospera: se deshace la medida y se anota. */
+  /**
+   * La reclamación de la persona afectada prospera: se deshace la medida y se anota. Si había un
+   * cierre propuesto, tampoco sigue adelante.
+   */
   private async revert(
     tx: ModerationDb,
     row: CaseRow,
@@ -263,6 +321,10 @@ export class DecisionService {
       staffId,
       decidedAt,
     });
+    await tx
+      .update(cases)
+      .set({ status: 'resuelto', closedAt: decidedAt, heldAt: null })
+      .where(eq(cases.id, row.id));
     await this.enforce(tx, row, [action]);
   }
 
@@ -273,7 +335,7 @@ export class DecisionService {
     const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
     await tx
       .update(cases)
-      .set(open ? { priority } : { status: 'abierto', closedAt: null, priority })
+      .set(open ? { priority } : { status: 'abierto', closedAt: null, heldAt: null, priority })
       .where(eq(cases.id, open?.id ?? row.id));
   }
 

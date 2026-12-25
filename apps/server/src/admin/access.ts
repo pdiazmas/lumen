@@ -1,4 +1,4 @@
-import type { AccessGrant } from '@lumen/contracts';
+import { LumenError, type AccessGrant } from '@lumen/contracts';
 import type { Staff, StaffPrincipal } from '@lumen/staff';
 import { Inject, Injectable } from '@nestjs/common';
 import { STAFF } from '../moderation/tokens';
@@ -30,6 +30,20 @@ export class AdminAccess {
         justified,
       )
     );
+  }
+
+  /**
+   * Nadie ve un caso que le afecta ni decide sobre su propia cuenta (PER-14); el intento queda
+   * anotado. `accounts`: la persona afectada y, en una denuncia, también quien denunció o reclamó.
+   */
+  async assertNotOwn(
+    who: StaffPrincipal,
+    accounts: string[],
+    caseRef: string | null = null,
+  ): Promise<void> {
+    if (!(await this.staff.team.owns(who.member.id, accounts))) return;
+    await this.record(who, 'Acceso denegado: le afecta a sí mismo', { accountId: null, caseRef });
+    throw new LumenError('OWN_ACCOUNT');
   }
 
   /**

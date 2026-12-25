@@ -26,6 +26,8 @@ export const SupportCaseSchema = z
     status: SupportStatusSchema,
     /** De quién es el turno: el equipo tiene que contestar o la persona. */
     awaiting: z.enum(['equipo', 'persona']),
+    /** Desde cuándo espera respuesta del equipo; `null` si no espera. */
+    waitingSince: IsoDateTimeSchema.nullable(),
     openedAt: IsoDateTimeSchema,
     updatedAt: IsoDateTimeSchema,
   })

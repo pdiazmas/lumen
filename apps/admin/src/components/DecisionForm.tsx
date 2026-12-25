@@ -21,11 +21,14 @@ import { useDraft } from '@/lib/useDraft';
 export function DecisionForm({
   item,
   measured,
+  closingNeedsTwo,
   run,
 }: {
   item: ModerationCase;
   /** Ya hubo una medida: levantarla sí se le cuenta a la persona. */
   measured: boolean;
+  /** Cerrar la cuenta queda propuesto hasta que otra persona lo apruebe (SEG-56). */
+  closingNeedsTwo: boolean;
   run: RunAction;
 }) {
   const [action, setAction] = useState<DecisionAction | null>(null);
@@ -33,6 +36,7 @@ export function DecisionForm({
   const { text: statement, write: setStatement, sent } = useDraft(`moderacion.${item.id}`);
   const [issue, setIssue] = useState<'action' | 'statement' | null>(null);
 
+  const proposing = action === 'cerrar' && closingNeedsTwo;
   const quiet = action === 'sin-infraccion' && !measured;
 
   const submit = async () => {
@@ -42,7 +46,9 @@ export function DecisionForm({
     setIssue(null);
     const saved = await run(
       () => api('POST', `moderation/cases/${item.id}/decision`, request),
-      'Decisión guardada.',
+      proposing
+        ? 'Cierre propuesto. Mientras otra persona lo aprueba, la cuenta queda restringida.'
+        : 'Decisión guardada.',
       {
         CONFLICT: 'Este caso ya está decidido. Vuelve a cargarlo para ver qué se decidió.',
         FORBIDDEN:
@@ -54,11 +60,12 @@ export function DecisionForm({
 
   return (
     <section className="card" aria-label="Decisión">
-      <strong>Caso {item.ref} · Motivos de la decisión</strong>
+      <h2>Caso {item.ref} · Motivos de la decisión</h2>
       <span className="t-body-sm mut">
         {quiet
           ? 'A la persona denunciada no se le dice nada: no se ha tomado ninguna medida.'
           : 'La decisión se explica a la persona y puede reclamarse durante 6 meses.'}
+        {proposing ? ' Cerrar una cuenta lo tiene que aprobar otra persona.' : null}
       </span>
       <div className="row" role="group" aria-label="Qué decides">
         {DECISION_ACTIONS.map((a) => (
@@ -117,7 +124,7 @@ export function DecisionForm({
           <ConfirmButton
             small
             label="Guardar decisión"
-            confirm="Cerrar la cuenta y sus sesiones"
+            confirm={proposing ? 'Proponer el cierre' : 'Cerrar la cuenta y sus sesiones'}
             onConfirm={submit}
           />
         ) : (
