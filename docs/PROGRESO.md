@@ -1233,3 +1233,11 @@ privacidad y ley, accesibilidad, rendimiento, datos, pagos y textos).
 Abierto para las rondas siguientes: editar o reabrir una oferta y la ficha de la empresa, paginar
 ofertas y candidatos, plazo de conservación de candidaturas, y la revisión de ofertas denunciadas
 desde el panel interno.
+
+### Auditoría de Mensajes y llamadas (D-160)
+
+Pau, 24-12: diez rondas en cada ámbito, encontrar y arreglar.
+
+| Ronda | Qué se ha arreglado                                                                                                                                                                                                                                                                                                         |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Servidor: el canal de avisos aguanta mensajes rotos. Chat: bandeja de salida, grupos que siguen funcionando si falla un miembro, solicitudes de grupo, copia completa y base atada a la cuenta. Llamadas: sin micrófono abierto al colgar, clave solo de quien creó el enlace, tono, franja para volver y motivo del final. |

@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useCall } from '@/calls/useCall';
+import { useStartCall } from '@/features/calls/useStartCall';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { PeoplePicker } from '@/features/messaging/PeoplePicker';
 import { PeopleSearch } from '@/features/messaging/PeopleSearch';
@@ -58,7 +58,7 @@ function usePurpose() {
   const { mode } = useChatParams();
   const params = useLocalSearchParams<{ compartirCon?: string; llamar?: string }>();
   const runtime = useMessaging((s) => s.runtime);
-  const { calls } = useCall();
+  const { start, available } = useStartCall();
   const shareWith = validId(params.compartirCon);
   const openChat = (id: string) =>
     router.replace({ pathname: '/mensajes/[id]', params: { id, modo: mode } });
@@ -76,13 +76,12 @@ function usePurpose() {
       },
     };
   }
-  if (calls && params.llamar) {
+  if (available && params.llamar) {
     return {
       mode,
       title: 'calls.newCall',
       choose: async (p: PublicProfile) => {
-        await calls.start(p.accountId, mode, params.llamar === 'video');
-        router.replace('/llamada/actual');
+        start(p.accountId, mode, params.llamar === 'video', { replace: true });
       },
     };
   }
