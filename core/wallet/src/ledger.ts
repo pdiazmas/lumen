@@ -1,9 +1,10 @@
 import { LumenError, SPENDING_LIMITS, type TopupSource } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { idFrom } from './calendar';
 import type { WalletContext, WalletDb, WalletTx } from './context';
-import { SCHEDULED_ORIGIN, SENDINGS, SuspiciousPayment, type FraudGuard } from './fraud';
+import { OUTFLOWS, SCHEDULED_ORIGIN, SuspiciousPayment, type FraudGuard } from './fraud';
 import { accounts, entries, transfers, type TransferKind } from './schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -58,7 +59,7 @@ const isRetryable = (error: unknown): boolean =>
 /** Operaciones cuyo concepto teclea quien las hace: cambiarlo es hacer otra operación. */
 const TYPED_CONCEPT: readonly TransferKind[] = ['pago', 'tarjeta', 'recibo'];
 
-const isSending = (kind: TransferKind) => (SENDINGS as TransferKind[]).includes(kind);
+const leaves = (kind: TransferKind) => (OUTFLOWS as TransferKind[]).includes(kind);
 
 const sameOperation = (row: TransferRow, p: Posting) =>
   row.kind === p.kind &&
@@ -108,25 +109,34 @@ export class Ledger {
   }
 
   /**
-   * Topes de envío (SEG-72): lo ya enviado a otras personas y a otros bancos en las últimas 24
-   * horas y en los últimos 30 días, más este importe, no puede pasar del tope. Frena vaciar una
-   * cuenta de golpe con una sesión robada. Se mira con la cuenta ya bloqueada, así que varios
+   * Topes de salida (SEG-72): lo enviado a otras personas y a otros bancos y lo pagado en otros
+   * pilares (sin lo devuelto) en las últimas 24 horas y en los últimos 30 días, más este importe,
+   * no puede pasar del tope. Frena vaciar una cuenta de golpe con una sesión robada, también
+   * comprando en el negocio de un cómplice (R5B-01). Se mira con la cuenta ya bloqueada, así que varios
    * envíos a la vez no se cuelan (SEG-89), y aquí, para que ningún camino se lo salte (SEG-90).
    */
   private async assertWithinLimits(tx: WalletTx, posting: Posting): Promise<void> {
     const { dailyCents, monthlyCents } = this.ctx.limits ?? SPENDING_LIMITS;
     const now = this.ctx.clock.now().getTime();
+    const refund = alias(transfers, 'refund');
+    const refunds = tx
+      .select({ cents: sql<string>`sum(${refund.amountCents})`.as('cents') })
+      .from(refund)
+      .where(eq(refund.refundOf, transfers.id))
+      .as('refunds');
     const dayStart = idFrom(new Date(now - DAY_MS));
+    const kept = sql`${transfers.amountCents} - coalesce(${refunds.cents}, 0)`;
     const [sent] = await tx
       .select({
-        month: sql<string>`coalesce(sum(${transfers.amountCents}), 0)`,
-        day: sql<string>`coalesce(sum(${transfers.amountCents}) filter (where ${transfers.id} >= ${dayStart}), 0)`,
+        month: sql<string>`coalesce(sum(${kept}), 0)`,
+        day: sql<string>`coalesce(sum(${kept}) filter (where ${transfers.id} >= ${dayStart}), 0)`,
       })
       .from(transfers)
+      .leftJoinLateral(refunds, sql`true`)
       .where(
         and(
           eq(transfers.debitAccountId, posting.debit.id),
-          inArray(transfers.kind, SENDINGS),
+          inArray(transfers.kind, OUTFLOWS),
           gte(transfers.id, idFrom(new Date(now - 30 * DAY_MS))),
         ),
       );
@@ -164,8 +174,8 @@ export class Ledger {
   private async assertSendable(tx: WalletTx, posting: Posting): Promise<void> {
     const { debit, credit, kind, origin, iban } = posting;
     const ownerId = debit.ownerId!;
-    if (kind === 'nomina' || origin?.startsWith(SCHEDULED_ORIGIN)) {
-      // Una nómina o un pago ya programado no son un destino nuevo que se acaba de teclear.
+    if (kind === 'nomina' || kind === 'compra' || origin?.startsWith(SCHEDULED_ORIGIN)) {
+      // Una nómina, una compra o un pago ya programado no son un destino nuevo recién tecleado.
       await this.fraud.assertFree(ownerId, tx);
     } else {
       await this.fraud.screen(tx, { ownerId, accountId: debit.id, payee: iban ?? credit.id });
@@ -213,8 +223,8 @@ export class Ledger {
   }
 
   /** Lo ya devuelto de un cargo. */
-  async refundedCents(tx: WalletTx, chargeId: string): Promise<number> {
-    const [row] = await tx
+  async refundedCents(chargeId: string, db: WalletDb | WalletTx = this.ctx.db): Promise<number> {
+    const [row] = await db
       .select({ total: sql<string>`coalesce(sum(${transfers.amountCents}), 0)` })
       .from(transfers)
       .where(eq(transfers.refundOf, chargeId));
@@ -245,7 +255,7 @@ export class Ledger {
       if (done.refundOf === charge.id && done.amountCents === amountCents) return done;
       throw new LumenError('CONFLICT');
     }
-    const refunded = await this.refundedCents(tx, charge.id);
+    const refunded = await this.refundedCents(charge.id, tx);
     if (refunded + amountCents > charge.amountCents) throw new LumenError('CONFLICT');
     return this.post(tx, {
       kind: 'reembolso',
@@ -290,7 +300,7 @@ export class Ledger {
       if (paid) return paid;
     }
     if (!open) throw new LumenError('NOT_FOUND');
-    if (posting.kind === 'nomina' || isSending(posting.kind)) {
+    if (posting.kind === 'nomina' || leaves(posting.kind)) {
       await this.assertSendable(tx, posting);
     }
     const mayOverdraw = posting.debit.system !== null && !posting.covered;

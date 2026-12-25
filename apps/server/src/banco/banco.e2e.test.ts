@@ -4,6 +4,10 @@ import { citasAppHarness } from '../testing/citas-app';
 const KEY = (n: number) => `01900000-0000-7000-8000-0000000002${String(n).padStart(2, '0')}`;
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
+/** El día `AAAA-MM-DD` en España, el que cuenta el banco: de noche no es el mismo que en UTC. */
+const madridDay = (at = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(at);
+
 describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
   const { start, http, user, verify } = citasAppHarness();
 
@@ -182,7 +186,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
     const splits = await http().get('/v1/banco/splits').set(marta.auth).expect(200);
     expect(splits.body.splits[0].shares[0].status).toBe('pagada');
 
-    const month = new Date().toISOString().slice(0, 7);
+    const month = madridDay().slice(0, 7);
     await http().put('/v1/banco/budget').set(marta.auth).send({ limitCents: 50_000 }).expect(204);
     const summary = await http().get(`/v1/banco/summary?month=${month}`).set(marta.auth);
     expect(summary.body).toMatchObject({
@@ -293,7 +297,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
   test('pagos programados, suscripciones, reclamaciones y cashback: cada cual ve solo lo suyo', async () => {
     const { marta, laia } = await twoAccounts();
     await topup(marta.auth, 5000, 1).expect(201);
-    const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
+    const tomorrow = madridDay(new Date(Date.now() + 24 * 3600_000));
     const plan = { to: laia.accountId, amountCents: 1000, concept: 'Alquiler', every: 'mensual' };
     await http().post('/v1/banco/scheduled').set(marta.auth).send(plan).expect(400);
     const scheduled = await http()

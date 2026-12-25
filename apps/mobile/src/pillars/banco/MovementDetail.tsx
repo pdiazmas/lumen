@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
+import { useEuros } from '@/purchases/useEuros';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -23,11 +24,19 @@ const DAY_MS = 86_400_000;
 const inDisputeWindow = (at: string) =>
   Date.now() - new Date(at).getTime() < DISPUTE_WINDOW_DAYS * DAY_MS;
 
-/** Cómo está: una transferencia ordinaria aún puede ir de camino y un recibo, haberse devuelto. */
-function StateBadge({ details }: { details: MovementDetails }) {
+/** Cómo está: una transferencia puede ir de camino, y un recibo o una compra, haberse devuelto. */
+function StateBadge({ paid, details }: { paid: number; details: MovementDetails }) {
   const { t } = useTranslation();
+  const euros = useEuros();
+  const { refundedCents } = details;
   if (details.transfer?.arrivesOn) return <Badge label={t('banco.onTheWay')} tone="warning" />;
-  if (details.debit?.returned) return <Badge label={t('banco.debits.returned')} />;
+  if (details.debit?.returned || refundedCents === paid) {
+    return <Badge label={t('banco.debits.returned')} />;
+  }
+  if (refundedCents) {
+    const amounts = { refunded: euros(refundedCents), paid: euros(paid) };
+    return <Badge label={t('banco.refundedPart', amounts)} />;
+  }
   return <Badge label={t('banco.completed')} tone="success" icon="confirmar" />;
 }
 
@@ -167,6 +176,8 @@ export default function MovementDetail() {
   const { kind, counterparty } = movement;
   const shown = text(movement);
   const paid = -movement.amountCents;
+  // Lo devuelto ya no es un gasto que repartir.
+  const kept = paid - (details.refundedCents ?? 0);
   const rows = [
     { label: t('banco.date'), value: dateTime(movement.at) },
     ...(transfer
@@ -206,7 +217,7 @@ export default function MovementDetail() {
         </Text>
         <Text align="center">{shown.title}</Text>
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <StateBadge details={details} />
+          <StateBadge paid={paid} details={details} />
           <Badge label={t(`banco.kind.${kind}`)} />
         </View>
       </View>
@@ -229,7 +240,7 @@ export default function MovementDetail() {
         />
       ) : null}
       {/* Un gasto con otra gente se reparte desde aquí, con el importe ya puesto (BAN-12). */}
-      {paid > 0 && kind !== 'hucha' ? (
+      {kept > 0 && kind !== 'hucha' ? (
         <Button
           label={t('banco.splitThis')}
           variant="secondary"
@@ -238,7 +249,7 @@ export default function MovementDetail() {
             router.push({
               pathname: '/banco/dividir',
               params: {
-                importe: euroText(paid),
+                importe: euroText(kept),
                 concepto: kind === 'pago' ? movement.concept : shown.title,
               },
             })

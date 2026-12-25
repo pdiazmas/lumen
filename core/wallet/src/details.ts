@@ -3,6 +3,7 @@ import type { AccountService } from './accounts';
 import type { DirectDebitService } from './debits';
 import type { DisputeService } from './disputes';
 import type { MerchantBlockService } from './merchant-blocks';
+import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 import type { SepaService } from './sepa';
 
@@ -10,6 +11,7 @@ import type { SepaService } from './sepa';
 export class MovementDetailService {
   constructor(
     private readonly accounts: AccountService,
+    private readonly ledger: Ledger,
     private readonly movements: MovementService,
     private readonly sepa: SepaService,
     private readonly disputes: DisputeService,
@@ -23,12 +25,19 @@ export class MovementDetailService {
       this.movements.get(ownerId, movementId),
     ]);
     const byCard = movement.kind === 'tarjeta';
-    const [transfer, dispute, merchantBlocked, debit] = await Promise.all([
+    const [transfer, dispute, merchantBlocked, debit, refundedCents] = await Promise.all([
       this.sepa.detailsOf(ownerId, movementId),
       byCard ? this.disputes.of(ownerId, movementId) : null,
       byCard && this.merchantBlocks.isBlocked(ownerId, movement.concept),
       this.debits.stateOf(account.id, movementId),
+      movement.kind === 'compra' ? this.ledger.refundedCents(movementId) : 0,
     ]);
-    return { transfer, dispute, merchantBlocked, debit };
+    return {
+      transfer,
+      dispute,
+      merchantBlocked,
+      debit,
+      ...(refundedCents && { refundedCents }),
+    };
   }
 }

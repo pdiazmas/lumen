@@ -27,6 +27,8 @@ import { nameKey } from './names';
 import { accounts, pots, sepaTransfers, transfers } from './schema';
 
 export const PAGE_SIZE = 30;
+/** De cuántos en cuántos se leen para la copia de datos. */
+const EXPORT_PAGE_SIZE = 1000;
 
 /** Referencia legible de un movimiento, estable y sin datos de nadie. */
 const referenceOf = (id: string) => `LUM-${id.slice(-8).toUpperCase()}`;
@@ -104,43 +106,53 @@ export class MovementService {
 
   /** Del más reciente al más antiguo. Los identificadores son UUID v7: ordenan por fecha. */
   async list(ownerId: string, query: MovementQuery): Promise<MovementPage> {
-    const account = await this.accounts.require(ownerId);
+    return this.page(await this.accounts.require(ownerId), query, PAGE_SIZE);
+  }
+
+  private async page(
+    account: AccountRow,
+    query: MovementQuery,
+    size: number,
+  ): Promise<MovementPage> {
     const outgoing = eq(transfers.debitAccountId, account.id);
     const incoming = eq(transfers.creditAccountId, account.id);
     // Apartar dinero en una hucha propia no es ni un gasto ni un ingreso.
     const notSaving = ne(transfers.kind, 'hucha');
-    const mine = {
-      todo: or(outgoing, incoming),
-      gastos: and(outgoing, notSaving),
-      ingresos: and(incoming, notSaving),
-      personas: and(or(outgoing, incoming), eq(transfers.kind, 'pago')),
+    const { sides, only } = {
+      todo: { sides: [outgoing, incoming], only: undefined },
+      gastos: { sides: [outgoing], only: notSaving },
+      ingresos: { sides: [incoming], only: notSaving },
+      personas: { sides: [outgoing, incoming], only: eq(transfers.kind, 'pago') },
     }[query.filter];
     const key = nameKey(query.q ?? '');
-    const rows = await this.ctx.db
-      .select()
-      .from(transfers)
-      .where(
-        and(
-          mine,
-          key ? await this.matching(account, key) : undefined,
-          query.cursor ? lt(transfers.id, query.cursor) : undefined,
-        ),
-      )
-      .orderBy(desc(transfers.id))
-      .limit(PAGE_SIZE + 1);
-    const page = rows.slice(0, PAGE_SIZE);
+    const found = key ? await this.matching(account, key) : undefined;
+    // Lo que sale y lo que entra, por separado: cada lado va por su índice y nunca se recorre el
+    // libro de los demás, tampoco al buscar algo que no está.
+    const read = await Promise.all(
+      sides.map((side) =>
+        this.ctx.db
+          .select()
+          .from(transfers)
+          .where(and(side, only, found, query.cursor ? lt(transfers.id, query.cursor) : undefined))
+          .orderBy(desc(transfers.id))
+          .limit(size + 1),
+      ),
+    );
+    const rows = read.flat().sort((a, b) => (a.id < b.id ? 1 : -1));
+    const page = rows.slice(0, size);
     return {
       movements: await this.hydrate(account, page),
-      next: rows.length > PAGE_SIZE ? page.at(-1)!.id : null,
+      next: rows.length > size ? page.at(-1)!.id : null,
     };
   }
 
   /** Todos los movimientos de una cuenta, para la copia de sus datos (NUC-13). */
   async all(ownerId: string): Promise<Movement[]> {
+    const account = await this.accounts.require(ownerId);
     const history: Movement[] = [];
     let cursor: string | undefined;
     do {
-      const page = await this.list(ownerId, { filter: 'todo', cursor });
+      const page = await this.page(account, { filter: 'todo', cursor }, EXPORT_PAGE_SIZE);
       history.push(...page.movements);
       cursor = page.next ?? undefined;
     } while (cursor);

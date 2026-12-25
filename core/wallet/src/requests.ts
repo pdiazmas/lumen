@@ -34,8 +34,7 @@ export class RequestService {
   async create(ownerId: string, input: MoneyRequestCreate): Promise<MoneyRequest> {
     const known = await this.repeated(this.ctx.db, ownerId, input);
     if (known) return this.mine(ownerId, known);
-    // Mismas reglas que un pago, con los papeles cambiados: paga la otra persona.
-    await this.payments.parties(input.from, ownerId);
+    await this.payments.assertCanAsk(ownerId, input.from);
     const createdAt = this.ctx.clock.now();
     const [row] = await this.ledger.run(async (tx) => {
       await this.accounts.lock(tx, ownerId);

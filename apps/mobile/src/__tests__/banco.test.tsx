@@ -13,7 +13,13 @@ import { usePreventScreenCapture } from 'expo-screen-capture';
 import { AppState } from 'react-native';
 import { act, fireEvent, renderHook, renderRouter, screen, waitFor } from '@/testing/render';
 import { bancoApi } from '@/pillars/banco/api';
-import { isWrongAmount, maskIban, monthsAgo, parseAmount } from '@/pillars/banco/money';
+import {
+  bankDayFromToday,
+  isWrongAmount,
+  maskIban,
+  monthsAgo,
+  parseAmount,
+} from '@/pillars/banco/money';
 import { useCardControls } from '@/pillars/banco/useCardControls';
 import { dayFromToday } from '@/shell/calendarDay';
 import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -128,6 +134,8 @@ describe('importes (regla de Banco: céntimos enteros)', () => {
     // El mes es el del banco, en hora peninsular: a las 23:30 UTC del 31 ya es enero.
     expect(monthsAgo(0, new Date('2026-12-31T23:30:00Z'))).toBe('2027-01');
     expect(monthsAgo(2, new Date('2026-01-15T10:00:00Z'))).toBe('2025-11');
+    expect(bankDayFromToday(0, new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
+    expect(bankDayFromToday(1, new Date('2026-02-28T10:00:00Z'))).toBe('2026-03-01');
     expect(maskIban('ES1299990001001234564417')).toBe('ES12 •••• 4417');
   });
 });
@@ -998,6 +1006,33 @@ describe('Dividir gastos (BAN-12)', () => {
     expect(screen.getByText('Pagada')).toBeTruthy();
   });
 
+  test('quien ya no tiene cuenta sale sin nombre y su parte cuenta', async () => {
+    mockServer({
+      '/v1/banco/splits': [{ splits: [{ ...split, unnamed: ['pagada'] }] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/divididos' });
+    expect(await screen.findByText('Han pagado 1 de 2 personas')).toBeTruthy();
+    expect(screen.getByText('Alguien')).toBeTruthy();
+  });
+
+  test('de una compra devuelta en parte solo se divide lo que queda', async () => {
+    mockServer({
+      ...opened(movement({ kind: 'compra', counterparty: null }), { refundedCents: 250 }),
+      '/v1/banco/payees': [{ recent: [], results: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${movement().id}` });
+    expect(await screen.findByText(/^Devueltos 2,50\s€ de 12,50\s€$/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dividir este gasto' }));
+    expect((await screen.findByLabelText('Importe en euros')).props.value).toBe('10');
+  });
+
+  test('una compra devuelta del todo lo dice y ya no se divide', async () => {
+    mockServer(opened(movement({ kind: 'compra', counterparty: null }), { refundedCents: 1250 }));
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${movement().id}` });
+    expect(await screen.findByText('Devuelto')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dividir este gasto' })).toBeNull();
+  });
+
   test('un gasto se divide desde su detalle, con el importe ya puesto', async () => {
     mockServer({
       ...opened(movement()),
@@ -1198,6 +1233,7 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
       every: 'mensual',
       lastAt: '2026-12-20T10:00:00.000Z',
       nextOn: '2027-01-19',
+      previousCents: 799,
       yearlyCents: 10_788,
       blocked: false,
     };
@@ -1210,6 +1246,7 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     });
     await renderRouter(routes(), { initialUrl: '/banco/suscripciones' });
     expect(await screen.findByText(/107,88\s€/)).toBeTruthy();
+    expect(screen.getByText(/8,99\s€ · .* · antes 7,99\s€/)).toBeTruthy();
     const block = { name: 'Bloquear Cinema Plus' };
     await fireEvent.press(screen.getByRole('button', block));
     expect(calls.some((c) => c.body)).toBe(false);
@@ -1271,9 +1308,9 @@ describe('Seguridad de la cuenta (BAN-31, BAN-32)', () => {
       '/v1/banco/security': [HELD, FREE],
     });
     await renderRouter(routes(), { initialUrl: '/banco' });
-    expect(await screen.findByText('Hemos parado tus envíos')).toBeTruthy();
+    expect(await screen.findByText('Hemos parado tus pagos')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'He sido yo' }));
-    await waitFor(() => expect(screen.queryByText('Hemos parado tus envíos')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Hemos parado tus pagos')).toBeNull());
     expect(calls.some((c) => c.path === '/v1/banco/security/release')).toBe(true);
   });
 

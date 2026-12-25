@@ -7,6 +7,7 @@ import { usePaged } from '@/api/usePaged';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useDebounced } from '@/shell/useDebounced';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { MovementRow } from './MovementRow';
@@ -29,7 +30,7 @@ export default function Movements() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<MovementFilter>('todo');
   const [query, setQuery] = useState('');
-  const search = query.trim();
+  const search = useDebounced(query.trim());
   const monthOf = useFormatDate({ month: 'long', year: 'numeric' });
   const fetchPage = useCallback(
     async (cursor: string | null) => {

@@ -52,6 +52,9 @@ export default function Subscriptions() {
             title={item.merchant}
             subtitle={[
               `${euros(item.amountCents)} · ${t(`banco.scheduled.every.${item.every}`)}`,
+              ...(item.previousCents
+                ? [t('banco.subs.before', { amount: euros(item.previousCents) })]
+                : []),
               t('banco.scheduled.next', { date: date(`${item.nextOn}T12:00:00Z`) }),
             ].join(' · ')}
             trailing={

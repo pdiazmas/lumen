@@ -166,7 +166,10 @@ export class ScheduledPaymentService {
       row.payeeId === input.to &&
       row.amountCents === input.amountCents &&
       row.concept === input.concept &&
-      row.every === input.every;
+      row.every === input.every &&
+      // El día en que empezó no se guarda: tiene que cuadrar con el del próximo pago.
+      row.anchorDay === Number(input.startsOn.slice(8)) &&
+      row.nextOn >= input.startsOn;
     if (!same) throw new LumenError('CONFLICT');
     return row.id;
   }

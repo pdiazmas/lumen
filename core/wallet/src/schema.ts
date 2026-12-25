@@ -332,7 +332,10 @@ export const disputes = wallet.table(
   (t) => [index('disputes_owner_idx').on(t.ownerId, t.id)],
 );
 
-/** Cobros que ya han dado su cashback (BAN-21): cada uno lo da una sola vez. */
+/**
+ * Cobros que dieron su cashback antes de D-205: ya no se escribe, y lo pendiente sale del libro. Se
+ * conserva por si hay que volver a la versión anterior.
+ */
 export const cashbackClaims = wallet.table('cashback_claims', {
   chargeId: uuid('charge_id')
     .primaryKey()

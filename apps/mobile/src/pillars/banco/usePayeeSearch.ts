@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useResource } from '@/api/useResource';
+import { useDebounced } from '@/shell/useDebounced';
 import { bancoApi } from './api';
 
 /** El servidor busca por @usuario a partir de dos letras (NUC-19). */
@@ -12,11 +13,12 @@ const QUERY_MIN = 2;
 export function usePayeeSearch() {
   const [query, setQuery] = useState('');
   const term = query.trim().replace(/^@/, '').toLowerCase();
-  const search = term.length >= QUERY_MIN ? term : '';
+  const typed = term.length >= QUERY_MIN ? term : '';
+  const search = useDebounced(typed);
   const { data, failed, missing, reload } = useResource(
     useCallback(async () => ({ search, ...(await bancoApi.payees(search)) }), [search]),
   );
-  const answered = data?.search === search;
+  const answered = data?.search === typed;
   const results = answered ? data.results : [];
   return {
     query,
@@ -26,9 +28,9 @@ export function usePayeeSearch() {
     failed: failed && !answered,
     missing,
     /** Se ha buscado a alguien y no está. */
-    nobody: answered && !!search && !results.length,
+    nobody: answered && !!typed && !results.length,
     /** Sin buscar nada y sin gente reciente. */
-    empty: answered && !search && !data.recent.length,
+    empty: answered && !typed && !data.recent.length,
     reload,
   };
 }

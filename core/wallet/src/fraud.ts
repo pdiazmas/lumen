@@ -22,6 +22,8 @@ import {
 const MINUTE_MS = 60_000;
 /** Envíos: dinero que la persona manda a otra o a otro banco. */
 export const SENDINGS: MovementKind[] = ['pago', 'transferencia'];
+/** Lo que cuenta para los topes: también lo pagado en otro pilar, que acaba en la cuenta de alguien. */
+export const OUTFLOWS: MovementKind[] = [...SENDINGS, 'compra'];
 /** Origen de lo que paga un pago programado: ya pasó por la regla al programarlo. */
 export const SCHEDULED_ORIGIN = 'programado:';
 
@@ -70,7 +72,7 @@ export class FraudGuard {
       : null;
   }
 
-  /** Con los envíos parados no sale dinero hacia otras personas ni hacia otros bancos. */
+  /** Con los envíos parados no sale dinero hacia otras personas, otros bancos ni otros pilares. */
   async assertFree(ownerId: string, db: WalletDb | WalletTx): Promise<void> {
     if (await this.activeHold(ownerId, db)) throw new LumenError('PAYMENTS_HELD');
   }

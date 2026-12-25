@@ -13,14 +13,13 @@ import { useTranslation } from 'react-i18next';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { Choice } from '@/shell/Choice';
-import { dayFromToday } from '@/shell/calendarDay';
 import { isoDay, maskDay } from '@/shell/masks';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
-import { parseAmount } from './money';
+import { bankDayFromToday, parseAmount } from './money';
 import { useMoneyAction } from './useMoneyAction';
 import { personName } from './useMovementText';
 
@@ -28,7 +27,7 @@ import { personName } from './useMovementText';
 function canStartOn(day: string): boolean {
   const date = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return false;
-  return day > dayFromToday(0) && day <= dayFromToday(SCHEDULE_AHEAD_DAYS);
+  return day > bankDayFromToday(0) && day <= bankDayFromToday(SCHEDULE_AHEAD_DAYS);
 }
 
 /**

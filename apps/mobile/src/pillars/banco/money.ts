@@ -28,16 +28,25 @@ const IBAN_GROUP = /(.{4})(?=.)/g;
 /** IBAN en grupos de cuatro, como se lee en un recibo. */
 export const formatIban = (iban: string) => iban.replace(/\s+/g, '').replace(IBAN_GROUP, '$1 ');
 
-const BANK_MONTH = new Intl.DateTimeFormat('en-US', {
+const BANK_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Europe/Madrid',
   year: 'numeric',
   month: 'numeric',
+  day: 'numeric',
 });
+/** El día en hora peninsular, como lo cuenta el servidor: `[mes, día, año]`. */
+const bankDate = (now: Date) => BANK_DAY.format(now).split('/').map(Number);
 
-/** El mes `AAAA-MM` en hora peninsular, como lo cuenta el servidor, tantos meses antes del actual. */
+/** El mes `AAAA-MM` en hora peninsular, tantos meses antes del actual. */
 export function monthsAgo(count: number, now = new Date()): string {
-  const [month, year] = BANK_MONTH.format(now).split('/').map(Number);
+  const [month, , year] = bankDate(now);
   return new Date(Date.UTC(year!, month! - 1 - count, 1)).toISOString().slice(0, 7);
+}
+
+/** El día `AAAA-MM-DD` en hora peninsular, tantos días después de hoy. */
+export function bankDayFromToday(days: number, now = new Date()): string {
+  const [month, day, year] = bankDate(now);
+  return new Date(Date.UTC(year!, month! - 1, day! + days)).toISOString().slice(0, 10);
 }
 
 /** Clave de una operación de dinero: se crea una vez y se repite en los reintentos. */

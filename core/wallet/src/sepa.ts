@@ -85,7 +85,11 @@ export class SepaService {
       this.ctx.identity.isBlockedBetween(from.ownerId!, inside.ownerId!),
       this.accounts.requireVerified(from.ownerId!),
     ]);
-    if (inside.closedAt || !owner || blocked) throw new LumenError('NOT_FOUND');
+    if (inside.closedAt || !owner || blocked) {
+      // Como a cualquier otro IBAN: si no, el error diría que es de alguien de LUMEN.
+      this.assertSeasoned(from.openedAt);
+      throw new LumenError('NOT_FOUND');
+    }
     return inside;
   }
 
@@ -125,18 +129,17 @@ export class SepaService {
   async check(ownerId: string, { iban, beneficiary }: TransferCheck): Promise<TransferCheckResult> {
     const from = await this.accounts.require(ownerId);
     const inside = await this.accounts.byIban(iban);
-    if (!inside) {
-      const seasoned = this.seasonedAt(from.openedAt);
-      return {
-        name: 'sin-comprobar',
-        availableOn: this.ctx.clock.now() < seasoned ? dayOf(seasoned) : null,
-      };
-    }
+    const seasoned = this.seasonedAt(from.openedAt);
+    const outside: TransferCheckResult = {
+      name: 'sin-comprobar',
+      availableOn: this.ctx.clock.now() < seasoned ? dayOf(seasoned) : null,
+    };
+    if (!inside) return outside;
     const [[owner], blocked] = await Promise.all([
       this.ctx.identity.profiles([inside.ownerId!]),
       this.ctx.identity.isBlockedBetween(ownerId, inside.ownerId!),
     ]);
-    if (inside.closedAt || !owner || blocked) return { name: 'sin-comprobar', availableOn: null };
+    if (inside.closedAt || !owner || blocked) return outside;
     // Un @usuario solo no dice cómo se llama: ni que se parezca ni que no significa nada.
     if (!owner.displayName) return { name: 'sin-comprobar', availableOn: null };
     const same = isSameName(owner.displayName, beneficiary);

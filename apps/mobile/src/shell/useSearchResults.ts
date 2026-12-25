@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useVisibleRefresh } from '@/api/visible';
+import { DEBOUNCE_MS } from './useDebounced';
 
-const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
 
 /** Cuántos resultados hay: `null` mientras se busca y `'failed'` si no se ha podido buscar. */

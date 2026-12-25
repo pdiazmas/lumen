@@ -340,8 +340,9 @@ export class CardService {
    * pago (BAN-05).
    */
   private async charge(ownerId: string, cardId: string, input: CardPurchase): Promise<Movement> {
+    const done = await this.ledger.find(ownerId, input.idempotencyKey);
     const [account, exterior] = await Promise.all([
-      this.accountService.requireVerified(ownerId),
+      done ? this.accountService.require(ownerId) : this.accountService.requireVerified(ownerId),
       this.accountService.exterior(),
     ]);
     const transfer = await this.ledger.run(async (tx) => {
