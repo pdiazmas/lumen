@@ -49,8 +49,11 @@ describe('de qué red llega cada petición (SEG-97)', () => {
     expect(networkOf('203.0.113.7')).toBe('203.0.113.7');
   });
 
-  test('el techo por red se mira antes que la sesión (SEG-95)', () => {
-    expect(throttlers(120).map(({ name }) => name)).toEqual(['ip', 'default']);
+  test('el techo por red se mira antes que la sesión, y son diez sesiones (SEG-95)', () => {
+    expect(throttlers(120)).toMatchObject([
+      { name: 'ip', limit: 1200, ttl: 60_000 },
+      { name: 'default', limit: 120, ttl: 60_000 },
+    ]);
   });
 
   test('pasado el techo de todas las rutas juntas, ni se lee el cuerpo (SEG-96)', async () => {

@@ -160,6 +160,45 @@ describe('doble control del personal (SEG-52)', () => {
     return { ...env, staff, clock, rosa, marc, DAY };
   }
 
+  it('un cierre no lo aprueba quien invitó a quien lo propone ni alguien recién llegado, y si falla sigue pendiente (SEG-56)', async () => {
+    const { staff, clock, rosa, marc } = await twoGuards();
+    const about = { kind: 'cierre' as const, targetId: 'caso-1', accountId: ACCOUNT };
+    const waiting = async () => (await staff.proposals.pending('cierre')).get('caso-1');
+    const broken = () => Promise.reject(new Error('identidad caída'));
+    await expect(staff.proposals.propose(marc.principal, about, broken)).rejects.toThrow();
+    expect(await waiting()).toBeUndefined();
+
+    await staff.proposals.propose(marc.principal, about);
+    const { id } = (await waiting())!;
+    const approve = (who: typeof marc.principal, apply: () => Promise<void>) =>
+      staff.proposals.answer(who, 'cierre', 'caso-1', { id, approve: true }, apply);
+    const done = jest.fn(async () => undefined);
+    await expect(approve(rosa.principal, done)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    clock.offsetMs = 8 * DAY;
+    const invited = await staff.keys.inviteWithApproval(rosa.memberId, {
+      name: 'Ana P.',
+      role: 'operaciones',
+    });
+    await staff.keys.approveInvite(marc.memberId, invited.id);
+    const ana = await enrollMember(staff, invited.invite);
+    await expect(approve(ana.principal, done)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(done).not.toHaveBeenCalled();
+    clock.offsetMs = 16 * DAY;
+    await expect(approve(ana.principal, broken)).rejects.toThrow('identidad caída');
+    expect((await waiting())?.id).toBe(id);
+    await approve(ana.principal, done);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('nadie se quita la marca de su propia cuenta (PER-14)', async () => {
+    const { staff, rosa, marc } = await twoGuards();
+    await staff.team.setOwnAccount(rosa.memberId, marc.memberId, ACCOUNT);
+    await expect(
+      staff.team.setOwnAccount(marc.memberId, marc.memberId, null),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect((await staff.team.ownership(marc.memberId))(ACCOUNT)).toBe(true);
+  });
+
   it('con dos personas de seguridad, una invitación no sirve hasta que la aprueba la otra', async () => {
     const { staff, clock, rosa, marc } = await twoGuards();
     const created = await staff.keys.inviteWithApproval(rosa.memberId, {

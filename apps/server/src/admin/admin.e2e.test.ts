@@ -1,5 +1,8 @@
 import { createDatingProfile } from '@lumen/citas/testing';
+import { randomUUID } from 'node:crypto';
 import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
+import type { Comida } from '@lumen/comida';
+import { COMIDA } from '../comida/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 
 const REMOVAL = {
@@ -9,7 +12,8 @@ const REMOVAL = {
 };
 
 describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)', () => {
-  const { start, http, user, verify, citas, staff, sent } = citasAppHarness();
+  const { start, http, user, verify, verifier, citas, staff, staffAuth, service, sent } =
+    citasAppHarness();
 
   /** Dos personas en Citas; Marta denuncia a Laia por perfil falso. */
   async function reportedCase() {
@@ -87,6 +91,8 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .expect(201);
     expect(created.body).toMatchObject({ needsApproval: false });
     await http().post(`/v1/admin/invites/${created.body.id}/approve`).set(bossAuth).expect(403);
+    await http().delete('/v1/admin/session').set(bossAuth).expect(204);
+    await http().get('/v1/admin/session').set(bossAuth).expect(401);
   });
 
   /** Una oferta de prueba y quien la mira, con la edad comprobada. */
@@ -301,6 +307,124 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(withContact.body.contact.phone).toMatch(/^\+34/);
   });
 
+  const JUSTIFICATION = 'Comprobar lo que cuenta la denuncia.';
+  const ASK = { subject: 'No me llega el código', text: 'Ayuda.', topic: 'nucleo' };
+  const report = (auth: Record<string, string>, accountId: string) =>
+    http().post('/v1/reports').set(auth).send({ accountId, reason: 'acoso', block: false });
+
+  test('nadie toca nada de su propia cuenta, en ninguna cola, y cada intento queda anotado (PER-14)', async () => {
+    await start('', { moderation: true, support: true, comida: true });
+    const [ana, marta] = [await user('anaprats'), await user('martasoler')];
+    verifier().outcome = 'needs_review';
+    await verify(ana.auth);
+    await report(marta.auth, ana.accountId).expect(201);
+    const help = (await http().post('/v1/support/cases').set(ana.auth).send(ASK).expect(201)).body
+      .id;
+    const [boss, ops, mod] = [
+      await staffAuth(),
+      await staffAuth('operaciones'),
+      await staffAuth('moderacion'),
+    ];
+    const { members } = (await http().get('/v1/admin/staff').set(boss).expect(200)).body;
+    // Ana es de Operaciones; aquí también la de Seguridad, para probar sus rutas.
+    for (const { id } of members.slice(0, 2))
+      await http()
+        .post(`/v1/admin/staff/${id}/account`)
+        .set(boss)
+        .send({ username: 'anaprats' })
+        .expect(204);
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(mod)).body.cases;
+    const access = { accountId: ana.accountId, caseRef: item.ref, justification: JUSTIFICATION };
+    const contact = await http()
+      .post('/v1/admin/people/access')
+      .set(mod)
+      .send({ ...access, scope: 'contacto' })
+      .expect(201);
+    const [review] = (await http().get('/v1/admin/people/kyc').set(ops).expect(200)).body;
+    const order = randomUUID();
+    jest
+      .spyOn(service<Comida>(COMIDA).orders, 'claims')
+      .mockResolvedValue([{ orderId: order, customerId: ana.accountId }] as never);
+
+    const attempts: [typeof boss, 'get' | 'post', string, object?][] = [
+      [ops, 'get', `people/accounts/${ana.accountId}`],
+      [ops, 'post', 'people/access', { ...access, scope: 'caso' }],
+      [boss, 'post', `people/access/${contact.body.id}`, { approve: true }],
+      [ops, 'post', `people/kyc/${review.sessionId}`, { outcome: 'aprobar' }],
+      [ops, 'get', `support/cases/${help}`],
+      [ops, 'post', `support/cases/${help}/reopen`],
+      [ops, 'post', `support/order-claims/${order}`, { refund: true }],
+    ];
+    for (const [auth, method, path, body] of attempts) {
+      const res = await http()[method](`/v1/admin/${path}`).set(auth).send(body);
+      expect([path, res.status, res.body.error?.code]).toEqual([path, 403, 'OWN_ACCOUNT']);
+    }
+    const queue = await http().get('/v1/admin/support/cases').set(ops).expect(200);
+    expect(queue.body).toEqual({ cases: [], total: 0 });
+    await http()
+      .post(`/v1/admin/moderation/cases/${item.id}/decision`)
+      .set(mod)
+      .send({ ...REMOVAL, action: 'avisar' })
+      .expect(204);
+    await http()
+      .post(`/v1/moderation/${item.id}/appeals`)
+      .set(ana.auth)
+      .send({ text: 'No he acosado a nadie.' })
+      .expect(201);
+    const appeals = await http().get('/v1/admin/moderation/appeals').set(ops).expect(200);
+    expect(appeals.body).toMatchObject([{ mine: false }]);
+    const denied = await http()
+      .get('/v1/admin/platform/audit')
+      .query({ text: 'le afecta a sí mismo' })
+      .set(boss)
+      .expect(200);
+    expect(denied.body.entries).toHaveLength(attempts.length);
+  });
+
+  test('un caso ya cerrado o de otra cola no abre la ficha, y borrar la cuenta lo quita todo (SEC-21, SEC-32)', async () => {
+    await start('', { moderation: true, support: true });
+    const [marta, laia] = [await user('martasoler'), await user('laiagiro')];
+    await report(marta.auth, laia.accountId).expect(201);
+    const open = async () =>
+      (await http().post('/v1/support/cases').set(laia.auth).send(ASK).expect(201)).body;
+    const help = await open();
+    const [mod, agent] = [await staffAuth('moderacion'), await staffAuth('soporte')];
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(mod)).body.cases;
+    // Un caso de moderación no justifica el acceso de quien solo lleva soporte.
+    const access = { accountId: laia.accountId, scope: 'caso', justification: JUSTIFICATION };
+    const ask = (caseRef: string) =>
+      http()
+        .post('/v1/admin/people/access')
+        .set(agent)
+        .send({ ...access, caseRef });
+    await ask(item.ref).expect(403);
+    await ask(help.ref).expect(201);
+
+    const seenAt = help.updatedAt;
+    await http()
+      .post(`/v1/admin/support/cases/${help.id}/resolve`)
+      .set(agent)
+      .send({ seenAt })
+      .expect(204);
+    await http()
+      .post(`/v1/admin/moderation/cases/${item.id}/decision`)
+      .set(mod)
+      .send({ ...REMOVAL, action: 'avisar' })
+      .expect(204);
+    const [otherMod, otherAgent] = [await staffAuth('moderacion'), await staffAuth('soporte')];
+    await http().get(`/v1/admin/moderation/cases/${item.id}`).set(otherMod).expect(403);
+    await http().get(`/v1/admin/support/cases/${help.id}`).set(otherAgent).expect(403);
+
+    await open();
+    await report(marta.auth, laia.accountId).expect(201);
+    await http().delete('/v1/account').set(laia.auth).send({ confirm: true }).expect(204);
+    const get = async (path: string, auth: typeof mod) =>
+      (await http().get(`/v1/admin/${path}`).set(auth).expect(200)).body;
+    expect(await get('support/cases', agent)).toMatchObject({ total: 0 });
+    expect(await get('moderation/cases', mod)).toMatchObject({ total: 0 });
+    expect(await get('people/access', agent)).toEqual({ pending: [], mine: [] });
+  });
+
   test('un acceso de un caso no vale para otro de la misma persona, y el registro dice cuál', async () => {
     const { marta, laia } = await reportedCase();
     const { modAuth, bossAuth } = await team();
@@ -330,6 +454,11 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(marta.auth)
       .send({ accountId: laia.accountId, reason: 'acoso', block: true })
       .expect(201);
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: randomUUID(), reason: 'acoso', block: false })
+      .expect(404);
     const blocks = await http().get('/v1/blocks').set(marta.auth).expect(200);
     expect(blocks.body.blocked).toHaveLength(1);
     await http()

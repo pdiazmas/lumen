@@ -1,6 +1,5 @@
 import {
   LumenError,
-  MAX_PHOTO_BYTES,
   MAX_VOICE_BYTES,
   VOICE_ANSWER_MAX_SECONDS,
   eachOrFail,
@@ -46,7 +45,7 @@ export class CitasMediaService {
   constructor(private readonly ctx: CitasContext) {}
 
   async uploadPhoto(ownerId: string, body: Readable): Promise<DatingMedia> {
-    const { data } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES));
+    const { data } = await cleanPhoto(body);
     return this.store(ownerId, 'foto', data, null);
   }
 

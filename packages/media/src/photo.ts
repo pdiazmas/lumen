@@ -1,6 +1,13 @@
-import { LumenError, type Filter } from '@lumen/contracts';
+import { LumenError, MAX_PHOTO_BYTES, type Filter } from '@lumen/contracts';
+import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import sharp from 'sharp';
-import { lightQueue, MediaUnavailableError } from './queue';
+import { inTempDir } from './ffmpeg';
+import { saveLimited } from './limits';
+import { lightQueue } from './queue';
+
+// Cada foto es distinta: recordar las anteriores solo gasta memoria.
+sharp.cache(false);
 
 const MAX_SIDE = 2048;
 /** Un tercio de la pantalla de un móvil grande: lo que mide una foto en una cuadrícula. */
@@ -25,7 +32,7 @@ export function photoFilter(image: sharp.Sharp, filter: Filter): sharp.Sharp {
   }
 }
 
-async function encode(input: Buffer, filter: Filter) {
+async function encode(input: string, filter: Filter) {
   const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
   const { format } = await image.metadata();
   if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
@@ -38,16 +45,19 @@ async function encode(input: Buffer, filter: Filter) {
 /**
  * Vuelve a codificar la foto: aplica la orientación y el filtro, la limita a 2048 px y la guarda
  * como JPEG sin ningún metadato (ni ubicación ni cámara, SEC-31). Lo que no es una imagen válida
- * se rechaza.
+ * se rechaza. Espera su turno en el disco: doce fotos grandes a la vez en memoria tumban un servidor
+ * de 512 MB (PEQ-01).
  */
-export async function cleanPhoto(input: Buffer, filter: Filter = 'normal') {
-  try {
-    return await lightQueue(() => encode(input, filter));
-  } catch (error) {
-    const known = error instanceof LumenError || error instanceof MediaUnavailableError;
-    throw known ? error : new LumenError('VALIDATION_FAILED');
-  }
-}
+export const cleanPhoto = (body: Readable, filter: Filter = 'normal') =>
+  inTempDir(
+    'lumen-foto-',
+    async (dir) => {
+      const input = join(dir, 'entrada');
+      await saveLimited(body, input, MAX_PHOTO_BYTES);
+      return lightQueue(() => encode(input, filter));
+    },
+    async (photo) => photo,
+  );
 
 /** Miniatura de una foto ya limpia: su lado corto mide 480 px, para llenar un cuadrado. */
 export const thumbnail = (photo: Buffer): Promise<Buffer> =>

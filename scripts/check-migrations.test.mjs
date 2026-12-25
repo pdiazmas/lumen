@@ -55,6 +55,13 @@ test('una publicada no puede cambiar de SQL, de fecha ni de nombre', () => {
   assert.match(check().stderr, /ha cambiado de sitio, fecha o nombre/);
 });
 
+test('un módulo publicado no puede desaparecer', () => {
+  mkdirSync(join(repo, 'core/otro/drizzle/meta'), { recursive: true });
+  writeFileSync(join(repo, 'core/otro/drizzle/meta/_journal.json'), '{"entries":[]}');
+  rmSync(join(repo, folder), { recursive: true });
+  assert.match(check().stderr, /han desaparecido/);
+});
+
 test('una con fecha anterior a la última no se aplicaría', () => {
   write('0001_b.sql', 'select 2;');
   journal(['0000_a', 10], ['0001_b', 5]);

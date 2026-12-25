@@ -50,6 +50,13 @@ export function parseResponse<T extends z.ZodType>(schema: T, value: unknown): z
   return schema.parse(without(value, extra));
 }
 
+/** Cabecera con la que la app dice qué contrato entiende. */
+export const APP_CONTRACT_HEADER = 'X-Lumen-App';
+/** Sube de uno en uno al repartir una app que ya no entiende el servidor de antes, o al revés. */
+export const APP_CONTRACT = 1;
+/** Las apps de antes de este contrato no pueden seguir: el servidor les contesta APP_OUTDATED. */
+export const OLDEST_APP_CONTRACT = 1;
+
 /** El código más general de cada estado, para uno que esta versión no conoce. */
 const GENERAL_CODES: ErrorCode[] = [
   'BAD_REQUEST',

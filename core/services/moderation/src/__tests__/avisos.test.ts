@@ -106,11 +106,15 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
 
   it('el formulario público no sirve para llenar el correo de otra persona', async () => {
     const { moderation, sender, clock } = await withPost();
-    for (let i = 0; i < 5; i += 1) await moderation.intake.notice(notice, null);
+    const from = (email: string) => moderation.intake.notice({ ...notice, email }, null);
+    for (let i = 0; i < 5; i += 1) await from(i % 2 ? 'Rosa@Example.com' : notice.email);
     expect(sender.sent).toHaveLength(3);
     clock.offsetMs = 86_400_001;
-    await moderation.intake.notice(notice, null);
+    await from(notice.email);
     expect(sender.sent).toHaveLength(4);
+    // Ni para gastar el cupo de los códigos con direcciones distintas.
+    for (let i = 0; i < 51; i += 1) await from(`rosa${i}@example.com`);
+    expect(sender.sent).toHaveLength(3 + 50);
   });
 
   it('un aviso de menores manda sobre el motivo que ya tenía el caso, y se ve quién dijo qué', async () => {
@@ -137,12 +141,16 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
   });
 
   it('nadie recibe más de diez decisiones al día aunque usen su correo en muchos avisos', async () => {
-    const { moderation, sender } = await withPost();
-    for (let i = 0; i < 12; i += 1) {
+    const { moderation, sender, clock } = await withPost();
+    const dismiss = async () => {
       const caseId = await moderation.intake.notice({ ...notice, url: 'https://lumen.app/' }, null);
       await moderation.decisions.decide(caseId, MOD, decision('sin-infraccion'));
-    }
-    expect(sender.sent.filter((m) => m.template === 'notice_dismissed')).toHaveLength(10);
+      return sender.sent.filter((m) => m.template === 'notice_dismissed').length;
+    };
+    for (let i = 0; i < 11; i += 1) await dismiss();
+    expect(await dismiss()).toBe(10);
+    clock.offsetMs = 86_400_001;
+    expect(await dismiss()).toBe(11);
   });
 
   it('un aviso vinculado a otro caso conserva su número y lo que ya se decidió', async () => {
@@ -154,6 +162,10 @@ describe('avisos de contenido ilegal (USO-06, DSA art. 16)', () => {
     );
     const { ref } = await moderation.cases.summary(other);
     await moderation.decisions.decide(other, MOD, decision('sin-infraccion'));
+    // Ya decidido no se vincula: habría que reabrirlo.
+    await expect(moderation.intake.link(other, POST_URL)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
     await moderation.decisions.reopen(other);
     expect(await moderation.intake.link(other, POST_URL)).toBe(open);
     expect((await moderation.cases.detail(other)).decisions).toHaveLength(1);

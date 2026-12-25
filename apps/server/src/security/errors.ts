@@ -124,6 +124,14 @@ function requestIdOf(req: Request & { id?: string }, res: Response): string {
   return requestId;
 }
 
+/** Cuándo repetir. Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar. */
+function askToWait(res: Response, status: number, error: unknown) {
+  if (status === 503) res.setHeader('Retry-After', UNAVAILABLE_RETRY_SECONDS);
+  if (status !== 429 || res.getHeader('Retry-After')) return;
+  const known = error instanceof LumenError ? error.retryAfter : undefined;
+  res.setHeader('Retry-After', known ?? res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('Errores');
@@ -135,11 +143,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const { status, body } = toErrorResponse(exception, requestIdOf(req, res));
     if (status >= 500)
       this.logger.error({ error: safeError(exception), requestId: req.id }, 'Error interno');
-    // Cada contador pone su cabecera con su nombre; los clientes solo entienden la estándar.
-    if (status === 503) res.setHeader('Retry-After', UNAVAILABLE_RETRY_SECONDS);
-    if (status === 429 && !res.getHeader('Retry-After')) {
-      res.setHeader('Retry-After', res.getHeader('Retry-After-ip') ?? RETRY_AFTER_SECONDS);
-    }
+    askToWait(res, status, exception);
     res.status(status).json(body);
   }
 }
@@ -153,5 +157,6 @@ export function expressErrorHandler(
 ) {
   if (res.headersSent) return next(err);
   const { status, body } = toErrorResponse(err, requestIdOf(req, res));
+  askToWait(res, status, err);
   res.status(status).json(body);
 }

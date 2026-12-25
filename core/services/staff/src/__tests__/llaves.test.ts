@@ -70,7 +70,11 @@ describe('llave de reserva (PER-13)', () => {
       staff.keys.removeOwn(rosa.memberId, rosa.key.id, await removal(env, nuria.key, rosa.token)),
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
 
-    const { invite } = await staff.keys.addOwn(rosa.memberId, ...(await touch(env, rosa.key)));
+    const { invite, id } = await staff.keys.addOwn(rosa.memberId, ...(await touch(env, rosa.key)));
+    // Ni la anula otra persona.
+    await expect(staff.keys.cancelInvite(nuria.memberId, id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
     // No es una invitación de las que se aprueban en Personal.
     expect(await staff.keys.pendingInvites(rosa.memberId)).toEqual([]);
     clock.offsetMs += 11 * 60_000;
@@ -91,6 +95,22 @@ describe('llave de reserva (PER-13)', () => {
     await expect(
       staff.keys.addOwn(rosa.memberId, ...(await touch(env, rosa.key))),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+});
+
+test('ni un toque repetido ni una copia de la llave abren el panel (SEC-21)', async () => {
+  const env = await createTestStaff();
+  const { staff } = env;
+  const rosa = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+  const copy = Object.assign(new VirtualSecurityKey(), rosa.key);
+  const once = await touch(env, rosa.key);
+  await staff.keys.verifyLogin(...once);
+  await expect(staff.keys.verifyLogin(...once)).rejects.toMatchObject({
+    code: 'CHALLENGE_EXPIRED',
+  });
+  // La copia va por detrás en el contador de la llave.
+  await expect(staff.keys.verifyLogin(...(await touch(env, copy)))).rejects.toMatchObject({
+    code: 'INVALID_CREDENTIALS',
   });
 });
 

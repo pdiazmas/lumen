@@ -85,6 +85,9 @@ export function toDecision(row: DecisionRow): Decision {
 
 const EMPTY_EVIDENCE: CaseEvidence = { text: null, mediaIds: [], messages: [], told: [] };
 
+/** Una página de la cola, sin saber quién la mira. */
+type CaseQueue = Omit<ModerationQueue, 'cases'> & { cases: ModerationCase[] };
+
 /** Cola de moderación y ficha de cada caso para el personal (TRV-22). */
 export class CaseService {
   constructor(private readonly ctx: ModerationContext) {}
@@ -105,7 +108,7 @@ export class CaseService {
    * Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). Los que esperan a
    * que otra persona apruebe un cierre no: tienen su lista. `after` es el `next` de la página anterior.
    */
-  async queue(origin?: ModerationCase['origin'], after?: string): Promise<ModerationQueue> {
+  async queue(origin?: ModerationCase['origin'], after?: string): Promise<CaseQueue> {
     const where = and(
       eq(cases.status, 'abierto'),
       isNull(cases.heldAt),

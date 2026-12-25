@@ -8,9 +8,10 @@ import {
   type DecisionRequest,
   type ModerationCase,
   type OpenAppeal,
+  type QueuedCase,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { CaseService, openCaseOf, PRIORITY } from './cases';
 import type { ModerationContext, ModerationDb } from './context';
 import type { ReplyService } from './replies';
@@ -37,23 +38,27 @@ async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionR
 }
 
 /**
- * Tras prosperar una reclamación, no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6),
- * aunque después haya otras.
+ * De estos casos, los que ya no puede decidir ninguna de estas personas: tras prosperar una
+ * reclamación, no vuelve a decidir quien tomó o aprobó lo reclamado (art. 20.6), aunque después haya
+ * otras.
  */
-async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: string[]) {
-  const [revoked] = await db
-    .select({ id: appeals.id })
+async function barredFor(db: ModerationDb, caseIds: string[], staffIds: string[]) {
+  const rows = await db
+    .selectDistinct({ id: decisions.caseId })
     .from(appeals)
     .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
     .where(
       and(
-        eq(decisions.caseId, caseId),
+        inArray(decisions.caseId, caseIds),
         or(inArray(decisions.staffId, staffIds), inArray(decisions.approvedBy, staffIds)),
         eq(appeals.status, 'revocada'),
       ),
-    )
-    .limit(1);
-  if (revoked) throw new LumenError('FORBIDDEN');
+    );
+  return new Set(rows.map(({ id }) => id));
+}
+
+async function assertOtherPeople(db: ModerationDb, caseId: string, staffIds: string[]) {
+  if ((await barredFor(db, [caseId], staffIds)).size) throw new LumenError('FORBIDDEN');
 }
 
 /** La última acción de cada caso que cumple `where`. */
@@ -203,6 +208,13 @@ export class DecisionService {
     return id;
   }
 
+  /** Los casos de una lista, con si `staffId` los puede decidir. */
+  async withMine(staffId: string, items: ModerationCase[]): Promise<QueuedCase[]> {
+    const ids = items.map(({ id }) => id);
+    const barred = await barredFor(this.ctx.db, ids, [staffId]);
+    return items.map((item) => ({ ...item, mine: !barred.has(item.id) }));
+  }
+
   /** Reclamaciones abiertas, la más antigua primero, y si `staffId` las puede resolver. */
   async openAppeals(staffId: string): Promise<OpenAppeal[]> {
     const rows = await this.ctx.db
@@ -337,9 +349,15 @@ export class DecisionService {
     await this.enforce(tx, row, [action]);
   }
 
-  /** El caso vuelve a la cola para una decisión nueva; devuelve el que queda en ella. */
+  /**
+   * El caso vuelve a la cola para una decisión nueva, también si esperaba a que se aprobara un cierre;
+   * devuelve el que queda en ella.
+   */
   private async backToQueue(tx: ModerationDb, row: CaseRow): Promise<string> {
-    const [open] = await tx.select({ id: cases.id }).from(cases).where(openCaseOf(row));
+    const [open] = await tx
+      .select({ id: cases.id })
+      .from(cases)
+      .where(and(openCaseOf(row), ne(cases.id, row.id)));
     // Si ya hay otro caso abierto sobre lo mismo (denuncias nuevas), se decide en ese.
     const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
     const id = open?.id ?? row.id;

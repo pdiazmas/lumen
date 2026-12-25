@@ -30,7 +30,11 @@ const published = base
   ? new Set(git('ls-tree', '-r', '--name-only', base, '--', 'core', 'pillars').split('\n'))
   : new Set();
 
-const problems = [];
+const problems = [...published]
+  .filter((path) => path.endsWith('/drizzle/meta/_journal.json') && !journals.includes(path))
+  .map(
+    (path) => `${dirname(dirname(path))}: sus migraciones ya están publicadas y han desaparecido`,
+  );
 for (const journal of journals) {
   const folder = dirname(dirname(journal));
   const { entries } = JSON.parse(readFileSync(journal, 'utf8'));

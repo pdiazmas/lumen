@@ -295,10 +295,14 @@ export const CaseNumberSchema = z
   .strict();
 export type CaseNumber = z.infer<typeof CaseNumberSchema>;
 
+/** Un caso en la cola: `mine`, si quien mira lo puede decidir. */
+export const QueuedCaseSchema = ModerationCaseSchema.extend({ mine: z.boolean() });
+export type QueuedCase = z.infer<typeof QueuedCaseSchema>;
+
 /** La cola que se enseña y cuántos casos esperan en total. */
 export const ModerationQueueSchema = z
   .object({
-    cases: z.array(ModerationCaseSchema),
+    cases: z.array(QueuedCaseSchema),
     total: z.number().int().min(0),
     /** Para pedir la página siguiente; `null` si no hay más. */
     next: z.string().nullable(),

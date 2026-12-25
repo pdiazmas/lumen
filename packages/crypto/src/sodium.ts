@@ -104,7 +104,7 @@ export function passphraseSalt(): Uint8Array {
   return randomBytes(SIZES.pwhashSalt);
 }
 
-/** Hash de contraseña con Argon2id para guardar en servidor (verificación en dos pasos, NUC-04). */
+/** Hash de contraseña con Argon2id donde no hay Node: el código de los chats ocultos, en el móvil. */
 export function hashPassword(password: string): string {
   return lib().pwhashStr(utf8(password), SIZES.opsModerate, SIZES.memModerate);
 }

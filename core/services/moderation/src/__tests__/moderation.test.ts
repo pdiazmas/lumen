@@ -103,10 +103,16 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     await expect(moderation.decisions.appeal(LAIA, caseId, text)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+    const decidedAt = clock.now().getTime();
+    clock.offsetMs = (APPEAL_WINDOW_DAYS - 1) * 86_400_000;
     await moderation.decisions.appeal(ADRIAN, caseId, text);
     await expect(moderation.decisions.appeal(ADRIAN, caseId, text)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
+    // El plazo que se enseña es el que se aplica.
+    const { appealUntil } = (await moderation.mine.get(ADRIAN)).decisions[0]!.decision!;
+    const shown = new Date(appealUntil).getTime() - decidedAt;
+    expect(Math.round(shown / 86_400_000)).toBe(APPEAL_WINDOW_DAYS);
     clock.offsetMs = (APPEAL_WINDOW_DAYS + 1) * 86_400_000;
     await expect(moderation.decisions.appeal(MARTA, caseId, text)).rejects.toMatchObject({
       code: 'CONFLICT',

@@ -4,6 +4,7 @@ import {
   type ModerationCase,
   type ModerationQueue,
   type OpenAppeal,
+  type QueuedCase,
 } from '@lumen/contracts';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -25,10 +26,12 @@ const FILTERS = [
 function CaseRow({
   item,
   since,
+  mine = true,
   origin,
 }: {
   item: ModerationCase;
   since: string;
+  mine?: boolean;
   origin?: string;
 }) {
   return (
@@ -36,7 +39,10 @@ function CaseRow({
       <td className="fix">
         {item.ref} {item.urgent ? <Badge tone="danger">Urgente</Badge> : null}
       </td>
-      <td>{REASON[item.reason]}</td>
+      <td>
+        {REASON[item.reason]}
+        {mine ? null : <p className="mut">Lo decide otra persona</p>}
+      </td>
       <td>{ORIGIN[item.origin]}</td>
       <td>
         {DETECTION[item.detection]}
@@ -64,13 +70,13 @@ function CaseTable({
   origin,
 }: {
   label: string;
-  cases: ModerationCase[];
+  cases: (ModerationCase & Partial<QueuedCase>)[];
   origin?: string;
 }) {
   return (
     <Table label={label} head={HEAD} empty="No hay casos abiertos aquí.">
       {cases.map((c) => (
-        <CaseRow key={c.id} item={c} since={c.openedAt} origin={origin} />
+        <CaseRow key={c.id} item={c} since={c.openedAt} mine={c.mine} origin={origin} />
       ))}
     </Table>
   );
@@ -169,7 +175,13 @@ function Appeals() {
       {(list) => (
         <Table label="Reclamaciones" head={HEAD} empty="No hay reclamaciones por resolver.">
           {list.map((a) => (
-            <CaseRow key={a.id} item={a.case} since={a.createdAt} origin="reclamaciones" />
+            <CaseRow
+              key={a.id}
+              item={a.case}
+              since={a.createdAt}
+              mine={a.mine}
+              origin="reclamaciones"
+            />
           ))}
         </Table>
       )}

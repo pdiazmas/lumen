@@ -28,7 +28,8 @@ type AuditRow = typeof audit.$inferSelect;
 const GENESIS = 'lumen.staff.audit';
 const PAGE = 200;
 /** Líneas que se comprueban de una vez: entre tanda y tanda el servidor sigue atendiendo. */
-const VERIFY_BATCH = 2_000;
+/** Corto: entre tanda y tanda pasan las peticiones de los demás. */
+const VERIFY_BATCH = 200;
 
 /** Lo que firma cada línea: sus datos y la firma de la anterior. */
 const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
@@ -130,12 +131,13 @@ export class AuditService {
    * última, para guardarla fuera de esta base y poder ver si alguien corta el final.
    */
   async verifyAll(): Promise<{ seq: number; mac: string }> {
-    const intact = (await this.verify()) && (await this.verifyFrom({ seq: 0, mac: GENESIS }));
-    if (!intact) throw new Error('El registro del personal no está intacto');
+    if (!(await this.verifyFrom({ seq: 0, mac: GENESIS })))
+      throw new Error('El registro del personal no está intacto');
     return this.anchor;
   }
 
   private async verifyFrom(start: { seq: number; mac: string }): Promise<boolean> {
+    const { anchor } = this;
     let last = start;
     for (;;) {
       const rows = await this.ctx.db
@@ -146,10 +148,13 @@ export class AuditService {
         .limit(VERIFY_BATCH);
       for (const row of rows) {
         if (keyedDigest(payload(row, last.mac), this.ctx.keys.audit) !== row.mac) return false;
+        if (row.seq === anchor.seq && row.mac !== anchor.mac) return false;
         last = { seq: row.seq, mac: row.mac };
       }
       if (rows.length < VERIFY_BATCH) break;
     }
+    // Falta la última que se comprobó: alguien ha cortado el final.
+    if (last.seq < anchor.seq) return false;
     if (last.seq > this.anchor.seq) this.anchor = last;
     return true;
   }
