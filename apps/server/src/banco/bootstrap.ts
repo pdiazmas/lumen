@@ -14,6 +14,7 @@ import { openDatabase } from '../database';
 /** La identidad vista desde la Cartera: perfiles con su verificación, bloqueos y búsqueda. */
 export const walletIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
+  isOpen: (id) => identity.directory.isOpen(id),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   search: (viewerId, query) => identity.directory.search(viewerId, query),
 });

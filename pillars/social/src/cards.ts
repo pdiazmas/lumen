@@ -22,7 +22,11 @@ export async function withPhotos(
   return people.map((p) => ({ ...p, photo: photoOf.get(p.accountId) ?? null }));
 }
 
-/** Cuentas activas tal como se ven en Social: perfil público y foto. */
-export async function socialCards(ctx: SocialContext, ids: string[]): Promise<SocialCard[]> {
-  return withPhotos(ctx, await ctx.identity.profiles(ids));
+/** Cuentas activas, y siempre la de quien mira, tal como se ven en Social: perfil público y foto. */
+export async function socialCards(
+  ctx: SocialContext,
+  ids: string[],
+  viewerId?: string,
+): Promise<SocialCard[]> {
+  return withPhotos(ctx, await ctx.identity.profiles(ids, viewerId));
 }

@@ -117,13 +117,10 @@ export class CatalogService {
       .limit(PRODUCTS_PAGE + 1)
       .offset(page * PRODUCTS_PAGE);
     const more = rows.length > PRODUCTS_PAGE && page < PRODUCT_PAGES_MAX;
-    return {
-      products: await this.cards(
-        viewerId,
-        await this.attended(viewerId, rows.slice(0, PRODUCTS_PAGE)),
-      ),
-      nextPage: more ? page + 1 : null,
-    };
+    const seen = await this.attended(viewerId, rows.slice(0, PRODUCTS_PAGE));
+    // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
+    if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
+    return { products: await this.cards(viewerId, seen), nextPage: more ? page + 1 : null };
   }
 
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {

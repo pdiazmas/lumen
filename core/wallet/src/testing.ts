@@ -17,6 +17,8 @@ import * as schema from './schema';
 export class FakeIdentity implements IdentityPort {
   readonly accounts = new Map<string, PublicProfile>();
   readonly blocks = new Set<string>();
+  /** Cuentas cerradas por moderación. */
+  readonly closed = new Set<string>();
 
   add(accountId: string, username: string, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName: null, verified });
@@ -29,6 +31,9 @@ export class FakeIdentity implements IdentityPort {
   }
   async profiles(ids: string[]) {
     return ids.flatMap((id) => this.accounts.get(id) ?? []);
+  }
+  async isOpen(accountId: string) {
+    return this.accounts.has(accountId) && !this.closed.has(accountId);
   }
   async isBlockedBetween(a: string, b: string) {
     return this.blocks.has(`${a}:${b}`) || this.blocks.has(`${b}:${a}`);

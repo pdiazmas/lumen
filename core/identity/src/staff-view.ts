@@ -97,6 +97,15 @@ export class StaffViewService {
     return toView(await findAccount(this.ctx, accountId));
   }
 
+  /** También restringidas y cerradas: un aviso sobre ellas tiene que dar con la cuenta (MED-08). */
+  async idByUsername(username: string): Promise<string | null> {
+    const [row] = await this.ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(eq(accounts.username, username));
+    return row?.id ?? null;
+  }
+
   async contact(accountId: string): Promise<AccountContact> {
     const list = await accountContacts(this.ctx, accountId);
     const of = (channel: 'phone' | 'email') =>

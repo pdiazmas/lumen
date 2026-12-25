@@ -4,7 +4,7 @@ import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { postsOf } from './queries';
 import { postCollaborators, posts } from './schema';
-import type { Visibility } from './visibility';
+import { PUBLISHED, type Visibility } from './visibility';
 
 /** Coautores de una publicación (SOC-16): el autor invita y cada cuenta acepta o rechaza. */
 export class CollaborationService {
@@ -75,7 +75,7 @@ export class CollaborationService {
         and(
           eq(postCollaborators.accountId, accountId),
           eq(postCollaborators.status, 'invitada'),
-          eq(posts.archived, false),
+          PUBLISHED,
           gt(postCollaborators.createdAt, since),
         ),
       )

@@ -150,8 +150,10 @@ export class UploadSlotsGuard implements CanActivate {
     if (!accountId) return true;
     const current = uploading.get(accountId) ?? 0;
     if (current >= UPLOADS_AT_ONCE) throw new LumenError('RATE_LIMITED');
-    uploading.set(accountId, current + 1);
     const res = ctx.switchToHttp().getResponse<Response>();
+    // Se fue mientras se comprobaba su sesión: su `close` ya pasó y nadie soltaría el hueco (RES-01).
+    if (res.closed) return false;
+    uploading.set(accountId, current + 1);
     res.once('close', () => {
       const left = uploading.get(accountId)! - 1;
       if (left) uploading.set(accountId, left);

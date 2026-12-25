@@ -18,6 +18,22 @@ tests:
           - exp_labels: { severity: aviso, task: pagos programados }
             exp_annotations:
               summary: 'La tarea de fondo «pagos programados» no se completa'
+  - name: Los envíos que fallan avisan; los destinatarios mal escritos, no
+    interval: 1m
+    input_series:
+      - series: 'lumen_messages_total{channel="email",result="fallido"}'
+        values: '0x9 1+1x20'
+      - series: 'lumen_messages_total{channel="sms",result="rechazado"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: EnviosFallidos
+      - eval_time: 25m
+        alertname: EnviosFallidos
+        exp_alerts:
+          - exp_labels: { severity: urgente, channel: email }
+            exp_annotations:
+              summary: 'No salen los mensajes por email'
   - name: Una tarea atascada desde el arranque también avisa
     interval: 1m
     input_series:

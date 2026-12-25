@@ -2,7 +2,9 @@ import { createDatingProfile } from '@lumen/citas/testing';
 import { randomUUID } from 'node:crypto';
 import { enrollMember, VirtualSecurityKey } from '@lumen/staff/testing';
 import type { Comida } from '@lumen/comida';
+import type { Identity } from '@lumen/identity';
 import { COMIDA } from '../comida/tokens';
+import { IDENTITY } from '../identity/tokens';
 import { citasAppHarness } from '../testing/citas-app';
 
 const REMOVAL = {
@@ -210,7 +212,11 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     // La reclamación da motivo para volver a abrir un caso ya decidido.
     const appeals = await http().get('/v1/admin/moderation/appeals').set(modAuth).expect(200);
     expect(appeals.body).toMatchObject([{ case: { id: caseId, status: 'resuelto' } }]);
-    await http().get(`/v1/admin/moderation/cases/${caseId}`).set(modAuth).expect(200);
+    const decided = await http()
+      .get(`/v1/admin/moderation/cases/${caseId}`)
+      .set(modAuth)
+      .expect(200);
+    expect(decided.body.deciders).toMatchObject([{ name: 'Núria V.' }]);
 
     // Con la reclamación pendiente no se reabre: se resuelve, y lo hace otra persona.
     await reopen(modAuth).expect(409);
@@ -225,6 +231,22 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
         'Acceso a un caso',
       ]),
     );
+  });
+
+  test('a una cuenta ya restringida se la puede denunciar otra vez; a una cerrada, no (MED-08)', async () => {
+    const { marta, laia } = await reportedCase();
+    const measures = service<Identity>(IDENTITY).staff;
+    const report = () =>
+      http()
+        .post('/v1/reports')
+        .set(marta.auth)
+        .send({ accountId: laia.accountId, reason: 'acoso', block: false });
+    await measures.restrict(laia.accountId);
+    await http().get(`/v1/profiles/${laia.accountId}`).set(marta.auth).expect(404);
+    await report().expect(201);
+    expect(await measures.idByUsername('laiagiro')).toBe(laia.accountId);
+    await measures.close(laia.accountId);
+    await report().expect(404);
   });
 
   test('un pilar se pone en pausa y se reanuda sin desplegar (TRV-18, D-184)', async () => {

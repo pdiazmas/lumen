@@ -27,7 +27,7 @@ import { Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { IdParam } from '../http/routes';
 import { MODERATION, STAFF } from '../moderation/tokens';
 import { ZodBody, ZodQuery } from '../security/validation';
-import { AdminAccess } from './access';
+import { AdminAccess, decidersOf } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
 /** Cómo se llama cada decisión en el registro de accesos, que lo lee una persona. */
@@ -91,8 +91,10 @@ export class AdminCasesController {
     await this.access.record(me, 'Caso de moderación', await this.accessTo(me, item, open));
     const proposal = (await this.staff.proposals.pending('cierre')).get(id) ?? null;
     const [queued] = await this.moderation.decisions.withMine(me.member.id, [item]);
+    const deciders = detail.decisions.flatMap(decidersOf);
     return {
       ...detail,
+      deciders: await this.staff.team.named(deciders),
       mine: queued!.mine,
       secondPerson: { needed: this.staff.proposals.required, proposal },
     };

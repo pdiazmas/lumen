@@ -9,7 +9,13 @@ import {
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { COMIDA_MIGRATIONS, createComida, type ComidaDb, type WalletPort } from './index';
+import {
+  COMIDA_MIGRATIONS,
+  createComida,
+  type ComidaContext,
+  type ComidaDb,
+  type WalletPort,
+} from './index';
 import * as schema from './schema';
 
 /** Cartera en memoria: saldos, cobros idempotentes y devoluciones. */
@@ -65,7 +71,10 @@ export class FakeWallet implements WalletPort {
 }
 
 /** Comida sobre PGlite con la cartera que se le pase (la real en las pruebas del servidor). */
-export async function createTestComida(wallet: WalletPort) {
+export async function createTestComida(
+  wallet: WalletPort,
+  activeAmong: ComidaContext['activeAmong'] = async (ids) => new Set(ids),
+) {
   await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });
@@ -76,12 +85,18 @@ export async function createTestComida(wallet: WalletPort) {
     offsetMs: 0,
     now: () => new Date(clock.base + clock.offsetMs),
   };
-  const comida = createComida({ db: db as unknown as ComidaDb, wallet, clock });
+  const comida = createComida({ db: db as unknown as ComidaDb, wallet, activeAmong, clock });
   await comida.seedDemo();
   return { comida, clock, client, close: () => client.close() };
 }
 
 export async function setupComida() {
   const wallet = new FakeWallet();
-  return { ...(await createTestComida(wallet)), wallet };
+  /** Cuentas con una medida de moderación. */
+  const inactive = new Set<string>();
+  const env = await createTestComida(
+    wallet,
+    async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
+  );
+  return { ...env, wallet, inactive };
 }

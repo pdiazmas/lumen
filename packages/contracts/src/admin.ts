@@ -445,6 +445,8 @@ export type CaseDetail = z.infer<typeof CaseDetailSchema>;
 export const StaffCaseSchema = CaseDetailSchema.extend({
   mine: z.boolean(),
   secondPerson: SecondPersonSchema,
+  /** Quienes decidieron o aprobaron algo en el caso, para poner nombre a sus decisiones. */
+  deciders: z.array(StaffMemberSchema),
 });
 export type StaffCase = z.infer<typeof StaffCaseSchema>;
 
@@ -507,6 +509,8 @@ export const AccountEventSchema = z
     caseRef: z.string().nullable(),
     /** Motivo de la denuncia, acción decidida o resultado de la verificación. */
     detail: z.string(),
+    /** Quién decidió, y quién lo aprobó si hizo falta. */
+    by: z.array(z.string()),
   })
   .strict();
 export type AccountEvent = z.infer<typeof AccountEventSchema>;

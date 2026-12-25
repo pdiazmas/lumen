@@ -1,5 +1,6 @@
 import type { ActivityItem, CenterSource, HomeItem, Notice, PublicProfile } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, max, notInArray } from 'drizzle-orm';
+import { PUBLISHED } from './visibility';
 import type { ActivityService } from './activity';
 import type { SocialContext } from './context';
 import type { EventService } from './events';
@@ -120,7 +121,7 @@ export function socialCenterSource(
           and(
             inArray(posts.authorId, followed),
             notInArray(posts.authorId, blocked),
-            eq(posts.archived, false),
+            PUBLISHED,
             gt(posts.createdAt, since),
           ),
         )

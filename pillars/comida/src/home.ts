@@ -96,6 +96,10 @@ export class HomeService {
       top.map((pick) => pick.row),
       viewerId,
     );
-    return top.map((pick, i) => ({ restaurant: cards[i]!, by: pick.by }));
+    const cardOf = new Map(cards.map((card) => [card.id, card]));
+    return top.flatMap(({ row, by }) => {
+      const restaurant = cardOf.get(row.id);
+      return restaurant ? [{ restaurant, by }] : [];
+    });
   }
 }

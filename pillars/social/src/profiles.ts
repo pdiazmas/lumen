@@ -38,7 +38,7 @@ export class ProfileService {
   }
 
   async own(accountId: string): Promise<SocialProfile> {
-    const [account] = await this.ctx.identity.profiles([accountId]);
+    const [account] = await this.ctx.identity.profiles([accountId], accountId);
     if (!account) throw new LumenError('NOT_FOUND');
     return this.view(accountId, account);
   }

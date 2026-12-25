@@ -90,6 +90,16 @@ describe('Catálogo de la Tienda', () => {
     env.inactive.delete(ANA);
     expect(await names()).toEqual(['Taza de barro']);
   });
+
+  test('una página entera de una cuenta con una medida no esconde lo que hay detrás (RES-05)', async () => {
+    await env.openShop(BLAI, 'Moda Nord');
+    await env.sell(BLAI, { name: 'Bufanda' });
+    env.later(1_000);
+    await env.openShop(ANA, 'Barro y Sal');
+    for (let i = 0; i < 20; i += 1) await env.sell(ANA, { name: `Taza ${i}` });
+    env.inactive.add(ANA);
+    expect(await names()).toEqual(['Bufanda']);
+  });
 });
 
 describe('Vender', () => {

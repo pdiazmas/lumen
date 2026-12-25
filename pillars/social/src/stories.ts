@@ -189,7 +189,7 @@ export class StoryService {
     if (!rows.length) return [];
     const ids = rows.map((r) => r.id);
     const [authors, photos, seen, myVotes, votes] = await Promise.all([
-      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))]),
+      socialCards(this.ctx, [...new Set(rows.map((r) => r.authorId))], viewerId),
       this.ctx.db.select().from(media).where(inArray(media.storyId, ids)),
       this.ctx.db
         .select({ id: storyViews.storyId })

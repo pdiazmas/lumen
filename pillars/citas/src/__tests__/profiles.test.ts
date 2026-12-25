@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { citasSchema } from '../index';
+import { profiles as profileRows } from '../schema';
 import { createDatingProfile, PEOPLE, setupCitasWithPeople, uploadDatingPhoto } from '../testing';
 
 const { marta, laia, jordi, aina } = PEOPLE;
@@ -187,6 +188,8 @@ describe('preferencias y borrado', () => {
     await uploadDatingPhoto(env.citas, marta);
     expect(await env.citas.purgeOrphans()).toBe(0);
     env.clock.offsetMs = 25 * 3600_000;
+    // No hace falta descifrar perfiles: uno ilegible no impide limpiar los demás (GRA-02).
+    await env.db.update(profileRows).set({ sensitive: 'ilegible' });
     expect(await env.citas.purgeOrphans()).toBe(1);
     expect(env.blobs.objects.size).toBe(3);
     await env.citas.purgeAccount(marta);

@@ -8,6 +8,11 @@ import { digestOf } from './sealing';
 export const ACCESS_TTL_SECONDS = 15 * 60;
 export const REFRESH_TTL_SECONDS = 30 * 24 * 3600;
 /**
+ * Lo que se guarda un refresco ya usado para reconocer que alguien lo repite y cerrar la sesión.
+ * Después solo se rechaza: con uno cada cuarto de hora de uso, treinta días llenaban la base (GRA-04).
+ */
+const USED_REFRESH_TTL_SECONDS = 7 * 24 * 3600;
+/**
  * Margen para repetir un refresco cuya respuesta se perdió por el camino (ROB-20). Dentro del
  * margen se vuelve a atender, anulando lo que se entregó la primera vez, así que sigue habiendo
  * una sola cadena de tokens viva; pasado el margen, repetirlo cierra la sesión (SEC-10).
@@ -99,7 +104,18 @@ export class SessionService {
       if (!session || token.expiresAt <= now) return null;
       if (retried) await this.voidIssued(tx, session.id);
       else
-        await tx.update(sessionTokens).set({ usedAt: now }).where(eq(sessionTokens.digest, digest));
+        await tx
+          .update(sessionTokens)
+          .set({
+            usedAt: now,
+            expiresAt: new Date(
+              Math.min(
+                token.expiresAt.getTime(),
+                addSeconds(now, USED_REFRESH_TTL_SECONDS).getTime(),
+              ),
+            ),
+          })
+          .where(eq(sessionTokens.digest, digest));
       await tx.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, session.id));
       return { stolen: null, tokens: await this.issueTokens(session.id, now, tx) };
     });

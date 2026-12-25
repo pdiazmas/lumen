@@ -355,7 +355,8 @@ function withModuleDatabases(env: Env): Env {
 const withoutEmpty = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
 
-const OURS = /^(BANK|BREVO|LIVEKIT|METRICS|S3|STAFF|TWILIO)_/;
+const OURS =
+  /^(BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
 
 /** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
 export const unknownVariables = (env: Env = process.env): string[] =>

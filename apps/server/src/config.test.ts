@@ -216,8 +216,8 @@ describe('variables vacías o mal escritas', () => {
   });
 
   test('una de las nuestras que nadie lee se dice', () => {
-    expect(unknownVariables({ STAFF_DUAL_CONTROLL: 'true', S3_BUCKET: 'a', PATH: '/' })).toEqual([
-      'STAFF_DUAL_CONTROLL',
-    ]);
+    const wrong = ['STAFF_DUAL_CONTROLL', 'CONFIRM_SENSITIV', 'SOCIAL_DATABASE_ULR'];
+    const env = Object.fromEntries([...wrong, 'S3_BUCKET', 'PATH'].map((name) => [name, 'a']));
+    expect(unknownVariables(env)).toEqual(wrong);
   });
 });

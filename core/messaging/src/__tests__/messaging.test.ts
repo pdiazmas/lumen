@@ -176,6 +176,8 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     const laia = await phone(env);
     env.identity.frozen.add(laia.accountId);
     await expect(send(marta, laia, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    // Ni ella puede escribir con una sesión que siguiera abierta (MED-03).
+    await expect(send(laia, marta, 'hola')).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
   test('confirmar solo borra los sobres propios', async () => {

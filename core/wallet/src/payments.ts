@@ -53,13 +53,15 @@ export class PaymentService {
   /** Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. */
   async parties(payerId: string, payeeId: string): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
-    const [from, to, blocked] = await Promise.all([
+    const [from, to, open, blocked] = await Promise.all([
       this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
+      this.ctx.identity.isOpen(payeeId),
       this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);
-    // Con bloqueo o sin cuenta, la otra persona no existe para quien paga.
-    if (!to || blocked) throw new LumenError('NOT_FOUND');
+    // Con bloqueo, sin cuenta o cerrada por moderación, la otra persona no existe para quien paga:
+    // quien la tiene cerrada no podría ni devolverlo (MED-02).
+    if (!to || !open || blocked) throw new LumenError('NOT_FOUND');
     return { from, to };
   }
 

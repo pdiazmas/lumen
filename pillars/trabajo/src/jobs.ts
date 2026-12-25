@@ -119,12 +119,17 @@ export class JobService {
   }
 
   /** Cuántas ofertas de la búsqueda se publicaron después de `since`. */
-  async freshCount(query: JobQuery, since: Date): Promise<number> {
-    const [row] = await this.ctx.db
-      .select({ total: count() })
+  async freshCount(viewerId: string, query: JobQuery, since: Date): Promise<number> {
+    const fresh = await this.ctx.db
+      .select({ companyId: jobs.companyId, total: count() })
       .from(jobs)
-      .where(and(matching(query), gt(jobs.publishedAt, since)));
-    return row?.total ?? 0;
+      .where(and(matching(query), gt(jobs.publishedAt, since)))
+      .groupBy(jobs.companyId);
+    const closed = await this.companies.unattended(
+      viewerId,
+      fresh.map((row) => row.companyId),
+    );
+    return fresh.reduce((sum, row) => sum + (closed.has(row.companyId) ? 0 : row.total), 0);
   }
 
   /**

@@ -2,6 +2,7 @@ import {
   ATTACHMENT_QUOTA_BYTES,
   ATTACHMENT_RETENTION_DAYS,
   eachOrFail,
+  FILES_AT_ONCE,
   LumenError,
   MAX_ATTACHMENT_BYTES,
 } from '@lumen/contracts';
@@ -69,10 +70,14 @@ export class AttachmentService {
       .from(attachments)
       .where(condition);
     // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
-    return eachOrFail(rows, async (row) => {
-      await this.ctx.blobs.delete(row.objectKey);
-      await this.ctx.db.delete(attachments).where(eq(attachments.id, row.id));
-    });
+    return eachOrFail(
+      rows,
+      async (row) => {
+        await this.ctx.blobs.delete(row.objectKey);
+        await this.ctx.db.delete(attachments).where(eq(attachments.id, row.id));
+      },
+      FILES_AT_ONCE,
+    );
   }
 
   private expiredBefore(): Date {

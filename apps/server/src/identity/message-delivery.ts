@@ -16,6 +16,11 @@ type Transport = (message: Message) => Promise<void>;
 
 const PROVIDERS: Record<Channel, string> = { email: 'Brevo', sms: 'Twilio' };
 const TIMEOUT_MS = 10_000;
+/**
+ * Respuestas que dicen algo del servicio: clave, saldo, cupo o avería. Las demás hablan de ese
+ * destinatario, y un número mal escrito no es una avería (RES-04).
+ */
+const isOutage = (status: number) => status >= 500 || [401, 402, 403, 429].includes(status);
 const logger = new Logger('Mensajes');
 
 /**
@@ -23,10 +28,10 @@ const logger = new Logger('Mensajes');
  * código, y quien lo pidió solo sabe que no ha salido.
  */
 async function post(channel: Channel, url: string, init: RequestInit): Promise<void> {
-  const failed = (reason: string) => {
+  const failed = (reason: string, outage = true) => {
     logger.error(`${PROVIDERS[channel]} ${reason}`.trim());
-    sentMessages.inc({ channel, result: 'fallido' });
-    messageOutcomes.failed(channel);
+    sentMessages.inc({ channel, result: outage ? 'fallido' : 'rechazado' });
+    if (outage) messageOutcomes.failed(channel);
     return new LumenError('DELIVERY_FAILED');
   };
   const response = await fetch(url, {
@@ -42,7 +47,10 @@ async function post(channel: Channel, url: string, init: RequestInit): Promise<v
     return;
   }
   const { code } = (await response.json().catch(() => ({}))) as { code?: string | number };
-  throw failed(`ha rechazado el envío: ${response.status} ${code ?? ''}`);
+  throw failed(
+    `ha rechazado el envío: ${response.status} ${code ?? ''}`,
+    isOutage(response.status),
+  );
 }
 
 function html(title: string, highlight: string | undefined, body: string): string {

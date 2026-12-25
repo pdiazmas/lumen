@@ -94,7 +94,7 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
       )}
       <Table
         label="Historial"
-        head={['Fecha', 'Suceso', 'Caso', 'Pilar', 'Detalle']}
+        head={['Fecha', 'Suceso', 'Caso', 'Pilar', 'Detalle', 'Quién']}
         empty="Sin denuncias, decisiones ni verificaciones."
       >
         {events.map((e, i) => (
@@ -104,6 +104,7 @@ function Detail({ detail, onAsk }: { detail: AccountDetail; onAsk: () => void })
             <td className="fix">{e.caseRef ?? '—'}</td>
             <td>{ORIGIN[e.origin]}</td>
             <td>{EVENT[e.kind].detail(e.detail)}</td>
+            <td>{e.by.join(' y ') || '—'}</td>
           </tr>
         ))}
       </Table>

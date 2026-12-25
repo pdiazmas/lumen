@@ -91,6 +91,11 @@ function useMinutesLeft(expiresAt: string | undefined) {
     const timer = setInterval(() => setNow(Date.now()), MINUTE / 4);
     return () => clearInterval(timer);
   }, []);
+  // Ya caducada en el servidor, con margen: preguntar antes la alargaría.
+  const over = now > activity.at + (STAFF_IDLE_MINUTES + 1) * MINUTE;
+  useEffect(() => {
+    if (over) void keepAlive();
+  }, [over]);
   const left = (until: number) => Math.max(0, Math.floor((until - now) / MINUTE));
   return {
     shift: expiresAt ? left(new Date(expiresAt).getTime()) : 0,

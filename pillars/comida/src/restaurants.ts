@@ -56,8 +56,19 @@ export class RestaurantService {
     private readonly reviews: ReviewService,
   ) {}
 
+  /**
+   * Sin los restaurantes de una cuenta con una medida o congelada: nadie atendería el pedido. Los de
+   * prueba no son de nadie, y cada dueño sigue viendo los suyos.
+   */
+  private async attended<T extends { ownerId: string | null }>(rows: T[], viewerId?: string) {
+    const owners = rows.flatMap(({ ownerId }) => (ownerId && ownerId !== viewerId ? ownerId : []));
+    const active = await this.ctx.activeAmong([...new Set(owners)]);
+    return rows.filter(({ ownerId }) => !ownerId || ownerId === viewerId || active.has(ownerId));
+  }
+
   /** Tarjetas con lo que depende de quien mira: su valoración media y si lo tiene guardado. */
-  async cards(rows: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
+  async cards(found: RestaurantRow[], viewerId: string): Promise<RestaurantCard[]> {
+    const rows = await this.attended(found, viewerId);
     if (!rows.length) return [];
     const ids = rows.map((row) => row.id);
     const marked = async (table: typeof favorites | typeof recommendations) => {
@@ -151,8 +162,8 @@ export class RestaurantService {
     id: string,
     on: boolean,
   ): Promise<void> {
-    await this.row(id);
     if (on) {
+      await this.venue(id, viewerId);
       const createdAt = this.ctx.clock.now();
       await this.ctx.db
         .insert(table)
@@ -189,6 +200,13 @@ export class RestaurantService {
     return row;
   }
 
+  /** Un restaurante donde se puede pedir o reservar ahora; `row` vale también para lo ya hecho. */
+  async venue(id: string, viewerId?: string): Promise<RestaurantRow> {
+    const [row] = await this.attended([await this.row(id)], viewerId);
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row;
+  }
+
   /** Platos disponibles de un restaurante, por su identificador. */
   async dishRows(restaurantId: string, ids: string[]): Promise<DishRow[]> {
     return this.ctx.db
@@ -213,13 +231,13 @@ export class RestaurantService {
 
   private async sellable(which: SQL, onlyOpen: boolean): Promise<AdProduct[]> {
     const rows = await this.ctx.db
-      .select({ dish: dishes, venue: restaurants })
+      .select({ dish: dishes, venue: restaurants, ownerId: restaurants.ownerId })
       .from(dishes)
       .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
       .where(and(which, dishes.available, restaurants.active))
       .orderBy(asc(dishes.position));
     const now = this.ctx.clock.now();
-    return rows
+    return (await this.attended(rows))
       .filter(({ venue }) => !onlyOpen || isOpen(venue, now))
       .map(({ dish, venue }) => ({
         kind: 'plato' as const,
@@ -233,7 +251,7 @@ export class RestaurantService {
 
   /** Ficha con la carta agrupada por secciones, en el orden que puso el restaurante. */
   async get(id: string, viewerId: string): Promise<Restaurant> {
-    const row = await this.row(id);
+    const row = await this.venue(id, viewerId);
     const menu = await this.ctx.db
       .select()
       .from(dishes)

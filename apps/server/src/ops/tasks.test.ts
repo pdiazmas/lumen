@@ -36,6 +36,20 @@ test('la tarea de un pilar en pausa espera a que vuelva (D-184)', async () => {
   expect(done).toEqual(['fotos', 'pagos', 'fotos']);
 });
 
+test('si se pausa su pilar, una tarea que fallaba deja de contar como averiada o parada (RES-03)', async () => {
+  const tasks: Task[] = [['recibos', async () => Promise.reject(new Error('caída')), 'banco']];
+  await runTasks(tasks, flags);
+  const seen = async () => ({
+    series: (await metricsRegistry.metrics()).includes('lumen_task_failing{task="recibos"}'),
+    failing: taskOutcomes.list().some((task) => task.name === 'recibos' && task.failing),
+  });
+  expect(await seen()).toEqual({ series: true, failing: true });
+  flags.pause(['banco']);
+  await runTasks(tasks, flags);
+  expect(await seen()).toEqual({ series: false, failing: false });
+  flags.pause([]);
+});
+
 test('una tarea atascada desde el arranque ya tiene hora para las alertas (VIG-07)', async () => {
   scheduleTasks([['atascada', () => new Promise(() => {})]], 3_600_000, flags);
   expect(await metricsRegistry.metrics()).toMatch(
