@@ -7,7 +7,17 @@ import {
   type Diet,
   type RestaurantSort,
 } from '@lumen/contracts';
-import { Button, Card, Chip, EmptyState, IconButton, ListItem, Text, TextField, space } from '@lumen/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  IconButton,
+  ListItem,
+  Text,
+  TextField,
+  space,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';

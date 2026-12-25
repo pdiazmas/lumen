@@ -165,9 +165,11 @@ function CancelSheet({
           last
         />
       </View>
-      {cancel.error ? <Text tone="danger">
+      {cancel.error ? (
+        <Text tone="danger">
           {cancel.errorCode === 'CONFLICT' ? t('comida.cancelFailed') : cancel.error}
-        </Text> : null}
+        </Text>
+      ) : null}
       <View style={{ gap: space[2] }}>
         <Button
           label={t('comida.cancelOrder')}

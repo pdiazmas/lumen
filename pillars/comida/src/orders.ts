@@ -421,7 +421,8 @@ export class OrderService {
         (error: unknown) => errors.push(error),
       );
     }
-    if (errors.length) throw new AggregateError(errors, `${errors.length} de ${rows.length} fallan`);
+    if (errors.length)
+      throw new AggregateError(errors, `${errors.length} de ${rows.length} fallan`);
     return done;
   }
 

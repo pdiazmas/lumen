@@ -628,7 +628,9 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     );
     // Sin nada marcado no se habla de dinero.
     expect(screen.queryByText(/0,00/)).toBeNull();
-    await fireEvent.press(await screen.findByRole('button', { name: '2 × Fricandó amb moixernons' }));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: '2 × Fricandó amb moixernons' }),
+    );
     expect(
       screen.getByText(/^Pides que te devuelvan 29,00\s€\. Lo revisa el restaurante/),
     ).toBeTruthy();

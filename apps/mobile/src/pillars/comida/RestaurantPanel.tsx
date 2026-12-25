@@ -1,4 +1,8 @@
-import { BOOKING_DISCOUNTS, type KitchenOrder, type RestaurantPanel as Panel } from '@lumen/contracts';
+import {
+  BOOKING_DISCOUNTS,
+  type KitchenOrder,
+  type RestaurantPanel as Panel,
+} from '@lumen/contracts';
 import { Button, EmptyState, ListItem, SecurityAlert, Switch, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';

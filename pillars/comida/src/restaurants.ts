@@ -20,7 +20,6 @@ import {
   inArray,
   like,
   or,
-  sql,
   type SQL,
 } from 'drizzle-orm';
 import type { ComidaContext } from './context';

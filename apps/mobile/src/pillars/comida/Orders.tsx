@@ -56,27 +56,27 @@ function OrderRows({
         const active = isActive(order);
         return (
           <View key={order.id}>
-          <ListItem
-            leading={<Photo source={cuisinePhoto(cuisines.get(order.restaurantId))} thumb="sm" />}
-            title={order.restaurantName}
-            subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
-            amount={euros(order.totalCents)}
-            last={!active || i === orders.length - 1}
-            onPress={() =>
-              router.push({ pathname: '/comida/pedido/[id]', params: { id: order.id } })
-            }
-          />
-          {active ? null : (
-            <View style={{ alignItems: 'flex-end' }}>
-              <Button
-                label={t('comida.repeat')}
-                accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${date(order.createdAt)}`}
-                variant="ghost"
-                small
-                onPress={() => onRepeat(order)}
-              />
-            </View>
-          )}
+            <ListItem
+              leading={<Photo source={cuisinePhoto(cuisines.get(order.restaurantId))} thumb="sm" />}
+              title={order.restaurantName}
+              subtitle={active ? status(order) : `${status(order)} · ${date(order.createdAt)}`}
+              amount={euros(order.totalCents)}
+              last={!active || i === orders.length - 1}
+              onPress={() =>
+                router.push({ pathname: '/comida/pedido/[id]', params: { id: order.id } })
+              }
+            />
+            {active ? null : (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Button
+                  label={t('comida.repeat')}
+                  accessibilityLabel={`${t('comida.repeat')}, ${order.restaurantName}, ${date(order.createdAt)}`}
+                  variant="ghost"
+                  small
+                  onPress={() => onRepeat(order)}
+                />
+              </View>
+            )}
           </View>
         );
       })}

@@ -258,9 +258,7 @@ export class OwnerService {
         .from(dishes)
         .where(eq(dishes.restaurantId, restaurantId));
       const id = uuidv7(now.getTime());
-      await tx
-        .insert(dishes)
-        .values({ ...input, id, restaurantId, position: (last ?? 0) + 1 });
+      await tx.insert(dishes).values({ ...input, id, restaurantId, position: (last ?? 0) + 1 });
       return { ...input, id };
     });
     return { ...dish, available: true };
