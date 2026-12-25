@@ -51,6 +51,7 @@ test('los límites publicados no cambian sin querer (SEC-09, SEC-12, SEC-32)', (
       tokens: 0,
       closedSessions: 90,
       recoveries: 90,
+      removedContacts: 40,
       verifications: 365,
     },
   });

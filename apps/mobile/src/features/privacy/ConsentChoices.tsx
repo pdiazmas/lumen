@@ -34,9 +34,21 @@ export function useConsentChoices() {
   };
   const set = (purpose: Optional, value: boolean) =>
     setChoices((c) => ({ ...c, [purpose]: value }));
+  /** Guarda uno al momento; si no se puede, el interruptor vuelve a como estaba. */
+  const decide = async (purpose: Optional, granted: boolean) => {
+    set(purpose, granted);
+    try {
+      await privacyApi.decide({ decisions: [{ purpose, granted }] });
+    } catch (error) {
+      set(purpose, !granted);
+      throw error;
+    }
+    forgetAnalyticsConsent();
+  };
   return {
     choices,
     set,
+    decide,
     save,
     saveNone: () => save(NONE),
     loaded: !!data,
@@ -50,14 +62,18 @@ export function ConsentChoices({
   choices,
   set,
   onboarding = false,
-}: Pick<ReturnType<typeof useConsentChoices>, 'choices' | 'set'> & {
+}: {
+  choices: Choices;
+  set: (purpose: Optional, value: boolean) => void;
   /** En el alta se dice dónde cambiarlo luego; dentro del centro de privacidad sobra. */
   onboarding?: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <>
-      <Text tone="inkMuted">{t('privacy.consentsIntro')}</Text>
+      <Text tone="inkMuted">
+        {t(onboarding ? 'privacy.consentsIntro' : 'privacy.consentsEditIntro')}
+      </Text>
       <View>
         <Switch
           label={t('privacy.essential')}

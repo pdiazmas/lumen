@@ -114,7 +114,7 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
     const pending = () => http().get('/v1/account/recovery').set(marta.auth).expect(200);
     expect((await pending()).body).toMatchObject({ pending: true });
     await http().delete('/v1/account/recovery').set(marta.auth).expect(204);
-    expect((await pending()).body).toEqual({ pending: false, readyAt: null });
+    expect((await pending()).body).toEqual({ pending: false, readyAt: null, canCancel: true });
 
     const recoveryId = await start();
     const finish = (id: string) =>

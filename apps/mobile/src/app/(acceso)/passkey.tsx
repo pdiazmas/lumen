@@ -3,6 +3,7 @@ import { Redirect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { passkeysSupported } from '@/api/passkeys';
+import { refreshAccount } from '@/api/refreshAccount';
 import { useAction } from '@/api/useAction';
 import { addPasskeyHere } from '@/features/access/addPasskey';
 import { goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
@@ -15,6 +16,8 @@ export default function PasskeyOffer() {
   const { t } = useTranslation();
   const { run, busy, error } = useAction(async () => {
     await addPasskeyHere();
+    // Sin red después de crearla, se sigue igual: la cuenta se vuelve a pedir al abrir la app.
+    await refreshAccount().catch(() => undefined);
     await goToStep(NEXT);
   });
   if (!passkeysSupported()) return <Redirect href={NEXT} />;

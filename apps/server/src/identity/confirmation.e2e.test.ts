@@ -72,6 +72,37 @@ describe('confirmar la identidad antes de una acción delicada (EST-60, SEG-03)'
     await http().delete('/v1/account').set(auth).send({ confirm: true }).expect(204);
   });
 
+  test('cancelar una recuperación y cambiar el @usuario también lo piden', async () => {
+    const auth = await start('true');
+    const rename = (username: string) =>
+      http().put('/v1/account/username').set(auth).send({ username, displayName: 'Marta' });
+    env.clock.advance(CONFIRMATION_TTL_SECONDS + 1);
+    // Ponerlo por primera vez es parte del alta; repetir el mismo no lo cambia.
+    await rename('martasoler').expect(204);
+    await rename('martasoler').expect(204);
+    expect((await rename('otra.marta').expect(403)).body.error.code).toBe('CONFIRMATION_REQUIRED');
+    const refused = await http().delete('/v1/account/recovery').set(auth).expect(403);
+    expect(refused.body.error.code).toBe('CONFIRMATION_REQUIRED');
+  });
+
+  test('con la cuenta congelada se puede confirmar para cancelar una recuperación', async () => {
+    const auth = await start('true');
+    await http()
+      .put('/v1/account/second-factor')
+      .set(auth)
+      .send({ password: 'castillo-gardeny-1' })
+      .expect(204);
+    await http().post('/v1/account/freeze').set(auth).expect(204);
+    env.clock.advance(CONFIRMATION_TTL_SECONDS + 1);
+    const sent = await http().post('/v1/account/confirmation').set(auth).send({}).expect(200);
+    await http()
+      .post('/v1/account/confirmation/verify')
+      .set(auth)
+      .send({ challengeId: sent.body.challengeId, code: env.sender.lastCode() })
+      .expect(204);
+    await http().delete('/v1/account/recovery').set(auth).expect(204);
+  });
+
   test('con la opción apagada no se pide nada', async () => {
     const auth = await start('false');
     env.clock.advance(CONFIRMATION_TTL_SECONDS + 1);

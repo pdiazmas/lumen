@@ -24,6 +24,7 @@ import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@ne
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { perHour } from '../http/routes';
+import { APP_CONFIG, type AppConfig } from '../config';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
@@ -34,7 +35,15 @@ const PasskeyIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,1024}$/);
 /** Cuenta propia: nombre de usuario, dos pasos, passkeys y sesiones. Solo actúa sobre el usuario autenticado. */
 @Controller('v1/account')
 export class AccountController {
-  constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
+  constructor(
+    @Inject(IDENTITY) private readonly identity: Identity,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  private async renames(accountId: string, username: string): Promise<boolean> {
+    const { username: current } = await describeAccount(this.identity.ctx, accountId);
+    return current !== null && current !== username;
+  }
 
   @Get()
   @AllowFrozen()
@@ -52,10 +61,13 @@ export class AccountController {
 
   @Put('username')
   @HttpCode(204)
-  setUsername(
+  async setUsername(
     @CurrentPrincipal() me: Principal,
     @ZodBody(SetUsernameRequestSchema) body: z.infer<typeof SetUsernameRequestSchema>,
   ) {
+    // Es la llave de la recuperación: ponerlo es libre; cambiarlo pide confirmar la identidad.
+    if (this.config.confirmSensitive && (await this.renames(me.accountId, body.username)))
+      await this.identity.confirmation.assertRecent(me);
     return this.identity.usernames.set(me.accountId, body);
   }
 
@@ -154,6 +166,7 @@ export class AccountController {
   /** Envía un código al correo o al teléfono de la cuenta para confirmar una acción delicada. */
   @Post('confirmation')
   @HttpCode(200)
+  @AllowFrozen()
   @Throttle(perHour(5))
   startConfirmation(
     @CurrentPrincipal() me: Principal,
@@ -164,6 +177,7 @@ export class AccountController {
 
   @Post('confirmation/verify')
   @HttpCode(204)
+  @AllowFrozen()
   @Throttle(perHour(20))
   confirm(
     @CurrentPrincipal() me: Principal,

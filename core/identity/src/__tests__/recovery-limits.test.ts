@@ -79,6 +79,7 @@ describe('recuperación de la cuenta: casos que no deben entrar (NUC-14)', () =>
     expect(await env.identity.recovery.pending(account.id)).toEqual({
       pending: false,
       readyAt: null,
+      canCancel: true,
     });
   });
 

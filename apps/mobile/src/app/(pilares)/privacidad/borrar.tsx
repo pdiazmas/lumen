@@ -1,4 +1,4 @@
-import { Button, ListItem, SecurityAlert, TextField } from '@lumen/ui';
+import { Button, ListItem, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,6 +63,9 @@ export default function BorrarCuenta() {
               last={i === kept.length - 1}
             />
           ))}
+          <Text variant="bodySm" tone="inkMuted">
+            {t('privacy.beforeDeleteNote')}
+          </Text>
         </ListSection>
       ) : null}
       <TextField

@@ -42,6 +42,15 @@ describe('LUMEN Plus (NUC-21)', () => {
     expect(await screen.findByRole('button', { name: 'Cancelar suscripción' })).toBeTruthy();
   });
 
+  test('cambiar de nivel con un plan en marcha no cobra nada hoy', async () => {
+    mockServer({ '/v1/plus': [subscribed] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/plus' });
+    await screen.findByRole('button', { name: 'Cancelar suscripción' });
+    await fireEvent.press(screen.getByText('Plus Total'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Suscribirme' }));
+    expect(screen.getAllByText('0,00 €').length).toBeGreaterThan(0);
+  });
+
   test('cancelar mantiene las ventajas hasta el final del periodo', async () => {
     const cancelled = { ...subscribed, renewsAt: null, endsAt: inAMonth };
     const calls = mockServer({

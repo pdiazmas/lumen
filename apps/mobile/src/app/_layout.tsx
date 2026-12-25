@@ -32,6 +32,7 @@ import { CrashScreen, OutdatedScreen } from '@/shell/CrashScreen';
 import { i18n } from '@/shell/i18n';
 import '@/state/leaveNoTrace';
 import { restorePreferences, usePreferences } from '@/state/preferences';
+import { pressWithKeyboard } from '@/shell/webKeyboard';
 import { useSession } from '@/state/session';
 import { followSystemAccessibility, useAccessibility } from '@/state/systemAccessibility';
 
@@ -103,6 +104,7 @@ export default function RootLayout() {
     void restorePreferences();
     return followSystemAccessibility();
   }, []);
+  useEffect(pressWithKeyboard, []);
   // Una cuenta restaurada del móvil vale para abrir, pero se pide la del servidor igualmente.
   const needsAccount = sessionStatus === 'signedIn' && !accountFresh;
   const loadAccount = useCallback(

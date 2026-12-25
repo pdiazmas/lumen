@@ -221,7 +221,7 @@
     "tooManyMinutes_other": "Massa intents. Torna-ho a provar d’aquí a {{count}} minuts.",
     "readTerms": "Llegir els termes i la privadesa",
     "notDelivered": "No t'hem pogut enviar el codi. Torna-ho a provar d'aquí a un moment.",
-    "phoneInvalid": "Revisa el número. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
+    "phoneInvalid": "Revisa el número: ha de ser un mòbil. Si no és d'Espanya, escriu-lo amb el prefix, com +33.",
     "emailInvalid": "Revisa el correu: sembla incomplet.",
     "codeSentEmail": "L'hem enviat a {{destination}}. Caduca en 10 minuts. Si no el veus, mira al correu brossa.",
     "changePhone": "Canvia el telèfon",
@@ -277,7 +277,8 @@
     "protectedTextNoPasskey_other": "Verificació en dos passos activa i {{count}} sessions obertes.",
     "noPasskeys": "Encara no tens cap passkey",
     "closeOne": "Tancar la sessió de {{name}}",
-    "confirmSending": "T’enviem un codi per comprovar que ets tu."
+    "confirmSending": "T’enviem un codi per comprovar que ets tu.",
+    "improvePasskey": "Activa també una passkey."
   },
   "kyc": {
     "title": "Verifica la teva identitat",
@@ -400,7 +401,7 @@
     "centerTitle": "Centre de privadesa",
     "yourData": "Les teves dades",
     "download": "Descarregar les meves dades",
-    "downloadSub": "Còpia completa en un fitxer",
+    "downloadSub": "Les teves dades principals en un fitxer",
     "permissions": "Permisos concedits",
     "permissionsSub": "Del mòbil, i l’historial de les teves respostes",
     "consents": "Consentiments",
@@ -437,7 +438,7 @@
     "deleteWarn": "Això no es pot desfer",
     "deleteWarnText": "S’eliminaran el teu perfil, les teves publicacions, els teus xats i les teves dades de cada pilar.",
     "balanceRemaining": "Deixa a zero el teu compte de Banc i les teves guardioles abans d’esborrar el compte.",
-    "beforeDelete": "Es conserva, sense el teu nom ni la teva adreça",
+    "beforeDelete": "Es conserva, sense les teves dades de contacte",
     "kept": {
       "banco": "Moviments de diners",
       "comida": "Comandes",
@@ -448,7 +449,9 @@
     "confirmLabel": "Escriu {{word}} per confirmar",
     "cancel": "Cancel·lar",
     "ordersOpen": "Tens comandes de la Botiga o de Menjar amb diners pendents. Cancel·la-les o espera que es resolguin abans d'esborrar el compte.",
-    "deleted": "El teu compte està esborrat."
+    "deleted": "El teu compte està esborrat.",
+    "beforeDeleteNote": "Els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar.",
+    "consentsEditIntro": "L’imprescindible està sempre actiu. La resta ho decideixes tu, i es desa a l’instant."
   },
   "onboarding": {
     "title": "Els teus pilars, un sol compte",
@@ -473,17 +476,17 @@
     "sessionsClosed": "Totes les sessions tancades",
     "sessionsClosedSub": "Menys aquest dispositiu",
     "emergencySubCore": "Tanca totes les sessions i congela el compte",
-    "frozenTextCore": "Des del {{date}}. Ningú no pot iniciar sessió ni fer servir el teu compte.",
+    "frozenTextCore": "Des del {{date}}. Ningú pot fer servir el teu compte. Només s’hi pot entrar per reactivar-lo.",
     "freezeConfirm": "Vols congelar el compte?",
     "freezeNoteNoFactor": "Per reactivar-lo necessitaràs una selfie i la contrasenya de dos passos, que encara no tens.",
     "noFactorTitle": "Sense manera de reactivar-lo",
     "noFactorText": "Activa abans la contrasenya de dos passos: sense ella no podràs reactivar el compte tu mateix.",
     "noFactorAction": "Activar dos passos",
     "freezeNow": "Congelar ara",
-    "freezeNote": "El podràs reactivar amb la teva passkey i un selfie.",
+    "freezeNote": "Per reactivar-lo necessitaràs un selfie i la teva passkey.",
     "frozenTitle": "Compte congelat",
     "frozenAlert": "El teu compte està congelat",
-    "frozenText": "Des del {{date}}. Ningú pot pagar, enviar diners ni iniciar sessió.",
+    "frozenText": "Des del {{date}}. Ningú pot pagar ni enviar diners. Només s’hi pot entrar per reactivar-lo.",
     "state": "Estat",
     "cards": "Targetes",
     "cardsValue": "Congelades",
@@ -496,11 +499,11 @@
     "proofTitle": "Confirma que ets tu",
     "proofText": "Fes servir la teva passkey o la contrasenya de la verificació en dos passos.",
     "usePasskey": "Fer servir la passkey",
-    "noProof": "No tens passkey ni contrasenya de dos passos en aquest compte. Escriu a suport per reactivar-lo.",
+    "noProof": "En aquest dispositiu no pots fer servir la teva passkey, i el compte no té contrasenya de dos passos. El pots recuperar amb el teu document.",
     "frozenError": "El teu compte està congelat. Reactiva’l per continuar.",
     "blocked": "Bloquejats",
     "people": "Persones",
-    "blockedIntro": "Un bloqueig val a tots els pilars: no et veuen, no t’escriuen i no et poden pagar.",
+    "blockedIntro": "No veuen el teu perfil, no t’escriuen i no et poden pagar. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics.",
     "blockedOn": "Bloquejat el {{date}}",
     "unblock": "Desbloquejar",
     "noBlocked": "No has bloquejat ningú",
@@ -554,7 +557,15 @@
     "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
     "recoverOngoing": "Continuar la recuperació",
     "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
-    "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat."
+    "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat.",
+    "passkeyOnlyTitle": "La teva passkey és al mòbil perdut?",
+    "passkeyOnlyText": "Aleshores no podràs reactivar el compte amb ella. Activa abans la contrasenya de dos passos, que serveix en qualsevol dispositiu.",
+    "noProofAction": "Recuperar amb el meu document",
+    "noProofConfirm": "Tancarem aquesta sessió i et demanarem el teu @usuari, el document i un selfie. El teu @usuari és @{{username}}. Hi podràs entrar 24 hores després.",
+    "recoveryLockedText": "Hi podrà entrar el {{date}}. Com que el teu correu o el teu telèfon han canviat fa poc, no es pot cancel·lar des d’aquí. Si no has estat tu, escriu ja a l’equip.",
+    "recoverReviewTitle": "Ho està mirant una persona",
+    "recoverReviewText": "La foto no es veu prou clara per decidir sola. Torna aquí més tard: si està bé, començaran les 24 hores d’espera.",
+    "recoverRejectedText": "Prova amb bona llum, sense reflexos i amb el document sencer a la foto. Comprova també el teu @usuari: només es recuperen comptes verificats."
   },
   "messages": {
     "title": "Missatges",
@@ -797,7 +808,7 @@
     "unverified": "Sense verificar",
     "decline": "Esborrar",
     "block": "Bloquejar",
-    "blockConfirmText": "No et podrà escriure, veure ni trobar en cap pilar, i deixareu de seguir-vos. Si el desbloqueges, us haureu de tornar a seguir.",
+    "blockConfirmText": "No podrà veure el teu perfil, escriure’t ni pagar-te, i deixareu de seguir-vos. Si el desbloqueges, us haureu de tornar a seguir.",
     "blockName": "Bloquejar {{name}}",
     "report": "Denunciar",
     "contactInfo": "Info del contacte",
@@ -1850,21 +1861,25 @@
         },
         "lost": {
           "q": "M'han robat o he perdut el mòbil",
-          "a": "Entra des d'un altre dispositiu i fes servir el Bloqueig d'emergència a Seguretat: congela el compte i tanca les altres sessions. Cal tenir una passkey o una contrasenya. Per reactivar-lo et demanarem un selfie i la teva passkey o la teva contrasenya."
+          "a": "Entra des d’un altre dispositiu i fes servir el Bloqueig d’emergència a Seguretat: congela el compte i tanca les altres sessions. Per reactivar-lo et demanarem un selfie i la teva contrasenya de dos passos o la teva passkey. Si només tenies una passkey i era en aquell mòbil, recupera el compte amb el teu document des de «No puc entrar»: triga 24 hores."
         },
         "blocked": {
           "q": "Com bloquejar algú a tot LUMEN",
-          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloquejar. El bloqueig val per a tots els pilars: no et podrà escriure, veure ni trobar."
+          "a": "Obre el seu perfil, toca «Més» (els tres punts) i després Bloquejar. No podrà veure el teu perfil, escriure’t ni pagar-te. El que vens, el teu restaurant i les teves ofertes de feina continuen sent públics."
         },
         "delete": {
           "q": "Com descarregar o esborrar les meves dades",
-          "a": "A Configuració › Centre de privadesa pots descarregar una còpia completa de les teves dades o esborrar el compte."
+          "a": "A Configuració › Centre de privadesa pots descarregar les teves dades o esborrar el compte."
+        },
+        "plus": {
+          "q": "Com cancel·lar Plus o desistir de la subscripció",
+          "a": "A Configuració › LUMEN Plus, tria el teu pla i toca Cancel·lar la subscripció: no es renovarà. Per desistir en els 14 dies següents a la compra, toca Parlar amb suport aquí a Ajuda i digues-nos que vols desistir de Plus. Et tornarem la part que no hagis fet servir."
         }
       },
       "social": {
         "private": {
           "q": "Com fer privat el meu perfil",
-          "a": "A Configuració › Modes i privadesa tria qui et veu a Social: perfil públic o privat."
+          "a": "A Social, obre el teu perfil, toca Editar perfil i activa Compte privat: només veuran el que publiques qui et segueix."
         },
         "report": {
           "q": "Com denunciar una publicació",
@@ -2073,11 +2088,11 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes i les decisions de moderació queden sense el teu nom ni la teva adreça. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir."
           },
           {
             "heading": "Els teus drets",
-            "text": "Pots descarregar les teves dades, corregir-les o esborrar el compte des de Configuració › Centre de privadesa. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
+            "text": "Pots descarregar les teves dades o esborrar el compte des de Configuració › Centre de privadesa, i corregir-les a cada perfil. També pots reclamar davant l'Agència Espanyola de Protecció de Dades."
           }
         ]
       },
@@ -2225,8 +2240,8 @@
       "verificada": "Verificat"
     },
     "pending": "Pendent",
-    "walletNote": "La recompensa arriba a la teva cartera quan Banc estigui disponible a la teva ciutat.",
-    "invitedBy": "Et convida @{{user}}. Quan verifiquis la teva identitat, tots dos tindreu la recompensa."
+    "walletNote": "En aquesta versió de prova la recompensa encara no es paga.",
+    "invitedBy": "Et convida @{{user}}."
   },
   "time": {
     "justNow": "ara",
@@ -2261,7 +2276,7 @@
       "otro": "Una altra"
     },
     "custodyTitle": "Qui guarda els teus diners",
-    "custodyText": "Els fons els custodia l'entitat sòcia amb llicència. Garantia de dipòsits fins a 100.000 €.",
+    "custodyText": "En aquesta versió de prova els diners són inventats: no hi ha fons reals ni garantia de dipòsits.",
     "acceptTerms": "Accepto el contracte del compte i la taula de comissions.",
     "openAccount": "Obrir compte",
     "balance": "Saldo disponible",
@@ -3628,6 +3643,6 @@
     "removePhone": "Treure el telèfon",
     "removeText": "Ja no podràs entrar amb {{contact}}. L’avisarem que s’ha tret.",
     "recoveredTitle": "Has recuperat el teu compte",
-    "recoveredText": "Si ja no fas servir algun d’aquests contactes, canvia’l ara. Hem tret les passkeys i la contrasenya de dos passos: torna-la a activar a Seguretat."
+    "recoveredText": "Hem tornat als contactes que tenies abans dels canvis de l’últim mes, i hem tret les passkeys i la contrasenya de dos passos. Revisa els contactes i torna a activar els dos passos a Seguretat."
   }
 }

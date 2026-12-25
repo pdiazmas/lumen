@@ -137,6 +137,32 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         'This contact no longer signs in to your account. If it was not you, recover it from the LUMEN sign-in screen.',
     },
   },
+  contact_added: {
+    es: {
+      sms: () =>
+        'LUMEN: hay un contacto nuevo para entrar en tu cuenta. Si no has sido tu, quitalo en Ajustes o recupera la cuenta.',
+      subject: () => 'Hay un contacto nuevo en tu cuenta de LUMEN',
+      title: 'Contacto nuevo',
+      body: () =>
+        'Se ha añadido otro correo o teléfono con el que se puede entrar en tu cuenta. Si no has sido tú, quítalo en Ajustes. Si ya no puedes entrar, recupera la cuenta desde la pantalla de entrar de LUMEN.',
+    },
+    ca: {
+      sms: () =>
+        'LUMEN: hi ha un contacte nou per entrar al teu compte. Si no has estat tu, treu-lo a Configuració o recupera el compte.',
+      subject: () => 'Hi ha un contacte nou al teu compte de LUMEN',
+      title: 'Contacte nou',
+      body: () =>
+        'S’ha afegit un altre correu o telèfon amb què es pot entrar al teu compte. Si no has estat tu, treu-lo a Configuració. Si ja no pots entrar, recupera el compte des de la pantalla d’entrar de LUMEN.',
+    },
+    en: {
+      sms: () =>
+        'LUMEN: a new contact can sign in to your account. If it was not you, remove it in Settings or recover the account.',
+      subject: () => 'There is a new contact on your LUMEN account',
+      title: 'New contact',
+      body: () =>
+        'Another email or phone that can sign in to your account has been added. If it was not you, remove it in Settings. If you can no longer sign in, recover the account from the LUMEN sign-in screen.',
+    },
+  },
   recovery_started: {
     es: {
       sms: (v) =>

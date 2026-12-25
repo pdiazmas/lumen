@@ -2,6 +2,7 @@ import { LumenError, type DeviceInfo, type Session, type SessionTokens } from '@
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { addSeconds, type IdentityContext } from './context';
+import type { IdentityTx } from './db';
 import { accounts, sessions, sessionTokens } from './schema';
 import { digestOf } from './sealing';
 
@@ -37,15 +38,46 @@ export class SessionService {
 
   constructor(private readonly ctx: IdentityContext) {}
 
-  async open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
-    const [account] = await this.ctx.db
+  open(accountId: string, device: DeviceInfo): Promise<SessionTokens> {
+    return this.insert(this.newId(), accountId, device, this.ctx.db);
+  }
+
+  /**
+   * Cierra todas las sesiones y abre otra, a la vez que otro cambio de la cuenta: o todo, o nada.
+   * `also` recibe el identificador de la sesión nueva.
+   */
+  async replaceAll(
+    accountId: string,
+    device: DeviceInfo,
+    also: (tx: IdentityTx, sessionId: string) => Promise<void>,
+  ): Promise<SessionTokens> {
+    const id = this.newId();
+    const tokens = await this.ctx.db.transaction(async (tx) => {
+      await also(tx, id);
+      await this.revokeAll(accountId, tx);
+      return this.insert(id, accountId, device, tx);
+    });
+    this.onClosed(accountId);
+    return tokens;
+  }
+
+  private newId() {
+    return uuidv7(this.ctx.clock.now().getTime());
+  }
+
+  private async insert(
+    id: string,
+    accountId: string,
+    device: DeviceInfo,
+    db: Pick<IdentityContext['db'], 'select' | 'insert'>,
+  ): Promise<SessionTokens> {
+    const [account] = await db
       .select({ moderation: accounts.moderation })
       .from(accounts)
       .where(eq(accounts.id, accountId));
     if (account?.moderation === 'cerrada') throw new LumenError('FORBIDDEN');
     const now = this.ctx.clock.now();
-    const id = uuidv7(now.getTime());
-    await this.ctx.db.insert(sessions).values({
+    await db.insert(sessions).values({
       id,
       accountId,
       deviceName: device.name,
@@ -53,7 +85,7 @@ export class SessionService {
       createdAt: now,
       lastSeenAt: now,
     });
-    return this.issueTokens(id, now);
+    return this.issueTokens(id, now, db);
   }
 
   async authenticate(accessToken: string): Promise<Principal | null> {
@@ -198,12 +230,16 @@ export class SessionService {
   ): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
       await also(tx);
-      await tx
-        .update(sessions)
-        .set({ revokedAt: this.ctx.clock.now() })
-        .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
+      await this.revokeAll(accountId, tx);
     });
     this.onClosed(accountId);
+  }
+
+  private async revokeAll(accountId: string, db: Pick<IdentityContext['db'], 'update'>) {
+    await db
+      .update(sessions)
+      .set({ revokedAt: this.ctx.clock.now() })
+      .where(and(eq(sessions.accountId, accountId), isNull(sessions.revokedAt)));
   }
 
   private async revoke(sessionId: string) {

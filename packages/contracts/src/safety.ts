@@ -81,6 +81,7 @@ export const RecoveryStartResponseSchema = z
 export const RecoveryStatusSchema = z
   .object({
     status: z.enum(['rejected', 'waiting', 'ready', 'cancelled', 'completed']),
+    /** Esperando sin fecha: una persona del equipo está mirando la comprobación. */
     readyAt: IsoDateTimeSchema.nullable(),
   })
   .strict();
@@ -95,7 +96,12 @@ export const RecoveryFinishRequestSchema = RecoveryRequestSchema.extend({
   device: DeviceInfoSchema,
 }).strict();
 export const PendingRecoverySchema = z
-  .object({ pending: z.boolean(), readyAt: IsoDateTimeSchema.nullable() })
+  .object({
+    pending: z.boolean(),
+    readyAt: IsoDateTimeSchema.nullable(),
+    /** Con un contacto cambiado hace poco solo la para soporte: la sesión podría ser robada. */
+    canCancel: z.boolean().optional(),
+  })
   .strict();
 export type PendingRecovery = z.infer<typeof PendingRecoverySchema>;
 export const RECOVERY_WAIT_SECONDS = 24 * 3600;

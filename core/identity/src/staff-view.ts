@@ -22,7 +22,8 @@ import {
 } from 'drizzle-orm';
 import { accountContacts, findAccount, tellOwner, type AccountRow } from './accounts';
 import type { IdentityContext } from './context';
-import { accounts, verifications } from './schema';
+import type { RecoveryService } from './recovery';
+import { accounts, recoveries, verifications } from './schema';
 import type { SessionService } from './sessions';
 
 /** Cuenta para el panel interno, sin el recuento de denuncias (lo pone la moderación). */
@@ -35,7 +36,9 @@ const FILTERS: Record<AccountFilter, SQL | undefined> = {
 };
 /** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
 const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
-const IN_REVIEW = and(eq(verifications.status, 'needs_review'), UNDECIDED);
+/** O la comprobación es de una recuperación: esas son siempre de cuentas ya verificadas (NUC-14). */
+const FOR_RECOVERY = sql<boolean>`exists (select 1 from ${recoveries} where ${recoveries.verificationId} = ${verifications.id} and ${recoveries.status} = 'verifying')`;
+const IN_REVIEW = and(eq(verifications.status, 'needs_review'), or(UNDECIDED, FOR_RECOVERY));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toView(row: AccountRow): StaffAccountView {
@@ -64,6 +67,7 @@ export class StaffViewService {
   constructor(
     private readonly ctx: IdentityContext,
     private readonly sessions: SessionService,
+    private readonly recovery: RecoveryService,
   ) {}
 
   async search(query: string, filter: AccountFilter): Promise<StaffAccountView[]> {
@@ -183,13 +187,19 @@ export class StaffViewService {
   /**
    * Decide una verificación en revisión. `nuevas-fotos` deja la cuenta sin verificar para que
    * vuelva a empezar. Un resultado de menor de edad es definitivo, y a quien ya consiguió la
-   * insignia con otra verificación no se la quita una antigua.
+   * insignia con otra verificación no se la quita una antigua. Si era de una recuperación, sigue
+   * su espera o se acaba, y la cuenta no cambia.
    */
   async decideKyc(sessionId: string, { outcome }: KycDecision): Promise<void> {
     const approved = outcome === 'aprobar';
     if (approved && !(await this.ctx.verifier.checks(sessionId)).adult)
       throw new LumenError('CONFLICT');
     const now = this.ctx.clock.now();
+    const [recovery] = await this.ctx.db
+      .select({ digest: recoveries.digest })
+      .from(recoveries)
+      .where(eq(recoveries.verificationId, sessionId));
+    const forRecovery = recovery !== undefined;
     await this.ctx.db.transaction(async (tx) => {
       const [session] = await tx
         .update(verifications)
@@ -209,16 +219,20 @@ export class StaffViewService {
         })
         .where(and(eq(accounts.id, session.accountId), UNDECIDED))
         .returning({ id: accounts.id });
-      if (approved && changed.length === 0) throw new LumenError('CONFLICT');
+      if (approved && changed.length === 0 && !forRecovery) throw new LumenError('CONFLICT');
     });
+    // Decidida está: si el aviso al dueño no sale, quien recupera lo reintenta al consultarla.
+    if (forRecovery) await this.recovery.reviewed(sessionId).catch(() => undefined);
   }
 
   private async toReview({
     session,
     username,
+    recovery,
   }: {
     session: typeof verifications.$inferSelect;
     username: string | null;
+    recovery: boolean;
   }): Promise<KycReview> {
     return {
       sessionId: session.id,
@@ -226,12 +240,13 @@ export class StaffViewService {
       username,
       checks: await this.ctx.verifier.checks(session.id),
       createdAt: session.createdAt.toISOString(),
+      recovery,
     };
   }
 
   private inReview(where?: SQL) {
     return this.ctx.db
-      .select({ session: verifications, username: accounts.username })
+      .select({ session: verifications, username: accounts.username, recovery: FOR_RECOVERY })
       .from(verifications)
       .innerJoin(accounts, eq(accounts.id, verifications.accountId))
       .where(and(IN_REVIEW, where))

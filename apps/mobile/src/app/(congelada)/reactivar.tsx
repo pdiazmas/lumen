@@ -7,9 +7,11 @@ import { accountApi, authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
 import { refreshAccount } from '@/api/refreshAccount';
 import { safetyApi } from '@/api/safety';
+import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
 import { CaptureFlow } from '@/features/kyc/CaptureFlow';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
 
@@ -19,6 +21,7 @@ export default function Reactivar() {
   const account = useSession((s) => s.account);
   const [selfie, setSelfie] = useState<string | null>(null);
   const [password, setPassword] = useState('');
+  const [recovering, setRecovering] = useState(false);
 
   const takeSelfie = async () => {
     const { sessionId } = await accountApi.startVerification();
@@ -68,6 +71,13 @@ export default function Reactivar() {
               onPress={() => void unfreeze.run('password')}
             />
           ) : null}
+          {/* La passkey puede estar en el móvil perdido, y la contraseña olvidada: siempre hay salida. */}
+          <Button
+            label={t('safety.noProofAction')}
+            variant={canPasskey || canPassword ? 'ghost' : 'primary'}
+            block
+            onPress={() => setRecovering(true)}
+          />
         </>
       }
     >
@@ -86,6 +96,17 @@ export default function Reactivar() {
       ) : (
         <StatusText variant="bodySm" message={unfreeze.error} />
       )}
+      {recovering ? (
+        <ConfirmSheet
+          title={t('safety.noProofAction')}
+          text={t('safety.noProofConfirm', { username: account?.username ?? '' })}
+          onConfirm={async () => {
+            router.replace('/recuperar');
+            await signOutHere();
+          }}
+          onClose={() => setRecovering(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

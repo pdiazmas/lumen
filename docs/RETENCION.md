@@ -1,10 +1,12 @@
 # Plazos de conservación y borrado (SEC-32)
 
 Cada dato se guarda solo mientras sirve para lo que se recogió. El servidor borra lo caducado cada
-hora (la lista está en `apps/server/src/main.ts`) y borrar la cuenta lo borra todo en cascada en cada base: identidad,
-mensajería, Social, Citas, soporte, moderación y accesos del personal (`purgeAccount` de cada módulo). El borrado es real: se quitan
-las filas y los archivos, no se marcan como borrados. La única excepción es la reseña de Comida, que
-pierde el texto al momento y la fila a los seis meses.
+hora (la lista está en `apps/server/src/main.ts`). Borrar la cuenta borra casi todo en cada base:
+identidad, mensajería, Social, Citas, soporte, moderación y accesos del personal (`purgeAccount` de cada
+módulo). El borrado es real: se quitan las filas y los archivos, no se marcan como borrados. Se conservan,
+sin datos de contacto, los movimientos de Banco, los pedidos, las ventas, los contratos y las decisiones de
+moderación; los conceptos escritos en pagos y el nombre de una tienda o un restaurante pueden seguir ahí.
+La reseña de Comida pierde el texto al momento y la fila a los seis meses.
 
 | Dato                                               | Plazo                                                                                                                                                             | Dónde se aplica                                           |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -14,6 +16,8 @@ pierde el texto al momento y la fila a los seis meses.
 | Tokens de sesión                                   | Al caducar (15 minutos el de acceso, 30 días el de refresco, 7 días si ya se usó)                                                                                 | `RetentionService` de identidad                           |
 | Sesiones cerradas (historial de dispositivos)      | 90 días                                                                                                                                                           | `RetentionService` de identidad                           |
 | Recuperaciones de la cuenta                        | 90 días desde que se empiezan                                                                                                                                     | `RetentionService` de identidad                           |
+| Contactos quitados de la cuenta                    | 40 días, cifrados: al recuperar la cuenta se deshacen los cambios del último mes                                                                                  | `RetentionService` de identidad                           |
+| Comprobaciones de identidad (solo el resultado)    | 365 días; las que esperan revisión, hasta que se deciden                                                                                                          | `RetentionService` de identidad                           |
 | Mensajes cifrados sin recoger                      | Hasta que el dispositivo los recoge, como mucho 30 días                                                                                                           | `MessageService.purgeUndelivered`                         |
 | Adjuntos cifrados de chats                         | 30 días                                                                                                                                                           | `AttachmentService.purgeExpired`                          |
 | Salas de llamada                                   | 24 horas                                                                                                                                                          | `CallService.purgeExpired`                                |
@@ -26,7 +30,7 @@ pierde el texto al momento y la fila a los seis meses.
 | Denuncias y decisiones de moderación               | Mientras dure la cuenta; la reclamación, 6 meses. Al borrarla se cierran sus casos y queda la decisión sin decir de quién era ni sus textos                       | Moderación (`RetentionService`)                           |
 | Lo que decía el contenido al denunciarlo           | Hasta que acaba el plazo para reclamar la decisión (185 días); antes si quien lo escribió borra la cuenta                                                         | Moderación (`RetentionService`)                           |
 | Nombre y correo de quien avisa de contenido ilegal | Hasta que acaba el plazo para reclamar la decisión (185 días)                                                                                                     | `moderation.retention.purgeExpired`                       |
-| Accesos temporales del personal a una persona      | 90 días tras caducar; antes si la persona borra la cuenta                                                                                                         | `StaffSessionService.purgeExpired`, `grants.purgeAccount` |
+| Accesos temporales del personal a una persona      | 90 días desde que se piden; antes si la persona borra la cuenta                                                                                                   | `StaffSessionService.purgeExpired`, `grants.purgeAccount` |
 | Casos de soporte                                   | Mientras dure la cuenta                                                                                                                                           | Soporte                                                   |
 | Sesiones e invitaciones del personal               | 90 días tras caducar; los retos de la llave, al caducar (minutos)                                                                                                 | `StaffSessionService.purgeExpired`                        |
 | Decisiones propuestas a otra persona del equipo    | 90 días tras contestarse; antes si la persona borra la cuenta                                                                                                     | `StaffSessionService.purgeExpired`                        |

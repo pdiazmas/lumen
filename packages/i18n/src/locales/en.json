@@ -221,7 +221,7 @@
     "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
     "readTerms": "Read the terms and privacy policy",
     "notDelivered": "We couldn't send you the code. Try again in a moment.",
-    "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
+    "phoneInvalid": "Check the number: it has to be a mobile. If it isn't Spanish, include the prefix, like +33.",
     "emailInvalid": "Check the email: it looks incomplete.",
     "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can't see it, check your spam folder.",
     "changePhone": "Change phone number",
@@ -277,7 +277,8 @@
     "protectedTextNoPasskey_other": "Two-step verification is on, with {{count}} open sessions.",
     "noPasskeys": "You don’t have any passkeys yet",
     "closeOne": "Close the session on {{name}}",
-    "confirmSending": "We’re sending you a code to check it’s you."
+    "confirmSending": "We’re sending you a code to check it’s you.",
+    "improvePasskey": "Turn on a passkey too."
   },
   "kyc": {
     "title": "Verify your identity",
@@ -400,7 +401,7 @@
     "centerTitle": "Privacy center",
     "yourData": "Your data",
     "download": "Download my data",
-    "downloadSub": "Full copy in one file",
+    "downloadSub": "Your main data in one file",
     "permissions": "Granted permissions",
     "permissionsSub": "On your phone, and the history of your choices",
     "consents": "Consents",
@@ -437,7 +438,7 @@
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
     "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
-    "beforeDelete": "Kept, without your name or address",
+    "beforeDelete": "Kept, without your contact details",
     "kept": {
       "banco": "Money transactions",
       "comida": "Orders",
@@ -448,7 +449,9 @@
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
     "ordersOpen": "You have Shop or Food orders with money pending. Cancel them or wait until they are resolved before deleting your account.",
-    "deleted": "Your account has been deleted."
+    "deleted": "Your account has been deleted.",
+    "beforeDeleteNote": "Notes you wrote on payments and your business name may remain.",
+    "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away."
   },
   "onboarding": {
     "title": "Your pillars, one account",
@@ -473,17 +476,17 @@
     "sessionsClosed": "All sessions closed",
     "sessionsClosedSub": "Except this device",
     "emergencySubCore": "Signs out everywhere and freezes the account",
-    "frozenTextCore": "Since {{date}}. Nobody can sign in or use your account.",
+    "frozenTextCore": "Since {{date}}. Nobody can use your account. You can only sign in to reactivate it.",
     "freezeConfirm": "Freeze your account?",
     "freezeNoteNoFactor": "To reactivate it you'll need a selfie and a two-step password, which you don't have yet.",
     "noFactorTitle": "No way to reactivate it",
     "noFactorText": "Turn on a two-step password first: without it you can't reactivate the account yourself.",
     "noFactorAction": "Turn on two-step",
     "freezeNow": "Freeze now",
-    "freezeNote": "You can reactivate it with your passkey and a selfie.",
+    "freezeNote": "To reactivate it you’ll need a selfie and your passkey.",
     "frozenTitle": "Account frozen",
     "frozenAlert": "Your account is frozen",
-    "frozenText": "Since {{date}}. Nobody can pay, send money or sign in.",
+    "frozenText": "Since {{date}}. Nobody can pay or send money. You can only sign in to reactivate it.",
     "state": "Status",
     "cards": "Cards",
     "cardsValue": "Frozen",
@@ -496,11 +499,11 @@
     "proofTitle": "Confirm it’s you",
     "proofText": "Use your passkey or your two-step verification password.",
     "usePasskey": "Use passkey",
-    "noProof": "This account has no passkey or two-step password. Contact support to reactivate it.",
+    "noProof": "You can’t use your passkey on this device, and the account has no two-step password. You can recover it with your ID document.",
     "frozenError": "Your account is frozen. Reactivate it to continue.",
     "blocked": "Blocked",
     "people": "People",
-    "blockedIntro": "A block applies to every pillar: they can’t see you, message you or pay you.",
+    "blockedIntro": "They can’t see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public.",
     "blockedOn": "Blocked on {{date}}",
     "unblock": "Unblock",
     "noBlocked": "You haven’t blocked anyone",
@@ -554,7 +557,15 @@
     "frozenSignOut": "Your account stays frozen. You can sign in again with your code to reactivate it.",
     "recoverOngoing": "Continue recovery",
     "recoverOngoingSub": "You already started one on this device",
-    "recoverClosed": "This recovery is no longer valid. It was cancelled or it expired."
+    "recoverClosed": "This recovery is no longer valid. It was cancelled or it expired.",
+    "passkeyOnlyTitle": "Is your passkey on the lost phone?",
+    "passkeyOnlyText": "Then you won’t be able to reactivate the account with it. First turn on the two-step password, which works on any device.",
+    "noProofAction": "Recover with my ID document",
+    "noProofConfirm": "We’ll close this session and ask for your @username, your ID document and a selfie. Your @username is @{{username}}. You’ll be able to sign in 24 hours later.",
+    "recoveryLockedText": "They can sign in on {{date}}. Because your email or phone changed recently, it can’t be cancelled from here. If it wasn’t you, write to the team now.",
+    "recoverReviewTitle": "Someone is reviewing it",
+    "recoverReviewText": "The photo isn’t clear enough to decide automatically. Come back later: if it’s fine, the 24-hour wait will start.",
+    "recoverRejectedText": "Try with good light, no glare and the whole document in the photo. Check your @username too: only verified accounts can be recovered."
   },
   "messages": {
     "title": "Messages",
@@ -797,7 +808,7 @@
     "unverified": "Not verified",
     "decline": "Delete",
     "block": "Block",
-    "blockConfirmText": "They won't be able to message, see or find you in any pillar, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
+    "blockConfirmText": "They won't be able to see your profile, message you or pay you, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
     "blockName": "Block {{name}}",
     "report": "Report",
     "contactInfo": "Contact info",
@@ -1850,21 +1861,25 @@
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes your other sessions. You need a passkey or a password. To reactivate it, we'll ask for a selfie and your passkey or your password."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes the other sessions. To reactivate it we'll ask for a selfie and your two-step password or your passkey. If you only had a passkey and it was on that phone, recover the account with your ID document from “I can't sign in”: it takes 24 hours."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile, tap More (the three dots) and then Block. The block applies to every pillar: they can't message, see or find you."
+          "a": "Open their profile, tap More (the three dots) and then Block. They won't be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public."
         },
         "delete": {
           "q": "How to download or delete my data",
-          "a": "In Settings › Privacy center you can download a full copy of your data or delete your account."
+          "a": "In Settings › Privacy center you can download your data or delete your account."
+        },
+        "plus": {
+          "q": "How to cancel Plus or withdraw from the subscription",
+          "a": "In Settings › LUMEN Plus, choose your plan and tap Cancel subscription: it won't renew. To withdraw within 14 days of buying, tap Talk to support here in Help and tell us you want to withdraw from Plus. We'll refund the part you haven't used."
         }
       },
       "social": {
         "private": {
           "q": "How to make my profile private",
-          "a": "In Settings › Modes and privacy choose who sees you in Social: public or private profile."
+          "a": "In Social, open your profile, tap Edit profile and turn on Private account: only people who follow you will see what you post."
         },
         "report": {
           "q": "How to report a post",
@@ -2073,11 +2088,11 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales and moderation decisions remain without your name or address. The name and email of anyone who reports illegal content are erased six months after the decision."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision."
           },
           {
             "heading": "Your rights",
-            "text": "You can download, correct or delete your data from Settings › Privacy center. You can also complain to the Spanish Data Protection Agency."
+            "text": "You can download your data or delete your account from Settings › Privacy center, and correct it in each profile. You can also complain to the Spanish Data Protection Agency."
           }
         ]
       },
@@ -2225,8 +2240,8 @@
       "verificada": "Verified"
     },
     "pending": "Pending",
-    "walletNote": "The reward reaches your wallet when Bank is available in your city.",
-    "invitedBy": "@{{user}} invited you. Once you verify your identity, you both get the reward."
+    "walletNote": "In this test version the reward isn’t paid yet.",
+    "invitedBy": "@{{user}} invited you."
   },
   "time": {
     "justNow": "now",
@@ -2261,7 +2276,7 @@
       "otro": "Other"
     },
     "custodyTitle": "Who holds your money",
-    "custodyText": "Funds are held by the licensed partner institution. Deposits guaranteed up to €100,000.",
+    "custodyText": "In this test version the money is made up: there are no real funds and no deposit guarantee.",
     "acceptTerms": "I accept the account agreement and the fee schedule.",
     "openAccount": "Open account",
     "balance": "Available balance",
@@ -3628,6 +3643,6 @@
     "removePhone": "Remove phone",
     "removeText": "You won’t be able to sign in with {{contact}} any more. We’ll let it know it was removed.",
     "recoveredTitle": "You recovered your account",
-    "recoveredText": "If you no longer use one of these contacts, change it now. We removed your passkeys and two-step password: turn it on again in Security."
+    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security."
   }
 }

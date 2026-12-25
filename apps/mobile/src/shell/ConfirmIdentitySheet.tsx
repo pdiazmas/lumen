@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { ResendCode } from '@/features/access/ResendCode';
 
 const CODE_LENGTH = 6;
 
@@ -22,10 +23,19 @@ export function ConfirmIdentitySheet({
   const { t, i18n } = useTranslation();
   const [sent, setSent] = useState<ConfirmationStart | null>(null);
   const [code, setCode] = useState('');
-  const { run: send, error: sendError } = useAction(async () => {
+  // Se enseña el error de lo último: con un código nuevo, «ese ya no vale» sobra.
+  const [last, setLast] = useState<'send' | 'check'>('send');
+  const {
+    run: send,
+    busy: sending,
+    error: sendError,
+  } = useAction(async () => {
+    setLast('send');
     setSent(await accountApi.startConfirmation(i18n.language as Locale));
+    setCode('');
   });
   const check = useAction(async () => {
+    setLast('check');
     if (!sent) return;
     await accountApi.confirmIdentity(sent.challengeId, code);
     onConfirmed();
@@ -37,7 +47,7 @@ export function ConfirmIdentitySheet({
     requested.current = true;
     void send();
   }, [send]);
-  const error = sendError ?? check.error;
+  const error = last === 'send' ? sendError : check.error;
 
   return (
     <Sheet visible title={t('security.confirmTitle')} onClose={onClose}>
@@ -58,7 +68,8 @@ export function ConfirmIdentitySheet({
           autoFocus
         />
         <StatusText variant="bodySm" message={error} />
-        {sendError ? (
+        {sent ? <ResendCode sent={sent} busy={sending} onPress={() => void send()} /> : null}
+        {!sent && sendError ? (
           <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />
         ) : null}
         <Button
