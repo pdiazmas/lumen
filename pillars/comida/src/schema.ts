@@ -341,6 +341,8 @@ export const waitlist = comida.table(
     id: uuid('id').primaryKey(),
     ...tableSlot(),
     createdAt: at('created_at').notNull(),
+    /** Desde cuándo se sabe que hay sitio; nulo mientras la hora sigue llena. */
+    freeSince: at('free_since'),
   },
   (t) => [
     uniqueIndex('waitlist_owner_slot_idx').on(t.ownerId, t.restaurantId, t.day, t.minutes),

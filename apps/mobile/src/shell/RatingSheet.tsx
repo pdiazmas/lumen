@@ -1,5 +1,5 @@
 import { STARS_MAX } from '@lumen/contracts';
-import { Button, Chip, Sheet, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, Sheet, StatusText, TextField, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -53,7 +53,7 @@ export function RatingSheet({
         maxLength={commentMax}
         multiline
       />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('common.rating.send')}
         block

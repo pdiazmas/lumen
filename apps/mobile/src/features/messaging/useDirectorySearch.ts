@@ -1,30 +1,9 @@
-import { DirectorySearchQuerySchema, type PublicProfile } from '@lumen/contracts';
-import { useEffect, useState } from 'react';
+import { DirectorySearchQuerySchema } from '@lumen/contracts';
 import { directoryApi } from '@/messaging/api';
+import { useSearchResults, type SearchCount } from '@/shell/useSearchResults';
 
-const DEBOUNCE_MS = 300;
-
-/** Busca por @usuario con una pausa entre teclas, para no lanzar una petición por letra. */
-export function useDirectorySearch(query: string): PublicProfile[] | null {
-  const [results, setResults] = useState<PublicProfile[] | null>(null);
-  useEffect(() => {
-    const parsed = DirectorySearchQuerySchema.safeParse({ q: query });
-    if (!parsed.success) {
-      setResults(null);
-      return;
-    }
-    const { q } = parsed.data;
-    let current = true;
-    const timer = setTimeout(() => {
-      directoryApi
-        .search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults([]));
-    }, DEBOUNCE_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [query]);
-  return results;
+/** Busca personas por nombre o @usuario; un texto que el directorio no admite no llega a pedirse. */
+export function useDirectorySearch(query: string, onFound?: (count: SearchCount) => void) {
+  const parsed = DirectorySearchQuerySchema.safeParse({ q: query });
+  return useSearchResults(parsed.success ? parsed.data.q : '', directoryApi.search, onFound);
 }

@@ -33,7 +33,8 @@ export function QuantityStepper({
       <IconButton
         icon="menos"
         label={t('common.stepper.less', { name })}
-        onPress={value > min ? () => step(-1) : undefined}
+        disabled={value <= min}
+        onPress={() => step(-1)}
       />
       <Text variant="titleSm" accessibilityLabel={t('common.stepper.quantity', { count: value })}>
         {value}
@@ -41,7 +42,8 @@ export function QuantityStepper({
       <IconButton
         icon="anadir"
         label={t('common.stepper.more', { name })}
-        onPress={value < max ? () => step(1) : undefined}
+        disabled={value >= max}
+        onPress={() => step(1)}
       />
     </View>
   );

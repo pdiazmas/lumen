@@ -577,7 +577,7 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect((await comida().waitlist.list(AINA))[0]).toMatchObject({ free: true, partySize: 3 });
     // Con sitio, el centro avisa a quien esperaba; a nadie más.
     expect(await comida().center.notices!({ accountId: AINA, sessionId: 's' })).toMatchObject([
-      { kind: 'comida.table', detail: '20:30' },
+      { kind: 'comida.table', detail: `${TOMORROW}T20:30` },
     ]);
     expect(await comida().center.notices!({ accountId: MARTA, sessionId: 's' })).toEqual([]);
     await book(AINA, { partySize: 3, time: '20:30' });

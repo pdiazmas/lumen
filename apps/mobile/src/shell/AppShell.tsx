@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { useLoadNotificationPrefs } from '@/state/notificationPrefs';
 import { collapsing, showChrome } from './chrome';
 import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
 import { splitBar } from './mainBar';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
 import { useComeBackReminders } from './useComeBackReminders';
 import { Sidebar, type NavItem } from './Sidebar';
 import { useIsDesktop } from './useLayout';
@@ -53,7 +55,9 @@ export function AppShell() {
   const active = pathname.split('/')[1] || 'inicio';
   const tappedBar = usePillarTracking(active);
   const [barHeight, setBarHeight] = useState(0);
+  useLoadNotificationPrefs();
   useComeBackReminders();
+  useRefreshOnReturn();
   // Al cambiar de pantalla los menús vuelven a estar a la vista.
   useEffect(showChrome, [pathname]);
 
@@ -70,6 +74,8 @@ export function AppShell() {
   const go = (key: string) => open(ACCOUNT.find((a) => a.key === key)?.href ?? `/${key}`);
   const [moreOpen, setMoreOpen] = useState(false);
   const { bar: shown, more } = splitBar(pillars);
+  const account = ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }));
+  const orbiting = [...more, ...account];
   // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
   // cuenta. Las secciones de cada pilar van arriba, en sus portadas (`SectionTabs`).
   const bar = {
@@ -77,9 +83,12 @@ export function AppShell() {
     active,
     onSelect: go,
     label: t('nav.pillars'),
-    center: { label: t('nav.more'), onPress: () => setMoreOpen(true) },
+    center: {
+      label: t('nav.more'),
+      onPress: () => setMoreOpen(true),
+      active: orbiting.some(({ key }) => key === active),
+    },
   };
-  const account = ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }));
   const screens = (
     <Stack
       screenOptions={{
@@ -131,6 +140,8 @@ export function AppShell() {
         <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>
           <View
             onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+            // Al llegar con el teclado, la barra escondida vuelve a verse.
+            onFocus={showChrome}
             style={barHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
           >
             {ON_MEDIA.test(pathname) ? (
@@ -154,7 +165,7 @@ export function AppShell() {
       {moreOpen ? (
         <OrbitMenu
           title={t('nav.more')}
-          items={[...more, ...account]}
+          items={orbiting}
           onClose={() => setMoreOpen(false)}
           onSelect={(key) => {
             setMoreOpen(false);

@@ -1,5 +1,11 @@
-import { LumenError, type Movement, type MovementPage, type MovementQuery } from '@lumen/contracts';
-import { and, desc, eq, inArray, lt, ne, or } from 'drizzle-orm';
+import {
+  LumenError,
+  type Movement,
+  type MovementKind,
+  type MovementPage,
+  type MovementQuery,
+} from '@lumen/contracts';
+import { and, desc, eq, gte, inArray, lt, ne, or } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext } from './context';
 import type { AccountRow, TransferRow } from './ledger';
@@ -41,6 +47,29 @@ export class MovementService {
       movements: await this.hydrate(account, page),
       next: rows.length > PAGE_SIZE ? page.at(-1)!.id : null,
     };
+  }
+
+  /** Los de unos tipos desde una fecha, para los avisos: sin huchas ni recargas, que no avisan. */
+  async since(
+    ownerId: string,
+    from: Date,
+    kinds: readonly MovementKind[],
+    limit: number,
+  ): Promise<Movement[]> {
+    const account = await this.accounts.require(ownerId);
+    const rows = await this.ctx.db
+      .select()
+      .from(transfers)
+      .where(
+        and(
+          or(eq(transfers.debitAccountId, account.id), eq(transfers.creditAccountId, account.id)),
+          inArray(transfers.kind, [...kinds]),
+          gte(transfers.createdAt, from),
+        ),
+      )
+      .orderBy(desc(transfers.id))
+      .limit(limit);
+    return this.hydrate(account, rows);
   }
 
   async get(ownerId: string, id: string): Promise<Movement> {

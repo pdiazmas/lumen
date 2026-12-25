@@ -36,7 +36,7 @@ export function comidaCenterSource(ctx: ComidaContext, sources: Sources): Center
     actors: [],
     others: 0,
     ref,
-    // Solo la hora o nada: el nombre del local y de los platos no sale de Comida.
+    // Solo el día y la hora, o nada: el nombre del local y de los platos no sale de Comida.
     detail,
     at: new Date(at ?? ctx.clock.now()).toISOString(),
   });
@@ -45,19 +45,24 @@ export function comidaCenterSource(ctx: ComidaContext, sources: Sources): Center
     topic: 'comida',
 
     async notices({ accountId }): Promise<Notice[]> {
-      const now = ctx.clock.now();
-      const since = new Date(now.getTime() - RESOLVED_DAYS * 86_400_000);
-      const [waiting, bookings, resolved, venues] = await Promise.all([
-        sources.waitlist.list(accountId),
+      const recent = new Date(ctx.clock.now().getTime() - RESOLVED_DAYS * 86_400_000);
+      const [openings, bookings, resolved, venues] = await Promise.all([
+        sources.waitlist.openings(accountId),
         sources.reservations.cancelledByVenue(accountId),
-        sources.orders.resolvedSince(accountId, since),
+        sources.orders.resolvedSince(accountId, recent),
         sources.owners.pending(accountId),
       ]);
       return [
         // Sigue ahí mientras haya sitio y no se reserve o se deje la espera.
-        waiting
-          .filter((entry) => entry.free)
-          .map((entry) => notice('comida.table', entry.id, entry.restaurantId, now, entry.time)),
+        openings.map(({ entry, since }) =>
+          notice(
+            'comida.table',
+            entry.id,
+            entry.restaurantId,
+            since,
+            `${entry.date}T${entry.time}`,
+          ),
+        ),
         bookings.map((row) => notice('comida.booking', row.id, row.restaurantId, row.cancelledAt)),
         resolved.rejected.map(({ id, at }) => notice('comida.rejected', id, id, at)),
         resolved.answered.map(({ id, at }) => notice('comida.issue', id, id, at)),

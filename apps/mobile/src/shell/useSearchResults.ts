@@ -1,43 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useVisibleRefresh } from '@/api/visible';
 
 const DEBOUNCE_MS = 300;
 const MIN_LENGTH = 2;
 
+/** Cuántos resultados hay: `null` mientras se busca y `'failed'` si no se ha podido buscar. */
+export type SearchCount = number | null | 'failed';
+
 /**
  * Resultados de una búsqueda con una pausa entre teclas, para no lanzar una petición por letra.
- * `null` mientras no hay nada que buscar; si falla, lista vacía (la búsqueda global sigue con lo demás).
+ * `null` mientras no hay nada que enseñar. Un fallo no es «sin resultados»: se dice por `onFound`,
+ * y `refreshVisible` lo vuelve a intentar.
  */
 export function useSearchResults<T>(
   query: string,
   search: (q: string) => Promise<T[]>,
-  /** Cuántos hay (`null` mientras se busca), para que quien junta varias búsquedas sepa si todas salen vacías. */
-  onFound?: (count: number | null) => void,
+  /** Para que quien junta varias búsquedas sepa si todas salen vacías o si alguna ha fallado. */
+  onFound?: (count: SearchCount) => void,
 ) {
-  const [results, setResults] = useState<T[] | null>(null);
+  const [found, setFound] = useState<{ results: T[] | null; failed: boolean }>({
+    results: null,
+    failed: false,
+  });
   const q = query.trim();
+  // Solo vale la última búsqueda pedida: la de un texto anterior que llega tarde se descarta.
+  const latest = useRef(0);
+  const run = useCallback(async () => {
+    const request = ++latest.current;
+    const show = (results: T[] | null, failed = false) =>
+      request === latest.current && setFound({ results, failed });
+    if (q.length < MIN_LENGTH) return void show(null);
+    await search(q).then(show, () => show(null, true));
+  }, [q, search]);
   useEffect(() => {
     if (q.length < MIN_LENGTH) {
-      setResults(null);
+      void run();
       return undefined;
     }
-    let current = true;
-    const timer = setTimeout(() => {
-      search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults([]));
-    }, DEBOUNCE_MS);
+    const timer = setTimeout(() => void run(), DEBOUNCE_MS);
     return () => {
-      current = false;
+      latest.current += 1;
       clearTimeout(timer);
     };
-  }, [q, search]);
-  const count = results?.length ?? null;
+  }, [q, run]);
+  useVisibleRefresh(run);
+  const count = found.failed ? 'failed' : (found.results?.length ?? null);
   useEffect(() => onFound?.(count), [count, onFound]);
-  return results;
+  return found.results;
 }
 
 /** Lo que recibe el bloque de resultados de un pilar en la búsqueda global. */
 export interface SearchBlockProps {
   query: string;
-  onFound?: (count: number | null) => void;
+  onFound?: (count: SearchCount) => void;
 }

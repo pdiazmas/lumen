@@ -94,7 +94,9 @@
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
     "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
-    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo."
+    "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
+    "crashTitle": "Algo ha ido mal",
+    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien."
   },
   "settings": {
     "title": "Ajustes",
@@ -490,13 +492,12 @@
       "social": "Me gusta, comentarios, seguidores",
       "messages": "Solo menciones y contactos",
       "banco": "Cada cargo e ingreso. Recomendado.",
-      "trabajo": "Candidaturas y alertas de empleo",
-      "citas": "Matches y mensajes",
-      "comida": "Estado de pedidos y reservas"
+      "trabajo": "Cambios en tus candidaturas",
+      "citas": "Matches y me gusta",
+      "comida": "Cuando queda sitio en una lista de espera"
     },
     "quietHours": "No molestar de 23:00 a 8:00",
-    "quietHoursSub": "Los avisos de seguridad llegan siempre",
-    "lockScreen": "Mostrar el contenido en la pantalla bloqueada",
+    "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
     "recoverTitle": "Recuperar la cuenta",
     "recoverIntro": "Elige cómo quieres demostrar que eres tú.",
     "recoverIdentity": "Verificar mi identidad",
@@ -738,10 +739,10 @@
     "disappearing7d": "Se borran a los 7 días",
     "duration": "Duración",
     "timers": {
-      "off": "Desactivados",
       "86400": "24 horas",
       "604800": "7 días",
-      "7776000": "90 días"
+      "7776000": "90 días",
+      "off": "Desactivados"
     },
     "secretCode": "Código secreto",
     "hideChat": "Ocultar este chat tras un código",
@@ -1319,6 +1320,12 @@
       "privateTitle": "Tu cuenta es privada",
       "privateText": "Solo tus seguidores verán estos anuncios. Hazla pública para llegar a más gente.",
       "noShopReels": "Primero publica un reel en el que se vea lo que vendes."
+    },
+    "story": {
+      "openOwn": "Tu historia, ver",
+      "add": "Tu historia, añadir",
+      "seen": "Historia de {{name}}, vista",
+      "unseen": "Historia de {{name}}, sin ver"
     }
   },
   "citas": {
@@ -1618,7 +1625,7 @@
       "holdSub": "Entra en Banco y dinos si has sido tú",
       "event": "{{name}} te invita a un evento",
       "jobStatus": "Tu candidatura ha cambiado: {{status}}",
-      "tableFree": "Hay sitio a las {{time}}",
+      "tableFree": "Hay sitio el {{when}}",
       "tableFreeSub": "Estabas en lista de espera. Reserva antes de que se ocupe.",
       "shopShipped": "Tu pedido va en camino",
       "shopOrder": "Has vendido algo",
@@ -1634,7 +1641,9 @@
       "foodOrder": "Pedido nuevo en tu restaurante",
       "foodOrderSub": "Mira qué hay que preparar",
       "foodClaim": "Un cliente ha tenido un problema con su pedido",
-      "foodClaimSub": "Contesta desde el panel"
+      "foodClaimSub": "Contesta desde el panel",
+      "measure": "Hemos tomado una medida sobre algo tuyo",
+      "measureSub": "Mira por qué. Puedes reclamar."
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -1664,17 +1673,19 @@
     "unread_other": "Notificaciones, {{count}} sin ver",
     "searchLabel": "Busca personas, ofertas y locales",
     "people": "Personas",
-    "loadFailed": "No se han podido cargar los avisos.",
     "newNotices_one": "Tienes {{count}} aviso nuevo",
     "newNotices_other": "Tienes {{count}} avisos nuevos",
     "newNoticesOpen": "Toca para verlos",
     "comeBack": {
       "banco": "Echa un vistazo a tu cuenta: mira tus últimos movimientos.",
       "trabajo": "Hay ofertas nuevas esperándote. Revisa tus candidaturas.",
-      "citas": "Alguien podría estar esperándote en Citas.",
       "social": "Mira lo que se ha publicado hoy en Social."
     },
-    "noResults": "Sin resultados"
+    "noResults": "Sin resultados",
+    "missing": "Faltan avisos de {{topics}}",
+    "missingText": "Ahora mismo no responde. Lo que ves aquí no está completo.",
+    "results_one": "{{count}} resultado",
+    "results_other": "{{count}} resultados"
   },
   "moderation": {
     "reportTitle": "Denunciar",
@@ -2508,7 +2519,10 @@
     "ibanEnding": "IBAN terminado en {{last}}",
     "cardEnding": "Tarjeta terminada en {{last}}",
     "limitReached": "Has llegado al tope de envíos de hoy o de este mes. Prueba con menos importe o más adelante.",
-    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes."
+    "transferWait": "Podrás transferir a otros bancos unos días después de abrir la cuenta. A cuentas de LUMEN ya puedes.",
+    "balanceHidden": "Saldo oculto",
+    "hideBalance": "Ocultar el saldo",
+    "showBalance": "Mostrar el saldo"
   },
   "comida": {
     "all": "Todo",

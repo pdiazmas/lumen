@@ -78,6 +78,20 @@
       "when": 1798114379312,
       "tag": "0010_incidencias",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798139243271,
+      "tag": "0011_hueco_libre",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798157019107,
+      "tag": "0012_auditoria",
+      "breakpoints": true
     }
   ]
 }
