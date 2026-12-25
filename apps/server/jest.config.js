@@ -5,6 +5,7 @@ module.exports = {
   // TypeScript: en el runner del CI puede pasar de 30 s.
   testTimeout: 90_000,
   testMatch: ['<rootDir>/src/**/*.test.ts'],
-  // Se mide aparte y sin nada más en marcha: `pnpm test:latency`.
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/performance/'],
+  // Van aparte: el rendimiento, sin nada más en marcha (`pnpm test:latency`), y lo que necesita un
+  // PostgreSQL de verdad (`pnpm test:postgres`).
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/src/performance/', '\\.pg\\.test\\.ts$'],
 };

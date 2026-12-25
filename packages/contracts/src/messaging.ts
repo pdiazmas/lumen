@@ -191,6 +191,8 @@ export type SharedContact = z.infer<typeof SharedContactSchema>;
  */
 export const MAX_GROUP_MEMBERS = 256;
 export const MAX_GROUP_LABEL = 30;
+/** Muy por encima de los cambios de un grupo real, y lejos del último entero que se puede contar. */
+export const MAX_GROUP_REVISION = 1_000_000;
 export const GroupRoleSchema = z.enum(['admin', 'member']);
 export const GroupMemberSchema = z.object({ accountId: IdSchema, role: GroupRoleSchema }).strict();
 export const GroupSettingsSchema = z
@@ -207,7 +209,7 @@ export const GroupStateSchema = z
     id: IdSchema,
     name: z.string().trim().min(1).max(100),
     /** Sube con cada cambio: una actualización vieja no pisa una nueva. */
-    revision: z.number().int().min(0),
+    revision: z.number().int().min(0).max(MAX_GROUP_REVISION),
     members: z
       .array(GroupMemberSchema)
       .min(1)
@@ -252,6 +254,8 @@ const envelope = {
   /** Mensaje de un grupo: la conversación es el grupo. */
   groupId: IdSchema.optional(),
 };
+/** Lo que solo tiene sentido dentro de un grupo dice siempre en cuál (SEC-01). */
+const inGroup = { ...envelope, groupId: IdSchema };
 /** Plazos de los mensajes temporales (MSG-06): 24 horas, 7 días y 90 días, en segundos. */
 export const DISAPPEARING_TIMERS = [86_400, 604_800, 7_776_000] as const;
 export const TimerSchema = z.union(DISAPPEARING_TIMERS.map((t) => z.literal(t)));
@@ -331,12 +335,17 @@ export const ChatContentSchema = z.discriminatedUnion('kind', [
     .object({ ...envelope, kind: z.literal('rsvp'), targetId: IdSchema, answer: RsvpSchema })
     .strict(),
   /** Estado completo del grupo tras crearlo o cambiarlo. */
-  z.object({ ...envelope, kind: z.literal('group'), group: GroupStateSchema }).strict(),
+  z.object({ ...inGroup, kind: z.literal('group'), group: GroupStateSchema }).strict(),
   /** Un miembro cambia su propia etiqueta; null la quita. */
   z
-    .object({ ...envelope, kind: z.literal('groupLabel'), label: GroupLabelSchema.nullable() })
+    .object({ ...inGroup, kind: z.literal('groupLabel'), label: GroupLabelSchema.nullable() })
     .strict(),
-  z.object({ ...envelope, kind: z.literal('groupLeave') }).strict(),
+  z.object({ ...inGroup, kind: z.literal('groupLeave') }).strict(),
+  /**
+   * «No conozco este grupo»: un móvil recién estrenado recibe un mensaje de un grupo suyo y pide el
+   * estado a quien lo ha mandado, que contesta con `group` si le consta como miembro.
+   */
+  z.object({ ...inGroup, kind: z.literal('groupRequest') }).strict(),
   /** Activa o quita los mensajes temporales de la conversación. */
   z.object({ ...envelope, kind: z.literal('timer'), seconds: TimerSchema.nullable() }).strict(),
   /**

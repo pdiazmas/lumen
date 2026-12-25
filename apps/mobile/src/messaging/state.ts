@@ -108,6 +108,7 @@ export function useMessagingLifecycle() {
     if (!signedOut || useMessaging.getState().status === 'idle') return;
     useMessaging.setState({ status: 'idle', runtime: null, calls: null });
     void import('./sqliteStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
+    void import('./attachments').then(({ wipeAttachmentFiles }) => wipeAttachmentFiles());
   }, [signedOut]);
 }
 
