@@ -5,22 +5,42 @@ import {
   type Notice,
   type StaffSupportCase,
   type SupportCase,
+  type SupportContact,
+  type SupportContacted,
   type SupportMessage,
   type SupportOpen,
   type SupportWrite,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, count, desc, eq, gt, isNotNull, max, min, ne, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  min,
+  ne,
+  sql,
+} from 'drizzle-orm';
 import type { SupportAgent, SupportContext, SupportDb } from './context';
 import { cases, messages } from './schema';
 
 type CaseRow = typeof cases.$inferSelect;
+/** Quién abre el caso: una cuenta o, sin entrar en ninguna, un correo. */
+type Sender = Pick<CaseRow, 'accountId' | 'contactEmail'>;
 type MessageRow = typeof messages.$inferSelect;
 
 /** Caso para el panel, sin el nombre de usuario: lo pone la identidad. */
 export type QueuedCase = Omit<StaffSupportCase, 'username'>;
 
 const NOTICE_DAYS = 30;
+/** Lo que se guarda, ya resuelto, lo que escribió alguien sin cuenta (docs/RETENCION.md). */
+export const CONTACT_KEEP_DAYS = 90;
 /** Lo más que devuelve de una vez la cola del panel. */
 const QUEUE_PAGE = 100;
 
@@ -56,33 +76,56 @@ export class SupportService {
   constructor(private readonly ctx: SupportContext) {}
 
   /** Con el mismo `id` es el mismo caso: quien lo manda no supo si había llegado. */
-  async open(
-    accountId: string,
-    { id = uuidv7(), topic, subject, text }: SupportOpen,
-  ): Promise<SupportCase> {
+  async open(accountId: string, { topic, subject, ...message }: SupportOpen): Promise<SupportCase> {
+    const from = { accountId, contactEmail: null };
+    return toCase(await this.create(from, { topic, subject }, message));
+  }
+
+  /** De quien no puede entrar en su cuenta. No dice si con ese correo hay alguna. */
+  async contact({
+    email,
+    language,
+    subject,
+    ...message
+  }: SupportContact): Promise<SupportContacted> {
+    const from = { accountId: null, contactEmail: email.toLowerCase() };
+    const row = await this.create(from, { topic: 'nucleo', subject, language }, message);
+    return { ref: supportRef(row.seq) };
+  }
+
+  private create(
+    from: Sender,
+    about: Pick<typeof cases.$inferInsert, 'topic' | 'subject' | 'language'>,
+    { id = uuidv7(), text }: SupportWrite,
+  ): Promise<CaseRow> {
     const now = this.ctx.clock.now();
-    const row = await this.ctx.db.transaction(async (tx) => {
+    const own = from.accountId
+      ? eq(cases.accountId, from.accountId)
+      : eq(cases.contactEmail, from.contactEmail!);
+    return this.ctx.db.transaction(async (tx) => {
       // De uno en uno por persona, para que varios a la vez no pasen del tope.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${accountId}))`);
-      const [sent] = await tx.select().from(cases).where(eq(cases.id, id));
-      if (sent?.accountId === accountId) return sent;
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${from.accountId ?? from.contactEmail}))`,
+      );
+      const [sent] = await tx
+        .select()
+        .from(cases)
+        .where(and(eq(cases.id, id), own));
+      if (sent) return sent;
       const open = await tx.$count(
         cases,
-        and(
-          eq(cases.accountId, accountId),
-          ne(cases.status, 'resuelto'),
-          isNotNull(cases.waitingSince),
-        ),
+        and(own, ne(cases.status, 'resuelto'), isNotNull(cases.waitingSince)),
       );
-      if (sent || open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
+      if (open >= SUPPORT_OPEN_MAX) throw new LumenError('CONFLICT');
       const [created] = await tx
         .insert(cases)
-        .values({ id, accountId, topic, subject, waitingSince: now, openedAt: now, updatedAt: now })
+        .values({ id, ...from, ...about, waitingSince: now, openedAt: now, updatedAt: now })
+        .onConflictDoNothing()
         .returning();
+      if (!created) throw new LumenError('CONFLICT');
       await tx.insert(messages).values({ id: uuidv7(), caseId: id, text, sentAt: now });
-      return created!;
+      return created;
     });
-    return toCase(row);
   }
 
   async mine(accountId: string): Promise<SupportCase[]> {
@@ -185,15 +228,24 @@ export class SupportService {
 
   async detail(caseId: string) {
     const row = await this.find(caseId);
-    return { case: this.toStaffCase(row), messages: await this.messagesOf(caseId) };
+    return {
+      case: this.toStaffCase(row),
+      messages: await this.messagesOf(caseId),
+      email: row.contactEmail,
+    };
   }
 
-  /** `seenAt`: el `updatedAt` del caso que leyó quien contesta; si ha cambiado, CONFLICT. */
+  /**
+   * `seenAt`: el `updatedAt` del caso que leyó quien contesta; si ha cambiado, CONFLICT. A quien
+   * escribió sin entrar le llega por correo y el caso se cierra: allí no hay dónde seguirlo.
+   */
   async reply(agent: SupportAgent, caseId: string, text: string, seenAt: Date): Promise<void> {
     const now = this.ctx.clock.now();
     const [firstName] = agent.name.trim().split(/\s+/);
     await this.ctx.db.transaction(async (tx) => {
-      await this.change(tx, caseId, seenAt, { status: 'en-revision', waitingSince: null });
+      const { contactEmail, language, seq } = await this.find(caseId, tx);
+      const status = contactEmail ? 'resuelto' : 'en-revision';
+      await this.change(tx, caseId, seenAt, { status, waitingSince: null });
       await tx.insert(messages).values({
         id: uuidv7(),
         caseId,
@@ -202,6 +254,13 @@ export class SupportService {
         text,
         sentAt: now,
       });
+      // Lo último: si el correo no sale, no queda como contestado.
+      if (contactEmail)
+        await this.ctx.sender.send(
+          { channel: 'email', address: contactEmail, language: language ?? undefined },
+          'support_reply',
+          { ref: supportRef(seq), text },
+        );
     });
   }
 
@@ -238,6 +297,16 @@ export class SupportService {
   /** Borra los casos de una cuenta que se ha borrado, con sus mensajes (SEC-32). */
   async purgeAccount(accountId: string): Promise<void> {
     await this.ctx.db.delete(cases).where(eq(cases.accountId, accountId));
+  }
+
+  /** Lo que escribió alguien sin cuenta no se va con ninguna: tiene su propio plazo. */
+  async purgeExpired(): Promise<void> {
+    const before = new Date(this.ctx.clock.now().getTime() - CONTACT_KEEP_DAYS * 86_400_000);
+    await this.ctx.db
+      .delete(cases)
+      .where(
+        and(isNull(cases.accountId), eq(cases.status, 'resuelto'), lt(cases.updatedAt, before)),
+      );
   }
 
   /** Pendientes de respuesta del equipo y cuánto lleva el más antiguo (d-adm-resumen). */
@@ -307,8 +376,8 @@ export class SupportService {
     return rows.map(toMessage);
   }
 
-  private async find(caseId: string): Promise<CaseRow> {
-    const rows = await this.ctx.db.select().from(cases).where(eq(cases.id, caseId)).limit(1);
+  private async find(caseId: string, db: SupportDb = this.ctx.db): Promise<CaseRow> {
+    const rows = await db.select().from(cases).where(eq(cases.id, caseId)).limit(1);
     if (rows[0]) return rows[0];
     throw new LumenError('NOT_FOUND');
   }

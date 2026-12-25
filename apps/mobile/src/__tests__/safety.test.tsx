@@ -97,6 +97,26 @@ describe('Bloqueados (NUC-19)', () => {
 describe('Recuperar la cuenta (NUC-14)', () => {
   beforeEach(signedOut);
 
+  test('el @usuario vale con arroba y, si no puede ser, dice por qué', async () => {
+    await signedOut();
+    const calls = mockServer({
+      '/v1/recovery': [{ recoveryId: 'r'.repeat(32), sessionId: 'fake_sesion_123456' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/recuperar/identidad' });
+    const field = () => screen.getByLabelText('Tu nombre de usuario');
+    await fireEvent.changeText(field(), 'begoña');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText(/letras sin tilde ni ñ/)).toBeTruthy();
+    await fireEvent.changeText(field(), ' @MartaSoler ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Hacer la foto' }));
+    expect(calls.at(-1)!.body).toEqual({ username: 'martasoler' });
+    // Atrás vuelve foto a foto y, desde la primera, al nombre tal como estaba.
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atrás' }));
+    expect(field().props.value).toBe(' @MartaSoler ');
+  });
+
   test('«No puedo entrar» lleva a la recuperación con verificación de identidad', async () => {
     const calls = mockServer({
       '/v1/recovery': [{ recoveryId: 'r'.repeat(43), sessionId: 'fake_sesion_123456' }],

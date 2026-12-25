@@ -32,6 +32,8 @@ export const safetyApi = {
   freeze: () => authedRequest('/v1/account/freeze', { method: 'POST' }),
   unfreeze: (body: UnfreezeRequest) =>
     authedRequest('/v1/account/unfreeze', { method: 'POST', body }),
+  /** Dejar el plan de pago de Citas, también con la cuenta congelada. */
+  leaveDatingPlan: () => authedRequest('/v1/citas/plan', { method: 'DELETE' }),
   pendingRecovery: () => authedRequest('/v1/account/recovery', { schema: PendingRecoverySchema }),
   cancelRecovery: () => authedRequest('/v1/account/recovery', { method: 'DELETE' }),
 };

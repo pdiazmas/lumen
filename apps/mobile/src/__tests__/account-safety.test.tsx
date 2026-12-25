@@ -271,6 +271,11 @@ describe('Seguridad: lo que se manda al servidor (NUC-13, NUC-14, NUC-25)', () =
     });
     await renderRouter(routes(), { initialUrl: '/seguridad/passkeys' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Eliminar passkey MacBook' }));
+    // Un toque no la elimina, y menos si es la única.
+    expect(await screen.findByText(/Es la única que tienes/)).toBeTruthy();
+    await fireEvent.press(
+      screen.getAllByRole('button', { name: 'Eliminar passkey MacBook' }).at(-1)!,
+    );
     await fireEvent.changeText(await screen.findByLabelText('Código de verificación'), '123456');
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     await waitFor(() => expect(screen.queryByText('MacBook')).toBeNull());

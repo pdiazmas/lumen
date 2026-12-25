@@ -47,6 +47,21 @@ export class PotService {
     return { pots: items, totalCents: items.reduce((sum, pot) => sum + pot.balanceCents, 0) };
   }
 
+  /** También las cerradas, para la copia de datos. */
+  async export(ownerId: string) {
+    const rows = await this.ctx.db
+      .select()
+      .from(pots)
+      .where(eq(pots.ownerId, ownerId))
+      .orderBy(asc(pots.id));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...(await this.view(row)),
+        closedAt: row.closedAt?.toISOString() ?? null,
+      })),
+    );
+  }
+
   async create(ownerId: string, input: PotCreate): Promise<Pot> {
     await this.accountService.require(ownerId);
     if ((await this.open(ownerId)).length >= POTS_MAX) throw new LumenError('CONFLICT');

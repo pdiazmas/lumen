@@ -33,6 +33,7 @@ const ROUTES = [
   '(acceso)/recuperar/index',
   '(acceso)/recuperar/identidad',
   '(acceso)/recuperar/espera',
+  '(acceso)/recuperar/soporte',
   '(congelada)/_layout',
   '(congelada)/congelada',
   '(congelada)/cerrada',

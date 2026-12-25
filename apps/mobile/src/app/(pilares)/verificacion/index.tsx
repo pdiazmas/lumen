@@ -1,4 +1,4 @@
-import { Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -51,11 +51,7 @@ export default function VerificacionIntro() {
         title={t('kyc.dataTitle')}
         text={t('kyc.dataText')}
       />
-      {error ? (
-        <Text variant="bodySm" tone="danger">
-          {error}
-        </Text>
-      ) : null}
+      <StatusText variant="bodySm" message={error} />
     </Screen>
   );
 }

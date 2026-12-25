@@ -1,12 +1,10 @@
 import {
   SUPPORT_OPEN_MAX,
-  SUPPORT_SUBJECT_MAX,
-  SUPPORT_TEXT_MAX,
   SupportOpenSchema,
   type SupportOpen,
   type SupportTopic,
 } from '@lumen/contracts';
-import { Button, Chip, SecurityAlert, StatusText, Text, TextField, space } from '@lumen/ui';
+import { Button, Chip, SecurityAlert, StatusText, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +17,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useCheckedForm } from '@/shell/useCheckedForm';
 import { supportApi } from './api';
+import { CaseFields, useCaseText } from './CaseFields';
 import { availableTopics } from './guides';
 
 /** Abrir un caso: tema, asunto y lo que pasa. Lo lee una persona del equipo (TRV-08). */
@@ -27,14 +26,12 @@ export default function NewCase() {
   const { tema } = useLocalSearchParams<{ tema?: string }>();
   const topics = availableTopics();
   const [topic, setTopic] = useState<SupportTopic>(topics.find((x) => x === tema) ?? 'nucleo');
-  const [subject, setSubject] = useState('');
-  const [text, setText] = useState('');
+  const { fields, written } = useCaseText();
   const { data: cases } = useFocusedResource(supportApi.mine);
   const full = (cases ?? []).filter((c) => c.waitingSince).length >= SUPPORT_OPEN_MAX;
   const { errorOf, submit } = useCheckedForm(SupportOpenSchema, {
     topic,
-    subject: subject.trim(),
-    text: text.trim(),
+    ...written,
   });
   const open = useSendOnce(supportApi.open);
   const send = useAction(async (body: SupportOpen) => {
@@ -73,24 +70,7 @@ export default function NewCase() {
           ))}
         </View>
       </ListSection>
-      <TextField
-        label={t('support.newSubject')}
-        value={subject}
-        onChangeText={setSubject}
-        error={errorOf('subject', t('support.missing.subject'))}
-        maxLength={SUPPORT_SUBJECT_MAX}
-      />
-      <TextField
-        label={t('support.newText')}
-        value={text}
-        onChangeText={setText}
-        error={errorOf('text', t('support.missing.text'))}
-        maxLength={SUPPORT_TEXT_MAX}
-        multiline
-      />
-      <Text variant="bodySm" tone="inkMuted">
-        {t('support.newHint')}
-      </Text>
+      <CaseFields {...fields} errorOf={errorOf} />
       <StatusText message={send.error} />
     </Screen>
   );

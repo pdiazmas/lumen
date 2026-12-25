@@ -1,7 +1,8 @@
 import { Button, ListItem, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
 import { privacyApi } from '@/api/privacy';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
@@ -19,10 +20,19 @@ export default function BorrarCuenta() {
   const word = t('privacy.confirmWord');
   const kept = KEEPERS.filter((pillar) => compiledPillars().includes(pillar));
   const [typed, setTyped] = useState('');
+  /** Se ha pedido ya y no se sabe si llegó. */
+  const unanswered = useRef(false);
   const closed = useSession((s) => s.account?.status === 'closed');
   const { run, busy, error, sheet } = useConfirmedAction(
     async () => {
-      await privacyApi.deleteAccount();
+      await privacyApi.deleteAccount().catch((error: unknown) => {
+        const code = error instanceof ApiError ? error.code : null;
+        // Se borró a la primera y lo que se perdió fue la respuesta: ya no hay cuenta que valga.
+        if (code !== 'UNAUTHENTICATED' || !unanswered.current) {
+          unanswered.current ||= code === 'NETWORK';
+          throw error;
+        }
+      });
       await useSession.getState().signOut();
       router.replace({ pathname: '/', params: { baja: '1' } });
     },
@@ -57,6 +67,7 @@ export default function BorrarCuenta() {
         title={t('privacy.deleteWarn')}
         text={t('privacy.deleteWarnText')}
       />
+      <Text tone="inkMuted">{t('privacy.deleteSubscriptions')}</Text>
       {closed ? (
         <SecurityAlert
           tone="warning"

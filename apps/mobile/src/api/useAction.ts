@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionError } from './actionError';
 import { ApiError } from './client';
 
 type MessageKeys = Partial<Record<ApiError['code'], string>>;
@@ -66,7 +67,11 @@ export function useAction<A extends unknown[]>(
             ? t('auth.tooManyMinutes', { count: minutes })
             : reference
               ? t('errors.reference', { id: reference })
-              : t((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+              : t(
+                  e instanceof ActionError
+                    ? e.key
+                    : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+                ),
         );
       } finally {
         running.current = false;

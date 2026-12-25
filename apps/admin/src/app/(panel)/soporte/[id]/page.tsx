@@ -31,6 +31,7 @@ import { useResource } from '@/lib/useResource';
 const CHANGED = {
   CONFLICT:
     'El caso ha cambiado: hay un mensaje nuevo o alguien lo ha cerrado. Lee lo nuevo antes de seguir.',
+  DELIVERY_FAILED: 'El correo no ha salido y el caso sigue abierto. Prueba otra vez en un rato.',
 };
 
 /** Con más mensajes, la respuesta queda fuera de la vista. */
@@ -43,7 +44,12 @@ async function nextWaiting(): Promise<string> {
   return next ? `/soporte/${next.id}` : '/soporte';
 }
 
-function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction } & Reload) {
+function Answer({
+  item,
+  email,
+  run,
+  reload,
+}: { item: StaffSupportCase; email: string | null; run: RunAction } & Reload) {
   const { text, write, sent: clear } = useDraft(`soporte.${item.id}`);
   const [issue, setIssue] = useState<string | null>(null);
   const post = (action: string, body?: unknown) =>
@@ -57,7 +63,7 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
     setIssue(null);
     const sent = await run(
       () => post('messages', { ...message, seenAt }),
-      'Respuesta enviada.',
+      email ? 'Respuesta enviada por correo. El caso queda resuelto.' : 'Respuesta enviada.',
       CHANGED,
     );
     if (sent) clear(text);
@@ -72,7 +78,11 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
       <Alert title="No pidas ni aceptes códigos">
         El panel no permite ver ni cambiar credenciales de un usuario.
       </Alert>
-      <Field label="Respuesta" error={issue}>
+      <Field
+        label="Respuesta"
+        hint={email ? `Sale por correo a ${email} y cierra el caso.` : undefined}
+        error={issue}
+      >
         {(control) => (
           <textarea
             {...control}
@@ -86,23 +96,25 @@ function Answer({ item, run, reload }: { item: StaffSupportCase; run: RunAction 
         <Button variant="solid" small onClick={reply}>
           Responder
         </Button>
-        <Button
-          variant="secondary"
-          small
-          onClick={() =>
-            run(
-              () => post('call'),
-              'Llamada anunciada: su app confirma durante unos minutos que es de LUMEN.',
-              {
-                NOT_FOUND: 'Las llamadas se anuncian en Banco, que está apagado.',
-                FORBIDDEN:
-                  'Esta persona no puede comprobar la llamada en su app, porque no ha verificado su identidad. Contéstale por escrito.',
-              },
-            )
-          }
-        >
-          Voy a llamar
-        </Button>
+        {item.accountId ? (
+          <Button
+            variant="secondary"
+            small
+            onClick={() =>
+              run(
+                () => post('call'),
+                'Llamada anunciada: su app confirma durante unos minutos que es de LUMEN.',
+                {
+                  NOT_FOUND: 'Las llamadas se anuncian en Banco, que está apagado.',
+                  FORBIDDEN:
+                    'Esta persona no puede comprobar la llamada en su app, porque no ha verificado su identidad. Contéstale por escrito.',
+                },
+              )
+            }
+          >
+            Voy a llamar
+          </Button>
+        ) : null}
         <ConfirmButton
           small
           variant="secondary"
@@ -127,24 +139,32 @@ export default function SupportCasePage() {
     <Page title={ref ? `Caso ${ref}` : 'Caso de soporte'} about={ref}>
       <TemporaryAccess />
       <CaseLoaded resource={thread} path={`support/cases/${id}`}>
-        {({ case: item, messages }) => (
+        {({ case: item, messages, email }) => (
           <>
             <div className="row">
               <strong className="wrap">{item.subject}</strong>
               <Badge>{ORIGIN[item.topic]}</Badge>
               <span className="mut">{personName(item.username, item.accountId)}</span>
-              <Link
-                className="btn btn--secondary btn--sm"
-                href={`/usuarios/${item.accountId}?caso=${item.ref}`}
-              >
-                Ver ficha
-              </Link>
+              {item.accountId ? (
+                <Link
+                  className="btn btn--secondary btn--sm"
+                  href={`/usuarios/${item.accountId}?caso=${item.ref}`}
+                >
+                  Ver ficha
+                </Link>
+              ) : null}
               {messages.length > LONG && item.status !== 'resuelto' ? (
                 <a className="btn btn--secondary btn--sm" href="#respuesta">
                   Ir a la respuesta
                 </a>
               ) : null}
             </div>
+            {email ? (
+              <Alert title="Escribió sin entrar en su cuenta">
+                No sabemos quién es, aunque diga serlo. No le confirmes si una cuenta existe ni le
+                des datos de ninguna: dile cómo recuperarla desde la app.
+              </Alert>
+            ) : null}
             <section className="card" aria-label="Conversación">
               {messages.map((m) => (
                 <Quote
@@ -158,7 +178,9 @@ export default function SupportCasePage() {
             {item.status === 'resuelto' ? (
               <div className="row">
                 <span className="mut">
-                  Caso resuelto. Si la persona vuelve a escribir, se reabre.
+                  {email
+                    ? 'Caso resuelto. Si vuelve a escribir, será otro caso.'
+                    : 'Caso resuelto. Si la persona vuelve a escribir, se reabre.'}
                   {drafts.get(`soporte.${item.id}`)
                     ? ' Tu respuesta sin enviar se conserva: reábrelo para mandarla.'
                     : ''}
@@ -166,7 +188,7 @@ export default function SupportCasePage() {
                 <Reopen path={`support/cases/${id}`} label={item.ref} run={run} />
               </div>
             ) : (
-              <Answer item={item} run={run} reload={thread.reload} />
+              <Answer item={item} email={email} run={run} reload={thread.reload} />
             )}
           </>
         )}

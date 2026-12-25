@@ -100,7 +100,7 @@ export function createWallet(ctx: WalletContext) {
         },
         movements: history,
         requests: (await requests.list(accountId, WHOLE_COPY)).requests,
-        pots: (await pots.list(accountId)).pots,
+        pots: await pots.export(accountId),
         ...(await exportWalletRows(ctx, accountId)),
       };
     },

@@ -84,6 +84,23 @@ export async function formerOwner(
 /** Cambios de @usuario que caben en el tiempo que se guarda el anterior. */
 export const RENAMES_MAX = 5;
 
+/** Cada cambio reserva el nombre anterior y avisa a cada contacto: se cuentan, aunque repita. */
+function countRename(
+  { renames, renamesSince }: Pick<typeof accounts.$inferSelect, 'renames' | 'renamesSince'>,
+  now: Date,
+) {
+  const until = renamesSince && addSeconds(renamesSince, CONTACT_UNDO_DAYS * 24 * 3600);
+  if (!until || until <= now) return { renames: 1, renamesSince: now };
+  if (renames >= RENAMES_MAX)
+    throw new LumenError(
+      'RATE_LIMITED',
+      undefined,
+      undefined,
+      Math.ceil((until.getTime() - now.getTime()) / 1000),
+    );
+  return { renames: renames + 1, renamesSince };
+}
+
 /** @usuario único para contactar sin compartir el teléfono (NUC-02). */
 export class UsernameService {
   constructor(private readonly ctx: IdentityContext) {}
@@ -107,21 +124,17 @@ export class UsernameService {
     let previous: string | null;
     try {
       previous = await this.ctx.db.transaction(async (tx) => {
-        const { username } = await lockAccount(tx, accountId);
+        const { username, ...account } = await lockAccount(tx, accountId);
+        const changes = username !== null && username !== req.username;
         await tx
           .update(accounts)
-          .set({ username: req.username, displayName: req.displayName })
+          .set({
+            username: req.username,
+            displayName: req.displayName,
+            ...(changes ? countRename(account, changedAt) : {}),
+          })
           .where(eq(accounts.id, accountId));
-        if (!username || username === req.username) return null;
-        const recent = await tx.$count(
-          previousUsernames,
-          and(
-            eq(previousUsernames.accountId, accountId),
-            gt(previousUsernames.changedAt, addSeconds(changedAt, -CONTACT_UNDO_DAYS * 24 * 3600)),
-          ),
-        );
-        // Cada cambio reserva el nombre anterior y avisa a cada contacto.
-        if (recent >= RENAMES_MAX) throw new LumenError('RATE_LIMITED');
+        if (!changes) return null;
         await tx
           .insert(previousUsernames)
           .values({ username, accountId, changedAt })

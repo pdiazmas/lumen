@@ -1,4 +1,8 @@
-import { DisplayNameSchema, UsernameSchema } from '@lumen/contracts';
+import {
+  SetUsernameRequestSchema,
+  UsernameSchema,
+  type SetUsernameRequest,
+} from '@lumen/contracts';
 import { Button, Text, TextField, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -10,6 +14,7 @@ import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
 import { afterUsername, goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { AuthScreen } from '@/shell/AuthScreen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 
 /** `unchecked`: no se ha podido preguntar; se deja seguir porque el servidor lo mira al guardar. */
 type Availability = 'unknown' | 'available' | 'taken' | 'invalid' | 'unchecked';
@@ -44,15 +49,13 @@ export default function Usuario() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const availability = useAvailability(username.trim().toLowerCase());
-  const ready =
-    (availability === 'available' || availability === 'unchecked') &&
-    DisplayNameSchema.safeParse(displayName).success;
+  const { errorOf, submit } = useCheckedForm(SetUsernameRequestSchema, {
+    username: username.trim().toLowerCase(),
+    displayName: displayName.trim(),
+  });
 
-  const { run, busy, error, errorCode } = useAction(async () => {
-    await accountApi.setUsername({
-      username: username.trim().toLowerCase(),
-      displayName: displayName.trim(),
-    });
+  const { run, busy, error, errorCode } = useAction(async (body: SetUsernameRequest) => {
+    await accountApi.setUsername(body);
     await refreshAccount();
     await goToStep(afterUsername());
   });
@@ -82,9 +85,9 @@ export default function Usuario() {
         <Button
           label={t('common.continue')}
           block
-          disabled={!ready}
           loading={busy}
-          onPress={() => void run()}
+          // Ocupado ya se ve en su campo; sin comprobar aún, lo mira el servidor al guardar.
+          onPress={availability === 'taken' ? undefined : submit((body) => void run(body))}
         />
       }
     >
@@ -96,7 +99,11 @@ export default function Usuario() {
         autoCapitalize="none"
         autoCorrect={false}
         help={help}
-        error={availabilityError ?? (nameRejected ? undefined : (error ?? undefined))}
+        error={
+          availabilityError ??
+          errorOf('username', t('auth.usernameRules')) ??
+          (nameRejected ? undefined : (error ?? undefined))
+        }
         autoComplete="username"
         placeholder="martasoler"
       />
@@ -105,7 +112,10 @@ export default function Usuario() {
         value={displayName}
         onChangeText={setDisplayName}
         autoComplete="name"
-        error={nameRejected ? t('auth.displayNameRejected') : undefined}
+        error={
+          errorOf('displayName', t('auth.displayNameMissing')) ??
+          (nameRejected ? t('auth.displayNameRejected') : undefined)
+        }
         placeholder="Marta Soler"
       />
       {/* Quien se ha equivocado de cuenta o no quiere seguir no se queda encerrado aquí. */}

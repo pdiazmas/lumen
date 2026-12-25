@@ -5,6 +5,9 @@ import { create } from 'zustand';
 interface AccessFlow {
   /** Lo último que se escribió, para no repetirlo al volver o al pasar de entrar a crear cuenta. */
   contact: Destination | null;
+  /** @usuario de la cuenta que se quiere recuperar. */
+  username: string;
+  setUsername: (username: string) => void;
   /** Petición que pidió el código: reenviarlo tras un alta debe llevar también los Términos. */
   request: OtpStartRequest | null;
   challengeId: string | null;
@@ -17,6 +20,7 @@ interface AccessFlow {
 
 const initial = {
   contact: null,
+  username: '',
   request: null,
   challengeId: null,
   resendAfterSeconds: 0,
@@ -27,6 +31,7 @@ export const useAccessFlow = create<AccessFlow>((set) => ({
   ...initial,
   setChallenge: (request, challengeId, resendAfterSeconds) =>
     set({ contact: request.contact, request, challengeId, resendAfterSeconds }),
+  setUsername: (username) => set({ username }),
   setPending: (pending) => set({ pending }),
   reset: () => set(initial),
 }));

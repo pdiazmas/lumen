@@ -5,6 +5,7 @@ import type { IdentityContext } from './context';
 import { lockAccount } from './db';
 import type { PasskeyService } from './passkeys';
 import type { SecondFactorService } from './second-factor';
+import { dropUnusedSelfies } from './verification';
 import type { Principal, SessionService } from './sessions';
 import { accounts, passkeys, pendingLogins, secondFactors, verifications } from './schema';
 
@@ -75,6 +76,7 @@ export class EmergencyService {
       .update(accounts)
       .set({ status: 'active', frozenAt: null })
       .where(eq(accounts.id, accountId));
+    await dropUnusedSelfies(this.ctx.db, accountId);
     await this.sessions.closeOthers(principal);
   }
 
@@ -87,11 +89,13 @@ export class EmergencyService {
       // Se cuenta antes de mirarla: muchas a la vez no dan más intentos.
       const counted = await this.count(selfieId, 1);
       if (!counted) throw new LumenError('FORBIDDEN');
-      await this.secondFactor.check(accountId, proof.password).catch(async (error: unknown) => {
-        if ((error as { code?: string }).code !== 'INVALID_CREDENTIALS')
-          await this.count(selfieId, -1);
-        throw error;
-      });
+      await this.secondFactor
+        .checkWithoutWait(accountId, proof.password)
+        .catch(async (error: unknown) => {
+          if ((error as { code?: string }).code !== 'INVALID_CREDENTIALS')
+            await this.count(selfieId, -1);
+          throw error;
+        });
       return;
     }
     const owner = await this.passkeys.authenticate(proof.challengeId, proof.response);

@@ -196,6 +196,8 @@ import {
   StaffSupportSeenSchema,
   StaffSupportThreadSchema,
   SupportCaseSchema,
+  SupportContactSchema,
+  SupportContactedSchema,
   SupportOpenSchema,
   SupportThreadSchema,
   StaffClaimAnswerSchema,
@@ -592,6 +594,14 @@ const MODERATION_ROUTES: Route[] = [
     summary: 'Avisar de contenido ilegal (DSA art. 16), también sin cuenta',
     body: IllegalContentNoticeSchema,
     response: CreatedIdSchema,
+    status: 201,
+  },
+  {
+    method: 'post',
+    path: '/v1/support/contact',
+    summary: 'Escribir a soporte sin poder entrar en la cuenta: se contesta por correo',
+    body: SupportContactSchema,
+    response: SupportContactedSchema,
     status: 201,
   },
 ];
@@ -1840,6 +1850,11 @@ const CITAS_ROUTES: Route[] = (
       path: '/v1/citas/plan',
       summary: 'Cambiar de plan de Citas (la compra la confirma la tienda, hoy simulada)',
       body: PlanChangeSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/citas/plan',
+      summary: 'Dejar el plan de pago de Citas, también con la cuenta congelada',
     },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));

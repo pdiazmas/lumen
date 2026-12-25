@@ -1,6 +1,7 @@
 import { LumenError, type VerificationResult, type VerificationState } from '@lumen/contracts';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { IdentityContext } from './context';
+import type { IdentityTx } from './db';
 import { accounts, verifications } from './schema';
 
 type ProviderResult = Awaited<ReturnType<IdentityContext['verifier']['result']>>;
@@ -10,6 +11,22 @@ function toState({ status, isAdult }: ProviderResult): VerificationState {
   if (status === 'approved') return isAdult === true ? 'approved' : 'underage';
   if (status === 'rejected') return 'rejected';
   return 'pending';
+}
+
+/** Con la cuenta ya activa, los selfies para reactivarla que esperaban a alguien no hacen falta. */
+export async function dropUnusedSelfies(
+  db: IdentityContext['db'] | IdentityTx,
+  accountId: string,
+): Promise<void> {
+  await db
+    .delete(verifications)
+    .where(
+      and(
+        eq(verifications.accountId, accountId),
+        eq(verifications.purpose, 'reactivate'),
+        inArray(verifications.status, ['pending', 'needs_review']),
+      ),
+    );
 }
 
 /** Verificación de identidad y edad con el proveedor (NUC-05, NUC-06, NUC-07). */
@@ -34,7 +51,11 @@ export class VerificationService {
         .select({ id: verifications.id })
         .from(verifications)
         .where(
-          and(eq(verifications.accountId, accountId), eq(verifications.status, 'needs_review')),
+          and(
+            eq(verifications.accountId, accountId),
+            eq(verifications.purpose, 'identity'),
+            eq(verifications.status, 'needs_review'),
+          ),
         )
         .limit(1);
       if (waiting) return { sessionId: waiting.id };

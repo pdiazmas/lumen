@@ -11,7 +11,10 @@ import { assertOpen } from './sessions';
 /** Fallos seguidos que se dejan pasar sin esperar. */
 export const FREE_FAILURES = 5;
 const FIRST_WAIT_SECONDS = 60;
-const LONGEST_WAIT_SECONDS = 3600;
+/** Corta a propósito: también espera el dueño, que quizá no tenga otra forma de entrar. */
+const LONGEST_WAIT_SECONDS = 15 * 60;
+/** Cada cuántos fallos más se vuelve a avisar al dueño, si siguen. */
+export const WARN_AGAIN_EVERY = 20;
 
 /** Contraseña de la verificación en dos pasos, guardada con Argon2id (NUC-04). */
 export class SecondFactorService {
@@ -61,7 +64,7 @@ export class SecondFactorService {
   /**
    * Los fallos seguidos se cuentan por cuenta: quien lee los códigos puede abrir tantos pasos
    * intermedios como quiera. A partir del quinto hay que esperar cada vez más, y se avisa al dueño,
-   * que puede entrar con su passkey mientras tanto.
+   * que puede entrar con su passkey mientras tanto. Si siguen, se le repite.
    */
   async check(accountId: string, password: string): Promise<void> {
     const row = await this.attempt(accountId);
@@ -72,21 +75,36 @@ export class SecondFactorService {
       },
     );
     if (!right) {
-      if (row.failures === FREE_FAILURES)
+      if (row.failures % WARN_AGAIN_EVERY === FREE_FAILURES)
         await tellOwner(this.ctx, accountId, 'password_guessing').catch(() => {});
       throw new LumenError('INVALID_CREDENTIALS');
     }
+    await this.accepted(row, password);
+  }
+
+  /**
+   * Para reactivar la cuenta, que ya cuenta sus intentos por selfie: ni espera por lo que haya
+   * fallado otra persona al entrar ni le suma fallos.
+   */
+  async checkWithoutWait(accountId: string, password: string): Promise<void> {
+    const row = await this.find(accountId);
+    if (!row || !(await verifyServerPassword(row.passwordHash, password)))
+      throw new LumenError('INVALID_CREDENTIALS');
+    await this.accepted(row, password);
+  }
+
+  private async accepted(
+    { accountId, passwordHash }: typeof secondFactors.$inferSelect,
+    password: string,
+  ): Promise<void> {
     await this.settle(accountId, 0);
-    if (!isOutdated(row.passwordHash)) return;
+    if (!isOutdated(passwordHash)) return;
     // Si la han cambiado mientras tanto, manda la nueva.
     await this.ctx.db
       .update(secondFactors)
       .set({ passwordHash: await hashServerPassword(password) })
       .where(
-        and(
-          eq(secondFactors.accountId, accountId),
-          eq(secondFactors.passwordHash, row.passwordHash),
-        ),
+        and(eq(secondFactors.accountId, accountId), eq(secondFactors.passwordHash, passwordHash)),
       );
   }
 

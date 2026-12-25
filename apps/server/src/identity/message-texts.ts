@@ -359,6 +359,26 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         'There is news on your support case. For your safety we do not include it here: sign in to LUMEN and open it in Help and support.',
     },
   },
+  support_reply: {
+    es: {
+      subject: (v) => `Respuesta de soporte de LUMEN (${v.ref})`,
+      title: 'Soporte te ha contestado',
+      body: (v) =>
+        `${v.text}\n\nEste correo no recibe respuestas. Si necesitas algo más, escríbenos otra vez desde LUMEN, en «No puedo entrar», y di tu número: ${v.ref}. Nunca te pediremos códigos ni contraseñas. Si no nos has escrito tú, no hagas nada.`,
+    },
+    ca: {
+      subject: (v) => `Resposta de suport de LUMEN (${v.ref})`,
+      title: 'Suport t’ha contestat',
+      body: (v) =>
+        `${v.text}\n\nAquest correu no rep respostes. Si necessites res més, escriu-nos un altre cop des de LUMEN, a «No puc entrar», i digues el teu número: ${v.ref}. Mai et demanarem codis ni contrasenyes. Si no ens has escrit tu, no facis res.`,
+    },
+    en: {
+      subject: (v) => `LUMEN support reply (${v.ref})`,
+      title: 'Support has replied',
+      body: (v) =>
+        `${v.text}\n\nThis address does not receive replies. If you need anything else, write to us again from LUMEN, under “I can’t sign in”, and mention your number: ${v.ref}. We will never ask you for codes or passwords. If you did not write to us, you can ignore this.`,
+    },
+  },
   account_closed: {
     es: {
       sms: () =>

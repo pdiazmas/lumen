@@ -172,6 +172,22 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
     expect(again!.id).not.toBe(first!.id);
   });
 
+  test('sin poder entrar se escribe con un correo, y dice adónde llegará la respuesta (USO-05)', async () => {
+    await signedOut();
+    const calls = mockServer({ '/v1/support/contact': [{ ref: 'S-7' }] });
+    await renderRouter(routes(), { initialUrl: '/recuperar' });
+    await fireEvent.press(await screen.findByText('Hablar con soporte'));
+    await waitFor(() => expect(screen).toHavePathname('/recuperar/soporte'));
+    await fireEvent.changeText(screen.getByLabelText('Asunto'), 'No puedo entrar');
+    await fireEvent.changeText(screen.getByLabelText('Cuéntanos qué pasa'), 'He perdido el móvil.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(screen.getByText('Revisa el email: parece incompleto.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Tu email'), 'marta@example.test');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText('Lo hemos recibido: S-7')).toBeTruthy();
+    expect(calls.at(-1)!.body).toMatchObject({ email: 'marta@example.test', language: 'es' });
+  });
+
   test('un caso que esta versión no entiende no esconde los demás (CON-01)', async () => {
     const strange = { ...open, id: OLD, status: 'en-otro-sitio' };
     mockServer({ '/v1/support/cases': [[strange, open]] });

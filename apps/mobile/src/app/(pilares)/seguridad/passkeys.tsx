@@ -1,4 +1,6 @@
+import type { Passkey } from '@lumen/contracts';
 import { Button, EmptyState, IconButton, ListItem, StatusText, Text } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
@@ -7,6 +9,7 @@ import { refreshAccount } from '@/api/refreshAccount';
 import { useResource } from '@/api/useResource';
 import { addPasskeyHere } from '@/features/access/addPasskey';
 import { BackButton } from '@/shell/BackButton';
+import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useConfirmedAction } from '@/shell/useConfirmedAction';
 import { useFormatDate } from '@/shell/useFormatDate';
@@ -23,6 +26,10 @@ export default function Passkeys() {
     await accountApi.removePasskey(id);
     await Promise.all([reload(), refreshAccount()]);
   });
+  /** La que se ha pedido eliminar, hasta confirmarlo. */
+  const [removing, setRemoving] = useState<Passkey | null>(null);
+  /** Solo se enseña el fallo de lo último que se ha hecho. */
+  const [last, setLast] = useState<'add' | 'remove'>('add');
   const date = useFormatDate();
 
   return (
@@ -38,7 +45,10 @@ export default function Passkeys() {
             icon="anadir"
             block
             loading={add.busy}
-            onPress={() => void add.run()}
+            onPress={() => {
+              setLast('add');
+              void add.run();
+            }}
           />
         ) : undefined
       }
@@ -60,7 +70,7 @@ export default function Passkeys() {
                 <IconButton
                   icon="cerrar"
                   label={t('security.removePasskey', { name: p.name })}
-                  onPress={() => void remove.run(p.id)}
+                  onPress={() => setRemoving(p)}
                 />
               }
             />
@@ -70,7 +80,21 @@ export default function Passkeys() {
       <Text variant="bodySm" tone="inkMuted">
         {passkeysSupported() ? t('security.lostDevice') : t('auth.passkeyUnavailable')}
       </Text>
-      <StatusText variant="bodySm" message={add.error ?? remove.error} />
+      <StatusText variant="bodySm" message={(last === 'add' ? add : remove).error} />
+      {removing ? (
+        <ConfirmSheet
+          title={t('security.removePasskey', { name: removing.name })}
+          text={t(
+            data?.length === 1 ? 'security.removeLastPasskeyText' : 'security.removePasskeyText',
+          )}
+          onConfirm={async () => {
+            setRemoving(null);
+            setLast('remove');
+            await remove.run(removing.id);
+          }}
+          onClose={() => setRemoving(null)}
+        />
+      ) : null}
       {add.sheet}
       {remove.sheet}
     </Screen>

@@ -1,4 +1,4 @@
-import type { SupportStatus, SupportTopic } from '@lumen/contracts';
+import type { Locale, SupportStatus, SupportTopic } from '@lumen/contracts';
 import { index, pgSchema, serial, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /** Esquema del soporte: casos y su conversación con el equipo. No es un chat cifrado. */
@@ -12,7 +12,10 @@ export const cases = support.table(
     id: uuid('id').primaryKey(),
     /** Número corto para hablar del caso: S-<seq>. */
     seq: serial('seq').notNull(),
-    accountId: uuid('account_id').notNull(),
+    /** Vacío si escribió sin entrar en su cuenta; entonces se le contesta a `contactEmail`. */
+    accountId: uuid('account_id'),
+    contactEmail: text('contact_email'),
+    language: text('language').$type<Locale>(),
     topic: text('topic').$type<SupportTopic>().notNull(),
     subject: text('subject').notNull(),
     status: text('status').$type<SupportStatus>().notNull().default('abierto'),
@@ -23,6 +26,7 @@ export const cases = support.table(
   },
   (t) => [
     index('cases_account').on(t.accountId),
+    index('cases_contact').on(t.contactEmail),
     index('cases_queue').on(t.status, t.waitingSince),
   ],
 );

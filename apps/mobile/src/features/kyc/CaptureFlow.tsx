@@ -16,9 +16,12 @@ const STEPS = {
 export function CaptureFlow({
   steps,
   onComplete,
+  onBack,
 }: {
   steps: readonly CaptureStep[];
   onComplete: () => Promise<void>;
+  /** Volver desde la primera; si falta, se sale de la pantalla. */
+  onBack?: () => void;
 }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
@@ -34,6 +37,7 @@ export function CaptureFlow({
       busy={busy}
       error={error}
       onCapture={capture}
+      onBack={index > 0 ? () => setIndex(index - 1) : onBack}
     >
       {step === 'selfie' ? (
         <Text variant="bodySm" tone="inkMuted" align="center">

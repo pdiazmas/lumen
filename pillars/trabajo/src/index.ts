@@ -70,7 +70,7 @@ export function createTrabajo(ctx: TrabajoContext) {
     async exportAccount(accountId: string) {
       const [profile, sent, saved, signed, written, rows] = await Promise.all([
         profiles.get(accountId),
-        applications.list(accountId),
+        applications.list(accountId, WHOLE_COPY),
         alerts.list(accountId),
         contracts.listMine(accountId, WHOLE_COPY),
         letters.list(accountId),

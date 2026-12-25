@@ -237,16 +237,26 @@ describe('Seguridad (NUC-04, NUC-13)', () => {
   test('la contraseña de dos pasos exige 12 caracteres con letras y números y que coincidan', async () => {
     await renderRouter(routes(), { initialUrl: '/seguridad/dos-pasos' });
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'corta1');
-    expect(screen.getByRole('button', { name: 'Activar' }).props.accessibilityState.disabled).toBe(
-      true,
-    );
+    // El botón se puede tocar y dice qué falta; no manda nada.
+    const calls = mockServer({});
+    await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
+    expect(screen.getByText('Mínimo 12 caracteres, con letras y números.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'castillo-gardeny-1');
     await fireEvent.changeText(screen.getByLabelText('Repite la contraseña'), 'castillo-gardeny-2');
     expect(screen.getByText('Las contraseñas no coinciden.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Repite la contraseña'), 'castillo-gardeny-1');
-    expect(screen.getByRole('button', { name: 'Activar' }).props.accessibilityState.disabled).toBe(
-      false,
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Activar' }));
+    expect(calls.filter((c) => c.path === '/v1/account/second-factor')).toEqual([]);
+  });
+});
+
+describe('Volver a la bienvenida', () => {
+  test('si el servidor ha cerrado la sesión, se dice', async () => {
+    await signedOut();
+    useSession.setState({ expelled: true });
+    await renderRouter(routes(), { initialUrl: '/' });
+    expect(await screen.findByText(/Se ha cerrado tu sesión en este dispositivo/)).toBeTruthy();
+    await useSession.getState().signIn(TEST_TOKENS, TEST_ACCOUNT);
+    expect(useSession.getState().expelled).toBe(false);
   });
 });
 
