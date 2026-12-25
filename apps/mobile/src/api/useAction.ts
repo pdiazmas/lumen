@@ -23,6 +23,7 @@ const MESSAGE_KEYS: Partial<Record<ApiError['code'], string>> = {
   SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
+  PILLAR_DISABLED: 'errors.paused',
 };
 
 /**

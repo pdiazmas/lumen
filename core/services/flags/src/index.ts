@@ -48,6 +48,14 @@ export class FlagService {
     this.rules[flag] = { ...(this.rules[flag] ?? { enabled: false }), killSwitch: true };
   }
 
+  /** Deja en pausa justo estos pilares; los demás vuelven a sus reglas. */
+  pause(paused: readonly Pillar[]): void {
+    for (const pillar of this.compiledPillars) {
+      const flag = pillarFlag(pillar);
+      this.rules[flag] = { ...this.rules[flag]!, killSwitch: paused.includes(pillar) };
+    }
+  }
+
   isCompiled(pillar: Pillar): boolean {
     return this.compiledPillars.includes(pillar);
   }

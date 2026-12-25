@@ -1,3 +1,5 @@
+import { FlagService } from '@lumen/flags';
+import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
 import { loadConfig } from './config';
 import { bootstrapIdentity } from './identity/bootstrap';
@@ -63,6 +65,7 @@ async function main() {
     trabajo,
     devOutbox,
   });
+  if (staff) await followPauses(app.get(FlagService), staff);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.

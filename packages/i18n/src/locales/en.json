@@ -93,10 +93,11 @@
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again.",
+    "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
     "invalidData": "Some of the details aren't valid. Check them and try again.",
     "crashTitle": "Something went wrong",
-    "crashText": "We couldn't show this screen. Your data is safe."
+    "crashText": "We couldn't show this screen. Your data is safe.",
+    "paused": "This part of LUMEN is paused. Try again later."
   },
   "settings": {
     "title": "Settings",

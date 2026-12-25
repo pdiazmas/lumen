@@ -217,6 +217,29 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     );
   });
 
+  test('un pilar se pone en pausa y se reanuda sin desplegar (TRV-18, D-184)', async () => {
+    const { marta } = await reportedCase();
+    const { modAuth, bossAuth } = await team();
+    const likes = () => http().get('/v1/citas/discover').set(marta.auth);
+    const before = (await likes()).status;
+    expect(before).not.toBe(404);
+    const act = (what: string, auth: typeof modAuth) =>
+      http().post(`/v1/admin/platform/pillars/${what}`).set(auth);
+    const reason = 'Las fotos no cargan.';
+    await act('citas/pause', modAuth).send({ reason }).expect(403);
+    await act('banca/pause', bossAuth).send({ reason }).expect(400);
+    await act('citas/pause', bossAuth).send({ reason }).expect(204);
+    await act('citas/pause', bossAuth).send({ reason }).expect(409);
+    await likes().expect(404);
+    const list = await http().get('/v1/admin/platform/pillars').set(modAuth).expect(200);
+    expect(list.body.find((p: { pillar: string }) => p.pillar === 'citas')).toMatchObject({
+      compiled: true,
+      paused: { by: 'Rosa F.', reason },
+    });
+    await act('citas/resume', bossAuth).expect(204);
+    await likes().expect(before);
+  });
+
   test('la ficha exige acceso; el contacto, la aprobación de seguridad', async () => {
     const { laia } = await reportedCase();
     const { modAuth, bossAuth } = await team();

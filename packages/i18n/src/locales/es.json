@@ -93,10 +93,11 @@
     "offline": "Sin conexión",
     "notFound": "No hemos encontrado esta página.",
     "loadFailed": "No se ha podido cargar",
-    "loadFailedText": "Comprueba la conexión y vuelve a intentarlo.",
+    "loadFailedText": "Puede ser la conexión o una pausa nuestra. Vuelve a intentarlo en un momento.",
     "invalidData": "Hay algún dato que no vale. Revísalo y vuelve a intentarlo.",
     "crashTitle": "Algo ha ido mal",
-    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien."
+    "crashText": "No hemos podido enseñar esta pantalla. Tus datos están bien.",
+    "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde."
   },
   "settings": {
     "title": "Ajustes",

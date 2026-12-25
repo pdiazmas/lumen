@@ -64,6 +64,8 @@ import {
   SocialProfileSchema,
   SocialProfileUpdateSchema,
   AccountSchema,
+  PillarPauseSchema,
+  PillarStatusSchema,
   AckRequestSchema,
   AttachmentUploadResponseSchema,
   ReportRequestSchema,
@@ -741,8 +743,19 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/admin/platform/pillars',
-      summary: 'Pilares activos (solo lectura)',
-      response: EnabledPillarsResponseSchema,
+      summary: 'Pilares de este servidor y los que están en pausa',
+      response: z.array(PillarStatusSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/platform/pillars/{pillar}/pause',
+      summary: 'Pone un pilar en pausa ante una incidencia',
+      body: PillarPauseSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/platform/pillars/{pillar}/resume',
+      summary: 'Quita la pausa de un pilar',
     },
     {
       method: 'get',

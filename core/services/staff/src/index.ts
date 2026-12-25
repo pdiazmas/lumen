@@ -2,6 +2,7 @@ import { AuditService } from './audit';
 import type { StaffContext } from './context';
 import { GrantService } from './grants';
 import { SecurityKeyService } from './keys';
+import { PauseService } from './pauses';
 import { StaffSessionService } from './sessions';
 import { TeamService } from './team';
 
@@ -21,6 +22,7 @@ export function createStaff(ctx: StaffContext) {
     sessions: new StaffSessionService(ctx, audit),
     grants: new GrantService(ctx, audit),
     team: new TeamService(ctx, audit),
+    pauses: new PauseService(ctx, audit),
   };
 }
 

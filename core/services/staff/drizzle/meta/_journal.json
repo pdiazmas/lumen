@@ -22,6 +22,13 @@
       "when": 1798160160491,
       "tag": "0002_segunda-llave",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798168499075,
+      "tag": "0003_pausas",
+      "breakpoints": true
     }
   ]
 }

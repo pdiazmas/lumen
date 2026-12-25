@@ -1,4 +1,4 @@
-import type { AccessScope, StaffRole } from '@lumen/contracts';
+import type { AccessScope, Pillar, StaffRole } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
   bigserial,
@@ -81,6 +81,16 @@ export const sessions = staff.table('sessions', {
   expiresAt: ts('expires_at').notNull(),
   lastSeenAt: ts('last_seen_at').notNull(),
   revokedAt: ts('revoked_at'),
+});
+
+/** Pilares en pausa por una incidencia (TRV-18): mientras hay fila, ese pilar no responde. */
+export const pauses = staff.table('pauses', {
+  pillar: text('pillar').$type<Pillar>().primaryKey(),
+  memberId: uuid('member_id')
+    .notNull()
+    .references(() => members.id),
+  reason: text('reason').notNull(),
+  createdAt: ts('created_at').notNull(),
 });
 
 /** Accesos temporales a los datos de una persona, con su caso y su justificación (SEC-21). */

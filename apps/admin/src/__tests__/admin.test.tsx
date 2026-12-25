@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
 import ServiceStatus from '@/app/(panel)/estado/page';
+import Phases from '@/app/(panel)/fases/page';
 import KeysPage from '@/app/(panel)/llaves/page';
 import ModerationPage from '@/app/(panel)/moderacion/page';
 import CasePage from '@/app/(panel)/moderacion/[id]/page';
@@ -513,6 +514,40 @@ describe('cola de soporte (TRV-08)', () => {
     await waitFor(() => expect(screen.queryByText('Can Segre')).toBeNull());
     expect(document.activeElement).toBe(result.parentElement);
     expect(calls[2]).toMatchObject({ body: { refund: true } });
+  });
+});
+
+describe('pilares en pausa (D-184)', () => {
+  const status = (paused: unknown) => ({
+    body: [
+      { pillar: 'banco', compiled: true, paused },
+      { pillar: 'tienda', compiled: false, paused: null },
+    ],
+  });
+
+  test('parar un pilar pide el motivo y se confirma; quien no puede solo lo ve', async () => {
+    const calls = mockApi({
+      'GET admin/platform/pillars': [
+        status(null),
+        status({ by: 'Rosa F.', reason: 'Pagos dobles', since: NOW }),
+      ],
+      'POST admin/platform/pillars/banco/pause': DONE,
+    });
+    as('seguridad', <Phases />);
+    fireEvent.click(await screen.findByText('Poner en pausa'));
+    expect((screen.getByText('Continuar') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Por qué se para Banco'), {
+      target: { value: 'Pagos dobles' },
+    });
+    click('Continuar');
+    fireEvent.click(await screen.findByText('Parar Banco para todo el mundo'));
+    expect(await screen.findByText('Reanudar')).toBeTruthy();
+    expect(calls.find((call) => call.body)).toMatchObject({ body: { reason: 'Pagos dobles' } });
+    cleanup();
+    mockApi({ 'GET admin/platform/pillars': status(null) });
+    as('soporte', <Phases />);
+    expect(await screen.findByText('Activa')).toBeTruthy();
+    expect(screen.queryByText('Poner en pausa')).toBeNull();
   });
 });
 

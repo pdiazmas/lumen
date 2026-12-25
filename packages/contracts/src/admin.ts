@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { VerificationStateSchema } from './identity';
+import { PillarSchema } from './pillars';
 import {
   AppealStatusSchema,
   CaseEvidenceSchema,
@@ -40,17 +41,18 @@ export const STAFF_PERMISSIONS = [
   'access',
   'audit',
   'staff',
+  'platform',
 ] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Qué puede hacer cada función. `seguridad` aprueba accesos y lee el registro, sin colas. */
 export const ROLE_PERMISSIONS: Record<StaffRole, readonly StaffPermission[]> = {
-  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users'],
+  operaciones: ['moderation', 'kyc', 'support', 'fraud', 'users', 'platform'],
   moderacion: ['moderation', 'users'],
   verificacion: ['kyc', 'users'],
   soporte: ['support', 'users'],
   fraude: ['fraud', 'users'],
-  seguridad: ['access', 'audit', 'staff'],
+  seguridad: ['access', 'audit', 'staff', 'platform'],
 };
 
 export const StaffMemberSchema = z
@@ -233,6 +235,23 @@ export const QUEUE_TARGET_MINUTES: Record<QueueName, number> = {
   fraud: 15,
   support: 4 * 60,
 };
+
+/** Por qué se pone un pilar en pausa: lo lee el resto del personal. */
+export const PillarPauseSchema = z.object({ reason: visibleText(200, 5) }).strict();
+export type PillarPause = z.infer<typeof PillarPauseSchema>;
+
+/** Un pilar en este servidor: si está compilado y, si alguien lo ha puesto en pausa, quién y por qué. */
+export const PillarStatusSchema = z
+  .object({
+    pillar: PillarSchema,
+    compiled: z.boolean(),
+    paused: z
+      .object({ by: z.string(), reason: z.string(), since: IsoDateTimeSchema })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type PillarStatus = z.infer<typeof PillarStatusSchema>;
 
 export const QueueStatsSchema = z
   .object({

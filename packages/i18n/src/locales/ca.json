@@ -93,10 +93,11 @@
     "offline": "Sense connexió",
     "notFound": "No hem trobat aquesta pàgina.",
     "loadFailed": "No s'ha pogut carregar",
-    "loadFailedText": "Comprova la connexió i torna-ho a provar.",
+    "loadFailedText": "Pot ser la connexió o una pausa nostra. Torna-ho a provar d'aquí a un moment.",
     "invalidData": "Hi ha alguna dada que no val. Revisa-la i torna-ho a provar.",
     "crashTitle": "Alguna cosa ha anat malament",
-    "crashText": "No hem pogut mostrar aquesta pantalla. Les teves dades estan bé."
+    "crashText": "No hem pogut mostrar aquesta pantalla. Les teves dades estan bé.",
+    "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard."
   },
   "settings": {
     "title": "Configuració",
