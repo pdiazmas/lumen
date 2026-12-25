@@ -6,7 +6,6 @@ import {
   tiendaSchema,
   type Tienda,
   type TiendaContext,
-  type TiendaDb,
 } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
 import { comidaWalletPort } from '../comida/bootstrap';
@@ -34,7 +33,7 @@ export async function bootstrapTienda(
   await initCrypto();
   const { db } = await openDatabase(config.tienda.databaseUrl, tiendaSchema, TIENDA_MIGRATIONS);
   const tienda = createTienda({
-    db: db as unknown as TiendaDb,
+    db,
     ...tiendaPorts(identity, wallet),
     blobs: blobStore(config),
     clock: { now: () => new Date() },

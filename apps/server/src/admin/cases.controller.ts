@@ -21,7 +21,11 @@ import { ZodBody, ZodQuery } from '../security/validation';
 import { AdminAccess } from './access';
 import { AdminRoutes, CurrentStaff } from './staff.guard';
 
-const PeriodSchema = z.object({ from: z.iso.datetime(), to: z.iso.datetime() }).strict();
+const PeriodSchema = z
+  .object({ from: z.iso.datetime(), to: z.iso.datetime() })
+  .strict()
+  // Al revés saldría todo a cero, como un informe bueno; y PostgreSQL no tiene año 0.
+  .refine(({ from, to }) => from >= '2020' && Date.parse(from) < Date.parse(to));
 const OriginQuery = z.object({ origin: ModerationOriginSchema.optional() }).strict();
 
 /** Cola de moderación, decisiones motivadas, reclamaciones y transparencia (d-adm-moderacion). */

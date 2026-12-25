@@ -411,9 +411,13 @@
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
     "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
-    "beforeDelete": "Before deleting",
-    "legalKeep": "Data the law requires us to keep",
-    "legalKeepSub": "Bank transactions, 10 years",
+    "beforeDelete": "Kept, without your name or address",
+    "kept": {
+      "banco": "Money transactions",
+      "comida": "Orders",
+      "tienda": "Purchases and sales",
+      "trabajo": "Signed contracts"
+    },
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
@@ -1770,6 +1774,7 @@
       "resuelto": "Resolved"
     },
     "waitingTeam": "{{status}} · Reply within 24 h",
+    "waitingLate": "{{status}} · We are running late, we will reply",
     "waitingYou": "{{status}} · You have a reply",
     "resolvedOn": "Resolved on {{date}}",
     "caseTitle": "Case {{ref}}",
@@ -1957,7 +1962,7 @@
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community guidelines we may remove content or restrict the account. We'll always tell you why and you can appeal."
+            "text": "If you break the Community rules we may warn you, remove content, restrict the account or close it. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",
@@ -1970,11 +1975,49 @@
         "sections": [
           {
             "heading": "What data we process",
-            "text": "Your contact, your profile and what you post. Messages are end-to-end encrypted and we can't read them. Dating data is encrypted separately and never leaves Dating."
+            "text": "Your contact, your profile, what you post, your account’s security notices and what you write to support. Messages are end-to-end encrypted and we cannot read them."
+          },
+          {
+            "pillar": "social",
+            "heading": "In Social",
+            "text": "Your posts, who you follow and, for 90 days, which posts and ads you have looked at, to order what we show you. You can reset your recommendations at any time."
+          },
+          {
+            "pillar": "citas",
+            "heading": "In Dating",
+            "text": "Your photos, your preferences and your approximate area. They are encrypted separately and never leave Dating."
+          },
+          {
+            "pillar": "banco",
+            "heading": "In Bank",
+            "text": "Your transactions, cards, pots and transfers."
+          },
+          {
+            "pillar": "comida",
+            "heading": "In Food",
+            "text": "Your addresses, orders, bookings and reviews. The restaurant only sees what it needs to serve you."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "In Work",
+            "text": "Your professional profile, your applications and your contracts. Each company only sees the applications you send it."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "In the Shop",
+            "text": "Your purchases, your sales and the delivery address, which your seller sees."
           },
           {
             "heading": "What for",
-            "text": "To provide the service, keep it secure and comply with the law. We never sell your data or use it for advertising without your permission."
+            "text": "To provide the service, keep it safe and comply with the law. We do not sell your data. We only count how the app is used if you allow it, and without storing who you are."
+          },
+          {
+            "heading": "Who we share it with",
+            "text": "With the companies that provide services on our behalf: hosting for the server and databases, within the European Union, and sending codes by email and text message."
+          },
+          {
+            "heading": "How long we keep it",
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders and sales remain without your name or address."
           },
           {
             "heading": "Your rights",
@@ -1991,7 +2034,7 @@
           },
           {
             "heading": "No tracking",
-            "text": "We don't use advertising or third-party cookies. If we ever measure app usage, we'll ask you first."
+            "text": "We do not use advertising or third-party cookies. We count how many times each feature is used only if you allow it in the Privacy center, and without knowing who used it."
           }
         ]
       },
@@ -2026,6 +2069,16 @@
           {
             "heading": "Legality",
             "text": "Don't post illegal content. Anyone can report it to us, even without an account."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "What is sold",
+            "text": "Only legal products that are yours and as you describe them. No counterfeits, weapons, drugs, medicines or animals."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Job offers",
+            "text": "Real jobs, with their salary. Applicants are never asked for money or bank details."
           }
         ]
       },
@@ -2045,7 +2098,17 @@
           {
             "pillar": "banco",
             "heading": "Your funds",
-            "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
+            "text": "In this test version the money in Bank is made up: there are no real funds to hold and no guarantee covering them. When it is real, an authorised institution will hold it, and we will say which one here."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurants",
+            "text": "The restaurant pays LUMEN {{foodCommission}}% of each order. Whoever orders sees the total before paying."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Selling in the Shop",
+            "text": "The seller pays {{shopCommission}}% of each sale and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
           }
         ]
       }

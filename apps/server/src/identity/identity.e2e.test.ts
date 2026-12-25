@@ -3,6 +3,7 @@ import { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { loadConfig } from '../config';
+import { watchContract } from '../testing/contract';
 import { createApp } from '../create-app';
 
 const device = { name: 'iPhone de Marta', platform: 'ios' };
@@ -10,6 +11,7 @@ const contact = { channel: 'phone', destination: '+34612345678' };
 
 describe('rutas de identidad', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let env: Awaited<ReturnType<typeof setupIdentity>>;
 
   beforeEach(async () => {
@@ -20,10 +22,12 @@ describe('rutas de identidad', () => {
       RATE_LIMIT_PER_MINUTE: '1000',
     });
     app = await createApp({ config, identity: env.identity });
+    mismatches = watchContract(app);
   });
   afterEach(async () => {
     await app.close();
     await env.close();
+    expect([...mismatches]).toEqual([]);
   });
 
   async function signUpWithTokens() {

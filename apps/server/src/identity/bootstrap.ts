@@ -8,7 +8,6 @@ import {
   identitySchema,
   systemClock,
   type Identity,
-  type IdentityDb,
 } from '@lumen/identity';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -43,7 +42,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
 
   const devOutbox = new DevOutbox();
   const identity = await createIdentity({
-    db: db as unknown as IdentityDb,
+    db,
     keys: deriveIdentityKeys(config.identity.masterKey),
     clock: systemClock,
     sender: createMessageSender(config, devOutbox),

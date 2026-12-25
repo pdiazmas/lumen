@@ -8,7 +8,6 @@ import {
   moderationSchema,
   RuleClassifier,
   type Moderation,
-  type ModerationDb,
 } from '@lumen/moderation';
 import type { Social } from '@lumen/social';
 import {
@@ -17,7 +16,6 @@ import {
   STAFF_MIGRATIONS,
   staffSchema,
   type Staff,
-  type StaffDb,
 } from '@lumen/staff';
 import type { Tienda } from '@lumen/tienda';
 import type { AppConfig } from '../config';
@@ -51,7 +49,7 @@ export async function bootstrapModeration(
     MODERATION_MIGRATIONS,
   );
   const moderation = createModeration({
-    db: mod.db as unknown as ModerationDb,
+    db: mod.db,
     clock,
     classifier: new RuleClassifier(),
     accounts: identity.staff,
@@ -81,7 +79,7 @@ export async function openStaff(
   await initCrypto();
   const { db, close } = await openDatabase(config.databaseUrl, staffSchema, STAFF_MIGRATIONS);
   const staff = createStaff({
-    db: db as unknown as StaffDb,
+    db,
     clock,
     keys: deriveStaffKeys(config.masterKey),
     webauthn: config.webauthn,

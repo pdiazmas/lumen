@@ -128,6 +128,21 @@ export const StaffLoginFinishSchema = z
   .strict();
 export type StaffLoginFinish = z.infer<typeof StaffLoginFinishSchema>;
 
+/** Cuántas llaves puede tener una persona: la de diario, la de reserva y una de cambio. */
+export const STAFF_KEYS_MAX = 3;
+
+/** Una llave propia, para reconocerla al retirarla. */
+export const StaffKeySchema = z
+  .object({
+    id: z.string(),
+    createdAt: IsoDateTimeSchema,
+    lastUsedAt: IsoDateTimeSchema.nullable(),
+  })
+  .strict();
+export type StaffKey = z.infer<typeof StaffKeySchema>;
+export const StaffKeyRemoveSchema = z.object({ id: z.string().min(1).max(1_400) }).strict();
+export type StaffKeyRemove = z.infer<typeof StaffKeyRemoveSchema>;
+
 /** Reto WebAuthn para la llave: se devuelve tal cual al navegador. */
 export const WebAuthnChallengeSchema = z
   .object({ challengeId: IdSchema, options: z.record(z.string(), z.unknown()) })

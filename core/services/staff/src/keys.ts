@@ -1,7 +1,9 @@
 import {
   LumenError,
+  STAFF_KEYS_MAX,
   type StaffInviteCreated,
   type StaffInviteRequest,
+  type StaffKey,
   type StaffPendingInvite,
 } from '@lumen/contracts';
 import { keyedDigest, randomToken, uuidv7 } from '@lumen/crypto';
@@ -13,6 +15,8 @@ import { addMinutes, assertSeasoned, type StaffContext } from './context';
 import { challenges, invites, members, securityKeys } from './schema';
 
 const INVITE_TTL_MINUTES = 24 * 60;
+/** Registrar otra llave propia es cosa de un momento: las dos están en la mano. */
+const OWN_KEY_TTL_MINUTES = 10;
 const CHALLENGE_TTL_MINUTES = 5;
 const encoder = new TextEncoder();
 
@@ -77,7 +81,13 @@ export class SecurityKeyService {
       .select({ invite: invites, by: members })
       .from(invites)
       .leftJoin(members, eq(members.id, invites.createdBy))
-      .where(and(isNull(invites.usedAt), gt(invites.expiresAt, this.ctx.clock.now())))
+      .where(
+        and(
+          isNull(invites.usedAt),
+          isNull(invites.memberId),
+          gt(invites.expiresAt, this.ctx.clock.now()),
+        ),
+      )
       .orderBy(invites.expiresAt);
     const free = new Map<string | null, boolean>();
     for (const { invite } of rows)
@@ -117,14 +127,62 @@ export class SecurityKeyService {
     return (await this.createInvite(null, { name, role: 'seguridad' })).token;
   }
 
+  /** Las llaves de una persona, de la más antigua a la más nueva. */
+  async list(memberId: string): Promise<StaffKey[]> {
+    const rows = await this.keysOf(memberId);
+    return rows.map((key) => ({
+      id: key.id,
+      createdAt: key.createdAt.toISOString(),
+      lastUsedAt: key.lastUsedAt?.toISOString() ?? null,
+    }));
+  }
+
+  /**
+   * Otra llave para quien ya tiene una (PER-13): sin la de reserva, perder la única deja fuera. Se
+   * confirma tocando una propia y devuelve un código corto que se usa como el de una invitación. No
+   * pide aprobación: no entra nadie nuevo.
+   */
+  async addOwn(memberId: string, challengeId: string, response: unknown) {
+    if ((await this.verifyLogin(challengeId, response)) !== memberId)
+      throw new LumenError('FORBIDDEN', 'Esa llave es de otra persona');
+    if ((await this.keysOf(memberId)).length >= STAFF_KEYS_MAX) throw new LumenError('CONFLICT');
+    const [me] = await this.ctx.db.select().from(members).where(eq(members.id, memberId));
+    const { token, id } = await this.createInvite(memberId, me!, memberId);
+    return { invite: token, id, needsApproval: false };
+  }
+
+  /** Retira una llave propia (perdida o vieja). La última no: nadie se deja fuera a sí mismo. */
+  async removeOwn(memberId: string, keyId: string): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      // Con la fila bloqueada, dos retiradas a la vez no pueden dejar a alguien sin ninguna.
+      await tx.select().from(members).where(eq(members.id, memberId)).for('update');
+      const own = eq(securityKeys.memberId, memberId);
+      const mine = await tx.select({ id: securityKeys.id }).from(securityKeys).where(own);
+      if (!mine.some(({ id }) => id === keyId)) throw new LumenError('NOT_FOUND');
+      if (mine.length === 1) throw new LumenError('CONFLICT', 'Es tu única llave');
+      await tx.delete(securityKeys).where(eq(securityKeys.id, keyId));
+      await this.audit.record({ memberId, action: 'Llave propia retirada' }, tx);
+    });
+  }
+
+  private keysOf(memberId: string) {
+    return this.ctx.db
+      .select()
+      .from(securityKeys)
+      .where(eq(securityKeys.memberId, memberId))
+      .orderBy(securityKeys.createdAt);
+  }
+
   async enrollOptions(invite: string): Promise<{ challengeId: string; options: WebAuthnOptions }> {
     const pending = await this.pendingInvite(invite);
+    const registered = pending.memberId ? await this.keysOf(pending.memberId) : [];
     const options = await generateRegistrationOptions({
       rpName: this.ctx.webauthn.rpName,
       rpID: this.ctx.webauthn.rpId,
       userID: encoder.encode(pending.digest.slice(0, 32)),
       userName: pending.name,
       attestationType: 'none',
+      excludeCredentials: registered.map(({ id }) => ({ id })),
       authenticatorSelection: {
         authenticatorAttachment: 'cross-platform',
         residentKey: 'required',
@@ -147,7 +205,7 @@ export class SecurityKeyService {
         'Usa una llave física, no una passkey sincronizada',
       );
 
-    const memberId = uuidv7();
+    const memberId = pending.memberId ?? uuidv7();
     const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       const used = await tx
@@ -156,13 +214,14 @@ export class SecurityKeyService {
         .where(and(eq(invites.digest, pending.digest), isNull(invites.usedAt)))
         .returning({ digest: invites.digest });
       if (used.length === 0) throw new LumenError('CONFLICT');
-      await tx.insert(members).values({
-        id: memberId,
-        name: pending.name,
-        role: pending.role,
-        createdAt: now,
-        invitedBy: pending.createdBy,
-      });
+      if (!pending.memberId)
+        await tx.insert(members).values({
+          id: memberId,
+          name: pending.name,
+          role: pending.role,
+          createdAt: now,
+          invitedBy: pending.createdBy,
+        });
       const added = await tx
         .insert(securityKeys)
         .values({
@@ -177,11 +236,13 @@ export class SecurityKeyService {
         .returning({ id: securityKeys.id });
       if (added.length === 0) throw new LumenError('CONFLICT', 'Esa llave ya está registrada');
       await this.audit.record(
-        {
-          memberId,
-          action: `Alta en el personal (${pending.role})`,
-          approvedBy: pending.createdBy ? 'Invitación' : 'Arranque',
-        },
+        pending.memberId
+          ? { memberId, action: 'Otra llave propia registrada', approvedBy: 'Llave anterior' }
+          : {
+              memberId,
+              action: `Alta en el personal (${pending.role})`,
+              approvedBy: pending.createdBy ? 'Invitación' : 'Arranque',
+            },
         tx,
       );
     });
@@ -216,7 +277,11 @@ export class SecurityKeyService {
     return key.memberId;
   }
 
-  private async createInvite(createdBy: string | null, { name, role }: StaffInviteRequest) {
+  private async createInvite(
+    createdBy: string | null,
+    { name, role }: StaffInviteRequest,
+    memberId?: string,
+  ) {
     const token = randomToken(32);
     const id = uuidv7();
     await this.ctx.db.transaction(async (tx) => {
@@ -226,9 +291,17 @@ export class SecurityKeyService {
         name,
         role,
         createdBy,
-        expiresAt: addMinutes(this.ctx.clock.now(), INVITE_TTL_MINUTES),
+        memberId,
+        expiresAt: addMinutes(
+          this.ctx.clock.now(),
+          memberId ? OWN_KEY_TTL_MINUTES : INVITE_TTL_MINUTES,
+        ),
       });
-      await this.audit.record({ memberId: createdBy, action: `Invitación (${role}): ${name}` }, tx);
+      if (!memberId)
+        await this.audit.record(
+          { memberId: createdBy, action: `Invitación (${role}): ${name}` },
+          tx,
+        );
     });
     return { token, id };
   }
@@ -245,7 +318,7 @@ export class SecurityKeyService {
         ),
       );
     if (!row) throw new LumenError('NOT_FOUND');
-    if (!row.approvedBy && (await this.needsApproval(row.createdBy))) {
+    if (!row.memberId && !row.approvedBy && (await this.needsApproval(row.createdBy))) {
       throw new LumenError(
         'FORBIDDEN',
         'Falta que otra persona de seguridad apruebe la invitación',

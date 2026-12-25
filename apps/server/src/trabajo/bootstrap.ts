@@ -7,7 +7,6 @@ import {
   trabajoSchema,
   type IdentityPort,
   type Trabajo,
-  type TrabajoDb,
   type WalletPort,
 } from '@lumen/trabajo';
 import type { Wallet } from '@lumen/wallet';
@@ -55,7 +54,7 @@ export async function bootstrapTrabajo(
   await initCrypto();
   const { db } = await openDatabase(config.trabajo.databaseUrl, trabajoSchema, TRABAJO_MIGRATIONS);
   const trabajo = createTrabajo({
-    db: db as unknown as TrabajoDb,
+    db,
     identity: trabajoIdentityPort(identity, config.trabajo.employerPasskeyRequired),
     wallet: wallet && trabajoWalletPort(wallet),
     clock: { now: () => new Date() },

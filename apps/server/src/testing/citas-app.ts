@@ -26,15 +26,19 @@ import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
+import { watchContract } from './contract';
 import { seedUser, signUpUser, verifyIdentity } from './e2e';
 import { messagingPhone } from './phone';
 
 interface CitasApp {
   app: NestExpressApplication;
+  mismatches: ReadonlySet<string>;
   identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
   moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
   staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
+  /** La primera persona de Seguridad, que invita a las demás. */
+  boss?: Awaited<ReturnType<typeof enrollMember>>;
   supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
   analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
   socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
@@ -70,7 +74,10 @@ export function citasAppHarness() {
     await env.comidaEnv?.close();
     await env.tiendaEnv?.close();
     await env.trabajoEnv?.close();
+    const { mismatches } = env;
     env = undefined;
+    // Lo que contesta el servidor es lo que la app sabe leer (COD-08).
+    expect([...mismatches]).toEqual([]);
   });
   return {
     /**
@@ -153,6 +160,7 @@ export function citasAppHarness() {
       });
       env = {
         app,
+        mismatches: watchContract(app),
         identityEnv,
         citasEnv,
         moderationEnv,
@@ -175,8 +183,12 @@ export function citasAppHarness() {
      * otro rol, alguien que ella invita con ese rol.
      */
     staffAuth: async (role: StaffRole = 'seguridad') => {
-      const staff = current().staffEnv!.staff;
-      const boss = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+      const env = current();
+      const { staff } = env.staffEnv!;
+      const boss = (env.boss ??= await enrollMember(
+        staff,
+        await staff.keys.bootstrapInvite('Rosa F.'),
+      ));
       const member =
         role === 'seguridad'
           ? boss

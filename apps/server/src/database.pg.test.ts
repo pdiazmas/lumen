@@ -1,5 +1,9 @@
 import { SUPPORT_MIGRATIONS, supportSchema } from '@lumen/support';
 import { sql } from 'drizzle-orm';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Client } from 'pg';
 import { createPool, openDatabase } from './database';
 import { toErrorResponse } from './security/errors';
 import { freshDatabase, onServer } from './testing/postgres';
@@ -41,6 +45,29 @@ describe('Base de datos con PostgreSQL real', () => {
     );
     expect(rows).toEqual([{ once: true }]);
     await Promise.all(opened.map(({ close }) => close()));
+  });
+
+  test('abrir una base ya migrada gasta una sola conexión antes del grupo (REN-04)', async () => {
+    await openDatabase(url, supportSchema, SUPPORT_MIGRATIONS).then(({ close }) => close());
+    const connect = jest.spyOn(Client.prototype, 'connect');
+    const { close } = await openDatabase(url, supportSchema, SUPPORT_MIGRATIONS);
+    expect(connect).toHaveBeenCalledTimes(1);
+    connect.mockRestore();
+    await close();
+  });
+
+  test('si una migración falla no queda nada a medias', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'migraciones-'));
+    mkdirSync(join(folder, 'meta'));
+    writeFileSync(
+      join(folder, 'meta/_journal.json'),
+      JSON.stringify({ entries: [{ idx: 0, when: 1, tag: '0000_rota', breakpoints: true }] }),
+    );
+    writeFileSync(join(folder, '0000_rota.sql'), 'create table a (id int); select no_existe();');
+    await expect(openDatabase(url, supportSchema, folder)).rejects.toThrow();
+    const pool = createPool(url);
+    expect((await pool.query("select to_regclass('a') as t")).rows).toEqual([{ t: null }]);
+    await pool.end();
   });
 
   test('una consulta atascada se corta, el módulo sigue y se responde 503', async () => {

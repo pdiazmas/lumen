@@ -7,7 +7,6 @@ import {
   walletSchema,
   type IdentityPort,
   type Wallet,
-  type WalletDb,
 } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
@@ -29,7 +28,7 @@ export async function bootstrapWallet(
   const { db } = await openDatabase(config.ledger.databaseUrl, walletSchema, WALLET_MIGRATIONS);
   return {
     wallet: createWallet({
-      db: db as unknown as WalletDb,
+      db,
       identity: walletIdentityPort(identity),
       bank: new SandboxBank(),
       clock: { now: () => new Date() },

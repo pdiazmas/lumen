@@ -42,6 +42,7 @@ const PLATFORM: NavItem[] = [
   { href: '/estado', label: 'Estado del servicio' },
   { href: '/accesos', label: 'Registro de accesos', permission: 'audit' },
   { href: '/personal', label: 'Personal', permission: 'staff' },
+  { href: '/llaves', label: 'Mis llaves' },
 ];
 
 const initials = (name: string) =>

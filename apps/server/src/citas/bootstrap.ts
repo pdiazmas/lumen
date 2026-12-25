@@ -4,7 +4,6 @@ import {
   createCitas,
   deriveCitasKeys,
   type Citas,
-  type CitasDb,
   type IdentityPort,
 } from '@lumen/citas';
 import { initCrypto } from '@lumen/crypto';
@@ -35,7 +34,7 @@ export async function bootstrapCitas(
   await initCrypto();
   const { db, close } = await openDatabase(config.citas.databaseUrl, citasSchema, CITAS_MIGRATIONS);
   const citas = createCitas({
-    db: db as unknown as CitasDb,
+    db,
     identity: citasIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },

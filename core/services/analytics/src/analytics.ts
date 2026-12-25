@@ -33,11 +33,14 @@ export class AnalyticsService {
     await this.ctx.db
       .insert(dailyCounts)
       .values(
-        [...grouped.values()].map((g) => ({
-          ...g,
-          to: g.to as AnalyticsEvent['area'] | '',
-          day: today,
-        })),
+        // Siempre en el mismo orden: dos envíos a la vez se esperan en vez de bloquearse entre sí.
+        [...grouped.entries()]
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+          .map(([, g]) => ({
+            ...g,
+            to: g.to as AnalyticsEvent['area'] | '',
+            day: today,
+          })),
       )
       .onConflictDoUpdate({
         target: [dailyCounts.day, dailyCounts.name, dailyCounts.area, dailyCounts.to],

@@ -21,7 +21,7 @@ let url: string;
 beforeEach(async () => {
   http = createServer();
   hub = new DeliveryHub();
-  hub.attach(http, verifier, messaging, []);
+  hub.attach(http, verifier, messaging, [], 1);
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');
   url = `ws://127.0.0.1:${(http.address() as AddressInfo).port}${STREAM_PATH}`;
@@ -32,7 +32,41 @@ afterEach(async () => {
   await once(http, 'close');
 });
 
+const connect = async (ip = '203.0.113.1') => {
+  const socket = new WebSocket(url, { headers: { 'x-forwarded-for': `1.1.1.1, ${ip}` } });
+  await once(socket, 'open');
+  return socket;
+};
+const connectDevice = async () => {
+  const socket = await connect();
+  socket.send(TOKEN);
+  await once(socket, 'message');
+  return socket;
+};
+
 describe('Canal de avisos', () => {
+  test('el cuarto canal de un móvil cierra el más antiguo, y los avisos siguen llegando (SEG-98)', async () => {
+    const first = await connectDevice();
+    const closed = once(first, 'close');
+    const others = [await connectDevice(), await connectDevice(), await connectDevice()];
+    expect((await closed)[0]).toBe(4408);
+    const notified = others.map((socket) => once(socket, 'message'));
+    hub.notify('a', 1);
+    for (const [data] of await Promise.all(notified))
+      expect(JSON.parse(String(data))).toEqual({ type: 'envelopes' });
+  });
+
+  test('una red no puede acumular canales sin identificarse, y las demás siguen entrando (SEG-98)', async () => {
+    const waiting = await Promise.all(Array.from({ length: 20 }, () => connect()));
+    const [code] = await once(await connect(), 'close');
+    expect(code).toBe(4429);
+    await connect('203.0.113.2').then((other) => expect(other.readyState).toBe(WebSocket.OPEN));
+    // Al irse uno, vuelve a haber sitio.
+    waiting[0]!.close();
+    await once(waiting[0]!, 'close');
+    expect((await connectDevice()).readyState).toBe(WebSocket.OPEN);
+  });
+
   test('un mensaje demasiado grande sin cuenta corta ese canal y no el servidor (SRV-01)', async () => {
     const attacker = new WebSocket(url);
     attacker.on('error', () => undefined);

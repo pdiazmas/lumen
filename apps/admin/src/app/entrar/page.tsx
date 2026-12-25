@@ -1,25 +1,12 @@
 'use client';
-import {
-  StaffEnrollStartSchema,
-  type StaffLoginResult,
-  type WebAuthnChallenge,
-} from '@lumen/contracts';
-import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import { StaffEnrollStartSchema, type StaffLoginResult } from '@lumen/contracts';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, Button, Field, Result } from '@/components/ui';
-import { ApiError, api, isValid } from '@/lib/api';
+import { api, isValid } from '@/lib/api';
+import { keyFailure, registerKey, touchKey } from '@/lib/keys';
 import { staffToken } from '@/lib/session';
 import type { ActionResult } from '@/lib/useAction';
-
-type Options = Parameters<typeof startAuthentication>[0]['optionsJSON'];
-type EnrollOptions = Parameters<typeof startRegistration>[0]['optionsJSON'];
-
-/** El navegador falla así cuando se cancela, se acaba el tiempo o la llave ya está registrada. */
-const keyFailed = (error: unknown) =>
-  error instanceof ApiError
-    ? error.message
-    : 'No se ha usado ninguna llave. Conéctala, vuelve a intentarlo y tócala cuando parpadee.';
 
 /** Entrada al panel: solo con llave de seguridad física (SEC-21). */
 export default function SignIn() {
@@ -31,14 +18,12 @@ export default function SignIn() {
 
   const run = async (action: () => Promise<void>) => {
     setResult(null);
-    await action().catch((error: unknown) => setResult({ tone: 'danger', text: keyFailed(error) }));
+    await action().catch((error: unknown) => setResult(keyFailure(error)));
   };
 
   const signIn = () =>
     run(async () => {
-      const { challengeId, options } = await api<WebAuthnChallenge>('POST', 'session/options');
-      const response = await startAuthentication({ optionsJSON: options as unknown as Options });
-      const { token } = await api<StaffLoginResult>('POST', 'session', { challengeId, response });
+      const { token } = await api<StaffLoginResult>('POST', 'session', await touchKey());
       staffToken.set(token);
       router.replace('/');
     });
@@ -49,13 +34,7 @@ export default function SignIn() {
       return setIssue('El código de invitación no es válido.');
     setIssue(null);
     return run(async () => {
-      const { challengeId, options } = await api<WebAuthnChallenge>('POST', 'enroll/options', {
-        invite: code,
-      });
-      const response = await startRegistration({
-        optionsJSON: options as unknown as EnrollOptions,
-      });
-      await api('POST', 'enroll', { invite: code, challengeId, response });
+      await registerKey(code);
       setInvite('');
       setResult({ text: 'Llave registrada. Ya puedes entrar con ella.' });
     });

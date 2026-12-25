@@ -2,12 +2,15 @@ import {
   StaffEnrollFinishSchema,
   StaffEnrollStartSchema,
   StaffInviteRequestSchema,
+  StaffKeyRemoveSchema,
   StaffLoginFinishSchema,
   type StaffEnrollFinish,
   type StaffEnrollStart,
   type StaffInviteCreated,
   type StaffInviteRequest,
   type StaffLoginFinish,
+  type StaffKey,
+  type StaffKeyRemove,
   type StaffLoginResult,
   type StaffSession,
   type StaffTeam,
@@ -72,6 +75,34 @@ export class AdminSessionController {
   @Throttle(KEY_THROTTLE)
   async enroll(@ZodBody(StaffEnrollFinishSchema) body: StaffEnrollFinish): Promise<void> {
     await this.staff.keys.enroll(body.invite, body.challengeId, body.response);
+  }
+
+  /** Las llaves propias: quien pierde la única se queda fuera (PER-13). */
+  @Get('keys')
+  @UseGuards(StaffGuard)
+  keys(@CurrentStaff() me: StaffPrincipal): Promise<StaffKey[]> {
+    return this.staff.keys.list(me.member.id);
+  }
+
+  /** Permiso para registrar otra llave, tocando una que ya se tiene. */
+  @Post('keys')
+  @UseGuards(StaffGuard)
+  @Throttle(KEY_THROTTLE)
+  addKey(
+    @CurrentStaff() me: StaffPrincipal,
+    @ZodBody(StaffLoginFinishSchema) body: StaffLoginFinish,
+  ): Promise<StaffInviteCreated> {
+    return this.staff.keys.addOwn(me.member.id, body.challengeId, body.response);
+  }
+
+  @Post('keys/removal')
+  @HttpCode(204)
+  @UseGuards(StaffGuard)
+  removeKey(
+    @CurrentStaff() me: StaffPrincipal,
+    @ZodBody(StaffKeyRemoveSchema) body: StaffKeyRemove,
+  ): Promise<void> {
+    return this.staff.keys.removeOwn(me.member.id, body.id);
   }
 
   /** Solo seguridad invita; el token se enseña una vez y caduca en 24 horas. */

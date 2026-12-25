@@ -3,7 +3,6 @@ import {
   comidaSchema,
   createComida,
   type Comida,
-  type ComidaDb,
   type WalletPort,
 } from '@lumen/comida';
 import { initCrypto } from '@lumen/crypto';
@@ -31,7 +30,7 @@ export async function bootstrapComida(
   await initCrypto();
   const { db } = await openDatabase(config.comida.databaseUrl, comidaSchema, COMIDA_MIGRATIONS);
   const comida = createComida({
-    db: db as unknown as ComidaDb,
+    db,
     wallet: comidaWalletPort(wallet),
     clock: { now: () => new Date() },
   });
