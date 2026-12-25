@@ -13,6 +13,7 @@ import {
   clampRange,
   cleanPhoto,
   readLimited,
+  thumbnail,
   transcodeVideo,
   type OpenedMedia,
 } from '@lumen/media';
@@ -51,11 +52,15 @@ export class MediaService {
     const { data, info } = await cleanPhoto(await readLimited(body, MAX_PHOTO_BYTES), filter);
     const id = uuidv7();
     const objectKey = `social/media/${id}.jpg`;
+    const posterKey = `social/media/${id}.480.jpg`;
+    const small = await thumbnail(data);
     await this.ctx.blobs.put(objectKey, Readable.from([data]), data.length);
+    await this.ctx.blobs.put(posterKey, Readable.from([small]), small.length);
     const row = {
       id,
       ownerId,
       objectKey,
+      posterKey,
       width: info.width,
       height: info.height,
       bytes: data.length,
@@ -133,7 +138,7 @@ export class MediaService {
     };
   }
 
-  /** Miniatura: la portada de un vídeo o la propia foto (para cuadrículas y destacadas). */
+  /** La portada de un vídeo o la miniatura de una foto; las subidas antes de tenerla salen enteras. */
   async poster(viewerId: string, mediaId: string): Promise<Readable> {
     const row = await this.visible(viewerId, mediaId);
     return this.ctx.blobs.get(row.posterKey ?? row.objectKey);
