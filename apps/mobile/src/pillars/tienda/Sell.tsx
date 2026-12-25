@@ -2,10 +2,11 @@ import {
   AD_COMMISSION_PERCENT,
   SHOP_COMMISSION_PERCENT,
   type OwnProduct,
+  type SellerNeed,
   type SellerOrder,
   type SellerPanel,
 } from '@lumen/contracts';
-import { Button, EmptyState, ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { Button, EmptyState, ListItem, SecurityAlert, Text, space } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,12 +20,35 @@ import { canShareToSocial, openVenueAds } from '@/shell/shareToSocial';
 import { StatGrid } from '@/shell/StatGrid';
 import { sellerApi } from './api';
 import { ProductRow } from './ProductRow';
+import { SaleRows } from './SaleRows';
 import { SaleSheet } from './SaleSheet';
-import { itemTitle } from './texts';
+import { RowSkeleton } from './skeletons';
+import { needsSeller } from './texts';
+
+/** Lo que falta para poder vender, con el botón que lleva a arreglarlo. */
+function Missing({ need }: { need: SellerNeed }) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: space[3] }}>
+      <SecurityAlert
+        tone="info"
+        title={t(`tienda.sell.needs.${need}`)}
+        text={t(`tienda.sell.needs.${need}Text`)}
+      />
+      <Button
+        label={t(`tienda.sell.needs.${need}Go`)}
+        variant="secondary"
+        block
+        onPress={() => router.push(need === 'identidad' ? '/verificacion' : '/banco')}
+      />
+    </View>
+  );
+}
 
 /** Antes de abrir la tienda: qué se puede hacer y cuánto se queda LUMEN, dicho claro. */
-function NoShop() {
+function NoShop({ need }: { need: SellerNeed | null }) {
   const { t } = useTranslation();
+  if (need) return <Missing need={need} />;
   return (
     <EmptyState
       icon="tienda"
@@ -34,35 +58,6 @@ function NoShop() {
         <Button label={t('tienda.sell.open')} onPress={() => router.push('/tienda/mi-tienda')} />
       }
     />
-  );
-}
-
-function Sales({
-  title,
-  orders,
-  onOpen,
-}: {
-  title: string;
-  orders: SellerOrder[];
-  onOpen: (order: SellerOrder) => void;
-}) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  if (!orders.length) return null;
-  return (
-    <ListSection title={title}>
-      {orders.map((order, i) => (
-        <ProductRow
-          key={order.id}
-          photoId={order.items[0]!.photoId}
-          title={order.items.map(itemTitle).join(', ')}
-          subtitle={t(`tienda.sell.status.${order.status}`)}
-          amount={euros(order.netCents)}
-          last={i === orders.length - 1}
-          onPress={() => onOpen(order)}
-        />
-      ))}
-    </ListSection>
   );
 }
 
@@ -83,10 +78,12 @@ function Products({ products }: { products: OwnProduct[] }) {
                 ? t('tienda.sell.removed')
                 : [
                     euros(product.priceCents),
-                    product.active
-                      ? t('tienda.sell.stock', { count: stock })
-                      : t('tienda.sell.paused'),
-                    t('tienda.sold', { count: product.sold }),
+                    !product.active
+                      ? t('tienda.sell.paused')
+                      : stock
+                        ? t('tienda.sell.stock', { count: stock })
+                        : t('tienda.soldOut'),
+                    t('tienda.sold', { count: product.sold, amount: product.sold }),
                   ].join(' · ')
             }
             last={i === products.length - 1}
@@ -115,10 +112,9 @@ function Panel({
   const { t } = useTranslation();
   const euros = useEuros();
   const [open, setOpen] = useState<SellerOrder | null>(null);
-  const waiting = (order: SellerOrder) =>
-    order.status === 'preparando' || order.status === 'devolucion';
   return (
     <>
+      {panel.needs ? <Missing need={panel.needs} /> : null}
       <StatGrid
         stats={[
           { label: t('tienda.sell.pending'), value: String(panel.pending) },
@@ -126,9 +122,9 @@ function Panel({
           { label: t('tienda.sell.collected'), value: euros(panel.collectedCents) },
         ]}
       />
-      <Sales
+      <SaleRows
         title={t('tienda.sell.pending')}
-        orders={panel.orders.filter(waiting)}
+        orders={panel.orders.filter(needsSeller)}
         onOpen={setOpen}
       />
       <View>
@@ -157,11 +153,19 @@ function Panel({
         />
       </View>
       <Products products={panel.products} />
-      <Sales
+      <SaleRows
         title={t('tienda.sell.others')}
-        orders={panel.orders.filter((order) => !waiting(order))}
+        orders={panel.orders.filter((order) => !needsSeller(order))}
         onOpen={setOpen}
       />
+      {panel.orders.length ? (
+        <Button
+          label={t('tienda.sell.allSales')}
+          variant="secondary"
+          block
+          onPress={() => router.push('/tienda/ventas')}
+        />
+      ) : null}
       <SecurityAlert
         tone="info"
         title={t('tienda.sell.howPaid')}
@@ -194,7 +198,7 @@ export default function Sell() {
       failed={failed && !data}
       header={<ScreenHeader title={t('tienda.sell.title')} leading={<BackButton />} />}
       footer={
-        data?.shop ? (
+        data?.shop && !data.needs ? (
           <Button
             label={t('tienda.sell.add')}
             icon="anadir"
@@ -207,7 +211,8 @@ export default function Sell() {
       }
     >
       {data?.shop ? <Panel panel={data} shop={data.shop} onChanged={reload} /> : null}
-      {data && !data.shop ? <NoShop /> : null}
+      {data && !data.shop ? <NoShop need={data.needs} /> : null}
+      {data ? null : <RowSkeleton rows={4} />}
     </Screen>
   );
 }

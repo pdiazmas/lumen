@@ -1,6 +1,5 @@
 import type { Product as ProductData } from '@lumen/contracts';
-import { PRODUCT_REVIEW_MAX } from '@lumen/contracts';
-import { Button, IconButton, ListItem, Text, space } from '@lumen/ui';
+import { Button, EmptyState, ListItem, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,218 +8,146 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
-import { haptic } from '@/shell/haptics';
-import { ListSection } from '@/shell/ListSection';
-import { RatingSheet } from '@/shell/RatingSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
-import { addToCart, useShopCart } from './cartStore';
+import { BuyBar } from './BuyBar';
 import { PhotoPager } from './PhotoPager';
-import { ReportProductSheet } from './ReportProductSheet';
+import { ProductActions } from './ProductActions';
+import { ReportSheet } from './ReportSheet';
+import { Reviews } from './Reviews';
+import { ProductSkeleton } from './skeletons';
 import { useProductFacts, useShippingText } from './texts';
 import { useChosenVariant } from './useChosenVariant';
 
-/** Opiniones de quien lo ha recibido, sin su nombre, y dejar la propia (TIE-05). */
-function Reviews({ productId, onReviewed }: { productId: string; onReviewed: () => void }) {
-  const { t } = useTranslation();
-  const date = useFormatDate({ dateStyle: 'medium' });
-  const { data, reload } = useFocusedResource(
-    useCallback(() => tiendaApi.reviews(productId), [productId]),
-  );
-  const [writing, setWriting] = useState(false);
-  const mine = data?.reviews.find((review) => review.mine);
-  if (!data) return null;
+/** Lo que cuesta, cómo se llama y qué dice la gente. */
+function Heading({ product }: { product: ProductData }) {
+  const euros = useEuros();
+  const facts = useProductFacts()(product);
   return (
-    <ListSection
-      title={t('tienda.reviews')}
-      action={
-        data.canReview ? (
-          <Button
-            label={t(mine ? 'tienda.editReview' : 'tienda.writeReview')}
-            variant="ghost"
-            small
-            onPress={() => setWriting(true)}
-          />
-        ) : undefined
-      }
-    >
-      {data.reviews.length ? (
-        data.reviews.map((review, i) => (
-          <ListItem
-            key={review.id}
-            title={'★'.repeat(review.stars)}
-            accessibilityLabel={`${t('tienda.stars', { count: review.stars })}. ${review.text}`}
-            subtitle={[review.text, date(review.updatedAt)].filter(Boolean).join(' · ')}
-            last={i === data.reviews.length - 1}
-          />
-        ))
-      ) : (
-        <Text tone="inkMuted">{t('tienda.noReviews')}</Text>
-      )}
-      {writing ? (
-        <RatingSheet
-          title={t('tienda.writeReview')}
-          commentMax={PRODUCT_REVIEW_MAX}
-          initial={mine}
-          onClose={() => setWriting(false)}
-          onSend={async (stars, text) => {
-            await tiendaApi.review(productId, { stars, text });
-            setWriting(false);
-            await reload();
-            onReviewed();
-          }}
-        />
+    <View style={{ gap: space[1] }}>
+      <Text variant="titleMd" accessibilityRole="header">
+        {product.name}
+      </Text>
+      <Text variant="displayXl">{euros(product.priceCents)}</Text>
+      {facts.seen ? (
+        <Text variant="bodySm" tone="inkMuted" accessibilityLabel={facts.spoken}>
+          {facts.seen}
+        </Text>
       ) : null}
-    </ListSection>
+    </View>
   );
 }
 
-function About({ product }: { product: ProductData }) {
+/** Quién lo vende, cuánto tarda y cómo se devuelve. */
+function Terms({ shop }: { shop: ProductData['shop'] }) {
   const { t } = useTranslation();
-  const euros = useEuros();
-  const facts = useProductFacts()(product);
   const shipping = useShippingText();
-  const { shop } = product;
   return (
-    <>
-      <View style={{ gap: space[1] }}>
-        <Text variant="displayXl">{euros(product.priceCents)}</Text>
-        <Text variant="titleMd" accessibilityRole="header">
-          {product.name}
-        </Text>
-        {facts ? (
-          <Text variant="bodySm" tone="inkMuted">
-            {facts}
-          </Text>
-        ) : null}
-      </View>
-      <View>
-        <ListItem
-          icon="tienda"
-          title={shop.name}
-          subtitle={t('tienda.seeShop')}
-          chevron
-          onPress={() => router.push({ pathname: '/tienda/tiendas/[id]', params: { id: shop.id } })}
-        />
-        <ListItem
-          icon="carrito"
-          title={shipping(shop.shippingCents)}
-          subtitle={t('tienda.dispatch', { count: shop.dispatchDays })}
-        />
-        <ListItem
-          icon="confirmar"
-          title={t('tienda.returns')}
-          subtitle={t('tienda.returnsText')}
-          last
-        />
-      </View>
-    </>
+    <View>
+      <ListItem
+        icon="tienda"
+        title={shop.name}
+        subtitle={t('tienda.seeShop')}
+        chevron
+        onPress={() => router.push({ pathname: '/tienda/tiendas/[id]', params: { id: shop.id } })}
+      />
+      <ListItem
+        icon="carrito"
+        title={shipping(shop.shippingCents)}
+        subtitle={t('tienda.dispatch', { count: shop.dispatchDays })}
+      />
+      <ListItem
+        icon="confirmar"
+        title={t('tienda.returns')}
+        subtitle={t('tienda.returnsText')}
+        last
+      />
+    </View>
   );
 }
 
 /** Ficha de un producto (TIE-02): fotos, precio, opciones, envío, opiniones y comprar. */
 export default function Product() {
   const { t } = useTranslation();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, opinar } = useLocalSearchParams<{ id: string; opinar?: string }>();
   const {
     data: product,
     failed,
     missing,
     reload,
   } = useFocusedResource(useCallback(() => tiendaApi.product(id), [id]));
-  const { variant, picker, canAdd } = useChosenVariant(product);
-  const lines = useShopCart((cart) => cart.lines);
-  const inCart = lines.length;
+  const choice = useChosenVariant(product);
   const [reporting, setReporting] = useState(false);
   const save = useAction(async (saved: boolean) => {
     await tiendaApi.setSaved(id, saved);
     await reload();
   });
-  const add = () => {
-    addToCart(variant!.id);
-    haptic.success();
-  };
-  const buy = () => {
-    // Si ya estaba en el carrito, comprar no suma otra unidad.
-    if (!lines.some((line) => line.variantId === variant!.id)) addToCart(variant!.id);
-    router.push('/tienda/carrito');
-  };
-  const blocked = product?.shop.mine
-    ? 'tienda.isMine'
-    : product?.soldOut
-      ? 'tienda.soldOut'
-      : product && !variant
-        ? 'tienda.chooseOption'
-        : null;
+  if (missing) return <Gone />;
   return (
     <Screen
       onRefresh={reload}
       failed={failed && !product}
-      missing={missing}
       resetKey={id}
       header={
         <ScreenHeader
           title=""
           leading={<BackButton />}
-          actions={
-            product ? (
-              <>
-                <IconButton
-                  icon="guardar"
-                  active={product.saved}
-                  label={t(product.saved ? 'tienda.unsave' : 'tienda.save')}
-                  onPress={() => void save.run(!product.saved)}
-                />
-                <IconButton
-                  icon="carrito"
-                  label={t('tienda.openCart', { count: inCart })}
-                  dot={inCart > 0}
-                  onPress={() => router.push('/tienda/carrito')}
-                />
-              </>
-            ) : undefined
-          }
+          actions={product ? <ProductActions product={product} save={save} /> : undefined}
         />
       }
-      footer={
-        product ? (
-          <View style={{ gap: space[2] }}>
-            {blocked ? (
-              <Text variant="bodySm" tone="inkMuted" align="center">
-                {t(blocked)}
-              </Text>
-            ) : null}
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1 }}>
-                <Button
-                  label={t('tienda.add')}
-                  variant="secondary"
-                  block
-                  onPress={canAdd ? add : undefined}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button label={t('tienda.buy')} block onPress={canAdd ? buy : undefined} />
-              </View>
-            </View>
-          </View>
-        ) : undefined
-      }
+      footer={product ? <BuyBar key={id} product={product} choice={choice} /> : undefined}
     >
       {product ? (
         <>
           <PhotoPager photoIds={product.photoIds} name={product.name} />
-          <About product={product} />
-          {picker}
+          <Heading product={product} />
+          <StatusText message={save.error} />
+          {choice.picker}
           {product.description ? <Text>{product.description}</Text> : null}
-          <Reviews productId={id} onReviewed={() => void reload()} />
+          <Terms shop={product.shop} />
+          <Reviews
+            key={id}
+            productId={id}
+            writeNow={opinar === '1'}
+            onReviewed={() => void reload()}
+          />
           {product.shop.mine ? null : (
-            <Button label={t('tienda.report')} variant="ghost" onPress={() => setReporting(true)} />
+            <View style={{ marginLeft: -space[2] }}>
+              <Button
+                label={t('tienda.reportKind.products')}
+                variant="ghost"
+                onPress={() => setReporting(true)}
+              />
+            </View>
           )}
         </>
+      ) : (
+        <ProductSkeleton />
+      )}
+      {reporting ? (
+        <ReportSheet kind="products" id={id} onClose={() => setReporting(false)} />
       ) : null}
-      {reporting ? <ReportProductSheet productId={id} onClose={() => setReporting(false)} /> : null}
+    </Screen>
+  );
+}
+
+/** Se llega desde un pedido o un guardado, y quien vende ya lo ha quitado: se dice eso. */
+function Gone() {
+  const { t } = useTranslation();
+  return (
+    <Screen header={<ScreenHeader title="" leading={<BackButton />} />}>
+      <EmptyState
+        icon="tienda"
+        title={t('tienda.gone')}
+        text={t('tienda.goneText')}
+        action={
+          <Button
+            label={t('tienda.seeProducts')}
+            variant="secondary"
+            onPress={() => router.dismissTo('/tienda')}
+          />
+        }
+      />
     </Screen>
   );
 }

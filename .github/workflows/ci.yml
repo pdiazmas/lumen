@@ -60,6 +60,8 @@ jobs:
         run: pnpm case:check
       - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
         run: pnpm design:check
+      - name: Migraciones en orden de fecha
+        run: pnpm migrations:check
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm duplicates
@@ -76,6 +78,7 @@ jobs:
         run: |
           sudo systemctl start postgresql
           sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          pnpm test:postgres
           url=postgres://postgres:postgres@localhost:5432
           export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
           for module in identity messaging social citas moderation support analytics staff ledger comida trabajo tienda; do

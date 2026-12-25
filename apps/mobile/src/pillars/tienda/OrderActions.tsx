@@ -1,5 +1,5 @@
-import { RETURN_TEXT_MAX, type ShopOrder } from '@lumen/contracts';
-import { Button, Sheet, Text, TextField, space } from '@lumen/ui';
+import { RETURN_TEXT_MAX, TRACKING_MAX, type ShopOrder } from '@lumen/contracts';
+import { Button, StatusText, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,64 +8,21 @@ import { useEuros } from '@/purchases/useEuros';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
+import { TextSheet } from './TextSheet';
 
-/** Pedir la devolución: el motivo es opcional, la ley no lo exige (CUM-09). */
-function ReturnSheet({
-  order,
-  onDone,
-  onClose,
-}: {
+interface Props {
   order: ShopOrder;
-  onDone: () => Promise<void>;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const euros = useEuros();
-  const [text, setText] = useState('');
-  const send = useAction(async () => {
-    await tiendaApi.askReturn(order.id, text);
-    await onDone();
-  });
-  return (
-    <Sheet visible title={t('tienda.returnTitle')} onClose={onClose}>
-      <Text tone="inkMuted">
-        {t('tienda.returnSteps', { shop: order.shopName, amount: euros(order.totalCents) })}
-      </Text>
-      <TextField
-        label={t('tienda.returnReason')}
-        help={t('common.optional')}
-        value={text}
-        onChangeText={setText}
-        maxLength={RETURN_TEXT_MAX}
-        multiline
-      />
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
-      <Button
-        label={t('tienda.returnSend')}
-        block
-        loading={send.busy}
-        onPress={() => void send.run()}
-      />
-    </Sheet>
-  );
+  /** El pedido tal como lo ha dejado el servidor. */
+  onChanged: (order: ShopOrder) => void;
 }
 
 /** «Ya lo tengo»: desde ese momento corre el plazo de devolución. */
-export function ReceivedButton({
-  orderId,
-  onDone,
-}: {
-  orderId: string;
-  onDone: () => Promise<void>;
-}) {
+export function ReceivedButton({ order, onChanged }: Props) {
   const { t } = useTranslation();
-  const receive = useAction(async () => {
-    await tiendaApi.receive(orderId);
-    await onDone();
-  });
+  const receive = useAction(async () => onChanged(await tiendaApi.receive(order.id)));
   return (
     <View style={{ gap: space[2] }}>
-      {receive.error ? <Text tone="danger">{receive.error}</Text> : null}
+      <StatusText message={receive.error} />
       <Button
         label={t('tienda.received')}
         block
@@ -76,43 +33,92 @@ export function ReceivedButton({
   );
 }
 
-/** Lo que se puede hacer con un pedido según cómo vaya: cancelarlo o devolverlo. */
-export function OrderActions({ order, onDone }: { order: ShopOrder; onDone: () => Promise<void> }) {
+type Step = 'cancel' | 'claim' | 'return' | 'sent' | 'keep';
+
+/** Lo que quien compró puede hacer con el pedido según cómo vaya. */
+function stepsOf({ status, canClaim, returnUntil, returnSentAt, disputeText }: ShopOrder): Step[] {
+  if (status === 'preparando') return ['cancel'];
+  if (status === 'devolucion' && !returnSentAt && !disputeText) return ['sent', 'keep'];
+  return [...(canClaim ? ['claim' as const] : []), ...(returnUntil ? ['return' as const] : [])];
+}
+
+/** Cancelar, reclamar o devolver un pedido (TIE-04, CUM-09). */
+export function OrderActions({ order, onChanged }: Props) {
   const { t } = useTranslation();
   const euros = useEuros();
   const day = useFormatDate({ dateStyle: 'long' });
-  const [sheet, setSheet] = useState<'cancel' | 'return' | null>(null);
-  const close = () => setSheet(null);
-  const done = async () => {
+  const [step, setStep] = useState<Step | null>(null);
+  const [text, setText] = useState('');
+  const { id, shopName: shop, returnUntil } = order;
+  const values = { shop, amount: euros(order.totalCents) };
+  const close = () => setStep(null);
+  const done = async (next: Promise<ShopOrder>) => {
+    onChanged(await next);
+    setText('');
     close();
-    await onDone();
   };
-  const open = (label: string, next: 'cancel' | 'return') => (
-    <Button label={t(label)} variant="secondary" block onPress={() => setSheet(next)} />
-  );
+  const field = { value: text, onChange: setText, onClose: close };
   return (
     <>
-      {order.status === 'preparando' ? open('tienda.cancel', 'cancel') : null}
-      {order.returnUntil ? (
-        <View style={{ gap: space[2] }}>
-          {open('tienda.return', 'return')}
+      <View style={{ gap: space[2] }}>
+        {stepsOf(order).map((item) => (
+          <Button
+            key={item}
+            label={t(`tienda.${item}`)}
+            variant="secondary"
+            block
+            onPress={() => setStep(item)}
+          />
+        ))}
+        {returnUntil ? (
           <Text variant="bodySm" tone="inkMuted" align="center">
-            {t('tienda.returnUntil', { date: day(order.returnUntil) })}
+            {t('tienda.returnUntil', { date: day(returnUntil) })}
           </Text>
-        </View>
-      ) : null}
-      {sheet === 'cancel' ? (
+        ) : null}
+      </View>
+      {step === 'cancel' || step === 'keep' ? (
         <ConfirmSheet
-          title={t('tienda.cancel')}
-          text={t('tienda.cancelText', { amount: euros(order.totalCents) })}
+          title={t(`tienda.${step}`)}
+          text={t(`tienda.${step}Text`, values)}
+          cancelLabel={t(`tienda.${step}No`)}
           onClose={close}
-          onConfirm={async () => {
-            await tiendaApi.cancel(order.id);
-            await done();
-          }}
+          onConfirm={() => done(tiendaApi[step](id))}
         />
       ) : null}
-      {sheet === 'return' ? <ReturnSheet order={order} onDone={done} onClose={close} /> : null}
+      {step === 'claim' ? (
+        <TextSheet
+          {...field}
+          title={t('tienda.claim')}
+          text={t('tienda.claimText', values)}
+          label={t('tienda.whatHappened')}
+          max={RETURN_TEXT_MAX}
+          sendLabel={t('tienda.claimSend')}
+          onSend={(typed) => done(tiendaApi.claim(id, typed))}
+        />
+      ) : null}
+      {step === 'return' ? (
+        <TextSheet
+          {...field}
+          title={t('tienda.returnTitle')}
+          text={t('tienda.returnSteps', values)}
+          label={t('tienda.whatHappened')}
+          max={RETURN_TEXT_MAX}
+          sendLabel={t('tienda.returnSend')}
+          onSend={(typed) => done(tiendaApi.askReturn(id, typed))}
+        />
+      ) : null}
+      {step === 'sent' ? (
+        <TextSheet
+          {...field}
+          title={t('tienda.sent')}
+          text={t('tienda.sentText', values)}
+          label={t('tienda.tracking')}
+          max={TRACKING_MAX}
+          line
+          sendLabel={t('tienda.sentSend')}
+          onSend={(typed) => done(tiendaApi.sendReturn(id, typed))}
+        />
+      ) : null}
     </>
   );
 }

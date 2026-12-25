@@ -1,12 +1,11 @@
 import type { ProductCard } from '@lumen/contracts';
 import { Badge, Text, radius, space, useTheme } from '@lumen/ui';
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { AuthedImage } from '@/media/AuthedImage';
 import { useEuros } from '@/purchases/useEuros';
-import { productPhotoUrl } from './api';
-import { useProductFacts } from './texts';
+import { productThumbUrl } from './api';
+import { openProduct, useProductFacts, useShippingText } from './texts';
 
 /** Un producto en la cuadrícula: la foto manda, y debajo precio, nombre y lo que dice la gente. */
 export function ProductTile({ product }: { product: ProductCard }) {
@@ -15,13 +14,20 @@ export function ProductTile({ product }: { product: ProductCard }) {
   const { colors } = useTheme();
   const facts = useProductFacts()(product);
   const price = euros(product.priceCents);
+  const shipping = useShippingText()(product.shippingCents);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[product.name, price, product.soldOut && t('tienda.soldOut'), facts]
+      accessibilityLabel={[
+        product.name,
+        price,
+        product.soldOut && t('tienda.soldOut'),
+        shipping,
+        facts.spoken,
+      ]
         .filter(Boolean)
         .join(', ')}
-      onPress={() => router.push({ pathname: '/tienda/producto/[id]', params: { id: product.id } })}
+      onPress={() => openProduct(product.id)}
       style={({ pressed }) => ({ flex: 1, gap: space[2], opacity: pressed ? 0.7 : 1 })}
     >
       <View
@@ -32,7 +38,7 @@ export function ProductTile({ product }: { product: ProductCard }) {
           backgroundColor: colors.surface1,
         }}
       >
-        <AuthedImage url={productPhotoUrl(product.photoId)} style={{ flex: 1 }} />
+        <AuthedImage url={productThumbUrl(product.photoId)} style={{ flex: 1 }} />
         {product.soldOut ? (
           <View style={{ position: 'absolute', left: space[2], top: space[2] }}>
             <Badge label={t('tienda.soldOut')} />
@@ -44,9 +50,12 @@ export function ProductTile({ product }: { product: ProductCard }) {
         <Text variant="bodySm" numberOfLines={2}>
           {product.name}
         </Text>
-        {facts ? (
-          <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-            {facts}
+        <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+          {shipping}
+        </Text>
+        {facts.seen ? (
+          <Text variant="caption" tone="inkMuted" numberOfLines={2}>
+            {facts.seen}
           </Text>
         ) : null}
       </View>

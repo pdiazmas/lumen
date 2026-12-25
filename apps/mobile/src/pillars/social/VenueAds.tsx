@@ -1,10 +1,20 @@
-import type { Post, VenueAd, VenueAds as Venue } from '@lumen/contracts';
+import {
+  AD_ATTRIBUTION_DAYS,
+  AD_COMMISSION_PERCENT,
+  SHOP_COMMISSION_PERCENT,
+  type Post,
+  type VenueAd,
+  type VenueAds as Venue,
+} from '@lumen/contracts';
 import {
   Button,
   EmptyState,
+  Icon,
   IconButton,
+  ListItem,
   SecurityAlert,
   Sheet,
+  StatusText,
   Switch,
   Text,
   radius,
@@ -19,10 +29,9 @@ import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
-import { Choice } from '@/shell/Choice';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { HorizontalRow } from '@/shell/HorizontalRow';
-import { SectionTitle } from '@/shell/ListSection';
+import { ListSection, SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { shareToSocial } from '@/shell/shareToSocial';
 import { adsApi } from './api';
@@ -39,11 +48,14 @@ const Cover = ({ post }: { post: Post }) =>
 function NewAdSheet({
   venue,
   venueId,
+  shop,
   onClose,
   onCreated,
 }: {
   venue: Venue;
   venueId: string;
+  /** Es una tienda: las ventas del anuncio llevan comisión. */
+  shop: boolean;
   onClose: () => void;
   onCreated: () => Promise<void>;
 }) {
@@ -53,51 +65,74 @@ function NewAdSheet({
   const [postId, setPostId] = useState(venue.reels[0]?.id ?? '');
   const [productId, setProductId] = useState<string | null>(null);
   const repeated = venue.ads.some((ad) => ad.post.id === postId && ad.product?.id === productId);
-  const products = new Map(venue.products.map((product) => [product.id, product]));
   const create = useAction(async () => {
     await adsApi.create(venueId, { postId, productId: productId! });
     await onCreated();
   });
   return (
     <Sheet visible title={t('social.ads.new')} onClose={onClose}>
-      <View style={{ gap: space[2] }} accessibilityRole="radiogroup">
+      <View style={{ gap: space[2] }}>
         <SectionTitle>{t('social.ads.pickReel')}</SectionTitle>
         <HorizontalRow>
-          {venue.reels.map((reel, i) => (
-            <Pressable
-              key={reel.id}
-              accessibilityRole="radio"
-              accessibilityLabel={reel.caption || t('social.ads.reelNumber', { number: i + 1 })}
-              accessibilityState={{ checked: reel.id === postId }}
-              onPress={() => setPostId(reel.id)}
-              style={{
-                ...COVER,
-                borderRadius: radius.md,
-                borderWidth: 2,
-                borderColor: reel.id === postId ? colors.ink : 'transparent',
-                backgroundColor: colors.surface2,
-                overflow: 'hidden',
-              }}
-            >
-              <Cover post={reel} />
-            </Pressable>
-          ))}
+          {venue.reels.map((reel, i) => {
+            const chosen = reel.id === postId;
+            const name = t('social.ads.reelNumber', { number: i + 1 });
+            return (
+              <Pressable
+                key={reel.id}
+                accessibilityRole="button"
+                accessibilityLabel={reel.caption ? `${name}: ${reel.caption}` : name}
+                accessibilityState={{ selected: chosen }}
+                aria-pressed={chosen}
+                onPress={() => setPostId(reel.id)}
+                style={{
+                  ...COVER,
+                  borderRadius: radius.md,
+                  borderWidth: 2,
+                  borderColor: chosen ? colors.ink : 'transparent',
+                  backgroundColor: colors.surface2,
+                  overflow: 'hidden',
+                }}
+              >
+                <Cover post={reel} />
+                {chosen ? (
+                  <View style={{ position: 'absolute', right: space[1], bottom: space[1] }}>
+                    <Icon name="confirmar" size={16} />
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
         </HorizontalRow>
       </View>
-      <Choice
-        title={t('social.ads.pickProduct')}
-        options={[...products.keys()]}
-        value={productId}
-        label={(id) => {
-          const product = products.get(id)!;
-          return `${product.name} · ${euros(product.priceCents)}`;
-        }}
-        onChange={setProductId}
-      />
+      <ListSection radiogroup title={t('social.ads.pickProduct')}>
+        {venue.products.map((product, i) => (
+          <ListItem
+            key={product.id}
+            title={product.name}
+            subtitle={euros(product.priceCents)}
+            selected={product.id === productId}
+            last={i === venue.products.length - 1}
+            onPress={() => setProductId(product.id)}
+          />
+        ))}
+      </ListSection>
       <Text variant="bodySm" tone="inkMuted">
-        {t(repeated ? 'social.ads.repeated' : 'social.ads.newText')}
+        {[
+          t(repeated ? 'social.ads.repeated' : 'social.ads.newText'),
+          shop &&
+            !repeated &&
+            t('social.ads.commission', {
+              total: SHOP_COMMISSION_PERCENT + AD_COMMISSION_PERCENT,
+              base: SHOP_COMMISSION_PERCENT,
+              extra: AD_COMMISSION_PERCENT,
+              count: AD_ATTRIBUTION_DAYS,
+            }),
+        ]
+          .filter(Boolean)
+          .join(' ')}
       </Text>
-      {create.error ? <Text tone="danger">{create.error}</Text> : null}
+      <StatusText message={create.error} />
       <Button
         label={t('social.ads.publish')}
         block
@@ -108,21 +143,34 @@ function NewAdSheet({
   );
 }
 
-/** Un anuncio con sus cifras, encendido o en pausa. */
+/** Un anuncio con sus cifras, si sale o por qué no, y encenderlo o pararlo. */
 function AdRow({
   ad,
+  shop,
   last,
+  busy,
   onToggle,
   onRemove,
 }: {
   ad: VenueAd;
+  shop: boolean;
   last: boolean;
+  busy: boolean;
   onToggle: (active: boolean) => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
+  const euros = useEuros();
   const { colors } = useTheme();
-  const { product } = ad;
+  const { product, state } = ad;
+  const name = product?.name ?? t('social.ads.soldOut');
+  const facts = [
+    t(`social.ads.state.${state}`),
+    t('social.ads.views', { count: ad.views }),
+    t('social.ads.opens', { count: ad.opens }),
+    shop && t('social.ads.sales', { count: ad.sales, amount: euros(ad.salesCents) }),
+    ad.commissionCents > 0 && t('social.ads.commissionPaid', { amount: euros(ad.commissionCents) }),
+  ];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View
@@ -137,18 +185,15 @@ function AdRow({
       </View>
       <View style={{ flex: 1 }}>
         <Switch
-          label={product?.name ?? t('social.ads.soldOut')}
-          description={`${t('social.ads.views', { count: ad.views })} · ${t('social.ads.opens', { count: ad.opens })}`}
+          label={name}
+          description={facts.filter(Boolean).join(' · ')}
           value={ad.active}
+          disabled={busy}
           onChange={onToggle}
           last={last}
         />
       </View>
-      <IconButton
-        icon="papelera"
-        label={t('social.ads.removeOne', { name: product?.name ?? '' })}
-        onPress={onRemove}
-      />
+      <IconButton icon="papelera" label={t('social.ads.removeOne', { name })} onPress={onRemove} />
     </View>
   );
 }
@@ -217,11 +262,13 @@ export default function VenueAds() {
           text={t(ready ? 'social.ads.emptyText' : missingText)}
         />
       ) : null}
-      {toggle.error ? <Text tone="danger">{toggle.error}</Text> : null}
+      <StatusText message={toggle.error} />
       {data?.ads.map((ad, i) => (
         <AdRow
           key={ad.id}
           ad={ad}
+          shop={shop}
+          busy={toggle.busy}
           last={i === data.ads.length - 1}
           onToggle={(active) => void toggle.run(ad.id, active)}
           onRemove={() => setRemoving(ad.id)}
@@ -231,6 +278,7 @@ export default function VenueAds() {
         <NewAdSheet
           venue={data}
           venueId={id}
+          shop={shop}
           onClose={() => setCreating(false)}
           onCreated={async () => {
             setCreating(false);

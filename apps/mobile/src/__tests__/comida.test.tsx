@@ -527,7 +527,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(await screen.findByText('Buen arroz.')).toBeTruthy();
     expect(screen.getByText(/^Cliente verificado · /)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Escribir reseña' }));
-    await fireEvent.press(await screen.findByRole('button', { name: '5' }));
+    await fireEvent.press(await screen.findByRole('button', { name: '5 estrellas' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar valoración' }));
     expect(await screen.findByText('4,5 · 2 reseñas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cambiar mi reseña' })).toBeTruthy();

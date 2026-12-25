@@ -11,8 +11,11 @@ export function Badge({
   label,
   tone = 'neutral',
   icon,
+  accessibilityLabel = label,
 }: {
   label: string;
+  /** Lo que lee el lector de pantalla si el texto solo no se entiende («1/3»). */
+  accessibilityLabel?: string;
   tone?: BadgeTone;
   icon?: IconName;
 }) {
@@ -35,7 +38,7 @@ export function Badge({
   return (
     <View
       accessible
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

@@ -1,13 +1,16 @@
-import { Text } from '@lumen/ui';
+import { Button, Text, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { tiendaApi } from './api';
 import { ProductGrid } from './ProductGrid';
+import { ReportSheet } from './ReportSheet';
+import { GridSkeleton } from './skeletons';
 import { useShippingText } from './texts';
 
 /** El escaparate de una tienda: quién es, cuánto cuesta el envío y todo lo que vende. */
@@ -18,6 +21,7 @@ export default function ShopFront() {
   const { data, failed, missing, reload } = useFocusedResource(
     useCallback(() => tiendaApi.shop(id), [id]),
   );
+  const [reporting, setReporting] = useState(false);
   const query = useMemo(() => ({ shopId: id, sort: 'nuevo' as const }), [id]);
   return (
     <Screen
@@ -28,15 +32,30 @@ export default function ShopFront() {
     >
       {data ? (
         <>
-          {data.description ? <Text>{data.description}</Text> : null}
-          <Text variant="bodySm" tone="inkMuted">
-            {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
-          </Text>
+          <View style={{ gap: space[2] }}>
+            {data.description ? <Text>{data.description}</Text> : null}
+            <Text variant="bodySm" tone="inkMuted">
+              {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
+            </Text>
+            {data.mine ? null : (
+              <View style={{ marginLeft: -space[2] }}>
+                <Button
+                  label={t('tienda.reportKind.shops')}
+                  variant="ghost"
+                  small
+                  onPress={() => setReporting(true)}
+                />
+              </View>
+            )}
+          </View>
           <ListSection title={t('tienda.products')}>
             <ProductGrid query={query} />
           </ListSection>
         </>
-      ) : null}
+      ) : (
+        <GridSkeleton />
+      )}
+      {reporting ? <ReportSheet kind="shops" id={id} onClose={() => setReporting(false)} /> : null}
     </Screen>
   );
 }

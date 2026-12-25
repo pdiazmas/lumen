@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { secureValue } from '@/state/secureValue';
 import { backupApi } from './api';
 import type { MessagingRuntime } from './runtime';
-import { StoredMessageSchema } from './store';
+import { defaultChatSettings, HistorySchema, StoredMessageSchema, type History } from './store';
 
 interface BackupSettings {
   /** Clave de la copia en hexadecimal. Solo existe en el llavero y en el código que apunta el usuario. */
@@ -30,7 +30,21 @@ interface BackupSettings {
 const settings = secureValue<BackupSettings>('lumen.messaging.backup');
 const DAY_MS = 24 * 3600_000;
 
-const BackupSchema = z.object({ v: z.literal(1), messages: z.array(StoredMessageSchema) }).strict();
+const BackupSchema = z.discriminatedUnion('v', [
+  z.object({ v: z.literal(1), messages: z.array(StoredMessageSchema) }).strict(),
+  HistorySchema.extend({ v: z.literal(2) }).strict(),
+]);
+
+/** Las copias antiguas solo llevan mensajes: a quien se le había escrito es un contacto conocido. */
+function historyOf(backup: z.infer<typeof BackupSchema>): History {
+  if (backup.v === 2) {
+    const { v: _v, ...history } = backup;
+    return history;
+  }
+  const known = new Set(backup.messages.filter((m) => m.mine).map((m) => m.peerId));
+  const chats = [...known].map(defaultChatSettings);
+  return { messages: backup.messages, groups: [], chats };
+}
 
 const toHex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
@@ -62,7 +76,7 @@ export async function setAutoBackup(auto: boolean): Promise<void> {
 /** Cifra el historial en el móvil y sube solo los bytes cifrados (MSG-28). */
 export async function backupNow(runtime: MessagingRuntime): Promise<void> {
   const { key } = await loadBackupSettings();
-  const plain = utf8Encode(JSON.stringify({ v: 1, messages: await runtime.allMessages() }));
+  const plain = utf8Encode(JSON.stringify({ v: 2, ...(await runtime.history()) }));
   const packed = packSealed(encrypt(fromHex(key), plain, context(runtime.accountId)));
   await backupApi.upload(utf8Encode(packed));
   await rememberOwned();
@@ -119,8 +133,8 @@ export async function restoreBackup(runtime: MessagingRuntime, code: string): Pr
   const sealed = unpackSealed(utf8Decode(await backupApi.download()));
   const plain = decrypt(fromHex(key), sealed, context(runtime.accountId));
   // Lo descifrado se valida igual: una copia manipulada no puede meter datos raros.
-  const { messages } = BackupSchema.parse(JSON.parse(utf8Decode(plain)));
-  await runtime.restore(messages);
+  const history = historyOf(BackupSchema.parse(JSON.parse(utf8Decode(plain))));
+  await runtime.restore(history);
   await rememberOwned({ key, auto: (await settings.load())?.auto ?? true });
-  return messages.length;
+  return history.messages.length;
 }

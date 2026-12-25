@@ -17,6 +17,10 @@ import { withSession } from '@/state/session';
 
 /** Envío y recepción de adjuntos cifrados: en la app con archivos; en las pruebas, en memoria. */
 export interface AttachmentFiles {
+  /** Copia el archivo a un sitio que el sistema no vacía, hasta que salga. Devuelve la ruta. */
+  keep(uri: string): Promise<string>;
+  /** Borra esa copia: ya se ha subido o se ha descartado. */
+  release(uri: string): Promise<void>;
   /** Cifra el archivo en el móvil y sube solo los bytes cifrados. */
   upload(uri: string): Promise<{ id: string; key: string; size: number }>;
   /** Baja, descifra y guarda en la caché. Devuelve la ruta local. */
@@ -31,6 +35,18 @@ const cacheDir = () => {
   if (!dir.exists) dir.create({ intermediates: true });
   return dir;
 };
+
+/** Archivos por enviar. Fuera de la caché: sin conexión pueden esperar días. */
+const outgoingDir = () => {
+  const dir = new Directory(Paths.document, 'salida');
+  if (!dir.exists) dir.create({ intermediates: true });
+  return dir;
+};
+
+/** Al cerrar sesión no queda en el móvil ningún archivo de los chats, abierto o por enviar. */
+export function wipeAttachmentFiles(): void {
+  for (const dir of [cacheDir(), outgoingDir()]) dir.delete();
+}
 
 const unauthorized = (status: number) => {
   if (status === 401) throw new ApiError('UNAUTHENTICATED', 'Sesión caducada', 401);
@@ -109,6 +125,18 @@ const plainFile = (pointer: AttachmentPointer) => {
 };
 
 export const nativeAttachmentFiles: AttachmentFiles = {
+  async keep(uri) {
+    const source = new File(uri);
+    const kept = new File(outgoingDir(), `${uuidv7()}${source.extension}`);
+    source.copy(kept);
+    return kept.uri;
+  },
+
+  async release(uri) {
+    const kept = new File(uri);
+    if (kept.exists) kept.delete();
+  },
+
   async upload(uri) {
     await initCrypto();
     const key = generateKey();
@@ -124,11 +152,19 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       );
       const size = new File(uri).size;
       const result = await withSession(async (token) => {
-        const res = await sealed.upload(`${API_URL}${PATH}`, {
-          httpMethod: 'PUT',
-          uploadType: UploadType.BINARY_CONTENT,
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' },
-        });
+        const res = await sealed
+          .upload(`${API_URL}${PATH}`, {
+            httpMethod: 'PUT',
+            uploadType: UploadType.BINARY_CONTENT,
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/octet-stream',
+            },
+          })
+          .catch(() => {
+            // La subida nativa solo lanza si no ha habido respuesta: queda pendiente y se repite.
+            throw new ApiError('NETWORK', 'Sin conexión');
+          });
         unauthorized(res.status);
         return AttachmentUploadResponseSchema.parse(JSON.parse(res.body));
       });
@@ -160,8 +196,11 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       }),
     );
     const source = sealed.open(FileMode.ReadOnly);
-    plain.create();
-    const target = plain.open(FileMode.WriteOnly);
+    // Se descifra aparte y se mueve al final: si la app se cierra a medias no queda un archivo
+    // cortado que la próxima vez pase por bueno (ROB-23).
+    const partial = new File(cacheDir(), `abriendo-${pointer.id}`);
+    partial.create({ overwrite: true });
+    const target = partial.open(FileMode.WriteOnly);
     let dec: StreamDecryptor | null = null;
     try {
       const opened = streamDecryptor(
@@ -177,10 +216,9 @@ export const nativeAttachmentFiles: AttachmentFiles = {
         await target.writeBytes(out.data);
       });
       if (!finished) throw new Error('Archivo dañado');
-      return plain.uri;
     } catch (error) {
       target.close();
-      plain.delete();
+      partial.delete();
       throw error;
     } finally {
       dec?.close();
@@ -188,5 +226,7 @@ export const nativeAttachmentFiles: AttachmentFiles = {
       target.close();
       sealed.delete();
     }
+    partial.move(plain);
+    return plain.uri;
   },
 };

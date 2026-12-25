@@ -167,6 +167,8 @@ const ROUTES = [
   '(pilares)/tienda/index',
   '(pilares)/tienda/pedidos',
   '(pilares)/tienda/carrito',
+  '(pilares)/tienda/comprar',
+  '(pilares)/tienda/ventas',
   '(pilares)/tienda/vender',
   '(pilares)/tienda/producto/[id]',
   '(pilares)/tienda/tiendas/[id]',

@@ -1,0 +1,43 @@
+import type { SellerOrder } from '@lumen/contracts';
+import { useTranslation } from 'react-i18next';
+import { useEuros } from '@/purchases/useEuros';
+import { ListSection } from '@/shell/ListSection';
+import { useFormatDate } from '@/shell/useFormatDate';
+import { ProductRow } from './ProductRow';
+import { isClosed, itemTitle, orderNumber } from './texts';
+
+/** Ventas en una lista: qué, en qué está, de cuándo y lo que se gana con ella. */
+export function SaleRows({
+  title,
+  orders,
+  onOpen,
+}: {
+  title: string;
+  orders: SellerOrder[];
+  onOpen: (order: SellerOrder) => void;
+}) {
+  const { t } = useTranslation();
+  const euros = useEuros();
+  const date = useFormatDate({ dateStyle: 'medium' });
+  if (!orders.length) return null;
+  return (
+    <ListSection title={title}>
+      {orders.map((order, i) => (
+        <ProductRow
+          key={order.id}
+          photoId={order.items[0]!.photoId}
+          title={order.items.map(itemTitle).join(', ')}
+          subtitle={[
+            t(`tienda.sell.status.${order.status}`),
+            date(order.createdAt),
+            orderNumber(order.id),
+          ].join(' · ')}
+          // De lo cancelado o devuelto no se cobra nada.
+          amount={isClosed(order) ? undefined : euros(order.netCents)}
+          last={i === orders.length - 1}
+          onPress={() => onOpen(order)}
+        />
+      ))}
+    </ListSection>
+  );
+}

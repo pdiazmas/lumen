@@ -9,7 +9,8 @@ export interface ConnectOptions {
   token: string;
   /** Clave de los medios. Quien entra por un enlace la recibe después, al ser admitido. */
   key?: string;
-  video: boolean;
+  /** Lo que la persona tiene encendido ahora: se mira justo antes de abrir micrófono y cámara. */
+  wants: () => { microphone: boolean; camera: boolean };
   /** Cuentas conectadas a la sala, sin contar la propia. */
   onParticipants: (accountIds: string[]) => void;
   onDisconnected: () => void;

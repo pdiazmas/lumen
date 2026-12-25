@@ -2,7 +2,6 @@ import type { ShopOrder } from '@lumen/contracts';
 import { Button, EmptyState } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -10,7 +9,9 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { tiendaApi } from './api';
 import { ProductRow } from './ProductRow';
+import { RowSkeleton } from './skeletons';
 import { isOngoing, itemTitle } from './texts';
+import { usePages } from './usePages';
 
 function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
   const { t } = useTranslation();
@@ -37,17 +38,23 @@ function Rows({ title, orders }: { title: string; orders: ShopOrder[] }) {
 /** Mis compras en la Tienda: las que están en camino y las anteriores (TIE-04). */
 export default function Orders() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useFocusedResource(tiendaApi.orders);
-  const orders = data?.orders ?? [];
+  const { orders, failed, reload, more } = usePages(tiendaApi.orders);
   return (
     <Screen
       onRefresh={reload}
-      failed={failed && !data}
+      failed={failed}
       header={<ScreenHeader title={t('tienda.orders')} leading={<BackButton />} />}
     >
-      <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />
-      <Rows title={t('tienda.past')} orders={orders.filter((order) => !isOngoing(order))} />
-      {data && !orders.length ? (
+      {orders ? (
+        <>
+          <Rows title={t('tienda.ongoing')} orders={orders.filter(isOngoing)} />
+          <Rows title={t('tienda.past')} orders={orders.filter((order) => !isOngoing(order))} />
+        </>
+      ) : (
+        <RowSkeleton rows={4} />
+      )}
+      {more ? <Button label={t('tienda.more')} variant="ghost" onPress={more} /> : null}
+      {orders && !orders.length ? (
         <EmptyState
           icon="tienda"
           title={t('tienda.noOrders')}

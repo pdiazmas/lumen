@@ -1,6 +1,5 @@
 import {
   AttachmentPointerSchema,
-  ChatContentSchema,
   EventSchema,
   FREQUENTLY_FORWARDED,
   GroupStateSchema,
@@ -14,6 +13,8 @@ import {
   REACTIONS,
   SharedContactSchema,
   TimerSchema,
+  type AttachmentType,
+  type ChatContent,
   type ModeKey,
 } from '@lumen/contracts';
 import { MemoryDeviceStore, type DeviceStore } from '@lumen/messaging/client';
@@ -123,6 +124,8 @@ export const hasBody = <K extends MessageBody['kind']>(
 export const GroupRecordSchema = GroupStateSchema.extend({
   mode: ModeKeySchema,
   left: z.boolean(),
+  /** Mensaje que dejó el grupo así: desempata dos cambios hechos a la vez (ROB-16). */
+  changeId: IdSchema.optional(),
 }).strict();
 export type GroupRecord = z.infer<typeof GroupRecordSchema>;
 
@@ -146,13 +149,64 @@ export const defaultChatSettings = (peerId: string): ChatSettings => ({
   accepted: true,
 });
 
-export const UNSENT_MAX = 50;
+/** Lo que puede esperar a salir. Muy por encima de lo que alguien escribe en un vuelo largo. */
+export const OUTBOX_MAX = 1000;
 
-/** Un texto que espera a que vuelva la conexión. `failed`: el servidor lo rechazó y no se reintenta solo. */
-export const PendingMessageSchema = z
-  .object({ peerId: IdSchema, content: ChatContentSchema, failed: z.literal(true).optional() })
+/** Archivo elegido en el móvil, antes de cifrarlo. */
+export interface OutgoingFile {
+  uri: string;
+  type: AttachmentType;
+  mime: string;
+  name?: string;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+
+/**
+ * Contenido que aún no ha salido del móvil. Se guarda antes de enviarlo y se borra al confirmarse:
+ * cerrar la app a medias no pierde nada, y repetirlo lleva siempre el mismo id.
+ */
+export interface Outgoing {
+  /** El del contenido. */
+  id: string;
+  seq: number;
+  peerId: string;
+  content: ChatContent;
+  /** Adjunto sin subir todavía: el puntero del contenido se completa al subirlo. */
+  file?: OutgoingFile;
+  /** En un grupo, los miembros a los que falta mandárselo. */
+  waiting?: string[];
+  /** Ya se ve en el historial de este móvil (una reacción sin conexión, un envío a medias). */
+  applied?: true;
+  /** El servidor lo rechazó: no se reintenta solo. */
+  failed?: true;
+}
+
+/** Algo que llegó antes que el mensaje o el grupo al que se refiere: se aplica cuando llegue. */
+export interface Held {
+  id: string;
+  targetId: string;
+  senderId: string;
+  peerId: string;
+  content: ChatContent;
+}
+export const HELD_MAX = 500;
+
+/**
+ * Lo que va en la copia cifrada. Los grupos solo existen en los móviles: sin ellos, tras reinstalar
+ * no se podría leer ningún mensaje suyo. Y sin los ajustes, lo oculto saldría a la vista.
+ */
+export const HistorySchema = z
+  .object({
+    messages: z.array(StoredMessageSchema),
+    groups: z.array(GroupRecordSchema),
+    chats: z.array(ChatSettingsSchema),
+    /** Hash Argon2id del código de los chats ocultos. */
+    secretCode: z.string().optional(),
+  })
   .strict();
-export type PendingMessage = z.infer<typeof PendingMessageSchema>;
+export type History = z.infer<typeof HistorySchema>;
 
 /** Preferencias de privacidad del chat en este móvil (MSG-07, MSG-34). */
 export const PreferencesSchema = z
@@ -164,13 +218,6 @@ export const PreferencesSchema = z
     unreadableFrom: z.array(IdSchema).max(500).optional(),
     /** Contactos con un dispositivo nuevo del que aún no se ha avisado (SEG-44). */
     newDeviceOf: z.array(IdSchema).max(500).optional(),
-    /** El último envío fallido de cada chat: al repetirlo, también tras cerrar la app, va con el mismo id (EST-80). */
-    unsent: z
-      .array(z.object({ peerId: IdSchema, what: z.string(), content: ChatContentSchema }).strict())
-      .max(UNSENT_MAX)
-      .optional(),
-    /** Textos escritos sin conexión: se ven como pendientes y salen solos al volver, en orden. */
-    pending: z.array(PendingMessageSchema).max(UNSENT_MAX).optional(),
   })
   .strict();
 export type Preferences = z.infer<typeof PreferencesSchema>;
@@ -215,6 +262,15 @@ export interface ChatStore {
   getChat(peerId: string): Promise<ChatSettings | null>;
   saveChat(settings: ChatSettings): Promise<void>;
   listChats(): Promise<ChatSettings[]>;
+  listGroups(): Promise<GroupRecord[]>;
+  /** Lo que está por salir, en el orden en que se escribió. */
+  listOutgoing(): Promise<Outgoing[]>;
+  saveOutgoing(item: Outgoing): Promise<void>;
+  deleteOutgoing(id: string): Promise<void>;
+  /** Guarda lo que ha llegado antes de tiempo; de lo más antiguo sobra lo que pase de `HELD_MAX`. */
+  hold(item: Held): Promise<void>;
+  /** Saca lo que esperaba a ese mensaje o grupo, en orden de llegada. */
+  takeHeld(targetId: string): Promise<Held[]>;
   loadPreferences(): Promise<Preferences>;
   savePreferences(preferences: Preferences): Promise<void>;
   /** Guarda o actualiza una llamada del historial. */
@@ -244,7 +300,37 @@ export class MemoryMessagingStore extends MemoryDeviceStore implements ChatStore
   private groups = new Map<string, GroupRecord>();
   private chats = new Map<string, ChatSettings>();
   private calls = new Map<string, CallRecord>();
+  private outgoing = new Map<string, Outgoing>();
+  private held: Held[] = [];
   private preferences = DEFAULT_PREFERENCES;
+
+  async listGroups() {
+    return [...this.groups.values()].map((g) => structuredClone(g));
+  }
+
+  async listOutgoing() {
+    return [...this.outgoing.values()]
+      .sort((a, b) => a.seq - b.seq)
+      .map((item) => structuredClone(item));
+  }
+
+  async saveOutgoing(item: Outgoing) {
+    this.outgoing.set(item.id, structuredClone(item));
+  }
+
+  async deleteOutgoing(id: string) {
+    this.outgoing.delete(id);
+  }
+
+  async hold(item: Held) {
+    this.held = [...this.held.filter((h) => h.id !== item.id), item].slice(-HELD_MAX);
+  }
+
+  async takeHeld(targetId: string) {
+    const found = this.held.filter((h) => h.targetId === targetId);
+    this.held = this.held.filter((h) => h.targetId !== targetId);
+    return found;
+  }
 
   async saveCall(call: CallRecord) {
     this.calls.set(call.id, { ...call });

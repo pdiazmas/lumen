@@ -15,10 +15,10 @@ import { availableTopics } from './guides';
 /** Abrir un caso: tema, asunto y lo que pasa. Lo lee una persona del equipo (TRV-08). */
 export default function NewCase() {
   const { t } = useTranslation();
-  const { tema } = useLocalSearchParams<{ tema?: string }>();
+  const { tema, asunto = '' } = useLocalSearchParams<{ tema?: string; asunto?: string }>();
   const topics = availableTopics();
   const [topic, setTopic] = useState<SupportTopic>(topics.find((x) => x === tema) ?? 'nucleo');
-  const [subject, setSubject] = useState('');
+  const [subject, setSubject] = useState(asunto);
   const [text, setText] = useState('');
   const { data: cases } = useFocusedResource(supportApi.mine);
   const full = (cases ?? []).filter((c) => c.status !== 'resuelto').length >= SUPPORT_OPEN_MAX;

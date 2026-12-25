@@ -13,7 +13,9 @@ export const addressText = ({ street, postcode, city }: Shipping) =>
 /** Al revés: la del último pedido, repartida en sus campos. */
 export function parseAddress(address: string): Omit<Shipping, 'recipient'> {
   const [, street, postcode, city] = /^(.+?),?\s+(\d{5})\s+(.+)$/s.exec(address) ?? [];
-  return street ? { street, postcode: postcode!, city: city! } : { street: address, postcode: '', city: '' };
+  return street
+    ? { street, postcode: postcode!, city: city! }
+    : { street: address, postcode: '', city: '' };
 }
 
 /** Los campos que faltan o están mal. */

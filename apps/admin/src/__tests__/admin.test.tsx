@@ -169,8 +169,9 @@ describe('cola de soporte (TRV-08)', () => {
         },
       ],
     };
-    // La cola de pedidos que no llegaron se pide antes que la de casos: va vacía.
+    // Las colas de Comida y de la Tienda se piden antes que la de casos: van vacías.
     const calls = mockApi(
+      { body: [] },
       { body: [] },
       { body: [supportCase] },
       { body: thread },
@@ -187,7 +188,7 @@ describe('cola de soporte (TRV-08)', () => {
     });
     fireEvent.click(screen.getByText('Responder'));
     await waitFor(() =>
-      expect(calls[3]).toMatchObject({
+      expect(calls[4]).toMatchObject({
         method: 'POST',
         url: expect.stringContaining(`/v1/admin/support/cases/${supportCase.id}/messages`),
         body: { text: 'Te lo reenvío ahora.' },
@@ -204,17 +205,55 @@ describe('cola de soporte (TRV-08)', () => {
       text: 'No vino nadie.',
       createdAt: new Date().toISOString(),
     };
-    const calls = mockApi({ body: [claim] }, { body: [] }, { status: 204 }, { body: [] });
+    const calls = mockApi(
+      { body: [claim] },
+      { body: [] },
+      { body: [] },
+      { status: 204 },
+      { body: [] },
+    );
     render(<Support />);
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
     expect(screen.getByText(/30,90/)).toBeTruthy();
     fireEvent.click(screen.getByText('Devolver'));
     await waitFor(() =>
-      expect(calls[2]).toMatchObject({
+      expect(calls[3]).toMatchObject({
         method: 'POST',
         url: expect.stringContaining(`/v1/admin/support/order-claims/${claim.orderId}`),
         body: { refund: true },
+      }),
+    );
+  });
+
+  test('un desacuerdo de la Tienda enseña las dos versiones y se decide (TIE-06)', async () => {
+    const dispute = {
+      orderId: '0191e7a0-0000-7000-8000-000000000071',
+      shopName: 'Taller Nou',
+      items: [{ name: 'Taza de gres', quantity: 1 }],
+      totalCents: 2150,
+      kind: 'incidencia',
+      buyerText: 'No está en el buzón.',
+      shopText: 'Consta como entregado.',
+      tracking: 'AB123',
+      returnTracking: '',
+      disputedAt: new Date().toISOString(),
+    };
+    const calls = mockApi(
+      { body: [] },
+      { body: [dispute] },
+      { body: [] },
+      { status: 204 },
+      { body: [] },
+    );
+    render(<Support />);
+    expect(await screen.findByText('No está en el buzón.')).toBeTruthy();
+    expect(screen.getByText('Consta como entregado.')).toBeTruthy();
+    fireEvent.click(screen.getByText('Dar la razón a la tienda'));
+    await waitFor(() =>
+      expect(calls[3]).toMatchObject({
+        url: expect.stringContaining(`/v1/admin/support/shop-disputes/${dispute.orderId}`),
+        body: { refund: false },
       }),
     );
   });

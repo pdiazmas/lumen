@@ -85,8 +85,7 @@ export async function restoreShopCart() {
             seenCents,
           })),
     pending:
-      now.pending ??
-      (payment?.accountId === id ? { key: payment.key, what: payment.what } : null),
+      now.pending ?? (payment?.accountId === id ? { key: payment.key, what: payment.what } : null),
   }));
 }
 void restoreShopCart();
@@ -210,7 +209,8 @@ export function priceShopCart(lines: CartLine[], items: CartItem[]) {
     reduced ||= quantity < line.quantity;
     valid.push({ variantId: line.variantId, quantity });
     const group = groups.get(item.shop.id) ?? { shop: item.shop, lines: [] };
-    const wasCents = line.seenCents === item.priceCents ? null : line.seenCents;
+    // Sin precio visto (compra directa) no hay con qué comparar.
+    const wasCents = line.seenCents && line.seenCents !== item.priceCents ? line.seenCents : null;
     group.lines.push({ ...item, quantity, wasCents });
     groups.set(item.shop.id, group);
   }

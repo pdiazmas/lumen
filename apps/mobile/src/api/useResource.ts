@@ -34,5 +34,11 @@ export function useResource<T>(load: () => Promise<T>) {
     void reload();
   }, [reload]);
   useRetryWhile(offline, reload);
-  return { data, failed, missing, reload };
+  /** Pone lo que ha contestado una acción sin volver a pedirlo; lo que esté en camino ya no vale. */
+  const replace = useCallback((next: T) => {
+    latest.current += 1;
+    setData(next);
+    setFailed(false);
+  }, []);
+  return { data, failed, missing, reload, replace };
 }

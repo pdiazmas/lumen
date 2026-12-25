@@ -13,6 +13,7 @@ export function Chip({
   selected = false,
   icon,
   accessibilityLabel,
+  disabled,
   onPress,
 }: {
   label: string;
@@ -20,6 +21,8 @@ export function Chip({
   accessibilityLabel?: string;
   selected?: boolean;
   icon?: IconName;
+  /** Existe pero ahora no se puede elegir (una talla agotada). */
+  disabled?: boolean;
   onPress?: () => void;
 }) {
   const { colors, skin } = useTheme();
@@ -29,7 +32,8 @@ export function Chip({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       aria-pressed={selected}
       onPress={onPress}
       hitSlop={4}
@@ -46,6 +50,7 @@ export function Chip({
           borderColor: selected ? colors.ink : skin ? colors.surface1 : colors.borderStrong,
           backgroundColor: selected ? colors.ink : skin ? colors.surface1 : 'transparent',
           alignSelf: 'flex-start',
+          opacity: disabled ? 0.5 : 1,
         },
         focusStyle,
       ]}

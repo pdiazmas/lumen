@@ -1,6 +1,11 @@
-import { ShopInputSchema, type SellerPanel } from '@lumen/contracts';
-import { SecurityAlert, TextField } from '@lumen/ui';
-import { router } from 'expo-router';
+import {
+  SHIPPING_ADDRESS_MAX,
+  SHOP_SHIPPING_MAX_CENTS,
+  ShopInputSchema,
+  isReservedShopName,
+  type SellerPanel,
+} from '@lumen/contracts';
+import { TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -10,39 +15,56 @@ import { Choice } from '@/shell/Choice';
 import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useLeaveGuard } from '@/shell/useLeaveGuard';
+import { useEuros } from '@/purchases/useEuros';
 import { sellerApi } from './api';
 
 const DISPATCH_DAYS = [1, 2, 3, 4, 5] as const;
 
-function Form({ shop }: { shop: SellerPanel['shop'] }) {
+const RETURN_ADDRESS_MIN = 10;
+
+function Form({ panel: { shop, returnAddress: savedAddress } }: { panel: SellerPanel }) {
   const { t } = useTranslation();
+  const euros = useEuros();
   const [name, setName] = useState(shop?.name ?? '');
   const [description, setDescription] = useState(shop?.description ?? '');
+  const [returnAddress, setReturnAddress] = useState(savedAddress);
   const [shipping, setShipping] = useState(euroText(shop?.shippingCents ?? 0));
   const [dispatchDays, setDispatchDays] = useState(shop?.dispatchDays ?? 2);
+  const shippingCents = euroCents(shipping);
   const input = ShopInputSchema.safeParse({
     name,
     description,
-    shippingCents: euroCents(shipping),
+    returnAddress,
+    shippingCents,
     dispatchDays,
   });
+  // La ley deja 14 días para devolver: sin una dirección, quien compra no sabría a dónde.
+  const addressed = returnAddress.trim().length >= RETURN_ADDRESS_MIN;
+  const changed =
+    name !== (shop?.name ?? '') ||
+    description !== (shop?.description ?? '') ||
+    returnAddress !== savedAddress ||
+    shippingCents !== (shop?.shippingCents ?? 0) ||
+    dispatchDays !== (shop?.dispatchDays ?? 2);
+  const { sheet, leave } = useLeaveGuard(changed);
   const save = useAction(async () => {
     await sellerApi.saveShop(input.data!);
-    router.back();
+    leave();
   });
+  const dearShipping = shippingCents === null || shippingCents > SHOP_SHIPPING_MAX_CENTS;
   return (
     <EditScreen
       title={t(shop ? 'tienda.sell.edit' : 'tienda.sell.open')}
       save={save}
-      canSave={input.success}
+      canSave={input.success && addressed}
+      changed={changed}
     >
-      {save.errorCode === 'FORBIDDEN' ? (
-        <SecurityAlert tone="danger" title={t('kyc.title')} text={t('tienda.sell.needVerified')} />
-      ) : null}
       <TextField
         label={t('tienda.sell.shopName')}
         value={name}
         onChangeText={setName}
+        error={isReservedShopName(name) ? t('tienda.sell.reservedName') : undefined}
         maxLength={40}
       />
       <TextField
@@ -56,6 +78,11 @@ function Form({ shop }: { shop: SellerPanel['shop'] }) {
       <TextField
         label={t('tienda.sell.shippingPrice')}
         help={t('tienda.sell.shippingHelp')}
+        error={
+          dearShipping
+            ? t('tienda.sell.shippingError', { amount: euros(SHOP_SHIPPING_MAX_CENTS) })
+            : undefined
+        }
         value={shipping}
         onChangeText={setShipping}
         keyboardType="decimal-pad"
@@ -68,6 +95,16 @@ function Form({ shop }: { shop: SellerPanel['shop'] }) {
         label={(count) => t('tienda.sell.days', { count })}
         onChange={setDispatchDays}
       />
+      <TextField
+        label={t('tienda.sell.returnAddress')}
+        help={t('tienda.sell.returnAddressHelp')}
+        value={returnAddress}
+        onChangeText={setReturnAddress}
+        maxLength={SHIPPING_ADDRESS_MAX}
+        textContentType="fullStreetAddress"
+        multiline
+      />
+      {sheet}
     </EditScreen>
   );
 }
@@ -76,7 +113,7 @@ function Form({ shop }: { shop: SellerPanel['shop'] }) {
 export default function ShopForm() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(sellerApi.panel);
-  if (data) return <Form shop={data.shop} />;
+  if (data) return <Form panel={data} />;
   return (
     <Screen
       onRefresh={reload}

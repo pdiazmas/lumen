@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEuros } from '@/purchases/useEuros';
 import { ListSection } from '@/shell/ListSection';
 import { useSearchResults, type SearchBlockProps } from '@/shell/useSearchResults';
 import { tiendaApi } from './api';
 import { ProductRow } from './ProductRow';
+import { openProduct } from './texts';
 
 const SHOWN = 5;
 const search = async (q: string) => (await tiendaApi.products({ q })).products.slice(0, SHOWN);
@@ -24,7 +24,7 @@ export default function TiendaSearchResults({ query, onFound }: SearchBlockProps
           title={name}
           subtitle={`${euros(priceCents)} · ${shopName}`}
           last={i === found.length - 1}
-          onPress={() => router.push({ pathname: '/tienda/producto/[id]', params: { id } })}
+          onPress={() => openProduct(id)}
         />
       ))}
     </ListSection>

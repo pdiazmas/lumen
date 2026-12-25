@@ -24,6 +24,15 @@ const bought = async () => {
 const status = async (id: string) => (await env.tienda.orders.get(CARLA, id)).status;
 const sale = async () => (await env.tienda.seller.panel(ANA)).orders[0]!;
 
+/** La Cartera cobra, pero la respuesta se pierde. */
+const halfPaid = async () => {
+  const cup = await env.sell(ANA);
+  const input = env.order([line(cup)], 2_400);
+  env.wallet.fault = { on: 'charge', lost: true };
+  await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
+  return { cup, input };
+};
+
 describe('Comprar', () => {
   test('se paga una vez y sale un pedido por tienda, con sus envíos', async () => {
     await env.openShop(BLAI, 'Moda Nord', 300);
@@ -71,15 +80,6 @@ describe('Comprar', () => {
     expect(await stock(cup.id)).toEqual([0]);
   });
 
-  /** La Cartera cobra, pero la respuesta se pierde. */
-  const halfPaid = async () => {
-    const cup = await env.sell(ANA);
-    const input = env.order([line(cup)], 2_400);
-    env.wallet.fault = { on: 'charge', lost: true };
-    await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
-    return { cup, input };
-  };
-
   test('un cobro que se queda a medias se devuelve solo y esa compra ya no sirve', async () => {
     const { cup, input } = await halfPaid();
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
@@ -95,8 +95,13 @@ describe('Comprar', () => {
 
   test('reintentar un cobro a medias acaba la compra sin cobrar dos veces', async () => {
     const { input } = await halfPaid();
-    expect(await env.buy(input)).toHaveLength(1);
+    const asked = (who: string) => env.tienda.orders.purchased(who, input.idempotencyKey);
+    await expect(asked(CARLA)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const [order] = await env.buy(input);
     expect(env.wallet.balance(CARLA)).toBe(START - 2_400);
+    // Si la respuesta se pierde, se puede preguntar qué pasó; solo quien compró.
+    expect(await asked(CARLA)).toEqual([order]);
+    await expect(asked(DANI)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });
 
@@ -384,10 +389,7 @@ describe('Pedidos', () => {
 
 describe('Compras a medias', () => {
   test('si cambia el precio antes de reintentar, lo cobrado vuelve en el acto', async () => {
-    const cup = await env.sell(ANA);
-    const input = env.order([line(cup)], 2_400);
-    env.wallet.fault = { on: 'charge', lost: true };
-    await expect(env.buy(input)).rejects.toMatchObject({ code: 'INTERNAL' });
+    const { cup, input } = await halfPaid();
     await env.tienda.seller.saveProduct(ANA, cup.id, {
       ...{ name: cup.name, description: '', category: cup.category, photoIds: cup.photoIds },
       ...{ priceCents: 3_000, variants: [{ id: cup.variants[0]!.id, name: '', stock: 5 }] },
@@ -397,11 +399,7 @@ describe('Compras a medias', () => {
   });
 
   test('un cobro sin pedido se devuelve antes de cerrar la cuenta', async () => {
-    const cup = await env.sell(ANA);
-    env.wallet.fault = { on: 'charge', lost: true };
-    await expect(env.buy(env.order([line(cup)], 2_400))).rejects.toMatchObject({
-      code: 'INTERNAL',
-    });
+    await halfPaid();
     env.wallet.fault = { on: 'refund', lost: false };
     await expect(env.tienda.assertSettled(CARLA)).rejects.toMatchObject({ code: 'ORDERS_OPEN' });
     await env.tienda.assertSettled(CARLA);

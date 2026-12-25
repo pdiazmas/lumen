@@ -53,16 +53,16 @@ export function PaymentSheet({
       </View>
       <StatusText message={error} />
       {errorAction ? (
-        <Button
-          label={errorAction.label}
-          variant="secondary"
-          block
-          onPress={errorAction.onPress}
-        />
+        <Button label={errorAction.label} variant="secondary" block onPress={errorAction.onPress} />
       ) : null}
       <View style={{ gap: space[2] }}>
         <Button label={confirmLabel} block onPress={onConfirm} loading={loading} />
-        <Button label={cancelLabel} variant="secondary" block onPress={loading ? undefined : close} />
+        <Button
+          label={cancelLabel}
+          variant="secondary"
+          block
+          onPress={loading ? undefined : close}
+        />
       </View>
       {note ? (
         <Text variant="bodySm" tone="inkMuted" align="center">

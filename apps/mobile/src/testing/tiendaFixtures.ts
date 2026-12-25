@@ -17,6 +17,7 @@ export const PRODUCT_CARD: ProductCard = {
   category: 'hogar',
   photoId: id('00f21'),
   shopName: SHOP.name,
+  shippingCents: SHOP.shippingCents,
   sold: 12,
   rating: { average: 4.8, count: 5 },
   saved: false,
@@ -32,11 +33,10 @@ export const PRODUCT: Product = {
   ],
   shop: SHOP,
 };
-export const SHOP_ORDER: ShopOrder = {
+/** Lo que un pedido enseña igual a quien compra y a quien vende. */
+const ORDER = {
   id: id('00f41'),
-  status: 'preparando',
-  shopId: SHOP.id,
-  shopName: SHOP.name,
+  status: 'preparando' as const,
   items: [
     {
       productId: PRODUCT.id,
@@ -52,26 +52,33 @@ export const SHOP_ORDER: ShopOrder = {
   subtotalCents: 1800,
   shippingCents: 350,
   totalCents: 2150,
-  refundedCents: 0,
   tracking: '',
-  shipBy: '2026-12-31T10:00:00.000Z',
-  returnUntil: null,
   createdAt: '2026-12-24T10:00:00.000Z',
+  shippedAt: null,
+  deliveredAt: null,
+  cancelledBy: null,
+  claimText: '',
+  returnText: '',
+  returnSentAt: null,
+  returnTracking: '',
+  disputeText: '',
+  upheld: false,
+  shipBy: '2026-12-31T10:00:00.000Z',
+  deadline: '2026-12-31T10:00:00.000Z',
+};
+export const SHOP_ORDER: ShopOrder = {
+  ...ORDER,
+  shopId: SHOP.id,
+  shopName: SHOP.name,
+  returnUntil: null,
+  canClaim: false,
+  returnAddress: '',
+  refundedCents: 0,
 };
 export const SELLER_ORDER: SellerOrder = {
-  id: SHOP_ORDER.id,
-  status: SHOP_ORDER.status,
-  items: SHOP_ORDER.items,
-  recipient: SHOP_ORDER.recipient,
-  address: SHOP_ORDER.address,
-  subtotalCents: SHOP_ORDER.subtotalCents,
-  shippingCents: SHOP_ORDER.shippingCents,
-  totalCents: SHOP_ORDER.totalCents,
-  tracking: SHOP_ORDER.tracking,
-  createdAt: SHOP_ORDER.createdAt,
-  shipBy: SHOP_ORDER.shipBy,
+  ...ORDER,
   netCents: 1880,
   adCommissionCents: 90,
-  returnText: '',
+  payAt: null,
   paid: false,
 };

@@ -36,6 +36,7 @@ import { ProductRow } from './ProductRow';
 import { CITY_MAX, STREET_MAX, addressText, parseAddress, shippingErrors } from './shipping';
 import { openProduct, optionTitle, useShippingText } from './texts';
 
+const loadOrders = () => tiendaApi.orders();
 const NOTHING: CartItems = { items: [] };
 /** Fallos al pagar que tienen una salida concreta: qué se dice y a dónde se va a arreglarlo. */
 const PAY_ERRORS: Partial<
@@ -47,7 +48,10 @@ const PAY_ERRORS: Partial<
     text: 'banco.noFunds',
     action: { label: 'tienda.topUp', href: '/banco/recargar' },
   },
-  NOT_FOUND: { text: 'tienda.needsAccount', action: { label: 'tienda.openAccount', href: '/banco' } },
+  NOT_FOUND: {
+    text: 'tienda.needsAccount',
+    action: { label: 'tienda.openAccount', href: '/banco' },
+  },
   FORBIDDEN: {
     text: 'tienda.needsVerified',
     action: { label: 'tienda.verify', href: '/verificacion' },
@@ -66,7 +70,7 @@ function useFreshCart(lines: CartLine[]) {
 
 /** Sin nombre ni dirección escritos, propone los del último pedido. */
 function useLastShipping() {
-  const { data } = useFocusedResource(tiendaApi.orders);
+  const { data } = useFocusedResource(loadOrders);
   const last = data?.orders.find((order) => order.address);
   const recipient = last?.recipient;
   const address = last?.address;
@@ -330,8 +334,14 @@ export function Checkout({
           tone="info"
           title={t('tienda.lostTitle')}
           text={t('tienda.lostText')}
-          actionLabel={t('tienda.seeOrder')}
-          onAction={() => openOrders(lost)}
+          actions={
+            <Button
+              label={t('tienda.seeOrder')}
+              variant="secondary"
+              small
+              onPress={() => openOrders(lost)}
+            />
+          }
         />
       ) : null}
       {cart ? <Unavailable {...cart} onQuantity={onQuantity} /> : null}

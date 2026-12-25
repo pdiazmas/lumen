@@ -1,6 +1,12 @@
 import type { CartItem, OwnProduct, SellerPanel, ShopOrder } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { addToCart, priceShopCart, resetShopCart, useShopCart } from '@/pillars/tienda/cartStore';
+import {
+  addToCart,
+  priceShopCart,
+  resetShopCart,
+  setShipping,
+  useShopCart,
+} from '@/pillars/tienda/cartStore';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { PRODUCT, PRODUCT_CARD, SELLER_ORDER, SHOP, SHOP_ORDER } from '@/testing/tiendaFixtures';
 import { useSession } from '@/state/session';
@@ -31,30 +37,32 @@ describe('carrito (los precios los pone el servidor)', () => {
     const other = { ...SHOP, id: AD_ID, name: 'Otra', shippingCents: 0 };
     const priced = priceShopCart(
       [
-        { variantId: BLUE!.id, quantity: 5 },
-        { variantId: WHITE!.id, quantity: 1 },
-        { variantId: AD_ID, quantity: 2 },
+        { variantId: BLUE!.id, quantity: 5, seenCents: 2000 },
+        { variantId: WHITE!.id, quantity: 1, seenCents: 1800 },
+        { variantId: AD_ID, quantity: 2, seenCents: 500 },
       ],
       [item(), item({ variantId: AD_ID, priceCents: 500, shop: other })],
     );
     expect(priced).toMatchObject({
-      changed: true,
+      reduced: true,
+      gone: [WHITE!.id],
       subtotalCents: 3 * 1800 + 2 * 500,
       shippingCents: 350,
       totalCents: 6750,
     });
     expect(priced.groups.map((group) => group.shop.name)).toEqual(['Taller Nou', 'Otra']);
+    // Se avisa del precio que ha cambiado desde que se añadió, y solo de ese.
+    expect(priced.groups.map((group) => group.lines[0]!.wasCents)).toEqual([2000, null]);
   });
 
-  test('la línea recuerda el anuncio y todo se borra al cerrar sesión', async () => {
-    addToCart(BLUE!.id, AD_ID);
-    addToCart(BLUE!.id);
+  test('no pasa de lo que queda y todo se borra al cerrar sesión', async () => {
+    for (let i = 0; i < 5; i++) addToCart(BLUE!, 1800);
     expect(useShopCart.getState().lines).toEqual([
-      { variantId: BLUE!.id, quantity: 2, adId: AD_ID },
+      { variantId: BLUE!.id, quantity: 3, seenCents: 1800 },
     ]);
-    useShopCart.setState({ address: SHOP_ORDER.address });
+    setShipping({ city: 'Lleida' });
     await useSession.getState().signOut();
-    expect(useShopCart.getState()).toMatchObject({ lines: [], address: '' });
+    expect(useShopCart.getState()).toMatchObject({ lines: [], shipping: { city: '' } });
   });
 });
 
@@ -68,12 +76,14 @@ describe('comprar (TIE-01 a TIE-05)', () => {
   test('la portada enseña productos y filtra por categoría y guardados', async () => {
     const list = { products: [PRODUCT_CARD], nextPage: null };
     const calls = mockServer({
-      '/v1/tienda/products': [list, list, { products: [], nextPage: null }],
+      '/v1/tienda/products': [list, list, list, { products: [], nextPage: null }],
     });
     await renderRouter(routes(), { initialUrl: '/tienda' });
     expect(await screen.findByRole('button', { name: /Taza de gres/ })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hogar' }));
     await waitFor(() => expect(calls.at(-1)?.query).toContain('category=hogar'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Todo' }));
+    await waitFor(() => expect(calls.at(-1)?.query).not.toContain('category'));
     await fireEvent.press(screen.getByRole('button', { name: 'Guardados' }));
     expect(await screen.findByText('Aún no has guardado nada')).toBeTruthy();
     expect(calls.at(-1)?.query).toContain('saved=1');
@@ -85,20 +95,23 @@ describe('comprar (TIE-01 a TIE-05)', () => {
       [`${PRODUCT_PATH}/reviews`]: [{ reviews: [], canReview: false }],
     });
     await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
-    expect(await screen.findByText('Elige una opción')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Blanca' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Blanca · Agotado' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Azul' }));
     expect(await screen.findByText('Quedan 3')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Al carrito' }));
+    expect(await screen.findByText('Añadido al carrito')).toBeTruthy();
+    expect(useShopCart.getState().lines).toEqual([
+      { variantId: BLUE!.id, quantity: 1, seenCents: 1800 },
+    ]);
     await fireEvent.press(screen.getByRole('button', { name: 'Comprar' }));
-    expect(screen).toHavePathname('/tienda/carrito');
-    expect(useShopCart.getState().lines).toEqual([{ variantId: BLUE!.id, quantity: 1 }]);
+    expect(screen).toHavePathname('/tienda/comprar');
   });
 
   test('se paga lo que se ve, con la dirección del último pedido, y se abre el pedido', async () => {
-    addToCart(BLUE!.id, AD_ID);
+    addToCart(BLUE!, 1800);
     const calls = mockServer({
       '/v1/tienda/cart': [{ items: [item()] }],
-      '/v1/tienda/orders': [{ orders: [SHOP_ORDER] }],
+      '/v1/tienda/orders': [{ orders: [SHOP_ORDER], nextPage: null }],
       '/v1/tienda/purchases': [{ orders: [SHOP_ORDER] }],
       [ORDER_PATH]: [SHOP_ORDER],
     });
@@ -106,7 +119,7 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     expect(await screen.findByText('Preparándose')).toBeTruthy();
     expect(screen).toHavePathname(`/tienda/pedido/${SHOP_ORDER.id}`);
     expect(calls.find((c) => c.path === '/v1/tienda/purchases')?.body).toEqual({
-      lines: [{ variantId: BLUE!.id, quantity: 1, adId: AD_ID }],
+      lines: [{ variantId: BLUE!.id, quantity: 1 }],
       recipient: SHOP_ORDER.recipient,
       address: SHOP_ORDER.address,
       expectedTotalCents: 2150,
@@ -116,10 +129,10 @@ describe('comprar (TIE-01 a TIE-05)', () => {
   });
 
   test('si el precio cambia mientras se paga, avisa y no cobra', async () => {
-    addToCart(BLUE!.id);
+    addToCart(BLUE!, 1800);
     mockServer({
       '/v1/tienda/cart': [{ items: [item()] }, { items: [item({ priceCents: 2000 })] }],
-      '/v1/tienda/orders': [{ orders: [SHOP_ORDER] }],
+      '/v1/tienda/orders': [{ orders: [SHOP_ORDER], nextPage: null }],
       '/v1/tienda/purchases': [serverFailure(409, 'CONFLICT')],
     });
     await pay();
@@ -134,14 +147,79 @@ describe('comprar (TIE-01 a TIE-05)', () => {
       status: 'entregado',
       returnUntil: '2027-01-07T10:00:00.000Z',
     };
+    const returning: ShopOrder = {
+      ...delivered,
+      status: 'devolucion',
+      returnUntil: null,
+      returnAddress: 'Carrer Nou 1, 25001 Lleida',
+    };
     const calls = mockServer({
-      [ORDER_PATH]: [delivered, { ...delivered, status: 'devolucion', returnUntil: null }],
+      [ORDER_PATH]: [delivered],
+      [`${ORDER_PATH}/return`]: [returning],
+      [`${ORDER_PATH}/return/shipment`]: [
+        { ...returning, returnSentAt: '2026-12-26T10:00:00.000Z', returnTracking: 'ZZ9' },
+      ],
     });
     await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: 'Devolver' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Pedir la devolución' }));
     expect(await screen.findByText('Devolución pedida')).toBeTruthy();
     expect(calls.find((c) => c.path === `${ORDER_PATH}/return`)?.body).toEqual({ text: '' });
+    // Se ve a dónde mandarlo y, al decir que ya ha salido, su seguimiento.
+    expect(screen.getByText('Taller Nou, Carrer Nou 1, 25001 Lleida')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ya lo he enviado' }));
+    await fireEvent.changeText(await screen.findByLabelText('Número de seguimiento'), 'ZZ9');
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar el envío' }));
+    expect(await screen.findByText('ZZ9')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Me lo quedo' })).toBeNull();
+  });
+
+  test('si no llega se reclama, y se ve lo que contesta la tienda', async () => {
+    const late: ShopOrder = {
+      ...SHOP_ORDER,
+      status: 'enviado',
+      shippedAt: '2026-12-25T10:00:00.000Z',
+      canClaim: true,
+    };
+    mockServer({
+      [ORDER_PATH]: [late],
+      [`${ORDER_PATH}/claim`]: [
+        { ...late, status: 'incidencia', canClaim: false, disputeText: 'Consta como entregado' },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/pedido/${SHOP_ORDER.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'No me ha llegado' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Avisar a la tienda' }));
+    expect(await screen.findByText('No ha llegado')).toBeTruthy();
+    expect(screen.getByText('Taller Nou dice: «Consta como entregado»')).toBeTruthy();
+    expect(screen.getByText(/Lo revisa el equipo de LUMEN/)).toBeTruthy();
+  });
+
+  test('un producto retirado lo dice, sin «no encontrado»', async () => {
+    mockServer({ [PRODUCT_PATH]: [serverFailure(404, 'NOT_FOUND')] });
+    await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}` });
+    expect(await screen.findByText('Ya no está a la venta')).toBeTruthy();
+  });
+
+  test('una opinión propia se cambia y se borra', async () => {
+    const mine = {
+      id: AD_ID,
+      stars: 4,
+      text: 'Muy bonita',
+      mine: true,
+      returned: false,
+      updatedAt: '2026-12-20T10:00:00.000Z',
+    };
+    const calls = mockServer({
+      [PRODUCT_PATH]: [PRODUCT, PRODUCT],
+      [`${PRODUCT_PATH}/reviews`]: [{ reviews: [mine], canReview: true }],
+      [`${PRODUCT_PATH}/review`]: [{ reviews: [], canReview: true }],
+    });
+    await renderRouter(routes(), { initialUrl: `/tienda/producto/${PRODUCT.id}?opinar=1` });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi opinión' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Borrar mi opinión' }));
+    expect(await screen.findByText('Nadie ha opinado todavía.')).toBeTruthy();
+    expect(calls.some((c) => c.path === `${PRODUCT_PATH}/review`)).toBe(true);
   });
 
   test('denunciar un producto exige un motivo', async () => {
@@ -174,6 +252,8 @@ describe('vender (TIE-07 a TIE-10)', () => {
   };
   const panel = (change: Partial<SellerPanel> = {}): SellerPanel => ({
     shop: { ...SHOP, mine: true },
+    returnAddress: 'Carrer Nou 1, 25001 Lleida',
+    needs: null,
     pending: 1,
     toCollectCents: 1880,
     collectedCents: 0,
@@ -183,7 +263,14 @@ describe('vender (TIE-07 a TIE-10)', () => {
   });
 
   test('sin tienda explica la comisión y se abre con sus datos', async () => {
-    const none = panel({ shop: null, pending: 0, toCollectCents: 0, orders: [], products: [] });
+    const none = panel({
+      shop: null,
+      returnAddress: '',
+      pending: 0,
+      toCollectCents: 0,
+      orders: [],
+      products: [],
+    });
     const calls = mockServer({
       '/v1/tienda/seller': [none, none, panel()],
       '/v1/tienda/seller/shop': [{ ...SHOP, mine: true }],
@@ -193,11 +280,18 @@ describe('vender (TIE-07 a TIE-10)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir mi tienda' }));
     await fireEvent.changeText(await screen.findByLabelText('Nombre de la tienda'), 'Taller Nou');
     await fireEvent.changeText(screen.getByLabelText('Precio del envío en euros'), '3,50');
+    // Sin dirección para las devoluciones no se puede abrir.
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    await fireEvent.changeText(
+      screen.getByLabelText('Dirección para devoluciones'),
+      'Carrer Nou 1, 25001 Lleida',
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() =>
       expect(calls.find((c) => c.path === '/v1/tienda/seller/shop')?.body).toEqual({
         name: 'Taller Nou',
         description: '',
+        returnAddress: 'Carrer Nou 1, 25001 Lleida',
         shippingCents: 350,
         dispatchDays: 2,
       }),
@@ -213,11 +307,36 @@ describe('vender (TIE-07 a TIE-10)', () => {
     });
     await renderRouter(routes(), { initialUrl: '/tienda/vender' });
     await fireEvent.press(await screen.findByRole('button', { name: /Taza de gres \(Azul\)/ }));
-    expect(await screen.findByText('Por venir de un anuncio')).toBeTruthy();
+    expect(await screen.findByText('Por venir de un anuncio (5 %)')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Número de seguimiento'), 'AB123');
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar como enviado' }));
-    expect(await screen.findByText('En camino')).toBeTruthy();
+    expect(await screen.findByText(/^En camino/)).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/shipment'))?.body).toEqual({ tracking: 'AB123' });
+  });
+
+  test('sin identidad verificada lleva a verificarla antes de rellenar nada', async () => {
+    mockServer({
+      '/v1/tienda/seller': [panel({ shop: null, needs: 'identidad', orders: [], products: [] })],
+    });
+    await renderRouter(routes(), { initialUrl: '/tienda/vender' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Verificar mi identidad' }));
+    expect(screen).toHavePathname('/verificacion');
+  });
+
+  test('ante una reclamación se puede pedir que lo revise LUMEN', async () => {
+    const claimed = { ...SELLER_ORDER, status: 'incidencia' as const, claimText: 'No está' };
+    const calls = mockServer({ '/v1/tienda/seller': [panel({ orders: [claimed] })] });
+    await renderRouter(routes(), { initialUrl: '/tienda/vender' });
+    await fireEvent.press(await screen.findByRole('button', { name: /Taza de gres \(Azul\)/ }));
+    expect(await screen.findByText('Quien compró dice: «No está»')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'No estoy de acuerdo' }));
+    await fireEvent.changeText(await screen.findByLabelText('Qué ha pasado'), 'Consta entregado');
+    await fireEvent.press(screen.getByRole('button', { name: 'Pedir que lo revise LUMEN' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/dispute'))?.body).toEqual({
+        text: 'Consta entregado',
+      }),
+    );
   });
 
   test('los anuncios de una tienda piden un reel propio, sin etiquetar nada', async () => {
@@ -262,7 +381,7 @@ describe('vender (TIE-07 a TIE-10)', () => {
       expect(calls.find((c) => c.path.endsWith(`/products/${own.id}`))?.body).toMatchObject({
         priceCents: 1990,
         variants: [
-          { id: BLUE!.id, name: 'Azul', stock: 3 },
+          { id: BLUE!.id, name: 'Azul', stock: 3, seenStock: 3 },
           { name: 'Verde', stock: 4 },
         ],
       }),

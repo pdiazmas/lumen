@@ -123,7 +123,8 @@ export function ListItem({
   };
   if (!onPress) {
     // Con su propia etiqueta y sin controles dentro, la fila entera se lee de una vez.
-    const read = accessibilityLabel && !trailingControl ? { accessible: true, accessibilityLabel } : {};
+    const read =
+      accessibilityLabel && !trailingControl ? { accessible: true, accessibilityLabel } : {};
     return (
       <View {...read} style={style}>
         {content}

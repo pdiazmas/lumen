@@ -1,8 +1,8 @@
 import { STARS_MAX } from '@lumen/contracts';
-import { Button, Chip, Sheet, StatusText, TextField, space } from '@lumen/ui';
-import { useState } from 'react';
+import { Button, Icon, Sheet, StatusText, TextField, size } from '@lumen/ui';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useAction } from '@/api/useAction';
 
 const STARS = Array.from({ length: STARS_MAX }, (_, i) => i + 1);
@@ -12,12 +12,15 @@ export function RatingSheet({
   title,
   commentMax,
   initial,
+  extra,
   onSend,
   onClose,
 }: {
   title: string;
   commentMax: number;
   initial?: { stars: number; text: string };
+  /** Algo más bajo el botón de enviar (borrar la opinión). */
+  extra?: ReactNode;
   onSend: (stars: number, text: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -32,16 +35,25 @@ export function RatingSheet({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('common.rating.stars')}
-        style={{ flexDirection: 'row', gap: space[2] }}
+        style={{ flexDirection: 'row' }}
       >
         {STARS.map((value) => (
-          <Chip
+          // Se reparten el ancho: las cinco caben en cualquier pantalla y con cualquier letra.
+          <Pressable
             key={value}
-            label={String(value)}
-            icon="estrella"
-            selected={stars === value}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.rating.starsCount', { count: value })}
+            accessibilityState={{ selected: stars === value }}
             onPress={() => setStars(value)}
-          />
+            style={{
+              flex: 1,
+              minHeight: size.control,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="estrella" size={32} solid={!!stars && value <= stars} />
+          </Pressable>
         ))}
       </View>
       <TextField
@@ -59,6 +71,7 @@ export function RatingSheet({
         loading={send.busy}
         onPress={stars ? () => void send.run() : undefined}
       />
+      {extra}
     </Sheet>
   );
 }
