@@ -1,5 +1,6 @@
 import { LumenError, type Filter } from '@lumen/contracts';
 import sharp from 'sharp';
+import { lightQueue, MediaUnavailableError } from './queue';
 
 const MAX_SIDE = 2048;
 /** 24 MP: de sobra para una foto de móvil y lejos de una imagen hecha para agotar memoria (SEG-53). */
@@ -22,6 +23,16 @@ export function photoFilter(image: sharp.Sharp, filter: Filter): sharp.Sharp {
   }
 }
 
+async function encode(input: Buffer, filter: Filter) {
+  const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
+  const { format } = await image.metadata();
+  if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
+  return photoFilter(image.rotate(), filter)
+    .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 85, mozjpeg: true })
+    .toBuffer({ resolveWithObject: true });
+}
+
 /**
  * Vuelve a codificar la foto: aplica la orientación y el filtro, la limita a 2048 px y la guarda
  * como JPEG sin ningún metadato (ni ubicación ni cámara, SEC-31). Lo que no es una imagen válida
@@ -29,14 +40,9 @@ export function photoFilter(image: sharp.Sharp, filter: Filter): sharp.Sharp {
  */
 export async function cleanPhoto(input: Buffer, filter: Filter = 'normal') {
   try {
-    const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
-    const { format } = await image.metadata();
-    if (!format || !ACCEPTED.has(format)) throw new LumenError('VALIDATION_FAILED');
-    return await photoFilter(image.rotate(), filter)
-      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85, mozjpeg: true })
-      .toBuffer({ resolveWithObject: true });
+    return await lightQueue(() => encode(input, filter));
   } catch (error) {
-    throw error instanceof LumenError ? error : new LumenError('VALIDATION_FAILED');
+    const known = error instanceof LumenError || error instanceof MediaUnavailableError;
+    throw known ? error : new LumenError('VALIDATION_FAILED');
   }
 }

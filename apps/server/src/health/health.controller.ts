@@ -1,7 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { HealthResponse } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
+import { databasesReady } from '../database';
 import { Public } from '../security/decorators';
 
 @Controller('v1/health')
@@ -18,5 +19,16 @@ export class HealthController {
       version: process.env.npm_package_version ?? '0.0.0',
       pillars: [...this.flags.compiledPillars],
     };
+  }
+
+  /**
+   * ¿Puede atender a alguien? A diferencia de la de vida, pregunta a las bases. No sirve para decidir
+   * un reinicio: reiniciar no arregla una base caída.
+   */
+  @Public()
+  @Get('ready')
+  async ready(): Promise<HealthResponse> {
+    if (!(await databasesReady())) throw new ServiceUnavailableException();
+    return this.get();
   }
 }

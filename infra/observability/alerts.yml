@@ -20,6 +20,12 @@ groups:
         labels: { severity: urgente }
         annotations:
           summary: 'Más del 1 % de errores 5xx en {{ $labels.area }}'
+      - alert: TareaFallida
+        # Dos pasadas seguidas: una sola puede ser un corte pasajero, y la siguiente la repite.
+        expr: increase(lumen_tasks_failed_total[2h]) >= 2
+        labels: { severity: aviso }
+        annotations:
+          summary: 'La tarea de fondo «{{ $labels.task }}» no se completa'
       - alert: ServidorCaido
         # NFR-02: 99,5 % mensual son unas 3,6 horas; se avisa al minuto.
         expr: up{job="lumen-server"} == 0

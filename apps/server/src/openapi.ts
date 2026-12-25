@@ -1634,6 +1634,15 @@ export function buildOpenApi() {
   });
   registry.registerPath({
     method: 'get',
+    path: '/v1/health/ready',
+    summary: 'Comprobación de que las bases de datos contestan',
+    responses: {
+      200: { description: 'OK', content: { 'application/json': { schema: HealthResponseSchema } } },
+      503: { description: 'Alguna base no contesta', ...error },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
     path: '/v1/flags/pillars',
     summary: 'Pilares activos para el contexto actual (TRV-18)',
     responses: {

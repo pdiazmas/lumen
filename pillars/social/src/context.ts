@@ -32,4 +32,6 @@ export interface SocialContext {
   identity: IdentityPort;
   blobs: BlobStore;
   clock: Clock;
+  /** Ancho máximo de los vídeos, si el servidor es demasiado pequeño para 1080. */
+  videoMaxWidth?: number;
 }

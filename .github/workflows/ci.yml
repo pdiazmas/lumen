@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main, test, alpha, beta]
+  # Los avisos de seguridad nuevos salen aunque nadie suba código.
+  schedule: [{ cron: '0 6 * * 1' }]
 
 permissions:
   contents: read
@@ -26,6 +28,7 @@ env:
 jobs:
   calidad:
     name: Lint, tipos, pruebas y pilares
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -80,15 +83,14 @@ jobs:
           sudo -u postgres psql -qc "alter user postgres password 'postgres'"
           pnpm test:postgres
           url=postgres://postgres:postgres@localhost:5432
-          export NODE_ENV=development LUMEN_PILLARS=social,citas DATABASE_URL=$url/lumen
+          export NODE_ENV=development LUMEN_PILLARS=social,citas
           for module in identity messaging social citas moderation support analytics staff ledger comida trabajo tienda; do
             sudo -u postgres createdb "lumen_$module"
             export "${module^^}_DATABASE_URL=$url/lumen_$module"
           done
-          sudo -u postgres createdb lumen
           for key in IDENTITY CITAS STAFF; do export "${key}_MASTER_KEY=$(openssl rand -base64 32)"; done
           node apps/server/dist/main.js > server.log 2>&1 &
-          for _ in $(seq 60); do curl -sf localhost:3000/v1/health && exit 0; sleep 1; done
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && exit 0; sleep 1; done
           cat server.log
           exit 1
       # En test y main la app y el servidor solo llevan Social y Citas: las pruebas corren también así.
@@ -114,10 +116,11 @@ jobs:
           semgrep scan --metrics=off --error --severity ERROR --severity WARNING
           --config security/semgrep --config p/typescript --config p/nodejs --config p/secrets --config p/docker-compose
       - name: osv-scanner (vulnerabilidades en dependencias)
-        run: docker run --rm -v "$PWD:/src" "ghcr.io/google/osv-scanner:v${OSV_SCANNER_VERSION}" scan source --config /src/osv-scanner.toml --lockfile /src/pnpm-lock.yaml
+        run: docker run --rm -v "$PWD:/src" "ghcr.io/google/osv-scanner:v${OSV_SCANNER_VERSION}" scan source --config /src/osv-scanner.toml --lockfile /src/pnpm-lock.yaml --lockfile /src/packages/crypto/rust/Cargo.lock
 
   contenedor:
     name: SBOM y análisis del contenedor
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -127,6 +130,19 @@ jobs:
         run: docker build -f infra/docker/server.Dockerfile -t lumen-server:ci .
       - name: Construir la imagen de las copias de seguridad
         run: docker build -f infra/docker/server.Dockerfile --target backup -t lumen-backup:ci .
+      # La imagen tal y como se despliega: sin privilegios, de solo lectura y solo con lo de producción.
+      - name: La imagen arranca y atiende
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "alter user postgres password 'postgres'"
+          url=postgres://postgres:postgres@localhost:5432
+          docker run -d --name lumen --network host --read-only --tmpfs /tmp --cap-drop ALL \
+            -e NODE_ENV=development -e DEV_BLOB_DIR=/tmp/blobs -e "DATABASE_SERVER_URL=$url" \
+            -e "IDENTITY_MASTER_KEY=$(openssl rand -base64 32)" -e "CITAS_MASTER_KEY=$(openssl rand -base64 32)" \
+            -e "STAFF_MASTER_KEY=$(openssl rand -base64 32)" lumen-server:ci
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && exit 0; sleep 1; done
+          docker logs lumen
+          exit 1
       - name: SBOM (syft)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
@@ -137,6 +153,8 @@ jobs:
             upload-artifact: true,
           }
       - name: trivy (vulnerabilidades críticas y altas bloquean)
-        run: >
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "aquasec/trivy:${TRIVY_VERSION}"
-          image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress lumen-server:ci
+        run: |
+          for image in lumen-server:ci lumen-backup:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "aquasec/trivy:${TRIVY_VERSION}" \
+              image --exit-code 1 --severity CRITICAL,HIGH --ignore-unfixed --no-progress "$image"
+          done

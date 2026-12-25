@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ThrottlerException } from '@nestjs/throttler';
 import {
   ERROR_MESSAGES,
@@ -37,6 +44,8 @@ const UNAVAILABLE_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
+  // Sin sitio o memoria para recodificar un archivo subido.
+  'MEDIA_UNAVAILABLE',
   // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
   '57014',
   '55P03',
@@ -54,6 +63,7 @@ const UNAVAILABLE_MESSAGES = /^(timeout exceeded when trying to connect|Connecti
 
 /** ¿Falla porque la base o el almacén no contestan? Mira también la causa que envuelve Drizzle. */
 export function isUnavailable(error: unknown): boolean {
+  if (error instanceof ServiceUnavailableException) return true;
   if (!(error instanceof Error)) return false;
   const { code } = error as { code?: unknown };
   return (

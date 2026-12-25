@@ -43,6 +43,7 @@ export async function bootstrapSocial(
     identity: socialIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },
+    videoMaxWidth: config.videoMaxWidth,
   });
   return { social, close };
 }

@@ -1,8 +1,15 @@
 import { LumenError } from '@lumen/contracts';
 import type { ExecutionContext } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { ThrottlerStorageService } from '@nestjs/throttler';
 import { AUTH_THROTTLE } from '../identity/auth.controller';
-import { PROFILE_READS_PER_HOUR, ProfileReadsGuard } from './throttling';
+import {
+  floodGate,
+  networkOf,
+  PROFILE_READS_PER_HOUR,
+  ProfileReadsGuard,
+  throttlers,
+} from './throttling';
 
 const asAccount = (accountId: string) =>
   ({
@@ -29,5 +36,34 @@ describe('límite de las rutas de acceso (SEG-02)', () => {
       AUTH_THROTTLE.default.getTracker({ ip: '203.0.113.7', headers: { authorization } });
     expect(from('Bearer uno')).toBe(from('Bearer otro'));
     expect(from('Bearer uno')).toBe('ip:203.0.113.7');
+  });
+});
+
+describe('de qué red llega cada petición (SEG-97)', () => {
+  test('un /64 de IPv6 es una sola red; IPv4 cuenta entera, también escrita como IPv6', () => {
+    expect(networkOf('2001:db8:1:1::7')).toBe('2001:db8:1:1::/64');
+    expect(networkOf('2001:0db8:1:1:a:b:c:d')).toBe(networkOf('2001:db8:1:1::7'));
+    expect(networkOf('2001:db8:1:2::7')).not.toBe(networkOf('2001:db8:1:1::7'));
+    expect(networkOf('::1')).toBe('0:0:0:0::/64');
+    expect(networkOf('::ffff:203.0.113.7')).toBe('203.0.113.7');
+    expect(networkOf('203.0.113.7')).toBe('203.0.113.7');
+  });
+
+  test('el techo por red se mira antes que la sesión (SEG-95)', () => {
+    expect(throttlers(120).map(({ name }) => name)).toEqual(['ip', 'default']);
+  });
+
+  test('pasado el techo de todas las rutas juntas, ni se lee el cuerpo (SEG-96)', async () => {
+    const storage = new ThrottlerStorageService();
+    const gate = floodGate(storage, 1);
+    const pass = async (ip: string) => {
+      const next = jest.fn();
+      await gate({ ip } as Request, {} as Response, next);
+      return next.mock.calls[0][0];
+    };
+    for (let i = 0; i < 50; i++) expect(await pass('203.0.113.7')).toBeUndefined();
+    expect(await pass('203.0.113.7')).toEqual(new LumenError('RATE_LIMITED'));
+    expect(await pass('203.0.113.8')).toBeUndefined();
+    storage.onApplicationShutdown();
   });
 });

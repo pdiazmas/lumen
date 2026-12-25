@@ -18,7 +18,7 @@ const credential = pasted.pipe(
   z.string().regex(/^[\x21-\x7e]*$/, 'Lleva caracteres que no valen: cópiala de nuevo'),
 );
 
-const EnvSchema = z.object({
+export const EnvSchema = z.object({
   /**
    * `preview` es la versión de prueba alojada en internet: proveedores simulados y datos sintéticos,
    * como en desarrollo, pero detrás de HTTPS y con el buzón de códigos cerrado con clave.
@@ -38,6 +38,11 @@ const EnvSchema = z.object({
     .string()
     .regex(/^\d+(kb|mb)$/)
     .default('100kb'),
+  /**
+   * Cuántos proxies propios hay delante en internet: la IP de cada cliente se lee contando desde el
+   * final de `X-Forwarded-For`. De menos, todos comparten límites; de más, cualquiera se inventa la suya.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
   /** Base de datos de identidad, separada del resto (NFR-08). */
@@ -47,7 +52,6 @@ const EnvSchema = z.object({
   /** Dominio de las passkeys y orígenes desde los que se crean (NUC-03). */
   WEBAUTHN_RP_ID: z.string().default('localhost'),
   WEBAUTHN_ORIGINS: z.string().default('http://localhost:8081'),
-  /** Resultado del proveedor de verificación simulado (solo desarrollo). */
   /** Base de datos de la mensajería, separada (NFR-08). Necesita la identidad. */
   MESSAGING_DATABASE_URL: z.url().optional(),
   /** Base de datos del pilar Social, con su propio esquema (NFR-08). Necesita la identidad. */
@@ -95,6 +99,8 @@ const EnvSchema = z.object({
     .optional(),
   S3_ACCESS_KEY: credential.optional(),
   S3_SECRET_KEY: credential.optional(),
+  /** Ancho máximo de los vídeos recodificados: con 720 basta un servidor de 512 MB. */
+  VIDEO_MAX_WIDTH: z.coerce.number().int().min(360).max(1080).default(1080),
   /** Solo en desarrollo sin S3: carpeta donde se guardan los archivos subidos. */
   DEV_BLOB_DIR: z.string().min(1).default('.data/blobs'),
   /** Servidor de llamadas LiveKit autoalojado (MSG-17): dirección para los móviles y credenciales. */
@@ -112,6 +118,7 @@ const EnvSchema = z.object({
   SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
+  /** Resultado del proveedor de verificación simulado. */
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
     .default('approved'),
@@ -129,6 +136,9 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   bodyLimit: string;
   corsOrigins: string[];
+  /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
+  trustedProxies: number;
+  videoMaxWidth: number;
   identity?: {
     databaseUrl: string;
     masterKey: Uint8Array;
@@ -188,8 +198,33 @@ export interface S3Config {
   secretAccessKey: string;
 }
 
-function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
-  if (!e.S3_ENDPOINT || !e.S3_BUCKET || !e.S3_ACCESS_KEY || !e.S3_SECRET_KEY) return undefined;
+type EnvValues = z.infer<typeof EnvSchema>;
+
+/** ¿Está en internet, delante de personas? */
+const hosted = (e: EnvValues) => e.NODE_ENV === 'preview' || e.NODE_ENV === 'production';
+
+/**
+ * Un servicio se configura entero o nada: a medias, el servidor arrancaría sin él y sin decirlo.
+ * Devuelve si está configurado.
+ */
+function complete<K extends keyof EnvValues>(
+  e: EnvValues,
+  what: string,
+  ...names: K[]
+): e is EnvValues & Record<K, NonNullable<EnvValues[K]>> {
+  const missing = names.filter((name) => !e[name]);
+  if (missing.length === names.length) return false;
+  if (missing.length) throw new Error(`Para ${what} falta ${missing.join(', ')}`);
+  return true;
+}
+
+function s3Config(e: EnvValues): S3Config | undefined {
+  // Las credenciales solas no bastan para pensar que se quiere: .env.example las trae puestas.
+  if (!e.S3_ENDPOINT && !e.S3_BUCKET) return undefined;
+  if (
+    !complete(e, 'guardar archivos', 'S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY', 'S3_SECRET_KEY')
+  )
+    return undefined;
   return {
     endpoint: e.S3_ENDPOINT,
     region: e.S3_REGION,
@@ -199,30 +234,25 @@ function s3Config(e: z.infer<typeof EnvSchema>): S3Config | undefined {
   };
 }
 
-function emailConfig(e: z.infer<typeof EnvSchema>): EmailConfig | undefined {
-  if (!e.BREVO_API_KEY && !e.EMAIL_FROM) return undefined;
-  if (!e.BREVO_API_KEY || !e.EMAIL_FROM)
-    throw new Error('Para enviar emails hacen falta BREVO_API_KEY y EMAIL_FROM.');
+function emailConfig(e: EnvValues): EmailConfig | undefined {
+  if (!complete(e, 'enviar emails', 'BREVO_API_KEY', 'EMAIL_FROM')) return undefined;
   return { apiKey: e.BREVO_API_KEY, from: e.EMAIL_FROM };
 }
 
-function smsConfig(e: z.infer<typeof EnvSchema>): SmsConfig | undefined {
-  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM } = e;
-  if (!TWILIO_ACCOUNT_SID && !TWILIO_AUTH_TOKEN && !TWILIO_FROM) return undefined;
-  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM)
-    throw new Error(
-      'Para enviar SMS hacen falta TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN y TWILIO_FROM.',
-    );
+function smsConfig(e: EnvValues): SmsConfig | undefined {
+  if (!complete(e, 'enviar SMS', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM'))
+    return undefined;
   return {
-    accountSid: TWILIO_ACCOUNT_SID,
-    authToken: TWILIO_AUTH_TOKEN,
-    from: TWILIO_FROM,
+    accountSid: e.TWILIO_ACCOUNT_SID,
+    authToken: e.TWILIO_AUTH_TOKEN,
+    from: e.TWILIO_FROM,
     prefixes: list(e.SMS_PREFIXES),
   };
 }
 
-function liveKitConfig(e: z.infer<typeof EnvSchema>): LiveKitConfig | undefined {
-  if (!e.LIVEKIT_URL || !e.LIVEKIT_API_KEY || !e.LIVEKIT_API_SECRET) return undefined;
+function liveKitConfig(e: EnvValues): LiveKitConfig | undefined {
+  if (!complete(e, 'las llamadas', 'LIVEKIT_URL', 'LIVEKIT_API_KEY', 'LIVEKIT_API_SECRET'))
+    return undefined;
   return { url: e.LIVEKIT_URL, apiKey: e.LIVEKIT_API_KEY, apiSecret: e.LIVEKIT_API_SECRET };
 }
 
@@ -239,8 +269,12 @@ function masterKey(name: string, value: string): Uint8Array {
   return key;
 }
 
-function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
-  if (!e.IDENTITY_DATABASE_URL || !e.IDENTITY_MASTER_KEY) return undefined;
+/** Sin identidad no hay ningún módulo: en internet sería un servidor vacío que dice estar bien. */
+function identityConfig(e: EnvValues): AppConfig['identity'] {
+  if (!complete(e, 'las cuentas', 'IDENTITY_DATABASE_URL', 'IDENTITY_MASTER_KEY')) {
+    if (hosted(e)) throw new Error('Faltan IDENTITY_DATABASE_URL e IDENTITY_MASTER_KEY');
+    return undefined;
+  }
   return {
     databaseUrl: e.IDENTITY_DATABASE_URL,
     masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
@@ -250,7 +284,7 @@ function identityConfig(e: z.infer<typeof EnvSchema>): AppConfig['identity'] {
 }
 
 /** Sin clave maestra, Citas no arranca: sus datos sensibles se guardan cifrados (SEC-15). */
-function citasConfig(e: z.infer<typeof EnvSchema>): AppConfig['citas'] {
+function citasConfig(e: EnvValues): AppConfig['citas'] {
   if (!e.CITAS_DATABASE_URL) return undefined;
   if (!e.CITAS_MASTER_KEY) throw new Error('Falta CITAS_MASTER_KEY para el pilar Citas');
   return {
@@ -260,7 +294,7 @@ function citasConfig(e: z.infer<typeof EnvSchema>): AppConfig['citas'] {
 }
 
 /** El panel interno exige moderación y su propia clave maestra. */
-function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
+function staffConfig(e: EnvValues): AppConfig['staff'] {
   if (!e.STAFF_DATABASE_URL) return undefined;
   if (!e.STAFF_MASTER_KEY) throw new Error('Falta STAFF_MASTER_KEY para el panel interno');
   if (!e.MODERATION_DATABASE_URL) throw new Error('El panel interno necesita la moderación');
@@ -276,7 +310,7 @@ function staffConfig(e: z.infer<typeof EnvSchema>): AppConfig['staff'] {
   };
 }
 
-function devOutboxConfig(e: z.infer<typeof EnvSchema>): AppConfig['devOutbox'] {
+function devOutboxConfig(e: EnvValues): AppConfig['devOutbox'] {
   if (e.NODE_ENV === 'development') return { key: e.DEV_OUTBOX_KEY };
   if (e.NODE_ENV !== 'preview') return undefined;
   if (!e.DEV_OUTBOX_KEY) throw new Error('Falta DEV_OUTBOX_KEY: el buzón estaría abierto a todos.');
@@ -326,6 +360,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
+    trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
+    videoMaxWidth: e.VIDEO_MAX_WIDTH,
     identity: identityConfig(e),
     confirmSensitive: e.CONFIRM_SENSITIVE_ACTIONS
       ? e.CONFIRM_SENSITIVE_ACTIONS === 'true'

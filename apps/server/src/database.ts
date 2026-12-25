@@ -21,6 +21,8 @@ const MIGRATION_LOCK = 7_214_001;
 const POOL_LIMITS = {
   max: 8,
   connectionTimeoutMillis: 10_000,
+  // Más que los 45 s con los que la app pregunta por avisos: si no, cada vez se abren de nuevo.
+  idleTimeoutMillis: 60_000,
   statement_timeout: 15_000,
   idle_in_transaction_session_timeout: 15_000,
 };
@@ -95,6 +97,21 @@ export function createPool(url: string, limits: Partial<typeof POOL_LIMITS> = {}
   return pool;
 }
 
+/** Los grupos abiertos, para saber si las bases contestan. */
+const pools = new Set<Pool>();
+
+/** ¿Contestan todas las bases en `withinMs`? */
+export async function databasesReady(withinMs = 2_000): Promise<boolean> {
+  const late = new Promise<never>((_, reject) => {
+    setTimeout(() => reject(new Error('Sin respuesta')), withinMs).unref();
+  });
+  const answers = Promise.all([...pools].map((pool) => pool.query('select 1')));
+  return Promise.race([answers, late]).then(
+    () => true,
+    () => false,
+  );
+}
+
 /**
  * Conecta con la base de datos de un módulo, cada uno con la suya (NFR-08), y aplica sus
  * migraciones antes de arrancar.
@@ -107,5 +124,10 @@ export async function openDatabase<S extends Record<string, unknown>>(
   await ensureDatabase(url);
   await applyMigrations(url, migrationsFolder);
   const pool = createPool(url);
-  return { db: drizzle({ client: pool, schema }), close: () => pool.end() };
+  pools.add(pool);
+  const close = async () => {
+    pools.delete(pool);
+    await pool.end();
+  };
+  return { db: drizzle({ client: pool, schema }), close };
 }

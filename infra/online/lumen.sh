@@ -11,6 +11,7 @@ set -euo pipefail
 app=/opt/lumen
 config=/etc/lumen/lumen.env
 backups=/var/backups/lumen
+state=/etc/lumen
 cd "$app"
 
 compose() {
@@ -19,28 +20,33 @@ compose() {
 
 # Si la versión nueva no responde, vuelve la imagen anterior. Las migraciones ya aplicadas se quedan.
 desplegar() {
-  local previous
+  local previous current
   previous="$(docker image inspect --format '{{.Id}}' lumen-server 2>/dev/null || true)"
+  current="$(git rev-parse HEAD)"
   compose --profile backup build
   if ! compose up -d --remove-orphans --wait --wait-timeout 300; then
     compose logs --tail 50 server >&2
+    echo "$current" >"$state/averiado"
     if [[ -n "$previous" ]]; then
       docker tag "$previous" lumen-server
       compose up -d --no-build --wait --wait-timeout 300
     fi
     return 1
   fi
+  echo "$current" >"$state/desplegado"
   docker image prune -f >/dev/null
   docker builder prune -f --filter until=168h >/dev/null
 }
 
+# Se apunta qué commit está en marcha y cuál no arrancó: uno que solo no se pudo construir (sin red) se
+# vuelve a intentar en la pasada siguiente, y uno que no responde no se repite cada 5 minutos.
 actualizar() {
-  local branch deployed
+  local branch latest
   branch="$(sed -n 's/^LUMEN_BRANCH=//p' "$config")"
   git fetch -q origin "$branch"
-  deployed="$(git rev-parse HEAD)"
-  [[ "$deployed" == "$(git rev-parse FETCH_HEAD)" ]] && return 0
-  git checkout -q --detach FETCH_HEAD
+  latest="$(git rev-parse FETCH_HEAD)"
+  grep -qxs "$latest" "$state/desplegado" "$state/averiado" && return 0
+  git checkout -q --detach "$latest"
   desplegar
 }
 

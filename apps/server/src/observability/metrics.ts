@@ -27,6 +27,14 @@ const errors = new Counter({
   registers: [metricsRegistry],
 });
 
+/** Tareas de fondo que han fallado: devoluciones, pagos programados, borrados por plazo… */
+export const failedTasks = new Counter({
+  name: 'lumen_tasks_failed_total',
+  help: 'Tareas de fondo fallidas',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
 /** `/v1/social/feed` → social; todo lo que no es de un pilar es del núcleo. */
 export function areaOf(path: string): string {
   const segment = path.split('/')[2] ?? '';
@@ -35,9 +43,10 @@ export function areaOf(path: string): string {
 
 export function metricsMiddleware(req: Request, res: Response, next: NextFunction) {
   const end = duration.startTimer();
-  res.on('finish', () => {
+  // `close` salta siempre; `finish`, no si quien pide se cansa de esperar.
+  res.on('close', () => {
     const area = areaOf(req.path);
-    const status = `${Math.floor(res.statusCode / 100)}xx`;
+    const status = res.writableFinished ? `${Math.floor(res.statusCode / 100)}xx` : 'cortada';
     end({ area, method: req.method, status });
     if (res.statusCode >= 500) errors.inc({ area });
   });

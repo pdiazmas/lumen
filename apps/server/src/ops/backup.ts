@@ -4,15 +4,22 @@
  *   node dist/ops/backup.js copia        → una copia cifrada de cada base en BACKUP_DIR/AAAA-MM-DD/
  *   node dist/ops/backup.js comprobar    → restaura la última copia en bases temporales y compara
  *
+ * Al copiar se guarda la huella de cada base, tomada de la misma instantánea que el volcado:
+ * `comprobar` compara con ella y no con la base viva, que para entonces ya ha cambiado. Las copias de
+ * bases distintas son de momentos distintos: el dinero y los pedidos se cuadran con las tareas de
+ * cada hora (docs/ALOJAMIENTO.md, «Restaurar»).
+ *
  * Cada base se vuelca con pg_dump y se cifra por trozos con @lumen/crypto (XChaCha20-Poly1305): una
  * copia cortada, reordenada o con otra clave no se restaura. La clave sale del gestor de secretos
- * (BACKUP_KEY) y la conexión de variables PG*, nunca de la línea de órdenes.
+ * (BACKUP_KEY) y la conexión de BACKUP_DATABASE_URL, nunca de la línea de órdenes.
  */
 import { spawn } from 'node:child_process';
 import { createReadStream, createWriteStream, mkdirSync, readdirSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { Client } from 'pg';
 import {
   initCrypto,
   KEY_BYTES,
@@ -39,6 +46,7 @@ export const DATABASES = [
   'lumen_trabajo',
 ];
 const SUFFIX = '.dump.enc';
+const FINGERPRINTS = 'huellas.json';
 
 /** Reparte un flujo en trozos de tamaño fijo y marca el último. */
 async function* fixedChunks(source: AsyncIterable<Buffer>, size: number) {
@@ -91,7 +99,7 @@ export async function* open(key: Uint8Array, source: AsyncIterable<Buffer>) {
   if (!finished) throw new Error('Copia incompleta');
 }
 
-/** Conexión de pg_dump, pg_restore y psql desde BACKUP_DATABASE_URL, por variables de entorno. */
+/** Conexión de pg_dump y pg_restore desde BACKUP_DATABASE_URL, por variables de entorno. */
 function pgEnv(): NodeJS.ProcessEnv {
   const url = new URL(required('BACKUP_DATABASE_URL'));
   return {
@@ -130,72 +138,100 @@ function run(command: string, args: string[], input?: AsyncIterable<Buffer>) {
   return { stdout: child.stdout, done: Promise.all([exited, fed]).then(() => undefined) };
 }
 
-async function query(database: string, sql: string): Promise<string> {
-  const psql = run('psql', [
-    '--no-psqlrc',
-    '--tuples-only',
-    '--no-align',
-    '-d',
-    database,
-    '-c',
-    sql,
-  ]);
-  let out = '';
-  for await (const data of psql.stdout) out += data;
-  await psql.done;
-  return out.trim();
+/** Huella de una base: cada tabla de cada esquema con su número exacto de filas. */
+const FINGERPRINT = `select coalesce(string_agg(name || '=' || (xpath('/row/n/text()',
+  query_to_xml('select count(*) as n from ' || name, false, true, '')))[1]::text,
+  ', ' order by name), '') as huella
+  from (select format('%I.%I', table_schema, table_name) as name from information_schema.tables
+    where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')) t`;
+
+async function withDatabase<T>(database: string, use: (client: Client) => Promise<T>): Promise<T> {
+  const url = new URL(required('BACKUP_DATABASE_URL'));
+  url.pathname = `/${database}`;
+  const client = new Client({ connectionString: url.href });
+  await client.connect();
+  try {
+    return await use(client);
+  } finally {
+    await client.end();
+  }
 }
 
-/** Huella de una base: cada tabla con su número exacto de filas. */
-const FINGERPRINT = `select string_agg(table_name || '=' || (xpath('/row/n/text()',
-  query_to_xml(format('select count(*) as n from public.%I', table_name), false, true, '')))[1]::text,
-  ', ' order by table_name) from information_schema.tables where table_schema = 'public'`;
+const fingerprint = async (client: Client): Promise<string> =>
+  (await client.query<{ huella: string }>(FINGERPRINT)).rows[0]!.huella;
 
-export async function backup(dir: string, day = new Date().toISOString().slice(0, 10)) {
+/** Vuelca y cifra una base, y devuelve la huella de lo mismo que ha volcado. */
+async function dumpDatabase(database: string, file: string, key: Uint8Array): Promise<string> {
+  return withDatabase(database, async (client) => {
+    await client.query('begin isolation level repeatable read read only');
+    const { rows } = await client.query<{ id: string }>('select pg_export_snapshot() as id');
+    const dump = run('pg_dump', [
+      ...['--format=custom', '--no-owner', `--snapshot=${rows[0]!.id}`],
+      ...['-d', database],
+    ]);
+    const sealed = pipeline(seal(key, dump.stdout), createWriteStream(file, { mode: 0o600 }));
+    await Promise.all([sealed, dump.done]);
+    return fingerprint(client);
+  });
+}
+
+export async function backup(
+  dir: string,
+  day = new Date().toISOString().slice(0, 10),
+  databases = DATABASES,
+) {
   await initCrypto();
   const key = backupKey();
   const target = join(dir, day);
   mkdirSync(target, { recursive: true, mode: 0o700 });
-  for (const database of DATABASES) {
-    const dump = run('pg_dump', ['--format=custom', '--no-owner', '-d', database]);
-    await Promise.all([
-      pipeline(
-        seal(key, dump.stdout),
-        createWriteStream(join(target, database + SUFFIX), { mode: 0o600 }),
-      ),
-      dump.done,
-    ]);
+  const fingerprints: Record<string, string> = {};
+  for (const database of databases) {
+    fingerprints[database] = await dumpDatabase(database, join(target, database + SUFFIX), key);
     process.stdout.write(`${database}: copia cifrada\n`);
   }
+  // Va lo último: una copia sin huellas es una copia a medias.
+  await writeFile(join(target, FINGERPRINTS), JSON.stringify(fingerprints), { mode: 0o600 });
   return target;
 }
 
-/** Restaura cada copia en una base temporal y comprueba que tiene las mismas tablas y filas. */
-export async function restoreCheck(dir: string) {
+/** Restaura la copia de una base en otra temporal y dice si tiene las mismas tablas y filas. */
+async function restoresLike(expected: string | undefined, database: string, file: string) {
+  if (!expected) return false;
+  const scratch = `${database}_restore_check`;
+  const onServer = (order: string) => withDatabase('postgres', (client) => client.query(order));
+  await onServer(`drop database if exists ${scratch}`);
+  await onServer(`create database ${scratch}`);
+  try {
+    const source = open(backupKey(), createReadStream(file));
+    await run('pg_restore', ['--no-owner', '--exit-on-error', '-d', scratch], source).done;
+    return (await withDatabase(scratch, fingerprint)) === expected;
+  } catch (error) {
+    process.stderr.write(`${database}: ${(error as Error).message}\n`);
+    return false;
+  } finally {
+    await onServer(`drop database if exists ${scratch}`);
+  }
+}
+
+/** Restaura la última copia de todas las bases y falla si falta alguna o no coincide con su huella. */
+export async function restoreCheck(dir: string, databases = DATABASES) {
   await initCrypto();
-  const key = backupKey();
-  const day = readdirSync(dir).sort().at(-1);
+  const day = readdirSync(dir)
+    .filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name))
+    .sort()
+    .at(-1);
   if (!day) throw new Error('No hay copias');
+  const fingerprints = JSON.parse(
+    await readFile(join(dir, day, FINGERPRINTS), 'utf8').catch(() => {
+      throw new Error(`La copia del ${day} no se terminó`);
+    }),
+  ) as Record<string, string>;
   const failures: string[] = [];
-  for (const file of readdirSync(join(dir, day)).filter((f) => f.endsWith(SUFFIX))) {
-    const database = file.slice(0, -SUFFIX.length);
-    if (!DATABASES.includes(database)) continue;
-    const scratch = `${database}_restore_check`;
-    await query('postgres', `drop database if exists ${scratch}`);
-    await query('postgres', `create database ${scratch}`);
-    try {
-      const source = open(key, createReadStream(join(dir, day, file)));
-      await run('pg_restore', ['--no-owner', '--exit-on-error', '-d', scratch], source).done;
-      const expected = await query(database, FINGERPRINT);
-      const restored = await query(scratch, FINGERPRINT);
-      const ok = restored === expected;
-      process.stdout.write(
-        `${database}: ${ok ? 'restaurada igual que la original' : 'NO coincide'}\n`,
-      );
-      if (!ok) failures.push(database);
-    } finally {
-      await query('postgres', `drop database if exists ${scratch}`);
-    }
+  for (const database of databases) {
+    const file = join(dir, day, database + SUFFIX);
+    const ok = await restoresLike(fingerprints[database], database, file);
+    process.stdout.write(`${database}: ${ok ? 'restaurada igual que la original' : 'NO vale'}\n`);
+    if (!ok) failures.push(database);
   }
   if (failures.length) throw new Error(`Restauración incompleta: ${failures.join(', ')}`);
 }

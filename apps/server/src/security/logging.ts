@@ -15,7 +15,6 @@ export const REDACT_PATHS = [
   '*.accessToken',
   '*.refreshToken',
   '*.otp',
-  '*.code',
   '*.iban',
   '*.dni',
   '*.document',
@@ -40,6 +39,16 @@ export function safeError(error: unknown): { type: string; code?: string; stack?
   };
 }
 
+/**
+ * La ruta sin consulta y sin de quién es: los identificadores y los @usuarios dirían a quién mira
+ * cada persona (PRI-16).
+ */
+export const routeOf = (url: string): string =>
+  String(url)
+    .split('?')[0]!
+    .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ':id')
+    .replace(/\/(profiles|username-availability)\/[^/]+/g, '/$1/:usuario');
+
 export function loggerParams(level: string, pretty: boolean): Params {
   return {
     pinoHttp: {
@@ -54,7 +63,7 @@ export function loggerParams(level: string, pretty: boolean): Params {
         req: (req: { id: string; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          path: String(req.url).split('?')[0],
+          path: routeOf(req.url),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
         err: safeError,

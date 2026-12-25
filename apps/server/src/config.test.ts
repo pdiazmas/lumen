@@ -1,10 +1,15 @@
-import { loadConfig } from './config';
+import { readFileSync } from 'node:fs';
+import { EnvSchema, loadConfig } from './config';
 
 const base = {
   NODE_ENV: 'test',
   CITAS_DATABASE_URL: 'postgres://lumen@localhost:5432/lumen_citas',
 };
 const key = (bytes: number) => Buffer.alloc(bytes, 7).toString('base64');
+const identity = {
+  IDENTITY_DATABASE_URL: 'postgres://lumen@localhost:5432/lumen_identity',
+  IDENTITY_MASTER_KEY: key(32),
+};
 
 describe('clave maestra de Citas (SEC-15, SEC-16)', () => {
   test('Citas no arranca sin su clave ni con una de tamaño incorrecto', () => {
@@ -60,6 +65,7 @@ describe('bases de datos por módulo (NFR-08)', () => {
       NODE_ENV: 'test',
       DATABASE_SERVER_URL: 'postgres://lumen:clave@db.example/otra?sslmode=require',
       SOCIAL_DATABASE_URL: 'postgres://lumen@aparte.example/social',
+      IDENTITY_MASTER_KEY: key(32),
       CITAS_MASTER_KEY: key(32),
       STAFF_MASTER_KEY: key(32),
     });
@@ -72,14 +78,49 @@ describe('bases de datos por módulo (NFR-08)', () => {
 
 describe('versión de prueba alojada', () => {
   test('no arranca con el buzón de códigos abierto a internet', () => {
-    expect(() => loadConfig({ NODE_ENV: 'preview' })).toThrow('Falta DEV_OUTBOX_KEY');
-    const config = loadConfig({ NODE_ENV: 'preview', DEV_OUTBOX_KEY: 'k'.repeat(32) });
+    const preview = { ...identity, NODE_ENV: 'preview' };
+    expect(() => loadConfig(preview)).toThrow('Falta DEV_OUTBOX_KEY');
+    const config = loadConfig({ ...preview, DEV_OUTBOX_KEY: 'k'.repeat(32) });
     expect(config.devOutbox).toEqual({ key: 'k'.repeat(32) });
   });
 
   test('en producción y en pruebas no hay buzón, aunque se dé una clave', () => {
     for (const NODE_ENV of ['production', 'test'])
-      expect(loadConfig({ NODE_ENV, DEV_OUTBOX_KEY: 'k'.repeat(32) }).devOutbox).toBeUndefined();
+      expect(
+        loadConfig({ ...identity, NODE_ENV, DEV_OUTBOX_KEY: 'k'.repeat(32) }).devOutbox,
+      ).toBeUndefined();
+  });
+});
+
+describe('configuración a medias (DES-02)', () => {
+  test('en internet no arranca sin cuentas: diría que está bien estando vacío', () => {
+    for (const NODE_ENV of ['production', 'preview'])
+      expect(() => loadConfig({ NODE_ENV, DEV_OUTBOX_KEY: 'k'.repeat(32) })).toThrow(
+        'Faltan IDENTITY_DATABASE_URL',
+      );
+    expect(loadConfig({ NODE_ENV: 'test' }).identity).toBeUndefined();
+  });
+
+  test('un servicio a medio configurar no arranca y dice qué falta', () => {
+    const parts = {
+      IDENTITY_MASTER_KEY: { IDENTITY_DATABASE_URL: identity.IDENTITY_DATABASE_URL },
+      LIVEKIT_API_SECRET: { LIVEKIT_URL: 'wss://llamadas.example', LIVEKIT_API_KEY: 'clave' },
+      S3_SECRET_KEY: { S3_BUCKET: 'lumen', S3_ENDPOINT: 'https://a.example', S3_ACCESS_KEY: 'a' },
+    };
+    for (const [missing, env] of Object.entries(parts))
+      expect(() => loadConfig({ NODE_ENV: 'test', ...env })).toThrow(missing);
+    // .env.example trae las credenciales de S3 sin dirección: en local se guarda en una carpeta.
+    expect(loadConfig({ NODE_ENV: 'test', S3_ACCESS_KEY: 'a', S3_SECRET_KEY: 'b' }).s3).toBe(
+      undefined,
+    );
+  });
+
+  test('la IP del cliente solo se acepta de los proxies propios (SEG-92)', () => {
+    const TRUST_PROXY_HOPS = '3';
+    expect(loadConfig({ NODE_ENV: 'development', TRUST_PROXY_HOPS }).trustedProxies).toBe(0);
+    const preview = { ...identity, NODE_ENV: 'preview', DEV_OUTBOX_KEY: 'k'.repeat(32) };
+    expect(loadConfig(preview).trustedProxies).toBe(1);
+    expect(loadConfig({ ...preview, TRUST_PROXY_HOPS }).trustedProxies).toBe(3);
   });
 });
 
@@ -103,6 +144,7 @@ describe('valores pegados desde la web de un proveedor', () => {
       loadConfig({
         NODE_ENV: 'test',
         DATABASE_SERVER_URL: server,
+        IDENTITY_MASTER_KEY: key(32),
         CITAS_MASTER_KEY: key(32),
         STAFF_MASTER_KEY: key(32),
       }).social?.databaseUrl,
@@ -124,5 +166,18 @@ describe('envío de códigos por email y SMS (NUC-01)', () => {
     });
     expect(() => loadConfig({ ...base, BREVO_API_KEY: 'clave' })).toThrow('EMAIL_FROM');
     expect(() => loadConfig({ ...base, TWILIO_FROM: '+34600000000' })).toThrow('TWILIO_AUTH_TOKEN');
+  });
+});
+
+describe('variables de docker-compose.yml (DES-03)', () => {
+  /** Las que el entorno de compose no necesita: van fijas o solo valen sin contenedores. */
+  const FIXED = ['DEV_BLOB_DIR', 'S3_REGION', 'BODY_LIMIT', 'KYC_FAKE_OUTCOME', 'DEV_OUTBOX_KEY'];
+
+  test('todas las que lee el servidor le llegan: una olvidada se ignoraría sin aviso', () => {
+    const compose = readFileSync(`${__dirname}/../../../docker-compose.yml`, 'utf8');
+    const missing = Object.keys(EnvSchema.shape).filter(
+      (name) => !FIXED.includes(name) && !new RegExp(`^ {6}${name}:`, 'm').test(compose),
+    );
+    expect(missing).toEqual([]);
   });
 });

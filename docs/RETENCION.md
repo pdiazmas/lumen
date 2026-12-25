@@ -1,7 +1,7 @@
 # Plazos de conservación y borrado (SEC-32)
 
 Cada dato se guarda solo mientras sirve para lo que se recogió. El servidor borra lo caducado cada
-hora (`apps/server/src/main.ts`) y borrar la cuenta lo borra todo en cascada en cada base: identidad,
+hora (la lista está en `apps/server/src/main.ts`) y borrar la cuenta lo borra todo en cascada en cada base: identidad,
 mensajería, Social, Citas y soporte (`purgeAccount` de cada módulo; las denuncias se conservan, ver Pendiente). El borrado es real: se quitan
 las filas y los archivos, no se marcan como borrados.
 
@@ -23,6 +23,7 @@ las filas y los archivos, no se marcan como borrados.
 | Recuentos de analítica (anónimos)                | 400 días (13 meses)                                                                                          | `AnalyticsService.purgeExpired`                 |
 | Denuncias y decisiones de moderación             | Mientras dure la cuenta; la reclamación, 6 meses                                                             | Moderación (`APPEAL_WINDOW_DAYS`)               |
 | Casos de soporte                                 | Mientras dure la cuenta                                                                                      | Soporte                                         |
+| Sesiones e invitaciones del personal             | 90 días tras caducar; los retos de la llave, al caducar (minutos)                                            | `StaffSessionService.purgeExpired`              |
 | Registro de accesos del personal                 | Sin borrado: es el registro encadenado que exige SEC-21                                                      | `@lumen/staff` (solo se añade)                  |
 | Libro de operaciones de Banco                    | Sin borrado; al cerrar la cuenta queda sin datos de contacto                                                 | `@lumen/wallet` (solo se añade, D-130)          |
 | Pedidos de Comida                                | Mientras dure la cuenta; al borrarla quedan como tickets sin dirección ni notas, y las direcciones se borran | Comida (`purgeAccount`, D-132)                  |

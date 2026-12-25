@@ -6,13 +6,17 @@ import {
   type StaffSession,
 } from '@lumen/contracts';
 import { keyedDigest, randomToken } from '@lumen/crypto';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt } from 'drizzle-orm';
 import { toMember, type AuditService } from './audit';
 import { addMinutes, type StaffContext } from './context';
-import { members, sessions } from './schema';
+import { challenges, invites, members, sessions } from './schema';
 
 const SESSION_MINUTES = 8 * 60;
 const IDLE_MINUTES = 30;
+/** Días que se guardan las sesiones e invitaciones caducadas, como las de las cuentas. */
+const KEEP_DAYS = 90;
+/** Usar el panel alarga la sesión; se apunta como mucho una vez por minuto. */
+const SEEN_EVERY_MINUTES = 1;
 
 export interface StaffPrincipal {
   member: StaffMember;
@@ -61,7 +65,12 @@ export class StaffSessionService {
         ),
       );
     if (!found) return null;
-    await this.ctx.db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.digest, digest));
+    if (found.session.lastSeenAt < addMinutes(now, -SEEN_EVERY_MINUTES)) {
+      await this.ctx.db
+        .update(sessions)
+        .set({ lastSeenAt: now })
+        .where(eq(sessions.digest, digest));
+    }
     return {
       member: toMember(found.member),
       permissions: ROLE_PERMISSIONS[found.member.role],
@@ -74,6 +83,15 @@ export class StaffSessionService {
       .update(sessions)
       .set({ revokedAt: this.ctx.clock.now() })
       .where(eq(sessions.digest, this.digest(token)));
+  }
+
+  /** Borra retos, invitaciones y sesiones que ya no sirven; quién entró queda en el registro. */
+  async purgeExpired(): Promise<void> {
+    const now = this.ctx.clock.now();
+    const before = addMinutes(now, -KEEP_DAYS * 24 * 60);
+    await this.ctx.db.delete(challenges).where(lt(challenges.expiresAt, now));
+    await this.ctx.db.delete(invites).where(lt(invites.expiresAt, before));
+    await this.ctx.db.delete(sessions).where(lt(sessions.expiresAt, before));
   }
 
   private digest(token: string) {
