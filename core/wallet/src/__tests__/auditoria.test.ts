@@ -494,14 +494,12 @@ describe('Peticiones, recibos, nómina y baja', () => {
     await wallet().insights.setBudget(MARTA, 5000);
     expect(await wallet().exportAccount(MARTA)).toMatchObject({
       movements: [{ kind: 'transferencia' }, { kind: 'recarga' }],
-      transfers: [{ beneficiary: 'Fontanería Pons', concept: 'Factura 12' }],
+      bankTransfers: [{ beneficiary: 'Fontanería Pons', concept: 'Factura 12' }],
       requests: [{ concept: 'Secreto' }],
-      scheduled: [{ concept: 'Secreto' }],
-      closedPots: [{ name: 'Secreto' }],
+      scheduledPayments: [{ concept: 'Secreto' }],
+      pots: [{ name: 'Secreto', closedAt: expect.any(String) }],
       blockedMerchants: [{ merchant: 'Casino' }],
-      monthlyBudgetCents: 5000,
-      disputes: [],
-      cardShipping: [],
+      budget: [{ limitCents: 5000 }],
     });
     expect(await wallet().exportAccount(JORDI)).toBeNull();
     await wallet().purgeAccount(MARTA);

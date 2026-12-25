@@ -24,13 +24,15 @@ import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOutdated } from '@/api/client';
 import { accountApi } from '@/api/identity';
 import { useRetryWhile } from '@/api/useRetryWhile';
-import { acceptPendingInvite } from '@/features/plus/pendingInvite';
-import { CrashScreen } from '@/shell/CrashScreen';
+import { acceptPendingInvite, usePendingInvite } from '@/features/plus/pendingInvite';
+import { CrashScreen, OutdatedScreen } from '@/shell/CrashScreen';
 import { i18n } from '@/shell/i18n';
 import '@/state/leaveNoTrace';
 import { restorePreferences, usePreferences } from '@/state/preferences';
+import { pressWithKeyboard } from '@/shell/webKeyboard';
 import { useSession } from '@/state/session';
 import { followSystemAccessibility, useAccessibility } from '@/state/systemAccessibility';
 
@@ -56,6 +58,8 @@ function Labelled({ children }: { children: ReactNode }) {
 function Themed() {
   const { name, colors, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
+  const outdated = useOutdated((s) => s.outdated);
+  if (outdated) return <OutdatedScreen />;
   return (
     // Las hojas suman el margen de la barra de inicio para que sus botones no queden debajo.
     <SheetInsetContext.Provider value={insets.bottom}>
@@ -100,6 +104,7 @@ export default function RootLayout() {
     void restorePreferences();
     return followSystemAccessibility();
   }, []);
+  useEffect(pressWithKeyboard, []);
   // Una cuenta restaurada del móvil vale para abrir, pero se pide la del servidor igualmente.
   const needsAccount = sessionStatus === 'signedIn' && !accountFresh;
   const loadAccount = useCallback(
@@ -115,9 +120,12 @@ export default function RootLayout() {
   }, [needsAccount, loadAccount]);
   // Abierta sin conexión, la cuenta se vuelve a pedir sola hasta que llega.
   useRetryWhile(needsAccount, loadAccount);
+  const invited = usePendingInvite((s) => s.code !== null) && sessionStatus === 'signedIn';
   useEffect(() => {
-    if (sessionStatus === 'signedIn') void acceptPendingInvite();
-  }, [sessionStatus]);
+    if (invited) void acceptPendingInvite();
+  }, [invited]);
+  // Sin conexión, la invitación no se pierde: se repite hasta que el servidor contesta.
+  useRetryWhile(invited, acceptPendingInvite);
   // En la web se pinta ya con la fuente del sistema y Geist entra al cargar (NFR-20); en el móvil
   // la pantalla de inicio la tapa y se espera a la fuente para no ver el cambio. Si una letra no
   // carga, se sigue con la del sistema en vez de no pasar nunca de esa pantalla.

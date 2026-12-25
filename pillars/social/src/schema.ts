@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   jsonb,
@@ -95,7 +96,13 @@ export const media = social.table(
     position: integer('position').notNull().default(0),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('media_post').on(t.postId, t.position), index('media_owner').on(t.ownerId)],
+  (t) => [
+    index('media_post').on(t.postId, t.position),
+    index('media_owner').on(t.ownerId),
+    index('media_story')
+      .on(t.storyId)
+      .where(sql`${t.storyId} is not null`),
+  ],
 );
 
 /** Publicaciones y carruseles (SOC-04). */
@@ -114,7 +121,7 @@ export const posts = social.table(
     lumenTag: jsonb('lumen_tag').$type<LumenTag>(),
     /** Archivada (SOC-33): solo la ve su autor. */
     archived: boolean('archived').notNull().default(false),
-    /** Retirada por moderación (TRV-07): archivada y sin que su autor la pueda volver a mostrar. */
+    /** Retirada por moderación (TRV-07): solo la ve su autor, que no la puede volver a mostrar. */
     removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -157,7 +164,7 @@ export const comments = social.table(
     body: text('body').notNull(),
     /** De una cuenta restringida o con una palabra oculta (SOC-24). */
     hidden: boolean('hidden').notNull().default(false),
-    /** Retirado por moderación (TRV-07): oculto como `hidden`. */
+    /** Retirado por moderación (TRV-07): lo ven quien lo escribió y quien publicó, como lo oculto. */
     removedAt: ts('removed_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -196,6 +203,12 @@ export const mentions = social.table(
   (t) => [
     index('mentions_account').on(t.accountId, t.createdAt),
     index('mentions_post').on(t.postId),
+    index('mentions_comment')
+      .on(t.commentId)
+      .where(sql`${t.commentId} is not null`),
+    index('mentions_story')
+      .on(t.storyId)
+      .where(sql`${t.storyId} is not null`),
   ],
 );
 
@@ -228,6 +241,7 @@ export const postViews = social.table(
   (t) => [
     primaryKey({ columns: [t.viewerId, t.postId] }),
     index('post_views_viewer').on(t.viewerId, t.lastAt),
+    index('post_views_post').on(t.postId),
   ],
 );
 
@@ -284,6 +298,10 @@ export const saves = social.table(
   (t) => [
     primaryKey({ columns: [t.accountId, t.postId] }),
     index('saves_account').on(t.accountId, t.createdAt),
+    index('saves_post').on(t.postId),
+    index('saves_collection')
+      .on(t.collectionId)
+      .where(sql`${t.collectionId} is not null`),
   ],
 );
 
@@ -413,6 +431,7 @@ export const reposts = social.table(
   (t) => [
     primaryKey({ columns: [t.accountId, t.postId] }),
     index('reposts_account').on(t.accountId, t.createdAt),
+    index('reposts_post').on(t.postId),
   ],
 );
 

@@ -29,11 +29,14 @@ function usePerks() {
 function PlanCard({
   plan,
   current,
+  covered,
   onChoose,
   busy,
 }: {
   plan: DatingPlan;
   current: boolean;
+  /** Ya lo da LUMEN Plus: comprarlo aparte sería pagar dos veces. */
+  covered: boolean;
   onChoose: () => void;
   busy: boolean;
 }) {
@@ -52,7 +55,7 @@ function PlanCard({
         ))}
         {current ? (
           <Badge label={t('citas.currentPlan')} tone="success" />
-        ) : (
+        ) : covered ? null : (
           <Button
             label={t('citas.choosePlan', { plan: name })}
             variant={plan === 'gratis' ? 'secondary' : 'solid'}
@@ -108,6 +111,11 @@ export default function Plans() {
                 key={plan}
                 plan={plan}
                 current={data.plan === plan}
+                covered={
+                  !!data.planFromPlus &&
+                  DatingPlanSchema.options.indexOf(plan) <
+                    DatingPlanSchema.options.indexOf(data.plan)
+                }
                 busy={choose.busy}
                 onChoose={() => void choose.run(plan)}
               />

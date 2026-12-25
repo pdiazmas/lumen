@@ -7,10 +7,12 @@ export type SocialTx = Parameters<Parameters<SocialDb['transaction']>[0]>[0];
 
 /** Lo que Social necesita de la identidad, sin depender de su código (regla 6). */
 export interface IdentityPort {
-  /** Perfiles públicos de cuentas activas; las demás no se devuelven. */
-  profiles(ids: string[]): Promise<PublicProfile[]>;
+  /** Perfiles públicos de cuentas activas y con el modo Social encendido; las demás no se devuelven, salvo la de quien mira. */
+  profiles(ids: string[], viewerId?: string): Promise<PublicProfile[]>;
   /** Cuenta activa por @usuario. */
-  byUsername(username: string): Promise<PublicProfile | null>;
+  byUsername(username: string, viewerId?: string): Promise<PublicProfile | null>;
+  /** Falla con MODE_DISABLED si la cuenta tiene apagado el modo Social: nadie vería lo que publica. */
+  assertModeOn(accountId: string): Promise<void>;
   /** Bloqueo global en cualquiera de los dos sentidos (NUC-19). */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Cuentas activas cuyo @usuario empieza por el texto, sin bloqueos (NUC-19). */
@@ -32,4 +34,6 @@ export interface SocialContext {
   identity: IdentityPort;
   blobs: BlobStore;
   clock: Clock;
+  /** Ancho máximo de los vídeos, si el servidor es demasiado pequeño para 1080. */
+  videoMaxWidth?: number;
 }

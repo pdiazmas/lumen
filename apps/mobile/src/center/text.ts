@@ -43,8 +43,16 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
     case 'seguridad.measure':
       return { title: t('center.notice.measure'), subtitle: t('center.notice.measureSub') };
+    case 'seguridad.appeal':
+      return { title: t('center.notice.appeal'), subtitle: t('center.notice.appealSub') };
     case 'seguridad.soporte':
-      return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+      return notice.detail === 'resuelto'
+        ? { title: t('center.notice.supportDone'), subtitle: t('center.notice.supportDoneSub') }
+        : { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
+    case 'seguridad.verificacion':
+      return notice.detail === 'approved'
+        ? { title: t('kyc.approved'), subtitle: t('center.notice.verifiedSub') }
+        : { title: t('kyc.rejected'), subtitle: t('kyc.rejectedText') };
     case 'citas.match':
       return { title: t('center.notice.match', { name }), subtitle: t('center.notice.matchSub') };
     case 'citas.like':
@@ -99,6 +107,11 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.tableFree', { when: date(notice.detail ?? notice.at) }),
         subtitle: t('center.notice.tableFreeSub'),
       };
+    case 'comida.denied':
+      return {
+        title: t('center.notice.orderDenied'),
+        subtitle: t('center.notice.orderDeniedSub'),
+      };
     case 'tienda.shipped':
       return { title: t('center.notice.shopShipped'), subtitle: topic };
     case 'tienda.order':
@@ -123,9 +136,12 @@ export function noticeTarget(notice: Notice): Href {
       return '/seguridad/sesiones';
     case 'seguridad.decision':
     case 'seguridad.measure':
+    case 'seguridad.appeal':
       return '/seguridad/denuncias';
     case 'seguridad.soporte':
       return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';
+    case 'seguridad.verificacion':
+      return '/verificacion/estado';
     case 'citas.match':
       return notice.ref
         ? { pathname: '/citas/match/[id]', params: { id: notice.ref } }
@@ -159,6 +175,10 @@ export function noticeTarget(notice: Notice): Href {
         : '/trabajo/candidaturas';
     case 'comida.table':
       return '/comida/reservas';
+    case 'comida.denied':
+      return notice.ref
+        ? { pathname: '/comida/pedido/[id]', params: { id: notice.ref } }
+        : '/comida/pedidos';
     case 'tienda.shipped':
       return notice.ref
         ? { pathname: '/tienda/pedido/[id]', params: { id: notice.ref } }

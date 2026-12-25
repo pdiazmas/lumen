@@ -105,15 +105,6 @@ export class DisputeService {
     return (await this.of(ownerId, charge.id))!;
   }
 
-  /** Todas las reclamaciones, con lo que escribió la persona, para la copia de sus datos (NUC-13). */
-  async exportAll(ownerId: string) {
-    return this.ctx.db
-      .select()
-      .from(disputes)
-      .where(eq(disputes.ownerId, ownerId))
-      .orderBy(desc(disputes.id));
-  }
-
   /** Baja de la cuenta: las reclamaciones pierden el texto libre. */
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db.update(disputes).set({ details: '' }).where(eq(disputes.ownerId, ownerId));

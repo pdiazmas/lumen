@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   CLAIM_REVIEW_HOURS,
   ISSUE_WINDOW_HOURS,
   LumenError,
@@ -9,7 +10,7 @@ import {
   type OrderItem,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, desc, eq, gt, inArray, isNull, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm';
 import type { ComidaContext, ComidaTx } from './context';
 import type { GroupOrderService } from './groups';
 import { isOpen, type RestaurantService } from './restaurants';
@@ -20,6 +21,8 @@ type OrderRow = typeof orders.$inferSelect;
 type ItemRow = typeof orderItems.$inferSelect;
 
 /** Pedidos que se enseñan en la lista: los últimos. */
+/** Lo que se tiene a la vista en los avisos una devolución denegada. */
+const DENIED_MS = 30 * 24 * 3600_000;
 const ORDERS_SHOWN = 50;
 const HOUR_MS = 3_600_000;
 /** Incidencias «no llegó» que caben en una cola. */
@@ -109,6 +112,7 @@ export class OrderService {
               refundCents: row.refundCents,
               createdAt: issue.createdAt.toISOString(),
               ...(issue.status === 'devuelta' ? {} : { status: issue.status }),
+              ...(issue.answer ? { answer: issue.answer } : {}),
             }
           : null,
         canReport: !issue && reportable(row, now),
@@ -138,13 +142,13 @@ export class OrderService {
     return row;
   }
 
-  async list(ownerId: string): Promise<Order[]> {
+  async list(ownerId: string, max = ORDERS_SHOWN): Promise<Order[]> {
     const rows = await this.ctx.db
       .select()
       .from(orders)
       .where(eq(orders.ownerId, ownerId))
       .orderBy(desc(orders.id))
-      .limit(ORDERS_SHOWN);
+      .limit(max);
     return this.view(rows);
   }
 
@@ -160,7 +164,7 @@ export class OrderService {
   async create(ownerId: string, input: OrderCreate): Promise<Order> {
     const repeated = await this.byKey(ownerId, input.idempotencyKey);
     if (repeated) return this.get(ownerId, repeated.id);
-    const restaurant = await this.restaurants.row(input.restaurantId);
+    const restaurant = await this.restaurants.venue(input.restaurantId);
     // En un pedido de grupo la forma de entrega y la dirección son las del grupo (COM-14).
     const group = input.groupId ? await this.groups.joinable(input.groupId, restaurant.id) : null;
     const mode = group?.mode ?? input.mode;
@@ -264,17 +268,10 @@ export class OrderService {
       .select()
       .from(orderIntents)
       .where(lt(orderIntents.createdAt, before));
-    let refunded = 0;
-    for (const row of stale) {
-      await this.settleIntent(row).then(
-        (done) => (refunded += done ? 1 : 0),
-        () => undefined,
-      );
-    }
-    return refunded;
+    return eachOrFail(stale, (row) => this.settleIntent(row));
   }
 
-  private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<boolean> {
+  private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<void> {
     const ordered = await this.byKey(row.ownerId, row.idempotencyKey);
     const charge = ordered
       ? null
@@ -287,7 +284,6 @@ export class OrderService {
       });
     }
     await this.ctx.db.delete(orderIntents).where(eq(orderIntents.id, row.id));
-    return charge !== null;
   }
 
   /**
@@ -321,7 +317,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refund(cancelled);
+    if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refundNow(cancelled);
     return this.get(ownerId, id);
   }
 
@@ -347,7 +343,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (!rejected.refundId) await this.refund(rejected);
+    if (!rejected.refundId) await this.refundNow(rejected);
   }
 
   /**
@@ -386,7 +382,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (reported) await this.refund(reported);
+    if (reported) await this.refundNow(reported);
     return this.get(ownerId, id);
   }
 
@@ -411,7 +407,7 @@ export class OrderService {
       : [];
     return rows.map(({ issue, order, restaurantName }) => ({
       orderId: order.id,
-      /** Quien reclama: solo para el registro de accesos del personal, nunca sale del servidor. */
+      /** Quien reclama: el restaurante no lo ve y el equipo ve su nombre. */
       customerId: order.ownerId,
       restaurantName,
       items: lines
@@ -420,18 +416,58 @@ export class OrderService {
       totalCents: order.totalCents,
       text: issue.text,
       createdAt: issue.createdAt.toISOString(),
+      mode: order.mode,
+      orderedAt: order.createdAt.toISOString(),
+      rejectedAt: issue.rejectedAt?.toISOString() ?? null,
     }));
+  }
+
+  /** Los «no llegó» de esta persona que soporte no devolvió en el último mes. */
+  async denied(ownerId: string): Promise<{ orderId: string; at: Date | null }[]> {
+    return this.ctx.db
+      .select({ orderId: issues.orderId, at: issues.deniedAt })
+      .from(issues)
+      .innerJoin(orders, eq(orders.id, issues.orderId))
+      .where(
+        and(
+          eq(orders.ownerId, ownerId),
+          gt(issues.deniedAt, new Date(this.ctx.clock.now().getTime() - DENIED_MS)),
+        ),
+      );
+  }
+
+  /**
+   * Con un «no llegó» sin resolver o una devolución por hacer no hay baja: el dinero volvería a una
+   * cuenta que ya no existe (EST-45, RIN-02).
+   */
+  async assertSettled(ownerId: string): Promise<void> {
+    const [owed] = await this.ctx.db
+      .select({ id: orders.id })
+      .from(orders)
+      .leftJoin(issues, eq(issues.orderId, orders.id))
+      .where(
+        and(
+          eq(orders.ownerId, ownerId),
+          or(
+            inArray(issues.status, ['revision', 'soporte']),
+            and(gt(orders.refundCents, 0), isNull(orders.refundId)),
+          ),
+        ),
+      )
+      .limit(1);
+    if (owed) throw new LumenError('ORDERS_OPEN');
   }
 
   /**
    * Respuesta a un «no llegó». El restaurante (`revision`) lo devuelve o lo pasa a soporte;
-   * soporte (`soporte`) lo devuelve o lo deniega. Devolver es siempre el pedido entero.
+   * soporte (`soporte`) lo devuelve o lo deniega con un motivo (`answer`). Devolver es siempre el
+   * pedido entero.
    */
   async answerClaim(
     from: 'revision' | 'soporte',
     orderId: string,
     refund: boolean,
-    restaurantId?: string,
+    { restaurantId, answer = '' }: { restaurantId?: string; answer?: string } = {},
   ): Promise<void> {
     const refunded = await this.ctx.db.transaction(async (tx) => {
       const [row] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
@@ -441,7 +477,15 @@ export class OrderService {
       const [issue] = await tx.select().from(issues).where(eq(issues.orderId, orderId));
       if (issue?.status !== from) throw new LumenError('CONFLICT');
       const next = refund ? 'devuelta' : from === 'revision' ? 'soporte' : 'denegada';
-      await tx.update(issues).set({ status: next }).where(eq(issues.orderId, orderId));
+      const now = this.ctx.clock.now();
+      await tx
+        .update(issues)
+        .set({
+          status: next,
+          ...(next === 'soporte' ? { rejectedAt: now } : {}),
+          ...(next === 'denegada' ? { deniedAt: now, answer } : {}),
+        })
+        .where(eq(issues.orderId, orderId));
       if (!refund) return null;
       const [updated] = await tx
         .update(orders)
@@ -450,7 +494,15 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (refunded) await this.refund(refunded);
+    if (refunded) await this.refundNow(refunded);
+  }
+
+  /**
+   * La devolución de algo que ya ha quedado decidido y escrito. Si la Cartera falla ahora, la repite
+   * `settleRefunds`: decir que ha fallado haría cancelar o contestar otra vez lo que ya está hecho.
+   */
+  private async refundNow(row: OrderRow): Promise<void> {
+    await this.refund(row).catch(() => undefined);
   }
 
   /** Lo que el restaurante no contesta a tiempo pasa a soporte. Se llama cada hora. */
@@ -470,15 +522,7 @@ export class OrderService {
       .select()
       .from(orders)
       .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
-    // Una devolución que falla no deja sin intentar las demás; se reintenta en la próxima pasada.
-    let done = 0;
-    for (const row of pending) {
-      await this.refund(row).then(
-        () => (done += 1),
-        () => undefined,
-      );
-    }
-    return done;
+    return eachOrFail(pending, (row) => this.refund(row));
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */
@@ -492,7 +536,7 @@ export class OrderService {
     await this.ctx.db.transaction(async (tx) => {
       await tx.update(orders).set({ address: '', instructions: '' }).where(inArray(orders.id, ids));
       await tx.update(orderItems).set({ note: '' }).where(inArray(orderItems.orderId, ids));
-      await tx.update(issues).set({ text: '' }).where(inArray(issues.orderId, ids));
+      await tx.update(issues).set({ text: '', answer: '' }).where(inArray(issues.orderId, ids));
     });
   }
 }

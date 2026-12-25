@@ -11,6 +11,7 @@ import { Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { perHour } from '../http/routes';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { AllowClosed, AllowFrozen } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 import { IDENTITY } from './tokens';
 
@@ -20,6 +21,8 @@ export class PlusController {
   constructor(@Inject(IDENTITY) private readonly identity: Identity) {}
 
   @Get('plus')
+  @AllowFrozen()
+  @AllowClosed()
   status(@CurrentPrincipal() me: Principal): Promise<PlusStatus> {
     return this.identity.plus.status(me.accountId);
   }
@@ -34,7 +37,10 @@ export class PlusController {
     return this.identity.plus.subscribe(me.accountId, body);
   }
 
+  /** Dejar de pagar no depende de poder usar la cuenta. */
   @Post('plus/cancel')
+  @AllowFrozen()
+  @AllowClosed()
   @HttpCode(200)
   @Throttle(perHour(10))
   cancel(@CurrentPrincipal() me: Principal): Promise<PlusStatus> {

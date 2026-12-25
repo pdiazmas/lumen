@@ -90,13 +90,19 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
+    "reference": "Something went wrong. Please try again. If it keeps happening, give support the code {{id}}.",
     "offline": "Offline",
     "notFound": "We couldn't find this page.",
     "loadFailed": "Couldn't load this",
-    "loadFailedText": "Check your connection and try again.",
+    "loadFailedText": "It may be your connection or a pause on our side. Try again in a moment.",
     "invalidData": "Some of the details aren't valid. Check them and try again.",
     "crashTitle": "Something went wrong",
-    "crashText": "We couldn't show this screen. Your data is safe."
+    "crashText": "We couldn't show this screen. Your data is safe.",
+    "paused": "This part of LUMEN is paused. Try again later.",
+    "outdated": "This version of LUMEN may be out of date. Update it and check whether it went through before trying again.",
+    "outdatedTitle": "Update LUMEN",
+    "outdatedText": "This version no longer works. Install the latest one: your account and chats are still on this phone.",
+    "noAnswer": "The server is taking a while to answer. Try again in a moment."
   },
   "settings": {
     "title": "Settings",
@@ -113,6 +119,9 @@
     "systemTextSize": "Use the system text size",
     "systemTextSizeHelp": "Up to 200%",
     "account": "Account",
+    "username": "Username",
+    "usernameChangeText": "We'll let your sign-in contacts know. We keep the previous one for 30 days: nobody else can take it and the invites you've sent still work. You can change it up to 5 times in that period.",
+    "usernameChanged": "Your username is now @{{username}}.",
     "preferences": "Preferences",
     "securitySub": "Passkeys, sessions, two-step",
     "help": "Help",
@@ -178,7 +187,7 @@
     "usernameLabel": "Username",
     "usernameAvailable": "Available. 3 to 35 characters.",
     "usernameTaken": "Not available. Try another one.",
-    "usernameRules": "3 to 35 characters: letters, numbers, dot or underscore.",
+    "usernameRules": "3 to 35 characters: unaccented letters, numbers, dot or underscore. It cannot start or end with a dot or underscore.",
     "displayName": "Display name",
     "passkeyTitle": "Sign in without a password",
     "passkeyCreate": "Create your passkey",
@@ -191,13 +200,12 @@
     "notNow": "Not now",
     "passkeyUnavailable": "Passkeys aren't available in this version of the app yet. You can create them from the browser.",
     "secondFactorTitle": "Two-step verification",
-    "secondFactorIntro": "A password only you know. You'll be asked for it when signing in on a new device.",
+    "secondFactorIntro": "A password only you know. You'll be asked for it every time you sign in with a code.",
     "password": "Password",
     "passwordHelp": "At least 12 characters, with letters and numbers.",
     "passwordRepeat": "Repeat password",
     "passwordMismatch": "Passwords don't match.",
     "hint": "Hint (optional)",
-    "hintPlaceholder": "Only you will see it",
     "activate": "Turn on",
     "secondFactorLoginIntro": "Your account has two-step verification. Enter your password.",
     "hintIs": "Hint: {{hint}}",
@@ -208,18 +216,44 @@
     "useCode": "Use a code",
     "cantSignIn": "I can't sign in",
     "signInTitle": "Sign in",
-    "invalidCode": "That code isn't right.",
+    "invalidCode": "That code isn't right. If you got more than one, use the latest.",
     "noAccount": "There's no account for this number or email yet. Create one to get started.",
-    "expired": "It has expired. Request a new one.",
+    "expired": "That code is no longer valid. Request a new one.",
     "tooMany": "Too many attempts. Wait a moment.",
+    "tooManyMinutes_one": "Too many attempts. Try again in {{count}} minute.",
+    "tooManyMinutes_other": "Too many attempts. Try again in {{count}} minutes.",
+    "tooManyDays_one": "Too many changes or attempts. Try again in {{count}} day.",
+    "tooManyDays_other": "Too many changes or attempts. Try again in {{count}} days.",
     "readTerms": "Read the terms and privacy policy",
+    "checkBoxes": "Tick both boxes to continue.",
     "notDelivered": "We couldn't send you the code. Try again in a moment.",
-    "phoneInvalid": "Check the number. If it isn't Spanish, include its prefix, like +33.",
+    "phoneInvalid": "Check the number: it has to be a mobile. If it isn't Spanish, include the prefix, like +33.",
     "emailInvalid": "Check the email: it looks incomplete.",
     "codeSentEmail": "We sent it to {{destination}}. It expires in 10 minutes. If you can't see it, check your spam folder.",
     "changePhone": "Change phone number",
     "changeEmail": "Change email",
-    "codeResent": "We've sent you a new code. You don't need the previous one."
+    "codeResent": "We've sent you a new code. You don't need the previous one.",
+    "browser": "Browser",
+    "invalidPassword": "That password isn’t right.",
+    "signInExpired": "You need to start again: sign in once more.",
+    "startAgain": "Start again",
+    "forgotPassword": "I forgot my password",
+    "usernameUnchecked": "We couldn’t check it now. We’ll check when you continue.",
+    "displayNameRejected": "That name is reserved. Try another one.",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "hintReveals": "The hint can’t contain the password.",
+    "secondFactorActive": "It’s on",
+    "secondFactorActiveText": "We ask for it every time you sign in with a code. You can change it here.",
+    "secondFactorRemove": "Turn off two steps",
+    "secondFactorRemoveText": "The code we send you will be enough to sign in. You won’t be able to freeze your account without a passkey.",
+    "secondFactorUnverified": "Keep it safe: if you forget it, you can only recover your account if you have verified your identity.",
+    "hintHelp": "Anyone trying to sign in to your account will see it. Don't write anything that helps guess it.",
+    "displayNameMissing": "Write the name others will see.",
+    "passkeyCancelled": "The passkey wasn't completed. You can try again.",
+    "passkeyAlready": "This device already has a passkey for your account.",
+    "sessionClosed": "You have been signed out on this device. Sign in again to continue.",
+    "serverStarting": "The server is starting up. It can take a minute; no need to try again."
   },
   "security": {
     "title": "Security",
@@ -239,7 +273,7 @@
     "activeSessions": "Active",
     "thisDevice": "This device",
     "now": "Now",
-    "close": "Sign out",
+    "close": "Close",
     "closeOthers": "Sign out all others",
     "inAccount": "On this account",
     "createdOn": "Created {{date}}",
@@ -250,19 +284,29 @@
     "confirmTitle": "Confirm it’s you",
     "confirmSentPhone": "We’ve sent a code by SMS to your account’s phone. Enter it to continue.",
     "confirmSentEmail": "We’ve sent a code to your account’s email. Enter it to continue.",
-    "confirmButton": "Confirm"
+    "confirmButton": "Confirm",
+    "protectedTextNoPasskey_one": "Two-step verification is on, with {{count}} open session.",
+    "protectedTextNoPasskey_other": "Two-step verification is on, with {{count}} open sessions.",
+    "noPasskeys": "You don’t have any passkeys yet",
+    "closeOne": "Close the session on {{name}}",
+    "confirmSending": "We’re sending you a code to check it’s you.",
+    "improvePasskey": "Turn on a passkey too.",
+    "removePasskeyText": "It will no longer sign in to your account.",
+    "removeLastPasskeyText": "It's the only one you have. After this you'll sign in with a code.",
+    "confirmNoContact": "We can't text you a code right now, and your account has no email. Write to us and we'll help.",
+    "confirmNoAccess": "I can't read that code"
   },
   "kyc": {
     "title": "Verify your identity",
     "intro": "Required for {{pillars}}. Takes about two minutes.",
-    "doc": "Your ID card",
+    "doc": "Your Spanish ID (DNI or NIE)",
     "docSub": "Photo of both sides",
     "selfie": "A moving selfie",
     "selfieSub": "To check it's you",
     "badge": "Verified badge",
     "badgeSub": "Visible in all your modes",
     "dataTitle": "What we do with your data",
-    "dataText": "Your document is encrypted and only the verification team sees it. We check you're over 18.",
+    "dataText": "The verification provider checks your document and selfie, and LUMEN keeps only the result. We check you're over 18.",
     "start": "Start",
     "docTitle": "Document photo",
     "docFront": "Place the front of your ID inside the frame",
@@ -276,7 +320,7 @@
     "approved": "Identity verified",
     "approvedText": "You can now use {{pillars}}. Your badge appears next to your name.",
     "pending": "Under review",
-    "pendingText": "It usually takes under 10 minutes.",
+    "pendingText": "Someone on our team is looking at it. It can take a few hours.",
     "rejected": "We couldn't verify you",
     "rejectedText": "Retake the photos with better light.",
     "underage": "Under 18",
@@ -295,10 +339,8 @@
     "workSub": "Your professional profile and CV",
     "compartments": "Your life, in compartments",
     "compartmentsText": "Each mode is a separate profile: what you show in one isn't seen in the others.",
-    "enter": "Enter LUMEN",
     "privacyTitle": "Modes and privacy",
     "viewing": "You’re viewing the settings for {{mode}} mode.",
-    "disabled": "This mode is turned off.",
     "enabled": "Mode on",
     "whoSees": "Who sees you",
     "visibility": "Profile",
@@ -323,31 +365,21 @@
     "allow": "Allow",
     "deny": "Don’t allow",
     "crossing": {
-      "cross_contacts_dating": {
-        "title": "Suggest friends of friends in Dating",
-        "sub": "Uses your Social contacts",
-        "ask": "Use your Social contacts in Dating?",
-        "text": "Dating will know who your friends are to suggest people nearby and hide you from whoever you choose. It won’t see your posts or messages.",
-        "data": "Contact list",
-        "user": "Dating"
-      },
-      "cross_reviews_work": {
-        "title": "Show your Food reviews in Work",
-        "sub": "They appear on your professional profile",
-        "ask": "Show your Food reviews in Work?",
-        "text": "Work will show the reviews you post in Food on your professional profile. It won’t see your orders.",
-        "data": "Food reviews",
-        "user": "Work"
-      },
       "cross_orders_food": {
         "title": "Use your orders to recommend restaurants",
         "sub": "Only inside Food",
         "ask": "Use your orders to recommend restaurants?",
-        "text": "Food will use what you order to suggest places. Nobody else will see it.",
+        "text": "Food will use what you order to suggest similar places. Nobody else will see it. What you have already ordered always shows in “Order again”.",
         "data": "Order history",
         "user": "Food"
       }
-    }
+    },
+    "off": {
+      "social": "Off: nobody sees your profile or what you posted. Turn it on to post.",
+      "dating": "Off: your Dating profile is not shown to anyone new",
+      "work": "Off on your profile. Your applications are still under way."
+    },
+    "modeDisabled": "Social is off. Turn it on in Settings › Modes and privacy to post."
   },
   "privacy": {
     "consentsTitle": "Your data, your rules",
@@ -356,7 +388,6 @@
     "essentialSub": "Required. Can’t be turned off.",
     "analyticsSub": "Helps us improve. Without your name.",
     "adsSub": "Off by default.",
-    "newsSub": "By notification or email.",
     "consentsNote": "We keep the date and version of every answer.",
     "consentsWhere": "You can change this in Settings › Privacy center.",
     "saveContinue": "Save and continue",
@@ -374,14 +405,14 @@
     "centerTitle": "Privacy center",
     "yourData": "Your data",
     "download": "Download my data",
-    "downloadSub": "Full copy in one file",
+    "downloadSub": "Everything in one file, except photos and videos",
     "permissions": "Granted permissions",
-    "permissionsSub": "Camera, contacts, location",
+    "permissionsSub": "On your phone, and the history of your choices",
     "consents": "Consents",
-    "consentsSub": "History with date and version",
+    "consentsSub": "Analytics and ads",
     "danger": "Danger zone",
     "delete": "Delete my account",
-    "deleteSub": "Erases all your data",
+    "deleteSub": "Erases your data, except what the law requires",
     "permissionsTitle": "Permissions and consents",
     "device": "Device permissions",
     "deviceSub": "Changed in your phone settings",
@@ -411,17 +442,26 @@
     "deleteWarn": "This can’t be undone",
     "deleteWarnText": "Your profile, posts, chats and data in every pillar will be deleted.",
     "balanceRemaining": "Bring your Bank account and pots to zero before deleting your account.",
-    "beforeDelete": "Before deleting",
-    "legalKeep": "Data the law requires us to keep",
-    "legalKeepSub": "Bank transactions, 10 years",
+    "beforeDelete": "Kept, without your contact details",
+    "kept": {
+      "banco": "Money transactions",
+      "comida": "Orders",
+      "tienda": "Purchases and sales",
+      "trabajo": "Signed contracts"
+    },
     "confirmWord": "DELETE",
     "confirmLabel": "Type {{word}} to confirm",
     "cancel": "Cancel",
-    "ordersOpen": "You have Shop purchases or sales with money pending. Cancel them or wait until they close before deleting your account."
+    "ordersOpen": "You have Shop or Food orders with money pending. Cancel them or wait until they are resolved before deleting your account.",
+    "deleted": "Your account has been deleted.",
+    "beforeDeleteNote": "Notes you wrote on payments and your business name may remain.",
+    "consentsEditIntro": "The essentials are always on. You decide the rest, and it’s saved right away.",
+    "recoveryOpen": "Someone is recovering this account. It can’t be deleted until that ends: check Security.",
+    "deleteSubscriptions": "If you pay for LUMEN Plus or a Dating plan, it stops renewing. If you want a refund for the unused part, ask in Help and support first."
   },
   "onboarding": {
     "title": "Your pillars, one account",
-    "intro": "Turn on only what you want to use. You can change it any time.",
+    "intro": "All of this comes with your account. Next, choose which profiles to turn on.",
     "social": "Post, share stories and chat",
     "banco": "Account, card and payments with friends",
     "trabajo": "Jobs, shifts and applications",
@@ -442,17 +482,18 @@
     "sessionsClosed": "All sessions closed",
     "sessionsClosedSub": "Except this device",
     "emergencySubCore": "Signs out everywhere and freezes the account",
-    "frozenTextCore": "Since {{date}}. Nobody can sign in or use your account.",
+    "frozenTextCore": "Since {{date}}. Nobody can use your account. You can only sign in to reactivate it.",
     "freezeConfirm": "Freeze your account?",
     "freezeNoteNoFactor": "To reactivate it you'll need a selfie and a two-step password, which you don't have yet.",
     "noFactorTitle": "No way to reactivate it",
     "noFactorText": "Turn on a two-step password first: without it you can't reactivate the account yourself.",
     "noFactorAction": "Turn on two-step",
     "freezeNow": "Freeze now",
-    "freezeNote": "You can reactivate it with your passkey and a selfie.",
+    "freezeNote": "To reactivate it you’ll need a selfie and your passkey.",
+    "freezeNoteBoth": "To reactivate it you’ll need a selfie and your passkey or your two-step password.",
     "frozenTitle": "Account frozen",
     "frozenAlert": "Your account is frozen",
-    "frozenText": "Since {{date}}. Nobody can pay, send money or sign in.",
+    "frozenText": "Since {{date}}. Nobody can pay or send money. You can only sign in to reactivate it.",
     "state": "Status",
     "cards": "Cards",
     "cardsValue": "Frozen",
@@ -461,16 +502,15 @@
     "sessions": "Sessions",
     "sessionsValue_one": "{{count}} active",
     "sessionsValue_other": "{{count}} active",
-    "reactivate": "Reactivate with passkey and selfie",
     "reactivateTitle": "Reactivate your account",
     "proofTitle": "Confirm it’s you",
     "proofText": "Use your passkey or your two-step verification password.",
     "usePasskey": "Use passkey",
-    "noProof": "This account has no passkey or two-step password. Contact support to reactivate it.",
-    "frozenError": "Your account is frozen. Reactivate it from the device you froze it with.",
+    "noProof": "You can’t use your passkey on this device, and the account has no two-step password. You can recover it with your ID document.",
+    "frozenError": "Your account is frozen. Reactivate it to continue.",
     "blocked": "Blocked",
     "people": "People",
-    "blockedIntro": "A block applies to every pillar: they can’t see you, message you or pay you.",
+    "blockedIntro": "They can’t see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public.",
     "blockedOn": "Blocked on {{date}}",
     "unblock": "Unblock",
     "noBlocked": "You haven’t blocked anyone",
@@ -503,7 +543,7 @@
     "recoverPasskey": "Another passkey",
     "recoverPasskeySub": "From another of your devices",
     "recoverWaitTitle": "For your safety, we wait 24 hours",
-    "recoverWaitText": "We’ll alert all your devices. If it wasn’t you, you can cancel it.",
+    "recoverWaitText": "We’ll notify the account’s email and phone. If it wasn’t you, you can cancel it from Security.",
     "recoverUsername": "Your username",
     "recoverUsernameHelp": "Only verified accounts can be recovered.",
     "recoverWaiting": "You can sign in from {{date}}.",
@@ -519,7 +559,33 @@
     "comeBack": "Reminders to come back",
     "comeBackSub": "One reminder in the evening if you have not opened the app for a day, four days in a row at most.",
     "sounds": "Notification sound",
-    "soundsSub": "A short sound when something new arrives while the app is open."
+    "soundsSub": "A short sound when something new arrives while the app is open.",
+    "freezeNotePassword": "You can reactivate it with your two-step password and a selfie.",
+    "frozenSignOut": "Your account stays frozen. You can sign in again with your code to reactivate it.",
+    "recoverOngoing": "Continue recovery",
+    "recoverOngoingSub": "You already started one on this device",
+    "recoverClosed": "This recovery is no longer valid. It was cancelled or it expired.",
+    "passkeyOnlyTitle": "Is your passkey on the lost phone?",
+    "passkeyOnlyText": "Then you won’t be able to reactivate the account with it. First turn on the two-step password, which works on any device.",
+    "noProofAction": "Recover with my ID document",
+    "noProofConfirm": "We’ll close this session and ask for your @username, your ID document and a selfie. Your @username is @{{username}}. You’ll be able to sign in 24 hours later.",
+    "recoveryLockedText": "They can sign in on {{date}}. Because your email or phone changed recently, it can’t be cancelled from here. If it wasn’t you, write to the team now.",
+    "recoverReviewTitle": "Someone is reviewing it",
+    "recoverReviewText": "The photo isn’t clear enough to decide automatically. Come back later: if it’s fine, the 24-hour wait will start.",
+    "recoverRejectedText": "Try with good light, no glare and the whole document in the photo. Check your @username too: only verified accounts can be recovered.",
+    "recoveryOldContact": "The code has to reach an email or phone you’ve had for more than a month. If you can’t, write to the team from Help.",
+    "selfieReviewTitle": "Someone is checking it",
+    "selfieReviewText": "The selfie wasn’t clear. Once we approve it, come back here to finish reactivating your account: you don’t need to retake it.",
+    "selfieAgainTitle": "We need another selfie",
+    "selfieAgainText": "The last one no longer works: it couldn’t be approved or there were too many wrong passwords.",
+    "selfieAgain": "Take another selfie",
+    "recoveryTooLate": "There is nothing left to cancel: it has finished or been cancelled. If someone got in and it wasn't you, write to support.",
+    "recoverSame": "Checked just now: nothing has changed.",
+    "leaveDating": "Leave my Dating plan",
+    "leaveDatingText": "If you pay for a Dating plan, it won't renew and you'll lose its benefits now.",
+    "recoverNotTold": "We couldn't let the account's contacts know, and recovery can't start without that. Try again in a few minutes.",
+    "proofPasskey": "Use your passkey.",
+    "proofPassword": "Enter your two-step verification password."
   },
   "messages": {
     "title": "Messages",
@@ -762,7 +828,7 @@
     "unverified": "Not verified",
     "decline": "Delete",
     "block": "Block",
-    "blockConfirmText": "They won't be able to message, see or find you in any pillar, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
+    "blockConfirmText": "They won't be able to see your profile, message you or pay you, and you'll stop following each other. If you unblock them, you'll need to follow each other again.",
     "blockName": "Block {{name}}",
     "report": "Report",
     "contactInfo": "Contact info",
@@ -1617,6 +1683,9 @@
       "decisionSub": "See what we did",
       "support": "Support replied to your case",
       "supportSub": "See the reply",
+      "supportDone": "Support closed your case",
+      "supportDoneSub": "If it is still not solved, write and we will reopen it",
+      "verifiedSub": "You can now use all of LUMEN",
       "charge": "{{amount}} charged to your account",
       "income": "You received {{amount}}",
       "scheduledPaid": "Your scheduled payment of {{amount}} has been sent",
@@ -1631,6 +1700,8 @@
       "scheduledFailedSub": "Check your balance and the payee in Scheduled payments",
       "event": "{{name}} invited you to an event",
       "jobStatus": "Your application has changed: {{status}}",
+      "orderDenied": "Your order was not refunded",
+      "orderDeniedSub": "Support reviewed it. See why.",
       "tableFree": "A table is free on {{when}}",
       "tableFreeSub": "You were on the waitlist. Book before it is taken.",
       "shopShipped": "Your order is on its way",
@@ -1639,7 +1710,9 @@
       "shopReturn": "A buyer wants to return an order",
       "shopReturnSub": "See what happened",
       "measure": "We took action on something of yours",
-      "measureSub": "See why. You can appeal."
+      "measureSub": "See why. You can appeal.",
+      "appeal": "We answered your appeal",
+      "appealSub": "Read the answer."
     },
     "home": {
       "moneyRequests_one": "1 money request",
@@ -1685,7 +1758,7 @@
   },
   "moderation": {
     "reportTitle": "Report",
-    "reportIntro": "Your report is anonymous. A person on our team reviews it.",
+    "reportIntro": "We won't tell that person who reported them. Someone on our team reviews it.",
     "what": "What's happening?",
     "reason": {
       "acoso": "Harassment or threats",
@@ -1698,6 +1771,7 @@
       "spam": "Spam",
       "otro": "Something else"
     },
+    "reportReview": "Report review",
     "alsoBlock": "Also block this person across LUMEN",
     "sent": "Thanks. We'll review your report and tell you what we did.",
     "done": "Done",
@@ -1710,13 +1784,15 @@
       "historia": "Story",
       "mensajes": "Messages",
       "enlace": "Link",
-      "producto": "Product"
+      "producto": "Product",
+      "oferta": "Job offer",
+      "resena": "Review"
     },
     "origin": {
       "nucleo": "LUMEN",
       "social": "Social",
       "banco": "Bank",
-      "trabajo": "Jobs",
+      "trabajo": "Work",
       "citas": "Dating",
       "comida": "Food",
       "empresas": "Business",
@@ -1737,18 +1813,33 @@
       "avisar": "We warned the person that they broke our rules.",
       "sin-infraccion": "We reviewed it and found no breach of our rules."
     },
+    "measure": {
+      "retirar": "We removed the content.",
+      "restringir": "We restricted your account: other people can't see it, you can't write or call, and what you sell or offer is no longer available. Anything you're owed in the Shop waits until it is lifted.",
+      "cerrar": "We closed your account.",
+      "avisar": "This is a warning: your account stays the same.",
+      "sin-infraccion": "We reviewed it and it does not break our rules."
+    },
+    "ground": {
+      "condiciones": "Based on the LUMEN Terms and conditions.",
+      "ilegal": "Based on the law, which does not allow this content."
+    },
     "thanks": "Thanks for letting us know.",
     "onYou": "Decisions about your account",
     "sentByYou": "Reports you have sent",
-    "onYouTitle": "Decision about your {{target}}",
+    "onYouTitle": "Decision: {{target}}",
     "automated": "It was detected automatically and decided by a person on our team.",
-    "appealHint": "If you disagree with a decision, you can appeal it for 6 months.",
+    "appealHint": "If you disagree with a decision, you can appeal it for 6 months. You can also go to a certified dispute settlement body or to court.",
     "appeal": "Appeal a decision",
     "appealLabel": "Tell us why you disagree",
+    "appealShort": "Explain it in at least 10 letters.",
+    "appealChanged": "We made a new decision while you were writing. Close this, read it and appeal if you need to.",
     "appealSend": "Send appeal",
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
+    "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
-    "emptyText": "Your reports and what we did about them will show up here."
+    "emptyText": "Your reports and what we did about them will show up here.",
+    "accountGone": "The account you reported no longer exists, so we closed the case. Thank you for letting us know."
   },
   "support": {
     "title": "Help and support",
@@ -1764,6 +1855,7 @@
       "resuelto": "Resolved"
     },
     "waitingTeam": "{{status}} · Reply within 24 h",
+    "waitingLate": "{{status}} · We are running late, we will reply",
     "waitingYou": "{{status}} · You have a reply",
     "resolvedOn": "Resolved on {{date}}",
     "caseTitle": "Case {{ref}}",
@@ -1779,8 +1871,8 @@
     "newText": "Tell us what's happening",
     "newHint": "A person on the team reads it. Don't include codes, passwords or card details.",
     "newSend": "Open case",
-    "tooManyTitle": "You have 5 open cases",
-    "tooMany": "Write in one of them or wait until we resolve it.",
+    "tooManyTitle": "You have 5 cases waiting for a reply",
+    "tooMany": "Write in one of them or wait for our reply.",
     "guide": {
       "nucleo": "Account and security",
       "social": "Social and messages",
@@ -1798,25 +1890,29 @@
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. You'll need your passkey to reactivate it."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes the other sessions. To reactivate it we'll ask for a selfie and your two-step password or your passkey. If you only had a passkey and it was on that phone, recover the account with your ID document from “I can't sign in”: it takes 24 hours."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
-          "a": "Open their profile, tap More (the three dots) and then Block. The block applies to every pillar: they can't message, see or find you."
+          "a": "Open their profile, tap More (the three dots) and then Block. They won't be able to see your profile, message you or pay you. What you sell, your restaurant and your job offers stay public."
         },
         "delete": {
           "q": "How to download or delete my data",
-          "a": "In Settings › Privacy center you can download a full copy of your data or delete your account."
+          "a": "In Settings › Privacy center you can download your data or delete your account."
+        },
+        "plus": {
+          "q": "How to cancel Plus or withdraw from the subscription",
+          "a": "In Settings › LUMEN Plus, choose your plan and tap Cancel subscription: it won't renew. To withdraw within 14 days of buying, tap Talk to support here in Help and tell us you want to withdraw from Plus. We'll refund the part you haven't used."
         }
       },
       "social": {
         "private": {
           "q": "How to make my profile private",
-          "a": "In Settings › Modes and privacy choose who sees you in Social: public or private profile."
+          "a": "In Social, open your profile, tap Edit profile and turn on Private account: only people who follow you will see what you post."
         },
         "report": {
           "q": "How to report a post",
-          "a": "Open the post menu and choose Report. Your report is anonymous and a person on the team reviews it."
+          "a": "Open the post menu and choose Report. We won't tell that person who reported them, and someone on the team reviews it."
         },
         "encryption": {
           "q": "Can anyone read my messages?",
@@ -1852,6 +1948,10 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "My order has not arrived",
+          "a": "Open the order in Orders and tap I have a problem with my order. The restaurant reviews it and, if it does not reply within 24 hours, the LUMEN team does. If it never arrived, we refund the amount to your account."
+        },
         "cancel": {
           "q": "How to cancel an order",
           "a": "Open the order in Orders and tap Cancel order. Before confirming you will see how much is refunded."
@@ -1893,7 +1993,20 @@
           "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you're due."
         }
       }
-    }
+    },
+    "missing": {
+      "subject": "Write a subject of at least 3 letters",
+      "text": "Tell us what's going on so we can help"
+    },
+    "contactSub": "If none of this works for you. We'll reply by email.",
+    "contactIntro": "Tell us what's stopping you from signing in. Someone on our team will read it and reply by email.",
+    "contactEmail": "Your email",
+    "contactEmailHelp": "One you can open now. We'll reply there.",
+    "contactTextHelp": "If you remember it, tell us your username.",
+    "contactSentTitle": "We have received it: {{ref}}",
+    "contactSent": "We'll reply to {{email}}. Keep that number in case you write to us again.",
+    "contactFull": "There are too many unanswered messages with this email. Try another one.",
+    "contactPrivacy": "We only use your email and what you write to reply to you. It's erased 90 days after the case is closed, or sooner if you ask us here."
   },
   "accessibility": {
     "title": "Accessibility",
@@ -1935,7 +2048,14 @@
       "goodFaith": "I believe in good faith that this information is accurate and complete",
       "send": "Send report",
       "sentTitle": "Report received",
-      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided."
+      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided.",
+      "missing": {
+        "url": "Paste the full link, for example https://…",
+        "explanation": "Explain it in at least 20 characters",
+        "name": "Enter your name",
+        "email": "Enter a valid email",
+        "goodFaith": "Tick this box to send the report"
+      }
     },
     "doc": {
       "terminos": {
@@ -1951,7 +2071,7 @@
           },
           {
             "heading": "Rules and moderation",
-            "text": "If you break the Community guidelines we may remove content or restrict the account. We'll always tell you why and you can appeal."
+            "text": "If you break the Community guidelines we may warn you, remove content, restrict the account or close it. Other people can't see a restricted account, and it can't write, call or sell. We will always tell you why and you can appeal: a different person on the team reviews it."
           },
           {
             "heading": "Changes",
@@ -1964,15 +2084,53 @@
         "sections": [
           {
             "heading": "What data we process",
-            "text": "Your contact, your profile and what you post. Messages are end-to-end encrypted and we can't read them. Dating data is encrypted separately and never leaves Dating."
+            "text": "Your contact, your profile, what you post, your account’s security notices and what you write to support. If you verify your identity, the provider checks your document and selfie, and we keep only the result. Messages are end-to-end encrypted and we cannot read them, except those someone attaches to a report."
+          },
+          {
+            "pillar": "social",
+            "heading": "In Social",
+            "text": "Your posts, who you follow and, for 90 days, which posts and ads you have looked at, to order what we show you. You can reset your recommendations at any time."
+          },
+          {
+            "pillar": "citas",
+            "heading": "In Dating",
+            "text": "Your gender, who you want to see, what you are looking for, your photos and your voice are stored encrypted. We also keep your date of birth, your approximate area, the filters you choose and who you like. None of this leaves Dating."
+          },
+          {
+            "pillar": "banco",
+            "heading": "In Bank",
+            "text": "Your transactions, cards, pots and transfers."
+          },
+          {
+            "pillar": "comida",
+            "heading": "In Food",
+            "text": "Your addresses, orders, bookings and reviews. The restaurant only sees what it needs to serve you."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "In Work",
+            "text": "Your professional profile, your applications and your contracts. Each company only sees the applications you send it."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "In the Shop",
+            "text": "Your purchases, your sales and the delivery address, which your seller sees."
           },
           {
             "heading": "What for",
-            "text": "To provide the service, keep it secure and comply with the law. We never sell your data or use it for advertising without your permission."
+            "text": "To provide the service, keep it safe and comply with the law. We do not sell your data. We only count how the app is used if you allow it, and without storing who you are."
+          },
+          {
+            "heading": "Who we share it with",
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity."
+          },
+          {
+            "heading": "How long we keep it",
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it."
           },
           {
             "heading": "Your rights",
-            "text": "You can download, correct or delete your data from Privacy. You can also complain to the Spanish Data Protection Agency."
+            "text": "You can download your data or delete your account from Settings › Privacy center, and correct it in each profile. You can also complain to the Spanish Data Protection Agency."
           }
         ]
       },
@@ -1985,7 +2143,7 @@
           },
           {
             "heading": "No tracking",
-            "text": "We don't use advertising or third-party cookies. If we ever measure app usage, we'll ask you first."
+            "text": "We do not use advertising or third-party cookies. We count how many times each feature is used only if you allow it in the Privacy center, and without knowing who used it."
           }
         ]
       },
@@ -2020,11 +2178,21 @@
           {
             "heading": "Legality",
             "text": "Don't post illegal content. Anyone can report it to us, even without an account."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "What is sold",
+            "text": "Only legal products that are yours and as you describe them. No counterfeits, weapons, drugs, medicines or animals."
+          },
+          {
+            "pillar": "trabajo",
+            "heading": "Job offers",
+            "text": "Real jobs, with their salary. Applicants are never asked for money or bank details."
           }
         ]
       },
       "comisiones": {
-        "title": "Fees and deposit guarantee",
+        "title": "Fees and how your money is protected",
         "titleCore": "Fees",
         "sections": [
           {
@@ -2039,7 +2207,17 @@
           {
             "pillar": "banco",
             "heading": "Your funds",
-            "text": "Bank pillar money is held by an authorised institution and protected by the applicable guarantee scheme. The Bank pillar isn't available yet."
+            "text": "In this test version the money in Bank is made up: there are no real funds to hold and no guarantee covering them. When it is real, an authorised institution will hold it, and we will say which one here."
+          },
+          {
+            "pillar": "comida",
+            "heading": "Restaurants",
+            "text": "The restaurant pays LUMEN {{foodCommission}}% of each order. Whoever orders sees the total before paying."
+          },
+          {
+            "pillar": "tienda",
+            "heading": "Selling in the Shop",
+            "text": "The seller pays {{shopCommission}}% of each sale and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
           }
         ]
       }
@@ -2083,7 +2261,13 @@
     "cancelledTitle": "Subscription cancelled",
     "cancelled": "You keep the perks until {{date}}. It won't renew.",
     "trialUntil": "Free trial until {{date}}.",
-    "renewsOn": "Renews on {{date}}."
+    "renewsOn": "Renews on {{date}}.",
+    "cancelText": "You keep the benefits until your current period ends. After that it won’t renew.",
+    "needsVerification": "You need to verify",
+    "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
+    "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults.",
+    "manage": "Your LUMEN Plus subscription",
+    "datingPlan": "If you already pay for a Dating plan, cancel it in Dating, Plans: it doesn't cancel itself."
   },
   "invite": {
     "title": "Invite your friends",
@@ -2099,7 +2283,9 @@
       "verificada": "Verified"
     },
     "pending": "Pending",
-    "walletNote": "The reward reaches your wallet when Bank is available in your city."
+    "overLimit": "Limit reached",
+    "walletNote": "In this test version the reward isn’t paid yet.",
+    "invitedBy": "@{{user}} invited you."
   },
   "time": {
     "justNow": "now",
@@ -2134,6 +2320,7 @@
       "otro": "Other"
     },
     "custodyTitle": "Who holds your money",
+    "custodyText": "In this test version the money is made up: there are no real funds and no deposit guarantee.",
     "acceptTerms": "I accept the account agreement and the fee schedule.",
     "openAccount": "Open account",
     "balance": "Available balance",
@@ -3057,7 +3244,7 @@
     "report": "Report job",
     "sendReport": "Send report",
     "reported": "Report sent",
-    "reportedText": "Thank you. If several people report it, the job is taken down until we review it.",
+    "reportedText": "Thanks. Someone on our team will review the offer and tell you what we did in “Your reports”.",
     "reason": {
       "pide-dinero": "It asks for money to start",
       "pide-datos": "It asks for bank details or documents",
@@ -3504,5 +3691,38 @@
       "removeOption": "Remove option {{n}}",
       "optionsHelp": "Use options for sizes, colours or models."
     }
+  },
+  "contacts": {
+    "title": "Email and phone",
+    "sub": "What you use to sign in",
+    "intro": "Sign-in codes and security notices go here. With both, losing one won’t lock you out.",
+    "yours": "On your account",
+    "none": "Not added",
+    "add": "Add",
+    "change": "Change",
+    "newEmail": "New email",
+    "newPhone": "New phone",
+    "changeIntro": "We’ll send a code to check it’s yours. Nothing changes until then.",
+    "taken": "That contact already belongs to another LUMEN account.",
+    "removeEmail": "Remove email",
+    "removePhone": "Remove phone",
+    "removeText": "You won’t be able to sign in with {{contact}} any more. We’ll let it know it was removed.",
+    "recoveredTitle": "You recovered your account",
+    "recoveredText": "We’ve gone back to the contacts you had before last month’s changes, and removed your passkeys and two-step password. Check your contacts and turn two-step on again in Security. If you no longer use that email or phone, change it now: after ten minutes we'll ask for a code sent to it.",
+    "recoveredNone": "The contacts you had before now belong to another account, and we’ve removed last month’s. Add an email or phone now: without one you can’t sign in again. We’ve also removed your passkeys and two-step password."
+  },
+  "closed": {
+    "title": "Account closed",
+    "alert": "We’ve closed your account",
+    "text": "Our moderation team took this decision. Nobody can see your profile and you can’t use LUMEN, but you can read why, appeal and take your data with you.",
+    "disagree": "If you disagree",
+    "reason": "See why and appeal",
+    "reasonSub": "Someone else on the team reviews it",
+    "data": "Your data",
+    "frozen": "Your account is also frozen. Reactivate it to download or delete your data.",
+    "signOut": "You can sign in again to see why, appeal or take your data with you.",
+    "error": "This account is closed.",
+    "deleteTitle": "You’ll lose your appeal",
+    "deleteText": "If you delete it, we stop reviewing any appeal. For a year you won’t be able to open another account with this email or phone."
   }
 }

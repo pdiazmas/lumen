@@ -17,24 +17,30 @@ import { createTestWallet } from '@lumen/wallet/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
-import { merchantWalletPort } from '../comida/bootstrap';
+import { comidaPeople } from '../comida/bootstrap';
+import { merchantPort } from '../http/ports';
 import { tiendaPorts } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
+import { accountMeasures } from '../moderation/bootstrap';
 import { identityPort as messagingIdentityPort } from '../messaging/bootstrap';
 import { DeliveryHub } from '../messaging/delivery-hub';
 import { socialIdentityPort } from '../social/bootstrap';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
+import { watchContract } from './contract';
 import { seedUser, signUpUser, verifyIdentity } from './e2e';
 import { messagingPhone } from './phone';
 
 interface CitasApp {
   app: NestExpressApplication;
+  mismatches: ReadonlySet<string>;
   identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   citasEnv: Awaited<ReturnType<typeof createTestCitas>>;
   moderationEnv?: Awaited<ReturnType<typeof createTestModeration>>;
   staffEnv?: Awaited<ReturnType<typeof createTestStaff>>;
+  /** La primera persona de Seguridad, que invita a las demás. */
+  boss?: Awaited<ReturnType<typeof enrollMember>>;
   supportEnv?: Awaited<ReturnType<typeof createTestSupport>>;
   analyticsEnv?: Awaited<ReturnType<typeof createTestAnalytics>>;
   socialEnv?: Awaited<ReturnType<typeof createTestSocial>>;
@@ -70,7 +76,10 @@ export function citasAppHarness() {
     await env.comidaEnv?.close();
     await env.tiendaEnv?.close();
     await env.trabajoEnv?.close();
+    const { mismatches } = env;
     env = undefined;
+    // Lo que contesta el servidor es lo que la app sabe leer (COD-08).
+    expect([...mismatches]).toEqual([]);
   });
   return {
     /**
@@ -81,6 +90,7 @@ export function citasAppHarness() {
       pillars = '',
       {
         moderation = false,
+        dualControl = false,
         support = false,
         analytics = false,
         social = false,
@@ -106,30 +116,35 @@ export function citasAppHarness() {
         tienda && walletEnv
           ? await createTestTienda(tiendaPorts(identity, walletEnv.wallet))
           : undefined;
-      const moderationEnv = moderation
-        ? await createTestModeration({
-            accounts: identity.staff,
-            enforcers: {
-              citas: citasEnv.citas.moderation,
-              ...(socialEnv && { social: socialEnv.social.moderation }),
-              ...(tiendaEnv && { tienda: tiendaEnv.tienda.moderation }),
-            },
-          })
-        : undefined;
-      const staffEnv = moderation ? await createTestStaff() : undefined;
-      const supportEnv = support ? await createTestSupport() : undefined;
-      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
-      const comidaEnv = walletEnv
-        ? comida
-          ? await createTestComida(merchantWalletPort(walletEnv.wallet, 'comida'))
-          : undefined
-        : undefined;
       const trabajoEnv = trabajo
         ? await createTestTrabajo(
             trabajoIdentityPort(identity),
             walletEnv && trabajoWalletPort(walletEnv.wallet),
           )
         : undefined;
+      const comidaEnv = walletEnv
+        ? comida
+          ? await createTestComida(merchantPort(walletEnv.wallet, 'comida'), comidaPeople(identity))
+          : undefined
+        : undefined;
+      const moderationEnv = moderation
+        ? await createTestModeration({
+            accounts: accountMeasures(identity, citasEnv.citas),
+            accountByUsername: async (username) =>
+              (await identity.directory.byUsername(username))?.accountId ?? null,
+            sender: identityEnv.sender,
+            enforcers: {
+              citas: citasEnv.citas.moderation,
+              ...(socialEnv && { social: socialEnv.social.moderation }),
+              ...(comidaEnv && { comida: comidaEnv.comida.moderation }),
+              ...(tiendaEnv && { tienda: tiendaEnv.tienda.moderation }),
+              ...(trabajoEnv && { trabajo: trabajoEnv.trabajo.moderation }),
+            },
+          })
+        : undefined;
+      const staffEnv = moderation ? await createTestStaff({ dualControl }) : undefined;
+      const supportEnv = support ? await createTestSupport(identityEnv.sender) : undefined;
+      const analyticsEnv = analytics ? await createTestAnalytics() : undefined;
       const config = loadConfig({
         NODE_ENV: 'test',
         LOG_LEVEL: 'silent',
@@ -153,6 +168,7 @@ export function citasAppHarness() {
       });
       env = {
         app,
+        mismatches: watchContract(app),
         identityEnv,
         citasEnv,
         moderationEnv,
@@ -170,13 +186,24 @@ export function citasAppHarness() {
     citas: (): Citas => current().citasEnv.citas,
     identity: (): Identity => current().identityEnv.identity,
     staff: (): Staff => current().staffEnv!.staff,
+    /** Reloj del personal, para probar plazos. */
+    staffClock: () => current().staffEnv!.clock,
+    clock: () => current().identityEnv.clock,
+    /** El proveedor de verificación simulado: se elige qué contesta. */
+    verifier: () => current().identityEnv.verifier,
+    /** Correos y SMS que han salido, con su plantilla. */
+    sent: () => current().identityEnv.sender.sent,
     /**
      * Sesión del personal con llave (con moderación): la primera persona de Seguridad y, si se pide
      * otro rol, alguien que ella invita con ese rol.
      */
     staffAuth: async (role: StaffRole = 'seguridad') => {
-      const staff = current().staffEnv!.staff;
-      const boss = await enrollMember(staff, await staff.keys.bootstrapInvite('Rosa F.'));
+      const env = current();
+      const { staff } = env.staffEnv!;
+      const boss = (env.boss ??= await enrollMember(
+        staff,
+        await staff.keys.bootstrapInvite('Rosa F.'),
+      ));
       const member =
         role === 'seguridad'
           ? boss

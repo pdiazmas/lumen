@@ -168,21 +168,6 @@ export class SepaService {
     return [...latest.values()].slice(0, BENEFICIARIES_SHOWN);
   }
 
-  /** Todas las transferencias a un IBAN, para la copia de sus datos (NUC-13). */
-  async exportAll(ownerId: string) {
-    return this.ctx.db
-      .select({
-        movementId: sepaTransfers.transferId,
-        iban: sepaTransfers.iban,
-        beneficiary: sepaTransfers.beneficiary,
-        concept: sepaTransfers.concept,
-        instant: sepaTransfers.instant,
-      })
-      .from(sepaTransfers)
-      .where(eq(sepaTransfers.ownerId, ownerId))
-      .orderBy(desc(sepaTransfers.transferId));
-  }
-
   /** Baja de la cuenta: los beneficiarios dejan de estar ligados a la persona. */
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db

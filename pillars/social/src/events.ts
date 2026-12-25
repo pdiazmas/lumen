@@ -26,6 +26,7 @@ export class EventService {
 
   /** Crear un evento. Solo se invita a quien te sigue: nadie recibe invitaciones de desconocidos. */
   async create(hostId: string, input: EventCreate): Promise<SocialEvent> {
+    await this.ctx.identity.assertModeOn(hostId);
     const now = this.ctx.clock.now();
     const startsAt = new Date(input.startsAt);
     if (startsAt <= now) throw new LumenError('VALIDATION_FAILED');
@@ -107,9 +108,10 @@ export class EventService {
     ]);
     const profiles = new Map(
       (
-        await this.ctx.identity.profiles([
-          ...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)]),
-        ])
+        await this.ctx.identity.profiles(
+          [...new Set([...rows.map((row) => row.hostId), ...guests.map((g) => g.accountId)])],
+          viewerId,
+        )
       ).map((profile) => [profile.accountId, profile]),
     );
     const potOf = new Map(totals.map(({ eventId, ...pot }) => [eventId, pot]));
@@ -158,6 +160,9 @@ export class EventService {
   /** Un evento al que aún se puede responder o aportar: ni cancelado ni pasado. */
   private async open(viewerId: string, eventId: string): Promise<EventRow> {
     const row = await this.visible(viewerId, eventId);
+    // Quien organiza ya no tiene la cuenta activa: ni se le responde ni se le manda dinero (MED-02).
+    if (!(await this.ctx.identity.profiles([row.hostId], viewerId)).length)
+      throw new LumenError('NOT_FOUND');
     if (row.cancelledAt || row.startsAt <= this.ctx.clock.now()) throw new LumenError('CONFLICT');
     return row;
   }

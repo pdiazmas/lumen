@@ -1,5 +1,5 @@
 import { MAX_REPORT_MESSAGES, type ReportReason } from '@lumen/contracts';
-import { Button, Sheet, Switch, Text } from '@lumen/ui';
+import { Button, Sheet, StatusText, Switch, Text } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { safetyApi } from '@/api/safety';
@@ -41,7 +41,7 @@ export function ReportSheet({ runtime, message, onClose, onDone }: ReportSheetPr
       <Text variant="bodySm" tone="inkMuted">
         {t('messages.reportEvidence', { count: MAX_REPORT_MESSAGES })}
       </Text>
-      {send.error ? <Text tone="danger">{send.error}</Text> : null}
+      <StatusText message={send.error} />
       <Button
         label={t('messages.reportSend')}
         block

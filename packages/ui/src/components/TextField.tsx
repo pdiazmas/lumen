@@ -65,6 +65,8 @@ export function TextField({
           accessibilityLabelledBy={pill ? undefined : `${id}-label`}
           accessibilityHint={message}
           aria-invalid={!!error}
+          // Solo existe en la web: une el campo con su ayuda o su error.
+          {...(message ? { 'aria-describedby': `${id}-message` } : null)}
           placeholderTextColor={colors.inkSubtle}
           // El texto crece con el del sistema, pero con tope: sin él llenaba el campo entero.
           maxFontSizeMultiplier={1.4}
@@ -137,9 +139,9 @@ export function TextField({
         ) : null}
       </View>
       {error ? (
-        <StatusText variant="bodySm" message={error} />
+        <StatusText nativeID={`${id}-message`} variant="bodySm" message={error} />
       ) : help ? (
-        <Text variant="bodySm" tone="inkMuted">
+        <Text nativeID={`${id}-message`} variant="bodySm" tone="inkMuted">
           {help}
         </Text>
       ) : null}

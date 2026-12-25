@@ -1,5 +1,12 @@
-import { ErrorResponseSchema, type ErrorCode } from '@lumen/contracts';
+import {
+  APP_CONTRACT,
+  APP_CONTRACT_HEADER,
+  parseErrorResponse,
+  parseResponse,
+  type ErrorCode,
+} from '@lumen/contracts';
 import type { z } from 'zod';
+import { create } from 'zustand';
 
 /** Dirección del servidor. En el móvil por la red local, pon la IP de tu ordenador en EXPO_PUBLIC_API_URL. */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -9,11 +16,28 @@ export class ApiError extends Error {
     public readonly code: ErrorCode | 'NETWORK',
     message: string,
     public readonly status = 0,
+    /** Segundos que pide esperar el servidor. */
+    public readonly retryAfter = 0,
+    /** Para que soporte encuentre el fallo en el registro. */
+    public readonly reference = '',
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
+
+/**
+ * Hay red pero el servidor no ha contestado a tiempo. Para casi todo es lo mismo que no tener red;
+ * solo cambia lo que se le dice a la persona (ESP9-05).
+ */
+export class NoAnswerError extends ApiError {
+  constructor() {
+    super('NETWORK', 'El servidor no contesta');
+  }
+}
+
+/** El servidor ya no atiende a esta versión de la app: solo queda actualizarla. */
+export const useOutdated = create(() => ({ outdated: false }));
 
 export interface RequestOptions<T extends z.ZodType> {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -23,11 +47,15 @@ export interface RequestOptions<T extends z.ZodType> {
   token?: string;
   /** Esquema de la respuesta. Sin él, se espera una respuesta vacía (204). */
   schema?: T;
+  /** Otra espera que la de siempre, para lo que puede encontrarse el servidor arrancando. */
+  timeoutMs?: number;
 }
 
 /** Lo que se espera una respuesta antes de darla por perdida: una red colgada no deja la app muda. */
 const WRITE_TIMEOUT_MS = 25_000;
 const TIMEOUT_MS: Record<string, number> = { GET: 15_000 };
+/** El servidor se duerme sin uso y tarda hasta un minuto en arrancar (docs/ALOJAMIENTO.md). */
+export const WAKE_TIMEOUT_MS = 75_000;
 /** Subir o bajar un archivo tarda más con mala cobertura. */
 const UPLOAD_TIMEOUT_MS = 120_000;
 
@@ -48,11 +76,12 @@ async function timedFetch<T>(
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       abort.abort();
-      reject(new ApiError('NETWORK', 'Sin conexión'));
+      reject(new NoAnswerError());
     }, timeoutMs);
   });
   const answer = async () => {
-    const response = await fetch(url, { ...init, signal: abort.signal });
+    const headers = { ...init.headers, [APP_CONTRACT_HEADER]: String(APP_CONTRACT) };
+    const response = await fetch(url, { ...init, headers, signal: abort.signal });
     if (!response.ok) throw await toApiError(response);
     return read(response);
   };
@@ -68,10 +97,22 @@ async function timedFetch<T>(
 /** Una respuesta sin nada que leer (204), distinta de un `null` que sí ha mandado el servidor. */
 const NO_BODY = Symbol('sin cuerpo');
 
+/**
+ * Lo que contesta el servidor, comprobado. Si esta versión no lo entiende, se dice: «inténtalo de
+ * nuevo» haría repetir un envío que ya ha llegado (VER-03).
+ */
+function readAnswer<T extends z.ZodType>(schema: T, answer: unknown): z.infer<T> {
+  try {
+    return parseResponse(schema, answer);
+  } catch {
+    throw new ApiError('APP_OUTDATED', 'Respuesta que esta versión no entiende');
+  }
+}
+
 /** Petición JSON al servidor. Valida la respuesta con su esquema: nunca confía en lo que llega. */
 export async function request<T extends z.ZodType = z.ZodVoid>(
   path: string,
-  { method = 'GET', body, raw, token, schema }: RequestOptions<T> = {},
+  { method = 'GET', body, raw, token, schema, timeoutMs }: RequestOptions<T> = {},
 ): Promise<z.infer<T>> {
   const contentType = raw
     ? 'application/octet-stream'
@@ -80,7 +121,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
       : 'application/json';
   const answer = await timedFetch(
     `${API_URL}${path}`,
-    raw ? UPLOAD_TIMEOUT_MS : (TIMEOUT_MS[method] ?? WRITE_TIMEOUT_MS),
+    timeoutMs ?? (raw ? UPLOAD_TIMEOUT_MS : (TIMEOUT_MS[method] ?? WRITE_TIMEOUT_MS)),
     {
       method,
       headers: {
@@ -93,7 +134,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
     async (response) =>
       schema && response.status !== 204 ? ((await response.json()) as unknown) : NO_BODY,
   );
-  return answer === NO_BODY ? (undefined as z.infer<T>) : schema!.parse(answer);
+  return answer === NO_BODY ? (undefined as z.infer<T>) : readAnswer(schema!, answer);
 }
 
 /** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
@@ -117,8 +158,9 @@ export async function requestBytes(
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  const parsed = ErrorResponseSchema.safeParse(await response.json().catch(() => null));
-  return parsed.success
-    ? new ApiError(parsed.data.error.code, parsed.data.error.message, response.status)
-    : new ApiError('INTERNAL', 'Algo ha ido mal. Inténtalo de nuevo.', response.status);
+  const body: unknown = await response.json().catch(() => null);
+  const { code, message, requestId } = parseErrorResponse(body, response.status);
+  if (code === 'APP_OUTDATED') useOutdated.setState({ outdated: true });
+  const retryAfter = Number(response.headers?.get('Retry-After')) || 0;
+  return new ApiError(code, message, response.status, retryAfter, requestId?.slice(0, 8));
 }

@@ -1,18 +1,17 @@
 import type { Account } from '@lumen/contracts';
-import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
+import { ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
-import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { passkeysSupported } from '@/api/passkeys';
+import { RecoveryAlert } from '@/features/access/RecoveryAlert';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useFormatDate } from '@/shell/useFormatDate';
 
 const loadSecurity = async () => {
   const [account, sessions, recovery] = await Promise.all([
@@ -23,6 +22,14 @@ const loadSecurity = async () => {
   return { account, sessions: sessions.length, recovery };
 };
 
+/** Lo que le falta a la cuenta para estar protegida, sin pedir lo que ya tiene. */
+const missingText = (account: Account, passkeys: boolean) => {
+  if (account.secondFactor) return 'security.improvePasskey';
+  return passkeys && account.passkeys === 0
+    ? 'security.improveText'
+    : 'security.improveTextNoPasskey';
+};
+
 const identityStatus = (account: Account, t: TFunction) => {
   if (account.verified) return t('kyc.verified');
   return account.verification === 'pending' ? t('kyc.pending') : '';
@@ -31,12 +38,7 @@ const identityStatus = (account: Account, t: TFunction) => {
 /** Seguridad (m-nuc-seguridad): acceso, dispositivos y emergencia. */
 export default function Seguridad() {
   const { t } = useTranslation();
-  const { data, failed, reload } = useResource(loadSecurity);
-  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const cancelRecovery = useAction(async () => {
-    await safetyApi.cancelRecovery();
-    await reload();
-  });
+  const { data, failed, reload } = useFocusedResource(loadSecurity);
   // Donde no se pueden crear passkeys (iOS y Android, D-21), basta con los dos pasos.
   const passkeys = passkeysSupported();
   const strong = !!data && data.account.secondFactor && (!passkeys || data.account.passkeys > 0);
@@ -46,23 +48,7 @@ export default function Seguridad() {
       onRefresh={reload}
       header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}
     >
-      {data?.recovery.pending ? (
-        <SecurityAlert
-          tone="danger"
-          icon="alerta"
-          title={t('safety.recoveryPending')}
-          text={t('safety.recoveryPendingText', { date: date(data.recovery.readyAt!) })}
-          actions={
-            <Button
-              label={t('safety.recoveryCancel')}
-              variant="solid"
-              small
-              loading={cancelRecovery.busy}
-              onPress={() => void cancelRecovery.run()}
-            />
-          }
-        />
-      ) : null}
+      <RecoveryAlert recovery={data?.recovery} onChange={reload} />
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}
@@ -70,8 +56,13 @@ export default function Seguridad() {
           title={t(strong ? 'security.protected' : 'security.improve')}
           text={
             strong
-              ? t('security.protectedText', { count: data.sessions })
-              : t(passkeys ? 'security.improveText' : 'security.improveTextNoPasskey')
+              ? t(
+                  data.account.passkeys > 0
+                    ? 'security.protectedText'
+                    : 'security.protectedTextNoPasskey',
+                  { count: data.sessions },
+                )
+              : t(missingText(data.account, passkeys))
           }
         />
       ) : null}

@@ -1,4 +1,4 @@
-import { LumenError, type Account } from '@lumen/contracts';
+import { LumenError, type Account, type Locale } from '@lumen/contracts';
 import { and, count, eq } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { accounts, contacts, passkeys, secondFactors } from './schema';
@@ -27,7 +27,7 @@ export async function describeAccount(ctx: IdentityContext, accountId: string): 
     id: row.id,
     username: row.username,
     displayName: row.displayName,
-    status: row.status,
+    status: row.moderation === 'cerrada' ? 'closed' : row.status,
     frozenAt: row.frozenAt?.toISOString() ?? null,
     verified: row.verification === 'approved',
     verification: row.verification,
@@ -40,12 +40,61 @@ export function assertActive(account: AccountRow) {
   if (account.status === 'frozen') throw new LumenError('ACCOUNT_FROZEN');
 }
 
-/** Teléfonos y emails de la cuenta, descifrados. Solo para su dueño o para avisarle. */
-export async function accountContacts(ctx: IdentityContext, accountId: string) {
-  const rows = await ctx.db.select().from(contacts).where(eq(contacts.accountId, accountId));
-  return rows.map((c) => ({
-    channel: c.channel,
-    value: unseal(ctx.keys, `contact:${accountId}`, c.sealedValue),
-    addedAt: c.createdAt,
-  }));
+/** Un contacto guardado, descifrado. */
+export const openContact = (
+  ctx: IdentityContext,
+  row: Pick<typeof contacts.$inferSelect, 'accountId' | 'channel' | 'sealedValue' | 'createdAt'>,
+) => ({
+  channel: row.channel,
+  value: unseal(ctx.keys, `contact:${row.accountId}`, row.sealedValue),
+  addedAt: row.createdAt,
+});
+export type OpenContact = ReturnType<typeof openContact>;
+
+/**
+ * Teléfonos y emails de la cuenta, descifrados y el más antiguo primero: es el que recibe el código
+ * de confirmar. Solo para su dueño o para avisarle.
+ */
+export async function accountContacts(
+  ctx: IdentityContext,
+  accountId: string,
+): Promise<OpenContact[]> {
+  const rows = await ctx.db
+    .select()
+    .from(contacts)
+    .where(eq(contacts.accountId, accountId))
+    .orderBy(contacts.createdAt);
+  return rows.map((row) => openContact(ctx, row));
+}
+
+/** Escribe a la vez a varios contactos. Con que llegue a uno, basta; si no llega a ninguno, falla. */
+export async function tellContacts(
+  ctx: IdentityContext,
+  to: OpenContact[],
+  template: string,
+  vars: Record<string, string> = {},
+  language?: Locale,
+): Promise<void> {
+  const sent = await Promise.allSettled(
+    to.map(({ channel, value }) =>
+      ctx.sender.send(
+        { channel: channel === 'phone' ? 'sms' : 'email', address: value, language },
+        template,
+        vars,
+      ),
+    ),
+  );
+  const failed = sent.find((result) => result.status === 'rejected');
+  if (failed && !sent.some((result) => result.status === 'fulfilled')) throw failed.reason;
+}
+
+/** Escribe a la persona por todos sus contactos. */
+export async function tellOwner(
+  ctx: IdentityContext,
+  accountId: string,
+  template: string,
+  vars: Record<string, string> = {},
+  language?: Locale,
+): Promise<void> {
+  await tellContacts(ctx, await accountContacts(ctx, accountId), template, vars, language);
 }

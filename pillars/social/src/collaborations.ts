@@ -4,7 +4,7 @@ import type { SocialContext } from './context';
 import type { FollowService } from './follows';
 import { postsOf } from './queries';
 import { postCollaborators, posts } from './schema';
-import type { Visibility } from './visibility';
+import { PUBLISHED, type Visibility } from './visibility';
 
 /** Coautores de una publicación (SOC-16): el autor invita y cada cuenta acepta o rechaza. */
 export class CollaborationService {
@@ -17,10 +17,14 @@ export class CollaborationService {
   /** Fija la lista de coautores: quita a quien ya no está e invita a quien es nuevo. */
   async set(authorId: string, postId: string, accountIds: string[]): Promise<void> {
     await this.visibility.ownPost(authorId, postId);
-    for (const id of accountIds) {
-      if (id === authorId) throw new LumenError('VALIDATION_FAILED');
-      await this.follows.visible(authorId, id);
-    }
+    if (accountIds.includes(authorId)) throw new LumenError('VALIDATION_FAILED');
+    const already = await this.ctx.db
+      .select({ id: postCollaborators.accountId })
+      .from(postCollaborators)
+      .where(eq(postCollaborators.postId, postId));
+    // Quien ya estaba no se comprueba: si ha apagado Social, no se podría cambiar nada más.
+    const known = new Set(already.map(({ id }) => id));
+    for (const id of accountIds) if (!known.has(id)) await this.follows.visible(authorId, id);
     const createdAt = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       await tx
@@ -75,7 +79,7 @@ export class CollaborationService {
         and(
           eq(postCollaborators.accountId, accountId),
           eq(postCollaborators.status, 'invitada'),
-          eq(posts.archived, false),
+          PUBLISHED,
           gt(postCollaborators.createdAt, since),
         ),
       )

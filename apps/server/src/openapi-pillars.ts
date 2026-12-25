@@ -125,6 +125,7 @@ import {
   RestaurantSchema,
   ReviewInputSchema,
   ReviewListSchema,
+  ReviewReportSchema,
   ReviewReplySchema,
   SettlementListSchema,
   SettlementSchema,
@@ -145,17 +146,19 @@ import {
 import type { z } from 'zod';
 
 type Method = 'get' | 'post' | 'put' | 'delete';
-/** Método, ruta, resumen y, si los hay, el esquema del cuerpo y el de la respuesta. */
-type Row = [Method, string, string, z.ZodType?, z.ZodType?];
+/** Método, ruta, resumen, los esquemas del cuerpo y la respuesta si los hay, y lo que no es un 200 en JSON. */
+type Row = [Method, string, string, z.ZodType?, z.ZodType?, (201 | 'bytes')?];
 
 /** Todas las rutas de un pilar exigen sesión; con el pilar apagado responden 404 (TRV-18). */
 const routes = (rows: Row[]) =>
-  rows.map(([method, path, summary, body, response]) => ({
+  rows.map(([method, path, summary, body, response, other]) => ({
     method,
     path,
     summary,
     body,
     response,
+    status: other === 201 ? other : undefined,
+    bytes: other === 'bytes',
     auth: true as const,
   }));
 
@@ -174,6 +177,7 @@ export const BANCO_ROUTES = routes([
     'Abrir la cuenta tras verificar la identidad y aceptar el contrato',
     BankAccountOpenSchema,
     BankAccountSchema,
+    201,
   ],
   [
     'get',
@@ -202,6 +206,7 @@ export const BANCO_ROUTES = routes([
     'Recargar la cuenta (idempotente)',
     TopupCreateSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -223,6 +228,7 @@ export const BANCO_ROUTES = routes([
     'Enviar dinero a otra persona (idempotente)',
     PaymentCreateSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -237,6 +243,7 @@ export const BANCO_ROUTES = routes([
     'Pedir dinero a otra persona',
     MoneyRequestCreateSchema,
     MoneyRequestSchema,
+    201,
   ],
   [
     'post',
@@ -244,6 +251,7 @@ export const BANCO_ROUTES = routes([
     'Pagar una petición recibida (idempotente)',
     MoneyRequestPaySchema,
     MovementSchema,
+    201,
   ],
   ['post', '/v1/banco/requests/{id}/decline', 'Rechazar una petición recibida'],
   ['delete', '/v1/banco/requests/{id}', 'Cancelar una petición enviada'],
@@ -260,6 +268,7 @@ export const BANCO_ROUTES = routes([
     'Crear una tarjeta virtual o desechable',
     CardCreateSchema,
     CardSchema,
+    201,
   ],
   [
     'post',
@@ -267,6 +276,7 @@ export const BANCO_ROUTES = routes([
     'Pedir la tarjeta física',
     PhysicalCardOrderSchema,
     CardSchema,
+    201,
   ],
   ['get', '/v1/banco/cards/{id}', 'Una tarjeta propia con sus controles', undefined, CardSchema],
   [
@@ -289,6 +299,7 @@ export const BANCO_ROUTES = routes([
     'Activar la tarjeta física al recibirla',
     undefined,
     CardSchema,
+    201,
   ],
   ['delete', '/v1/banco/cards/{id}', 'Cancelar una tarjeta'],
   [
@@ -304,15 +315,24 @@ export const BANCO_ROUTES = routes([
     'Compra simulada; solo existe con la entidad de pruebas',
     CardPurchaseSchema,
     MovementSchema,
+    201,
   ],
   ['get', '/v1/banco/pots', 'Huchas de la cuenta', undefined, PotListSchema],
-  ['post', '/v1/banco/pots', 'Crear una hucha con objetivo opcional', PotCreateSchema, PotSchema],
+  [
+    'post',
+    '/v1/banco/pots',
+    'Crear una hucha con objetivo opcional',
+    PotCreateSchema,
+    PotSchema,
+    201,
+  ],
   [
     'post',
     '/v1/banco/pots/{id}/deposits',
     'Meter dinero en una hucha (idempotente)',
     PotMoveSchema,
     PotSchema,
+    201,
   ],
   [
     'post',
@@ -320,6 +340,7 @@ export const BANCO_ROUTES = routes([
     'Sacar dinero de una hucha (idempotente)',
     PotMoveSchema,
     PotSchema,
+    201,
   ],
   ['delete', '/v1/banco/pots/{id}', 'Cerrar una hucha; su saldo vuelve a la cuenta'],
   [
@@ -335,6 +356,7 @@ export const BANCO_ROUTES = routes([
     'Transferir a un IBAN, ordinaria o inmediata (idempotente)',
     SepaTransferCreateSchema,
     MovementSchema,
+    201,
   ],
   [
     'post',
@@ -359,6 +381,7 @@ export const BANCO_ROUTES = routes([
     'Programar un pago con fecha o periódico',
     ScheduledPaymentCreateSchema,
     ScheduledPaymentSchema,
+    201,
   ],
   ['delete', '/v1/banco/scheduled/{id}', 'Cancelar un pago programado'],
   [
@@ -375,6 +398,7 @@ export const BANCO_ROUTES = routes([
     'Reclamar un cargo de tarjeta',
     DisputeCreateSchema,
     DisputeSchema,
+    201,
   ],
   [
     'get',
@@ -403,6 +427,7 @@ export const BANCO_ROUTES = routes([
     'Devolver un recibo en plazo',
     DebitReturnSchema,
     MovementSchema,
+    201,
   ],
   [
     'post',
@@ -410,6 +435,7 @@ export const BANCO_ROUTES = routes([
     'Recibo de prueba (solo banco simulado)',
     SimulatedDebitSchema,
     MovementSchema,
+    201,
   ],
   ['get', '/v1/banco/cashback', 'Cashback pendiente y ya abonado', undefined, CashbackSchema],
   [
@@ -418,6 +444,7 @@ export const BANCO_ROUTES = routes([
     'Abonar el cashback pendiente',
     CashbackClaimSchema,
     MovementSchema,
+    201,
   ],
   [
     'get',
@@ -432,6 +459,7 @@ export const BANCO_ROUTES = routes([
     'Dividir un gasto a partes iguales: una petición por persona',
     SplitCreateSchema,
     SplitSchema,
+    201,
   ],
   [
     'get',
@@ -484,6 +512,7 @@ export const COMIDA_ROUTES = routes([
     'Abrir un pedido de grupo',
     GroupOrderCreateSchema,
     GroupOrderSchema,
+    201,
   ],
   ['get', '/v1/comida/groups/{id}', 'Un pedido de grupo y sus partes', undefined, GroupOrderSchema],
   ['post', '/v1/comida/groups/{id}/close', 'Cerrar un pedido de grupo (quien lo abrió)'],
@@ -524,6 +553,7 @@ export const COMIDA_ROUTES = routes([
     ReviewListSchema,
   ],
   ['delete', '/v1/comida/restaurants/{id}/review', 'Borrar la reseña propia'],
+  ['post', '/v1/comida/reviews/{id}/report', 'Denunciar una reseña', ReviewReportSchema],
   [
     'get',
     '/v1/comida/restaurants/{id}/availability',
@@ -545,6 +575,7 @@ export const COMIDA_ROUTES = routes([
     'Dar de alta un restaurante propio; exige identidad verificada',
     OwnedRestaurantInputSchema,
     OwnedRestaurantSchema,
+    201,
   ],
   [
     'get',
@@ -559,6 +590,7 @@ export const COMIDA_ROUTES = routes([
     'Añadir un plato a la carta, con sus alérgenos',
     DishInputSchema,
     OwnedDishSchema,
+    201,
   ],
   [
     'get',
@@ -573,6 +605,7 @@ export const COMIDA_ROUTES = routes([
     'Cobrar en la cuenta de Banco lo vendido y cerrado, sin la comisión',
     undefined,
     SettlementSchema,
+    201,
   ],
   [
     'post',
@@ -604,6 +637,7 @@ export const COMIDA_ROUTES = routes([
     'Reservar mesa; se confirma al momento si hay aforo',
     ReservationCreateSchema,
     ReservationSchema,
+    201,
   ],
   [
     'put',
@@ -659,6 +693,7 @@ export const COMIDA_ROUTES = routes([
     'Guardar una dirección de entrega',
     AddressInputSchema,
     AddressSchema,
+    201,
   ],
   ['delete', '/v1/comida/addresses/{id}', 'Borrar una dirección de entrega'],
   ['get', '/v1/comida/orders', 'Pedidos propios', undefined, OrderListSchema],
@@ -668,6 +703,7 @@ export const COMIDA_ROUTES = routes([
     'Pedir y pagar con la Cartera (idempotente; el total lo calcula el servidor)',
     OrderCreateSchema,
     OrderSchema,
+    201,
   ],
   ['get', '/v1/comida/orders/{id}', 'Seguimiento de un pedido propio', undefined, OrderSchema],
   [
@@ -713,6 +749,7 @@ export const TIENDA_ROUTES = routes([
     ProductReviewsSchema,
   ],
   ['post', '/v1/tienda/products/{id}/report', 'Denunciar un producto', ProductReportSchema],
+  ['post', '/v1/tienda/reviews/{id}/report', 'Denunciar una opinión', ReviewReportSchema],
   ['get', '/v1/tienda/shops/{id}', 'Una tienda', undefined, ShopSchema],
   [
     'post',
@@ -727,6 +764,7 @@ export const TIENDA_ROUTES = routes([
     'Pagar el carrito: un pedido por tienda',
     PurchaseCreateSchema,
     ShopOrdersSchema,
+    201,
   ],
   ['get', '/v1/tienda/orders', 'Pedidos propios', undefined, ShopOrdersSchema],
   ['get', '/v1/tienda/orders/{id}', 'Seguimiento de un pedido propio', undefined, ShopOrderSchema],
@@ -771,6 +809,14 @@ export const TIENDA_ROUTES = routes([
     'Subir una foto de producto (JPEG, PNG, WebP o HEIC en bruto)',
     undefined,
     ProductPhotoSchema,
+  ],
+  [
+    'get',
+    '/v1/tienda/media/{id}',
+    'Ver una foto de producto (JPEG)',
+    undefined,
+    undefined,
+    'bytes',
   ],
   ['post', '/v1/tienda/seller/products', 'Poner un producto a la venta', ProductInputSchema],
   ['put', '/v1/tienda/seller/products/{id}', 'Cambiar un producto', ProductInputSchema],
@@ -861,6 +907,7 @@ export const TRABAJO_ROUTES = routes([
     'Inscribirse en una oferta, una sola vez',
     ApplicationCreateSchema,
     ApplicationSchema,
+    201,
   ],
   ['post', '/v1/trabajo/jobs/{id}/reports', 'Denunciar una oferta fraudulenta', JobReportSchema],
   [
@@ -884,6 +931,7 @@ export const TRABAJO_ROUTES = routes([
     'Guardar una búsqueda como alerta',
     JobQuerySchema,
     JobAlertSchema,
+    201,
   ],
   [
     'post',
@@ -913,6 +961,7 @@ export const TRABAJO_ROUTES = routes([
     'Guardar una carta de presentación',
     CoverLetterInputSchema,
     CoverLetterSchema,
+    201,
   ],
   ['delete', '/v1/trabajo/letters/{id}', 'Borrar una carta guardada'],
   [
@@ -950,6 +999,7 @@ export const TRABAJO_ROUTES = routes([
     'Crear una empresa',
     CompanyCreateSchema,
     MyCompanySchema,
+    201,
   ],
   [
     'get',
@@ -964,6 +1014,7 @@ export const TRABAJO_ROUTES = routes([
     'Publicar una oferta; sin salario no se publica',
     JobCreateSchema,
     JobSchema,
+    201,
   ],
   [
     'get',
@@ -999,6 +1050,7 @@ export const TRABAJO_ROUTES = routes([
     'Enviar el contrato a una persona finalista',
     ContractOfferSchema,
     WorkContractSchema,
+    201,
   ],
   [
     'get',

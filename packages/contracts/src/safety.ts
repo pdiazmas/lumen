@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, LocaleSchema } from './common';
 import {
   DeviceInfoSchema,
   PasskeyLoginRequestSchema,
@@ -81,17 +81,27 @@ export const RecoveryStartResponseSchema = z
 export const RecoveryStatusSchema = z
   .object({
     status: z.enum(['rejected', 'waiting', 'ready', 'cancelled', 'completed']),
+    /** Esperando sin fecha: una persona del equipo está mirando la comprobación. */
     readyAt: IsoDateTimeSchema.nullable(),
   })
   .strict();
 export type RecoveryStatus = z.infer<typeof RecoveryStatusSchema>;
 /** El identificador va siempre en el cuerpo, nunca en la URL, para que no acabe en registros. */
 export const RecoveryRequestSchema = z.object({ recoveryId: RecoveryIdSchema }).strict();
+export const RecoveryVerifyRequestSchema = RecoveryRequestSchema.extend({
+  /** Idioma del aviso al dueño. */
+  language: LocaleSchema.optional(),
+}).strict();
 export const RecoveryFinishRequestSchema = RecoveryRequestSchema.extend({
   device: DeviceInfoSchema,
 }).strict();
 export const PendingRecoverySchema = z
-  .object({ pending: z.boolean(), readyAt: IsoDateTimeSchema.nullable() })
+  .object({
+    pending: z.boolean(),
+    readyAt: IsoDateTimeSchema.nullable(),
+    /** Con un contacto cambiado hace poco solo la para soporte: la sesión podría ser robada. */
+    canCancel: z.boolean().optional(),
+  })
   .strict();
 export type PendingRecovery = z.infer<typeof PendingRecoverySchema>;
 export const RECOVERY_WAIT_SECONDS = 24 * 3600;

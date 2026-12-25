@@ -81,6 +81,8 @@ export const envelopes = messaging.table(
   },
   (t) => [
     index('envelopes_inbox').on(t.recipientId, t.recipientDeviceId, t.id),
+    index('envelopes_created').on(t.createdAt),
+    index('envelopes_sender').on(t.senderId),
     ofDevice(t.recipientId, t.recipientDeviceId),
   ],
 );
@@ -123,7 +125,10 @@ export const reports = messaging.table(
     evidence: jsonb('evidence').$type<{ sentAt: string; text: string }[]>().notNull(),
     createdAt: ts('created_at').notNull(),
   },
-  (t) => [index('reports_reported').on(t.reportedId, t.createdAt)],
+  (t) => [
+    index('reports_reported').on(t.reportedId, t.createdAt),
+    index('reports_reporter').on(t.reporterId),
+  ],
 );
 
 /**

@@ -1,4 +1,4 @@
-import { LumenError } from '@lumen/contracts';
+import { LumenError, WHOLE_COPY } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
@@ -10,6 +10,7 @@ import { FraudGuard } from './fraud';
 import { InsightService } from './insights';
 import { walletCenterSource, walletSecuritySource } from './center';
 import type { WalletContext } from './context';
+import { exportWalletRows } from './export';
 import { Ledger } from './ledger';
 import { MerchantBlockService } from './merchant-blocks';
 import { MerchantService } from './merchants';
@@ -24,6 +25,7 @@ import { SubscriptionService } from './subscriptions';
 import { accounts as accountsTable } from './schema';
 
 export * from './context';
+export { WALLET_COPY } from './export';
 export type { MerchantOrigin } from './merchants';
 export { SandboxBank, sandboxCardSecrets, sandboxIban } from './sandbox';
 export * as walletSchema from './schema';
@@ -80,7 +82,7 @@ export function createWallet(ctx: WalletContext) {
     /** Bloqueo global entre dos cuentas (NUC-19): se retira lo que tuvieran pendiente. */
     onBlocked: (a: string, b: string) => requests.cancelBetween(a, b),
 
-    /** Copia de los datos de Banco de una cuenta (NUC-13): todo lo que la Cartera guarda de ella. */
+    /** Copia de los datos de Banco de una cuenta (NUC-13): todo lo que guarda de la persona. */
     async exportAccount(accountId: string) {
       const row = await accounts.find(accountId);
       if (!row) return null;
@@ -91,21 +93,9 @@ export function createWallet(ctx: WalletContext) {
           employment: row.employment,
         },
         movements: await movements.all(accountId),
-        transfers: await sepa.exportAll(accountId),
-        requests: await requests.all(accountId),
-        splits: await splits.list(accountId),
-        scheduled: await scheduled.list(accountId),
-        pots: (await pots.list(accountId)).pots,
-        closedPots: await pots.closed(accountId),
-        cards: (await cards.list(accountId)).cards,
-        cardDeclines: await cards.exportDeclines(accountId),
-        cardShipping: await cards.shipping(accountId),
-        blockedMerchants: await merchantBlocks.list(accountId),
-        directDebits: await debits.list(accountId),
-        disputes: await disputes.exportAll(accountId),
-        cashback: await cashback.summary(accountId),
-        monthlyBudgetCents: await insights.budget(accountId),
-        security: await fraud.state(accountId),
+        requests: (await requests.list(accountId, WHOLE_COPY)).requests,
+        pots: await pots.export(accountId),
+        ...(await exportWalletRows(ctx, accountId)),
       };
     },
 

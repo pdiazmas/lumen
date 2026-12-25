@@ -1,7 +1,7 @@
 // Lista de licencias de lo que va dentro de la app (CUM, legal/licencias).
 // Uso: `pnpm licenses [mapa.map]`. Sin mapa, exporta la app de iOS para sacar el suyo.
-// Junta: los paquetes de npm que acaban en el bundle (según el mapa de fuentes), las crates de Rust
-// del núcleo criptográfico y las piezas nativas de scripts/licenses/native.json.
+// Junta: los paquetes de npm que acaban en el bundle (según el mapa de fuentes) o que se compilan
+// como código nativo, las crates de Rust del núcleo criptográfico y las piezas nativas de scripts/licenses/native.json.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const app = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(app, '../..');
 const out = join(app, 'src/features/legal/licenses.generated.json');
+const NATIVE_MODULE = /\.podspec$|^expo-module\.config\.json$/;
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)/i;
 
 function sourceMap() {
@@ -88,6 +89,12 @@ function npmPackages(map) {
     const name = parts[0].startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
     // Las rutas del mapa son relativas a la raíz del repositorio, con «/» delante.
     dirs.add(resolve(repo, `.${source.slice(0, at)}`, 'node_modules', name));
+  }
+  // Las que solo aportan código nativo no salen en el mapa, pero se compilan dentro de la app.
+  const { dependencies } = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'));
+  for (const name of Object.keys(dependencies)) {
+    const dir = [app, repo].map((at) => join(at, 'node_modules', name)).find(existsSync);
+    if (dir && readdirSync(dir).some((f) => NATIVE_MODULE.test(f))) dirs.add(dir);
   }
   const found = [...dirs].flatMap((dir) => {
     if (!existsSync(join(dir, 'package.json'))) return [];

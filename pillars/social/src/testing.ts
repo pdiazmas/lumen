@@ -27,9 +27,12 @@ export class FakeIdentity implements IdentityPort {
   block(a: string, b: string) {
     this.blocks.add(`${a}:${b}`);
   }
-  async profiles(ids: string[]) {
-    return ids.flatMap((id) => (this.frozen.has(id) ? [] : (this.accounts.get(id) ?? [])));
+  async profiles(ids: string[], viewerId?: string) {
+    return ids.flatMap((id) =>
+      this.frozen.has(id) && id !== viewerId ? [] : (this.accounts.get(id) ?? []),
+    );
   }
+  async assertModeOn() {}
   async byUsername(username: string) {
     const found = [...this.accounts.values()].find((p) => p.username === username);
     return found && !this.frozen.has(found.accountId) ? found : null;

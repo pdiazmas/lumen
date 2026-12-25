@@ -85,6 +85,27 @@
       "when": 1798139243271,
       "tag": "0011_hueco_libre",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798190094094,
+      "tag": "0012_resena-retirada",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798192927265,
+      "tag": "0013_resena-borrada",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798196917800,
+      "tag": "0014_respuesta-incidencia",
+      "breakpoints": true
     }
   ]
 }

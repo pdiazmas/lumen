@@ -120,7 +120,8 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(saved.body.restaurants).toMatchObject([{ id, favorite: true, reservable: true }]);
     await http().delete(`${base}/favorite`).set(me.auth).expect(204);
 
-    const date = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+    // Dos días después del reloj de las pruebas de Comida, no del de verdad.
+    const date = '2026-12-23';
     await http().get(`${base}/availability?date=${date}&party=40`).set(me.auth).expect(400);
     const free = await http().get(`${base}/availability?date=${date}&party=2`).set(me.auth);
     expect(free.body.slots[0]).toEqual({ time: '12:00', free: true });
@@ -291,6 +292,12 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     expect(home.body.friends).toMatchObject([
       { restaurant: { id, recommended: false }, people: [{ username: 'laiagiro' }], others: 0 },
     ]);
+    const social = (enabled: boolean) =>
+      http().put('/v1/modes/social').set(laia.auth).send({ enabled }).expect(200);
+    await social(false);
+    // Con Social apagado no se la nombra aquí tampoco.
+    expect((await http().get('/v1/comida/home').set(me.auth)).body.friends).toEqual([]);
+    await social(true);
     await http().delete(`/v1/comida/restaurants/${id}/recommendation`).set(laia.auth).expect(204);
     const after = await http().get('/v1/comida/home').set(me.auth).expect(200);
     expect(after.body.friends).toEqual([]);

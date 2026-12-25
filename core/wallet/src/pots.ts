@@ -7,7 +7,7 @@ import {
   type PotMove,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { AccountService } from './accounts';
 import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
@@ -45,6 +45,21 @@ export class PotService {
     await this.accountService.require(ownerId);
     const items = await Promise.all((await this.open(ownerId)).map((row) => this.view(row)));
     return { pots: items, totalCents: items.reduce((sum, pot) => sum + pot.balanceCents, 0) };
+  }
+
+  /** También las cerradas, para la copia de datos. */
+  async export(ownerId: string) {
+    const rows = await this.ctx.db
+      .select()
+      .from(pots)
+      .where(eq(pots.ownerId, ownerId))
+      .orderBy(asc(pots.id));
+    return Promise.all(
+      rows.map(async (row) => ({
+        ...(await this.view(row)),
+        closedAt: row.closedAt?.toISOString() ?? null,
+      })),
+    );
   }
 
   async create(ownerId: string, input: PotCreate): Promise<Pot> {
@@ -129,15 +144,6 @@ export class PotService {
     let total = 0;
     for (const row of await this.open(ownerId, tx)) total += await this.ledger.balance(row.id, tx);
     return total;
-  }
-
-  /** Las huchas ya cerradas, para la copia de sus datos (NUC-13). */
-  async closed(ownerId: string) {
-    return this.ctx.db
-      .select({ id: pots.id, name: pots.name, createdAt: pots.createdAt, closedAt: pots.closedAt })
-      .from(pots)
-      .where(and(eq(pots.ownerId, ownerId), isNotNull(pots.closedAt)))
-      .orderBy(asc(pots.id));
   }
 
   /** Baja de la cuenta de LUMEN: las huchas se cierran y pierden su nombre. */

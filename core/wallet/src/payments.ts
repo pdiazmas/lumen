@@ -66,14 +66,15 @@ export class PaymentService {
     kind?: PaymentOptions['kind'],
   ): Promise<{ from: AccountRow; to: AccountRow }> {
     if (payerId === payeeId) throw new LumenError('VALIDATION_FAILED');
-    const [from, to, [payee], blocked] = await Promise.all([
+    const [from, to, open, blocked] = await Promise.all([
       this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
-      this.ctx.identity.profiles([payeeId]),
+      this.ctx.identity.isOpen(payeeId),
       kind === 'nomina' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);
-    // Con bloqueo, con la cuenta de LUMEN inactiva o sin cuenta, la otra persona no existe.
-    if (!to || !payee || blocked) throw new LumenError('NOT_FOUND');
+    // Con bloqueo, sin cuenta o cerrada por moderación, la otra persona no existe para quien paga:
+    // quien la tiene cerrada no podría ni devolverlo (MED-02).
+    if (!to || !open || blocked) throw new LumenError('NOT_FOUND');
     return { from, to };
   }
 

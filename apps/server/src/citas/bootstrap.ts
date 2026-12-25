@@ -4,7 +4,6 @@ import {
   createCitas,
   deriveCitasKeys,
   type Citas,
-  type CitasDb,
   type IdentityPort,
 } from '@lumen/citas';
 import { initCrypto } from '@lumen/crypto';
@@ -33,9 +32,17 @@ export async function bootstrapCitas(
 ): Promise<CitasRuntime> {
   if (!config.citas || !identity) return {};
   await initCrypto();
-  const { db, close } = await openDatabase(config.citas.databaseUrl, citasSchema, CITAS_MIGRATIONS);
+  const { db, close } = await openDatabase(
+    config.citas.databaseUrl,
+    citasSchema,
+    CITAS_MIGRATIONS,
+    {
+      variable: 'CITAS_MASTER_KEY',
+      value: config.citas.masterKey,
+    },
+  );
   const citas = createCitas({
-    db: db as unknown as CitasDb,
+    db,
     identity: citasIdentityPort(identity),
     blobs: blobStore(config),
     clock: { now: () => new Date() },

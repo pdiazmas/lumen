@@ -1,6 +1,7 @@
 import {
   LumenError,
   type FollowState,
+  type ModeSource,
   type PublicProfile,
   type SocialProfile,
   type SocialProfileUpdate,
@@ -32,13 +33,13 @@ export class ProfileService {
   ) {}
 
   async byUsername(viewerId: string, username: string): Promise<SocialProfile> {
-    const account = await this.ctx.identity.byUsername(username);
+    const account = await this.ctx.identity.byUsername(username, viewerId);
     if (!account) throw new LumenError('NOT_FOUND');
     return this.view(viewerId, await this.follows.visible(viewerId, account.accountId));
   }
 
   async own(accountId: string): Promise<SocialProfile> {
-    const [account] = await this.ctx.identity.profiles([accountId]);
+    const [account] = await this.ctx.identity.profiles([accountId], accountId);
     if (!account) throw new LumenError('NOT_FOUND');
     return this.view(accountId, account);
   }
@@ -54,6 +55,27 @@ export class ProfileService {
       .onConflictDoUpdate({ target: profiles.accountId, set: values });
     if (before.private && !change.private) await this.follows.acceptAll(accountId);
     return this.own(accountId);
+  }
+
+  /** La cuenta privada es «Perfil: privado» en Modos y privacidad (NUC-10): se guarda solo aquí. */
+  readonly mode: ModeSource = {
+    read: async (accountId) => ({
+      visibility: (await this.settings(accountId)).private ? 'private' : 'public',
+    }),
+    write: async (accountId, { visibility }) => {
+      if (visibility) await this.setPrivate(accountId, visibility === 'private');
+    },
+  };
+
+  private async setPrivate(accountId: string, isPrivate: boolean): Promise<void> {
+    const before = await this.settings(accountId);
+    if (before.private === isPrivate) return;
+    const values = { private: isPrivate, updatedAt: this.ctx.clock.now() };
+    await this.ctx.db
+      .insert(profiles)
+      .values({ accountId, ...values })
+      .onConflictDoUpdate({ target: profiles.accountId, set: values });
+    if (!isPrivate) await this.follows.acceptAll(accountId);
   }
 
   /** Pone o quita la foto de perfil (SOC-01): una foto propia recién subida. */

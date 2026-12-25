@@ -57,7 +57,7 @@ export class GroupOrderService {
   }
 
   async create(hostId: string, input: GroupOrderCreate): Promise<GroupOrderView> {
-    const restaurant = await this.restaurants.row(input.restaurantId);
+    const restaurant = await this.restaurants.venue(input.restaurantId);
     const offered = input.mode === 'domicilio' ? restaurant.delivery : restaurant.pickup;
     if (!offered) throw new LumenError('VALIDATION_FAILED');
     const createdAt = this.ctx.clock.now();

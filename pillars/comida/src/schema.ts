@@ -181,6 +181,11 @@ export const issues = comida.table('issues', {
   createdAt: at('created_at').notNull(),
   /** Las de antes de SEG-28 y las de platos concretos nacen devueltas. */
   status: text('status').$type<IssueStatus>().notNull().default('devuelta'),
+  /** Cuándo rechazó el restaurante un «no llegó»; sin fecha, pasó a soporte por no contestar. */
+  rejectedAt: at('rejected_at'),
+  /** Cuándo y por qué soporte no lo devolvió. */
+  deniedAt: at('denied_at'),
+  answer: text('answer').notNull().default(''),
 });
 
 /** Liquidaciones al dueño del restaurante (COM-29). Lo calculado no se edita. */
@@ -258,6 +263,13 @@ export const reviews = comida.table(
     /** Respuesta pública del restaurante (EMP-05). */
     reply: text('reply'),
     updatedAt: at('updated_at').notNull(),
+    /** Retirada por moderación: nadie la ve ni cuenta en la media. */
+    removedAt: at('removed_at'),
+    /**
+     * Borrada por quien la escribió, ya sin su texto. La fila se queda para que, si vuelve a escribir,
+     * sea la misma reseña y no se libre de lo que se le denunció.
+     */
+    deletedAt: at('deleted_at'),
   },
   (t) => [
     uniqueIndex('reviews_author_idx').on(t.restaurantId, t.authorId),

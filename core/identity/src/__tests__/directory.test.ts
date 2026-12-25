@@ -1,12 +1,8 @@
-import { DEVICE, setupIdentity, signUp } from '../testing';
+import { DEVICE, signUp } from '../testing';
+import { freshIdentity } from './env';
 import { assertDisplayName } from '../usernames';
 
-type Env = Awaited<ReturnType<typeof setupIdentity>>;
-let env: Env;
-beforeEach(async () => {
-  env = await setupIdentity();
-});
-afterEach(() => env.close());
+const env = freshIdentity();
 
 async function user(username: string, phone: string, displayName = username) {
   const { account, tokens } = await signUp(env, DEVICE, phone);

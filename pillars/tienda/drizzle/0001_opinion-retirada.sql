@@ -1,0 +1,1 @@
+ALTER TABLE "tienda"."reviews" ADD COLUMN "removed_at" timestamp with time zone;

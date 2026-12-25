@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IsoDateTimeSchema } from './common';
+import { IsoDateTimeSchema, knownOnly } from './common';
 import { PublicProfileSchema } from './identity';
 
 /**
@@ -23,7 +23,9 @@ export const NOTICE_KINDS = [
   'seguridad.session',
   'seguridad.decision',
   'seguridad.measure',
+  'seguridad.appeal',
   'seguridad.soporte',
+  'seguridad.verificacion',
   'social.like',
   'social.comment',
   'social.mention',
@@ -45,6 +47,7 @@ export const NOTICE_KINDS = [
   'banco.cardDeclined',
   'trabajo.status',
   'comida.table',
+  'comida.denied',
   'tienda.shipped',
   'tienda.order',
   'tienda.return',
@@ -71,18 +74,6 @@ export const NoticeSchema = z
   })
   .strict();
 export type Notice = z.infer<typeof NoticeSchema>;
-
-/**
- * Una lista que llega del servidor, elemento a elemento: lo que esta versión de la app no conoce
- * (un tipo de aviso más nuevo) se descarta y el resto se enseña.
- */
-const knownOnly = <T extends z.ZodType>(item: T) =>
-  z.array(z.unknown()).transform((list) =>
-    list.flatMap((entry): z.infer<T>[] => {
-      const parsed = item.safeParse(entry);
-      return parsed.success ? [parsed.data] : [];
-    }),
-  );
 
 export const NoticesSchema = z
   .object({
@@ -113,7 +104,7 @@ export const LATER_NOTICE_KINDS: ReadonlySet<NoticeKind> = new Set<NoticeKind>([
 
 /** Los avisos como los lee la app: tolera tipos y campos que todavía no conoce. */
 export const ReceivedNoticesSchema = z.object({
-  notices: knownOnly(NoticeSchema.strip()),
+  notices: knownOnly(NoticeSchema),
   unread: NoticesSchema.shape.unread,
   failed: knownOnly(NoticeTopicSchema).optional(),
 });
@@ -129,7 +120,6 @@ export const HOME_ITEM_KINDS = [
   'banco.requests',
 ] as const;
 export const HomeItemKindSchema = z.enum(HOME_ITEM_KINDS);
-export type HomeItemKind = z.infer<typeof HomeItemKindSchema>;
 
 /** Lo relevante de un pilar para «Para ti» en Inicio (m-trv-inicio). */
 export const HomeItemSchema = z
@@ -150,7 +140,7 @@ export type Home = z.infer<typeof HomeSchema>;
 
 /** Inicio como lo lee la app: tolera lo que todavía no conoce. */
 export const ReceivedHomeSchema = z.object({
-  items: knownOnly(HomeItemSchema.strip()),
+  items: knownOnly(HomeItemSchema),
   unread: HomeSchema.shape.unread,
 });
 

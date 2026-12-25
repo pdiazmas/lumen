@@ -522,6 +522,7 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
         },
       ],
       [`${RESTAURANT_PATH}/review`]: [{ rating: null, reviews: [], canReview: true }],
+      [`/v1/comida/reviews/${other.id}/report`]: [null],
     });
     await renderRouter(routes(), { initialUrl: `/comida/resenas/${CARD.id}` });
     expect(await screen.findByText('Buen arroz.')).toBeTruthy();
@@ -532,6 +533,12 @@ describe('Favoritos, reseñas e incidencias (COM-06, COM-07, COM-26)', () => {
     expect(await screen.findByText('4,5 · 2 reseñas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cambiar mi reseña' })).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/review'))?.body).toEqual({ stars: 5, text: '' });
+    // Solo se denuncia la de otra persona, y va por su id porque no lleva nombre (MED-07).
+    await fireEvent.press(screen.getByRole('button', { name: 'Denunciar reseña' }));
+    await fireEvent.press(screen.getByText('Acoso'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denuncia' }));
+    expect(await screen.findByText(/Gracias/)).toBeTruthy();
+    expect(calls.at(-1)).toMatchObject({ body: { reason: 'harassment' } });
   });
 
   test('sin haber comido allí no hay botón de reseña y se explica por qué', async () => {
@@ -1083,6 +1090,32 @@ describe('Portada personal, recomendar y descuentos (COM-01, COM-08, COM-19)', (
     expect(screen.queryByText('Para ti')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Buscar restaurante o plato'), 'sushi');
     await waitFor(() => expect(screen.queryByText('Pide otra vez')).toBeNull());
+  });
+
+  test('a quien ya ha pedido se le pregunta una vez si se pueden usar sus pedidos (NUC-10)', async () => {
+    const consent = (decidedAt: string | null) => ({
+      consents: [
+        { purpose: 'cross_orders_food', granted: !!decidedAt, version: '2026-12', decidedAt },
+      ],
+    });
+    const calls = mockServer({
+      '/v1/comida/home': [HOME, HOME],
+      '/v1/comida/restaurants': [{ restaurants: [CARD] }],
+      '/v1/consents': [
+        consent(null),
+        consent('2026-12-25T10:00:00.000Z'),
+        consent('2026-12-25T10:00:00.000Z'),
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/comida' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Permitir' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Permitir' })).toBeNull());
+    expect(calls.filter((c) => c.path === '/v1/consents')[1]?.body).toEqual({
+      decisions: [{ purpose: 'cross_orders_food', granted: true }],
+    });
+    await waitFor(() =>
+      expect(calls.filter((c) => c.path === '/v1/comida/home').length).toBeGreaterThan(1),
+    );
   });
 
   test('recomendar un restaurante lo marca y se puede quitar', async () => {

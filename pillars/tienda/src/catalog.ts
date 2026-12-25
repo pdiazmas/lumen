@@ -60,6 +60,16 @@ export class CatalogService {
   }
 
   /**
+   * Quita lo de quien no puede atender una venta: su cuenta está congelada o tiene una medida de
+   * moderación. Quien vende sigue viendo lo suyo, y al levantarse la medida vuelve solo.
+   */
+  private async attended<Row extends { shop: ShopRow }>(viewerId: string | null, rows: Row[]) {
+    const owners = [...new Set(rows.flatMap(({ shop }) => shop.ownerId ?? []))];
+    const active = await this.ctx.activeAmong(owners.filter((id) => id !== viewerId));
+    return rows.filter(({ shop: { ownerId } }) => ownerId === viewerId || active.has(ownerId!));
+  }
+
+  /**
    * «Recomendado» sube las categorías de lo que la persona ha comprado o guardado en la Tienda, y
    * dentro de ellas lo más vendido. No usa nada de los demás pilares.
    */
@@ -107,10 +117,10 @@ export class CatalogService {
       .limit(PRODUCTS_PAGE + 1)
       .offset(page * PRODUCTS_PAGE);
     const more = rows.length > PRODUCTS_PAGE && page < PRODUCT_PAGES_MAX;
-    return {
-      products: await this.cards(viewerId, rows.slice(0, PRODUCTS_PAGE)),
-      nextPage: more ? page + 1 : null,
-    };
+    const seen = await this.attended(viewerId, rows.slice(0, PRODUCTS_PAGE));
+    // Una página entera de quien no puede atender: la app la leería como «no hay nada» (RES-05).
+    if (!seen.length && more) return this.list(viewerId, { ...query, page: page + 1 });
+    return { products: await this.cards(viewerId, seen), nextPage: more ? page + 1 : null };
   }
 
   private async cards(viewerId: string, rows: Listed[]): Promise<ProductCard[]> {
@@ -151,13 +161,14 @@ export class CatalogService {
         count: sql<number>`count(*)::int`,
       })
       .from(reviews)
-      .where(inArray(reviews.productId, ids))
+      .where(and(inArray(reviews.productId, ids), isNull(reviews.removedAt)))
       .groupBy(reviews.productId);
     return new Map(rows.map(({ id, ...summary }) => [id, summary]));
   }
 
   async get(viewerId: string, id: string): Promise<Product> {
-    const [row] = await this.listed().where(and(eq(products.id, id), ON_SALE));
+    const found = await this.listed().where(and(eq(products.id, id), ON_SALE));
+    const [row] = await this.attended(viewerId, found);
     if (!row) throw new LumenError('NOT_FOUND');
     const [[card], options] = await Promise.all([
       this.cards(viewerId, [row]),
@@ -182,12 +193,13 @@ export class CatalogService {
   }
 
   async shop(viewerId: string, id: string): Promise<Shop> {
-    const [row] = await this.ctx.db
-      .select()
+    const found = await this.ctx.db
+      .select({ shop: shops })
       .from(shops)
       .where(and(eq(shops.id, id), isNotNull(shops.ownerId)));
+    const [row] = await this.attended(viewerId, found);
     if (!row) throw new LumenError('NOT_FOUND');
-    return shopView(row, viewerId);
+    return shopView(row.shop, viewerId);
   }
 
   /** Quien vende en este momento: es quien cobrará el pedido. */
@@ -220,7 +232,7 @@ export class CatalogService {
       .innerJoin(products, eq(products.id, variants.productId))
       .innerJoin(shops, eq(shops.id, products.shopId))
       .where(and(inArray(variants.id, variantIds), ON_SALE));
-    return rows.map(({ variant, product, shop }) => ({
+    return (await this.attended(viewerId, rows)).map(({ variant, product, shop }) => ({
       variantId: variant.id,
       variantName: variant.name,
       stock: variant.stock,
@@ -240,7 +252,7 @@ export class CatalogService {
     const rows = await this.listed()
       .where(and(ON_SALE, chosen, inStock))
       .orderBy(LATEST);
-    return rows.map(({ product, shop }) => ({
+    return (await this.attended(null, rows)).map(({ product, shop }) => ({
       kind: 'producto',
       id: product.id,
       name: product.name,

@@ -8,8 +8,8 @@ import {
   identitySchema,
   systemClock,
   type Identity,
-  type IdentityDb,
 } from '@lumen/identity';
+import type { MessageSender } from '@lumen/contracts';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 import { DevOutbox } from './dev-outbox';
@@ -24,6 +24,8 @@ import { createMessageSender } from './message-delivery';
 export interface IdentityRuntime {
   identity?: Identity;
   devOutbox?: DevOutbox;
+  /** Por donde salen los correos y SMS, también los de otros módulos. */
+  sender?: MessageSender;
   close?: () => Promise<void>;
 }
 
@@ -39,17 +41,19 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     config.identity.databaseUrl,
     identitySchema,
     IDENTITY_MIGRATIONS,
+    { variable: 'IDENTITY_MASTER_KEY', value: config.identity.masterKey },
   );
 
   const devOutbox = new DevOutbox();
+  const sender = createMessageSender(config, devOutbox);
   const identity = await createIdentity({
-    db: db as unknown as IdentityDb,
+    db,
     keys: deriveIdentityKeys(config.identity.masterKey),
     clock: systemClock,
-    sender: createMessageSender(config, devOutbox),
+    sender,
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     webauthn: config.identity.webauthn,
     billing: new FakeStoreBilling(),
   });
-  return { identity, devOutbox, close };
+  return { identity, devOutbox, sender, close };
 }

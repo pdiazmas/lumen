@@ -129,7 +129,7 @@ describe('Moderación (TRV-07)', () => {
       messages: [],
     });
     expect(await env.citas.moderation.evidence('perfil', laia, [id])).toMatchObject({
-      text: 'Usa fotos de otra persona',
+      told: ['Usa fotos de otra persona'],
     });
     await env.citas.moderation.remove('perfil', laia);
     expect(await discoverIds(jordi)).not.toContain(laia);

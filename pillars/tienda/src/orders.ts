@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   AD_COMMISSION_PERCENT,
   LumenError,
   SHOP_COMMISSION_PERCENT,
@@ -271,14 +272,14 @@ export class ShopOrderService {
     );
   }
 
-  async list(buyerId: string): Promise<ShopOrder[]> {
+  async list(buyerId: string, max = LISTED): Promise<ShopOrder[]> {
     return this.views(
       await this.ctx.db
         .select()
         .from(orders)
         .where(eq(orders.buyerId, buyerId))
         .orderBy(desc(orders.createdAt), desc(orders.id))
-        .limit(LISTED),
+        .limit(max),
     );
   }
 
@@ -306,7 +307,9 @@ export class ShopOrderService {
       const [after] = await tx.update(orders).set(patch).where(eq(orders.id, id)).returning();
       return after!;
     });
-    if (changed.cancelledAt || changed.returnedAt) await this.refund(changed);
+    // El pedido ya está cerrado: si la Cartera falla ahora, la devolución la repite `settle`.
+    if (changed.cancelledAt || changed.returnedAt)
+      await this.refund(changed).catch(() => undefined);
     return changed;
   }
 
@@ -325,22 +328,18 @@ export class ShopOrderService {
   }
 
   /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
-  private async refund(row: OrderRow): Promise<boolean> {
-    if (row.refundId) return true;
+  private async refund(row: OrderRow): Promise<void> {
+    if (row.refundId) return;
     const [purchase] = await this.ctx.db
       .select({ paymentId: purchases.paymentId })
       .from(purchases)
       .where(eq(purchases.id, row.purchaseId));
-    const paid = await this.ctx.wallet
-      .refund(row.buyerId, {
-        movementId: purchase!.paymentId!,
-        amountCents: totalOf(row),
-        idempotencyKey: row.id,
-      })
-      .catch(() => null);
-    if (!paid) return false;
+    const paid = await this.ctx.wallet.refund(row.buyerId, {
+      movementId: purchase!.paymentId!,
+      amountCents: totalOf(row),
+      idempotencyKey: row.id,
+    });
     await this.ctx.db.update(orders).set({ refundId: paid.id }).where(eq(orders.id, row.id));
-    return true;
   }
 
   private async byBuyer(
@@ -383,7 +382,7 @@ export class ShopOrderService {
    * Cierra lo que ha vencido, devuelve lo pendiente e ingresa a cada tienda lo que ya no se puede
    * devolver. Un pedido que falla no frena a los demás. Devuelve cuántos han quedado sin resolver.
    */
-  async settle(): Promise<number> {
+  async settle(): Promise<void> {
     const now = this.ctx.clock.now();
     const stale = await this.ctx.db
       .select()
@@ -399,27 +398,29 @@ export class ShopOrderService {
       .select()
       .from(orders)
       .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
-    let failed = 0;
-    const attempt = async (work: Promise<boolean | void>) => {
-      if ((await work.catch(() => false)) === false) failed += 1;
-    };
-    for (const purchase of stale) await attempt(this.void(purchase));
-    for (const row of open) await attempt(this.settleOrder(row, now));
-    return failed;
+    // Lo de una cuenta con una medida espera en la Cartera: se ingresa solo al levantarla (MED-06).
+    const active = await this.ctx.activeAmong([...new Set(open.map((row) => row.sellerId))]);
+    await eachOrFail(
+      [
+        ...stale.map((purchase) => () => this.void(purchase)),
+        ...open.map((row) => () => this.settleOrder(row, now, active.has(row.sellerId))),
+      ],
+      (work) => work(),
+    );
   }
 
-  private async settleOrder(row: OrderRow, now: Date): Promise<boolean> {
+  private async settleOrder(row: OrderRow, now: Date, sellerActive: boolean): Promise<void> {
     if (row.cancelledAt || row.returnedAt) return this.refund(row);
     if (overdue(row, now)) {
-      const closed = await this.change(row.id, (latest) => {
+      await this.change(row.id, (latest) => {
         const what = overdue(latest, now);
         if (what === 'cancelar') return { cancelledAt: now };
         if (what === 'devolver') return { returnedAt: now };
         throw new LumenError('CONFLICT');
       });
-      return !!closed;
+      return;
     }
-    if (!payable(row, now)) return true;
+    if (!sellerActive || !payable(row, now)) return;
     const paid = await this.ctx.wallet.payout(row.sellerId, {
       amountCents: netOf(row),
       feeCents: row.commissionCents + row.adCommissionCents,
@@ -427,7 +428,6 @@ export class ShopOrderService {
       idempotencyKey: row.id,
     });
     await this.ctx.db.update(orders).set({ payoutId: paid.id }).where(eq(orders.id, row.id));
-    return true;
   }
 
   /**

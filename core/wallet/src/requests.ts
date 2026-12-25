@@ -98,13 +98,13 @@ export class RequestService {
   }
 
   /** Las peticiones hechas y recibidas, de la más reciente a la más antigua. */
-  async list(ownerId: string): Promise<MoneyRequestList> {
+  async list(ownerId: string, max = LIST_MAX): Promise<MoneyRequestList> {
     const rows = await this.ctx.db
       .select()
       .from(requests)
       .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
       .orderBy(desc(requests.id))
-      .limit(LIST_MAX);
+      .limit(max);
     return { requests: await this.views(ownerId, rows) };
   }
 
@@ -231,16 +231,6 @@ export class RequestService {
       .where(and(eq(requests.id, id), mine, eq(requests.status, 'pendiente')))
       .returning({ id: requests.id });
     if (!changed.length) throw new LumenError('NOT_FOUND');
-  }
-
-  /** Todas las peticiones de una persona, para la copia de sus datos (NUC-13). */
-  async all(ownerId: string): Promise<MoneyRequest[]> {
-    const rows = await this.ctx.db
-      .select()
-      .from(requests)
-      .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
-      .orderBy(desc(requests.id));
-    return this.views(ownerId, rows);
   }
 
   /** Cada petición vista por `ownerId`; las de quien ya no tiene cuenta activa no se enseñan. */

@@ -33,6 +33,7 @@ import {
   type WaitlistJoin,
   type RestaurantQuery,
   type ReviewInput,
+  type ReviewReport,
 } from '@lumen/contracts';
 import { toQuery } from '@/api/query';
 import { authedRequest } from '@/state/session';
@@ -185,6 +186,8 @@ export const comidaApi = {
       method: 'POST',
       body: { refund },
     }),
+  reportReview: (reviewId: string, body: ReviewReport) =>
+    authedRequest(`${BASE}/reviews/${id(reviewId)}/report`, { method: 'POST', body }),
   replyReview: (reviewId: string, text: string) =>
     authedRequest(`${BASE}/owner/reviews/${id(reviewId)}/reply`, { method: 'PUT', body: { text } }),
 };

@@ -1,6 +1,6 @@
 import { LumenError, MAX_BACKUP_BYTES } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Readable } from 'node:stream';
 import type { MessagingContext } from './context';
 import { backups } from './schema';
@@ -20,17 +20,17 @@ export class BackupService {
   async upload(accountId: string, body: Readable): Promise<void> {
     const objectKey = `backups/${accountId}/${uuidv7()}`;
     const size = await this.ctx.blobs.put(objectKey, body, MAX_BACKUP_BYTES);
-    const [previous] = await this.ctx.db
-      .select({ objectKey: backups.objectKey })
-      .from(backups)
-      .where(eq(backups.accountId, accountId));
-    await this.ctx.db
-      .insert(backups)
-      .values({ accountId, objectKey, size, updatedAt: this.ctx.clock.now() })
-      .onConflictDoUpdate({
-        target: backups.accountId,
-        set: { objectKey, size, updatedAt: this.ctx.clock.now() },
-      });
+    const saved = { objectKey, size, updatedAt: this.ctx.clock.now() };
+    const previous = await this.ctx.db.transaction(async (tx) => {
+      // De una en una: con dos a la vez, la que pierde dejaría un archivo que nadie borra.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`backup:${accountId}`}))`);
+      const [row] = await tx.select().from(backups).where(eq(backups.accountId, accountId));
+      await tx
+        .insert(backups)
+        .values({ accountId, ...saved })
+        .onConflictDoUpdate({ target: backups.accountId, set: saved });
+      return row;
+    });
     // La copia anterior se borra solo cuando la nueva ya está guardada.
     if (previous) await this.ctx.blobs.delete(previous.objectKey);
   }
@@ -42,10 +42,10 @@ export class BackupService {
   }
 
   async remove(accountId: string): Promise<void> {
-    const [row] = await this.ctx.db
-      .delete(backups)
-      .where(eq(backups.accountId, accountId))
-      .returning();
-    if (row) await this.ctx.blobs.delete(row.objectKey);
+    const [row] = await this.ctx.db.select().from(backups).where(eq(backups.accountId, accountId));
+    if (!row) return;
+    // El archivo antes que su fila: si el almacén falla, aún se sabe cuál es.
+    await this.ctx.blobs.delete(row.objectKey);
+    await this.ctx.db.delete(backups).where(eq(backups.objectKey, row.objectKey));
   }
 }

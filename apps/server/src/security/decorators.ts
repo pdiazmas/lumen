@@ -3,7 +3,9 @@ import type { Pillar } from '@lumen/contracts';
 
 export const IS_PUBLIC = 'lumen:public';
 export const PILLAR = 'lumen:pillar';
+export const NEEDED_PILLAR = 'lumen:needed-pillar';
 export const ALLOW_FROZEN = 'lumen:allow-frozen';
+export const ALLOW_CLOSED = 'lumen:allow-closed';
 export const ALLOW_UNVERIFIED = 'lumen:allow-unverified';
 export const CONFIRMED = 'lumen:recently-confirmed';
 
@@ -17,10 +19,23 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
 export const PillarRoute = (pillar: Pillar) => SetMetadata(PILLAR, pillar);
 
 /**
+ * Ruta de un pilar que además usa otro: con Banco en pausa no se cobra tampoco desde Comida, la
+ * Tienda o Trabajo (D-184).
+ */
+export const NeedsPillar = (pillar: Pillar) => SetMetadata(NEEDED_PILLAR, pillar);
+
+/**
  * Rutas que una cuenta congelada puede seguir usando: ver su estado y reactivarla (NUC-25).
  * Todo lo demás responde ACCOUNT_FROZEN.
  */
 export const AllowFrozen = () => SetMetadata(ALLOW_FROZEN, true);
+
+/**
+ * Rutas que una cuenta cerrada por moderación puede seguir usando: ver el motivo, reclamar,
+ * escribir a soporte y llevarse o borrar sus datos. Todo lo demás responde ACCOUNT_CLOSED. Si
+ * además está congelada, la ruta tiene que permitir las dos cosas.
+ */
+export const AllowClosed = () => SetMetadata(ALLOW_CLOSED, true);
 
 /**
  * Rutas de Banco, Citas y Trabajo que funcionan sin la edad verificada (NUC-06): ver el estado

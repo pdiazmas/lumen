@@ -3,23 +3,21 @@ import {
   comidaSchema,
   createComida,
   type Comida,
-  type ComidaDb,
-  type WalletPort,
+  type ComidaContext,
 } from '@lumen/comida';
 import { initCrypto } from '@lumen/crypto';
-import type { MerchantOrigin, Wallet } from '@lumen/wallet';
+import type { Identity } from '@lumen/identity';
+import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
+import { merchantPort } from '../http/ports';
 
-/**
- * La Cartera vista desde un pilar que cobra: solo cobrar, devolver y liquidar (AGENTS.md, reglas de
- * Banco). Cada cobro queda a nombre de su pilar: la clave de uno no vale como pagada en otro.
- */
-export const merchantWalletPort = (wallet: Wallet, origin: MerchantOrigin): WalletPort => ({
-  charge: (accountId, charge) => wallet.merchants.charge(accountId, charge, origin),
-  refund: (accountId, refund) => wallet.merchants.refund(accountId, refund),
-  findCharge: (accountId, key) => wallet.merchants.findCharge(accountId, key, origin),
-  payout: (accountId, payout) => wallet.merchants.payout(accountId, payout),
+/** Lo que Comida pregunta a la identidad. */
+export const comidaPeople = (
+  identity: Identity,
+): Pick<ComidaContext, 'activeAmong' | 'mayUseOrders'> => ({
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
+  mayUseOrders: (id) => identity.consents.isGranted(id, 'cross_orders_food'),
 });
 
 /**
@@ -28,14 +26,16 @@ export const merchantWalletPort = (wallet: Wallet, origin: MerchantOrigin): Wall
  */
 export async function bootstrapComida(
   config: AppConfig,
+  identity?: Identity,
   wallet?: Wallet,
 ): Promise<{ comida?: Comida }> {
-  if (!config.comida || !wallet) return {};
+  if (!config.comida || !identity || !wallet) return {};
   await initCrypto();
   const { db } = await openDatabase(config.comida.databaseUrl, comidaSchema, COMIDA_MIGRATIONS);
   const comida = createComida({
-    db: db as unknown as ComidaDb,
-    wallet: merchantWalletPort(wallet, 'comida'),
+    db,
+    wallet: merchantPort(wallet, 'comida'),
+    ...comidaPeople(identity),
     clock: { now: () => new Date() },
   });
   if (config.env !== 'production') await comida.seedDemo();

@@ -1,0 +1,2 @@
+ALTER TABLE "staff"."invites" ADD COLUMN "member_id" uuid;--> statement-breakpoint
+ALTER TABLE "staff"."invites" ADD CONSTRAINT "invites_member_id_members_id_fk" FOREIGN KEY ("member_id") REFERENCES "staff"."members"("id") ON DELETE no action ON UPDATE no action;

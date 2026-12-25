@@ -7,12 +7,12 @@ import {
   trabajoSchema,
   type IdentityPort,
   type Trabajo,
-  type TrabajoDb,
   type WalletPort,
 } from '@lumen/trabajo';
 import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
+import { isVerified } from '../http/ports';
 
 /**
  * La identidad vista desde Trabajo: si la persona es adulta verificada (NUC-06) y si tiene passkey
@@ -20,10 +20,8 @@ import { openDatabase } from '../database';
  * crearlas) se da por buena.
  */
 export const trabajoIdentityPort = (identity: Identity, requirePasskey = false): IdentityPort => ({
-  isVerified: async (accountId) => {
-    const [profile] = await identity.directory.profiles([accountId]);
-    return profile?.verified ?? false;
-  },
+  isVerified: isVerified(identity),
+  activeAmong: (ids) => identity.directory.activeAmong(ids),
   hasPasskey: async (accountId) =>
     !requirePasskey || (await identity.passkeys.list(accountId)).length > 0,
   accountByUsername: async (username) =>
@@ -57,7 +55,7 @@ export async function bootstrapTrabajo(
   await initCrypto();
   const { db } = await openDatabase(config.trabajo.databaseUrl, trabajoSchema, TRABAJO_MIGRATIONS);
   const trabajo = createTrabajo({
-    db: db as unknown as TrabajoDb,
+    db,
     identity: trabajoIdentityPort(identity, config.trabajo.employerPasskeyRequired),
     wallet: wallet && trabajoWalletPort(wallet),
     clock: { now: () => new Date() },

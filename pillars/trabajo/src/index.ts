@@ -1,4 +1,10 @@
-import { LumenError, type CvDocument, type Locale } from '@lumen/contracts';
+import {
+  isEmptyCopy,
+  LumenError,
+  WHOLE_COPY,
+  type CvDocument,
+  type Locale,
+} from '@lumen/contracts';
 import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
 import { trabajoCenterSource } from './center';
@@ -6,14 +12,17 @@ import { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
+import { exportTrabajoRows } from './export';
 import { JobService } from './jobs';
 import { CoverLetterService } from './letters';
+import { TrabajoModeration } from './moderation';
 import { ProfileService } from './profiles';
 import { RatingService } from './ratings';
 import { linkDemoVenue, seedDemo } from './seed';
 import { StatsService } from './stats';
 
 export * from './context';
+export { TRABAJO_COPY } from './export';
 export * as trabajoSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `trabajo`. */
@@ -28,6 +37,7 @@ export function createTrabajo(ctx: TrabajoContext) {
   const applications = new ApplicationService(ctx, jobs, companies, profiles, ratings);
   const contracts = new ContractService(ctx, jobs, companies, profiles);
   const alerts = new AlertService(ctx, jobs);
+  const moderation = new TrabajoModeration(ctx);
   const letters = new CoverLetterService(ctx);
   return {
     ctx,
@@ -40,6 +50,8 @@ export function createTrabajo(ctx: TrabajoContext) {
     alerts,
     letters,
     contracts,
+    /** Denuncias de ofertas y decisiones del equipo sobre ellas (TRA-36, TRV-07). */
+    moderation,
     /** CV en PDF del perfil de una persona (TRA-02); sin perfil, «no encontrado». */
     async cv(accountId: string, lang: Locale): Promise<CvDocument> {
       const profile = await profiles.get(accountId);
@@ -56,17 +68,16 @@ export function createTrabajo(ctx: TrabajoContext) {
 
     /** Copia de los datos de Trabajo de una cuenta (NUC-13): perfil, candidaturas y alertas. */
     async exportAccount(accountId: string) {
-      const [profile, sent, saved, signed, written] = await Promise.all([
+      const [profile, sent, saved, signed, written, rows] = await Promise.all([
         profiles.get(accountId),
-        applications.list(accountId),
+        applications.list(accountId, WHOLE_COPY),
         alerts.list(accountId),
-        contracts.listMine(accountId),
+        contracts.listMine(accountId, WHOLE_COPY),
         letters.list(accountId),
+        exportTrabajoRows(ctx, accountId),
       ]);
-      if (!profile && !sent.length && !saved.length && !signed.length && !written.length) {
-        return null;
-      }
-      return {
+      const copy = {
+        ...rows,
         profile: profile ? [profile] : [],
         applications: sent.map(({ job, status, createdAt }) => ({
           job: job.title,
@@ -80,6 +91,7 @@ export function createTrabajo(ctx: TrabajoContext) {
           ({ id: _id, side: _side, companyId: _company, ...contract }) => contract,
         ),
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     /** Baja de la cuenta (NUC-14): fuera perfil, candidaturas, alertas, denuncias y membresías. */
@@ -87,7 +99,7 @@ export function createTrabajo(ctx: TrabajoContext) {
       await applications.purge(accountId);
       await alerts.purge(accountId);
       await letters.purge(accountId);
-      await jobs.purge(accountId);
+      await moderation.purge(accountId);
       await contracts.purge(accountId);
       await companies.purge(accountId);
       await profiles.purge(accountId);

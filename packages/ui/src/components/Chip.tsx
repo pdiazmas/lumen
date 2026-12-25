@@ -1,6 +1,6 @@
 import { Pressable } from 'react-native';
 import { useTheme } from '../theme';
-import { radius, space } from '../tokens';
+import { radius, size, space } from '../tokens';
 import { useFocusRing } from './focus';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -24,6 +24,7 @@ export function Chip({
 }) {
   const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
+  const height = skin ? 34 : 36;
   const fg = selected ? colors.inkInverse : colors.ink;
   return (
     <Pressable
@@ -32,14 +33,14 @@ export function Chip({
       accessibilityState={{ selected }}
       aria-pressed={selected}
       onPress={onPress}
-      hitSlop={4}
+      hitSlop={(size.touch - height) / 2}
       {...focusProps}
       style={[
         {
           flexDirection: 'row',
           alignItems: 'center',
           gap: space[1],
-          minHeight: skin ? 34 : 36,
+          minHeight: height,
           paddingHorizontal: space[4],
           borderRadius: radius.full,
           borderWidth: 1,

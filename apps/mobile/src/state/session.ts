@@ -15,6 +15,8 @@ interface SessionState {
   /** La cuenta viene del servidor en esta apertura; si no, es la guardada y se vuelve a pedir. */
   accountFresh: boolean;
   tokens: SessionTokens | null;
+  /** La ha cerrado el servidor (desde otro dispositivo, o al recuperar la cuenta): se dice al salir. */
+  expelled: boolean;
   signIn: (tokens: SessionTokens, account: Account) => Promise<void>;
   setAccount: (account: Account) => void;
   signOut: () => Promise<void>;
@@ -35,9 +37,10 @@ export const useSession = create<SessionState>((set) => ({
   account: null,
   accountFresh: false,
   tokens: null,
+  expelled: false,
   async signIn(tokens, account) {
     turn += 1;
-    set({ status: 'signedIn', tokens, account, accountFresh: true });
+    set({ status: 'signedIn', tokens, account, accountFresh: true, expelled: false });
     await Promise.all([rememberTokens(tokens), rememberAccount(account)]);
   },
   setAccount: (account) => {
@@ -147,7 +150,10 @@ export async function withSession<R>(call: (accessToken: string) => Promise<R>):
     next = await refreshTokens(tokens.refreshToken);
   } catch (refreshError) {
     const rejected = refreshError instanceof ApiError && [401, 403].includes(refreshError.status);
-    if (rejected && own === turn) await signOut();
+    if (rejected && own === turn) {
+      await signOut();
+      useSession.setState({ expelled: true });
+    }
     throw refreshError;
   }
   return mine(next.accessToken);

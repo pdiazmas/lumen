@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError } from './client';
+import { ActionError } from './actionError';
+import { ApiError, NoAnswerError } from './client';
 
 /** Mensajes propios de una pantalla para un código que en ella significa algo concreto. */
 export type ErrorMessages = Partial<Record<ApiError['code'], string>>;
@@ -13,6 +14,8 @@ const MESSAGE_KEYS: ErrorMessages = {
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
   ACCOUNT_FROZEN: 'safety.frozenError',
+  ACCOUNT_CLOSED: 'closed.error',
+  MODE_DISABLED: 'modes.modeDisabled',
   INSUFFICIENT_FUNDS: 'banco.noFunds',
   CARD_DECLINED: 'banco.cardDeclined',
   PAYMENTS_HELD: 'banco.security.heldError',
@@ -26,12 +29,17 @@ const MESSAGE_KEYS: ErrorMessages = {
   SLOT_FULL: 'comida.slotFull',
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
+  PILLAR_DISABLED: 'errors.paused',
+  APP_OUTDATED: 'errors.outdated',
 };
+
+/** Un día, en minutos. */
+const DAY = 24 * 60;
 
 /**
  * Ejecuta una acción con estado de carga y un mensaje de error traducido y genérico. Mientras
  * una ejecución está en curso, las demás se ignoran: varios toques seguidos no repiten la acción.
- * `messages` son claves de texto que mandan sobre las generales.
+ * `messages` cambia el texto de un error donde el general no encaja (contraseña en vez de código).
  */
 export function useAction<A extends unknown[]>(
   action: (...args: A) => Promise<unknown>,
@@ -55,7 +63,24 @@ export function useAction<A extends unknown[]>(
       } catch (e) {
         const code = e instanceof ApiError ? e.code : null;
         setErrorCode(code);
-        setError(t((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'));
+        const minutes = e instanceof ApiError ? Math.ceil(e.retryAfter / 60) : 0;
+        const reference = e instanceof ApiError && code === 'INTERNAL' ? e.reference : '';
+        // Con un límite por hora, «espera un momento» haría volver a probar para nada.
+        setError(
+          code === 'RATE_LIMITED' && minutes > 1
+            ? minutes > DAY
+              ? t('auth.tooManyDays', { count: Math.ceil(minutes / DAY) })
+              : t('auth.tooManyMinutes', { count: minutes })
+            : reference
+              ? t('errors.reference', { id: reference })
+              : t(
+                  e instanceof ActionError
+                    ? e.key
+                    : e instanceof NoAnswerError
+                      ? 'errors.noAnswer'
+                      : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+                ),
+        );
       } finally {
         running.current = false;
         setBusy(false);

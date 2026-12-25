@@ -1,6 +1,6 @@
 # LUMEN alojado, sin el Mac
 
-La versión de prueba completa (los cinco pilares) corre en internet, dentro de la UE (NFR-10). El Mac no
+La versión de prueba completa (los seis pilares) corre en internet, dentro de la UE (NFR-10). El Mac no
 hace falta para usar la app. Hay dos formas, con la misma imagen y el mismo entorno `preview` (D-147):
 
 - **Gratis (ahora):** el servidor en Render y PostgreSQL y los archivos en Neon, los dos en Fráncfort.
@@ -19,9 +19,10 @@ Ninguno pide tarjeta. Se entra en los dos con GitHub.
 1. **Neon:** proyecto en `aws-eu-central-1`. En su editor SQL, crear las bases de
    `infra/postgres/init.sql`, de una en una. En «Settings → Credentials», una credencial con
    `storage:read` y `storage:write`.
-2. **Render:** «New → Blueprint» con este repositorio y la rama `beta`; lee `render.yaml`. Pide cuatro
-   valores: `DATABASE_SERVER_URL` (la conexión directa de Neon, sin `-pooler`), `S3_ENDPOINT`,
-   `S3_ACCESS_KEY` y `S3_SECRET_KEY`. Las demás claves las genera Render.
+2. **Render:** «New → Blueprint» con este repositorio y la rama `beta`; lee `render.yaml`. Hacen
+   falta cuatro valores: `DATABASE_SERVER_URL` (la conexión directa de Neon, sin `-pooler`),
+   `S3_ENDPOINT`, `S3_ACCESS_KEY` y `S3_SECRET_KEY`. Los de Brevo y Twilio pueden quedar vacíos (más
+   abajo). Las demás claves las genera Render.
 3. Cada cambio en `beta` con el CI en verde se despliega solo.
 
 `DATABASE_SERVER_URL` da a cada módulo su base (`lumen_social`, `lumen_ledger`…). El cubo de archivos lo
@@ -31,11 +32,93 @@ Límites del plan gratuito (diciembre de 2026):
 
 - El servidor se duerme tras 15 minutos sin uso y tarda alrededor de un minuto en despertar.
 - Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
-- 1 GB de base de datos, 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
+- 1 GB entre todas las bases (`DATABASE_LIMIT_MB`: al 80 % falla la tarea «espacio de las bases» del panel), 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
 - Sin las copias nocturnas de `infra/online`.
+- 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
+- Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
 
-Para migrar: `pg_dump` de cada base, copiar los archivos y llevarse las claves `*_MASTER_KEY`; sin ellas
-los datos cifrados no se pueden leer.
+### La primera persona del panel
+
+El plan gratuito de Render no tiene consola: la primera invitación se hace desde un ordenador, con el
+**mismo commit desplegado** (aplica sus migraciones) y los dos valores de Render → Environment:
+
+```sh
+pnpm install && pnpm turbo run build --filter=@lumen/server
+DATABASE_SERVER_URL=… STAFF_MASTER_KEY=… node apps/server/dist/staff-invite.js "Nombre"
+```
+
+En la máquina propia: `lumen compose exec server node dist/staff-invite.js "Nombre"`. Solo funciona si no hay
+nadie; si se han perdido las llaves, `security/playbooks/averias.md`, «Volver a entrar al panel».
+
+Si con varias personas a la vez alguien recibe «demasiadas peticiones» sin motivo, puede que delante haya
+más proxies que uno y todas compartan IP: se ajusta con `TRUST_PROXY_HOPS`. No ponerlo a ojo: con uno de
+más, cualquiera puede inventarse su IP y saltarse los límites.
+
+### Pasar a la máquina propia
+
+El orden importa. Sin las claves de antes los datos cifrados no se leen, y restaurar sobre tablas ya
+creadas da errores.
+
+1. Suspender el servicio en Render, para que nadie escriba.
+2. Volcar cada base: `pg_dump --format=custom --no-owner`.
+3. En la máquina nueva, escribir en `/etc/lumen/lumen.env` las `*_MASTER_KEY` de Render **antes** de
+   `instalar.sh`, y también las de Brevo y Twilio.
+4. Instalar, parar el servidor (`lumen compose stop server`), borrar y volver a crear vacías las bases
+   `lumen_*` y restaurar cada una con `pg_restore --no-owner --exit-on-error`.
+5. Copiar los archivos de un cubo a otro.
+6. Arrancar (`lumen desplegar`), entrar con una cuenta y ver una foto y un chat antes de cambiar la
+   dirección de la app.
+
+### Restaurar una copia
+
+En la máquina propia: `lumen restaurar AAAA-MM-DD`. Para el servidor, restaura las doce bases aparte y,
+solo si todas coinciden con la huella que se guardó al copiar, cambia los nombres a la vez. Si alguna no
+vale, no se toca nada y el servidor vuelve con lo que había. La base de un módulo que ese día no
+existía queda vacía, y los pilares en pausa siguen en pausa. Nunca se restaura una base sola: si el
+libro de Banco y los pedidos son de días distintos, habrá cobros sin pedido.
+
+Los días que hay los dice `lumen estado`. Si un día tiene más de una copia, la última lleva la fecha sola y
+las anteriores, también la hora: `lumen restaurar 2026-12-25_0310`.
+
+#### Después de restaurar
+
+1. Entrar con una cuenta y comprobar que está lo que tiene que estar. Lo de antes sigue en las bases
+   `lumen_*_anterior`, que ocupan lo mismo que las buenas.
+2. **`lumen repetir-bajas`**: las cuentas borradas después de la copia han reaparecido, y esa gente pidió
+   que no estuvieran. Las busca comparando con `lumen_identity_anterior`, así que va antes del paso 4; el
+   servidor las borra en la hora siguiente. Si «bajas repetidas» falla en «Estado del servicio», alguna no
+   se puede borrar porque ha vuelto con dinero o con pedidos en marcha: el registro dice qué cuentas. Ese
+   dinero ya salió de LUMEN antes de la baja, así que se corrige con un asiento de Banco, nunca pagándolo.
+3. Revisar lo que también ha vuelto atrás y nadie repite solo: las decisiones de moderación tomadas desde
+   entonces (panel, «Moderación», «Resueltos»), las cuentas del equipo dadas de baja («Personal») y las
+   sesiones cerradas. Ante la duda, cerrarlas todas (`security/playbooks/incidentes.md`).
+4. Con «bajas repetidas» en «Bien», `lumen terminar` borra las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para
+   que una segunda vuelta atrás no se lleve por delante los datos buenos.
+
+#### En Neon
+
+«Restore» es hoy la única copia que hay, y en el plan gratuito alcanza **6 horas** atrás o 1 GB de cambios,
+lo que llegue antes: lo que se rompe de madrugada y se ve por la tarde ya no vuelve.
+
+1. **Suspender el servicio en Render**, para que nadie escriba mientras tanto.
+2. En Neon, crear una rama con lo que hay ahora: sin ella no se sabrá qué cuentas se borraron después.
+3. «Restore» de la rama principal a la hora de antes del fallo. Vuelven las doce bases a la vez.
+4. Revisar las pausas antes de abrir: las puestas después de esa hora ya no están. En `lumen_staff`,
+   `select * from staff.pauses`.
+5. Reanudar en Render y seguir los pasos 1 y 3 de «Después de restaurar».
+6. Repetir las bajas, comparando con la rama del paso 2, desde un ordenador con el mismo commit, ya
+   compilado. Las dos direcciones, en Neon → «Connect», eligiendo la rama y la base `lumen_identity`:
+
+   ```sh
+   BACKUP_DATABASE_URL=… node apps/server/dist/ops/backup.js \
+     repetir-bajas 'postgresql://…RAMA…/lumen_identity?sslmode=require'
+   ```
+
+   Cuando «bajas repetidas» salga bien, borrar la rama.
+
+Cada base guarda la huella de su clave maestra (`server.master_key`). Si las `*_MASTER_KEY` no son las
+de antes, el servidor no arranca y dice cuál: hay que recuperar la clave, no borrar la huella. Borrarla
+solo tiene sentido si los datos cifrados de esa base ya se dan por perdidos.
 
 ## Máquina propia: qué hace falta
 
@@ -64,6 +147,23 @@ El instalador pone Docker, cortafuegos y actualizaciones de seguridad, genera la
 
 **Guarda aparte `/etc/lumen/lumen.env`**, en un gestor de contraseñas. Sin esas claves, ni los datos
 cifrados ni las copias se pueden recuperar.
+
+### Cambiar una clave
+
+Todo cambio en `lumen.env` necesita `lumen desplegar` para que el servidor lo lea. Además:
+
+- **`POSTGRES_PASSWORD`**: PostgreSQL solo la lee al crearse. Primero en la base y después en el archivo; al
+  revés, ni el servidor ni las copias pueden entrar.
+
+  ```sh
+  lumen compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "\password $POSTGRES_USER"'
+  ```
+
+- **`BACKUP_KEY`**: las copias hechas con la anterior solo se abren con ella. Guardarla 14 días más.
+- **`*_MASTER_KEY`**: no se cambian. `security/playbooks/incidentes.md` dice por qué.
+
+En Neon, cambiar la contraseña del usuario anula la anterior al momento: hay corte hasta que Render arranca
+con la nueva `DATABASE_SERVER_URL`.
 
 ## Apuntar la app del iPhone
 
@@ -99,17 +199,28 @@ contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en
 
 ## Día a día de la máquina propia
 
-| Orden                                   | Qué hace                                                    |
-| --------------------------------------- | ----------------------------------------------------------- |
-| (sola, cada 5 minutos)                  | Trae los cambios de `beta` y los despliega                  |
-| (sola, cada noche)                      | Copia cifrada de las bases en `/var/backups/lumen`, 14 días |
-| `lumen comprobar`                       | Restaura la última copia en bases temporales y la compara   |
-| `lumen compose ps`                      | Estado de los contenedores                                  |
-| `lumen compose logs -f server`          | Registro del servidor                                       |
-| `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                   |
+| Orden                                   | Qué hace                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| (sola, cada 5 minutos)                  | Trae los cambios de `beta` y los despliega                               |
+| (sola, cada noche)                      | Copia cifrada de las bases en `/var/backups/lumen`, 14 días              |
+| (sola, cada semana)                     | `lumen comprobar`                                                        |
+| `lumen estado`                          | Versión en marcha, averiada, copias, última comprobación y disco         |
+| `lumen volver`                          | Pone la versión anterior y no repone la averiada                         |
+| `lumen comprobar`                       | Restaura la última copia en bases temporales y la compara                |
+| `lumen restaurar AAAA-MM-DD`            | Vuelve a la copia de ese día                                             |
+| `lumen repetir-bajas`                   | Tras restaurar, vuelve a borrar las cuentas borradas después de la copia |
+| `lumen terminar`                        | Tras restaurar, borra las bases de antes                                 |
+| `lumen compose ps`                      | Estado de los contenedores                                               |
+| `lumen compose logs -f server`          | Registro del servidor                                                    |
+| `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                                |
 
-Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio.
+Si una versión nueva no responde en 5 minutos, vuelve la imagen anterior y espera al siguiente cambio. Si
+lo que falla es construirla (la red, por ejemplo), se reintenta en la pasada siguiente.
 Las migraciones ya aplicadas no se deshacen.
+
+Primero el servidor y después la app: una app nueva puede mandar campos que el servidor de antes rechaza.
+Al instalar una app en un móvil, apunta su commit en `docs/api/repartidas.txt`: el CI avisa si un cambio
+del servidor dejaría de entenderse con ella.
 
 ## Lo que no cubre la máquina propia
 

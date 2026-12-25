@@ -287,15 +287,6 @@ export class CardService {
     }));
   }
 
-  /** Todas las rechazadas, para la copia de sus datos (NUC-13). */
-  async exportDeclines(ownerId: string) {
-    return this.ctx.db
-      .select()
-      .from(cardDeclines)
-      .where(eq(cardDeclines.ownerId, ownerId))
-      .orderBy(desc(cardDeclines.id));
-  }
-
   /** Las rechazadas con cualquiera de sus tarjetas desde una fecha, para avisar. */
   async declinesSince(ownerId: string, since: Date) {
     return this.ctx.db
@@ -371,18 +362,6 @@ export class CardService {
     });
     const [movement] = await this.movements.hydrate(account, [transfer]);
     return movement!;
-  }
-
-  /** Nombre y dirección de envío de las tarjetas pedidas, para la copia de sus datos (NUC-13). */
-  async shipping(ownerId: string) {
-    return this.ctx.db
-      .select({
-        cardId: cards.id,
-        nameOnCard: cards.nameOnCard,
-        shippingAddress: cards.shippingAddress,
-      })
-      .from(cards)
-      .where(and(eq(cards.ownerId, ownerId), eq(cards.kind, 'fisica')));
   }
 
   /** Baja de la cuenta de LUMEN: las tarjetas se cancelan y pierden nombre y dirección. */

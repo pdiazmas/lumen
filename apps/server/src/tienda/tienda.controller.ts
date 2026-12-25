@@ -18,6 +18,8 @@ import {
   type Shop,
   type ShopOrder,
   type ShopOrders,
+  ReviewReportSchema,
+  type ReviewReport,
 } from '@lumen/contracts';
 import type { Social } from '@lumen/social';
 import type { Tienda } from '@lumen/tienda';
@@ -39,6 +41,7 @@ import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
   CurrentPrincipal,
   IdParam,
+  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
@@ -132,6 +135,19 @@ export class TiendaController {
     );
   }
 
+  /** Denuncia de una opinión, igual que la de un producto (MED-07). */
+  @Post('reviews/:id/report')
+  @HttpCode(204)
+  @Throttle(REPORT_THROTTLE)
+  reportReview(
+    @CurrentPrincipal() me: Principal,
+    @IdParam('id') id: string,
+    @ZodBody(ReviewReportSchema) body: ReviewReport,
+  ): Promise<void> {
+    const reviews = this.tienda.moderation;
+    return this.reports.reportReview({ origin: 'tienda', id, reviews }, me.accountId, body);
+  }
+
   @Get('shops/:id')
   shop(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<Shop> {
     return this.tienda.catalog.shop(me.accountId, id);
@@ -160,6 +176,7 @@ export class TiendaController {
   }
 
   @Post('purchases')
+  @NeedsPillar('banco')
   @Throttle(PURCHASE_THROTTLE)
   async purchase(
     @CurrentPrincipal() me: Principal,

@@ -141,9 +141,10 @@ test('una compra rechazada dice por qué, avisa y solo la ve su titular', async 
   await expect(wallet().cards.declines(LAIA, id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   await wallet().cards.cancel(MARTA, id);
   await expect(buy(id)).rejects.toMatchObject({ code: 'CARD_DECLINED' });
-  expect((await wallet().exportAccount(MARTA))!.cardDeclines[0]).toMatchObject({
-    reason: 'inactiva',
-  });
+  const { cardDeclines } = (await wallet().exportAccount(MARTA)) as unknown as {
+    cardDeclines: { reason: string }[];
+  };
+  expect(cardDeclines.map((decline) => decline.reason)).toContain('inactiva');
 });
 
 describe('Detalle de un movimiento', () => {

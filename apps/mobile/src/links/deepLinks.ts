@@ -10,7 +10,7 @@ const PAYMENT_PREFIXES = ['/citas/planes', '/ajustes/plus', '/banco'];
  * Pantallas que la app abre sola según el estado de la cuenta. Abiertas por un enlace mienten («tu
  * cuenta está congelada») y sirven de gancho para una estafa; el mapa de rutas es de desarrollo.
  */
-const INTERNAL = ['/congelada', '/reactivar', '/_sitemap'];
+const INTERNAL = ['/congelada', '/cerrada', '/reactivar', '/_sitemap'];
 
 const HOME = '/inicio';
 

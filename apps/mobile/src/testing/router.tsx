@@ -33,8 +33,10 @@ const ROUTES = [
   '(acceso)/recuperar/index',
   '(acceso)/recuperar/identidad',
   '(acceso)/recuperar/espera',
+  '(acceso)/recuperar/soporte',
   '(congelada)/_layout',
   '(congelada)/congelada',
+  '(congelada)/cerrada',
   '(congelada)/reactivar',
   '(pilares)/_layout',
   '(pilares)/inicio',
@@ -47,6 +49,9 @@ const ROUTES = [
   '(pilares)/ajustes/accesibilidad',
   '(pilares)/ajustes/plus',
   '(pilares)/ajustes/invitar',
+  '(pilares)/ajustes/usuario',
+  '(pilares)/ajustes/contacto/index',
+  '(pilares)/ajustes/contacto/[canal]',
   'i/[codigo]',
   '(pilares)/ayuda/index',
   '(pilares)/ayuda/nuevo',
@@ -258,10 +263,12 @@ class ServerFailure {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly headers: Record<string, string>,
   ) {}
 }
 /** Respuesta de error del servidor para `mockServer`, con el código del contrato. */
-export const serverFailure = (status: number, code: string) => new ServerFailure(status, code);
+export const serverFailure = (status: number, code: string, headers: Record<string, string> = {}) =>
+  new ServerFailure(status, code, headers);
 
 /** Respuestas falsas del servidor por ruta, en orden de llegada. */
 export function mockServer(responses: Record<string, unknown[]>) {
@@ -270,12 +277,18 @@ export function mockServer(responses: Record<string, unknown[]>) {
   global.fetch = jest.fn(async (url: string, init?: { body?: unknown }) => {
     const { pathname: path, search: query } = new URL(url);
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body;
-    calls.push(query ? { path, query, body } : { path, body });
+    // La bienvenida despierta el servidor cada vez que sale: no es de lo que trata ninguna prueba.
+    if (path !== '/v1/health') calls.push(query ? { path, query, body } : { path, body });
     const next = responses[path]?.shift();
     if (next === undefined) return { ok: true, status: 204, json: async () => null };
     if (next instanceof ServerFailure) {
       const error = { code: next.code, message: '' };
-      return { ok: false, status: next.status, json: async () => ({ error }) };
+      return {
+        ok: false,
+        status: next.status,
+        headers: new Headers(next.headers),
+        json: async () => ({ error }),
+      };
     }
     return { ok: true, status: 200, json: async () => next };
   }) as unknown as typeof fetch;

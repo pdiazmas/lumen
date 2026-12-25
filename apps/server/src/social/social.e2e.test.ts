@@ -5,10 +5,12 @@ import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
 import { PIXEL, signUpUser } from '../testing/e2e';
+import { watchContract } from '../testing/contract';
 import { socialIdentityPort } from './bootstrap';
 
 describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', () => {
   let app: NestExpressApplication;
+  let mismatches: ReadonlySet<string>;
   let identityEnv: Awaited<ReturnType<typeof setupIdentity>>;
   let socialEnv: Awaited<ReturnType<typeof createTestSocial>>;
 
@@ -22,11 +24,13 @@ describe('rutas de Social (SOC-01 a SOC-17, SOC-24, SOC-30, SOC-33, SOC-36)', ()
       LUMEN_PILLARS: pillars,
     });
     app = await createApp({ config, identity: identityEnv.identity, social: socialEnv.social });
+    mismatches = watchContract(app);
   };
   afterEach(async () => {
     await app.close();
     await socialEnv.close();
     await identityEnv.close();
+    expect([...mismatches]).toEqual([]);
   });
 
   const http = () => request(app.getHttpServer());
