@@ -8,7 +8,5 @@ import { OpenAccount } from './OpenAccount';
  */
 export function AccountGate({ onOpened }: { onOpened: () => void }) {
   const { data: status } = useFocusedResource(bancoApi.status);
-  return status && !status.account ? (
-    <OpenAccount verified={status.verified} onOpened={onOpened} />
-  ) : null;
+  return status && !status.account ? <OpenAccount status={status} onOpened={onOpened} /> : null;
 }

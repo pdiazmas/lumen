@@ -479,6 +479,7 @@
     "cardsFrozen": "Cards frozen",
     "cardsFrozenSub": "No payments or withdrawals",
     "paymentsStopped": "Payments and transfers stopped",
+    "paymentsStoppedSub": "Scheduled ones don't go out either",
     "sessionsClosed": "All sessions closed",
     "sessionsClosedSub": "Except this device",
     "emergencySubCore": "Signs out everywhere and freezes the account",
@@ -493,7 +494,7 @@
     "freezeNoteBoth": "To reactivate it you’ll need a selfie and your passkey or your two-step password.",
     "frozenTitle": "Account frozen",
     "frozenAlert": "Your account is frozen",
-    "frozenText": "Since {{date}}. Nobody can pay or send money. You can only sign in to reactivate it.",
+    "frozenText": "Since {{date}}. Nobody can pay or send money, and scheduled payments don't go out. You can only sign in to reactivate it.",
     "state": "Status",
     "cards": "Cards",
     "cardsValue": "Frozen",
@@ -2756,7 +2757,27 @@
       "limite": "It goes over your monthly limit.",
       "comercio": "You have blocked this shop.",
       "saldo": "You didn't have enough balance.",
-      "seguridad": "Your payments were paused for your safety."
+      "seguridad": "Your payments were paused for your safety.",
+      "cancelada": "This card is no longer valid."
+    },
+    "cashOut": {
+      "title": "Withdraw your money",
+      "text": "Transfer it to an account of yours at another bank. Whatever is in your pots moves to your account first.",
+      "transfer": "Transfer to another bank",
+      "emptyPots": "Move pots to the account",
+      "none": "No money left",
+      "noneText": "Your account and your pots are at zero.",
+      "onlyOut": "Right now you can only transfer to other banks, not to LUMEN accounts.",
+      "restricted": "Your account is limited",
+      "restrictedText": "Until it ends you can't pay or top up. Money you earn still comes in and you can withdraw it to another bank.",
+      "unverified": "Verify your identity",
+      "unverifiedText": "Until then you can't pay or top up, but you can withdraw your money to another bank.",
+      "noOpening": "Until it ends you can't open a Bank account. In “Your reports” you can see why and appeal."
+    },
+    "repeated": {
+      "title": "This was already done",
+      "text": "It was done on {{at}} and has not been sent again.",
+      "again": "Make another one"
     }
   },
   "comida": {

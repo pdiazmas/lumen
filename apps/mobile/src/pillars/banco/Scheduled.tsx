@@ -80,6 +80,7 @@ function ScheduledRow({
                   para: person.accountId,
                   importe: euroText(item.amountCents),
                   concepto: item.concept,
+                  programado: item.id,
                 },
               })
             }

@@ -398,18 +398,16 @@ export class ShopOrderService {
       .select()
       .from(orders)
       .where(and(isNull(orders.refundId), isNull(orders.payoutId)));
-    // Lo de una cuenta con una medida espera en la Cartera: se ingresa solo al levantarla (MED-06).
-    const active = await this.ctx.activeAmong([...new Set(open.map((row) => row.sellerId))]);
     await eachOrFail(
       [
         ...stale.map((purchase) => () => this.void(purchase)),
-        ...open.map((row) => () => this.settleOrder(row, now, active.has(row.sellerId))),
+        ...open.map((row) => () => this.settleOrder(row, now)),
       ],
       (work) => work(),
     );
   }
 
-  private async settleOrder(row: OrderRow, now: Date, sellerActive: boolean): Promise<void> {
+  private async settleOrder(row: OrderRow, now: Date): Promise<void> {
     if (row.cancelledAt || row.returnedAt) return this.refund(row);
     if (overdue(row, now)) {
       await this.change(row.id, (latest) => {
@@ -420,7 +418,8 @@ export class ShopOrderService {
       });
       return;
     }
-    if (!sellerActive || !payable(row, now)) return;
+    // También con una medida: es dinero ya ganado, que se queda en su cuenta (MED-06, EST3-03).
+    if (!payable(row, now)) return;
     const paid = await this.ctx.wallet.payout(row.sellerId, {
       amountCents: netOf(row),
       feeCents: row.commissionCents + row.adCommissionCents,
@@ -436,6 +435,18 @@ export class ShopOrderService {
    */
   async assertSettled(accountId: string): Promise<void> {
     const now = this.ctx.clock.now();
+    // Un cobro a medias puede tener que volver.
+    const [unpaid] = await this.ctx.db
+      .select({ id: purchases.id })
+      .from(purchases)
+      .where(
+        and(
+          eq(purchases.buyerId, accountId),
+          isNull(purchases.paymentId),
+          eq(purchases.settled, false),
+        ),
+      )
+      .limit(1);
     const open = await this.ctx.db
       .select()
       .from(orders)
@@ -452,7 +463,7 @@ export class ShopOrderService {
       if (row.sellerId === accountId) return !refunding;
       return refunding || status === 'preparando' || status === 'devolucion';
     });
-    if (owed) throw new LumenError('ORDERS_OPEN');
+    if (owed || unpaid) throw new LumenError('ORDERS_OPEN');
   }
 
   /** Baja: lo que no ha salido se cancela y los pedidos cerrados pierden los datos de entrega. */

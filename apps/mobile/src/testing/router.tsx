@@ -115,6 +115,7 @@ const ROUTES = [
   '(pilares)/banco/tarjeta/[id]',
   '(pilares)/banco/tarjeta-fisica',
   '(pilares)/banco/huchas',
+  '(pilares)/banco/sacar',
   '(pilares)/banco/transferir',
   '(pilares)/banco/dividir',
   '(pilares)/banco/divididos',

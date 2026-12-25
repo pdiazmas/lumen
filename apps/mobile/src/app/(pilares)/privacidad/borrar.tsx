@@ -75,6 +75,17 @@ export default function BorrarCuenta() {
           text={t('closed.deleteText')}
         />
       ) : null}
+      {kept.includes('banco') ? (
+        <ListItem
+          icon="banco"
+          title={t('banco.cashOut.title')}
+          subtitle={t('privacy.balanceRemaining')}
+          fullText
+          chevron
+          last
+          onPress={() => router.push('/banco/sacar')}
+        />
+      ) : null}
       {kept.length ? (
         <ListSection title={t('privacy.beforeDelete')}>
           {kept.map((pillar, i) => (

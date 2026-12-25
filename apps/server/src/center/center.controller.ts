@@ -1,5 +1,5 @@
 import {
-  LATER_NOTICE_KINDS,
+  noticeForOldApp,
   NoticesQuerySchema,
   NoticesSeenSchema,
   type CenterSource,
@@ -83,9 +83,10 @@ export class CenterController {
     @ZodQuery(NoticesQuerySchema) { tolerant }: NoticesQuery,
     @Headers('x-lumen-city') city?: string,
   ): Promise<Notices> {
-    const list = await (await this.center(city, me.accountId)).notices(me);
-    if (tolerant) return list;
-    return { ...list, notices: list.notices.filter(({ kind }) => !LATER_NOTICE_KINDS.has(kind)) };
+    return (await this.center(city, me.accountId)).notices(
+      me,
+      tolerant ? undefined : noticeForOldApp,
+    );
   }
 
   @Post('notices/seen')

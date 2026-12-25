@@ -4,6 +4,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { addDays, dayOf, nextWorkday } from '../calendar';
 import { sandboxIban } from '../index';
 import {
+  balance,
   env,
   JORDI,
   LAIA,
@@ -144,7 +145,7 @@ test('una compra rechazada dice por qué, avisa y solo la ve su titular', async 
   const { cardDeclines } = (await wallet().exportAccount(MARTA)) as unknown as {
     cardDeclines: { reason: string }[];
   };
-  expect(cardDeclines.map((decline) => decline.reason)).toContain('inactiva');
+  expect(cardDeclines.map((decline) => decline.reason)).toContain('cancelada');
 });
 
 describe('Detalle de un movimiento', () => {
@@ -230,7 +231,7 @@ test('topes: el de 30 días también cuenta, y una nómina no sale con los enví
   });
 });
 
-test('la baja no deja dinero en una hucha ni se liquida a quien no está verificado', async () => {
+test('la baja no deja dinero en una hucha, y lo ya ganado se ingresa también sin verificar', async () => {
   await topup(MARTA, 1000);
   const pot = await wallet().pots.create(MARTA, { name: 'Viaje', goalCents: null });
   await wallet().pots.move(MARTA, pot.id, { amountCents: 1000, idempotencyKey: uuidv7() }, 'in');
@@ -238,7 +239,13 @@ test('la baja no deja dinero en una hucha ni se liquida a quien no está verific
   env.identity.add(JORDI, 'jordimas');
   await wallet().accounts.open(JORDI, OPENING);
   env.identity.add(JORDI, 'jordimas', false);
-  await expect(
-    wallet().merchants.payout(JORDI, { amountCents: 1, merchant: 'M', idempotencyKey: uuidv7() }),
-  ).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  const key = uuidv7();
+  await topup(MARTA, 500);
+  await wallet().merchants.charge(
+    MARTA,
+    { amountCents: 500, merchant: 'M', idempotencyKey: uuidv7() },
+    'comida',
+  );
+  await wallet().merchants.payout(JORDI, { amountCents: 500, merchant: 'M', idempotencyKey: key });
+  expect(await balance(JORDI)).toBe(500);
 });

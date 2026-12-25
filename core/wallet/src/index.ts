@@ -1,4 +1,4 @@
-import { LumenError, WHOLE_COPY } from '@lumen/contracts';
+import { LumenError } from '@lumen/contracts';
 import { eq } from 'drizzle-orm';
 import { AccountService } from './accounts';
 import { CardService } from './cards';
@@ -93,7 +93,7 @@ export function createWallet(ctx: WalletContext) {
           employment: row.employment,
         },
         movements: await movements.all(accountId),
-        requests: (await requests.list(accountId, WHOLE_COPY)).requests,
+        requests: await requests.export(accountId),
         pots: await pots.export(accountId),
         ...(await exportWalletRows(ctx, accountId)),
       };

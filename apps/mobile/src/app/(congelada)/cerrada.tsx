@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { refreshAccount } from '@/api/refreshAccount';
 import { signOutHere } from '@/api/signOutHere';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { isCompiled } from '@/pillars/registry';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -72,6 +73,14 @@ export default function Cerrada() {
           />
         ) : (
           <>
+            {isCompiled('banco') ? (
+              <ListItem
+                icon="banco"
+                title={t('banco.cashOut.title')}
+                chevron
+                onPress={() => router.push('/banco/sacar')}
+              />
+            ) : null}
             <ListItem
               icon="descargar"
               title={t('privacy.download')}

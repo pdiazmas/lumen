@@ -22,7 +22,9 @@ export class AccountDeletion {
     for (const settle of this.settlers) await settle(accountId);
     await allowed?.();
     await privacy.deletionStarted(accountId);
-    await this.erase(accountId).finally(() => privacy.deletionEnded(accountId));
+    // Si algo falla a medias, la marca se queda y la tarea de cada hora la acaba.
+    await this.erase(accountId);
+    await privacy.deletionEnded(accountId);
   }
 
   private async erase(accountId: string): Promise<void> {

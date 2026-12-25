@@ -165,6 +165,9 @@ test('transferir: se comprueba el nombre sin decir el de verdad, y la espera de 
   expect(await check('GIRO, Laia', iban!)).toEqual({ name: 'coincide', availableOn: null });
   expect((await check('Pepe Falso', iban!)).name).toBe('no-coincide');
   expect((await check('Laia Falsa', iban!)).name).toBe('no-coincide');
+  // Ni el nombre de pila ni una lista de nombres sirven para ir adivinando.
+  expect((await check('Laia', iban!)).name).toBe('no-coincide');
+  expect((await check('Marc Laia Joan Giró Pau Puig', iban!)).name).toBe('no-coincide');
   env.identity.block(MARTA, LAIA);
   expect((await check('Pepe Falso', iban!)).name).toBe('sin-comprobar');
   env.clock.offsetMs += 7 * DAY;

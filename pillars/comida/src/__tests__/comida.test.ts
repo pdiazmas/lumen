@@ -893,6 +893,23 @@ describe('Restaurantes con dueño (COM-28, EMP-03, EMP-05)', () => {
     expect(env.wallet.balance(LAIA)).toBe(2160);
   });
 
+  test('una baja ingresa antes lo vendido, y espera si el dinero aún puede moverse', async () => {
+    const { house, order } = await orderStew(1);
+    const refused = { code: 'ORDERS_OPEN' };
+    // Quien compra: el restaurante todavía puede rechazar el pedido y devolvérselo.
+    await expect(comida().assertSettled(MARTA)).rejects.toMatchObject(refused);
+    later(2 * HOUR);
+    await comida().assertSettled(MARTA);
+    // Quien vende: aún se lo pueden reclamar.
+    env.wallet.balances.set(LAIA, 0);
+    await expect(comida().assertSettled(LAIA)).rejects.toMatchObject(refused);
+    later(24 * HOUR);
+    await comida().assertSettled(LAIA);
+    expect(env.wallet.balance(LAIA)).toBe(1080);
+    expect((await comida().settlements.list(LAIA, house.id)).pending.orders).toBe(0);
+    expect(order.totalCents).toBe(1200);
+  });
+
   test('lo devuelto al cliente no se liquida, y lo cancelado en cocina sí se paga', () => {
     const order = { subtotalCents: 2000, deliveryFeeCents: 150, totalCents: 2150 };
     const earned = (change: object) => earnedCents({ ...order, ...change } as never);

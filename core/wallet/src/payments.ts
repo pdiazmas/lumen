@@ -37,7 +37,7 @@ export class PaymentService {
   /** Recarga simulada: el dinero entra desde fuera sin cobrar nada a nadie. */
   async topup(ownerId: string, input: TopupCreate): Promise<Movement> {
     const [account, exterior] = await Promise.all([
-      this.accounts.require(ownerId),
+      this.accounts.requireVerified(ownerId),
       this.accounts.exterior(),
     ]);
     const row = await this.ledger.run((tx) =>
@@ -58,7 +58,7 @@ export class PaymentService {
 
   /**
    * Las dos cuentas de un pago entre personas; no se paga a uno mismo ni a quien hay bloqueo. Una
-   * nómina sí se paga aunque haya bloqueo: es dinero que ya se debe.
+   * nómina sí se paga aunque haya bloqueo o una medida: es dinero que ya se debe.
    */
   async parties(
     payerId: string,
@@ -69,7 +69,7 @@ export class PaymentService {
     const [from, to, open, blocked] = await Promise.all([
       this.accounts.requireVerified(payerId),
       this.accounts.find(payeeId),
-      this.ctx.identity.isOpen(payeeId),
+      kind === 'nomina' || this.ctx.identity.isOpen(payeeId),
       kind === 'nomina' ? false : this.ctx.identity.isBlockedBetween(payerId, payeeId),
     ]);
     // Con bloqueo, sin cuenta o cerrada por moderación, la otra persona no existe para quien paga:

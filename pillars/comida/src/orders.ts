@@ -455,7 +455,29 @@ export class OrderService {
         ),
       )
       .limit(1);
-    if (owed) throw new LumenError('ORDERS_OPEN');
+    if (owed || (await this.isPending(ownerId))) throw new LumenError('ORDERS_OPEN');
+  }
+
+  /** Un cobro a medias o un pedido que el restaurante aún puede rechazar: el dinero puede volver. */
+  private async isPending(ownerId: string): Promise<boolean> {
+    const now = this.ctx.clock.now();
+    const [intent] = await this.ctx.db
+      .select({ id: orderIntents.id })
+      .from(orderIntents)
+      .where(eq(orderIntents.ownerId, ownerId))
+      .limit(1);
+    if (intent) return true;
+    const recent = await this.ctx.db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          eq(orders.ownerId, ownerId),
+          isNull(orders.cancelledAt),
+          gt(orders.createdAt, new Date(now.getTime() - 24 * HOUR_MS)),
+        ),
+      );
+    return recent.some((row) => rejectable(row, now));
   }
 
   /**

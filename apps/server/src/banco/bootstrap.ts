@@ -15,6 +15,17 @@ import { openDatabase } from '../database';
 export const walletIdentityPort = (identity: Identity): IdentityPort => ({
   profiles: (ids) => identity.directory.profiles(ids),
   isOpen: (id) => identity.directory.isOpen(id),
+  async standing(id) {
+    const [[own], active] = await Promise.all([
+      identity.directory.profiles([id], id),
+      identity.directory.isActive(id),
+    ]);
+    return {
+      name: own?.displayName ?? own?.username ?? '',
+      verified: own?.verified ?? false,
+      restricted: !active,
+    };
+  },
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   search: (viewerId, query) => identity.directory.search(viewerId, query),
 });

@@ -11,7 +11,7 @@ import {
 import { uuidv7 } from '@lumen/crypto';
 import { and, count, desc, eq, gte, inArray, or } from 'drizzle-orm';
 import type { AccountService } from './accounts';
-import type { WalletContext, WalletTx } from './context';
+import type { WalletContext, WalletDb, WalletTx } from './context';
 import type { Ledger } from './ledger';
 import type { MovementService } from './movements';
 import type { PaymentService } from './payments';
@@ -32,6 +32,8 @@ export class RequestService {
   ) {}
 
   async create(ownerId: string, input: MoneyRequestCreate): Promise<MoneyRequest> {
+    const known = await this.repeated(this.ctx.db, ownerId, input);
+    if (known) return this.mine(ownerId, known);
     // Mismas reglas que un pago, con los papeles cambiados: paga la otra persona.
     await this.payments.parties(input.from, ownerId);
     const createdAt = this.ctx.clock.now();
@@ -54,12 +56,18 @@ export class RequestService {
         })
         .returning();
     });
-    const [view] = await this.views(ownerId, [row!]);
-    return view!;
+    return this.mine(ownerId, row!);
+  }
+
+  /** Una petición propia recién hecha; si la otra persona ya no está, no se puede enseñar. */
+  private async mine(ownerId: string, row: RequestRow): Promise<MoneyRequest> {
+    const [view] = await this.views(ownerId, [row]);
+    if (!view) throw new LumenError('NOT_FOUND');
+    return view;
   }
 
   /** La petición que ya se hizo con esa clave; con otra cosa dentro, la clave no vale. */
-  private async repeated(tx: WalletTx, ownerId: string, input: MoneyRequestCreate) {
+  private async repeated(tx: WalletDb | WalletTx, ownerId: string, input: MoneyRequestCreate) {
     if (!input.idempotencyKey) return null;
     const [row] = await tx
       .select()
@@ -98,14 +106,34 @@ export class RequestService {
   }
 
   /** Las peticiones hechas y recibidas, de la más reciente a la más antigua. */
-  async list(ownerId: string, max = LIST_MAX): Promise<MoneyRequestList> {
-    const rows = await this.ctx.db
+  async list(ownerId: string): Promise<MoneyRequestList> {
+    return { requests: await this.views(ownerId, await this.involving(ownerId).limit(LIST_MAX)) };
+  }
+
+  private involving(ownerId: string) {
+    return this.ctx.db
       .select()
       .from(requests)
       .where(or(eq(requests.requesterId, ownerId), eq(requests.payerId, ownerId)))
-      .orderBy(desc(requests.id))
-      .limit(max);
-    return { requests: await this.views(ownerId, rows) };
+      .orderBy(desc(requests.id));
+  }
+
+  /** Todas, para la copia de los datos; quien ya no tiene cuenta activa sale sin nombre. */
+  async export(ownerId: string) {
+    const rows = await this.involving(ownerId);
+    const shown = new Map((await this.views(ownerId, rows)).map((view) => [view.id, view]));
+    return rows.map((row) => shown.get(row.id) ?? { ...this.view(ownerId, row), person: null });
+  }
+
+  private view(ownerId: string, row: RequestRow): Omit<MoneyRequest, 'person'> {
+    return {
+      id: row.id,
+      mine: row.requesterId === ownerId,
+      amountCents: row.amountCents,
+      concept: row.concept,
+      status: row.status,
+      at: row.createdAt.toISOString(),
+    };
   }
 
   /** Peticiones que alguien espera que pague `ownerId`. */
@@ -241,16 +269,7 @@ export class RequestService {
     const profileOf = new Map(people.map((p) => [p.accountId, p]));
     return rows.flatMap((row) => {
       const person = profileOf.get(otherOf(row));
-      if (!person) return [];
-      return {
-        id: row.id,
-        person,
-        mine: row.requesterId === ownerId,
-        amountCents: row.amountCents,
-        concept: row.concept,
-        status: row.status,
-        at: row.createdAt.toISOString(),
-      };
+      return person ? { ...this.view(ownerId, row), person } : [];
     });
   }
 }

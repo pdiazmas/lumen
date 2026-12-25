@@ -479,6 +479,7 @@
     "cardsFrozen": "Targetes congelades",
     "cardsFrozenSub": "No es podrà pagar ni retirar",
     "paymentsStopped": "Pagaments i transferències aturats",
+    "paymentsStoppedSub": "Tampoc surten els programats",
     "sessionsClosed": "Totes les sessions tancades",
     "sessionsClosedSub": "Menys aquest dispositiu",
     "emergencySubCore": "Tanca totes les sessions i congela el compte",
@@ -493,7 +494,7 @@
     "freezeNoteBoth": "Per reactivar-lo necessitaràs un selfie i la teva passkey o la contrasenya de dos passos.",
     "frozenTitle": "Compte congelat",
     "frozenAlert": "El teu compte està congelat",
-    "frozenText": "Des del {{date}}. Ningú pot pagar ni enviar diners. Només s’hi pot entrar per reactivar-lo.",
+    "frozenText": "Des del {{date}}. Ningú pot pagar ni enviar diners, i els pagaments programats no surten. Només s’hi pot entrar per reactivar-lo.",
     "state": "Estat",
     "cards": "Targetes",
     "cardsValue": "Congelades",
@@ -2698,7 +2699,7 @@
       "blockTo": "Treu el permís a {{name}}",
       "allowTo": "Permet que {{name}} et passi rebuts",
       "return": "Torna",
-      "returnTo": "Torna {{amount}} a {{name}}",
+      "returnTo": "Torna el rebut de {{amount}} de {{name}}",
       "returnText": "Els diners tornen al teu compte. L’empresa sabrà que has tornat el rebut i et pot reclamar el pagament.",
       "returned": "Tornat",
       "billFrom": "Rebut: {{name}}",
@@ -2756,7 +2757,27 @@
       "limite": "Supera el teu límit mensual.",
       "comercio": "Has bloquejat aquest comerç.",
       "saldo": "No tenies prou saldo.",
-      "seguridad": "Els teus enviaments estaven aturats per seguretat."
+      "seguridad": "Els teus enviaments estaven aturats per seguretat.",
+      "cancelada": "Aquesta targeta ja no val."
+    },
+    "cashOut": {
+      "title": "Treure els teus diners",
+      "text": "Transfereix-los a un compte teu en un altre banc. El que tinguis en guardioles passa abans al teu compte.",
+      "transfer": "Transferir a un altre banc",
+      "emptyPots": "Passar les guardioles al compte",
+      "none": "No queden diners",
+      "noneText": "El teu compte i les teves guardioles estan a zero.",
+      "onlyOut": "Ara només pots transferir a altres bancs, no a comptes de LUMEN.",
+      "restricted": "El teu compte està limitat",
+      "restrictedText": "Mentre duri no pots pagar ni recarregar. El que cobris entra igualment i pots treure els teus diners a un altre banc.",
+      "unverified": "Verifica la teva identitat",
+      "unverifiedText": "Fins llavors no pots pagar ni recarregar, però sí treure els teus diners a un altre banc.",
+      "noOpening": "Mentre duri no pots obrir un compte de Banc. A «Les teves denúncies» pots veure el motiu i reclamar."
+    },
+    "repeated": {
+      "title": "Això ja estava fet",
+      "text": "Es va fer el {{at}} i no s'ha enviat una altra vegada.",
+      "again": "Fer-ne un altre d'igual"
     }
   },
   "comida": {

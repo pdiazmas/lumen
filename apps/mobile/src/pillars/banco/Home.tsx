@@ -37,8 +37,21 @@ const ACTIONS: { icon: IconName; label: string; href: Href }[] = [
   { icon: 'anadir', label: 'banco.topup', href: '/banco/recargar' },
 ];
 
+/** Lo único que se puede hacer con la cuenta limitada o sin verificar (EST3-03). */
+const CASH_OUT: (typeof ACTIONS)[number] = {
+  icon: 'enviar',
+  label: 'banco.cashOut.title',
+  href: '/banco/sacar',
+};
+
 /** Portada de Banco (m-ban-inicio, BAN-02): saldo, acciones, peticiones pendientes y movimientos. */
-export function Home({ account }: { account: BankAccount }) {
+export function Home({
+  account,
+  limited,
+}: {
+  account: BankAccount;
+  limited: 'restricted' | 'unverified' | null;
+}) {
   const { t } = useTranslation();
   const euros = useEuros();
   const hideBalance = usePreferences((s) => s.hideBalance);
@@ -97,8 +110,28 @@ export function Home({ account }: { account: BankAccount }) {
         hideLabel={t('banco.hide')}
         showLabel={t('banco.show')}
       />
+      {limited ? (
+        <SecurityAlert
+          tone="warning"
+          icon="candado"
+          title={t(`banco.cashOut.${limited}`)}
+          text={t(`banco.cashOut.${limited}Text`)}
+          actions={
+            limited === 'unverified' ? (
+              <Button
+                label={t('banco.verifyFirst')}
+                small
+                variant="secondary"
+                onPress={() =>
+                  router.push({ pathname: '/verificacion', params: { volver: '/banco' } })
+                }
+              />
+            ) : undefined
+          }
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-        {ACTIONS.map((action) => (
+        {(limited ? [CASH_OUT] : ACTIONS).map((action) => (
           <View key={action.label} style={{ alignItems: 'center', gap: space[1] }}>
             <IconButton
               icon={action.icon}
@@ -141,7 +174,13 @@ export function Home({ account }: { account: BankAccount }) {
           title={t('banco.noMovements')}
           text={t('banco.noMovementsText')}
           action={
-            <Button label={t('banco.topup')} small onPress={() => router.push('/banco/recargar')} />
+            limited ? undefined : (
+              <Button
+                label={t('banco.topup')}
+                small
+                onPress={() => router.push('/banco/recargar')}
+              />
+            )
           }
         />
       ) : null}

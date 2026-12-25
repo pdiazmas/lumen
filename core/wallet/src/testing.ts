@@ -19,6 +19,8 @@ export class FakeIdentity implements IdentityPort {
   readonly blocks = new Set<string>();
   /** Cuentas cerradas por moderación. */
   readonly closed = new Set<string>();
+  /** Cuentas con una medida: las demás no las ven. */
+  readonly restricted = new Set<string>();
 
   add(accountId: string, username: string, verified = true) {
     this.accounts.set(accountId, { accountId, username, displayName: null, verified });
@@ -30,7 +32,15 @@ export class FakeIdentity implements IdentityPort {
     this.blocks.add(`${a}:${b}`);
   }
   async profiles(ids: string[]) {
-    return ids.flatMap((id) => this.accounts.get(id) ?? []);
+    return ids.flatMap((id) => (this.restricted.has(id) ? [] : (this.accounts.get(id) ?? [])));
+  }
+  async standing(id: string) {
+    const own = this.accounts.get(id);
+    return {
+      name: own?.displayName ?? own?.username ?? '',
+      verified: own?.verified ?? false,
+      restricted: this.restricted.has(id) || this.closed.has(id),
+    };
   }
   async isOpen(accountId: string) {
     return this.accounts.has(accountId) && !this.closed.has(accountId);

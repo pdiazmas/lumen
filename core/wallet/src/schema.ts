@@ -38,9 +38,9 @@ const at = (name: string) => timestamp(name, { withTimezone: true });
 /**
  * Cuentas del sistema. `exterior` es el resto del mundo: de ahí vienen las recargas. `comercios`
  * guarda lo cobrado por los pilares hasta que se liquida a cada comercio (COM-29) y `comisiones`,
- * lo que LUMEN gana con ello.
+ * lo que LUMEN gana con ello; `sin-titular`, lo que se devuelve a quien ya cerró la suya.
  */
-export type SystemAccount = 'exterior' | 'comercios' | 'comisiones';
+export type SystemAccount = 'exterior' | 'comercios' | 'comisiones' | 'sin-titular';
 
 /** Tipos de asiento: los que ve una persona y la comisión, que va entre dos cuentas del sistema. */
 export type TransferKind = MovementKind | 'comision';
@@ -217,11 +217,14 @@ export const cardDeclines = wallet.table(
     amountCents: integer('amount_cents').notNull(),
     channel: text('channel').$type<CardChannel>().notNull(),
     reason: text('reason').$type<CardDeclineReason>().notNull(),
+    /** Clave de la compra: reintentarla no apunta otro rechazo. */
+    operationKey: uuid('operation_key'),
     createdAt: at('created_at').notNull(),
   },
   (t) => [
     index('card_declines_card_idx').on(t.cardId, t.id),
     index('card_declines_owner_idx').on(t.ownerId, t.id),
+    uniqueIndex('card_declines_operation_idx').on(t.ownerId, t.operationKey),
   ],
 );
 

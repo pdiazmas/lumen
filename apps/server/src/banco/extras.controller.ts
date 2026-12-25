@@ -23,7 +23,7 @@ import {
 import { Get, HttpCode, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, ZodBody, ZodQuery, type Principal } from '../http/pillar';
-import { AllowUnverified } from '../security/decorators';
+import { AllowClosed, AllowUnverified } from '../security/decorators';
 import { CHECK_THROTTLE, MONEY_THROTTLE } from './limits';
 import { BancoEndpoints, BancoRoutes } from './routes';
 
@@ -39,6 +39,8 @@ export class BancoExtrasController extends BancoEndpoints {
     return { beneficiaries: await this.wallet.sepa.beneficiaries(me.accountId) };
   }
 
+  @AllowUnverified()
+  @AllowClosed()
   @Post('transfers')
   @Throttle(MONEY_THROTTLE)
   transfer(
@@ -49,6 +51,8 @@ export class BancoExtrasController extends BancoEndpoints {
   }
 
   /** Antes de confirmar: si el nombre es el del titular y desde cuándo se puede (USO-06, SEG-72). */
+  @AllowUnverified()
+  @AllowClosed()
   @Post('transfers/check')
   @HttpCode(200)
   @Throttle(CHECK_THROTTLE)

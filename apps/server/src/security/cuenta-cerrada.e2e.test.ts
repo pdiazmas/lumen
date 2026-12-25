@@ -36,6 +36,12 @@ const OPEN_WHEN_CLOSED = [
   'post /v1/support/cases',
   'get /v1/support/cases/{id}',
   'post /v1/support/cases/{id}/messages',
+  // Llevarse su dinero a otro banco (EST3-03).
+  'get /v1/banco/account',
+  'get /v1/banco/pots',
+  'delete /v1/banco/pots/{id}',
+  'post /v1/banco/transfers',
+  'post /v1/banco/transfers/check',
 ].sort();
 
 describe('cuenta cerrada por moderación (DSA art. 17 y 20, RGPD art. 15 y 17)', () => {

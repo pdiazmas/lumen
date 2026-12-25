@@ -78,6 +78,13 @@
       "when": 1798142480433,
       "tag": "0010_operaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798232059270,
+      "tag": "0011_rechazos",
+      "breakpoints": true
     }
   ]
 }

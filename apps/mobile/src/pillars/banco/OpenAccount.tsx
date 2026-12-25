@@ -1,4 +1,4 @@
-import { EMPLOYMENT_STATUSES, type EmploymentStatus } from '@lumen/contracts';
+import { EMPLOYMENT_STATUSES, type BankStatus, type EmploymentStatus } from '@lumen/contracts';
 import {
   Button,
   Checkbox,
@@ -24,7 +24,13 @@ const ADDRESS_MIN = 5;
  * Abrir la cuenta (m-ban-abrir, BAN-01, BAN-45): con la identidad ya verificada solo faltan la
  * dirección fiscal y la situación laboral. Sin verificar, se pide verificarla primero (NUC-06).
  */
-export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpened: () => void }) {
+export function OpenAccount({
+  status: { verified, restricted },
+  onOpened,
+}: {
+  status: BankStatus;
+  onOpened: () => void;
+}) {
   const { t } = useTranslation();
   const [address, setAddress] = useState('');
   const [employment, setEmployment] = useState<EmploymentStatus | null>(null);
@@ -34,6 +40,17 @@ export function OpenAccount({ verified, onOpened }: { verified: boolean; onOpene
     await bancoApi.open({ address: address.trim(), employment, acceptTerms: true });
     onOpened();
   });
+  if (restricted) {
+    return (
+      <Screen header={<ScreenHeader title={t('banco.openTitle')} />}>
+        <EmptyState
+          icon="banco"
+          title={t('banco.cashOut.restricted')}
+          text={t('banco.cashOut.noOpening')}
+        />
+      </Screen>
+    );
+  }
   const ready = address.trim().length >= ADDRESS_MIN && employment !== null && accepted;
   return (
     <Screen

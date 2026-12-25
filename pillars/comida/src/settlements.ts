@@ -101,6 +101,41 @@ export class SettlementService {
     return { pending: { orders: count, netCents }, settlements: rows.map(view) };
   }
 
+  /**
+   * Antes de una baja: se ingresa lo que ya se puede liquidar de sus restaurantes, porque después no
+   * habría a quién. Con ventas que aún pueden cambiar, o sin cuenta donde ingresarlo, no hay baja.
+   */
+  async cashOut(ownerId: string): Promise<void> {
+    const own = await this.ctx.db
+      .select({ id: restaurants.id })
+      .from(restaurants)
+      .where(eq(restaurants.ownerId, ownerId));
+    for (const { id } of own) {
+      while (await this.owes(id)) {
+        await this.settle(ownerId, id).catch((error: unknown) => {
+          throw error instanceof LumenError ? new LumenError('ORDERS_OPEN') : error;
+        });
+      }
+    }
+  }
+
+  /** Si queda algo de este restaurante por ingresar, se pueda ya o no. */
+  private async owes(restaurantId: string): Promise<boolean> {
+    const [[stuck], [sold]] = await Promise.all([
+      this.ctx.db
+        .select({ id: settlements.id })
+        .from(settlements)
+        .where(and(eq(settlements.restaurantId, restaurantId), isNull(settlements.payoutId)))
+        .limit(1),
+      this.ctx.db
+        .select({ id: orders.id })
+        .from(orders)
+        .where(and(eq(orders.restaurantId, restaurantId), isNull(orders.settlementId), EARNS))
+        .limit(1),
+    ]);
+    return !!stuck || !!sold;
+  }
+
   /** Ingresa una liquidación ya escrita. La clave es su identificador: repetirlo no paga dos veces. */
   private async pay(row: SettlementRow, merchant: string): Promise<SettlementRow> {
     const { id: payoutId } = await this.ctx.wallet.payout(row.payeeId, {

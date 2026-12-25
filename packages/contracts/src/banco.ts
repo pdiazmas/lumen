@@ -69,6 +69,8 @@ export const BankStatusSchema = z
     account: BankAccountSchema.nullable(),
     /** Sin identidad verificada no se puede abrir la cuenta (NUC-06). */
     verified: z.boolean(),
+    /** Con una medida de moderación no se paga a nadie, pero el dinero se puede llevar a otro banco. */
+    restricted: z.literal(true).optional(),
     /** Entidad simulada: no hay dinero real y se pueden simular compras con tarjeta. */
     sandbox: z.boolean(),
   })
@@ -345,6 +347,7 @@ export type BlockedMerchantList = z.infer<typeof BlockedMerchantListSchema>;
 /** Por qué se rechazó una compra con tarjeta. */
 export const CARD_DECLINE_REASONS = [
   'inactiva',
+  'cancelada',
   'congelada',
   'caducada',
   'canal',

@@ -59,7 +59,10 @@ export function createComida(ctx: ComidaContext) {
     settleRefunds: () => orders.settleRefunds(),
     settleIntents: () => orders.settleIntents(),
     /** Lo que impide la baja: un «no llegó» sin resolver o una devolución por hacer. */
-    assertSettled: (accountId: string) => orders.assertSettled(accountId),
+    async assertSettled(accountId: string): Promise<void> {
+      await orders.assertSettled(accountId);
+      await settlements.cashOut(accountId);
+    },
     /** Las reseñas que borró su autora, pasado el plazo en que pueden hacer falta como prueba. */
     purgeReviews: () => reviews.purgeDeleted(),
     /** Los «no llegó» que el restaurante no contesta a tiempo pasan a soporte (SEG-28). */

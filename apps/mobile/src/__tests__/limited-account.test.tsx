@@ -1,5 +1,6 @@
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { openWhenLimited } from '@/state/limits';
 import { useSession } from '@/state/session';
 import { pendingSelfie } from '@/state/selfie';
 
@@ -28,6 +29,24 @@ describe('Cuenta cerrada', () => {
     await fireEvent.press(screen.getByText('Ver el motivo y reclamar'));
     expect(screen).toHavePathname('/seguridad/denuncias');
     expect(screen.queryByRole('tab', { name: 'Social' })).toBeNull();
+  });
+
+  test('de su dinero solo queda abierta la salida a otro banco (EST3-03)', async () => {
+    mockServer({
+      '/v1/account': [closed, closed, closed],
+      '/v1/banco/account': [{ account: null, verified: true, sandbox: true }],
+      '/v1/banco/pots': [{ pots: [], totalCents: 0 }],
+    });
+    await open('/cerrada');
+    await fireEvent.press(await screen.findByText('Sacar tu dinero'));
+    expect(await screen.findByText('No queda dinero')).toBeTruthy();
+    expect(screen).toHavePathname('/banco/sacar');
+    expect(openWhenLimited(closed as never, '/banco/transferir')).toBe(true);
+    expect(openWhenLimited(closed as never, '/banco/recargar')).toBe(false);
+    expect(openWhenLimited({ ...closed, frozenAt: FROZEN_AT } as never, '/banco/sacar')).toBe(
+      false,
+    );
+    expect(openWhenLimited(frozen as never, '/banco/sacar')).toBe(false);
   });
 
   test('al borrarla se avisa de que se pierde la reclamación', async () => {

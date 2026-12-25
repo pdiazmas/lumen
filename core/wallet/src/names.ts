@@ -14,17 +14,22 @@ export const nameKey = (name: string) =>
     .toLowerCase();
 
 /**
- * Si dos nombres pueden ser de la misma persona: uno lleva todas las palabras del otro, en cualquier
- * orden («Soler, Marta» y «Marta Soler Puig»).
+ * Si el nombre escrito puede ser el del titular: uno lleva todas las palabras del otro, en cualquier
+ * orden («Soler, Marta» y «Marta Soler Puig»). Con el nombre de pila no basta si el titular tiene más
+ * palabras, y sobra como mucho una: una lista de nombres no sirve para ir adivinando quién es.
  */
-export function isSameName(a: string, b: string): boolean {
+export function isSameName(holder: string, typed: string): boolean {
   const words = (name: string) =>
-    nameKey(name)
-      .split(/[^\p{L}\p{N}]+/u)
-      .filter(Boolean);
-  const [short, long] = [words(a), words(b)].sort((x, y) => x.length - y.length) as [
-    string[],
-    string[],
-  ];
-  return short.length > 0 && short.every((word) => long.includes(word));
+    new Set(
+      nameKey(name)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean),
+    );
+  const [own, given] = [words(holder), words(typed)];
+  const common = [...given].filter((word) => own.has(word)).length;
+  const extra = given.size - common;
+  return (
+    common >= Math.min(2, Math.max(1, own.size)) &&
+    (extra === 0 || (extra === 1 && common === own.size))
+  );
 }

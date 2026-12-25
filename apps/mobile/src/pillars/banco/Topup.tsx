@@ -32,8 +32,10 @@ export default function Topup() {
   const topup = useMoneyAction(
     'recarga',
     async (body: { amountCents: number; source: TopupSource }, idempotencyKey) => {
-      setDone(await bancoApi.topup({ ...body, idempotencyKey }));
+      const movement = await bancoApi.topup({ ...body, idempotencyKey });
+      setDone(movement);
       setConfirming(false);
+      return movement;
     },
   );
   const confirm = () => {
@@ -46,6 +48,7 @@ export default function Topup() {
         title={t('banco.topupDone')}
         headline={t('banco.topupDone')}
         text={t('banco.topupDoneText', { amount: euros(done.amountCents) })}
+        repeated={topup.repeated && { at: done.at, onAgain: () => setDone(null) }}
       />
     );
   }
