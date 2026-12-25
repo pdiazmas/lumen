@@ -11,6 +11,7 @@ import {
 import type { NextFunction, Request, Response } from 'express';
 import { isIPv6 } from 'node:net';
 import type { AuthedRequest } from './auth';
+import { CONFIRMED } from './decorators';
 
 /** Cuántas sesiones distintas caben detrás de una misma IP (redes móviles, oficinas, NAT). */
 const SESSIONS_PER_IP = 10;
@@ -82,6 +83,23 @@ export function floodGate(storage: ThrottlerStorage, perMinute: number) {
     const key = `todo:${networkOf(req.ip)}`;
     next(limited(await storage.increment(key, 60_000, limit, 60_000, 'todo')));
   };
+}
+
+/**
+ * El primer recuento, antes de saber quién es. Una acción delicada contesta primero «confirma que
+ * eres tú»: esa respuesta no gasta el límite propio de la ruta (tres descargas por hora), que se
+ * cuenta por cuenta una vez confirmado; aquí vale el general (PRO9-02).
+ */
+@Injectable()
+export class RequestThrottlerGuard extends ThrottlerGuard {
+  protected override async handleRequest(request: ThrottlerRequest): Promise<boolean> {
+    const { context, throttler } = request;
+    const targets = [context.getHandler(), context.getClass()];
+    if (throttler.name !== 'default' || !this.reflector.getAllAndOverride(CONFIRMED, targets))
+      return super.handleRequest(request);
+    const [limit, ttl] = [throttler.limit as number, throttler.ttl as number];
+    return super.handleRequest({ ...request, limit, ttl, blockDuration: ttl });
+  }
 }
 
 const principalOf = (ctx: ExecutionContext) =>

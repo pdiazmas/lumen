@@ -473,6 +473,15 @@ describe('Alta a medias (COD-14)', () => {
   });
 });
 
+const CURRENT_SESSION = {
+  id: '0193e6f0-0000-7000-8000-0000000000aa',
+  deviceName: 'iPhone',
+  platform: 'ios',
+  createdAt: '2026-12-25T10:00:00.000Z',
+  lastSeenAt: '2026-12-25T10:00:00.000Z',
+  current: true,
+};
+
 describe('Cerrar sesión', () => {
   test('con la red colgada se cierra igualmente en unos segundos (ROB-22)', async () => {
     signedIn();
@@ -482,6 +491,32 @@ describe('Cerrar sesión', () => {
     await jest.advanceTimersByTimeAsync(4_000);
     await done;
     jest.useRealTimers();
+    expect(useSession.getState().status).toBe('signedOut');
+  });
+
+  test('si el servidor contesta después de salir, la sesión se cierra igual en él (ESP9-10)', async () => {
+    signedIn();
+    const calls = mockServer({
+      '/v1/account/sessions': [serverFailure(401, 'UNAUTHENTICATED'), [CURRENT_SESSION]],
+      '/v1/auth/refresh': [{ ...TEST_TOKENS, accessToken: 'b'.repeat(43) }],
+    });
+    const quick = global.fetch;
+    let wake = () => undefined as void;
+    const asleep = new Promise<void>((resolve) => (wake = resolve));
+    global.fetch = jest.fn(async (...args: Parameters<typeof fetch>) => {
+      await asleep;
+      return quick(...args);
+    });
+    jest.useFakeTimers();
+    const done = signOutHere();
+    await jest.advanceTimersByTimeAsync(4_000);
+    await done;
+    jest.useRealTimers();
+    expect(calls).toEqual([]);
+    wake();
+    await waitFor(() =>
+      expect(calls.at(-1)?.path).toBe(`/v1/account/sessions/${CURRENT_SESSION.id}`),
+    );
     expect(useSession.getState().status).toBe('signedOut');
   });
 });

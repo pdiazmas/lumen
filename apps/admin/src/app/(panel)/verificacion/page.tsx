@@ -82,7 +82,12 @@ function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
         <Check label="Sin duplicados" ok={checks.noDuplicates} />
       </ul>
       {checks.adult ? null : (
-        <span className="mut">El documento es de alguien menor de edad: no se puede aprobar.</span>
+        <span className="mut">
+          El documento es de alguien menor de edad: no se puede aprobar.
+          {review.recovery
+            ? null
+            : ' Si la rechazas, la cuenta queda como de menor de edad y moderación abre un caso.'}
+        </span>
       )}
       {secondPerson.proposal ? (
         <ProposalCard

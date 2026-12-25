@@ -27,6 +27,7 @@ import {
   ACTION,
   ORIGIN,
   REASON,
+  VERIFICATION,
   VERIFICATION_RESULT,
   formatDate,
   formatDateTime,
@@ -37,7 +38,7 @@ import { useAction } from '@/lib/useAction';
 import { isForbidden, useResource } from '@/lib/useResource';
 
 const EVENT: Record<AccountEvent['kind'], { label: string; detail: (value: string) => string }> = {
-  denuncia: { label: 'Denuncia recibida', detail: (v) => REASON[v as ModerationReason] },
+  denuncia: { label: 'Caso abierto', detail: (v) => REASON[v as ModerationReason] },
   decision: { label: 'Decisión', detail: (v) => ACTION[v as DecisionAction] },
   verificacion: { label: 'Verificación', detail: (v) => VERIFICATION_RESULT[v] ?? v },
 };
@@ -131,7 +132,13 @@ function StopRecovery({ accountId }: { accountId: string }) {
 }
 
 /** El proveedor la marcó como menor de edad y no lo es. */
-function RepeatVerification({ accountId, onDone }: { accountId: string; onDone: () => void }) {
+function RepeatVerification({
+  account: { id, status },
+  onDone,
+}: {
+  account: AccountDetail['account'];
+  onDone: () => void;
+}) {
   const { result, run } = useAction();
   return (
     <section className="card" aria-label="Menor de edad">
@@ -141,6 +148,15 @@ function RepeatVerification({ accountId, onDone }: { accountId: string; onDone: 
         repita: la cuenta vuelve a estar sin verificar y decide otra vez el proveedor. No le pidas
         su documento por el chat.
       </span>
+      {status === 'restringida' || status === 'cerrada' ? (
+        <span className="mut">
+          La cuenta está {ACCOUNT_STATUS[status].toLowerCase()}. Si fue por esto, el caso vuelve a
+          la cola de moderación, que decide si la medida sigue.
+          {status === 'cerrada'
+            ? ' No se le avisa: hasta que se levante no podrá repetirla. Cuéntaselo tú.'
+            : null}
+        </span>
+      ) : null}
       <div className="row">
         <ConfirmButton
           small
@@ -148,9 +164,9 @@ function RepeatVerification({ accountId, onDone }: { accountId: string; onDone: 
           confirm="Sí, que la repita"
           onConfirm={() =>
             run(async () => {
-              await api('POST', `people/accounts/${accountId}/verification/reset`);
+              await api('POST', `people/accounts/${id}/verification/reset`);
               onDone();
-            }, 'Puede volver a verificarse. Se le ha avisado.')
+            }, 'Puede volver a verificarse.')
           }
         />
       </div>
@@ -249,8 +265,8 @@ function Detail({
         <div>
           <div className="t-title-sm">{personName(account.username, account.id)}</div>
           <div className="t-body-sm mut">
-            {ACCOUNT_STATUS[account.status]} · Alta el {formatDate(account.createdAt)} ·{' '}
-            {reports(account.reports)}
+            {ACCOUNT_STATUS[account.status]} · {VERIFICATION[account.verification]} · Alta el{' '}
+            {formatDate(account.createdAt)} · {reports(account.reports)}
           </div>
         </div>
       </div>
@@ -284,7 +300,7 @@ function Detail({
           <CloseSessions accountId={account.id} />
           <StopRecovery accountId={account.id} />
           {account.verification === 'underage' ? (
-            <RepeatVerification accountId={account.id} onDone={reload} />
+            <RepeatVerification account={account} onDone={reload} />
           ) : null}
         </>
       ) : null}

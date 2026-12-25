@@ -101,7 +101,8 @@
     "paused": "Esta parte de LUMEN está en pausa. Vuelve a probar más tarde.",
     "outdated": "Puede que esta versión de LUMEN esté anticuada. Actualízala y comprueba si ya está hecho antes de repetir.",
     "outdatedTitle": "Actualiza LUMEN",
-    "outdatedText": "Esta versión ya no funciona. Instala la última: tu cuenta y tus chats siguen en este móvil."
+    "outdatedText": "Esta versión ya no funciona. Instala la última: tu cuenta y tus chats siguen en este móvil.",
+    "noAnswer": "El servidor está tardando en contestar. Inténtalo de nuevo en un momento."
   },
   "settings": {
     "title": "Ajustes",
@@ -215,7 +216,7 @@
     "useCode": "Usar un código",
     "cantSignIn": "No puedo entrar",
     "signInTitle": "Entrar",
-    "invalidCode": "El código no es correcto.",
+    "invalidCode": "El código no es correcto. Si te han llegado varios, usa el último.",
     "noAccount": "Este número o email aún no tiene cuenta. Crea una para empezar.",
     "expired": "Este código ya no vale. Pide uno nuevo.",
     "tooMany": "Demasiados intentos. Espera un momento.",
@@ -234,7 +235,7 @@
     "codeResent": "Te hemos enviado un código nuevo. El anterior ya no hace falta.",
     "browser": "Navegador",
     "invalidPassword": "La contraseña no es correcta.",
-    "signInExpired": "Ha pasado demasiado tiempo o has fallado varias veces. Empieza de nuevo.",
+    "signInExpired": "Hay que empezar de nuevo: vuelve a entrar.",
     "startAgain": "Empezar de nuevo",
     "forgotPassword": "He olvidado la contraseña",
     "usernameUnchecked": "No hemos podido comprobarlo ahora. Lo miraremos al continuar.",
@@ -251,7 +252,8 @@
     "displayNameMissing": "Escribe el nombre que verán los demás.",
     "passkeyCancelled": "No se ha completado con la passkey. Puedes intentarlo otra vez.",
     "passkeyAlready": "Este dispositivo ya tiene una passkey de tu cuenta.",
-    "sessionClosed": "Se ha cerrado tu sesión en este dispositivo. Entra otra vez para seguir."
+    "sessionClosed": "Se ha cerrado tu sesión en este dispositivo. Entra otra vez para seguir.",
+    "serverStarting": "Estamos arrancando el servidor. Puede tardar un minuto; no hace falta que lo repitas."
   },
   "security": {
     "title": "Seguridad",
@@ -290,7 +292,8 @@
     "confirmSending": "Te enviamos un código para comprobar que eres tú.",
     "improvePasskey": "Activa también una passkey.",
     "removePasskeyText": "Ya no servirá para entrar en tu cuenta.",
-    "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código."
+    "removeLastPasskeyText": "Es la única que tienes. Después entrarás con un código.",
+    "confirmNoContact": "Ahora mismo no podemos enviarte un código al teléfono, y tu cuenta no tiene correo. Escríbenos y te ayudamos."
   },
   "kyc": {
     "title": "Verifica tu identidad",
@@ -578,7 +581,8 @@
     "recoveryTooLate": "Ya no hay nada que cancelar: ha terminado o se ha cancelado. Si alguien ha entrado sin ser tú, escribe a soporte.",
     "recoverSame": "Comprobado ahora mismo: sigue igual.",
     "leaveDating": "Dejar mi plan de Citas",
-    "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora."
+    "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
+    "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos."
   },
   "messages": {
     "title": "Mensajes",

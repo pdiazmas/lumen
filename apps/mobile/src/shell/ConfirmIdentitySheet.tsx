@@ -1,5 +1,6 @@
 import type { ConfirmationStart, Locale } from '@lumen/contracts';
 import { Button, OtpField, Sheet, Text, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -8,6 +9,8 @@ import { useAction } from '@/api/useAction';
 import { ResendCode } from '@/features/access/ResendCode';
 
 const CODE_LENGTH = 6;
+/** La cuenta solo tiene un teléfono y este servidor no manda SMS (PRO9-04). */
+const SEND_MESSAGES = { CONFLICT: 'security.confirmNoContact' } as const;
 
 /**
  * Antes de una acción delicada (EST-60): manda un código al teléfono o al correo de la cuenta y,
@@ -29,17 +32,26 @@ export function ConfirmIdentitySheet({
     run: send,
     busy: sending,
     error: sendError,
+    errorCode: sendErrorCode,
   } = useAction(async () => {
     setLast('send');
     setSent(await accountApi.startConfirmation(i18n.language as Locale));
     setCode('');
-  });
+  }, SEND_MESSAGES);
   const check = useAction(async () => {
     setLast('check');
     if (!sent) return;
     await accountApi.confirmIdentity(sent.challengeId, code);
-    onConfirmed();
+    // Cancelada mientras se comprobaba: lo que se iba a hacer ya no se hace (PRO9-01).
+    if (open.current) onConfirmed();
   });
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   // El código se pide una sola vez, al abrir la hoja.
   const requested = useRef(false);
   useEffect(() => {
@@ -47,6 +59,7 @@ export function ConfirmIdentitySheet({
     requested.current = true;
     void send();
   }, [send]);
+  const unreachable = sendErrorCode === 'CONFLICT';
   const error = last === 'send' ? sendError : check.error;
 
   return (
@@ -54,7 +67,7 @@ export function ConfirmIdentitySheet({
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">
           {(() => {
-            if (!sent) return t('security.confirmSending');
+            if (!sent) return unreachable ? null : t('security.confirmSending');
             return t(
               sent.channel === 'email' ? 'security.confirmSentEmail' : 'security.confirmSentPhone',
             );
@@ -70,7 +83,24 @@ export function ConfirmIdentitySheet({
         />
         {sent ? <ResendCode sent={sent} busy={sending} onPress={() => void send()} /> : null}
         {!sent && sendError ? (
-          <Button label={t('auth.resend')} variant="secondary" block onPress={() => void send()} />
+          unreachable ? (
+            <Button
+              label={t('support.contact')}
+              variant="secondary"
+              block
+              onPress={() => {
+                onClose();
+                router.push('/ayuda');
+              }}
+            />
+          ) : (
+            <Button
+              label={t('auth.resend')}
+              variant="secondary"
+              block
+              onPress={() => void send()}
+            />
+          )
         ) : null}
         <Button
           label={t('security.confirmButton')}

@@ -7,7 +7,7 @@ import {
   type ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { openCaseOf, PRIORITY } from './cases';
 import { FLAG_THRESHOLD } from './classifier';
 import type { ModerationContext, ModerationDb } from './context';
@@ -108,24 +108,30 @@ export class IntakeService {
   }
 
   /**
-   * Cuentas que la verificación da por menores: un caso para que una persona decida qué hacer con
-   * cada una. Uno solo por cuenta, aunque se resuelva: después no hay nada nuevo que mirar.
+   * Cuentas que la verificación da por menores, y desde cuándo: un caso para que una persona decida
+   * qué hacer con cada una. Uno solo por resultado, aunque se resuelva: después no hay nada nuevo
+   * que mirar. Lo que se decidió antes de saberlo, o sobre una simple denuncia, no cuenta (ESP9-02).
    */
-  async minors(accountIds: string[]): Promise<void> {
-    if (!accountIds.length) return;
-    const seen = await this.ctx.db
-      .select({ accountId: cases.accountId })
+  async minors(found: { accountId: string; since: Date }[]): Promise<void> {
+    if (!found.length) return;
+    const told = await this.ctx.db
+      .select({ accountId: cases.accountId, closedAt: cases.closedAt })
       .from(cases)
       .where(
         and(
-          inArray(cases.accountId, accountIds),
+          inArray(
+            cases.accountId,
+            found.map(({ accountId }) => accountId),
+          ),
           eq(cases.origin, 'nucleo'),
           eq(cases.target, 'cuenta'),
           eq(cases.reason, 'menor'),
+          ne(cases.detection, 'usuario'),
         ),
       );
-    const known = new Set(seen.map(({ accountId }) => accountId));
-    for (const accountId of accountIds.filter((id) => !known.has(id))) {
+    const isTold = ({ accountId, since }: (typeof found)[number]) =>
+      told.some((c) => c.accountId === accountId && (!c.closedAt || c.closedAt >= since));
+    for (const { accountId } of found.filter((minor) => !isTold(minor))) {
       const target = {
         origin: 'nucleo',
         target: 'cuenta',

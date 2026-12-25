@@ -26,6 +26,16 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Hay red pero el servidor no ha contestado a tiempo. Para casi todo es lo mismo que no tener red;
+ * solo cambia lo que se le dice a la persona (ESP9-05).
+ */
+export class NoAnswerError extends ApiError {
+  constructor() {
+    super('NETWORK', 'El servidor no contesta');
+  }
+}
+
 /** El servidor ya no atiende a esta versión de la app: solo queda actualizarla. */
 export const useOutdated = create(() => ({ outdated: false }));
 
@@ -37,11 +47,15 @@ export interface RequestOptions<T extends z.ZodType> {
   token?: string;
   /** Esquema de la respuesta. Sin él, se espera una respuesta vacía (204). */
   schema?: T;
+  /** Otra espera que la de siempre, para lo que puede encontrarse el servidor arrancando. */
+  timeoutMs?: number;
 }
 
 /** Lo que se espera una respuesta antes de darla por perdida: una red colgada no deja la app muda. */
 const WRITE_TIMEOUT_MS = 25_000;
 const TIMEOUT_MS: Record<string, number> = { GET: 15_000 };
+/** El servidor se duerme sin uso y tarda hasta un minuto en arrancar (docs/ALOJAMIENTO.md). */
+export const WAKE_TIMEOUT_MS = 75_000;
 /** Subir o bajar un archivo tarda más con mala cobertura. */
 const UPLOAD_TIMEOUT_MS = 120_000;
 
@@ -62,7 +76,7 @@ async function timedFetch<T>(
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       abort.abort();
-      reject(new ApiError('NETWORK', 'Sin conexión'));
+      reject(new NoAnswerError());
     }, timeoutMs);
   });
   const answer = async () => {
@@ -98,7 +112,7 @@ function readAnswer<T extends z.ZodType>(schema: T, answer: unknown): z.infer<T>
 /** Petición JSON al servidor. Valida la respuesta con su esquema: nunca confía en lo que llega. */
 export async function request<T extends z.ZodType = z.ZodVoid>(
   path: string,
-  { method = 'GET', body, raw, token, schema }: RequestOptions<T> = {},
+  { method = 'GET', body, raw, token, schema, timeoutMs }: RequestOptions<T> = {},
 ): Promise<z.infer<T>> {
   const contentType = raw
     ? 'application/octet-stream'
@@ -107,7 +121,7 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
       : 'application/json';
   const answer = await timedFetch(
     `${API_URL}${path}`,
-    raw ? UPLOAD_TIMEOUT_MS : (TIMEOUT_MS[method] ?? WRITE_TIMEOUT_MS),
+    timeoutMs ?? (raw ? UPLOAD_TIMEOUT_MS : (TIMEOUT_MS[method] ?? WRITE_TIMEOUT_MS)),
     {
       method,
       headers: {

@@ -6,6 +6,7 @@ import {
   type KycDecision,
   type KycReview,
   type StaffAccount,
+  type VerificationState,
 } from '@lumen/contracts';
 import {
   and,
@@ -14,6 +15,7 @@ import {
   eq,
   inArray,
   like,
+  max,
   min,
   ne,
   not,
@@ -49,6 +51,12 @@ const IN_REVIEW = and(
   eq(verifications.status, 'needs_review'),
   or(and(not(TO_REACTIVATE), UNDECIDED), and(TO_REACTIVATE, FROZEN), FOR_RECOVERY),
 );
+/** Cómo queda la cuenta con cada decisión de una persona sobre su verificación. */
+const DECIDED = {
+  aprobar: 'approved',
+  'nuevas-fotos': 'none',
+  rechazar: 'rejected',
+} as const satisfies Record<KycDecision['outcome'], VerificationState>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toView(row: AccountRow): StaffAccountView {
@@ -112,6 +120,12 @@ export class StaffViewService {
     return toView(await findAccount(this.ctx, accountId));
   }
 
+  /** La cuenta de la que trata un caso, que puede haberse borrado. */
+  async accountIfAny(accountId: string): Promise<StaffAccountView | null> {
+    const [row] = await this.ctx.db.select().from(accounts).where(eq(accounts.id, accountId));
+    return row ? toView(row) : null;
+  }
+
   /** También restringidas y cerradas: un aviso sobre ellas tiene que dar con la cuenta (MED-08). */
   async idByUsername(username: string): Promise<string | null> {
     const [row] = await this.ctx.db
@@ -121,26 +135,40 @@ export class StaffViewService {
     return row?.id ?? null;
   }
 
-  /** Cuentas sin cerrar en las que la verificación dice que es menor de edad. */
-  async underage(): Promise<string[]> {
+  /** Cuentas sin cerrar en las que la verificación dice que es menor de edad, y desde cuándo. */
+  async underage(): Promise<{ accountId: string; since: Date }[]> {
     const rows = await this.ctx.db
-      .select({ id: accounts.id })
+      .select({
+        accountId: accounts.id,
+        createdAt: accounts.createdAt,
+        since: max(verifications.completedAt),
+      })
       .from(accounts)
-      .where(and(eq(accounts.verification, 'underage'), ne(accounts.moderation, 'cerrada')));
-    return rows.map(({ id }) => id);
+      .leftJoin(
+        verifications,
+        and(eq(verifications.accountId, accounts.id), eq(verifications.isAdult, false)),
+      )
+      .where(and(eq(accounts.verification, 'underage'), ne(accounts.moderation, 'cerrada')))
+      .groupBy(accounts.id);
+    return rows.map(({ accountId, createdAt, since }) => ({
+      accountId,
+      since: since ?? createdAt,
+    }));
   }
 
   /**
    * El proveedor se equivocó al decir que era menor: la cuenta vuelve a estar sin verificar y puede
-   * repetir la comprobación. No la aprueba nadie a mano.
+   * repetir la comprobación. No la aprueba nadie a mano. Con la cuenta cerrada no se le dice nada:
+   * no podría repetirla.
    */
   async clearUnderage(accountId: string): Promise<void> {
-    const cleared = await this.ctx.db
+    const [cleared] = await this.ctx.db
       .update(accounts)
       .set({ verification: 'none' })
       .where(and(eq(accounts.id, accountId), eq(accounts.verification, 'underage')))
-      .returning({ id: accounts.id });
-    if (!cleared.length) throw new LumenError('CONFLICT');
+      .returning({ moderation: accounts.moderation });
+    if (!cleared) throw new LumenError('CONFLICT');
+    if (cleared.moderation === 'cerrada') return;
     await tellOwner(this.ctx, accountId, 'verification_again').catch(() => {});
   }
 
@@ -162,12 +190,21 @@ export class StaffViewService {
     return { phone: of('phone'), email: of('email') };
   }
 
+  /** Un documento bueno de alguien menor sale como «menor», no como aprobado (ESP9-01). */
   async verificationHistory(accountId: string) {
-    return this.ctx.db
-      .select({ status: verifications.status, at: verifications.createdAt })
+    const rows = await this.ctx.db
+      .select({
+        status: verifications.status,
+        isAdult: verifications.isAdult,
+        at: verifications.createdAt,
+      })
       .from(verifications)
       .where(eq(verifications.accountId, accountId))
       .orderBy(desc(verifications.createdAt));
+    return rows.map(({ status, isAdult, at }) => ({
+      status: status === 'approved' && isAdult === false ? ('underage' as const) : status,
+      at,
+    }));
   }
 
   // Medidas de moderación (AccountModeration de @lumen/moderation).
@@ -248,21 +285,22 @@ export class StaffViewService {
 
   /**
    * Decide una verificación en revisión. `nuevas-fotos` deja la cuenta sin verificar para que
-   * vuelva a empezar. Un resultado de menor de edad es definitivo, y a quien ya consiguió la
-   * insignia con otra verificación no se la quita una antigua. Si era de una recuperación, sigue
-   * su espera o se acaba, y la cuenta no cambia.
+   * vuelva a empezar. Rechazar la de un documento de alguien menor vale lo mismo que si lo hubiera
+   * dicho el proveedor (ESP9-04). Un resultado de menor de edad es definitivo, y a quien ya
+   * consiguió la insignia con otra verificación no se la quita una antigua. Si era de una
+   * recuperación, sigue su espera o se acaba, y la cuenta no cambia.
    */
   async decideKyc(sessionId: string, { outcome }: KycDecision): Promise<void> {
     const approved = outcome === 'aprobar';
-    if (approved && !(await this.ctx.verifier.checks(sessionId)).adult)
-      throw new LumenError('CONFLICT');
+    const minor = outcome !== 'nuevas-fotos' && !(await this.ctx.verifier.checks(sessionId)).adult;
+    if (approved && minor) throw new LumenError('CONFLICT');
     const now = this.ctx.clock.now();
     const [recovery] = await this.ctx.db
       .select({ digest: recoveries.digest })
       .from(recoveries)
       .where(eq(recoveries.verificationId, sessionId));
     const forRecovery = recovery !== undefined;
-    await this.ctx.db.transaction(async (tx) => {
+    const underage = await this.ctx.db.transaction(async (tx) => {
       const [session] = await tx
         .update(verifications)
         .set({
@@ -275,18 +313,27 @@ export class StaffViewService {
         .returning({ accountId: verifications.accountId, purpose: verifications.purpose });
       if (!session) throw new LumenError('NOT_FOUND');
       // El selfie de reactivar no dice nada de la identidad: ni da la insignia ni la quita.
-      if (session.purpose === 'reactivate') return;
+      if (session.purpose === 'reactivate') return null;
+      const underage = minor && !forRecovery;
+      if (underage)
+        // Como lo guarda la comprobación automática: el documento vale y dice que es menor.
+        await tx
+          .update(verifications)
+          .set({ status: 'approved', isAdult: false })
+          .where(eq(verifications.id, sessionId));
       const changed = await tx
         .update(accounts)
         .set({
-          verification: approved ? 'approved' : outcome === 'rechazar' ? 'rejected' : 'none',
+          verification: underage ? 'underage' : DECIDED[outcome],
           verifiedAt: approved ? now : null,
         })
         .where(and(eq(accounts.id, session.accountId), UNDECIDED))
         .returning({ id: accounts.id });
       if (approved && !changed.length && !forRecovery) throw new LumenError('CONFLICT');
       if (approved && changed.length) await dropUndecided(tx, session.accountId, 'identity');
+      return underage ? session.accountId : null;
     });
+    if (underage) await this.plus.cancel(underage);
     // Decidida está: si el aviso al dueño no sale, quien recupera lo reintenta al consultarla.
     if (forRecovery) await this.recovery.reviewed(sessionId).catch(() => undefined);
   }

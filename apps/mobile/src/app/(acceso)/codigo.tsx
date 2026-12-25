@@ -25,8 +25,11 @@ export default function Codigo() {
     try {
       await completeSignIn(await authApi.verifyCode(challengeId ?? '', typed));
     } catch (error) {
-      // Sin red el código no se ha mirado y sigue valiendo.
-      if (!(error instanceof ApiError) || error.code !== 'NETWORK') setCode('');
+      // Si el servidor no ha llegado a mirarlo (sin red, caído), el código sigue valiendo.
+      const unread =
+        error instanceof ApiError &&
+        (error.code === 'NETWORK' || error.code === 'RATE_LIMITED' || error.status >= 500);
+      if (!unread) setCode('');
       throw error;
     }
   });
@@ -34,6 +37,8 @@ export default function Codigo() {
     setLast('resend');
     if (!request) return;
     const res = await authApi.startCode(request);
+    // Ha vuelto a cambiar el contacto: el código que espera ya es de otro (ESP9-06).
+    if (useAccessFlow.getState().request !== request) return;
     setChallenge(request, res.challengeId, res.resendAfterSeconds);
     setCode('');
   });

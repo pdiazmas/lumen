@@ -49387,6 +49387,20 @@
                         "null"
                       ]
                     },
+                    "verification": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "none",
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "underage",
+                        null
+                      ]
+                    },
                     "mine": {
                       "type": "boolean"
                     },
@@ -49535,6 +49549,7 @@
                     "elsewhere",
                     "changedFrom",
                     "username",
+                    "verification",
                     "mine",
                     "secondPerson",
                     "deciders"
