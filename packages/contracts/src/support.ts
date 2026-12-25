@@ -63,10 +63,26 @@ export type SupportWrite = z.infer<typeof SupportWriteSchema>;
 /** Caso en la cola del panel: sin nombre ni contacto de la persona (SEC-21). */
 export const StaffSupportCaseSchema = SupportCaseSchema.extend({
   accountId: IdSchema,
+  username: z.string().nullable(),
   /** Minutos que lleva esperando respuesta del equipo; `null` si espera a la persona. */
   waitingMinutes: z.number().int().min(0).nullable(),
 });
 export type StaffSupportCase = z.infer<typeof StaffSupportCaseSchema>;
+
+/** La cola que se enseña y cuántos casos hay en total. */
+export const StaffSupportQueueSchema = z
+  .object({ cases: z.array(StaffSupportCaseSchema), total: z.number().int().min(0) })
+  .strict();
+export type StaffSupportQueue = z.infer<typeof StaffSupportQueueSchema>;
+
+/**
+ * Contestar o cerrar dice hasta dónde se había leído (`updatedAt` del caso): si la persona ha
+ * escrito después o alguien ya ha contestado, da CONFLICT y se vuelve a leer.
+ */
+export const StaffSupportSeenSchema = z.object({ seenAt: IsoDateTimeSchema }).strict();
+export type StaffSupportSeen = z.infer<typeof StaffSupportSeenSchema>;
+export const StaffSupportReplySchema = SupportWriteSchema.extend({ seenAt: IsoDateTimeSchema });
+export type StaffSupportReply = z.infer<typeof StaffSupportReplySchema>;
 
 export const StaffSupportThreadSchema = z
   .object({ case: StaffSupportCaseSchema, messages: z.array(SupportMessageSchema) })

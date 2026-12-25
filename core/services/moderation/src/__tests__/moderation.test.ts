@@ -40,7 +40,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     );
     expect(second).toBe(first);
     await moderation.intake.report(report());
-    const [item] = await moderation.cases.queue();
+    const [item] = (await moderation.cases.queue()).cases;
     expect(item).toMatchObject({ id: first, reports: 2, urgent: true, detection: 'usuario' });
     expect(item!.ref).toMatch(/^M-\d+$/);
   });
@@ -56,7 +56,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
       'Gana dinero rápido, haz clic aquí',
     );
     expect(caseId).not.toBeNull();
-    expect((await moderation.cases.queue())[0]).toMatchObject({
+    expect((await moderation.cases.queue()).cases[0]).toMatchObject({
       detection: 'automatica',
       reason: 'spam',
     });
@@ -145,7 +145,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
       outcome: 'revocada',
       resolution: 'Hay indicios de estafa: el caso vuelve a revisión.',
     });
-    expect((await moderation.cases.queue()).map((c) => c.id)).toEqual([caseId]);
+    expect((await moderation.cases.queue()).cases.map((c) => c.id)).toEqual([caseId]);
   });
 
   it('cada persona ve sus denuncias y las decisiones sobre lo suyo, también en el centro', async () => {
@@ -157,9 +157,10 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     });
     await moderation.decisions.decide(caseId, MOD_A, remove);
     const marta = await moderation.mine.get(MARTA);
-    expect(marta.reports[0]!.decision).toMatchObject({ action: 'retirar', ground: 'condiciones' });
+    // A quien denunció, el resultado; los motivos pueden llevar datos de la otra persona (PRI-05).
+    expect(marta.reports[0]!.decision).toMatchObject({ action: 'retirar', statement: '' });
     const adrian = await moderation.mine.get(ADRIAN);
-    expect(adrian.decisions).toHaveLength(1);
+    expect(adrian.decisions).toMatchObject([{ decision: { statement: remove.statement } }]);
     expect(adrian.reports).toHaveLength(0);
     const notices = await moderation.center.notices!({ accountId: ADRIAN, sessionId: 's' });
     expect(notices[0]).toMatchObject({
@@ -210,7 +211,7 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     const { cases, decisions } = await moderation.cases.byAccount(ADRIAN);
     expect(cases.map((c) => c.id).sort()).toEqual([caseId, other].sort());
     expect(decisions).toHaveLength(1);
-    const [open] = await moderation.cases.queue();
+    const [open] = (await moderation.cases.queue()).cases;
     expect(await moderation.cases.openRefs(ADRIAN)).toEqual([open!.ref]);
     expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(3);
   });

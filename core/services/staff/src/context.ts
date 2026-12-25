@@ -1,3 +1,4 @@
+import { LumenError, STAFF_APPROVER_MIN_DAYS } from '@lumen/contracts';
 import { deriveSubkey } from '@lumen/crypto';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
@@ -39,3 +40,16 @@ export interface StaffContext {
 
 export const addMinutes = (date: Date, minutes: number) =>
   new Date(date.getTime() + minutes * 60_000);
+
+/**
+ * Con doble control, un alta reciente no aprueba nada ni da de baja a nadie de seguridad (SEG-52).
+ * Quien arrancó el personal no fue invitado por nadie: no tiene espera.
+ */
+export function assertSeasoned(
+  ctx: StaffContext,
+  member: { invitedBy: string | null; createdAt: Date },
+): void {
+  const since = addMinutes(ctx.clock.now(), -STAFF_APPROVER_MIN_DAYS * 24 * 60);
+  if (ctx.dualControl && member.invitedBy !== null && member.createdAt > since)
+    throw new LumenError('FORBIDDEN', 'Tiene que hacerlo otra persona de seguridad');
+}

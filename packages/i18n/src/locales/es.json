@@ -1631,7 +1631,9 @@
       "shopReturn": "Quieren devolverte un pedido",
       "shopReturnSub": "Mira qué ha pasado",
       "measure": "Hemos tomado una medida sobre algo tuyo",
-      "measureSub": "Mira por qué. Puedes reclamar."
+      "measureSub": "Mira por qué. Puedes reclamar.",
+      "appeal": "Hemos contestado a tu reclamación",
+      "appealSub": "Lee la respuesta."
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
@@ -1729,6 +1731,17 @@
       "avisar": "Avisamos a la persona de que incumplía nuestras normas.",
       "sin-infraccion": "Lo revisamos y no encontramos una infracción de nuestras normas."
     },
+    "measure": {
+      "retirar": "Hemos retirado el contenido.",
+      "restringir": "Hemos restringido tu cuenta: las demás personas dejan de verla.",
+      "cerrar": "Hemos cerrado tu cuenta.",
+      "avisar": "Es un aviso: tu cuenta sigue igual.",
+      "sin-infraccion": "Lo hemos revisado y no incumple nuestras normas."
+    },
+    "ground": {
+      "condiciones": "Se basa en las condiciones de uso de LUMEN.",
+      "ilegal": "Se basa en que la ley no permite este contenido."
+    },
     "thanks": "Gracias por avisar.",
     "onYou": "Decisiones sobre tu cuenta",
     "sentByYou": "Denuncias que has enviado",
@@ -1739,6 +1752,7 @@
     "appealLabel": "Cuéntanos por qué no estás de acuerdo",
     "appealSend": "Enviar reclamación",
     "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
+    "appealAnswer": "Respuesta a tu reclamación",
     "empty": "Sin denuncias",
     "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas."
   },

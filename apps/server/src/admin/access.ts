@@ -12,8 +12,9 @@ export class AdminAccess {
   constructor(@Inject(STAFF) private readonly staff: Staff) {}
 
   /**
-   * Acceso para trabajar un caso. Si no lo tiene, se concede solo cuando el caso lo justifica
-   * (`justified`: abierto o con una reclamación pendiente); si no, FORBIDDEN.
+   * Acceso para trabajar este caso, no otro de la misma persona: así el registro dice en cuál se
+   * hizo cada cosa. Si no lo tiene, se concede solo cuando el caso lo justifica (`justified`:
+   * abierto o con una reclamación pendiente); si no, FORBIDDEN.
    */
   async forCase(
     who: StaffPrincipal,
@@ -22,7 +23,7 @@ export class AdminAccess {
     justified: boolean,
   ): Promise<AccessGrant> {
     return (
-      (await this.staff.grants.active(who.member.id, accountId, 'caso')) ??
+      (await this.staff.grants.active(who.member.id, accountId, 'caso', caseRef)) ??
       this.staff.grants.request(
         who,
         { accountId, scope: 'caso', caseRef, justification: `Revisión del caso ${caseRef}` },
@@ -31,14 +32,20 @@ export class AdminAccess {
     );
   }
 
-  /** Anota una acción sobre una persona con el acceso que la permite. */
-  async record(who: StaffPrincipal, action: string, grant: AccessGrant | null, accountId?: string) {
+  /**
+   * Anota una acción. Va siempre antes de hacerla: una línea de algo que luego falló es preferible
+   * a un cambio del que no queda rastro.
+   */
+  async record(who: StaffPrincipal, action: string, about: About | null): Promise<void> {
     await this.staff.audit.record({
       memberId: who.member.id,
       action,
-      accountId: accountId ?? grant?.accountId ?? null,
-      caseRef: grant?.caseRef ?? null,
-      approvedBy: grant ? (grant.approvedBy?.name ?? 'Automático') : null,
+      accountId: about?.accountId,
+      caseRef: about?.caseRef,
+      approvedBy: about && 'scope' in about ? (about.approvedBy?.name ?? 'Automático') : null,
     });
   }
 }
+
+/** Sobre quién y qué caso es una acción: el acceso que la permite o, si no lo pide, los dos datos. */
+type About = AccessGrant | { accountId: string | null; caseRef: string | null };

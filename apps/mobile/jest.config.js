@@ -4,6 +4,7 @@ module.exports = {
   // en el CI puede pasar de 30 s (mismo margen que el servidor).
   testTimeout: 90_000,
   setupFiles: ['<rootDir>/src/testing/setupNative.js'],
+  setupFilesAfterEnv: ['<rootDir>/src/testing/setupTests.ts'],
   testMatch: ['<rootDir>/src/**/*.test.ts?(x)'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',

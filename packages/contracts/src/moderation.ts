@@ -164,8 +164,11 @@ export const MyReportSchema = z
     target: ModerationTargetSchema,
     reason: ModerationReasonSchema,
     reportedAt: IsoDateTimeSchema,
+    /** Sin los motivos (`statement` vacío) si quien la lee es quien denunció. */
     decision: DecisionSchema.nullable(),
     appeal: AppealStatusSchema.nullable(),
+    /** Lo que contestó el equipo a la reclamación propia. */
+    appealResolution: z.string().nullable(),
   })
   .strict();
 export type MyReport = z.infer<typeof MyReportSchema>;

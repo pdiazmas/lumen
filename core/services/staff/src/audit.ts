@@ -1,7 +1,7 @@
 import type { AuditEntry, AuditPage, StaffMember } from '@lumen/contracts';
 import { keyedDigest, pseudonymize } from '@lumen/crypto';
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
-import type { StaffContext } from './context';
+import { and, asc, desc, eq, gt, gte, ilike, lt, or, sql } from 'drizzle-orm';
+import type { StaffContext, StaffDb } from './context';
 import { audit, members } from './schema';
 
 export interface AuditInput {
@@ -15,8 +15,20 @@ export interface AuditInput {
   approvedBy?: string | null;
 }
 
+export interface AuditFilter {
+  days: number;
+  accountId?: string;
+  /** Parte del nombre del miembro, de la acción o del número de caso. */
+  text?: string;
+  /** Solo las anteriores a esta línea. */
+  before?: number;
+}
+
 type AuditRow = typeof audit.$inferSelect;
 const GENESIS = 'lumen.staff.audit';
+const PAGE = 200;
+/** Líneas que se comprueban de una vez: entre tanda y tanda el servidor sigue atendiendo. */
+const VERIFY_BATCH = 2_000;
 
 /** Lo que firma cada línea: sus datos y la firma de la anterior. */
 const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
@@ -32,14 +44,18 @@ const payload = (row: Omit<AuditRow, 'seq' | 'mac'>, previous: string) =>
 
 /** Registro de accesos y acciones del personal (SEC-21, TRV-22). */
 export class AuditService {
+  /** Última línea comprobada desde que arrancó el servidor. */
+  private anchor = { seq: 0, mac: GENESIS };
+
   constructor(private readonly ctx: StaffContext) {}
 
   subject(accountId: string): string {
     return pseudonymize(accountId, this.ctx.keys.audit);
   }
 
-  async record(input: AuditInput): Promise<void> {
-    await this.ctx.db.transaction(async (tx) => {
+  /** Con `db`, dentro de la transacción de la acción: sin línea no hay acción, ni al revés. */
+  async record(input: AuditInput, db: StaffDb = this.ctx.db): Promise<void> {
+    await db.transaction(async (tx) => {
       // Una línea cada vez, para que la cadena no se bifurque.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${GENESIS}))`);
       const [last] = await tx
@@ -60,9 +76,10 @@ export class AuditService {
     });
   }
 
-  /** Últimas líneas, filtradas por días y por persona; y si la cadena entera sigue intacta. */
-  async page(days: number, accountId?: string): Promise<AuditPage> {
+  /** Líneas de los últimos días, de la más nueva a la más antigua, y si la cadena sigue intacta. */
+  async page({ days, accountId, text, before }: AuditFilter): Promise<AuditPage> {
     const since = new Date(this.ctx.clock.now().getTime() - days * 86_400_000);
+    const like = text && `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     const rows = await this.ctx.db
       .select({ row: audit, member: members })
       .from(audit)
@@ -70,12 +87,16 @@ export class AuditService {
       .where(
         and(
           gte(audit.at, since),
+          before ? lt(audit.seq, before) : undefined,
           accountId ? eq(audit.subject, this.subject(accountId)) : undefined,
+          like
+            ? or(ilike(audit.action, like), ilike(audit.caseRef, like), ilike(members.name, like))
+            : undefined,
         ),
       )
       .orderBy(desc(audit.seq))
-      .limit(200);
-    const entries = rows.map(({ row, member }): AuditEntry => ({
+      .limit(PAGE + 1);
+    const entries = rows.slice(0, PAGE).map(({ row, member }): AuditEntry => ({
       seq: row.seq,
       at: row.at.toISOString(),
       staff: member ? toMember(member) : null,
@@ -84,17 +105,52 @@ export class AuditService {
       caseRef: row.caseRef,
       approvedBy: row.approvedBy,
     }));
-    return { entries, intact: await this.verify() };
+    const next = rows.length > PAGE ? entries.at(-1)!.seq : null;
+    return { entries, next, intact: await this.verify() };
   }
 
-  /** Recalcula la cadena: una línea cambiada, borrada o insertada a mano la rompe. */
+  /**
+   * Comprueba la cadena desde la última línea ya comprobada: una línea nueva cambiada o insertada a
+   * mano la rompe, y también que falte la del ancla (alguien ha cortado el final).
+   */
   async verify(): Promise<boolean> {
-    const rows = await this.ctx.db.select().from(audit).orderBy(asc(audit.seq));
-    let previous = GENESIS;
-    for (const row of rows) {
-      if (keyedDigest(payload(row, previous), this.ctx.keys.audit) !== row.mac) return false;
-      previous = row.mac;
+    const { seq, mac } = this.anchor;
+    if (seq > 0) {
+      const [kept] = await this.ctx.db
+        .select({ mac: audit.mac })
+        .from(audit)
+        .where(eq(audit.seq, seq));
+      if (kept?.mac !== mac) return false;
     }
+    return this.verifyFrom(this.anchor);
+  }
+
+  /**
+   * La cadena entera, desde la primera línea: también ve cambios en las antiguas. Devuelve la
+   * última, para guardarla fuera de esta base y poder ver si alguien corta el final.
+   */
+  async verifyAll(): Promise<{ seq: number; mac: string }> {
+    const intact = (await this.verify()) && (await this.verifyFrom({ seq: 0, mac: GENESIS }));
+    if (!intact) throw new Error('El registro del personal no está intacto');
+    return this.anchor;
+  }
+
+  private async verifyFrom(start: { seq: number; mac: string }): Promise<boolean> {
+    let last = start;
+    for (;;) {
+      const rows = await this.ctx.db
+        .select()
+        .from(audit)
+        .where(gt(audit.seq, last.seq))
+        .orderBy(asc(audit.seq))
+        .limit(VERIFY_BATCH);
+      for (const row of rows) {
+        if (keyedDigest(payload(row, last.mac), this.ctx.keys.audit) !== row.mac) return false;
+        last = { seq: row.seq, mac: row.mac };
+      }
+      if (rows.length < VERIFY_BATCH) break;
+    }
+    if (last.seq > this.anchor.seq) this.anchor = last;
     return true;
   }
 }

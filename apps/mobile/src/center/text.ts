@@ -43,6 +43,8 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
     case 'seguridad.measure':
       return { title: t('center.notice.measure'), subtitle: t('center.notice.measureSub') };
+    case 'seguridad.appeal':
+      return { title: t('center.notice.appeal'), subtitle: t('center.notice.appealSub') };
     case 'seguridad.soporte':
       return { title: t('center.notice.support'), subtitle: t('center.notice.supportSub') };
     case 'citas.match':
@@ -100,6 +102,7 @@ export function noticeTarget(notice: Notice): Href {
       return '/seguridad/sesiones';
     case 'seguridad.decision':
     case 'seguridad.measure':
+    case 'seguridad.appeal':
       return '/seguridad/denuncias';
     case 'seguridad.soporte':
       return notice.ref ? { pathname: '/ayuda/caso/[id]', params: { id: notice.ref } } : '/ayuda';

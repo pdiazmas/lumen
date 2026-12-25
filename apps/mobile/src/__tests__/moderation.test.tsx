@@ -51,8 +51,9 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         target: 'perfil',
         reason: 'suplantacion',
         reportedAt: daysAgo(3),
-        decision: decision(),
+        decision: decision({ statement: '' }),
         appeal: null,
+        appealResolution: null,
       },
     ],
     decisions: [
@@ -63,6 +64,7 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         reason: 'acoso',
         decision: decision({ action: 'retirar', automatedDetection: true, decidedAt: daysAgo(1) }),
         appeal: null,
+        appealResolution: null,
       },
     ],
   };
@@ -72,7 +74,9 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
     await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
     expect(await screen.findByText('Decisiones sobre tu cuenta')).toBeTruthy();
     expect(screen.getByText('Decisión sobre tu publicación')).toBeTruthy();
+    expect(screen.getByText('Hemos retirado el contenido.')).toBeTruthy();
     expect(screen.getByText(decision().statement)).toBeTruthy();
+    expect(screen.getByText('Se basa en las condiciones de uso de LUMEN.')).toBeTruthy();
     expect(
       screen.getByText('Se detectó de forma automática y lo decidió una persona del equipo.'),
     ).toBeTruthy();
@@ -83,6 +87,21 @@ describe('Tus denuncias y reclamaciones (CUM-02)', () => {
         'Comprobamos que incumplía nuestras normas y cerramos la cuenta. Gracias por avisar.',
       ),
     ).toBeTruthy();
+  });
+
+  test('se lee la respuesta a una reclamación, también si el caso vuelve a revisión', async () => {
+    const appealed = {
+      appeal: 'revocada',
+      appealResolution: 'Tenías razón: lo revisamos otra vez.',
+    };
+    const [report] = mine.reports;
+    mockServer({
+      '/v1/moderation': [{ reports: [{ ...report, ...appealed, decision: null }], decisions: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: '/seguridad/denuncias' });
+    await fireEvent.press(await screen.findByText('Perfil en Citas'));
+    expect(screen.getByText('Respuesta a tu reclamación')).toBeTruthy();
+    expect(screen.getByText(appealed.appealResolution)).toBeTruthy();
   });
 
   test('reclamar una decisión manda el texto y se confirma', async () => {

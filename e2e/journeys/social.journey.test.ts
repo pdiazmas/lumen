@@ -99,8 +99,10 @@ describe('recorrido de Social', () => {
       .expect(201);
     const moderator = await staffAuth('moderacion');
     const queue = await http().get('/v1/admin/moderation/cases').set(moderator).expect(200);
-    expect(queue.body).toMatchObject([{ origin: 'social', target: 'publicacion', reports: 1 }]);
-    const caseId = queue.body[0].id as string;
+    expect(queue.body.cases).toMatchObject([
+      { origin: 'social', target: 'publicacion', reports: 1 },
+    ]);
+    const caseId = queue.body.cases[0].id as string;
     await http()
       .post(`/v1/admin/moderation/cases/${caseId}/decision`)
       .set(moderator)

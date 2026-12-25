@@ -1,3 +1,4 @@
+import type { Staff } from '@lumen/staff';
 import { Logger } from '@nestjs/common';
 import { failedTasks } from '../observability/metrics';
 import { safeError } from '../security/logging';
@@ -20,6 +21,15 @@ export async function runTasks(tasks: readonly Task[]): Promise<void> {
       logger.error({ error: safeError(error) }, `Ha fallado la tarea «${name}»`);
     }
   }
+}
+
+/**
+ * Comprueba la cadena entera del registro del personal y deja su última firma en los registros del
+ * servidor, fuera de esa base: si alguien borra el final, la firma apuntada ya no está (SEC-21).
+ */
+export async function checkStaffAudit(staff: Staff): Promise<void> {
+  const last = await staff.audit.verifyAll();
+  logger.log(last, 'Registro del personal intacto');
 }
 
 /** Repite las tareas cada `everyMs`; si la pasada anterior no ha acabado, no empieza otra. */

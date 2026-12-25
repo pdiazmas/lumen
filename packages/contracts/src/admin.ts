@@ -172,8 +172,12 @@ export const AccessGrantSchema = z
   .strict();
 export type AccessGrant = z.infer<typeof AccessGrantSchema>;
 
+/** Una petición por aprobar, con la persona de quien se piden los datos. */
+export const PendingGrantSchema = AccessGrantSchema.extend({ username: z.string().nullable() });
+export type PendingGrant = z.infer<typeof PendingGrantSchema>;
+
 export const AccessGrantListSchema = z
-  .object({ pending: z.array(AccessGrantSchema), mine: z.array(AccessGrantSchema) })
+  .object({ pending: z.array(PendingGrantSchema), mine: z.array(AccessGrantSchema) })
   .strict();
 export type AccessGrantList = z.infer<typeof AccessGrantListSchema>;
 
@@ -193,7 +197,12 @@ export const AuditEntrySchema = z
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
 export const AuditPageSchema = z
-  .object({ entries: z.array(AuditEntrySchema), intact: z.boolean() })
+  .object({
+    entries: z.array(AuditEntrySchema),
+    /** Para pedir las anteriores: `before`; `null` si no hay más en esos días. */
+    next: z.number().int().nullable(),
+    intact: z.boolean(),
+  })
   .strict();
 export type AuditPage = z.infer<typeof AuditPageSchema>;
 
@@ -236,6 +245,18 @@ export const ModerationCaseSchema = z
   })
   .strict();
 export type ModerationCase = z.infer<typeof ModerationCaseSchema>;
+
+/** La cola que se enseña y cuántos casos esperan en total. */
+export const ModerationQueueSchema = z
+  .object({ cases: z.array(ModerationCaseSchema), total: z.number().int().min(0) })
+  .strict();
+export type ModerationQueue = z.infer<typeof ModerationQueueSchema>;
+
+/** Una reclamación por resolver, con la fecha en que se presentó. */
+export const OpenAppealSchema = z
+  .object({ id: IdSchema, case: ModerationCaseSchema, createdAt: IsoDateTimeSchema })
+  .strict();
+export type OpenAppeal = z.infer<typeof OpenAppealSchema>;
 
 export const StaffDecisionSchema = DecisionSchema.extend({
   id: IdSchema,
@@ -322,6 +343,9 @@ export const AccountEventSchema = z
     at: IsoDateTimeSchema,
     kind: z.enum(['denuncia', 'decision', 'verificacion']),
     origin: ModerationOriginSchema,
+    /** Número del caso, si el suceso es de uno. */
+    caseRef: z.string().nullable(),
+    /** Motivo de la denuncia, acción decidida o resultado de la verificación. */
     detail: z.string(),
   })
   .strict();
@@ -336,8 +360,8 @@ export const AccountDetailSchema = z
   .object({
     account: StaffAccountSchema,
     events: z.array(AccountEventSchema),
-    /** Caso abierto desde el que se restringe o se cierra la cuenta, con decisión motivada. */
-    openCaseId: IdSchema.nullable(),
+    /** Casos abiertos: desde uno de ellos se restringe o se cierra la cuenta, con sus motivos. */
+    openCases: z.array(ModerationCaseSchema),
     /** Solo con un acceso `contacto` aprobado y vigente. */
     contact: AccountContactSchema.nullable(),
   })
@@ -365,6 +389,9 @@ export const KycReviewSchema = z
   })
   .strict();
 export type KycReview = z.infer<typeof KycReviewSchema>;
+
+/** Número de una verificación en revisión: K- y el final de su sesión. */
+export const kycRef = (sessionId: string) => `K-${sessionId.slice(-6).toUpperCase()}`;
 
 export const KycDecisionSchema = z
   .object({ outcome: z.enum(['aprobar', 'nuevas-fotos', 'rechazar']) })

@@ -20,10 +20,15 @@ describe('soporte con historial (TRV-08)', () => {
 
     clock.offsetMs = 20 * 60_000;
     expect(await support.cases.stats()).toEqual({ pending: 1, oldestMinutes: 20 });
-    const [queued] = await support.cases.queue();
+    const [queued] = (await support.cases.queue()).cases;
     expect(queued).toMatchObject({ id: opened.id, accountId: MARTA, waitingMinutes: 20 });
 
-    await support.cases.reply(NURIA, opened.id, 'Hola, Marta. Te lo reenvío ahora.');
+    await support.cases.reply(
+      NURIA,
+      opened.id,
+      'Hola, Marta. Te lo reenvío ahora.',
+      new Date(opened.updatedAt),
+    );
     const thread = await support.cases.thread(MARTA, opened.id);
     expect(thread.case).toMatchObject({ status: 'en-revision', awaiting: 'persona' });
     expect(thread.messages.map((m) => [m.from, m.staffName])).toEqual([
@@ -42,7 +47,7 @@ describe('soporte con historial (TRV-08)', () => {
     const other = await support.cases.open(LAIA, question);
     await support.cases.purgeAccount(MARTA);
     expect(await support.cases.mine(MARTA)).toEqual([]);
-    expect((await support.cases.queue()).map((c) => c.id)).toEqual([other.id]);
+    expect((await support.cases.queue()).cases.map((c) => c.id)).toEqual([other.id]);
   });
 
   test('nadie ve ni escribe en casos ajenos', async () => {
@@ -60,8 +65,9 @@ describe('soporte con historial (TRV-08)', () => {
   test('escribir en un caso resuelto lo reabre; no se puede contestar uno resuelto', async () => {
     const { support } = await createTestSupport();
     const opened = await support.cases.open(MARTA, question);
-    await support.cases.resolve(opened.id);
-    await expect(support.cases.reply(NURIA, opened.id, 'Más')).rejects.toMatchObject({
+    const seenAt = new Date(opened.updatedAt);
+    await support.cases.resolve(opened.id, seenAt);
+    await expect(support.cases.reply(NURIA, opened.id, 'Más', seenAt)).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     await support.cases.write(MARTA, opened.id, 'Sigue sin llegar.');
@@ -69,9 +75,46 @@ describe('soporte con historial (TRV-08)', () => {
     expect(mine).toMatchObject({ status: 'abierto', awaiting: 'equipo' });
   });
 
+  test('ni contestar ni cerrar tapa un mensaje que nadie ha leído (DAT-07)', async () => {
+    const { support, clock } = await createTestSupport();
+    const opened = await support.cases.open(MARTA, question);
+    const seenAt = new Date(opened.updatedAt);
+    clock.offsetMs = 60_000;
+    await support.cases.write(MARTA, opened.id, 'Me han robado la cuenta.');
+    for (const action of [
+      support.cases.resolve(opened.id, seenAt),
+      support.cases.reply(NURIA, opened.id, 'Te lo reenvío.', seenAt),
+    ])
+      await expect(action).rejects.toMatchObject({ code: 'CONFLICT' });
+    const { case: now } = await support.cases.detail(opened.id);
+    expect(now).toMatchObject({ status: 'abierto', awaiting: 'equipo' });
+    // Dos clics en «Responder» mandan una sola respuesta.
+    clock.offsetMs = 120_000;
+    const send = () => support.cases.reply(NURIA, opened.id, 'Hola.', new Date(now.updatedAt));
+    const twice = await Promise.allSettled([send(), send()]);
+    expect(twice.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
+  test('un caso cerrado por error se reabre y vuelve a la cola', async () => {
+    const { support } = await createTestSupport();
+    const opened = await support.cases.open(MARTA, question);
+    await expect(support.cases.reopen(opened.id)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await support.cases.resolve(opened.id, new Date(opened.updatedAt));
+    expect((await support.cases.resolved()).map((c) => c.id)).toEqual([opened.id]);
+    expect(await support.cases.openRefs(MARTA)).toEqual([]);
+    await support.cases.reopen(opened.id);
+    expect(await support.cases.openRefs(MARTA)).toEqual([opened.ref]);
+    expect((await support.cases.stats()).pending).toBe(1);
+  });
+
   test(`como mucho ${SUPPORT_OPEN_MAX} casos sin resolver a la vez`, async () => {
     const { support } = await createTestSupport();
     for (let i = 0; i < SUPPORT_OPEN_MAX; i++) await support.cases.open(MARTA, question);
     await expect(support.cases.open(MARTA, question)).rejects.toMatchObject({ code: 'CONFLICT' });
+    // Tampoco pidiéndolos todos a la vez.
+    await Promise.allSettled(
+      Array.from({ length: SUPPORT_OPEN_MAX * 2 }, () => support.cases.open(LAIA, question)),
+    );
+    expect(await support.cases.mine(LAIA)).toHaveLength(SUPPORT_OPEN_MAX);
   });
 });

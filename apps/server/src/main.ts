@@ -14,7 +14,7 @@ import { bootstrapTrabajo } from './trabajo/bootstrap';
 import { bootstrapSupport } from './support/bootstrap';
 import { S3BlobStore } from './messaging/s3-blobs';
 import { startMetricsServer } from './observability/metrics';
-import { scheduleTasks } from './ops/tasks';
+import { checkStaffAudit, scheduleTasks } from './ops/tasks';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
 const TASKS_EVERY_MS = 3_600_000;
@@ -90,6 +90,8 @@ async function main() {
       ['fotos de Citas', async () => citas?.purgeOrphans()],
       ['identidad', async () => identity?.retention.purgeExpired()],
       ['personal', async () => staff?.sessions.purgeExpired()],
+      ['registro del personal', async () => staff && checkStaffAudit(staff)],
+      ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
       ['analítica', async () => analytics?.purgeExpired()],
       // Devoluciones de pedidos cancelados que la Cartera no pudo hacer a la primera.
       ['devoluciones de Comida', async () => comida?.settleRefunds()],

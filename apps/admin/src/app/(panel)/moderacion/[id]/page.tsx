@@ -1,106 +1,170 @@
 'use client';
-import { DecisionActionSchema, type CaseDetail } from '@lumen/contracts';
+import type { AppealStatus, CaseDetail, StaffAppeal } from '@lumen/contracts';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { AppealForm, DecisionForm } from '@/components/DecisionForm';
-import { Badge, Loading, Page, Table, TemporaryAccess } from '@/components/ui';
+import { useStaffSession } from '@/components/Shell';
+import {
+  Alert,
+  Badge,
+  ConfirmButton,
+  Loaded,
+  Page,
+  Quote,
+  Result,
+  Table,
+  TemporaryAccess,
+} from '@/components/ui';
 import { api } from '@/lib/api';
-import { ACTION, DETECTION, ORIGIN, REASON, TARGET, formatDateTime } from '@/lib/text';
+import { ACTION, DETECTION, ORIGIN, REASON, TARGET, formatDateTime, reports } from '@/lib/text';
+import { useAction, type RunAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
+
+const APPEAL_STATUS: Record<AppealStatus, string> = {
+  abierta: 'Abierta',
+  confirmada: 'Confirmada',
+  revocada: 'Revocada',
+};
+
+function Evidence({ detail: { evidence, notice } }: { detail: CaseDetail }) {
+  const { text, mediaIds, messages } = evidence;
+  const nothing = !text && mediaIds.length === 0 && messages.length === 0;
+  return (
+    <>
+      {notice ? (
+        <section className="card" aria-label="Aviso de contenido ilegal">
+          <strong>Aviso de contenido ilegal</strong>
+          {/* Sin enlace: la dirección la escribe quien avisa y puede llevar a cualquier sitio. */}
+          <Quote>{notice.url}</Quote>
+          <Quote>{notice.explanation}</Quote>
+        </section>
+      ) : (
+        <section className="card" aria-label="Pruebas">
+          <strong>Pruebas</strong>
+          {text ? <Quote>{text}</Quote> : null}
+          {mediaIds.length > 0 ? (
+            <span className="mut">Fotos o vídeos adjuntos: {mediaIds.length}</span>
+          ) : null}
+          {messages.map((m, i) => (
+            <Quote key={i} by={formatDateTime(m.sentAt)}>
+              {m.text}
+            </Quote>
+          ))}
+          {nothing ? <span className="mut">El contenido ya no está disponible.</span> : null}
+        </section>
+      )}
+    </>
+  );
+}
+
+function Appeal({
+  appeal,
+  decidedByMe,
+  run,
+}: {
+  appeal: StaffAppeal;
+  decidedByMe: boolean;
+  run: RunAction;
+}) {
+  return (
+    <section className="card" aria-label="Reclamación">
+      <strong>
+        Reclamación de {appeal.by === 'afectada' ? 'la persona afectada' : 'quien denunció'} ·{' '}
+        {APPEAL_STATUS[appeal.status]}
+      </strong>
+      <Quote by={formatDateTime(appeal.createdAt)}>{appeal.text}</Quote>
+      {appeal.resolution ? <span className="mut">{appeal.resolution}</span> : null}
+      {appeal.status !== 'abierta' ? null : decidedByMe ? (
+        <Alert title="La tiene que resolver otra persona">
+          La decisión reclamada es tuya. Avisa a alguien más del equipo.
+        </Alert>
+      ) : (
+        <AppealForm appealId={appeal.id} run={run} />
+      )}
+    </section>
+  );
+}
 
 /** Detalle de un caso: pruebas, historial de decisiones y reclamaciones. */
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
-  const preset = DecisionActionSchema.safeParse(useSearchParams().get('accion'));
-  const { data, error, reload } = useResource(
-    () => api<CaseDetail>('GET', `moderation/cases/${id}`),
-    [id],
-  );
-
-  if (!data)
-    return (
-      <Page title="Caso">
-        <Loading error={error} />
-      </Page>
-    );
-
-  const { case: item, evidence, notice, decisions, appeals } = data;
+  const me = useStaffSession().member.id;
+  const detail = useResource(() => api<CaseDetail>('GET', `moderation/cases/${id}`), [id]);
+  const { result, run } = useAction(detail.reload);
+  const item = detail.data?.case;
   return (
     <Page
-      title={`Caso ${item.ref}`}
-      action={item.urgent ? <Badge tone="danger">Urgente</Badge> : null}
+      title={item ? `Caso ${item.ref}` : 'Caso'}
+      action={item?.urgent ? <Badge tone="danger">Urgente</Badge> : null}
     >
       <TemporaryAccess />
-      <div className="row">
-        <Badge>{ORIGIN[item.origin]}</Badge>
-        <Badge>{TARGET[item.target]}</Badge>
-        <Badge>{REASON[item.reason]}</Badge>
-        <Badge>{DETECTION[item.detection]}</Badge>
-        <span className="t-body-sm mut">{item.reports} denuncias</span>
-        {item.accountId ? (
-          <Link className="btn btn--secondary btn--sm" href={`/usuarios/${item.accountId}`}>
-            Ver ficha
-          </Link>
-        ) : null}
-      </div>
-      {notice ? (
-        <div className="card">
-          <strong>Aviso de contenido ilegal</strong>
-          <span className="mut">{notice.url}</span>
-          <p className="quote">{notice.explanation}</p>
-        </div>
-      ) : null}
-      <div className="card">
-        <strong>Pruebas</strong>
-        {evidence.text ? <p className="quote">{evidence.text}</p> : null}
-        {evidence.mediaIds.length > 0 ? (
-          <span className="mut">{evidence.mediaIds.length} fotos o vídeos adjuntos</span>
-        ) : null}
-        {evidence.messages.map((m) => (
-          <p key={m.sentAt} className="quote">
-            <span className="t-caption mut">{formatDateTime(m.sentAt)}</span>
-            {'\n'}
-            {m.text}
-          </p>
-        ))}
-        {!evidence.text && evidence.mediaIds.length === 0 && evidence.messages.length === 0 ? (
-          <span className="mut">El contenido ya no está disponible.</span>
-        ) : null}
-      </div>
-      {decisions.length > 0 ? (
-        <Table head={['Fecha', 'Decisión', 'Motivos', 'Reclamable hasta']}>
-          {decisions.map((d) => (
-            <tr key={d.id}>
-              <td>{formatDateTime(d.decidedAt)}</td>
-              <td>{ACTION[d.action]}</td>
-              <td>{d.statement}</td>
-              <td>{formatDateTime(d.appealUntil)}</td>
-            </tr>
-          ))}
-        </Table>
-      ) : null}
-      {appeals.map((a) => (
-        <div key={a.id} className="card">
-          <strong>
-            Reclamación de {a.by === 'afectada' ? 'la persona afectada' : 'quien denunció'} ·{' '}
-            {a.status === 'abierta'
-              ? 'Abierta'
-              : a.status === 'confirmada'
-                ? 'Confirmada'
-                : 'Revocada'}
-          </strong>
-          <p className="quote">{a.text}</p>
-          {a.resolution ? <span className="mut">{a.resolution}</span> : null}
-          {a.status === 'abierta' ? <AppealForm appealId={a.id} onResolved={reload} /> : null}
-        </div>
-      ))}
-      {item.status === 'abierto' ? (
-        <DecisionForm
-          item={item}
-          initialAction={preset.success ? preset.data : null}
-          onDecided={reload}
-        />
-      ) : null}
+      <Loaded resource={detail}>
+        {(data) => {
+          const { case: c, decisions, appeals } = data;
+          return (
+            <>
+              <div className="row">
+                <Badge>{ORIGIN[c.origin]}</Badge>
+                <Badge>{TARGET[c.target]}</Badge>
+                <Badge>{REASON[c.reason]}</Badge>
+                <Badge>{DETECTION[c.detection]}</Badge>
+                <span className="t-body-sm mut">{reports(c.reports)}</span>
+                {c.accountId ? (
+                  <Link
+                    className="btn btn--secondary btn--sm"
+                    href={`/usuarios/${c.accountId}?caso=${c.ref}`}
+                  >
+                    Ver ficha
+                  </Link>
+                ) : null}
+              </div>
+              <Evidence detail={data} />
+              {decisions.length > 0 ? (
+                <Table
+                  label="Decisiones"
+                  head={['Fecha', 'Decisión', 'Motivos', 'Reclamable hasta']}
+                >
+                  {decisions.map((d) => (
+                    <tr key={d.id}>
+                      <td>{formatDateTime(d.decidedAt)}</td>
+                      <td>{ACTION[d.action]}</td>
+                      <td>{d.statement}</td>
+                      <td>{formatDateTime(d.appealUntil)}</td>
+                    </tr>
+                  ))}
+                </Table>
+              ) : null}
+              {appeals.map((a) => (
+                <Appeal
+                  key={a.id}
+                  appeal={a}
+                  decidedByMe={decisions.at(-1)?.staffId === me}
+                  run={run}
+                />
+              ))}
+              {c.status === 'abierto' ? (
+                <DecisionForm item={c} run={run} />
+              ) : appeals.some((a) => a.status === 'abierta') ? null : (
+                <div className="row">
+                  <ConfirmButton
+                    small
+                    variant="secondary"
+                    label="Reabrir el caso"
+                    confirm={`Devolver ${c.ref} a la cola`}
+                    onConfirm={() =>
+                      run(
+                        () => api('POST', `moderation/cases/${id}/reopen`),
+                        'Caso reabierto. La medida sigue en vigor hasta la nueva decisión.',
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </>
+          );
+        }}
+      </Loaded>
+      <Result value={result} />
     </Page>
   );
 }

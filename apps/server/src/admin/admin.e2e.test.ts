@@ -89,10 +89,11 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
 
     await http().get('/v1/admin/moderation/cases').set(marta.auth).expect(401);
     const queue = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
-    expect(queue.body).toMatchObject([
-      { origin: 'citas', target: 'perfil', reason: 'suplantacion', reports: 1 },
-    ]);
-    const caseId = queue.body[0].id as string;
+    expect(queue.body).toMatchObject({
+      total: 1,
+      cases: [{ origin: 'citas', target: 'perfil', reason: 'suplantacion', reports: 1 }],
+    });
+    const caseId = queue.body.cases[0].id as string;
     const detail = await http()
       .get(`/v1/admin/moderation/cases/${caseId}`)
       .set(modAuth)
@@ -124,6 +125,16 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     const reporter = await http().get('/v1/moderation').set(marta.auth).expect(200);
     expect(reporter.body.reports[0].decision.action).toBe('retirar');
 
+    // La reclamación da motivo para volver a abrir un caso ya decidido.
+    const appeals = await http().get('/v1/admin/moderation/appeals').set(modAuth).expect(200);
+    expect(appeals.body).toMatchObject([{ case: { id: caseId, status: 'resuelto' } }]);
+    await http().get(`/v1/admin/moderation/cases/${caseId}`).set(modAuth).expect(200);
+
+    await http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(bossAuth).expect(403);
+    await http().post(`/v1/admin/moderation/cases/${caseId}/reopen`).set(modAuth).expect(204);
+    const again = await http().get('/v1/admin/moderation/cases').set(modAuth).expect(200);
+    expect(again.body.total).toBe(1);
+
     await http().get('/v1/admin/platform/audit').set(modAuth).expect(403);
     const audit = await http().get('/v1/admin/platform/audit').set(bossAuth).expect(200);
     expect(audit.body.intact).toBe(true);
@@ -143,7 +154,7 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
     expect(people.body[0]).not.toHaveProperty('phone');
     await http().get(`/v1/admin/people/accounts/${laia.accountId}`).set(modAuth).expect(403);
 
-    const [item] = (await http().get('/v1/admin/moderation/cases').set(modAuth)).body;
+    const [item] = (await http().get('/v1/admin/moderation/cases').set(modAuth)).body.cases;
     const justification = 'Comprobar si la denunciada usa fotos de otra persona.';
     await http()
       .post('/v1/admin/people/access')
@@ -185,6 +196,28 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .set(modAuth)
       .expect(200);
     expect(withContact.body.contact.phone).toMatch(/^\+34/);
+  });
+
+  test('un acceso de un caso no vale para otro de la misma persona, y el registro dice cuál', async () => {
+    const { marta, laia } = await reportedCase();
+    const { modAuth, bossAuth } = await team();
+    await http()
+      .post('/v1/reports')
+      .set(marta.auth)
+      .send({ accountId: laia.accountId, reason: 'acoso', block: false })
+      .expect(201);
+    const { cases } = (await http().get('/v1/admin/moderation/cases').set(modAuth)).body;
+    expect(cases).toHaveLength(2);
+    for (const { id } of cases)
+      await http().get(`/v1/admin/moderation/cases/${id}`).set(modAuth).expect(200);
+    const found = await http()
+      .get('/v1/admin/platform/audit')
+      .query({ text: 'caso de moderación' })
+      .set(bossAuth)
+      .expect(200);
+    expect(found.body.entries.map((e: { caseRef: string }) => e.caseRef).sort()).toEqual(
+      cases.map((c: { ref: string }) => c.ref).sort(),
+    );
   });
 
   test('denunciar una cuenta y bloquearla, y avisos de contenido ilegal sin cuenta', async () => {

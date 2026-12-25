@@ -159,7 +159,8 @@ import {
   IllegalContentNoticeSchema,
   KycDecisionSchema,
   KycReviewSchema,
-  ModerationCaseSchema,
+  ModerationQueueSchema,
+  OpenAppealSchema,
   MyModerationSchema,
   QueueStatsSchema,
   StaffAccountSchema,
@@ -171,6 +172,9 @@ import {
   StaffLoginResultSchema,
   StaffSessionSchema,
   StaffSupportCaseSchema,
+  StaffSupportQueueSchema,
+  StaffSupportReplySchema,
+  StaffSupportSeenSchema,
   StaffSupportThreadSchema,
   SupportCaseSchema,
   SupportOpenSchema,
@@ -734,8 +738,8 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/admin/moderation/cases',
-      summary: 'Cola de moderación',
-      response: z.array(ModerationCaseSchema),
+      summary: 'Cola de moderación y total de casos abiertos',
+      response: ModerationQueueSchema,
     },
     {
       method: 'get',
@@ -750,10 +754,15 @@ const ADMIN_ROUTES: Route[] = (
       body: DecisionRequestSchema,
     },
     {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/reopen',
+      summary: 'Devolver a la cola un caso decidido por error',
+    },
+    {
       method: 'get',
       path: '/v1/admin/moderation/appeals',
-      summary: 'Casos con reclamaciones abiertas',
-      response: z.array(ModerationCaseSchema),
+      summary: 'Reclamaciones por resolver',
+      response: z.array(OpenAppealSchema),
     },
     {
       method: 'post',
@@ -764,7 +773,13 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/admin/support/cases',
-      summary: 'Cola de soporte',
+      summary: 'Cola de soporte y total de casos sin resolver',
+      response: StaffSupportQueueSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/resolved',
+      summary: 'Últimos casos de soporte resueltos',
       response: z.array(StaffSupportCaseSchema),
     },
     {
@@ -777,12 +792,23 @@ const ADMIN_ROUTES: Route[] = (
       method: 'post',
       path: '/v1/admin/support/cases/{id}/messages',
       summary: 'Contestar un caso de soporte',
-      body: SupportWriteSchema,
+      body: StaffSupportReplySchema,
     },
     {
       method: 'post',
       path: '/v1/admin/support/cases/{id}/resolve',
       summary: 'Dar un caso por resuelto',
+      body: StaffSupportSeenSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/reopen',
+      summary: 'Reabrir un caso resuelto por error',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/call',
+      summary: 'Anunciar en la app de la persona que LUMEN la va a llamar',
     },
     {
       method: 'get',
