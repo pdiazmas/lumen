@@ -74,7 +74,7 @@ test('el reintento de un envío hecho responde aunque haya habido un bloqueo ent
   ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   await expect(
     wallet().sepa.send(MARTA, { ...transfer, idempotencyKey: uuidv7() }),
-  ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  ).rejects.toMatchObject({ code: 'TRANSFER_WAIT' });
   expect(await balance(MARTA)).toBe(800);
 });
 

@@ -36,6 +36,7 @@ Límites del plan gratuito (diciembre de 2026):
 - Sin las copias nocturnas de `infra/online`.
 - 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
 - Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
+- El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, falla en «Estado del servicio» del panel; no llega ningún aviso, así que hay que mirarlo ahí.
 
 ### La primera persona del panel
 

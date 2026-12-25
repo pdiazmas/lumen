@@ -8,7 +8,7 @@ import {
 } from '@lumen/contracts';
 import { Button, Chip, ListItem, SecurityAlert, Switch, Text, space, StatusText } from '@lumen/ui';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
@@ -149,6 +149,8 @@ export default function CardDetail() {
   const [bought, setBought] = useState<string | null>(null);
   // El número completo no se queda en pantalla al salir de ella.
   useFocusEffect(useCallback(() => () => setDetails(null), []));
+  // Lo cambiado aquí vale hasta que llega la tarjeta de nuevo: si al recargar no hay red, se queda.
+  useEffect(() => setChanged(null), [data]);
   const card = changed ?? data?.card;
   const controls = useCardControls(id, setChanged);
   const freeze = useAction(async (frozen: boolean) =>
@@ -161,14 +163,10 @@ export default function CardDetail() {
     await unlessGone(bancoApi.cancelCard(id));
     router.back();
   };
-  const refresh = async () => {
-    setChanged(null);
-    await reload();
-  };
   const error = controls.error ?? freeze.error ?? reveal.error ?? activate.error;
   return (
     <Screen
-      onRefresh={refresh}
+      onRefresh={reload}
       failed={failed && !data}
       missing={missing}
       header={
@@ -257,13 +255,13 @@ export default function CardDetail() {
           onClose={() => {
             setSheet(null);
             // Una compra rechazada queda en la lista de abajo.
-            void refresh();
+            void reload();
           }}
           onDone={(movement) => {
             setSheet(null);
             setBought(t('banco.purchaseDone', { amount: euros(-movement.amountCents) }));
             if (card?.kind === 'desechable') router.back();
-            else void refresh();
+            else void reload();
           }}
         />
       ) : null}

@@ -92,24 +92,23 @@ export class InsightService {
   }
 
   /**
-   * El último aviso del presupuesto que se ha cruzado este mes, con el momento en que se cruzó: el
-   * de acercarse o el de llegar al tope. Si una devolución lo ha dejado por debajo, no hay aviso.
+   * El aviso del presupuesto que toca ahora, el de acercarse o el de llegar al tope, con el momento
+   * en que se cruzó. Si una devolución deja el gasto por debajo, vuelve al anterior o a ninguno. El
+   * gasto se cuenta como en el resumen: una devolución solo resta del gasto de su tipo.
    */
   async budgetAlert(ownerId: string): Promise<{ month: string; percent: number; at: Date } | null> {
     const limitCents = await this.budget(ownerId);
     if (limitCents === null) return null;
     const account = await this.accounts.require(ownerId);
     const month = monthOf(this.ctx.clock.now());
-    if ((await this.summary(ownerId, month)).spentCents < limitCents * BUDGET_WARNING_RATIO) {
-      return null;
-    }
     const rows = await this.ctx.db
       .select({
-        cents: transfers.amountCents,
-        outgoing: sql<boolean>`${transfers.debitAccountId} = ${account.id}`,
+        kind: sql<MovementKind>`coalesce(${refunded.kind}, ${transfers.kind})`,
+        cents: sql<number>`case when ${transfers.debitAccountId} = ${account.id} then ${transfers.amountCents} else -${transfers.amountCents} end`,
         at: transfers.createdAt,
       })
       .from(transfers)
+      .leftJoin(refunded, eq(refunded.id, transfers.refundOf))
       .where(
         and(
           this.inMonth(account, month),
@@ -118,15 +117,18 @@ export class InsightService {
         ),
       )
       .orderBy(asc(transfers.id));
-    let spent = 0;
-    let alert: { month: string; percent: number; at: Date } | null = null;
-    for (const { cents, outgoing, at } of rows) {
-      spent += outgoing ? cents : -cents;
-      const percent =
-        spent >= limitCents ? 100 : spent >= limitCents * BUDGET_WARNING_RATIO ? 80 : 0;
-      if (percent > (alert?.percent ?? 0)) alert = { month, percent, at };
+    const net = new Map<MovementKind, number>();
+    const spent = () => [...net.values()].reduce((sum, cents) => sum + Math.max(0, cents), 0);
+    const levels = [
+      { percent: 100, fromCents: limitCents, at: null as Date | null },
+      { percent: 80, fromCents: limitCents * BUDGET_WARNING_RATIO, at: null as Date | null },
+    ];
+    for (const { kind, cents, at } of rows) {
+      net.set(kind, (net.get(kind) ?? 0) + cents);
+      for (const level of levels) if (spent() >= level.fromCents) level.at ??= at;
     }
-    return alert;
+    const current = levels.find((level) => spent() >= level.fromCents);
+    return current?.at ? { month, percent: current.percent, at: current.at } : null;
   }
 
   /** Extracto del mes: saldo al empezar, movimientos y saldo al acabar. */

@@ -201,6 +201,14 @@ describe('Transferencias dentro de LUMEN (BAN-10)', () => {
   test('un bloqueo, una cuenta inactiva o una cerrada no reciben nada por el IBAN', async () => {
     const iban = await ibanOf(LAIA);
     env.identity.block(LAIA, MARTA);
+    // Los primeros días responde como cualquier IBAN de fuera: no delata que es de alguien de LUMEN.
+    const check = (to: string) =>
+      wallet().sepa.check(MARTA, { iban: to, beneficiary: 'Fontanería Pons' });
+    const outside = sandboxIban('0000000077');
+    await expect(sepa({ iban })).rejects.toMatchObject({ code: 'TRANSFER_WAIT' });
+    expect(await check(iban)).toEqual(await check(outside));
+    later(8 * DAY);
+    expect(await check(iban)).toEqual(await check(outside));
     await expect(sepa({ iban })).rejects.toMatchObject({ code: 'NOT_FOUND' });
     env.identity.blocks.clear();
     env.identity.remove(LAIA);

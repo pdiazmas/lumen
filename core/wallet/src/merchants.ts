@@ -28,8 +28,10 @@ export class MerchantService {
    * haya devuelto algo de él: un cobro devuelto no paga otro pedido.
    */
   async charge(ownerId: string, input: MerchantCharge, origin: MerchantOrigin): Promise<Movement> {
+    // Un cobro que ya se hizo se dice aunque entre medias haya llegado una medida.
+    const done = await this.ledger.find(ownerId, input.idempotencyKey);
     const [account, merchants] = await Promise.all([
-      this.accounts.requireVerified(ownerId),
+      done ? this.accounts.require(ownerId) : this.accounts.requireVerified(ownerId),
       this.accounts.system('comercios'),
     ]);
     const row = await this.ledger.run(async (tx) => {
@@ -43,7 +45,7 @@ export class MerchantService {
         concept: input.merchant,
         origin,
       });
-      if ((await this.ledger.refundedCents(tx, charge.id)) > 0) throw new LumenError('CONFLICT');
+      if ((await this.ledger.refundedCents(charge.id, tx)) > 0) throw new LumenError('CONFLICT');
       return charge;
     });
     const [movement] = await this.movements.hydrate(account, [row]);

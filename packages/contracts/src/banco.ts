@@ -500,6 +500,8 @@ export const SplitSchema = z
     shares: z.array(
       z.object({ person: PublicProfileSchema, status: MoneyRequestStatusSchema }).strict(),
     ),
+    /** Cómo están las partes de quien ya no tiene cuenta activa; solo va si hay alguna. */
+    unnamed: z.array(MoneyRequestStatusSchema).optional(),
     at: IsoDateTimeSchema,
   })
   .strict();
@@ -589,6 +591,8 @@ export const SubscriptionSchema = z
   .object({
     merchant: z.string(),
     amountCents: z.number().int(),
+    /** Lo que cobraba antes, si el último cargo ha cambiado de precio. */
+    previousCents: z.number().int().optional(),
     every: z.enum(['semanal', 'mensual']),
     lastAt: IsoDateTimeSchema,
     nextOn: IsoDateSchema,
@@ -653,6 +657,8 @@ export const MovementDetailsSchema = z
     merchantBlocked: z.boolean(),
     /** De un recibo: si se ha devuelto o aún se puede. */
     debit: z.object({ returned: z.boolean(), returnable: z.boolean() }).strict().nullable(),
+    /** Lo ya devuelto de una compra en otro pilar; solo va si se ha devuelto algo. */
+    refundedCents: z.number().int().optional(),
   })
   .strict();
 export type MovementDetails = z.infer<typeof MovementDetailsSchema>;

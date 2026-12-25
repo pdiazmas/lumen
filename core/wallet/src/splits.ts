@@ -25,7 +25,7 @@ export class SplitService {
     const known = await this.repeated(this.ctx.db, ownerId, input);
     if (known) return (await this.list(ownerId, known))[0]!;
     // Las mismas reglas que pedir dinero a cada una: con cuenta abierta y sin bloqueos.
-    for (const person of input.people) await this.payments.parties(person, ownerId);
+    for (const person of input.people) await this.payments.assertCanAsk(ownerId, person);
     const shareCents = Math.floor(input.totalCents / (input.people.length + 1));
     if (shareCents < 1) throw new LumenError('VALIDATION_FAILED');
     const createdAt = this.ctx.clock.now();
@@ -102,20 +102,22 @@ export class SplitService {
       );
     const people = await this.ctx.identity.profiles([...new Set(parts.map((p) => p.payerId))]);
     const profileOf = new Map(people.map((person) => [person.accountId, person]));
-    return rows.map((row) => ({
-      id: row.id,
-      concept: row.concept,
-      totalCents: row.totalCents,
-      shareCents: row.shareCents,
-      // Quien ya no tiene cuenta activa no se enseña, como en las peticiones.
-      shares: parts
+    return rows.map((row) => {
+      const shares = parts
         .filter((part) => part.splitId === row.id)
-        .flatMap((part) => {
-          const person = profileOf.get(part.payerId);
-          return person ? [{ person, status: part.status }] : [];
-        }),
-      at: row.createdAt.toISOString(),
-    }));
+        .map(({ payerId, status }) => ({ person: profileOf.get(payerId), status }));
+      // Quien ya no tiene cuenta activa va sin nombre: su parte sigue contando.
+      const unnamed = shares.filter(({ person }) => !person).map(({ status }) => status);
+      return {
+        id: row.id,
+        concept: row.concept,
+        totalCents: row.totalCents,
+        shareCents: row.shareCents,
+        shares: shares.flatMap(({ person, status }) => (person ? [{ person, status }] : [])),
+        ...(unnamed.length && { unnamed }),
+        at: row.createdAt.toISOString(),
+      };
+    });
   }
 
   async purge(ownerId: string): Promise<void> {

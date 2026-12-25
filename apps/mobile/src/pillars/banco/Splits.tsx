@@ -23,7 +23,20 @@ function SplitCard({ split }: { split: Split }) {
   const { t } = useTranslation();
   const euros = useEuros();
   const date = useFormatDate();
-  const paid = split.shares.filter((share) => share.status === 'pagada').length;
+  const parts = [
+    ...split.shares.map(({ person, status }) => ({
+      key: person.accountId,
+      name: personName(person),
+      status,
+    })),
+    // Quien ya no tiene cuenta activa no lleva nombre, pero su parte cuenta.
+    ...(split.unnamed ?? []).map((status, i) => ({
+      key: `sin-nombre-${i}`,
+      name: t('banco.unnamedPerson'),
+      status,
+    })),
+  ];
+  const paid = parts.filter(({ status }) => status === 'pagada').length;
   return (
     <Card>
       <View style={{ gap: space[2] }}>
@@ -33,15 +46,15 @@ function SplitCard({ split }: { split: Split }) {
           trailing={<Text variant="titleMd">{euros(split.totalCents)}</Text>}
         />
         <Text variant="bodySm" tone="inkMuted">
-          {t('banco.splitPaid', { paid, count: split.shares.length })}
+          {t('banco.splitPaid', { paid, count: parts.length })}
         </Text>
-        {split.shares.map((share) => (
+        {parts.map(({ key, name, status }) => (
           <View
-            key={share.person.accountId}
+            key={key}
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <Text>{personName(share.person)}</Text>
-            <Badge label={t(`banco.requestStatus.${share.status}`)} tone={TONE[share.status]} />
+            <Text>{name}</Text>
+            <Badge label={t(`banco.requestStatus.${status}`)} tone={TONE[status]} />
           </View>
         ))}
       </View>

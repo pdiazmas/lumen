@@ -53850,6 +53850,9 @@
                         "returnable"
                       ],
                       "additionalProperties": false
+                    },
+                    "refundedCents": {
+                      "type": "integer"
                     }
                   },
                   "required": [
@@ -59920,6 +59923,9 @@
                           "amountCents": {
                             "type": "integer"
                           },
+                          "previousCents": {
+                            "type": "integer"
+                          },
                           "every": {
                             "type": "string",
                             "enum": [
@@ -61850,6 +61856,18 @@
                               "additionalProperties": false
                             }
                           },
+                          "unnamed": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "pendiente",
+                                "pagada",
+                                "rechazada",
+                                "cancelada"
+                              ]
+                            }
+                          },
                           "at": {
                             "type": "string",
                             "format": "date-time"
@@ -62079,6 +62097,18 @@
                           "status"
                         ],
                         "additionalProperties": false
+                      }
+                    },
+                    "unnamed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "pendiente",
+                          "pagada",
+                          "rechazada",
+                          "cancelada"
+                        ]
                       }
                     },
                     "at": {

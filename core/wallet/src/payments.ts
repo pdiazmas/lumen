@@ -79,6 +79,18 @@ export class PaymentService {
   }
 
   /**
+   * Las mismas reglas al pedir dinero, con los papeles cambiados: paga la otra persona. Si ella no
+   * puede pagar, a quien pide se le dice que no existe: el motivo (una medida, su identidad) es suyo.
+   */
+  async assertCanAsk(ownerId: string, payerId: string): Promise<void> {
+    await this.accounts.requireVerified(ownerId);
+    await this.parties(payerId, ownerId).catch((error: unknown) => {
+      const hidden = error instanceof LumenError && error.code === 'FORBIDDEN';
+      throw hidden ? new LumenError('NOT_FOUND') : error;
+    });
+  }
+
+  /**
    * Las cuentas de un pago que ya se hizo con esa clave. Un reintento no vuelve a pasar las reglas:
    * aunque entre medias haya habido un bloqueo, el dinero ya salió y hay que decirlo.
    */
