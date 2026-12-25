@@ -1,5 +1,5 @@
 import { DEVICE, signUp } from '../testing';
-import { freshIdentity, sessionOf } from './env';
+import { buy, freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 
@@ -50,6 +50,24 @@ describe('vista del personal (TRV-11, TRV-22, SEC-36)', () => {
     await expect(env.identity.sessions.open(adrian.account.id, DEVICE)).resolves.toBeTruthy();
     const [view] = await env.identity.staff.search('adrianr', 'todos');
     expect(view).toMatchObject({ status: 'activa' });
+  });
+
+  test('a quien no puede entrar en el centro de avisos se le dice por su contacto que le han contestado', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    const { staff } = env.identity;
+    const before = env.sender.sent.length;
+    await staff.tellIfCutOff(adrian.account.id, 'support_answered');
+    expect(env.sender.sent).toHaveLength(before);
+    await staff.close(adrian.account.id);
+    await staff.tellIfCutOff(adrian.account.id, 'appeal_answered');
+    expect(env.sender.sent.at(-1)).toMatchObject({ template: 'appeal_answered' });
+  });
+
+  test('cerrar una cuenta cancela su suscripción', async () => {
+    const adrian = await named('adrianr', '+34600000002');
+    await env.identity.plus.subscribe(adrian.account.id, buy('plus'));
+    await env.identity.staff.close(adrian.account.id);
+    expect(await env.identity.plus.status(adrian.account.id)).toMatchObject({ renewsAt: null });
   });
 
   test('busca por @usuario o identificador y solo da el contacto si se pide aparte', async () => {

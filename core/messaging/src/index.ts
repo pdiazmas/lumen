@@ -4,11 +4,13 @@ import { BackupService } from './backups';
 import { CallService } from './calls';
 import type { MessagingContext } from './context';
 import { DeviceService } from './devices';
+import { exportMessagingAccount } from './export';
 import { MessageService } from './messages';
 import { ReportService } from './reports';
 import { devices, envelopes, reports } from './schema';
 
 export * from './context';
+export { MESSAGING_COPY } from './export';
 export { MemoryBlobStore } from './memory-blobs';
 export * as messagingSchema from './schema';
 
@@ -27,6 +29,8 @@ export function createMessaging(ctx: MessagingContext) {
     attachments,
     reports: new ReportService(ctx),
     calls: callService,
+    /** Lo que se guarda de la cuenta, para la copia de sus datos (NUC-17). */
+    exportAccount: (accountId: string) => exportMessagingAccount(ctx, accountId),
     /** Borra todo lo de una cuenta al borrarla (NUC-24): dispositivos, claves, sobres, adjuntos, copia y llamadas. */
     async purgeAccount(accountId: string): Promise<void> {
       await ctx.db.delete(envelopes).where(eq(envelopes.senderId, accountId));

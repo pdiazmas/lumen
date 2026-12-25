@@ -26,6 +26,7 @@ import { VerificationService } from './verification';
 export * from './context';
 export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier';
 export { describeAccount } from './accounts';
+export { IDENTITY_COPY } from './privacy';
 export type { Principal } from './sessions';
 export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
@@ -70,6 +71,7 @@ export async function createIdentity(ctx: IdentityContext) {
       plus,
       blocks,
       notificationPrefs,
+      secondFactor,
     ),
     access,
     blocks,
@@ -86,7 +88,7 @@ export async function createIdentity(ctx: IdentityContext) {
     /** Confirmar la identidad antes de una acción delicada (EST-60). */
     confirmation,
     /** Lo que ve y hace el personal en el panel interno (TRV-11, TRV-22). */
-    staff: new StaffViewService(ctx, sessions, recovery),
+    staff: new StaffViewService(ctx, sessions, recovery, plus),
     /** Avisos de seguridad para el centro de avisos (TRV-04). */
     center: identityCenterSource(ctx),
     /** Plazos de conservación (SEC-32). */

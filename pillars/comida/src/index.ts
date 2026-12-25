@@ -1,5 +1,7 @@
+import { isEmptyCopy } from '@lumen/contracts';
 import { AddressService } from './addresses';
 import type { ComidaContext } from './context';
+import { exportComidaRows } from './export';
 import { GroupOrderService } from './groups';
 import { HomeService } from './home';
 import { ComidaModeration } from './moderation';
@@ -12,6 +14,7 @@ import { ReviewService } from './reviews';
 import { demoVenueId, seedDemo } from './seed';
 
 export * from './context';
+export { COMIDA_COPY } from './export';
 export * as comidaSchema from './schema';
 import { FoodListService } from './lists';
 import { WaitlistService } from './waitlist';
@@ -64,25 +67,27 @@ export function createComida(ctx: ComidaContext) {
 
     /** Copia de los datos de Comida de una cuenta (NUC-13). */
     async exportAccount(accountId: string) {
-      const [saved, history, booked, liked, own] = await Promise.all([
+      const [saved, history, booked, liked, own, { listed, ...rows }] = await Promise.all([
         addresses.list(accountId),
         orders.list(accountId),
         reservations.list(accountId),
         restaurants.favorites(accountId),
         lists.list(accountId),
+        exportComidaRows(ctx, accountId),
       ]);
-      if (![saved, history, booked, liked, own].some((part) => part.length)) return null;
-      return {
+      const copy = {
+        ...rows,
         addresses: saved,
         orders: history,
         reservations: booked,
         favorites: liked.map((restaurant) => restaurant.name),
-        lists: own.map(({ name, shared, restaurantIds }) => ({
+        lists: own.map(({ id, name, shared }) => ({
           name,
           shared,
-          restaurants: restaurantIds.length,
+          restaurants: listed.filter(({ listId }) => listId === id).map((item) => item.name),
         })),
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     /**

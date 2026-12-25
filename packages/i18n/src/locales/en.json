@@ -325,7 +325,6 @@
     "compartmentsText": "Each mode is a separate profile: what you show in one isn't seen in the others.",
     "privacyTitle": "Modes and privacy",
     "viewing": "You’re viewing the settings for {{mode}} mode.",
-    "disabled": "This mode is turned off.",
     "enabled": "Mode on",
     "whoSees": "Who sees you",
     "visibility": "Profile",
@@ -350,31 +349,21 @@
     "allow": "Allow",
     "deny": "Don’t allow",
     "crossing": {
-      "cross_contacts_dating": {
-        "title": "Suggest friends of friends in Dating",
-        "sub": "Uses your Social contacts",
-        "ask": "Use your Social contacts in Dating?",
-        "text": "Dating will know who your friends are to suggest people nearby and hide you from whoever you choose. It won’t see your posts or messages.",
-        "data": "Contact list",
-        "user": "Dating"
-      },
-      "cross_reviews_work": {
-        "title": "Show your Food reviews in Work",
-        "sub": "They appear on your professional profile",
-        "ask": "Show your Food reviews in Work?",
-        "text": "Work will show the reviews you post in Food on your professional profile. It won’t see your orders.",
-        "data": "Food reviews",
-        "user": "Work"
-      },
       "cross_orders_food": {
         "title": "Use your orders to recommend restaurants",
         "sub": "Only inside Food",
         "ask": "Use your orders to recommend restaurants?",
-        "text": "Food will use what you order to suggest places. Nobody else will see it.",
+        "text": "Food will use what you order to suggest similar places. Nobody else will see it. What you have already ordered always shows in “Order again”.",
         "data": "Order history",
         "user": "Food"
       }
-    }
+    },
+    "off": {
+      "social": "Off: nobody sees your profile or what you posted. Turn it on to post.",
+      "dating": "Off: your Dating profile is not shown to anyone new",
+      "work": "Off on your profile. Your applications are still under way."
+    },
+    "modeDisabled": "Social is off. Turn it on in Settings › Modes and privacy to post."
   },
   "privacy": {
     "consentsTitle": "Your data, your rules",
@@ -383,7 +372,6 @@
     "essentialSub": "Required. Can’t be turned off.",
     "analyticsSub": "Helps us improve. Without your name.",
     "adsSub": "Off by default.",
-    "newsSub": "By notification or email.",
     "consentsNote": "We keep the date and version of every answer.",
     "consentsWhere": "You can change this in Settings › Privacy center.",
     "saveContinue": "Save and continue",
@@ -401,11 +389,11 @@
     "centerTitle": "Privacy center",
     "yourData": "Your data",
     "download": "Download my data",
-    "downloadSub": "Your main data in one file",
+    "downloadSub": "Everything we hold about you, in one file. Photos and videos are not included.",
     "permissions": "Granted permissions",
     "permissionsSub": "On your phone, and the history of your choices",
     "consents": "Consents",
-    "consentsSub": "Analytics, ads and news",
+    "consentsSub": "Analytics and ads",
     "danger": "Danger zone",
     "delete": "Delete my account",
     "deleteSub": "Erases your data, except what the law requires",
@@ -1849,8 +1837,8 @@
     "newText": "Tell us what's happening",
     "newHint": "A person on the team reads it. Don't include codes, passwords or card details.",
     "newSend": "Open case",
-    "tooManyTitle": "You have 5 open cases",
-    "tooMany": "Write in one of them or wait until we resolve it.",
+    "tooManyTitle": "You have 5 cases waiting for a reply",
+    "tooMany": "Write in one of them or wait for our reply.",
     "guide": {
       "nucleo": "Account and security",
       "social": "Social and messages",
@@ -2231,7 +2219,10 @@
     "cancelled": "You keep the perks until {{date}}. It won't renew.",
     "trialUntil": "Free trial until {{date}}.",
     "renewsOn": "Renews on {{date}}.",
-    "cancelText": "You keep the benefits until your current period ends. After that it won’t renew."
+    "cancelText": "You keep the benefits until your current period ends. After that it won’t renew.",
+    "needsVerification": "You need to verify",
+    "needsVerificationText": "Plus benefits belong to Dating, which is only for verified adults. Verify before you subscribe.",
+    "adultsOnlyText": "Plus benefits belong to Dating, which is only for adults."
   },
   "invite": {
     "title": "Invite your friends",

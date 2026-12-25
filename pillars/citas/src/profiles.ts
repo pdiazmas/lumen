@@ -11,6 +11,7 @@ import {
   type DatingStatus,
   type DatingVisibility,
   type LocationUpdate,
+  type ModeSource,
   type PublicProfile,
 } from '@lumen/contracts';
 import { and, eq, inArray, or } from 'drizzle-orm';
@@ -67,6 +68,24 @@ export class ProfileService {
       }))),
     };
   }
+
+  /**
+   * El modo Citas de Modos y privacidad (NUC-09, NUC-10): apagarlo es pausar el perfil, y no dar la
+   * ubicación borra la guardada. Compartirla se hace desde Citas, que es quien la pide al móvil.
+   */
+  readonly mode: ModeSource = {
+    read: async (accountId) => {
+      const row = await this.row(accountId);
+      const location = row?.lat == null ? 'nobody' : 'approximate';
+      return row ? { enabled: !row.paused, location } : { location };
+    },
+    write: async (accountId, { enabled, location }) => {
+      if (location === 'approximate') throw new LumenError('VALIDATION_FAILED');
+      if (!(await this.row(accountId))) return;
+      if (enabled !== undefined) await this.update(accountId, { paused: !enabled });
+      if (location) await this.update(accountId, { lat: null, lon: null });
+    },
+  };
 
   /** Pausar el perfil o pasar a incógnito (CIT-28). */
   setVisibility(accountId: string, visibility: DatingVisibility): Promise<void> {

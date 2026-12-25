@@ -9,7 +9,6 @@ import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { isCompiled } from '@/pillars/registry';
 import { plusApi } from './api';
 import { inviteLink } from './pendingInvite';
 
@@ -90,11 +89,9 @@ export default function Invite() {
           ))}
         </ListSection>
       ) : null}
-      {isCompiled('banco') ? null : (
-        <Text variant="bodySm" tone="inkMuted">
-          {t('invite.walletNote')}
-        </Text>
-      )}
+      <Text variant="bodySm" tone="inkMuted">
+        {t('invite.walletNote')}
+      </Text>
     </Screen>
   );
 }

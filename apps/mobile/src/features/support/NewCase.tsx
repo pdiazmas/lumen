@@ -30,7 +30,7 @@ export default function NewCase() {
   const [subject, setSubject] = useState('');
   const [text, setText] = useState('');
   const { data: cases } = useFocusedResource(supportApi.mine);
-  const full = (cases ?? []).filter((c) => c.status !== 'resuelto').length >= SUPPORT_OPEN_MAX;
+  const full = (cases ?? []).filter((c) => c.waitingSince).length >= SUPPORT_OPEN_MAX;
   const { errorOf, submit } = useCheckedForm(SupportOpenSchema, {
     topic,
     subject: subject.trim(),

@@ -1,3 +1,4 @@
+import type { CopyCoverage } from '@lumen/contracts';
 import { and, desc, eq } from 'drizzle-orm';
 import { accountContacts, describeAccount, findAccount, openContact } from './accounts';
 import type { BlockService } from './blocks';
@@ -7,6 +8,7 @@ import type { ModeService } from './modes';
 import type { NotificationPrefsService } from './notification-prefs';
 import type { PasskeyService } from './passkeys';
 import type { PlusService } from './plus';
+import type { SecondFactorService } from './second-factor';
 import type { Principal, SessionService } from './sessions';
 import {
   accounts,
@@ -21,6 +23,22 @@ import {
   verifications,
 } from './schema';
 
+export const IDENTITY_COPY: CopyCoverage = {
+  included: [
+    ...['accounts', 'contacts', 'verifications', 'sessions', 'recoveries', 'invitations'],
+    ...['removed_contacts', 'previous_usernames', 'modes', 'consents', 'blocks', 'passkeys'],
+    ...['notification_prefs', 'second_factors', 'subscriptions'],
+  ],
+  omitted: {
+    otp_challenges: 'códigos de un solo uso, que se borran en un día',
+    pending_logins: 'entradas a medias, que caducan en minutos',
+    webauthn_challenges: 'retos al azar de las passkeys, que caducan en minutos',
+    session_tokens: 'huellas de las llaves de cada sesión: no dicen nada y no deben salir',
+    closed_contacts: 'huellas de contactos de cuentas que ya no existen',
+    deleted_accounts: 'bajas a medias: solo el id',
+  },
+};
+
 /** Derechos RGPD sobre los datos de identidad: copia completa y borrado de la cuenta (NUC-17). */
 export class PrivacyService {
   constructor(
@@ -32,6 +50,7 @@ export class PrivacyService {
     private readonly plus: PlusService,
     private readonly blocks: BlockService,
     private readonly notificationPrefs: NotificationPrefsService,
+    private readonly secondFactor: SecondFactorService,
   ) {}
 
   /** Parte «Cuenta y ajustes» de la copia: todo lo que el módulo de identidad guarda del usuario. */
@@ -63,44 +82,50 @@ export class PrivacyService {
    */
   private async records(accountId: string) {
     const { db } = this.ctx;
-    const [devices, checks, recovered, invited, removed, names] = await Promise.all([
-      db
-        .select({
-          deviceName: sessions.deviceName,
-          platform: sessions.platform,
-          createdAt: sessions.createdAt,
-          lastSeenAt: sessions.lastSeenAt,
-          closedAt: sessions.revokedAt,
-        })
-        .from(sessions)
-        .where(eq(sessions.accountId, accountId))
-        .orderBy(desc(sessions.createdAt)),
-      db
-        .select({
-          status: verifications.status,
-          adult: verifications.isAdult,
-          startedAt: verifications.createdAt,
-          completedAt: verifications.completedAt,
-        })
-        .from(verifications)
-        .where(eq(verifications.accountId, accountId)),
-      db
-        .select({ status: recoveries.status, startedAt: recoveries.createdAt })
-        .from(recoveries)
-        .where(eq(recoveries.accountId, accountId)),
-      db
-        .select({ invitedAt: invitations.acceptedAt })
-        .from(invitations)
-        .where(eq(invitations.inviterId, accountId)),
-      db.select().from(removedContacts).where(eq(removedContacts.accountId, accountId)),
-      db
-        .select({
-          username: previousUsernames.username,
-          changedAt: previousUsernames.changedAt,
-        })
-        .from(previousUsernames)
-        .where(eq(previousUsernames.accountId, accountId)),
-    ]);
+    const [devices, checks, recovered, invited, removed, names, invitedBy, factor] =
+      await Promise.all([
+        db
+          .select({
+            deviceName: sessions.deviceName,
+            platform: sessions.platform,
+            createdAt: sessions.createdAt,
+            lastSeenAt: sessions.lastSeenAt,
+            closedAt: sessions.revokedAt,
+          })
+          .from(sessions)
+          .where(eq(sessions.accountId, accountId))
+          .orderBy(desc(sessions.createdAt)),
+        db
+          .select({
+            status: verifications.status,
+            adult: verifications.isAdult,
+            startedAt: verifications.createdAt,
+            completedAt: verifications.completedAt,
+          })
+          .from(verifications)
+          .where(eq(verifications.accountId, accountId)),
+        db
+          .select({ status: recoveries.status, startedAt: recoveries.createdAt })
+          .from(recoveries)
+          .where(eq(recoveries.accountId, accountId)),
+        db
+          .select({ invitedAt: invitations.acceptedAt })
+          .from(invitations)
+          .where(eq(invitations.inviterId, accountId)),
+        db.select().from(removedContacts).where(eq(removedContacts.accountId, accountId)),
+        db
+          .select({
+            username: previousUsernames.username,
+            changedAt: previousUsernames.changedAt,
+          })
+          .from(previousUsernames)
+          .where(eq(previousUsernames.accountId, accountId)),
+        db
+          .select({ acceptedAt: invitations.acceptedAt })
+          .from(invitations)
+          .where(eq(invitations.inviteeId, accountId)),
+        this.secondFactor.hint(accountId),
+      ]);
     return {
       deviceHistory: devices,
       verifications: checks,
@@ -111,6 +136,8 @@ export class PrivacyService {
         removedAt: row.removedAt,
       })),
       previousUsernames: names,
+      acceptedInvitation: invitedBy[0] ?? null,
+      passwordHint: factor,
     };
   }
 

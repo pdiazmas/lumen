@@ -107,9 +107,12 @@ function Review({ review, run }: { review: StaffKycReview; run: RunAction }) {
               disabled={!checks.adult}
               onConfirm={() => decide('aprobar')}
             />
-            <Button small variant="secondary" onClick={() => decide('nuevas-fotos')}>
-              Pedir nuevas fotos
-            </Button>
+            {/* En una recuperación no hay a quién pedírselas: se aprueba o se rechaza. */}
+            {review.recovery ? null : (
+              <Button small variant="secondary" onClick={() => decide('nuevas-fotos')}>
+                Pedir nuevas fotos
+              </Button>
+            )}
             <ConfirmButton
               small
               label="Rechazar"

@@ -76,8 +76,8 @@ export class AdminCasesController {
 
   /** Los últimos decididos, por si hay que reabrir uno cerrado por error. */
   @Get('cases/resolved')
-  async resolved(): Promise<ResolvedCase[]> {
-    const items = await this.moderation.cases.resolved();
+  async resolved(@CurrentStaff() me: StaffPrincipal): Promise<ResolvedCase[]> {
+    const items = await this.uninvolved(me, await this.moderation.cases.resolved());
     const team = await this.staff.team.named(items.flatMap((item) => decidersOf(item.decision)));
     const names = new Map(team.map(({ id, name }) => [id, name]));
     return items.map(({ decision, ...item }) => ({
@@ -199,7 +199,7 @@ export class AdminCasesController {
         open.map((appeal) => appeal.case),
       ),
     );
-    return open.map((appeal) => ({ ...appeal, mine: appeal.mine && theirs.has(appeal.case) }));
+    return open.filter((appeal) => theirs.has(appeal.case));
   }
 
   @Post('appeals/:id')
@@ -213,7 +213,8 @@ export class AdminCasesController {
     const grant = await this.accessTo(me, item, true);
     const outcome = body.outcome === 'revocada' ? 'aceptada' : 'desestimada';
     await this.access.record(me, `Reclamación ${outcome}`, grant);
-    await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
+    const claimant = await this.moderation.decisions.resolveAppeal(id, me.member.id, body);
+    await this.identity.staff.tellIfCutOff(claimant, 'appeal_answered');
     // Con la razón dada a la persona, un cierre propuesto en ese caso ya no viene a cuento.
     if (body.outcome === 'revocada') await this.staff.proposals.withdraw('cierre', item.id);
   }
@@ -227,7 +228,7 @@ export class AdminCasesController {
   }
 
   /** Los que no le afectan: el suyo no lo podría abrir y se quedaría el primero para siempre. */
-  private async uninvolved(me: StaffPrincipal, items: ModerationCase[]): Promise<ModerationCase[]> {
+  private async uninvolved<T extends ModerationCase>(me: StaffPrincipal, items: T[]): Promise<T[]> {
     const own = await this.access.ownership(me);
     const parties = await this.moderation.cases.partiesOf(items);
     const about = new Set(parties.flatMap(({ caseId, id }) => (own(id) ? [caseId] : [])));

@@ -20,7 +20,13 @@ import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowClosed, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { AccountDeletion } from './account-deletion';
-import { ACCOUNT_EXPORTERS, IDENTITY, type AccountExporters } from './tokens';
+import {
+  ACCOUNT_EXPORTERS,
+  IDENTITY,
+  MODE_SOURCES,
+  type AccountExporters,
+  type ModeSources,
+} from './tokens';
 
 /** Modos, privacidad por modo y consentimientos de la cuenta propia (NUC-09, NUC-10, NUC-23, NUC-24). */
 @Controller('v1')
@@ -30,20 +36,33 @@ export class PrivacyController {
     private readonly deletion: AccountDeletion,
     /** Cada módulo aporta su parte de la copia; las de pilares que no están no aparecen. */
     @Inject(ACCOUNT_EXPORTERS) private readonly exporters: AccountExporters,
+    @Inject(MODE_SOURCES) private readonly sources: ModeSources,
   ) {}
+
+  /** Los modos tal como se aplican: lo que guarda un pilar manda sobre lo elegido aquí. */
+  private async modesOf(accountId: string): Promise<ModeSettings[]> {
+    return Promise.all(
+      (await this.identity.modes.list(accountId)).map(async (settings) => ({
+        ...settings,
+        ...(await this.sources[settings.mode]?.read(accountId)),
+      })),
+    );
+  }
 
   @Get('modes')
   async modes(@CurrentPrincipal() me: Principal): Promise<{ modes: ModeSettings[] }> {
-    return { modes: await this.identity.modes.list(me.accountId) };
+    return { modes: await this.modesOf(me.accountId) };
   }
 
   @Put('modes/:mode')
-  updateMode(
+  async updateMode(
     @CurrentPrincipal() me: Principal,
     @Param('mode', new ZodPipe(ModeKeySchema)) mode: ModeKey,
     @ZodBody(UpdateModeRequestSchema) body: UpdateModeRequest,
   ): Promise<ModeSettings> {
-    return this.identity.modes.update(me.accountId, mode, body);
+    await this.sources[mode]?.write(me.accountId, body);
+    await this.identity.modes.update(me.accountId, mode, body);
+    return (await this.modesOf(me.accountId)).find((settings) => settings.mode === mode)!;
   }
 
   @Get('consents')
@@ -78,6 +97,7 @@ export class PrivacyController {
       if (section === 'account') {
         sections.account = {
           ...(await this.identity.privacy.exportAccount(me)),
+          modes: await this.modesOf(me.accountId),
           ...(await this.exporters.account?.(me.accountId)),
         };
       } else {

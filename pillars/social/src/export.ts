@@ -1,5 +1,5 @@
-import { collectExport } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { collectExport, type CopyCoverage } from '@lumen/contracts';
+import { eq, getTableName } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { SocialContext } from './context';
 import * as s from './schema';
@@ -14,6 +14,9 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   highlights: [s.highlights, s.highlights.ownerId],
   media: [s.media, s.media.ownerId],
   following: [s.follows, s.follows.followerId],
+  followers: [s.follows, s.follows.followeeId],
+  mentions: [s.mentions, s.mentions.accountId],
+  storyViews: [s.storyViews, s.storyViews.viewerId],
   bestFriends: [s.bestFriends, s.bestFriends.ownerId],
   likes: [s.likes, s.likes.accountId],
   commentLikes: [s.commentLikes, s.commentLikes.accountId],
@@ -32,6 +35,14 @@ const OWN: Record<string, [PgTable, PgColumn]> = {
   restricted: [s.restricted, s.restricted.ownerId],
   settings: [s.safety, s.safety.accountId],
   reports: [s.reports, s.reports.reporterId],
+};
+
+export const SOCIAL_COPY: CopyCoverage = {
+  included: Object.values(OWN).map(([table]) => getTableName(table)),
+  omitted: {
+    post_tags: 'etiquetas del texto, que ya va en la publicación',
+    highlight_stories: 'qué historias hay en cada destacada: van las historias y las destacadas',
+  },
 };
 
 /** Todo lo de una cuenta en Social para la copia de sus datos (NUC-17, RGPD art. 15 y 20). */

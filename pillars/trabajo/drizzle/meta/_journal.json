@@ -50,6 +50,13 @@
       "when": 1798161661302,
       "tag": "0006_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798208899882,
+      "tag": "0007_nombre_en_actividad",
+      "breakpoints": true
     }
   ]
 }

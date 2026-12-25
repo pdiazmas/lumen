@@ -447,7 +447,8 @@ describe('moderación y panel interno (TRV-07, TRV-11, TRV-22, CUM-02, SEC-21)',
       .send({ text: 'No he acosado a nadie.' })
       .expect(201);
     const appeals = await http().get('/v1/admin/moderation/appeals').set(ops).expect(200);
-    expect(appeals.body).toMatchObject([{ mine: false }]);
+    // La suya no le sale: la resuelve otra persona.
+    expect(appeals.body).toEqual([]);
     const denied = await http()
       .get('/v1/admin/platform/audit')
       .query({ text: 'le afecta a sí mismo' })

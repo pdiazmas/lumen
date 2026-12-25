@@ -325,7 +325,6 @@
     "compartmentsText": "Cada mode és un perfil a part: el que mostres en un no es veu als altres.",
     "privacyTitle": "Modes i privadesa",
     "viewing": "Estàs veient els ajustos del mode {{mode}}.",
-    "disabled": "Aquest mode està desactivat.",
     "enabled": "Mode actiu",
     "whoSees": "Qui et veu",
     "visibility": "Perfil",
@@ -350,31 +349,21 @@
     "allow": "Permetre",
     "deny": "No permetre",
     "crossing": {
-      "cross_contacts_dating": {
-        "title": "Suggerir a Cites amics d’amics",
-        "sub": "Fa servir els teus contactes de Social",
-        "ask": "Vols fer servir els teus contactes de Social a Cites?",
-        "text": "Cites podrà saber qui són els teus amics per suggerir-te persones properes i amagar-te de qui triïs. No veurà les teves publicacions ni els teus missatges.",
-        "data": "Llista de contactes",
-        "user": "Cites"
-      },
-      "cross_reviews_work": {
-        "title": "Mostrar a Feina les teves ressenyes de Menjar",
-        "sub": "Apareixen al teu perfil professional",
-        "ask": "Vols mostrar les teves ressenyes de Menjar a Feina?",
-        "text": "Feina mostrarà al teu perfil professional les ressenyes que publiques a Menjar. No veurà les teves comandes.",
-        "data": "Ressenyes de Menjar",
-        "user": "Feina"
-      },
       "cross_orders_food": {
         "title": "Fer servir les teves comandes per recomanar restaurants",
         "sub": "Només dins de Menjar",
         "ask": "Vols fer servir les teves comandes per recomanar-te restaurants?",
-        "text": "Menjar farà servir el que demanes per suggerir-te llocs. Ningú més ho veurà.",
+        "text": "Menjar farà servir el que demanes per suggerir-te llocs semblants. Ningú més ho veurà. El que ja has demanat surt sempre a «Repeteix la comanda».",
         "data": "Historial de comandes",
         "user": "Menjar"
       }
-    }
+    },
+    "off": {
+      "social": "Apagat: ningú veu el teu perfil ni el que vas publicar. Encén-lo per publicar.",
+      "dating": "Apagat: el teu perfil de Cites no surt a ningú nou",
+      "work": "Apagat al teu perfil. Les teves candidatures segueixen en marxa."
+    },
+    "modeDisabled": "Tens Social apagat. Encén-lo a Configuració › Modes i privacitat per publicar."
   },
   "privacy": {
     "consentsTitle": "Les teves dades, les teves regles",
@@ -383,7 +372,6 @@
     "essentialSub": "Necessari. No es pot desactivar.",
     "analyticsSub": "Ens ajuda a millorar. Sense el teu nom.",
     "adsSub": "Desactivada per defecte.",
-    "newsSub": "Per notificació o correu.",
     "consentsNote": "Guardem la data i la versió de cada resposta.",
     "consentsWhere": "Ho pots canviar a Configuració › Centre de privadesa.",
     "saveContinue": "Desar i continuar",
@@ -401,11 +389,11 @@
     "centerTitle": "Centre de privadesa",
     "yourData": "Les teves dades",
     "download": "Descarregar les meves dades",
-    "downloadSub": "Les teves dades principals en un fitxer",
+    "downloadSub": "Tot el que guardem de tu, en un fitxer. Les fotos i els vídeos no hi van.",
     "permissions": "Permisos concedits",
     "permissionsSub": "Del mòbil, i l’historial de les teves respostes",
     "consents": "Consentiments",
-    "consentsSub": "Analítica, publicitat i novetats",
+    "consentsSub": "Analítica i publicitat",
     "danger": "Zona delicada",
     "delete": "Esborrar el meu compte",
     "deleteSub": "Elimina les teves dades, tret del que obliga la llei",
@@ -1849,8 +1837,8 @@
     "newText": "Explica'ns què passa",
     "newHint": "Ho llegeix una persona de l'equip. No hi posis codis, contrasenyes ni dades de targeta.",
     "newSend": "Obrir el cas",
-    "tooManyTitle": "Tens 5 casos oberts",
-    "tooMany": "Escriu en un d'ells o espera que el resolguem.",
+    "tooManyTitle": "Tens 5 casos esperant resposta",
+    "tooMany": "Escriu en un d'ells o espera que et contestem.",
     "guide": {
       "nucleo": "Compte i seguretat",
       "social": "Social i missatges",
@@ -2231,7 +2219,10 @@
     "cancelled": "Continues amb els avantatges fins al {{date}}. No es renovarà.",
     "trialUntil": "Prova gratis fins al {{date}}.",
     "renewsOn": "Es renova el {{date}}.",
-    "cancelText": "Conserves els avantatges fins que s’acabi el que ja tens. Després no es renova."
+    "cancelText": "Conserves els avantatges fins que s’acabi el que ja tens. Després no es renova.",
+    "needsVerification": "Cal que et verifiquis",
+    "needsVerificationText": "Els avantatges de Plus són de Cites, on només entren persones verificades majors d’edat. Verifica’t abans de subscriure-t’hi.",
+    "adultsOnlyText": "Els avantatges de Plus són de Cites, que és només per a majors d’edat."
   },
   "invite": {
     "title": "Convida els teus amics",

@@ -11,7 +11,7 @@ export type SupportStatus = z.infer<typeof SupportStatusSchema>;
 
 export const SUPPORT_TEXT_MAX = 2000;
 export const SUPPORT_SUBJECT_MAX = 120;
-/** Casos sin resolver a la vez por persona, para que la cola no se llene de duplicados. */
+/** Casos esperando respuesta del equipo a la vez por persona, para que la cola no se llene de duplicados. */
 export const SUPPORT_OPEN_MAX = 5;
 
 const SupportTextSchema = visibleText(SUPPORT_TEXT_MAX);

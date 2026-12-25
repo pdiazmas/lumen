@@ -1,4 +1,4 @@
-import { LumenError, type CvDocument, type Locale } from '@lumen/contracts';
+import { isEmptyCopy, LumenError, type CvDocument, type Locale } from '@lumen/contracts';
 import { AlertService } from './alerts';
 import { ApplicationService } from './applications';
 import { trabajoCenterSource } from './center';
@@ -6,6 +6,7 @@ import { CompanyService } from './companies';
 import type { TrabajoContext } from './context';
 import { ContractService } from './contracts';
 import { cvFileName, cvPdf } from './cv';
+import { exportTrabajoRows } from './export';
 import { JobService } from './jobs';
 import { CoverLetterService } from './letters';
 import { TrabajoModeration } from './moderation';
@@ -15,6 +16,7 @@ import { linkDemoVenue, seedDemo } from './seed';
 import { StatsService } from './stats';
 
 export * from './context';
+export { TRABAJO_COPY } from './export';
 export * as trabajoSchema from './schema';
 
 /** Carpeta con las migraciones SQL del esquema `trabajo`. */
@@ -60,17 +62,16 @@ export function createTrabajo(ctx: TrabajoContext) {
 
     /** Copia de los datos de Trabajo de una cuenta (NUC-13): perfil, candidaturas y alertas. */
     async exportAccount(accountId: string) {
-      const [profile, sent, saved, signed, written] = await Promise.all([
+      const [profile, sent, saved, signed, written, rows] = await Promise.all([
         profiles.get(accountId),
         applications.list(accountId),
         alerts.list(accountId),
         contracts.listMine(accountId),
         letters.list(accountId),
+        exportTrabajoRows(ctx, accountId),
       ]);
-      if (!profile && !sent.length && !saved.length && !signed.length && !written.length) {
-        return null;
-      }
-      return {
+      const copy = {
+        ...rows,
         profile: profile ? [profile] : [],
         applications: sent.map(({ job, status, createdAt }) => ({
           job: job.title,
@@ -84,6 +85,7 @@ export function createTrabajo(ctx: TrabajoContext) {
           ({ id: _id, side: _side, companyId: _company, ...contract }) => contract,
         ),
       };
+      return isEmptyCopy(copy) ? null : copy;
     },
 
     /** Baja de la cuenta (NUC-14): fuera perfil, candidaturas, alertas, denuncias y membresías. */

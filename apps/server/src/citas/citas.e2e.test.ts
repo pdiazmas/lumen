@@ -85,7 +85,7 @@ describe('rutas de Citas (CIT-01, CIT-02, CIT-03, CIT-05, CIT-06, CIT-07, CIT-10
       .expect(200);
     expect(copy.body.sections.dating.profile).toMatchObject({ own: true, job: 'Enfermera' });
     expect(copy.body.sections.dating.profile.birthDate).not.toBeNull();
-    expect(copy.body.sections.dating.preferences).toHaveLength(1);
+    expect(copy.body.sections.dating.preferences).toMatchObject({ interestedIn: ['mujer'] });
 
     await upload(marta.auth, 'voice', Buffer.from('no soy un audio')).expect(400);
     await http().delete('/v1/citas/profile').set(marta.auth).expect(204);

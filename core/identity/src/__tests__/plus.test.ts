@@ -35,6 +35,16 @@ describe('LUMEN Plus (NUC-21)', () => {
     expect(again).toMatchObject({ tier: 'total', trial: false });
   });
 
+  test('un menor no puede suscribirse, porque todo lo que da es de Citas', async () => {
+    const { account } = await signUp(env);
+    env.verifier.outcome = 'underage';
+    const { sessionId } = await env.identity.verification.start(account.id);
+    await env.identity.verification.complete(account.id, sessionId);
+    await expect(env.identity.plus.subscribe(account.id, buy('plus'))).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
   test('sin cancelar se renueva cada 30 días y cambiar de nivel mantiene la fecha', async () => {
     const { account } = await signUp(env);
     const first = await env.identity.plus.subscribe(account.id, buy('plus'));
@@ -49,6 +59,24 @@ describe('LUMEN Plus (NUC-21)', () => {
 });
 
 describe('invitaciones (TRV-13)', () => {
+  test('dos personas no pueden invitarse la una a la otra, ni a la vez', async () => {
+    const marta = await person('marta', '+34600000301');
+    const jordi = await person('jordi', '+34600000302');
+    const results = await Promise.allSettled([
+      env.identity.invitations.accept(marta, 'jordi'),
+      env.identity.invitations.accept(jordi, 'marta'),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+  });
+
+  test('el enlace enviado vale tras cambiar de @usuario', async () => {
+    const marta = await person('marta', '+34600000401');
+    const jordi = await person('jordi', '+34600000402');
+    await env.identity.usernames.set(marta, { username: 'martavila', displayName: 'Marta' });
+    await env.identity.invitations.accept(jordi, 'marta');
+    expect((await env.identity.invitations.mine(marta)).invitations).toHaveLength(1);
+  });
+
   test('cuenta a quien se registra con tu código y paga al verificarse', async () => {
     const marta = await person('marta', '+34600000101');
     const jordi = await person('jordi', '+34600000102');

@@ -27,14 +27,29 @@ const forReporter = (row: CaseRow, outcome: MyDecision): MyDecision => ({
 export class MineService {
   constructor(private readonly ctx: ModerationContext) {}
 
-  async get(accountId: string): Promise<MyModeration> {
-    const reported = await this.ctx.db
+  /** Para la copia de datos (NUC-17): todas las denuncias, y lo que escribió al reclamar. */
+  async export(accountId: string) {
+    const written = await this.ctx.db
+      .select({
+        text: appeals.text,
+        status: appeals.status,
+        resolution: appeals.resolution,
+        createdAt: appeals.createdAt,
+      })
+      .from(appeals)
+      .where(eq(appeals.accountId, accountId));
+    return { ...(await this.get(accountId, null)), appeals: written };
+  }
+
+  async get(accountId: string, limit: number | null = 50): Promise<MyModeration> {
+    const mine = this.ctx.db
       .select({ report: reports, case: cases })
       .from(reports)
       .innerJoin(cases, eq(cases.id, reports.caseId))
       .where(eq(reports.reporterId, accountId))
       .orderBy(desc(reports.createdAt))
-      .limit(50);
+      .$dynamic();
+    const reported = await (limit ? mine.limit(limit) : mine);
     // Solo medidas, y todas: una denuncia archivada no se le cuenta, porque solo sabría que la
     // denunciaron, y muchas no pueden tapar la medida que sí tiene (RIN-01).
     const affected = await this.ctx.db

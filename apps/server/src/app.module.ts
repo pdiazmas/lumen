@@ -18,6 +18,8 @@ import { DirectoryController } from './identity/directory.controller';
 import { DEV_OUTBOX, DevOutbox, DevOutboxController } from './identity/dev-outbox';
 import {
   ACCOUNT_EXPORTERS,
+  MODE_SOURCES,
+  type ModeSources,
   ACCOUNT_PURGERS,
   ACCOUNT_SETTLERS,
   BLOCK_LISTENERS,
@@ -187,8 +189,9 @@ export class AppModule {
     const exporters: AccountExporters = {
       // Lo de los servicios comunes va con la cuenta: denuncias hechas y recibidas, y soporte.
       account: async (id: string) => ({
-        ...(moderation ? { moderation: await moderation.mine.get(id) } : {}),
+        ...(moderation ? { moderation: await moderation.mine.export(id) } : {}),
         ...(support ? { support: await support.cases.export(id) } : {}),
+        ...(messaging ? { messaging: await messaging.exportAccount(id) } : {}),
       }),
       ...(social ? { posts: (id: string) => social.exportAccount(id) } : {}),
       ...(citas ? { dating: (id: string) => citas.exportAccount(id) } : {}),
@@ -196,6 +199,10 @@ export class AppModule {
       ...(comida ? { orders: (id: string) => comida.exportAccount(id) } : {}),
       ...(tienda ? { shop: (id: string) => tienda.exportAccount(id) } : {}),
       ...(trabajo ? { applications: (id: string) => trabajo.exportAccount(id) } : {}),
+    };
+    const modeSources: ModeSources = {
+      ...(social ? { social: social.profiles.mode } : {}),
+      ...(citas ? { dating: citas.profiles.mode } : {}),
     };
     const blockListeners: BlockListener[] = [social, citas, wallet].flatMap((pillar) =>
       pillar ? [(a: string, b: string) => pillar.onBlocked(a, b)] : [],
@@ -246,6 +253,7 @@ export class AppModule {
           { provide: ACCOUNT_SETTLERS, useValue: settlers },
           AccountDeletion,
           { provide: ACCOUNT_EXPORTERS, useValue: exporters },
+          { provide: MODE_SOURCES, useValue: modeSources },
           { provide: BLOCK_LISTENERS, useValue: blockListeners },
           { provide: CENTER_SOURCES, useValue: centerSources },
         ]

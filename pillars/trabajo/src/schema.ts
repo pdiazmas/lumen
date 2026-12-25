@@ -166,6 +166,8 @@ export const activity = trabajo.table(
     actorName: text('actor_name').notNull(),
     action: text('action').notNull(),
     subject: text('subject').notNull(),
+    /** La persona que nombra `subject`, si nombra a una: al darse de baja se borra (PRO-04). */
+    subjectId: uuid('subject_id'),
     at: at('at').notNull(),
   },
   (t) => [index('activity_company_idx').on(t.companyId, t.id)],

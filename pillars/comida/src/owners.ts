@@ -330,7 +330,8 @@ export class OwnerService {
   async purge(ownerId: string): Promise<void> {
     await this.ctx.db
       .update(restaurants)
-      .set({ active: false, ownerId: null })
+      // El nombre queda en los pedidos de los demás; lo demás del local ya no le hace falta a nadie.
+      .set({ active: false, ownerId: null, address: '', description: '' })
       .where(eq(restaurants.ownerId, ownerId));
   }
 }

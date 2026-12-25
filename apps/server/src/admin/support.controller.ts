@@ -46,9 +46,7 @@ export class AdminSupportController {
   @Get('cases')
   async queue(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportQueue> {
     const { cases, total } = await this.support.cases.queue();
-    // El suyo no lo podría abrir (PER-14).
-    const own = await this.access.ownership(me);
-    const theirs = cases.filter((item) => !own(item.accountId));
+    const theirs = await this.notOwn(me, cases);
     await this.listed(me, 'Cola de soporte', theirs);
     return { cases: await this.named(theirs), total: total - cases.length + theirs.length };
   }
@@ -56,9 +54,15 @@ export class AdminSupportController {
   /** Los últimos resueltos, por si hay que reabrir uno cerrado por error. */
   @Get('cases/resolved')
   async resolved(@CurrentStaff() me: StaffPrincipal): Promise<StaffSupportCase[]> {
-    const cases = await this.support.cases.resolved();
+    const cases = await this.notOwn(me, await this.support.cases.resolved());
     await this.listed(me, 'Casos de soporte resueltos', cases);
     return this.named(cases);
+  }
+
+  /** Sin los suyos, que no podría abrir (PER-14). */
+  private async notOwn<T extends { accountId: string }>(me: StaffPrincipal, items: T[]) {
+    const own = await this.access.ownership(me);
+    return items.filter((item) => !own(item.accountId));
   }
 
   /** La cola dice cómo se llama cada persona: queda quién las ha visto (REP9-10). */
@@ -91,8 +95,10 @@ export class AdminSupportController {
     @IdParam('id') id: string,
     @ZodBody(StaffSupportReplySchema) body: StaffSupportReply,
   ): Promise<void> {
-    await this.audited(me, await this.unresolved(id), 'Respuesta de soporte');
+    const item = await this.unresolved(id);
+    await this.audited(me, item, 'Respuesta de soporte');
     await this.support.cases.reply(me.member, id, body.text, new Date(body.seenAt));
+    await this.identity.staff.tellIfCutOff(item.accountId, 'support_answered');
   }
 
   @Post('cases/:id/resolve')
@@ -102,8 +108,10 @@ export class AdminSupportController {
     @IdParam('id') id: string,
     @ZodBody(StaffSupportSeenSchema) body: StaffSupportSeen,
   ): Promise<void> {
-    await this.audited(me, await this.unresolved(id), 'Caso resuelto');
+    const item = await this.unresolved(id);
+    await this.audited(me, item, 'Caso resuelto');
     await this.support.cases.resolve(id, new Date(body.seenAt));
+    await this.identity.staff.tellIfCutOff(item.accountId, 'support_answered');
   }
 
   @Post('cases/:id/reopen')
@@ -125,9 +133,10 @@ export class AdminSupportController {
   async announceCall(@CurrentStaff() me: StaffPrincipal, @IdParam('id') id: string): Promise<void> {
     if (!this.wallet) throw new LumenError('NOT_FOUND');
     const item = await this.unresolved(id);
-    // Sin verificar no entra en Banco, y la app no se lo podría confirmar (JOR-06).
+    // Sin verificar, congelada o cerrada no entra en Banco, y la app no se lo podría confirmar (JOR-06).
     const { verification } = await this.identity.staff.account(item.accountId);
-    if (verification !== 'approved') throw new LumenError('FORBIDDEN');
+    if (verification !== 'approved' || (await this.identity.staff.isCutOff(item.accountId)))
+      throw new LumenError('FORBIDDEN');
     await this.audited(me, item, 'Llamada anunciada');
     await this.wallet.fraud.announceCall(item.accountId);
   }
