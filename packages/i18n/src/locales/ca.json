@@ -2616,7 +2616,13 @@
       "note": "Els diners surten del teu compte el dia que toca. Si no hi ha saldo, ho provem fins l’endemà i t’avisem.",
       "startsWrong": "Tria un dia de demà endavant, dins d’un any.",
       "retrying": "No va sortir el {{date}}. Ho tornem a provar",
-      "tooMany": "Has arribat al màxim de pagaments programats. Cancel·la’n algun abans."
+      "tooMany": "Has arribat al màxim de pagaments programats. Cancel·la’n algun abans.",
+      "ended": "No va sortir el {{date}} i ja no es provarà",
+      "payNow": "Pagar ara",
+      "remove": "Treure",
+      "removeTo": "Treure de la llista el pagament a {{name}}",
+      "cancelConfirm": "Cancel·lar els pagaments",
+      "keep": "Mantenir el pagament"
     },
     "subs": {
       "title": "Subscripcions",
@@ -2637,7 +2643,6 @@
       "text": "Explica què passa amb aquest càrrec ({{merchant}}). El revisem amb l’entitat de la targeta.",
       "details": "Què ha passat",
       "send": "Envia la reclamació",
-      "sent": "Reclamació enviada. La veuràs a Banc, a Reclamacions.",
       "reason": {
         "no-reconozco": "No reconec aquest càrrec",
         "no-recibido": "No he rebut el que vaig pagar",
@@ -2649,7 +2654,9 @@
         "aceptada": "Acceptada",
         "rechazada": "Rebutjada"
       },
-      "already": "Ja has reclamat aquest càrrec. Mira-ho a Reclamacions."
+      "already": "Ja has reclamat aquest càrrec. Mira-ho a Reclamacions.",
+      "see": "Reclamació: {{status}}",
+      "tooLate": "Ha passat el termini per reclamar aquest càrrec."
     },
     "cashback": {
       "title": "Cashback",
@@ -2725,7 +2732,32 @@
     "splitText": "Cada persona rep un avís i decideix si paga la seva part.",
     "balanceHidden": "Saldo amagat",
     "hideBalance": "Amaga el saldo",
-    "showBalance": "Mostra el saldo"
+    "showBalance": "Mostra el saldo",
+    "uncertain": "No hem rebut resposta. Mira els teus moviments o torna-ho a provar: no es farà dues vegades.",
+    "moreFailed": "No s'han pogut carregar més moviments.",
+    "transferFrom": "Encara no pots transferir a aquest banc. Podràs a partir del {{date}}; a comptes de LUMEN ja pots.",
+    "nameMismatch": "El nom no coincideix amb el del titular d'aquest compte. Comprova-ho abans d'enviar: no es pot anul·lar.",
+    "ordinary": "Ordinària",
+    "transferSpeed": "Tipus",
+    "arrivesOn": "Arribada",
+    "onTheWay": "En camí",
+    "shareReceipt": "Compartir justificant",
+    "payAgain": "Repetir aquest pagament",
+    "potGoalOnly": "Objectiu: {{goal}}",
+    "keepCard": "Conservar la targeta",
+    "declined": "Compres rebutjades",
+    "declineReason": {
+      "inactiva": "La targeta no està activada.",
+      "congelada": "La targeta està congelada.",
+      "caducada": "La targeta ha caducat.",
+      "canal": "Tens apagada aquesta manera de pagar.",
+      "extranjero": "Tens apagats els pagaments a l'estranger.",
+      "categoria": "Has bloquejat aquest tipus de comerç.",
+      "limite": "Supera el teu límit mensual.",
+      "comercio": "Has bloquejat aquest comerç.",
+      "saldo": "No tenies prou saldo.",
+      "seguridad": "Els teus enviaments estaven aturats per seguretat."
+    }
   },
   "comida": {
     "all": "Tot",

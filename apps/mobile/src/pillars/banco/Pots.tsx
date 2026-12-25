@@ -18,11 +18,15 @@ import { useBalance } from './useBalance';
 export function usePotProgress() {
   const { t } = useTranslation();
   const euros = useEuros();
-  const { spoken } = useBalance();
-  return (pot: Pot) =>
-    pot.goalCents
-      ? t('banco.potProgress', { saved: spoken(pot.balanceCents), goal: euros(pot.goalCents) })
-      : t('banco.noGoal');
+  const { hidden } = useBalance();
+  return (pot: Pot) => {
+    if (!pot.goalCents) return t('banco.noGoal');
+    const goal = euros(pot.goalCents);
+    // «Oculto de 900 €» no se entiende: con el saldo tapado queda el objetivo.
+    return hidden
+      ? t('banco.potGoalOnly', { goal })
+      : t('banco.potProgress', { saved: euros(pot.balanceCents), goal });
+  };
 }
 
 function NewPot({ onCreated, onClose }: { onCreated: (pot: Pot) => void; onClose: () => void }) {

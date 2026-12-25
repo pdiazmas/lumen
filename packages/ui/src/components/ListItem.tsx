@@ -56,16 +56,24 @@ export function ListItem({
   const stacked = allowFontScaling && fontScale > 1.5 && Boolean(amount || trailing);
   // Dos líneas de letra grande son cuatro palabras: ahí no se corta.
   const lines = fullText || (allowFontScaling && fontScale > 1.3) ? undefined : 2;
-  const side = (
-    <>
-      {amount ? (
-        <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
-          {amount}
-        </Text>
-      ) : null}
-      {trailing}
-    </>
-  );
+  const price = amount ? (
+    <Text variant="amount" tone={incoming ? 'success' : 'ink'} align="right">
+      {amount}
+    </Text>
+  ) : null;
+  // Uno al lado del otro dejarían el título sin sitio: la insignia o el botón va bajo el importe.
+  const side =
+    price && trailing && !stacked ? (
+      <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+        {price}
+        {trailing}
+      </View>
+    ) : (
+      <>
+        {price}
+        {trailing}
+      </>
+    );
   const sideRow = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>{side}</View>
   );

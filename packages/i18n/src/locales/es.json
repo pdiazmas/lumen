@@ -2616,7 +2616,13 @@
       "note": "El dinero sale de tu cuenta el día que toca. Si no hay saldo, lo intentamos hasta el día siguiente y te avisamos.",
       "startsWrong": "Elige un día de mañana en adelante, dentro de un año.",
       "retrying": "No salió el {{date}}. Lo volvemos a intentar",
-      "tooMany": "Has llegado al máximo de pagos programados. Cancela alguno antes."
+      "tooMany": "Has llegado al máximo de pagos programados. Cancela alguno antes.",
+      "ended": "No salió el {{date}} y ya no se intentará",
+      "payNow": "Pagar ahora",
+      "remove": "Quitar",
+      "removeTo": "Quitar de la lista el pago a {{name}}",
+      "cancelConfirm": "Cancelar los pagos",
+      "keep": "Mantener el pago"
     },
     "subs": {
       "title": "Suscripciones",
@@ -2637,7 +2643,6 @@
       "text": "Cuéntanos qué pasa con el cargo de {{merchant}}. Lo revisamos con la entidad de la tarjeta.",
       "details": "Qué ha pasado",
       "send": "Enviar reclamación",
-      "sent": "Reclamación enviada. La verás en Banco, en Reclamaciones.",
       "reason": {
         "no-reconozco": "No reconozco este cargo",
         "no-recibido": "No he recibido lo que pagué",
@@ -2649,7 +2654,9 @@
         "aceptada": "Aceptada",
         "rechazada": "Rechazada"
       },
-      "already": "Ya has reclamado este cargo. Míralo en Reclamaciones."
+      "already": "Ya has reclamado este cargo. Míralo en Reclamaciones.",
+      "see": "Reclamación: {{status}}",
+      "tooLate": "Ha pasado el plazo para reclamar este cargo."
     },
     "cashback": {
       "title": "Cashback",
@@ -2725,7 +2732,32 @@
     "splitText": "Cada persona recibe un aviso y decide si paga su parte.",
     "balanceHidden": "Saldo oculto",
     "hideBalance": "Ocultar el saldo",
-    "showBalance": "Mostrar el saldo"
+    "showBalance": "Mostrar el saldo",
+    "uncertain": "No hemos recibido respuesta. Mira tus movimientos o vuelve a intentarlo: no se hará dos veces.",
+    "moreFailed": "No se han podido cargar más movimientos.",
+    "transferFrom": "Aún no puedes transferir a este banco. Podrás a partir del {{date}}; a cuentas de LUMEN ya puedes.",
+    "nameMismatch": "El nombre no coincide con el del titular de esta cuenta. Compruébalo antes de enviar: no se puede anular.",
+    "ordinary": "Ordinaria",
+    "transferSpeed": "Tipo",
+    "arrivesOn": "Llegada",
+    "onTheWay": "En camino",
+    "shareReceipt": "Compartir justificante",
+    "payAgain": "Repetir este pago",
+    "potGoalOnly": "Objetivo: {{goal}}",
+    "keepCard": "Conservar la tarjeta",
+    "declined": "Compras rechazadas",
+    "declineReason": {
+      "inactiva": "La tarjeta no está activada.",
+      "congelada": "La tarjeta está congelada.",
+      "caducada": "La tarjeta ha caducado.",
+      "canal": "Tienes apagada esa forma de pagar.",
+      "extranjero": "Tienes apagados los pagos en el extranjero.",
+      "categoria": "Has bloqueado ese tipo de comercio.",
+      "limite": "Pasa de tu límite mensual.",
+      "comercio": "Has bloqueado ese comercio.",
+      "saldo": "No tenías saldo suficiente.",
+      "seguridad": "Tus envíos estaban parados por seguridad."
+    }
   },
   "comida": {
     "all": "Todo",

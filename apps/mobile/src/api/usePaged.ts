@@ -68,6 +68,8 @@ export function usePaged<T>(fetchPage: (cursor: string | null) => Promise<Page<T
     next,
     loaded,
     failed: errorCode !== null && !loaded,
+    /** Falló al pedir más: lo que ya había sigue a la vista. */
+    moreFailed: errorCode !== null && loaded,
     busy,
     reload,
     more,

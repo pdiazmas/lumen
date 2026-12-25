@@ -31,10 +31,10 @@ export function DisputeSheet({
       if (!reason) return;
       onDone(await bancoApi.dispute(movementId, { reason, details: details.trim() }));
     },
-    { CONFLICT: 'banco.dispute.already' },
+    { CONFLICT: 'banco.dispute.already', VALIDATION_FAILED: 'banco.dispute.tooLate' },
   );
   return (
-    <Sheet visible title={t('banco.dispute.open')} onClose={onClose}>
+    <Sheet visible title={t('banco.dispute.open')} onClose={onClose} busy={send.busy}>
       <Text tone="inkMuted">{t('banco.dispute.text', { merchant })}</Text>
       <View accessibilityRole="radiogroup">
         {DISPUTE_REASONS.map((item, i) => (

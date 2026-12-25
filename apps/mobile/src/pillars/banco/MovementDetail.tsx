@@ -1,9 +1,10 @@
-import { DISPUTE_WINDOW_DAYS } from '@lumen/contracts';
-import { Badge, Button, EmptyState, Text, space } from '@lumen/ui';
+import { DISPUTE_WINDOW_DAYS, type Movement, type MovementDetails } from '@lumen/contracts';
+import { Badge, Button, IconButton, StatusText, Text, space } from '@lumen/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
+import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -13,6 +14,8 @@ import { useFormatDate } from '@/shell/useFormatDate';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { DisputeSheet } from './DisputeSheet';
+import { formatIban } from './money';
+import { ReturnDebitSheet, useReturnLabel } from './ReturnDebitSheet';
 import { useMovementText } from './useMovementText';
 
 const DAY_MS = 86_400_000;
@@ -20,114 +23,232 @@ const DAY_MS = 86_400_000;
 const inDisputeWindow = (at: string) =>
   Date.now() - new Date(at).getTime() < DISPUTE_WINDOW_DAYS * DAY_MS;
 
-/** Detalle de un movimiento (m-ban-movimiento, BAN-02). */
+/** Cómo está: una transferencia ordinaria aún puede ir de camino y un recibo, haberse devuelto. */
+function StateBadge({ details }: { details: MovementDetails }) {
+  const { t } = useTranslation();
+  if (details.transfer?.arrivesOn) return <Badge label={t('banco.onTheWay')} tone="warning" />;
+  if (details.debit?.returned) return <Badge label={t('banco.debits.returned')} />;
+  return <Badge label={t('banco.completed')} tone="success" icon="confirmar" />;
+}
+
+/** Un cargo con tarjeta: reclamarlo si salió mal (BAN-33) y rechazar los próximos de ese comercio (BAN-07). */
+function CardChargeActions({
+  movement,
+  details,
+  onChanged,
+}: {
+  movement: Movement;
+  details: MovementDetails;
+  onChanged: () => Promise<unknown>;
+}) {
+  const { t } = useTranslation();
+  const [sheet, setSheet] = useState<'block' | 'dispute' | null>(null);
+  const merchant = movement.concept;
+  const { dispute, merchantBlocked } = details;
+  const unblock = useAction(async () => {
+    await bancoApi.unblockMerchant(merchant);
+    await onChanged();
+  });
+  const done = async () => {
+    setSheet(null);
+    await onChanged();
+  };
+  return (
+    <>
+      {dispute ? (
+        <Button
+          label={t('banco.dispute.see', { status: t(`banco.dispute.status.${dispute.status}`) })}
+          variant="secondary"
+          block
+          onPress={() => router.push('/banco/reclamaciones')}
+        />
+      ) : inDisputeWindow(movement.at) ? (
+        <Button
+          label={t('banco.dispute.open')}
+          variant="ghost"
+          block
+          onPress={() => setSheet('dispute')}
+        />
+      ) : null}
+      {merchantBlocked ? (
+        <Text tone="inkMuted" align="center" accessibilityLiveRegion="polite">
+          {t('banco.merchantBlocked', { merchant })}
+        </Text>
+      ) : null}
+      <StatusText message={unblock.error} />
+      <Button
+        label={
+          merchantBlocked ? t('banco.unblockMerchant', { merchant }) : t('banco.blockMerchant')
+        }
+        variant="ghost"
+        block
+        loading={unblock.busy}
+        onPress={() => (merchantBlocked ? void unblock.run() : setSheet('block'))}
+      />
+      {sheet === 'dispute' ? (
+        <DisputeSheet
+          movementId={movement.id}
+          merchant={merchant}
+          onDone={() => void done()}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+      {sheet === 'block' ? (
+        <ConfirmSheet
+          title={t('banco.blockMerchant')}
+          text={t('banco.blockMerchantText', { merchant })}
+          messages={{ CONFLICT: 'banco.tooManyBlocks' }}
+          onConfirm={async () => {
+            await bancoApi.blockMerchant(merchant);
+            await done();
+          }}
+          onClose={() => setSheet(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Devolver un recibo desde su movimiento, mientras esté en plazo (BAN-39). */
+function ReturnDebit({ movement, onReturned }: { movement: Movement; onReturned: () => unknown }) {
+  const [open, setOpen] = useState(false);
+  const label = useReturnLabel();
+  const debit = {
+    id: movement.id,
+    creditor: movement.concept,
+    amountCents: -movement.amountCents,
+  };
+  return (
+    <>
+      <Button label={label(debit)} variant="ghost" block onPress={() => setOpen(true)} />
+      {open ? (
+        <ReturnDebitSheet debit={debit} onReturned={onReturned} onClose={() => setOpen(false)} />
+      ) : null}
+    </>
+  );
+}
+
+/** Detalle de un movimiento (m-ban-movimiento, BAN-02): sus datos y lo que se puede hacer con él. */
 export default function MovementDetail() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: movement, failed } = useResource(useCallback(() => bancoApi.movement(id), [id]));
-  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  const { data, failed, missing, reload } = useResource(
+    useCallback(async () => {
+      const [movement, details] = await Promise.all([
+        bancoApi.movement(id),
+        bancoApi.movementDetails(id),
+      ]);
+      return { movement, details };
+    }, [id]),
+  );
+  const dateTime = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
+  const day = useFormatDate({ dateStyle: 'medium', timeZone: 'UTC' });
   const text = useMovementText();
-  const shown = movement ? text(movement) : null;
-  const [blocking, setBlocking] = useState(false);
-  const [blocked, setBlocked] = useState(false);
-  const [disputing, setDisputing] = useState(false);
-  const [disputed, setDisputed] = useState(false);
-  const block = async (merchant: string) => {
-    await bancoApi.blockMerchant(merchant);
-    setBlocking(false);
-    setBlocked(true);
-  };
+  const header = (share?: () => void) => (
+    <ScreenHeader
+      title={t('banco.detail')}
+      leading={<BackButton />}
+      actions={
+        share ? (
+          <IconButton icon="compartir" label={t('banco.shareReceipt')} onPress={share} />
+        ) : undefined
+      }
+    />
+  );
+  if (!data) {
+    return (
+      <Screen header={header()} onRefresh={reload} failed={failed} missing={missing}>
+        {null}
+      </Screen>
+    );
+  }
+  const { movement, details } = data;
+  const { transfer } = details;
+  const { kind, counterparty } = movement;
+  const shown = text(movement);
+  const paid = -movement.amountCents;
+  const rows = [
+    { label: t('banco.date'), value: dateTime(movement.at) },
+    ...(transfer
+      ? [
+          { label: t('banco.iban'), value: formatIban(transfer.iban) },
+          {
+            label: t('banco.transferSpeed'),
+            value: t(transfer.instant ? 'banco.instant' : 'banco.ordinary'),
+          },
+          ...(transfer.arrivesOn
+            ? [
+                {
+                  label: t('banco.arrivesOn'),
+                  value: day(`${transfer.arrivesOn}T12:00:00Z`),
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(shown.note || transfer?.concept
+      ? [{ label: t('banco.concept'), value: shown.note || transfer!.concept }]
+      : []),
+    { label: t('banco.reference'), value: movement.reference },
+  ];
+  const share = () =>
+    void Share.share({
+      message: [
+        `${shown.title} · ${shown.amount}`,
+        ...rows.map((row) => `${row.label}: ${row.value}`),
+      ].join('\n'),
+    });
   return (
-    <Screen header={<ScreenHeader title={t('banco.detail')} leading={<BackButton />} />}>
-      {failed ? <EmptyState icon="sin-conexion" title={t('banco.loadFailed')} /> : null}
-      {movement && shown ? (
-        <>
-          <View style={{ alignItems: 'center', gap: space[2] }}>
-            <Text variant="amountXl" accessibilityRole="header">
-              {shown.amount}
-            </Text>
-            <Text>{shown.title}</Text>
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <Badge label={t('banco.completed')} tone="success" icon="confirmar" />
-              <Badge label={t(`banco.kind.${movement.kind}`)} />
-            </View>
-          </View>
-          <Details
-            rows={[
-              { label: t('banco.date'), value: date(movement.at) },
-              ...(shown.note ? [{ label: t('banco.concept'), value: shown.note }] : []),
-              { label: t('banco.reference'), value: movement.reference },
-            ]}
-          />
-          {/* Un gasto con otra gente se reparte desde aquí, con el importe ya puesto (BAN-12). */}
-          {movement.amountCents < 0 && movement.kind !== 'hucha' ? (
-            <Button
-              label={t('banco.splitThis')}
-              variant="secondary"
-              block
-              onPress={() =>
-                router.push({
-                  pathname: '/banco/dividir',
-                  params: {
-                    importe: euroText(-movement.amountCents),
-                    concepto: movement.kind === 'pago' ? movement.concept : shown.title,
-                  },
-                })
-              }
-            />
-          ) : null}
-          {/* Un cobro con tarjeta que no se quiere repetir: se rechaza ese comercio (BAN-07). */}
-          {movement.kind === 'tarjeta' && movement.amountCents < 0 ? (
-            blocked ? (
-              <Text tone="inkMuted" accessibilityLiveRegion="polite">
-                {t('banco.merchantBlocked', { merchant: movement.concept })}
-              </Text>
-            ) : (
-              <Button
-                label={t('banco.blockMerchant')}
-                variant="ghost"
-                block
-                onPress={() => setBlocking(true)}
-              />
-            )
-          ) : null}
-          {/* Un cargo con tarjeta que no se reconoce o salió mal se reclama desde aquí (BAN-33). */}
-          {movement.kind === 'tarjeta' && movement.amountCents < 0 ? (
-            disputed ? (
-              <Text tone="inkMuted" accessibilityLiveRegion="polite">
-                {t('banco.dispute.sent')}
-              </Text>
-            ) : inDisputeWindow(movement.at) ? (
-              <Button
-                label={t('banco.dispute.open')}
-                variant="ghost"
-                block
-                onPress={() => setDisputing(true)}
-              />
-            ) : null
-          ) : null}
-          {disputing ? (
-            <DisputeSheet
-              movementId={movement.id}
-              merchant={movement.concept}
-              onDone={() => {
-                setDisputing(false);
-                setDisputed(true);
-              }}
-              onClose={() => setDisputing(false)}
-            />
-          ) : null}
-          {blocking ? (
-            <ConfirmSheet
-              title={t('banco.blockMerchant')}
-              text={t('banco.blockMerchantText', { merchant: movement.concept })}
-              messages={{ CONFLICT: 'banco.tooManyBlocks' }}
-              onConfirm={() => block(movement.concept)}
-              onClose={() => setBlocking(false)}
-            />
-          ) : null}
-        </>
+    <Screen header={header(share)} onRefresh={reload}>
+      <View style={{ alignItems: 'center', gap: space[2] }}>
+        <Text variant="amountXl" accessibilityRole="header">
+          {shown.amount}
+        </Text>
+        <Text align="center">{shown.title}</Text>
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          <StateBadge details={details} />
+          <Badge label={t(`banco.kind.${kind}`)} />
+        </View>
+      </View>
+      <Details rows={rows} />
+      {kind === 'pago' && paid > 0 && counterparty ? (
+        <Button
+          label={t('banco.payAgain')}
+          variant="secondary"
+          block
+          onPress={() =>
+            router.push({
+              pathname: '/banco/importe',
+              params: {
+                para: counterparty.accountId,
+                importe: euroText(paid),
+                concepto: movement.concept,
+              },
+            })
+          }
+        />
       ) : null}
+      {/* Un gasto con otra gente se reparte desde aquí, con el importe ya puesto (BAN-12). */}
+      {paid > 0 && kind !== 'hucha' ? (
+        <Button
+          label={t('banco.splitThis')}
+          variant="secondary"
+          block
+          onPress={() =>
+            router.push({
+              pathname: '/banco/dividir',
+              params: {
+                importe: euroText(paid),
+                concepto: kind === 'pago' ? movement.concept : shown.title,
+              },
+            })
+          }
+        />
+      ) : null}
+      {kind === 'tarjeta' && paid > 0 ? (
+        <CardChargeActions movement={movement} details={details} onChanged={reload} />
+      ) : null}
+      {details.debit?.returnable ? <ReturnDebit movement={movement} onReturned={reload} /> : null}
     </Screen>
   );
 }

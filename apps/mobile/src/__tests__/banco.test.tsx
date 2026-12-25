@@ -1,11 +1,18 @@
-import type { BankStatus, Card, MoneyRequest, Movement, Pot } from '@lumen/contracts';
+import type {
+  BankStatus,
+  Card,
+  MoneyRequest,
+  Movement,
+  MovementDetails,
+  Pot,
+} from '@lumen/contracts';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import { AppState } from 'react-native';
 import { act, fireEvent, renderHook, renderRouter, screen, waitFor } from '@/testing/render';
 import { isWrongAmount, maskIban, monthsAgo, parseAmount } from '@/pillars/banco/money';
 import { useCardControls } from '@/pillars/banco/useCardControls';
 import { dayFromToday } from '@/shell/calendarDay';
-import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { mockServer, noAnswer, routes, serverFailure, signedIn } from '@/testing/router';
 
 const LAIA = {
   accountId: '01900000-0000-7000-8000-000000000002',
@@ -80,6 +87,17 @@ const pot = (change: Partial<Pot> = {}): Pot => ({
   balanceCents: 62_000,
   createdAt: '2026-12-21T09:00:00.000Z',
   ...change,
+});
+const NO_DETAILS: MovementDetails = {
+  transfer: null,
+  dispute: null,
+  merchantBlocked: false,
+  debit: null,
+};
+/** Lo que pide el detalle de un movimiento al abrirse. */
+const opened = (item: Movement, details: Partial<MovementDetails> = {}) => ({
+  [`/v1/banco/movements/${item.id}`]: twice(item),
+  [`/v1/banco/movements/${item.id}/details`]: twice({ ...NO_DETAILS, ...details }),
 });
 const UUID = /^[0-9a-f-]{36}$/;
 const NO_ACCOUNT = { account: null, verified: true, sandbox: true };
@@ -166,7 +184,7 @@ describe('Portada y movimientos (BAN-02)', () => {
         { movements: [movement(), TOPUP], next: null },
         { movements: [TOPUP], next: null },
       ],
-      [`/v1/banco/movements/${TOPUP.id}`]: [TOPUP],
+      ...opened(TOPUP),
     });
     await renderRouter(routes(), { initialUrl: '/banco/movimientos' });
     expect(await screen.findByText('Diciembre de 2026')).toBeTruthy();
@@ -248,6 +266,34 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     expect(screen.getByText('LUM-000003A1')).toBeTruthy();
   });
 
+  test('sin respuesta no se sabe si salió: lo dice, y repetirlo no paga dos veces', async () => {
+    const once = {
+      [`/v1/banco/payees/${LAIA.accountId}`]: twice({ person: LAIA, firstTime: false }),
+    };
+    const calls = mockServer({
+      ...once,
+      '/v1/banco/account': twice(ACCOUNT),
+      '/v1/banco/payments': [noAnswer(), noAnswer(), movement(), movement()],
+    });
+    const url = `/banco/importe?para=${LAIA.accountId}&importe=12,50&concepto=Cena`;
+    const pay = async () => {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continuar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    };
+    const keys = () =>
+      calls
+        .filter((c) => c.path === '/v1/banco/payments')
+        .map((c) => (c.body as { idempotencyKey: string }).idempotencyKey);
+    await renderRouter(routes(), { initialUrl: url });
+    await pay();
+    expect(await screen.findByText(/No hemos recibido respuesta/)).toBeTruthy();
+    // Se sale y se vuelve a entrar: sigue siendo el mismo pago.
+    await renderRouter(routes(), { initialUrl: url });
+    await pay();
+    await waitFor(() => expect(new Set(keys()).size).toBe(1));
+    expect(keys().length).toBeGreaterThan(1);
+  });
+
   test('avisa de que no hay saldo al escribir el importe, sin llegar a confirmar', async () => {
     mockServer({ ...payee(), '/v1/banco/account': [ACCOUNT] });
     await renderRouter(routes(), { initialUrl: `/banco/importe?para=${LAIA.accountId}` });
@@ -273,6 +319,7 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
         from: LAIA.accountId,
         amountCents: 300,
         concept: '',
+        idempotencyKey: expect.stringMatching(UUID),
       }),
     );
     expect(await screen.findByText('Has pedido 3,00 € a Laia')).toBeTruthy();
@@ -282,7 +329,8 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
     const mine = request({ id: '01900000-0000-7000-8000-0000000003b2', mine: true });
     const list = { requests: [request(), mine] };
     const calls = mockServer({
-      '/v1/banco/requests': [list, list, list, list, list],
+      '/v1/banco/account': Array(5).fill(ACCOUNT),
+      '/v1/banco/requests': Array(5).fill(list),
       [`/v1/banco/requests/${request().id}/pay`]: [movement()],
     });
     await renderRouter(routes(), { initialUrl: '/banco/peticiones' });
@@ -311,6 +359,7 @@ describe('Enviar y pedir dinero (BAN-09)', () => {
 
   test('una petición que ya no está pendiente lo dice y la lista se pone al día', async () => {
     mockServer({
+      '/v1/banco/account': twice(ACCOUNT),
       '/v1/banco/requests': [
         { requests: [request()] },
         { requests: [request({ status: 'cancelada' })] },
@@ -353,6 +402,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
         card({ controls: { ...card().controls, blockedCategories: ['juego'] } }),
       ],
       '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
       [`${CARD_PATH}/details`]: [{ pan: '9999991234564417', expiry: '12/30', cvv: '123' }],
     });
     const sent = () => calls.filter((c) => c.path === CARD_PATH && c.body).map((c) => c.body);
@@ -382,6 +432,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     mockServer({
       [CARD_PATH]: [card()],
       '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
       [`${CARD_PATH}/details`]: [{ pan: '9999991234564417', expiry: '12/30', cvv: '123' }],
     });
     await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
@@ -422,10 +473,31 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     expect(shown()).toEqual(card().controls);
   });
 
+  const DECLINE = {
+    id: '01900000-0000-7000-8000-0000000003c9',
+    merchant: 'Comercio de prueba',
+    amountCents: 1200,
+    channel: 'online',
+    reason: 'extranjero',
+    at: '2026-12-22T21:00:00.000Z',
+  };
+
+  test('lo que la tarjeta no dejó pasar queda en su ficha con el motivo', async () => {
+    mockServer({
+      [CARD_PATH]: [card()],
+      '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [DECLINE] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/banco/tarjeta/${card().id}` });
+    expect(await screen.findByText('Compras rechazadas')).toBeTruthy();
+    expect(screen.getByText(/Tienes apagados los pagos en el extranjero/)).toBeTruthy();
+  });
+
   test('la compra simulada manda los controles elegidos y enseña el rechazo', async () => {
     const calls = mockServer({
       [CARD_PATH]: [card(), card()],
       '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }, { declines: [DECLINE] }],
       [`${CARD_PATH}/purchases`]: [
         serverFailure(402, 'CARD_DECLINED'),
         movement({ kind: 'tarjeta', counterparty: null, amountCents: -1200 }),
@@ -435,7 +507,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Simular una compra' }));
     await fireEvent.press(screen.getByRole('switch', { name: 'En el extranjero' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 12,00 €' }));
-    expect(await screen.findByText(/ha rechazado el pago/)).toBeTruthy();
+    expect(await screen.findByText('Tienes apagados los pagos en el extranjero.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('switch', { name: 'En el extranjero' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Pagar 12,00 €' }));
     expect(await screen.findByText('Compra aceptada: 12,00 €')).toBeTruthy();
@@ -453,6 +525,7 @@ describe('Tarjetas (BAN-03 a BAN-06, BAN-42)', () => {
       '/v1/banco/cards/physical': [physical],
       [CARD_PATH]: [physical],
       '/v1/banco/account': [ACCOUNT],
+      [`${CARD_PATH}/declines`]: [{ declines: [] }],
       [`${CARD_PATH}/activation`]: [card({ kind: 'fisica' })],
     });
     await renderRouter(routes(), { initialUrl: '/banco/tarjeta-fisica' });
@@ -495,7 +568,11 @@ describe('Huchas (BAN-13)', () => {
 
   test('añadir dinero manda una clave de operación y actualiza la hucha', async () => {
     const calls = mockServer({
-      '/v1/banco/pots': [{ pots: [pot()], totalCents: 62_000 }],
+      '/v1/banco/account': twice(ACCOUNT),
+      '/v1/banco/pots': [
+        { pots: [pot()], totalCents: 62_000 },
+        { pots: [pot({ balanceCents: 64_000 })], totalCents: 64_000 },
+      ],
       [`/v1/banco/pots/${pot().id}/deposits`]: [pot({ balanceCents: 64_000 })],
     });
     await renderRouter(routes(), { initialUrl: `/banco/hucha/${pot().id}` });
@@ -525,6 +602,7 @@ describe('Transferir a un IBAN (BAN-10)', () => {
         { beneficiaries: [{ iban: IBAN, name: 'Comunidad de vecinos' }] },
       ],
       '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/transfers/check': [{ name: 'no-coincide', availableOn: null }],
       '/v1/banco/transfers': [serverFailure(402, 'INSUFFICIENT_FUNDS'), sent],
     });
     await renderRouter(routes(), { initialUrl: '/banco/transferir' });
@@ -538,6 +616,7 @@ describe('Transferir a un IBAN (BAN-10)', () => {
     await fireEvent.press(next());
     expect(await screen.findByText('Confirmar transferencia')).toBeTruthy();
     expect(screen.getByText('ES33 9999 0001 8612 3456 7890')).toBeTruthy();
+    expect(screen.getByText(/El nombre no coincide/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
     expect(await screen.findByText('No tienes saldo suficiente.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
@@ -551,8 +630,36 @@ describe('Transferir a un IBAN (BAN-10)', () => {
       instant: true,
       idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
-    // Reintentar repite la clave: no se envía dos veces.
-    expect(bodies[1]).toEqual(bodies[0]);
+    // El servidor dijo que no: lo siguiente es otra operación.
+    expect(bodies[1]).not.toEqual(bodies[0]);
+  });
+
+  test('si aún no se puede transferir a ese banco se dice el día antes de confirmar', async () => {
+    mockServer({
+      '/v1/banco/beneficiaries': [{ beneficiaries: [{ iban: IBAN, name: 'Casero' }] }],
+      '/v1/banco/account': [ACCOUNT],
+      '/v1/banco/transfers/check': [{ name: 'sin-comprobar', availableOn: '2026-12-31' }],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/transferir' });
+    await fireEvent.press(await screen.findByText('Casero'));
+    await fireEvent.changeText(screen.getByLabelText('Importe en euros'), '40');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText(/Podrás a partir del 31 de diciembre de 2026/)).toBeTruthy();
+    expect(screen.queryByText('Confirmar transferencia')).toBeNull();
+  });
+
+  test('una transferencia ordinaria dice a qué IBAN va y qué día llega', async () => {
+    mockServer(
+      opened(movement({ kind: 'transferencia', counterparty: null, concept: 'Casero' }), {
+        transfer: { iban: IBAN, concept: 'Alquiler', instant: false, arrivesOn: '2026-12-29' },
+      }),
+    );
+    await renderRouter(routes(), { initialUrl: `/banco/movimiento/${movement().id}` });
+    expect(await screen.findByText('En camino')).toBeTruthy();
+    expect(screen.getByText('ES33 9999 0001 8612 3456 7890')).toBeTruthy();
+    expect(screen.getByText('29 dic 2026')).toBeTruthy();
+    expect(screen.getByText('Alquiler')).toBeTruthy();
+    expect(screen.queryByText('Completado')).toBeNull();
   });
 
   test('con un IBAN que no lo parece no se continúa', async () => {
@@ -587,7 +694,11 @@ describe('Bloquear comercios (BAN-07)', () => {
 
   test('un pago con tarjeta se bloquea desde su detalle, tras confirmarlo', async () => {
     const calls = mockServer({
-      [`/v1/banco/movements/${charge.id}`]: [charge],
+      [`/v1/banco/movements/${charge.id}`]: twice(charge),
+      [`/v1/banco/movements/${charge.id}/details`]: [
+        NO_DETAILS,
+        { ...NO_DETAILS, merchantBlocked: true },
+      ],
       '/v1/banco/blocked-merchants': [null],
     });
     await renderRouter(routes(), { initialUrl: `/banco/movimiento/${charge.id}` });
@@ -599,6 +710,8 @@ describe('Bloquear comercios (BAN-07)', () => {
     );
     expect(await screen.findByText(/Gimnasio Ponent está bloqueado/)).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ merchant: 'Gimnasio Ponent' });
+    // Desde el mismo sitio se vuelve atrás.
+    expect(screen.getByRole('button', { name: 'Desbloquear Gimnasio Ponent' })).toBeTruthy();
   });
 
   test('la lista deja desbloquear', async () => {
@@ -645,6 +758,7 @@ describe('Dividir gastos (BAN-12)', () => {
       totalCents: 9000,
       concept: 'Cena de Navidad',
       people: [LAIA.accountId],
+      idempotencyKey: expect.stringMatching(UUID),
     });
   });
 
@@ -672,7 +786,7 @@ describe('Dividir gastos (BAN-12)', () => {
 
   test('un gasto se divide desde su detalle, con el importe ya puesto', async () => {
     mockServer({
-      [`/v1/banco/movements/${movement().id}`]: [movement()],
+      ...opened(movement()),
       '/v1/banco/payees': [{ recent: [], results: [] }],
     });
     await renderRouter(routes(), { initialUrl: `/banco/movimiento/${movement().id}` });
@@ -757,6 +871,15 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     nextOn: '2099-01-05',
     lastFailed: true,
   };
+  const dispute = {
+    id: '01900000-0000-7000-8000-0000000003e2',
+    movementId: movement().id,
+    merchant: 'Cinema Plus',
+    amountCents: 899,
+    reason: 'duplicado',
+    status: 'abierta',
+    at: '2026-12-22T21:00:00.000Z',
+  };
   const charge = movement({
     kind: 'tarjeta',
     counterparty: null,
@@ -771,13 +894,29 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     });
     await renderRouter(routes(), { initialUrl: '/banco/programados' });
     expect(await screen.findByText(/450,00\s€/)).toBeTruthy();
-    expect(screen.getByText(/Cada mes · Próximo: 5 ene 2099/)).toBeTruthy();
+    expect(screen.getByText(/Próximo: 5 ene 2099 · Cada mes/)).toBeTruthy();
     expect(screen.getByText('No se pudo cobrar')).toBeTruthy();
     const cancel = 'Cancelar el pago programado a Laia Giró';
     await fireEvent.press(screen.getByRole('button', { name: cancel }));
     expect(calls).toHaveLength(1);
-    await fireEvent.press(screen.getAllByRole('button', { name: cancel }).at(-1)!);
+    expect(screen.getByRole('button', { name: 'Mantener el pago' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar los pagos' }));
     expect(await screen.findByText('No tienes pagos programados')).toBeTruthy();
+  });
+
+  test('uno que ya no se intentará lo dice y se puede pagar o quitar', async () => {
+    const calls = mockServer({
+      '/v1/banco/scheduled': [
+        { scheduled: [{ ...scheduled, nextOn: '2026-12-01', ended: true }] },
+        { scheduled: [] },
+      ],
+    });
+    await renderRouter(routes(), { initialUrl: '/banco/programados' });
+    expect(await screen.findByText(/No salió el 1 dic 2026 y ya no se intentará/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Pagar 450,00\s€ a Laia Giró$/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /^Quitar de la lista/ }));
+    expect(await screen.findByText('No tienes pagos programados')).toBeTruthy();
+    expect(calls.some((c) => c.path.endsWith(scheduled.id))).toBe(true);
   });
 
   test('uno que falló y se reintenta no llama «próxima» a una fecha pasada', async () => {
@@ -815,6 +954,7 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
         concept: '',
         every: 'semanal',
         startsOn: day,
+        idempotencyKey: expect.stringMatching(UUID),
       }),
     );
   });
@@ -848,18 +988,9 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
 
   test('un cargo con tarjeta se reclama desde su detalle eligiendo el motivo', async () => {
     const calls = mockServer({
-      [`/v1/banco/movements/${charge.id}`]: [{ ...charge, at: new Date().toISOString() }],
-      [`/v1/banco/movements/${charge.id}/dispute`]: [
-        {
-          id: '01900000-0000-7000-8000-0000000003e2',
-          movementId: charge.id,
-          merchant: 'Cinema Plus',
-          amountCents: 899,
-          reason: 'duplicado',
-          status: 'abierta',
-          at: '2026-12-22T21:00:00.000Z',
-        },
-      ],
+      [`/v1/banco/movements/${charge.id}`]: twice({ ...charge, at: new Date().toISOString() }),
+      [`/v1/banco/movements/${charge.id}/details`]: [NO_DETAILS, { ...NO_DETAILS, dispute }],
+      [`/v1/banco/movements/${charge.id}/dispute`]: [dispute],
     });
     await renderRouter(routes(), { initialUrl: `/banco/movimiento/${charge.id}` });
     await fireEvent.press(await screen.findByRole('button', { name: 'Reclamar este cargo' }));
@@ -867,13 +998,13 @@ describe('Pagos programados, suscripciones, reclamaciones y cashback (BAN-40, BA
     expect(calls.some((c) => c.body)).toBe(false);
     await fireEvent.press(screen.getByText('Me lo han cobrado dos veces'));
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar reclamación' }));
-    expect(await screen.findByText(/Reclamación enviada/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Reclamación: / })).toBeTruthy();
     expect(calls.find((c) => c.body)?.body).toEqual({ reason: 'duplicado', details: '' });
   });
 
   test('pasado el plazo un cargo ya no se puede reclamar', async () => {
     mockServer({
-      [`/v1/banco/movements/${charge.id}`]: [{ ...charge, at: '2026-01-02T10:00:00.000Z' }],
+      ...opened({ ...charge, at: '2026-01-02T10:00:00.000Z' }),
     });
     await renderRouter(routes(), { initialUrl: `/banco/movimiento/${charge.id}` });
     expect(await screen.findByRole('button', { name: 'Bloquear este comercio' })).toBeTruthy();
@@ -967,7 +1098,7 @@ describe('Recibos domiciliados (BAN-39)', () => {
     const name = /Devolver 18,50\s€ de Aigües de Lleida/;
     await fireEvent.press(screen.getByRole('button', { name }));
     expect(calls.some((c) => c.path.endsWith('/return'))).toBe(false);
-    await fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Devolver' }).at(-1)!);
     expect(await screen.findByText('Devuelto')).toBeTruthy();
     expect(calls.find((c) => c.path.endsWith('/return'))?.body).toEqual({
       idempotencyKey: expect.any(String),

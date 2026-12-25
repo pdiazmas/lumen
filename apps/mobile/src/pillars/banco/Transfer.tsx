@@ -4,9 +4,11 @@ import {
   IbanSchema,
   SepaTransferCreateSchema,
   type Movement,
+  type SepaTransferCreate,
+  type TransferCheckResult,
 } from '@lumen/contracts';
 import { Button, ListItem, Switch, TextField } from '@lumen/ui';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
@@ -15,17 +17,22 @@ import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useFormatDate } from '@/shell/useFormatDate';
 import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { AmountField } from './AmountField';
 import { bancoApi } from './api';
 import { Details } from './Details';
 import { Done } from './Done';
-import { formatIban, maskIban, newOperationKey, parseAmount } from './money';
+import { formatIban, maskIban, parseAmount } from './money';
 import { useBalance } from './useBalance';
+import { useMoneyAction } from './useMoneyAction';
+
+const UNCHECKED: TransferCheckResult = { name: 'sin-comprobar', availableOn: null };
 
 /**
  * Transferencia a un IBAN (m-ban-transferir, BAN-10): beneficiario, IBAN, importe y concepto. Pasa
- * siempre por la hoja de pago, que repite a quién va y por cuánto antes de enviar.
+ * siempre por la hoja de pago, que repite a quién va y por cuánto antes de enviar. Antes se comprueba
+ * si el nombre es el del titular y si ya se puede transferir a ese banco.
  */
 export default function Transfer() {
   const { t } = useTranslation();
@@ -48,32 +55,46 @@ export default function Transfer() {
   const [instant, setInstant] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [sent, setSent] = useState<Movement | null>(null);
-  // Una clave por transferencia: cambiar cualquier dato la renueva; reintentar, no.
-  const key = useRef(newOperationKey());
-  const edit = (set: (value: string) => void) => (value: string) => {
-    set(value);
-    key.current = newOperationKey();
+  const [checked, setChecked] = useState(UNCHECKED);
+  const date = useFormatDate({ dateStyle: 'long', timeZone: 'UTC' });
+  /** Otro IBAN: lo comprobado del anterior ya no vale. */
+  const changeIban = (text: string) => {
+    setIban(text);
+    setChecked(UNCHECKED);
   };
   const cents = parseAmount(amount);
   const balance = data?.balance ?? 0;
   const short = cents !== null && cents > balance;
   const ibanWrong = ibanDone && !!iban.trim() && !IbanSchema.safeParse(iban).success;
-  const body = SepaTransferCreateSchema.safeParse({
+  const body = SepaTransferCreateSchema.omit({ idempotencyKey: true }).safeParse({
     iban,
     beneficiary,
     amountCents: cents ?? 0,
     concept,
     instant,
-    idempotencyKey: key.current,
   });
-  const send = useAction(
-    async () => {
-      if (!body.success) return;
-      setSent(await bancoApi.transfer(body.data));
+  const send = useMoneyAction(
+    'transferencia',
+    async (transfer: Omit<SepaTransferCreate, 'idempotencyKey'>, idempotencyKey) => {
+      setSent(await bancoApi.transfer({ ...transfer, idempotencyKey }));
       setConfirming(false);
     },
     { NOT_FOUND: 'banco.payeeGone', VALIDATION_FAILED: 'banco.transferSelf' },
   );
+  const review = useAction(async () => {
+    if (!body.success) return;
+    // Si no se puede comprobar, se sigue: la transferencia tiene sus propias reglas.
+    const result = await bancoApi
+      .checkTransfer({ iban: body.data.iban, beneficiary: body.data.beneficiary })
+      .catch(() => UNCHECKED);
+    setChecked(result);
+    setConfirming(!result.availableOn);
+  });
+  const ibanError = ibanWrong
+    ? t('banco.ibanWrong')
+    : checked.availableOn
+      ? t('banco.transferFrom', { date: date(`${checked.availableOn}T12:00:00Z`) })
+      : undefined;
   if (sent) {
     return (
       <Done
@@ -97,7 +118,10 @@ export default function Transfer() {
         <Button
           label={t('banco.continue')}
           block
-          onPress={body.success && !short ? () => setConfirming(true) : undefined}
+          loading={review.busy}
+          onPress={
+            body.success && !short && !checked.availableOn ? () => void review.run() : undefined
+          }
         />
       }
     >
@@ -113,8 +137,8 @@ export default function Transfer() {
                 accessibilityLabel={`${item.name}. ${t('banco.ibanEnding', { last: item.iban.slice(-4) })}`}
                 last={i === data.saved.length - 1}
                 onPress={() => {
-                  edit(setBeneficiary)(item.name);
-                  setIban(formatIban(item.iban));
+                  setBeneficiary(item.name);
+                  changeIban(formatIban(item.iban));
                 }}
               />
             ))}
@@ -125,24 +149,24 @@ export default function Transfer() {
         help={t('banco.available', { amount: spoken(balance) })}
         error={short ? t('banco.noFunds') : undefined}
         value={amount}
-        onChangeText={edit(setAmount)}
+        onChangeText={setAmount}
       />
       <TextField
         label={t('banco.beneficiary')}
         value={beneficiary}
-        onChangeText={edit(setBeneficiary)}
+        onChangeText={setBeneficiary}
         maxLength={BENEFICIARY_NAME_MAX}
         autoComplete="name"
       />
       <TextField
         label={t('banco.iban')}
         help={t('banco.ibanHelp')}
-        error={ibanWrong ? t('banco.ibanWrong') : undefined}
+        error={ibanError}
         onBlur={() => setIbanDone(true)}
         value={iban}
         onChangeText={(text) => {
           setIbanDone(false);
-          edit(setIban)(text);
+          changeIban(text);
         }}
         autoCapitalize="characters"
         autoCorrect={false}
@@ -151,17 +175,14 @@ export default function Transfer() {
       <TextField
         label={t('banco.concept')}
         value={concept}
-        onChangeText={edit(setConcept)}
+        onChangeText={setConcept}
         maxLength={CONCEPT_MAX}
       />
       <Switch
         label={t('banco.instant')}
         description={t('banco.instantText')}
         value={instant}
-        onChange={(value) => {
-          setInstant(value);
-          key.current = newOperationKey();
-        }}
+        onChange={setInstant}
         last
       />
       <AccountPaymentSheet
@@ -174,8 +195,8 @@ export default function Transfer() {
           { label: t('banco.iban'), value: formatIban(iban.toUpperCase()) },
           ...(concept.trim() ? [{ label: t('banco.concept'), value: concept.trim() }] : []),
         ]}
-        note={t('banco.transferNote')}
-        pay={send}
+        note={t(checked.name === 'no-coincide' ? 'banco.nameMismatch' : 'banco.transferNote')}
+        pay={{ ...send, run: async () => (body.success ? send.run(body.data) : undefined) }}
         onClose={() => setConfirming(false)}
       />
     </Screen>

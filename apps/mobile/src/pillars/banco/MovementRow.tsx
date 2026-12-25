@@ -4,10 +4,19 @@ import { router } from 'expo-router';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { personName, useMovementText } from './useMovementText';
 
-/** Sin persona al otro lado, el icono dice de qué va: hucha, recarga o, si no, tarjeta. */
-const KIND_ICON: Partial<Record<Movement['kind'], IconName>> = {
-  hucha: 'hucha',
+/** Sin persona al otro lado, el icono dice de qué va. */
+const KIND_ICON: Record<Movement['kind'], IconName> = {
   recarga: 'anadir',
+  pago: 'perfil',
+  hucha: 'hucha',
+  tarjeta: 'tarjeta',
+  compra: 'carrito',
+  reembolso: 'responder',
+  transferencia: 'banco',
+  liquidacion: 'tienda',
+  nomina: 'trabajo',
+  cashback: 'estrella',
+  recibo: 'recibo',
 };
 
 /** Una fila de movimiento (lm-list-item): quién o qué, cuándo y el importe con signo. */
@@ -22,7 +31,7 @@ export function MovementRow({ movement, last }: { movement: Movement; last: bool
   const { counterparty, at } = movement;
   return (
     <ListItem
-      icon={counterparty ? undefined : (KIND_ICON[movement.kind] ?? 'tarjeta')}
+      icon={counterparty ? undefined : KIND_ICON[movement.kind]}
       leading={
         counterparty ? (
           <Avatar name={personName(counterparty)} verified={counterparty.verified} />

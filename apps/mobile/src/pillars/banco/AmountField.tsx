@@ -38,7 +38,7 @@ export function AmountField({
   const message = wrong ?? help;
   return (
     <View style={{ alignItems: 'center', gap: space[2], paddingVertical: space[3] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], maxWidth: '100%' }}>
         <TextInput
           accessibilityLabel={t('banco.amountInEuros')}
           accessibilityHint={message}
@@ -54,6 +54,8 @@ export function AmountField({
           style={[
             textStyle('amountXl'),
             { minHeight: size.control, minWidth: size.control, textAlign: 'center' },
+            // En la web un campo mide veinte letras: sin encoger, el símbolo se sale de la pantalla.
+            { flexShrink: 1 },
             { color: wrong ? colors.danger : colors.ink },
           ]}
         />

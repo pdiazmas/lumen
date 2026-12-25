@@ -76,9 +76,10 @@ export function useAction<A extends unknown[]>(
               : t(
                   e instanceof ActionError
                     ? e.key
-                    : e instanceof NoAnswerError
-                      ? 'errors.noAnswer'
-                      : ((code && (messages?.[code] ?? MESSAGE_KEYS[code])) ?? 'errors.generic'),
+                    : ((code && messages?.[code]) ??
+                        (e instanceof NoAnswerError ? 'errors.noAnswer' : null) ??
+                        (code && MESSAGE_KEYS[code]) ??
+                        'errors.generic'),
                 ),
         );
       } finally {
@@ -88,6 +89,11 @@ export function useAction<A extends unknown[]>(
     },
     [action, messages, t],
   );
+  /** Olvida el último fallo: al volver a abrir una hoja no se ve el de la vez anterior. */
+  const reset = useCallback(() => {
+    setError(null);
+    setErrorCode(null);
+  }, []);
   /** errorCode deja a la pantalla ofrecer una salida según el fallo (p. ej. crear la cuenta). */
-  return { run, busy, error, errorCode };
+  return { run, busy, error, errorCode, reset };
 }

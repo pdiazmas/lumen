@@ -2616,7 +2616,13 @@
       "note": "The money leaves your account on the day. If there is not enough balance, we keep trying until the next day and let you know.",
       "startsWrong": "Choose a day from tomorrow, within a year.",
       "retrying": "It didn’t go out on {{date}}. We are trying again",
-      "tooMany": "You have reached the maximum number of scheduled payments. Cancel one first."
+      "tooMany": "You have reached the maximum number of scheduled payments. Cancel one first.",
+      "ended": "Failed on {{date}} and won't be tried again",
+      "payNow": "Pay now",
+      "remove": "Remove",
+      "removeTo": "Remove the payment to {{name}} from the list",
+      "cancelConfirm": "Cancel payments",
+      "keep": "Keep the payment"
     },
     "subs": {
       "title": "Subscriptions",
@@ -2637,7 +2643,6 @@
       "text": "Tell us what is wrong with the charge from {{merchant}}. We review it with the card provider.",
       "details": "What happened",
       "send": "Send dispute",
-      "sent": "Dispute sent. You will see it in Bank, under Disputes.",
       "reason": {
         "no-reconozco": "I do not recognise this charge",
         "no-recibido": "I did not get what I paid for",
@@ -2649,7 +2654,9 @@
         "aceptada": "Accepted",
         "rechazada": "Rejected"
       },
-      "already": "You have already disputed this charge. See it in Disputes."
+      "already": "You have already disputed this charge. See it in Disputes.",
+      "see": "Dispute: {{status}}",
+      "tooLate": "The deadline to dispute this charge has passed."
     },
     "cashback": {
       "title": "Cashback",
@@ -2725,7 +2732,32 @@
     "splitText": "Each person gets a notice and decides whether to pay their share.",
     "balanceHidden": "Balance hidden",
     "hideBalance": "Hide balance",
-    "showBalance": "Show balance"
+    "showBalance": "Show balance",
+    "uncertain": "We got no answer. Check your activity or try again: it won't be done twice.",
+    "moreFailed": "Couldn't load more activity.",
+    "transferFrom": "You can't transfer to this bank yet. You can from {{date}}; LUMEN accounts already work.",
+    "nameMismatch": "The name doesn't match this account's holder. Check it before sending: it can't be undone.",
+    "ordinary": "Standard",
+    "transferSpeed": "Type",
+    "arrivesOn": "Arrival",
+    "onTheWay": "On its way",
+    "shareReceipt": "Share receipt",
+    "payAgain": "Pay again",
+    "potGoalOnly": "Goal: {{goal}}",
+    "keepCard": "Keep the card",
+    "declined": "Declined purchases",
+    "declineReason": {
+      "inactiva": "The card isn't activated.",
+      "congelada": "The card is frozen.",
+      "caducada": "The card has expired.",
+      "canal": "You have turned off this way of paying.",
+      "extranjero": "You have turned off payments abroad.",
+      "categoria": "You have blocked this kind of shop.",
+      "limite": "It goes over your monthly limit.",
+      "comercio": "You have blocked this shop.",
+      "saldo": "You didn't have enough balance.",
+      "seguridad": "Your payments were paused for your safety."
+    }
   },
   "comida": {
     "all": "All",

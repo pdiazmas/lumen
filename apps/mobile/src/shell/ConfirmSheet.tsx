@@ -7,12 +7,18 @@ import { useAction, type ErrorMessages } from '@/api/useAction';
 export function ConfirmSheet({
   title,
   text,
+  confirmLabel = title,
+  cancelLabel,
   messages,
   onConfirm,
   onClose,
 }: {
   title: string;
   text: string;
+  /** Lo que dice el botón, si el título es largo. */
+  confirmLabel?: string;
+  /** Si lo que se confirma ya es cancelar algo, «Cancelar» a secas se confunde. */
+  cancelLabel?: string;
   /** Qué decir si falla por algo concreto de esta pantalla. */
   messages?: ErrorMessages;
   onConfirm: () => Promise<void>;
@@ -21,18 +27,24 @@ export function ConfirmSheet({
   const { t } = useTranslation();
   const action = useAction(onConfirm, messages);
   return (
-    <Sheet visible title={title} onClose={onClose}>
+    <Sheet visible title={title} onClose={onClose} busy={action.busy}>
       <View style={{ gap: space[3] }}>
         <Text tone="inkMuted">{text}</Text>
         <StatusText message={action.error} />
         <Button
-          label={title}
+          label={confirmLabel}
           variant="solid"
           block
           loading={action.busy}
           onPress={() => void action.run()}
         />
-        <Button label={t('common.cancel')} variant="ghost" block onPress={onClose} />
+        <Button
+          label={cancelLabel ?? t('common.cancel')}
+          variant="ghost"
+          block
+          disabled={action.busy}
+          onPress={onClose}
+        />
       </View>
     </Sheet>
   );

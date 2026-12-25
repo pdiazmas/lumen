@@ -90,9 +90,11 @@ export function Button({
       ) : icon ? (
         <Icon name={icon} size={16} color={fg} />
       ) : null}
-      <View>
+      {/* Un nombre largo ocupa dos líneas dentro de la píldora: no se sale por los lados. */}
+      <View style={{ flexShrink: 1 }}>
         <Text
           variant="label"
+          align="center"
           // Con la letra del sistema al máximo un botón no dobla su tamaño: taparía lo que tiene
           // encima. El pequeño vive en sitios estrechos (cabeceras de sección) y crece aún menos.
           maxFontSizeMultiplier={small ? 1.3 : 1.4}

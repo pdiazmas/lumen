@@ -1,19 +1,25 @@
 import type { MoneyRequest } from '@lumen/contracts';
-import { Avatar, Badge, Button, EmptyState, ListItem, PaymentSheet, space } from '@lumen/ui';
-import { useRef, useState } from 'react';
+import { Avatar, Badge, Button, EmptyState, ListItem, space, useTheme } from '@lumen/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { useAction, type ErrorMessages } from '@/api/useAction';
+import type { ErrorMessages } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { AccountPaymentSheet } from './AccountPaymentSheet';
 import { bancoApi } from './api';
-import { newOperationKey } from './money';
+import { useMoneyAction } from './useMoneyAction';
 import { personName } from './useMovementText';
+
+const load = async () => {
+  const [{ requests }, { account }] = await Promise.all([bancoApi.requests(), bancoApi.status()]);
+  return { requests, balanceCents: account?.balanceCents ?? 0 };
+};
 
 /** La petición ya no espera respuesta. */
 const GONE: ErrorMessages = {
@@ -33,12 +39,20 @@ function RequestRow({
   onResolve: () => void;
 }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const euros = useEuros();
   const name = personName(request.person);
   const amount = euros(request.amountCents);
   const pending = request.status === 'pendiente';
   return (
-    <View style={{ gap: space[2], paddingBottom: pending ? space[3] : 0 }}>
+    <View
+      style={{
+        gap: space[2],
+        paddingBottom: space[3],
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: colors.border,
+      }}
+    >
       <ListItem
         leading={<Avatar name={name} verified={request.person.verified} />}
         title={name}
@@ -47,7 +61,7 @@ function RequestRow({
         trailing={
           pending ? undefined : <Badge label={t(`banco.requestStatus.${request.status}`)} />
         }
-        last={last || pending}
+        last
       />
       {pending ? (
         <View style={{ flexDirection: 'row', gap: space[2] }}>
@@ -78,10 +92,8 @@ function RequestRow({
  */
 export default function Requests() {
   const { t } = useTranslation();
-  const euros = useEuros();
-  const { data, failed, reload } = useFocusedResource(bancoApi.requests);
+  const { data, failed, reload } = useFocusedResource(load);
   const [paying, setPaying] = useState<MoneyRequest | null>(null);
-  const key = useRef(newOperationKey());
   // Si ya no está pendiente (la han retirado o se pagó en otro móvil), la lista se pone al día.
   const reloadIfGone = async (action: () => Promise<unknown>) => {
     try {
@@ -91,12 +103,15 @@ export default function Requests() {
       throw error;
     }
   };
-  const pay = useAction(async () => {
-    if (!paying) return;
-    await reloadIfGone(() => bancoApi.payRequest(paying.id, key.current));
-    setPaying(null);
-    await reload();
-  }, GONE);
+  const pay = useMoneyAction(
+    'pagar-peticion',
+    async (id: string, idempotencyKey) => {
+      await reloadIfGone(() => bancoApi.payRequest(id, idempotencyKey));
+      setPaying(null);
+      await reload();
+    },
+    GONE,
+  );
   // Rechazar o retirar pide confirmación: no se puede deshacer y el otro lo ve.
   const [resolving, setResolving] = useState<MoneyRequest | null>(null);
   const resolve = async (request: MoneyRequest) => {
@@ -132,36 +147,29 @@ export default function Requests() {
                 key={request.id}
                 request={request}
                 last={i === list.length - 1}
-                onPay={() => {
-                  key.current = newOperationKey();
-                  setPaying(request);
-                }}
+                onPay={() => setPaying(request)}
                 onResolve={() => setResolving(request)}
               />
             ))}
           </View>
         </ListSection>
       ))}
-      <PaymentSheet
+      <AccountPaymentSheet
         visible={paying !== null}
         title={t('banco.confirmPayment')}
-        amount={paying ? euros(paying.amountCents) : ''}
+        amountCents={paying?.amountCents ?? null}
+        balanceCents={data?.balanceCents ?? 0}
         details={
           paying
             ? [
                 { label: t('banco.to'), value: personName(paying.person) },
                 ...(paying.concept ? [{ label: t('banco.concept'), value: paying.concept }] : []),
-                { label: t('banco.fee'), value: euros(0) },
               ]
             : []
         }
-        confirmLabel={t('banco.confirm')}
-        cancelLabel={t('banco.cancel')}
-        onConfirm={() => void pay.run()}
-        onClose={() => setPaying(null)}
-        loading={pay.busy}
-        error={pay.error}
         note={t('banco.cannotCancel')}
+        pay={{ ...pay, run: async () => (paying ? pay.run(paying.id) : undefined) }}
+        onClose={() => setPaying(null)}
       />
       {resolving ? (
         <ConfirmSheet
