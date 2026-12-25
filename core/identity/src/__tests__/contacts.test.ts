@@ -1,6 +1,6 @@
 import { LumenError, type Destination } from '@lumen/contracts';
 import { DEVICE, PHONE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 
@@ -9,7 +9,11 @@ const OTHER_PHONE = { channel: 'phone', destination: '+34600000055' } as const;
 
 async function add(accountId: string, contact: Destination) {
   const { challengeId } = await env.identity.contacts.start(contact);
-  await env.identity.contacts.verify(accountId, challengeId, env.sender.lastCode());
+  await env.identity.contacts.verify(
+    await sessionOf(env, accountId),
+    challengeId,
+    env.sender.lastCode(),
+  );
 }
 const notices = () => env.sender.sent.filter((m) => m.template === 'contact_removed');
 
@@ -52,7 +56,11 @@ describe('correo y teléfono de la cuenta', () => {
     const { account } = await signUp(env);
     const { challengeId } = await env.identity.otp.start({ contact: EMAIL });
     await expect(
-      env.identity.contacts.verify(account.id, challengeId, env.sender.lastCode()),
+      env.identity.contacts.verify(
+        await sessionOf(env, account.id),
+        challengeId,
+        env.sender.lastCode(),
+      ),
     ).rejects.toBeInstanceOf(LumenError);
     expect(await env.identity.contacts.list(account.id)).toEqual([PHONE]);
   });
@@ -60,13 +68,11 @@ describe('correo y teléfono de la cuenta', () => {
   test('siempre queda uno, también quitando los dos a la vez', async () => {
     const { account } = await signUp(env);
     const { contacts } = env.identity;
-    await expect(contacts.remove(account.id, 'phone')).rejects.toMatchObject({ code: 'CONFLICT' });
-    await expect(contacts.remove(account.id, 'email')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const me = await sessionOf(env, account.id);
+    await expect(contacts.remove(me, 'phone')).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(contacts.remove(me, 'email')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await add(account.id, EMAIL);
-    await Promise.allSettled([
-      contacts.remove(account.id, 'phone'),
-      contacts.remove(account.id, 'email'),
-    ]);
+    await Promise.allSettled([contacts.remove(me, 'phone'), contacts.remove(me, 'email')]);
     expect(await contacts.list(account.id)).toHaveLength(1);
     expect(notices()).toHaveLength(1);
   });

@@ -1,5 +1,5 @@
 import type { Account } from '@lumen/contracts';
-import { Button, ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
+import { ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -7,12 +7,11 @@ import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { passkeysSupported } from '@/api/passkeys';
+import { RecoveryAlert } from '@/features/access/RecoveryAlert';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { useConfirmedAction } from '@/shell/useConfirmedAction';
-import { useFormatDate } from '@/shell/useFormatDate';
 
 const loadSecurity = async () => {
   const [account, sessions, recovery] = await Promise.all([
@@ -40,43 +39,16 @@ const identityStatus = (account: Account, t: TFunction) => {
 export default function Seguridad() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(loadSecurity);
-  const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const cancelRecovery = useConfirmedAction(async () => {
-    await safetyApi.cancelRecovery();
-    await reload();
-  });
   // Donde no se pueden crear passkeys (iOS y Android, D-21), basta con los dos pasos.
   const passkeys = passkeysSupported();
   const strong = !!data && data.account.secondFactor && (!passkeys || data.account.passkeys > 0);
-  // Con un contacto cambiado hace poco, la sesión podría ser robada: solo la para el equipo.
-  const locked = data?.recovery.canCancel === false;
   return (
     <Screen
       failed={failed && !data}
       onRefresh={reload}
       header={<ScreenHeader title={t('security.title')} leading={<BackButton />} />}
     >
-      {data?.recovery.pending ? (
-        <SecurityAlert
-          tone="danger"
-          icon="alerta"
-          title={t('safety.recoveryPending')}
-          text={t(locked ? 'safety.recoveryLockedText' : 'safety.recoveryPendingText', {
-            date: date(data.recovery.readyAt!),
-          })}
-          actions={
-            <Button
-              label={t(locked ? 'support.contact' : 'safety.recoveryCancel')}
-              variant="solid"
-              small
-              loading={cancelRecovery.busy}
-              onPress={() => (locked ? router.push('/ayuda/nuevo') : void cancelRecovery.run())}
-            />
-          }
-        />
-      ) : null}
-      <StatusText variant="bodySm" message={cancelRecovery.error} />
-      {cancelRecovery.sheet}
+      <RecoveryAlert recovery={data?.recovery} onChange={reload} />
       {data ? (
         <SecurityAlert
           tone={strong ? 'success' : 'warning'}

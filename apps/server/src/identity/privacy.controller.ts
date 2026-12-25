@@ -17,7 +17,7 @@ import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { RecentlyConfirmed } from '../security/decorators';
+import { AllowClosed, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { AccountDeletion } from './account-deletion';
 import { ACCOUNT_EXPORTERS, IDENTITY, type AccountExporters } from './tokens';
@@ -65,6 +65,7 @@ export class PrivacyController {
   }
 
   @Post('privacy/export')
+  @AllowClosed()
   @RecentlyConfirmed()
   @HttpCode(200)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
@@ -88,6 +89,7 @@ export class PrivacyController {
   }
 
   @Delete('account')
+  @AllowClosed()
   @RecentlyConfirmed()
   @HttpCode(204)
   @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
@@ -95,6 +97,8 @@ export class PrivacyController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(DeleteAccountRequestSchema) _body: { confirm: true },
   ): Promise<void> {
+    // Con una recuperación en marcha, borrarla sería la forma de pararla del ladrón.
+    await this.identity.recovery.assertMayStop(me);
     // Nadie más escribe con esta cuenta mientras se vacía (CAR-03).
     await this.identity.sessions.closeOthers(me);
     await this.deletion.run(me.accountId);

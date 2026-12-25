@@ -451,7 +451,8 @@
     "ordersOpen": "Tienes pedidos de la Tienda o de Comida con dinero pendiente. Cancélalos o espera a que se resuelvan antes de borrar la cuenta.",
     "deleted": "Tu cuenta está borrada.",
     "beforeDeleteNote": "Los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí.",
-    "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento."
+    "consentsEditIntro": "Lo imprescindible está siempre activo. Lo demás lo decides tú, y se guarda al momento.",
+    "recoveryOpen": "Alguien está recuperando esta cuenta. No se puede borrar hasta que termine: mira en Seguridad."
   },
   "onboarding": {
     "title": "Tus pilares, una sola cuenta",
@@ -565,7 +566,13 @@
     "recoveryLockedText": "Podrá entrar el {{date}}. Como tu correo o tu teléfono han cambiado hace poco, no se puede cancelar desde aquí. Si no has sido tú, escribe ya al equipo.",
     "recoverReviewTitle": "Lo está mirando una persona",
     "recoverReviewText": "La foto no se ve lo bastante clara para decidir sola. Vuelve aquí más tarde: si está bien, empezarán las 24 horas de espera.",
-    "recoverRejectedText": "Prueba con buena luz, sin reflejos y con el documento entero en la foto. Comprueba también tu @usuario: solo se recuperan cuentas verificadas."
+    "recoverRejectedText": "Prueba con buena luz, sin reflejos y con el documento entero en la foto. Comprueba también tu @usuario: solo se recuperan cuentas verificadas.",
+    "recoveryOldContact": "El código tiene que llegar a un correo o teléfono que ya tuvieras hace más de un mes. Si no puedes, escribe al equipo desde Ayuda.",
+    "selfieReviewTitle": "Lo está mirando una persona",
+    "selfieReviewText": "El selfie no ha quedado claro. Cuando lo aprobemos, vuelve aquí para terminar de reactivar la cuenta: no hace falta repetirlo.",
+    "selfieAgainTitle": "Hace falta otro selfie",
+    "selfieAgainText": "El anterior ya no sirve: no se ha podido aprobar o se han fallado demasiadas contraseñas con él.",
+    "selfieAgain": "Hacer otro selfie"
   },
   "messages": {
     "title": "Mensajes",
@@ -3643,6 +3650,21 @@
     "removePhone": "Quitar el teléfono",
     "removeText": "Ya no podrás entrar con {{contact}}. Le avisaremos de que se ha quitado.",
     "recoveredTitle": "Has recuperado tu cuenta",
-    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad."
+    "recoveredText": "Hemos vuelto a los contactos que tenías antes de los cambios del último mes, y hemos quitado las passkeys y la contraseña de dos pasos. Revisa los contactos y vuelve a activar los dos pasos en Seguridad.",
+    "recoveredNone": "Los contactos que tenías antes ya son de otra cuenta, y hemos quitado los del último mes. Añade ahora un correo o un teléfono: sin ninguno no podrás volver a entrar. También hemos quitado las passkeys y la contraseña de dos pasos."
+  },
+  "closed": {
+    "title": "Cuenta cerrada",
+    "alert": "Hemos cerrado tu cuenta",
+    "text": "Es una decisión de nuestro equipo de moderación. Nadie ve tu perfil y no puedes usar LUMEN, pero puedes leer el motivo, reclamar y llevarte tus datos.",
+    "disagree": "Si no estás de acuerdo",
+    "reason": "Ver el motivo y reclamar",
+    "reasonSub": "Lo revisa otra persona del equipo",
+    "data": "Tus datos",
+    "frozen": "Tu cuenta también está congelada. Reactívala para descargar o borrar tus datos.",
+    "signOut": "Podrás volver a entrar para ver el motivo, reclamar o llevarte tus datos.",
+    "error": "Esta cuenta está cerrada.",
+    "deleteTitle": "Perderás la reclamación",
+    "deleteText": "Si la borras, dejamos de revisar lo que hayas reclamado. Durante un año no podrás abrir otra cuenta con este correo o teléfono."
   }
 }

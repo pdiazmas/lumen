@@ -64,7 +64,7 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     ).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
-  test('un selfie de menor de edad tampoco la reactiva, y una activa no tiene qué reactivar', async () => {
+  test('una cuenta activa no tiene qué reactivar, y un selfie rechazado no sirve', async () => {
     const { account, tokens } = await signUp(env);
     const proof = { kind: 'password' as const, password: 'castillo-gardeny-1' };
     await env.identity.secondFactor.enable(account.id, { password: proof.password });
@@ -73,7 +73,7 @@ describe('cada cuenta solo toca lo suyo (SEC-11)', () => {
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
     env.clock.advance(60);
-    env.verifier.outcome = 'underage';
+    env.verifier.outcome = 'rejected';
     const { sessionId } = await env.identity.verification.start(account.id);
     await env.identity.verification.complete(account.id, sessionId);
     await expect(

@@ -1,11 +1,12 @@
-import type { Session } from '@lumen/contracts';
 import { Button, ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
+import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
-import { useResource } from '@/api/useResource';
+import { useFocusedResource } from '@/api/useFocusedResource';
+import { RecoveryAlert } from '@/features/access/RecoveryAlert';
 import { compiledPillars } from '@/pillars/registry';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
@@ -13,13 +14,20 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useSession } from '@/state/session';
 
+const loadFrozen = async () => {
+  const [sessions, recovery] = await Promise.all([
+    accountApi.sessions(),
+    safetyApi.pendingRecovery(),
+  ]);
+  return { sessions: sessions.length, recovery };
+};
+
 /** Cuenta congelada (m-nuc-congelada, NUC-25): estado y salida para reactivarla. */
 export default function Congelada() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
-  const load = useCallback(() => accountApi.sessions(), []);
-  const { data: sessions } = useResource<Session[]>(load);
+  const { data, reload } = useFocusedResource(loadFrozen);
   const bank = compiledPillars().includes('banco');
   const [leaving, setLeaving] = useState(false);
   const status: [string, string][] = [
@@ -29,7 +37,7 @@ export default function Congelada() {
           [t('safety.payments'), t('safety.paymentsValue')] as [string, string],
         ]
       : []),
-    [t('safety.sessions'), t('safety.sessionsValue', { count: sessions?.length ?? 1 })],
+    [t('safety.sessions'), t('safety.sessionsValue', { count: data?.sessions ?? 1 })],
   ];
 
   return (
@@ -51,6 +59,7 @@ export default function Congelada() {
         </>
       }
     >
+      <RecoveryAlert recovery={data?.recovery} onChange={reload} />
       <SecurityAlert
         tone="danger"
         icon="candado"
@@ -68,6 +77,21 @@ export default function Congelada() {
             last={i === status.length - 1}
           />
         ))}
+      </ListSection>
+      <ListSection title={t('support.title')}>
+        <ListItem
+          icon="escudo-alerta"
+          title={t('moderation.mine')}
+          chevron
+          onPress={() => router.push('/seguridad/denuncias')}
+        />
+        <ListItem
+          icon="chat"
+          title={t('support.contact')}
+          chevron
+          last
+          onPress={() => router.push('/ayuda')}
+        />
       </ListSection>
       {leaving ? (
         <ConfirmSheet

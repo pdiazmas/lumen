@@ -1,4 +1,5 @@
 import { PLUS_PRODUCTS, simulatedReceipt } from '@lumen/contracts';
+import type { Principal } from '../sessions';
 import { DEVICE, setupIdentity, signUp } from '../testing';
 
 export type IdentityEnv = Awaited<ReturnType<typeof setupIdentity>>;
@@ -11,6 +12,12 @@ export function freshIdentity(): IdentityEnv {
   });
   afterEach(() => env.close());
   return env;
+}
+
+/** Una sesión abierta en la cuenta, como la vería el servidor. */
+export async function sessionOf(env: IdentityEnv, accountId: string): Promise<Principal> {
+  const { accessToken } = await env.identity.sessions.open(accountId, DEVICE);
+  return (await env.identity.sessions.authenticate(accessToken))!;
 }
 
 /** Cuenta con nombre de usuario; devuelve su identificador. */

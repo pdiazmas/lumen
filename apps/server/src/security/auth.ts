@@ -8,12 +8,13 @@ import {
 import { Reflector } from '@nestjs/core';
 import { LumenError } from '@lumen/contracts';
 import type { Request } from 'express';
-import { ALLOW_FROZEN, IS_PUBLIC } from './decorators';
+import { ALLOW_CLOSED, ALLOW_FROZEN, IS_PUBLIC } from './decorators';
 
 export interface Principal {
   accountId: string;
   sessionId: string;
   frozen?: boolean;
+  closed?: boolean;
 }
 
 /**
@@ -53,6 +54,7 @@ export class AuthGuard implements CanActivate {
     if (!match) throw new LumenError('UNAUTHENTICATED');
     const principal = await this.verifier.verify(match[1]!);
     if (!principal) throw new LumenError('UNAUTHENTICATED');
+    if (principal.closed && !flag(ALLOW_CLOSED)) throw new LumenError('ACCOUNT_CLOSED');
     if (principal.frozen && !flag(ALLOW_FROZEN)) throw new LumenError('ACCOUNT_FROZEN');
     req.principal = principal;
     return true;

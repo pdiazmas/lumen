@@ -44,7 +44,9 @@ export default function Contacts() {
         <SecurityAlert
           tone="warning"
           title={t('contacts.recoveredTitle')}
-          text={t('contacts.recoveredText')}
+          text={t(
+            data?.contacts.length === 0 ? 'contacts.recoveredNone' : 'contacts.recoveredText',
+          )}
         />
       ) : null}
       <Text tone="inkMuted">{t('contacts.intro')}</Text>

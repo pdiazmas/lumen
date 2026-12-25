@@ -36,9 +36,14 @@ const FILTERS: Record<AccountFilter, SQL | undefined> = {
 };
 /** Cuentas que aún no tienen un resultado que una revisión antigua no pueda cambiar. */
 const UNDECIDED = notInArray(accounts.verification, ['approved', 'underage']);
+/** Para reactivar una cuenta congelada, que ya puede estar verificada (NUC-25). */
+const FROZEN = eq(accounts.status, 'frozen');
 /** O la comprobación es de una recuperación: esas son siempre de cuentas ya verificadas (NUC-14). */
 const FOR_RECOVERY = sql<boolean>`exists (select 1 from ${recoveries} where ${recoveries.verificationId} = ${verifications.id} and ${recoveries.status} = 'verifying')`;
-const IN_REVIEW = and(eq(verifications.status, 'needs_review'), or(UNDECIDED, FOR_RECOVERY));
+const IN_REVIEW = and(
+  eq(verifications.status, 'needs_review'),
+  or(UNDECIDED, FROZEN, FOR_RECOVERY),
+);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toView(row: AccountRow): StaffAccountView {
@@ -131,9 +136,24 @@ export class StaffViewService {
     await this.setModeration(accountId, 'restringida');
   }
 
-  /** Cierra la cuenta y todas sus sesiones al momento, o ninguna de las dos cosas. */
+  /**
+   * Cierra la cuenta y todas sus sesiones al momento, o ninguna de las dos cosas, y se lo dice: al
+   * entrar verá el motivo. La moderación lo repite cada vez que recalcula: solo se avisa al cerrar.
+   */
   async close(accountId: string): Promise<void> {
+    const { moderation } = await findAccount(this.ctx, accountId);
+    if (moderation === 'cerrada') return;
     await this.sessions.closeAll(accountId, (tx) => this.setModeration(accountId, 'cerrada', tx));
+    await tellOwner(this.ctx, accountId, 'account_closed').catch(() => {});
+  }
+
+  /**
+   * Para la recuperación en marcha de una cuenta: el dueño lo pide a soporte cuando no puede
+   * pararla él, porque ha cambiado de correo y de teléfono hace poco.
+   */
+  async stopRecovery(accountId: string): Promise<void> {
+    if (!(await this.recovery.stop(accountId))) throw new LumenError('NOT_FOUND');
+    await tellOwner(this.ctx, accountId, 'recovery_stopped').catch(() => {});
   }
 
   /**
@@ -219,7 +239,12 @@ export class StaffViewService {
         })
         .where(and(eq(accounts.id, session.accountId), UNDECIDED))
         .returning({ id: accounts.id });
-      if (approved && changed.length === 0 && !forRecovery) throw new LumenError('CONFLICT');
+      if (!approved || changed.length > 0 || forRecovery) return;
+      const [frozen] = await tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(and(eq(accounts.id, session.accountId), FROZEN));
+      if (!frozen) throw new LumenError('CONFLICT');
     });
     // Decidida está: si el aviso al dueño no sale, quien recupera lo reintenta al consultarla.
     if (forRecovery) await this.recovery.reviewed(sessionId).catch(() => undefined);

@@ -107,6 +107,31 @@ export const contacts = identity.table(
 );
 
 /**
+ * Los @usuario de antes. Sirven un tiempo para recuperar la cuenta, y nadie más los puede coger:
+ * quien roba una sesión cambia el @usuario para que su dueño no la encuentre (NUC-14).
+ */
+export const previousUsernames = identity.table(
+  'previous_usernames',
+  {
+    username: text('username').primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    changedAt: ts('changed_at').notNull(),
+  },
+  (t) => [index('previous_usernames_account_idx').on(t.accountId)],
+);
+
+/**
+ * Contactos de cuentas cerradas que se han borrado: con ellos no se abre otra hasta que pase el
+ * plazo. Solo la huella, que no dice de quién era.
+ */
+export const closedContacts = identity.table('closed_contacts', {
+  digest: text('digest').primaryKey(),
+  deletedAt: ts('deleted_at').notNull(),
+});
+
+/**
  * Contactos quitados hace poco. Quien roba una sesión cambia el correo por el suyo: al recuperar la
  * cuenta vuelve el que había antes (NUC-14).
  */
@@ -212,6 +237,8 @@ export const sessions = identity.table(
     revokedAt: ts('revoked_at'),
     /** Última vez que su dueño confirmó con un código que es quien dice (EST-60). */
     confirmedAt: ts('confirmed_at'),
+    /** Huella del contacto por el que llegó ese código. */
+    confirmedContact: text('confirmed_contact'),
   },
   (t) => [index('sessions_account_idx').on(t.accountId)],
 );

@@ -19,10 +19,12 @@ export class VerificationService {
   async start(accountId: string): Promise<{ sessionId: string }> {
     // Un resultado de menor de edad es definitivo: no se borra pidiendo otra verificación (SEG-47).
     const [row] = await this.ctx.db
-      .select({ verification: accounts.verification })
+      .select({ verification: accounts.verification, status: accounts.status })
       .from(accounts)
       .where(eq(accounts.id, accountId));
-    if (row?.verification === 'underage') throw new LumenError('FORBIDDEN');
+    // Congelada, el selfie es para reactivarla: no cambia ese resultado.
+    if (row?.verification === 'underage' && row.status !== 'frozen')
+      throw new LumenError('FORBIDDEN');
     const { sessionId } = await this.ctx.verifier.start(accountId);
     await this.ctx.db.insert(verifications).values({
       id: sessionId,
@@ -33,7 +35,11 @@ export class VerificationService {
     return { sessionId };
   }
 
-  /** Consulta el resultado. Solo guarda el estado y si es mayor de edad, nunca datos del documento. */
+  /**
+   * Consulta el resultado. Solo guarda el estado y si es mayor de edad, nunca datos del documento.
+   * Devuelve el de esta comprobación, que puede no ser el de la cuenta: a quien ya está verificado
+   * un selfie dudoso no le quita la insignia, pero tampoco le sirve para reactivar.
+   */
   async complete(accountId: string, sessionId: string): Promise<VerificationResult> {
     const [session] = await this.ctx.db
       .select()
@@ -54,7 +60,8 @@ export class VerificationService {
         completedAt: result.status === 'pending' ? null : now,
       })
       .where(eq(verifications.id, sessionId));
-    return { verification: await this.setState(accountId, toState(result)) };
+    const account = await this.setState(accountId, toState(result));
+    return { verification: account === 'underage' ? account : toState(result) };
   }
 
   /** Para los pilares que la exigen (Banco, Citas, Trabajo). */

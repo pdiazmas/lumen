@@ -1,6 +1,6 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
 import { DEVICE, PHONE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 
@@ -105,6 +105,52 @@ describe('bloqueo de emergencia (NUC-25)', () => {
   });
 });
 
+describe('selfie de reactivar que no es un sí', () => {
+  const PASSWORD = 'castillo-gardeny-1';
+  async function frozen() {
+    const { account, tokens } = await verifiedUser();
+    await env.identity.secondFactor.enable(account.id, { password: PASSWORD });
+    await env.identity.emergency.freeze(await principalOf(tokens.accessToken));
+    env.clock.advance(60);
+    const selfie = async () => {
+      const { sessionId } = await env.identity.verification.start(account.id);
+      const result = await env.identity.verification.complete(account.id, sessionId);
+      return { sessionId, ...result };
+    };
+    const unfreeze = (verificationSessionId: string) =>
+      env.identity.emergency.unfreeze(account.id, {
+        verificationSessionId,
+        proof: { kind: 'password', password: PASSWORD },
+      });
+    return { id: account.id, selfie, unfreeze };
+  }
+
+  test('dudoso: lo dice, espera a una persona y después sirve', async () => {
+    const { id, selfie, unfreeze } = await frozen();
+    env.verifier.outcome = 'needs_review';
+    const { sessionId, verification } = await selfie();
+    expect(verification).toBe('pending');
+    await expect(unfreeze(sessionId)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    expect(await env.identity.staff.kycQueue()).toMatchObject([{ sessionId }]);
+    env.verifier.outcome = 'approved';
+    await env.identity.staff.decideKyc(sessionId, { outcome: 'aprobar' });
+    await unfreeze(sessionId);
+    expect((await env.identity.staff.account(id)).status).toBe('activa');
+  });
+
+  test('de menor: se reactiva sin insignia, y puede llevarse o borrar sus datos', async () => {
+    const { id, selfie, unfreeze } = await frozen();
+    env.verifier.outcome = 'underage';
+    expect((await selfie()).verification).toBe('underage');
+    const { sessionId } = await selfie();
+    await unfreeze(sessionId);
+    expect(await env.identity.staff.account(id)).toMatchObject({
+      status: 'activa',
+      verification: 'underage',
+    });
+  });
+});
+
 describe('recuperación de la cuenta (NUC-14)', () => {
   test('tras verificar la identidad espera 24 horas, avisa al dueño y abre una sesión nueva', async () => {
     const { tokens } = await verifiedUser();
@@ -127,7 +173,7 @@ describe('recuperación de la cuenta (NUC-14)', () => {
     const { recoveryId } = await env.identity.recovery.start('martasoler');
     await env.identity.recovery.verify(recoveryId);
     expect((await env.identity.recovery.pending(account.id)).pending).toBe(true);
-    await env.identity.recovery.cancel(account.id);
+    await env.identity.recovery.cancel(await sessionOf(env, account.id));
     env.clock.advance(RECOVERY_WAIT_SECONDS);
     expect((await env.identity.recovery.status(recoveryId)).status).toBe('cancelled');
   });

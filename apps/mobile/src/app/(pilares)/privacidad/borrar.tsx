@@ -19,11 +19,15 @@ export default function BorrarCuenta() {
   const word = t('privacy.confirmWord');
   const kept = KEEPERS.filter((pillar) => compiledPillars().includes(pillar));
   const [typed, setTyped] = useState('');
-  const { run, busy, error, sheet } = useConfirmedAction(async () => {
-    await privacyApi.deleteAccount();
-    await useSession.getState().signOut();
-    router.replace({ pathname: '/', params: { baja: '1' } });
-  });
+  const closed = useSession((s) => s.account?.status === 'closed');
+  const { run, busy, error, sheet } = useConfirmedAction(
+    async () => {
+      await privacyApi.deleteAccount();
+      await useSession.getState().signOut();
+      router.replace({ pathname: '/', params: { baja: '1' } });
+    },
+    { FORBIDDEN: 'privacy.recoveryOpen' },
+  );
 
   return (
     <Screen
@@ -53,6 +57,13 @@ export default function BorrarCuenta() {
         title={t('privacy.deleteWarn')}
         text={t('privacy.deleteWarnText')}
       />
+      {closed ? (
+        <SecurityAlert
+          tone="warning"
+          title={t('closed.deleteTitle')}
+          text={t('closed.deleteText')}
+        />
+      ) : null}
       {kept.length ? (
         <ListSection title={t('privacy.beforeDelete')}>
           {kept.map((pillar, i) => (

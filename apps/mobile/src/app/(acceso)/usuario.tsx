@@ -1,9 +1,12 @@
 import { DisplayNameSchema, UsernameSchema } from '@lumen/contracts';
-import { Button, Text, TextField } from '@lumen/ui';
+import { Button, Text, TextField, space } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { refreshAccount } from '@/api/refreshAccount';
+import { signOutHere } from '@/api/signOutHere';
 import { useAction } from '@/api/useAction';
 import { afterUsername, goToStep, ONBOARDING_STEPS } from '@/features/access/onboarding';
 import { AuthScreen } from '@/shell/AuthScreen';
@@ -54,6 +57,11 @@ export default function Usuario() {
     await goToStep(afterUsername());
   });
 
+  const leave = useAction(async () => {
+    await signOutHere();
+    router.replace('/');
+  });
+
   const feedback: Record<Availability, { help?: string; error?: string }> = {
     unknown: { help: t('auth.usernameRules') },
     available: { help: t('auth.usernameAvailable') },
@@ -100,6 +108,27 @@ export default function Usuario() {
         error={nameRejected ? t('auth.displayNameRejected') : undefined}
         placeholder="Marta Soler"
       />
+      {/* Quien se ha equivocado de cuenta o no quiere seguir no se queda encerrado aquí. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        <Button
+          label={t('support.title')}
+          variant="ghost"
+          small
+          onPress={() => router.push('/ayuda')}
+        />
+        <Button
+          label={t('settings.signOut')}
+          variant="ghost"
+          small
+          onPress={() => void leave.run()}
+        />
+        <Button
+          label={t('privacy.delete')}
+          variant="ghost"
+          small
+          onPress={() => router.push('/privacidad/borrar')}
+        />
+      </View>
     </AuthScreen>
   );
 }

@@ -12,7 +12,7 @@ import { Throttle } from '@nestjs/throttler';
 import { IdParam, perHour } from '../http/routes';
 import { SUPPORT } from '../moderation/tokens';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen } from '../security/decorators';
+import { AllowClosed, AllowFrozen } from '../security/decorators';
 import { ZodBody } from '../security/validation';
 
 /**
@@ -20,6 +20,7 @@ import { ZodBody } from '../security/validation';
  * congelada, que es cuando más falta hace.
  */
 @AllowFrozen()
+@AllowClosed()
 @Controller('v1/support/cases')
 export class SupportController {
   constructor(@Inject(SUPPORT) private readonly support: Support) {}

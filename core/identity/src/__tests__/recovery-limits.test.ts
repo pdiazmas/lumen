@@ -1,7 +1,7 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
 import { RECOVERY_RETRY_SECONDS } from '../recovery';
 import { DEVICE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 
@@ -89,10 +89,10 @@ describe('recuperación de la cuenta: casos que no deben entrar (NUC-14)', () =>
     const { recoveryId } = await env.identity.recovery.start('martasoler');
     await env.identity.recovery.verify(recoveryId);
     const unchecked = await env.identity.recovery.start('martasoler');
-    await env.identity.recovery.cancel(adrian.account.id);
+    await env.identity.recovery.cancel(await sessionOf(env, adrian.account.id));
     expect((await env.identity.recovery.status(recoveryId)).status).toBe('waiting');
     expect((await env.identity.recovery.pending(adrian.account.id)).pending).toBe(false);
-    await env.identity.recovery.cancel(marta.account.id);
+    await env.identity.recovery.cancel(await sessionOf(env, marta.account.id));
     expect((await env.identity.recovery.verify(unchecked.recoveryId)).status).toBe('cancelled');
     env.clock.advance(RECOVERY_WAIT_SECONDS);
     await expect(env.identity.recovery.finish(recoveryId, DEVICE)).rejects.toMatchObject(forbidden);

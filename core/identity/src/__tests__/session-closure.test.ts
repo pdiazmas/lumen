@@ -30,7 +30,7 @@ describe('qué sesiones quedan abiertas (SEC-09, NUC-14, TRV-22)', () => {
     expect(await env.identity.sessions.openIds(account.id)).toEqual([me.sessionId]);
   });
 
-  test('con la cuenta cerrada por moderación ningún token vale, aunque la sesión siga abierta', async () => {
+  test('una sesión que siga abierta en una cuenta cerrada lo dice, para que solo abra lo permitido', async () => {
     const { account, tokens } = await signUp(env);
     // Una sesión que se abra a la vez que el cierre se queda sin revocar: la para la moderación.
     await env.identity.ctx.db
@@ -38,7 +38,25 @@ describe('qué sesiones quedan abiertas (SEC-09, NUC-14, TRV-22)', () => {
       .set({ moderation: 'cerrada' })
       .where(eq(accounts.id, account.id));
     expect(await env.identity.sessions.openIds(account.id)).toHaveLength(1);
-    expect(await env.identity.sessions.authenticate(tokens.accessToken)).toBeNull();
+    expect(await env.identity.sessions.authenticate(tokens.accessToken)).toMatchObject({
+      closed: true,
+    });
+  });
+
+  test('cerrar se avisa una vez; borrada la cuenta, con ese contacto no se abre otra en un año', async () => {
+    const { account } = await signUp(env);
+    await env.identity.staff.close(account.id);
+    const again = await signUp(env);
+    expect(again.account).toMatchObject({ id: account.id, status: 'closed' });
+    // La moderación lo repite al recalcular: ni otro aviso ni sesiones cortadas.
+    await env.identity.staff.close(account.id);
+    expect(env.sender.sent.filter((m) => m.template === 'account_closed')).toHaveLength(1);
+    expect(await env.identity.sessions.openIds(account.id)).toHaveLength(1);
+    await env.identity.privacy.deleteAccount(account.id);
+    await expect(signUp(env)).rejects.toMatchObject({ code: 'ACCOUNT_CLOSED' });
+    env.clock.advance(366 * 24 * 3600);
+    await env.identity.retention.purgeExpired();
+    expect((await signUp(env)).created).toBe(true);
   });
 
   test('la limpieza no cierra una sesión que aún se puede renovar (SEC-32)', async () => {
@@ -52,7 +70,6 @@ describe('qué sesiones quedan abiertas (SEC-09, NUC-14, TRV-22)', () => {
   test('reabrir una cuenta deja entrar otra vez, sin revivir las sesiones cerradas', async () => {
     const { account, tokens } = await signUp(env);
     await env.identity.staff.close(account.id);
-    await expect(signUp(env)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     await env.identity.staff.reinstate(account.id);
     expect(await env.identity.sessions.authenticate(tokens.accessToken)).toBeNull();
     await expect(env.identity.sessions.refresh(tokens.refreshToken)).rejects.toMatchObject(refused);

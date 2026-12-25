@@ -1,7 +1,8 @@
 import { RECOVERY_WAIT_SECONDS, type Destination } from '@lumen/contracts';
 import { UNFREEZE_ATTEMPTS } from '../emergency';
+import { REVIEWS_PER_ACCOUNT } from '../recovery';
 import { DEVICE, PHONE, signUp } from '../testing';
-import { freshIdentity } from './env';
+import { freshIdentity, sessionOf } from './env';
 
 const env = freshIdentity();
 const DAY = 24 * 3600;
@@ -21,7 +22,11 @@ async function victim() {
 }
 async function addContact(accountId: string, contact: Destination) {
   const { challengeId } = await env.identity.contacts.start(contact);
-  await env.identity.contacts.verify(accountId, challengeId, env.sender.lastCode());
+  await env.identity.contacts.verify(
+    await sessionOf(env, accountId),
+    challengeId,
+    env.sender.lastCode(),
+  );
 }
 async function approvedRecovery() {
   const { recoveryId } = await env.identity.recovery.start('martasoler');
@@ -64,7 +69,11 @@ describe('un ladrón dentro de la cuenta (NUC-14)', () => {
       pending: true,
       canCancel: false,
     });
-    await expect(env.identity.recovery.cancel(id)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    const me = await sessionOf(env, id);
+    await expect(env.identity.recovery.cancel(me)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    // Ni esperando a que el cambio cumpla un mes: se cuenta desde que se pidió.
+    env.clock.advance(6 * DAY);
+    await expect(env.identity.recovery.cancel(me)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
   test('un cambio de hace más de un mes se queda, y ya no impide cancelar', async () => {
@@ -78,14 +87,75 @@ describe('un ladrón dentro de la cuenta (NUC-14)', () => {
     expect(await env.identity.contacts.list(id)).toEqual([THIEF_PHONE]);
   });
 
-  test('si el contacto de antes ya es de otra cuenta, no se deja la recuperada sin ninguno', async () => {
+  test('si el contacto de antes ya es de otra cuenta, sale igual el del ladrón y se pide uno nuevo', async () => {
     const id = await victim();
     await addContact(id, THIEF_PHONE);
     await signUp(env, DEVICE, PHONE.destination);
     const recoveryId = await approvedRecovery();
     env.clock.advance(RECOVERY_WAIT_SECONDS);
     await env.identity.recovery.finish(recoveryId, DEVICE);
-    expect(await env.identity.contacts.list(id)).toEqual([THIEF_PHONE]);
+    expect(await env.identity.contacts.list(id)).toEqual([]);
+    expect(told('contact_removed')).toEqual([PHONE.destination, THIEF_PHONE.destination]);
+    // Sin contactos no hay código que pedir: la sesión recuperada puede poner uno.
+    const me = await sessionOf(env, id);
+    env.clock.advance(DAY);
+    await env.identity.confirmation.assertRecent(me);
+    await addContact(id, THIEF_EMAIL);
+    await expect(env.identity.confirmation.assertRecent(me)).rejects.toMatchObject({
+      code: 'CONFIRMATION_REQUIRED',
+    });
+  });
+
+  test('con un contacto de antes, el dueño para una recuperación ajena con su código', async () => {
+    const id = await victim();
+    await addContact(id, THIEF_EMAIL);
+    const recoveryId = await approvedRecovery();
+    expect(await env.identity.recovery.pending(id)).toMatchObject({ canCancel: true });
+    const me = await sessionOf(env, id);
+    // Una sesión recién abierta no basta: se puede haber entrado con el contacto del ladrón.
+    const { recovery, confirmation } = env.identity;
+    await expect(recovery.cancel(me)).rejects.toMatchObject({ code: 'CONFIRMATION_REQUIRED' });
+    const { challengeId } = await confirmation.start(me);
+    await confirmation.confirm(me, challengeId, env.sender.lastCode());
+    await recovery.cancel(me);
+    expect((await recovery.status(recoveryId)).status).toBe('cancelled');
+    await recovery.assertMayStop(await sessionOf(env, id));
+  });
+
+  test('soporte para la que el dueño no puede parar', async () => {
+    const id = await victim();
+    await addContact(id, THIEF_PHONE);
+    const recoveryId = await approvedRecovery();
+    await env.identity.staff.stopRecovery(id);
+    expect((await env.identity.recovery.status(recoveryId)).status).toBe('cancelled');
+    expect(told('recovery_stopped')).toEqual([THIEF_PHONE.destination]);
+    await expect(env.identity.staff.stopRecovery(id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('el @usuario de antes sirve un mes para recuperar, y nadie más lo coge', async () => {
+    const id = await victim();
+    const { usernames, recovery } = env.identity;
+    await usernames.set(id, { username: 'otro_nombre', displayName: 'Marta' });
+    expect(told('username_changed')).toEqual([PHONE.destination]);
+    const other = await signUp(env, DEVICE, THIEF_PHONE.destination);
+    expect(await usernames.isAvailable('martasoler', other.account.id)).toBe(false);
+    expect(await usernames.isAvailable('martasoler', id)).toBe(true);
+    const { recoveryId } = await recovery.start('martasoler');
+    expect((await recovery.verify(recoveryId)).status).toBe('waiting');
+    env.clock.advance(31 * DAY);
+    expect(await usernames.isAvailable('martasoler', other.account.id)).toBe(true);
+  });
+
+  test('un cambio de contacto a medias no entra después de recuperar', async () => {
+    const id = await victim();
+    const thief = await sessionOf(env, id);
+    const { challengeId } = await env.identity.contacts.start(THIEF_EMAIL);
+    const code = env.sender.lastCode();
+    await env.identity.sessions.closeAll(id);
+    await expect(env.identity.contacts.verify(thief, challengeId, code)).rejects.toMatchObject({
+      code: 'UNAUTHENTICATED',
+    });
+    expect(await env.identity.contacts.list(id)).toEqual([PHONE]);
   });
 
   test('añadir un contacto avisa a los demás, y repetir el mismo no cambia nada', async () => {
@@ -163,6 +233,22 @@ describe('comprobación dudosa al recuperar', () => {
     const id = (await env.identity.staff.idByUsername('martasoler'))!;
     expect((await env.identity.staff.account(id)).verification).toBe('approved');
   });
+});
+
+test('en la cola solo caben unas pocas comprobaciones dudosas de una cuenta', async () => {
+  const id = await victim();
+  env.verifier.outcome = 'needs_review';
+  const states: string[] = [];
+  for (let i = 0; i <= REVIEWS_PER_ACCOUNT; i++) {
+    const { recoveryId } = await env.identity.recovery.start('martasoler');
+    states.push((await env.identity.recovery.verify(recoveryId)).status);
+  }
+  expect(states).toEqual([...Array(REVIEWS_PER_ACCOUNT).fill('waiting'), 'rejected']);
+  expect(await env.identity.staff.kycQueue()).toHaveLength(REVIEWS_PER_ACCOUNT);
+  await env.identity.recovery.cancel(await sessionOf(env, id));
+  expect(await env.identity.staff.verificationHistory(id)).not.toContainEqual(
+    expect.objectContaining({ status: 'needs_review' }),
+  );
 });
 
 test('cada selfie vale para cinco contraseñas falladas al reactivar', async () => {

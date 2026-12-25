@@ -48,7 +48,9 @@ export class EmergencyService {
   }
 
   /**
-   * Reactivar exige un selfie aprobado después de congelar y otra prueba: passkey o contraseña. Los
+   * Reactivar exige un selfie aprobado después de congelar y otra prueba: passkey o contraseña. Si
+   * el selfie dice que es menor también se reactiva: sigue sin pilares de adultos, pero congelada no
+   * podría ni llevarse ni borrar sus datos. Los
    * fallos se cuentan por selfie: quien ha entrado solo con el código no gasta los del dueño.
    */
   async unfreeze(accountId: string, req: UnfreezeRequest): Promise<void> {
@@ -62,7 +64,6 @@ export class EmergencyService {
           eq(verifications.id, req.verificationSessionId),
           eq(verifications.accountId, accountId),
           eq(verifications.status, 'approved'),
-          eq(verifications.isAdult, true),
           gt(verifications.completedAt, account.frozenAt),
           lt(verifications.failedProofs, UNFREEZE_ATTEMPTS),
         ),

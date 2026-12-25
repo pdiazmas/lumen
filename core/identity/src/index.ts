@@ -49,7 +49,8 @@ export async function createIdentity(ctx: IdentityContext) {
   const plus = new PlusService(ctx);
   const blocks = new BlockService(ctx);
   const notificationPrefs = new NotificationPrefsService(ctx);
-  const recovery = new RecoveryService(ctx, sessions);
+  const confirmation = new ConfirmationService(ctx, otp);
+  const recovery = new RecoveryService(ctx, sessions, confirmation);
   return {
     ctx,
     otp,
@@ -83,7 +84,7 @@ export async function createIdentity(ctx: IdentityContext) {
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),
     recovery,
     /** Confirmar la identidad antes de una acción delicada (EST-60). */
-    confirmation: new ConfirmationService(ctx, otp),
+    confirmation,
     /** Lo que ve y hace el personal en el panel interno (TRV-11, TRV-22). */
     staff: new StaffViewService(ctx, sessions, recovery),
     /** Avisos de seguridad para el centro de avisos (TRV-04). */

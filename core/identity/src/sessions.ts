@@ -26,6 +26,8 @@ export interface Principal {
   sessionId: string;
   /** Cuenta congelada (NUC-25): solo puede usar las rutas que permiten reactivarla. */
   frozen?: boolean;
+  /** Cuenta cerrada por moderación: solo ve el motivo, reclama, y se lleva o borra sus datos. */
+  closed?: boolean;
 }
 
 /**
@@ -69,13 +71,8 @@ export class SessionService {
     id: string,
     accountId: string,
     device: DeviceInfo,
-    db: Pick<IdentityContext['db'], 'select' | 'insert'>,
+    db: Pick<IdentityContext['db'], 'insert'>,
   ): Promise<SessionTokens> {
-    const [account] = await db
-      .select({ moderation: accounts.moderation })
-      .from(accounts)
-      .where(eq(accounts.id, accountId));
-    if (account?.moderation === 'cerrada') throw new LumenError('FORBIDDEN');
     const now = this.ctx.clock.now();
     await db.insert(sessions).values({
       id,
@@ -108,8 +105,13 @@ export class SessionService {
           isNull(sessions.revokedAt),
         ),
       );
-    if (!row || row.moderation === 'cerrada') return null;
-    return { sessionId: row.sessionId, accountId: row.accountId, frozen: row.status === 'frozen' };
+    if (!row) return null;
+    return {
+      sessionId: row.sessionId,
+      accountId: row.accountId,
+      frozen: row.status === 'frozen',
+      closed: row.moderation === 'cerrada',
+    };
   }
 
   /**

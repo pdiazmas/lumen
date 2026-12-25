@@ -5,14 +5,15 @@ import {
   type Locale,
   type OtpStartResponse,
 } from '@lumen/contracts';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { accountContacts, openContact, tellContacts } from './accounts';
 import { dropContact } from './contact-history';
 import type { IdentityContext } from './context';
 import { isUniqueViolation, lockAccount, type IdentityTx } from './db';
 import type { OtpService } from './otp';
-import { contacts } from './schema';
+import { contacts, sessions } from './schema';
 import { seal } from './sealing';
+import type { Principal } from './sessions';
 
 type ContactRow = typeof contacts.$inferSelect;
 
@@ -48,13 +49,14 @@ export class ContactService {
    * Guarda el contacto comprobado en lugar del que hubiera de su clase. Se avisa al que sale y a
    * los demás: si no ha sido su dueño, aún está a tiempo de recuperar la cuenta.
    */
-  async verify(accountId: string, challengeId: string, code: string, language?: Locale) {
+  async verify(principal: Principal, challengeId: string, code: string, language?: Locale) {
+    const { accountId } = principal;
     const { contact, contactDigest } = await this.otp.verify(challengeId, code, 'contact');
     const now = this.ctx.clock.now();
     let before: ContactRow[];
     try {
       before = await this.ctx.db.transaction(async (tx) => {
-        const own = await this.own(tx, accountId);
+        const own = await this.own(tx, principal);
         if (own.some((c) => c.digest === contactDigest)) return [];
         const replaced = own.find((c) => c.channel === contact.channel);
         if (replaced) await dropContact(tx, replaced, now);
@@ -77,9 +79,9 @@ export class ContactService {
     await this.notify(others, 'contact_added', language);
   }
 
-  async remove(accountId: string, channel: Destination['channel'], language?: Locale) {
+  async remove(principal: Principal, channel: Destination['channel'], language?: Locale) {
     const removed = await this.ctx.db.transaction(async (tx) => {
-      const own = await this.own(tx, accountId);
+      const own = await this.own(tx, principal);
       const [chosen] = split(own, channel);
       if (!chosen[0]) throw new LumenError('NOT_FOUND');
       // Sin ningún contacto no se podría volver a entrar.
@@ -90,9 +92,17 @@ export class ContactService {
     await this.notify(removed, 'contact_removed', language);
   }
 
-  /** Los contactos de la cuenta, con la cuenta bloqueada: dos cambios a la vez van de uno en uno. */
-  private async own(tx: IdentityTx, accountId: string): Promise<ContactRow[]> {
+  /**
+   * Los contactos de la cuenta, con la cuenta bloqueada: dos cambios a la vez van de uno en uno. Si
+   * mientras tanto se ha cerrado la sesión, porque su dueño la ha recuperado, no se cambia nada.
+   */
+  private async own(tx: IdentityTx, { accountId, sessionId }: Principal): Promise<ContactRow[]> {
     await lockAccount(tx, accountId);
+    const [open] = await tx
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)));
+    if (!open) throw new LumenError('UNAUTHENTICATED');
     return tx.select().from(contacts).where(eq(contacts.accountId, accountId));
   }
 

@@ -50,17 +50,35 @@ export class ConfirmationService {
     if (!own) throw new LumenError('INVALID_CREDENTIALS');
     await this.ctx.db
       .update(sessions)
-      .set({ confirmedAt: this.ctx.clock.now() })
+      .set({ confirmedAt: this.ctx.clock.now(), confirmedContact: own.digest })
       .where(eq(sessions.id, principal.sessionId));
   }
 
+  /** Si hace poco ha confirmado con un código, el contacto por el que le llegó. */
+  async recentContact(principal: Principal): Promise<string | null> {
+    const [session] = await this.ctx.db
+      .select({ at: sessions.confirmedAt, contact: sessions.confirmedContact })
+      .from(sessions)
+      .where(eq(sessions.id, principal.sessionId));
+    return session?.at && this.isRecent(session.at) ? session.contact : null;
+  }
+
+  /**
+   * Una cuenta recuperada puede quedarse sin contactos: no hay a quién enviar el código, y lo que
+   * falta es justo añadir uno.
+   */
   async assertRecent(principal: Principal): Promise<void> {
     const [session] = await this.ctx.db
       .select({ createdAt: sessions.createdAt, confirmedAt: sessions.confirmedAt })
       .from(sessions)
       .where(eq(sessions.id, principal.sessionId));
     const last = session?.confirmedAt ?? session?.createdAt;
-    if (!last || addSeconds(last, CONFIRMATION_TTL_SECONDS) <= this.ctx.clock.now())
-      throw new LumenError('CONFIRMATION_REQUIRED');
+    if (last && this.isRecent(last)) return;
+    if (session && !(await accountContacts(this.ctx, principal.accountId)).length) return;
+    throw new LumenError('CONFIRMATION_REQUIRED');
+  }
+
+  private isRecent(at: Date): boolean {
+    return addSeconds(at, CONFIRMATION_TTL_SECONDS) > this.ctx.clock.now();
   }
 }

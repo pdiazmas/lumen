@@ -252,4 +252,31 @@ describe('rutas de la cuenta: entrar, recuperar y protegerla', () => {
     expect(refused.body.error.code).toBe('RATE_LIMITED');
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
   });
+
+  test('quien ha cambiado los contactos no para la recuperación borrando la cuenta', async () => {
+    const marta = await user('martasoler');
+    await verifyIdentity(app, marta.auth);
+    env.clock.advance(90 * 24 * 3600);
+    const { tokens } = (await enter(marta.phone)).body;
+    const auth = { Authorization: `Bearer ${tokens.accessToken}` };
+    const contact = { channel: 'phone', destination: '+34600000099' };
+    const started = await http()
+      .post('/v1/account/contacts')
+      .set(auth)
+      .send({ contact })
+      .expect(200);
+    await http()
+      .post('/v1/account/contacts/verify')
+      .set(auth)
+      .send({ challengeId: started.body.challengeId, code: env.sender.lastCode() })
+      .expect(204);
+    const { recoveryId } = (
+      await http().post('/v1/recovery').send({ username: 'martasoler' }).expect(200)
+    ).body;
+    await http().post('/v1/recovery/verify').send({ recoveryId }).expect(200);
+    const pending = await http().get('/v1/account/recovery').set(auth).expect(200);
+    expect(pending.body).toMatchObject({ pending: true, canCancel: false });
+    await http().delete('/v1/account/recovery').set(auth).expect(403);
+    await http().delete('/v1/account').set(auth).send({ confirm: true }).expect(403);
+  });
 });

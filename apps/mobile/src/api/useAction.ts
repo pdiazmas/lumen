@@ -12,6 +12,7 @@ const MESSAGE_KEYS: MessageKeys = {
   RATE_LIMITED: 'auth.tooMany',
   USERNAME_TAKEN: 'auth.usernameTaken',
   ACCOUNT_FROZEN: 'safety.frozenError',
+  ACCOUNT_CLOSED: 'closed.error',
   INSUFFICIENT_FUNDS: 'banco.noFunds',
   CARD_DECLINED: 'banco.cardDeclined',
   PAYMENTS_HELD: 'banco.security.heldError',

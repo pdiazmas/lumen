@@ -12,7 +12,7 @@ import {
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { AllowFrozen, RecentlyConfirmed } from '../security/decorators';
+import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
 import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
 
@@ -67,6 +67,7 @@ export class SafetyController {
   @Post('account/unfreeze')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
   unfreeze(
     @CurrentPrincipal() me: Principal,
     @ZodBody(UnfreezeRequestSchema) body: UnfreezeRequest,
@@ -76,6 +77,7 @@ export class SafetyController {
 
   @Get('account/recovery')
   @AllowFrozen()
+  @AllowClosed()
   pendingRecovery(@CurrentPrincipal() me: Principal): Promise<PendingRecovery> {
     return this.identity.recovery.pending(me.accountId);
   }
@@ -83,8 +85,9 @@ export class SafetyController {
   @Delete('account/recovery')
   @HttpCode(204)
   @AllowFrozen()
+  @AllowClosed()
   @RecentlyConfirmed()
   cancelRecovery(@CurrentPrincipal() me: Principal) {
-    return this.identity.recovery.cancel(me.accountId);
+    return this.identity.recovery.cancel(me);
   }
 }

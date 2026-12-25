@@ -102,6 +102,34 @@ function CloseSessions({ accountId }: { accountId: string }) {
   );
 }
 
+/** Su dueño ha cambiado hace poco de correo y de teléfono, y la app no le deja pararla. */
+function StopRecovery({ accountId }: { accountId: string }) {
+  const { result, run } = useAction();
+  return (
+    <section className="card" aria-label="Recuperación">
+      <h2>Recuperación</h2>
+      <span className="mut">
+        Si la persona te escribe porque no ha pedido ella recuperar la cuenta, párala. Antes,
+        comprueba que quien escribe es su dueño: un ladrón que esté dentro pediría lo mismo.
+      </span>
+      <div className="row">
+        <ConfirmButton
+          small
+          label="Parar la recuperación"
+          confirm="Sí, pararla"
+          onConfirm={() =>
+            run(
+              () => api('POST', `people/accounts/${accountId}/recovery/stop`),
+              'Recuperación parada. Se le ha avisado.',
+            )
+          }
+        />
+      </div>
+      <Result value={result} />
+    </section>
+  );
+}
+
 /** Mientras se espera a quien aprueba: cada cuánto se mira y hasta cuándo, sin alargar la sesión. */
 const CHECK_EVERY_MS = 15_000;
 const CHECK_FOR_MS = 10 * 60_000;
@@ -222,7 +250,12 @@ function Detail({
           </tr>
         ))}
       </Table>
-      {can(session, 'support') ? <CloseSessions accountId={account.id} /> : null}
+      {can(session, 'support') ? (
+        <>
+          <CloseSessions accountId={account.id} />
+          <StopRecovery accountId={account.id} />
+        </>
+      ) : null}
       {can(session, 'moderation') ? <OpenCases cases={openCases} /> : null}
     </>
   );
