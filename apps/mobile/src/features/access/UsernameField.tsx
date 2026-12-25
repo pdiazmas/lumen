@@ -1,5 +1,5 @@
 import { UsernameSchema } from '@lumen/contracts';
-import { TextField } from '@lumen/ui';
+import { TextField, useAnnouncement, type TextFieldProps } from '@lumen/ui';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
@@ -37,12 +37,14 @@ export function UsernameField({
   onChangeText,
   availability,
   error,
+  ref,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   availability: Availability;
   /** Lo que ha fallado al guardar; si no está libre o no cumple las reglas, eso va antes. */
   error?: string;
+  ref?: TextFieldProps['ref'];
 }) {
   const { t } = useTranslation();
   const feedback: Record<Availability, { help?: string; error?: string }> = {
@@ -53,8 +55,11 @@ export function UsernameField({
     unchecked: { help: t('auth.usernameUnchecked') },
   };
   const { help, error: unavailable } = feedback[availability];
+  // Los errores ya se oyen; que está libre solo se veía.
+  useAnnouncement(availability === 'available' ? help : null, true);
   return (
     <TextField
+      ref={ref}
       label={t('auth.usernameLabel')}
       value={value}
       onChangeText={onChangeText}

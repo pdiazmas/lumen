@@ -101,14 +101,22 @@ export class VerificationService {
 
     const result = await this.ctx.verifier.result(sessionId);
     const now = this.ctx.clock.now();
-    await this.ctx.db
+    const [kept] = await this.ctx.db
       .update(verifications)
       .set({
         status: result.status,
         isAdult: result.isAdult,
         completedAt: result.status === 'pending' ? null : now,
       })
-      .where(eq(verifications.id, sessionId));
+      .where(
+        and(
+          eq(verifications.id, sessionId),
+          inArray(verifications.status, ['pending', 'needs_review']),
+        ),
+      )
+      .returning({ id: verifications.id });
+    // El equipo ha decidido mientras contestaba el proveedor: vale lo del equipo.
+    if (!kept) return this.complete(accountId, sessionId);
     if (session.purpose === 'reactivate') return { verification: toState(result) };
     const account = await this.setState(accountId, toState(result));
     return { verification: account === 'underage' ? account : toState(result) };

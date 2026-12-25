@@ -1,19 +1,23 @@
 import { CURRENT_TERMS_VERSION, type Destination, type OtpStartRequest } from '@lumen/contracts';
 import type { Language } from '@lumen/i18n';
-import { Button, Checkbox, ModeSwitcher, Text } from '@lumen/ui';
+import { Button, Checkbox, ModeSwitcher, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { AuthScreen } from '@/shell/AuthScreen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 import { useAccessFlow } from '@/state/accessFlow';
 import { usePendingInvite } from '@/features/plus/pendingInvite';
-import { parseContact } from './contact';
+import { ContactEntrySchema, parseContact } from './contact';
 import { ContactField } from './ContactField';
 
 type Channel = Destination['channel'];
+
+const FormSchema = ContactEntrySchema.extend({ terms: z.literal(true), adult: z.literal(true) });
 
 /** Formulario de contacto: crear cuenta (m-nuc-registro, d-nuc-registro) o entrar con código. */
 export function ContactForm({ signUp }: { signUp: boolean }) {
@@ -33,7 +37,12 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
   const contact = parseContact(channel, typed[channel]);
-  const ready = contact !== null && (!signUp || (terms && adult));
+  // Al entrar no hay casillas que marcar.
+  const { failed, refOf, submit } = useCheckedForm(FormSchema, {
+    contact,
+    terms: !signUp || terms,
+    adult: !signUp || adult,
+  });
 
   const invitedBy = usePendingInvite((s) => s.code);
   const { run, busy, error } = useAction(async () => {
@@ -55,9 +64,8 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         <Button
           label={t('common.continue')}
           block
-          disabled={!ready}
           loading={busy}
-          onPress={() => void run()}
+          onPress={submit(() => void run())}
         />
       }
     >
@@ -74,9 +82,9 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         channel={channel}
         value={typed[channel]}
         onChange={(text) => setTyped((all) => ({ ...all, [channel]: text }))}
-        onSubmit={() => {
-          if (ready) void run();
-        }}
+        onSubmit={submit(() => void run())}
+        ref={refOf('contact')}
+        missing={failed('contact')}
         error={error}
       />
       {signUp ? (
@@ -89,6 +97,10 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
             onPress={() => router.push('/legal')}
           />
           <Checkbox label={t('auth.confirmAdult')} value={adult} onChange={setAdult} />
+          <StatusText
+            variant="bodySm"
+            message={failed('terms') || failed('adult') ? t('auth.checkBoxes') : null}
+          />
         </>
       ) : null}
     </AuthScreen>

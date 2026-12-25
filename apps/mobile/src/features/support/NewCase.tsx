@@ -29,7 +29,7 @@ export default function NewCase() {
   const { fields, written } = useCaseText();
   const { data: cases } = useFocusedResource(supportApi.mine);
   const full = (cases ?? []).filter((c) => c.waitingSince).length >= SUPPORT_OPEN_MAX;
-  const { errorOf, submit } = useCheckedForm(SupportOpenSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(SupportOpenSchema, {
     topic,
     ...written,
   });
@@ -70,7 +70,7 @@ export default function NewCase() {
           ))}
         </View>
       </ListSection>
-      <CaseFields {...fields} errorOf={errorOf} />
+      <CaseFields {...fields} errorOf={errorOf} refOf={refOf} />
       <StatusText message={send.error} />
     </Screen>
   );

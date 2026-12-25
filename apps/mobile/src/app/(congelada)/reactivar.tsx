@@ -66,7 +66,10 @@ export default function Reactivar() {
           setSelfie(null);
           setReview('rejected');
         }
-        throw error;
+        // Puede que ya esté reactivada: se perdió la respuesta o se hizo en otro dispositivo.
+        const unsure =
+          error instanceof ApiError && (error.code === 'NETWORK' || error.code === 'CONFLICT');
+        if (!unsure || (await accountApi.me()).frozenAt) throw error;
       }
       await refreshAccount();
       router.replace('/inicio');
@@ -74,7 +77,7 @@ export default function Reactivar() {
     { INVALID_CREDENTIALS: 'auth.invalidPassword' },
   );
 
-  const { errorOf, submit } = useCheckedForm(EnableSecondFactorRequestSchema, { password });
+  const { errorOf, refOf, submit } = useCheckedForm(EnableSecondFactorRequestSchema, { password });
   const prove = (kind: UnfreezeRequest['proof']['kind']) => {
     setTried(kind);
     return unfreeze.run(kind);
@@ -149,6 +152,7 @@ export default function Reactivar() {
       </Text>
       {canPassword ? (
         <TextField
+          ref={refOf('password')}
           label={t('auth.password')}
           value={password}
           onChangeText={setPassword}

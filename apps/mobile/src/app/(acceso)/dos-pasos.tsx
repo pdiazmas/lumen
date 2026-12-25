@@ -46,9 +46,14 @@ export default function DosPasosEntrar() {
         secureTextEntry
         autoComplete="current-password"
         onSubmitEditing={() => void run()}
-        help={pending.hint ? t('auth.hintIs', { hint: pending.hint }) : undefined}
         error={error ?? undefined}
       />
+      {/* Aparte del campo: al fallar, que es cuando hace falta, el error no la tapa. */}
+      {pending.hint ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('auth.hintIs', { hint: pending.hint })}
+        </Text>
+      ) : null}
       {errorCode === 'CHALLENGE_EXPIRED' ? (
         <Button
           label={t('auth.startAgain')}

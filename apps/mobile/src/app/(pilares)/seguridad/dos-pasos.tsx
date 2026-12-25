@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi } from '@/api/identity';
 import { refreshAccount } from '@/api/refreshAccount';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -16,12 +17,14 @@ import { useSession } from '@/state/session';
 export default function DosPasos() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
+  // Se ha podido poner o quitar en otro dispositivo.
+  useFocusedResource(refreshAccount);
   const active = !!account?.secondFactor;
   const [removing, setRemoving] = useState(false);
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
   const [hint, setHint] = useState('');
-  const { errorOf, submit } = useCheckedForm(EnableSecondFactorRequestSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(EnableSecondFactorRequestSchema, {
     password,
     hint: hint.trim() || undefined,
   });
@@ -81,6 +84,7 @@ export default function DosPasos() {
         </Text>
       )}
       <TextField
+        ref={refOf('password')}
         label={t(active ? 'auth.newPassword' : 'auth.password')}
         value={password}
         onChangeText={setPassword}
@@ -98,6 +102,7 @@ export default function DosPasos() {
         error={mismatch ? t('auth.passwordMismatch') : undefined}
       />
       <TextField
+        ref={refOf('hint')}
         label={t('auth.hint')}
         value={hint}
         onChangeText={setHint}

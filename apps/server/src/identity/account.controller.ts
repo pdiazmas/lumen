@@ -69,7 +69,7 @@ export class AccountController {
     // Es la llave de la recuperación: ponerlo es libre; cambiarlo pide confirmar la identidad.
     if (this.config.confirmSensitive && (await this.renames(me.accountId, body.username)))
       await this.identity.confirmation.assertRecent(me);
-    return this.identity.usernames.set(me.accountId, body);
+    return this.identity.usernames.set(me.accountId, body, me.sessionId);
   }
 
   @Get('contacts')
@@ -125,7 +125,7 @@ export class AccountController {
   @RecentlyConfirmed()
   @HttpCode(204)
   disableSecondFactor(@CurrentPrincipal() me: Principal) {
-    return this.identity.secondFactor.disable(me.accountId);
+    return this.identity.secondFactor.disable(me.accountId, me.sessionId);
   }
 
   @Get('passkeys')
@@ -162,7 +162,7 @@ export class AccountController {
     @CurrentPrincipal() me: Principal,
     @Param('id', new ZodPipe(PasskeyIdSchema)) id: string,
   ) {
-    return this.identity.passkeys.remove(me.accountId, id);
+    return this.identity.passkeys.remove(me.accountId, id, me.sessionId);
   }
 
   /** Envía un código al correo o al teléfono de la cuenta para confirmar una acción delicada. */

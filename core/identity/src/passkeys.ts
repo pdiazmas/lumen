@@ -113,9 +113,10 @@ export class PasskeyService {
   }
 
   /** Con la cuenta congelada no se quita: es una de las dos pruebas que la reactivan (NUC-25). */
-  async remove(accountId: string, passkeyId: string): Promise<void> {
+  async remove(accountId: string, passkeyId: string, sessionId?: string): Promise<void> {
     await this.ctx.db.transaction(async (tx) => {
       assertActive(await lockAccount(tx, accountId));
+      if (sessionId) await assertOpen(tx, sessionId);
       const removed = await tx
         .delete(passkeys)
         .where(and(eq(passkeys.id, passkeyId), eq(passkeys.accountId, accountId)))

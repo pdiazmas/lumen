@@ -63,6 +63,8 @@ describe('Entrar con dos pasos (NUC-04)', () => {
       ]),
     );
     expect(screen).toHavePathname('/dos-pasos');
+    // Al fallar es cuando hace falta la pista (USO8-06).
+    expect(screen.getByText('Pista: el castillo')).toBeTruthy();
     expect(useSession.getState().status).toBe('signedOut');
     // Quien la ha olvidado llega a recuperarla con su @usuario ya escrito (PER6-01).
     await fireEvent.press(screen.getByRole('button', { name: 'He olvidado la contraseña' }));
@@ -220,13 +222,18 @@ describe('Seguridad: lo que se manda al servidor (NUC-13, NUC-14, NUC-25)', () =
 
   test('cerrar una sesión borra esa, y la de este móvil no se puede cerrar aquí', async () => {
     const all = [session('a', 'iPhone', true), session('b', 'iPad', false)];
-    mockServer({ '/v1/account/sessions': [all, [all[0]]] });
+    mockServer({
+      '/v1/account/sessions': [all, [all[0]]],
+      // Ya se había cerrado en otro dispositivo: no es un fallo (APA8-09).
+      [`/v1/account/sessions/${all[1]!.id}`]: [serverFailure(404, 'NOT_FOUND')],
+    });
     await renderRouter(routes(), { initialUrl: '/seguridad/sesiones' });
     await screen.findByText('iPad');
     const closing = screen.getAllByRole('button', { name: /^Cerrar la sesión de/ });
     expect(closing).toHaveLength(1);
     await fireEvent.press(closing[0]!);
     await waitFor(() => expect(screen.queryByText('iPad')).toBeNull());
+    expect(screen.queryByText(/Algo ha ido mal/)).toBeNull();
     expect(requests()).toEqual([
       'GET /v1/account/sessions',
       `DELETE /v1/account/sessions/${all[1]!.id}`,
@@ -292,14 +299,20 @@ describe('Seguridad: lo que se manda al servidor (NUC-13, NUC-14, NUC-25)', () =
     expect(requests().filter((r) => r === remove)).toHaveLength(2);
   });
 
-  test('reactivar pide un selfie nuevo y después la contraseña (NUC-25)', async () => {
-    const frozen = { ...TEST_ACCOUNT, status: 'frozen', secondFactor: true };
+  // La segunda: ya se reactivó, pero la respuesta se perdió (APA8-02).
+  test.each([
+    ['', []],
+    [' aunque la respuesta se pierda', [serverFailure(409, 'CONFLICT')]],
+  ])('reactivar pide un selfie nuevo y después la contraseña%s (NUC-25)', async (_, answer) => {
+    const active = { ...TEST_ACCOUNT, secondFactor: true };
+    const frozen = { ...active, status: 'frozen' };
     useSession.setState({ account: { ...frozen, frozenAt: at(-60) } as never });
     const sessionId = 'fake_sesion_123456';
     const calls = mockServer({
       '/v1/identity-verification': [{ sessionId }],
       [`/v1/identity-verification/${sessionId}/complete`]: [{ verification: 'approved' }],
-      '/v1/account': [{ ...TEST_ACCOUNT, secondFactor: true }],
+      '/v1/account': [active, active],
+      '/v1/account/unfreeze': answer,
     });
     await renderRouter(routes(), { initialUrl: '/reactivar' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Hacer la foto' }));
@@ -370,7 +383,7 @@ describe('Salidas cuando algo no sirve en este dispositivo', () => {
 
   test('solo con passkey, congelar avisa de que puede estar en el móvil perdido', async () => {
     useSession.setState({ account: { ...TEST_ACCOUNT, passkeys: 1 } });
-    mockServer({});
+    mockServer({ '/v1/account': [{ ...TEST_ACCOUNT, passkeys: 1 }] });
     await renderRouter(routes(), { initialUrl: '/seguridad/emergencia' });
     expect(screen.getByText('¿Tu passkey está en el móvil perdido?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Activar dos pasos' })).toBeTruthy();
@@ -381,7 +394,7 @@ describe('Dos pasos en Seguridad (NUC-04)', () => {
   beforeEach(signedIn);
 
   test('al activarlos la cuenta queda al día y ya se puede congelar (COD-01)', async () => {
-    mockServer({ '/v1/account': [{ ...TEST_ACCOUNT, secondFactor: true }] });
+    mockServer({ '/v1/account': [TEST_ACCOUNT, { ...TEST_ACCOUNT, secondFactor: true }] });
     await renderRouter(routes(), { initialUrl: '/seguridad/dos-pasos' });
     await fireEvent.changeText(screen.getByLabelText('Contraseña'), 'castillo-gardeny-1');
     await fireEvent.changeText(screen.getByLabelText('Repite la contraseña'), 'castillo-gardeny-1');
@@ -392,7 +405,7 @@ describe('Dos pasos en Seguridad (NUC-04)', () => {
 
   test('activos se ven como activos y se pueden quitar, con código si hace falta (COD-13)', async () => {
     useSession.setState({ account: { ...TEST_ACCOUNT, secondFactor: true } });
-    mockServer({ '/v1/account': [TEST_ACCOUNT] });
+    mockServer({ '/v1/account': [{ ...TEST_ACCOUNT, secondFactor: true }, TEST_ACCOUNT] });
     await renderRouter(routes(), { initialUrl: '/seguridad/dos-pasos' });
     expect(screen.getByText('Está activada')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Quitar los dos pasos' }));

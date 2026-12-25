@@ -1,4 +1,5 @@
 import { RECOVERY_WAIT_SECONDS } from '@lumen/contracts';
+import { describeAccount } from '../accounts';
 import { FREE_FAILURES, WARN_AGAIN_EVERY } from '../second-factor';
 import { DEVICE, signUp } from '../testing';
 import { RENAMES_MAX } from '../usernames';
@@ -186,4 +187,32 @@ test('soporte deja repetir la verificación a quien se marcó como menor por err
   const again = await verification.start(account.id);
   await verification.complete(account.id, again.sessionId);
   expect((await staff.account(account.id)).verification).toBe('approved');
+});
+
+test('lo que pidió una sesión que se cierra mientras espera ya no se hace (APA8-08)', async () => {
+  const { id, tokens } = await owner();
+  const { sessions, secondFactor, usernames, emergency, passkeys } = env.identity;
+  await secondFactor.enable(id, { password: PASSWORD });
+  const thief = (await sessions.authenticate(tokens.accessToken))!;
+  await sessions.closeAll(id);
+  const late = [
+    secondFactor.disable(id, thief.sessionId),
+    usernames.set(id, { username: 'del.ladron' }, thief.sessionId),
+    passkeys.remove(id, 'cualquiera', thief.sessionId),
+    emergency.freeze(thief),
+  ];
+  for (const step of await Promise.allSettled(late))
+    expect(step).toMatchObject({ status: 'rejected', reason: { code: 'UNAUTHENTICATED' } });
+  expect(await secondFactor.isEnabled(id)).toBe(true);
+  expect(await env.identity.staff.account(id)).toMatchObject({ username: 'martasoler' });
+});
+
+test('cambiar solo el @usuario no toca el nombre visible (APA8-01)', async () => {
+  const { id } = await owner();
+  await env.identity.usernames.setDisplayName(id, 'Marta Nueva');
+  await env.identity.usernames.set(id, { username: 'marta.nueva' });
+  expect(await describeAccount(env.identity.ctx, id)).toMatchObject({
+    username: 'marta.nueva',
+    displayName: 'Marta Nueva',
+  });
 });

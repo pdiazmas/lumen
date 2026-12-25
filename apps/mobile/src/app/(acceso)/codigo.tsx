@@ -68,8 +68,9 @@ export default function Codigo() {
         value={code}
         onChange={type}
         autoFocus
+        error={error}
       />
-      <StatusText variant="bodySm" tone={error ? 'danger' : 'inkMuted'} message={error ?? notice} />
+      <StatusText variant="bodySm" tone="inkMuted" message={error ? null : notice} />
       {last === 'verify' && verify.errorCode === 'ACCOUNT_NOT_FOUND' ? (
         <Button
           label={t('welcome.createAccount')}

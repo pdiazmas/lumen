@@ -32,7 +32,7 @@ export default function IllegalContentForm() {
   const [childAbuse, setChildAbuse] = useState(false);
   const [goodFaith, setGoodFaith] = useState(false);
   const [sent, setSent] = useState(false);
-  const { errorOf, submit } = useCheckedForm(IllegalContentNoticeSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(IllegalContentNoticeSchema, {
     url: withScheme(url.trim()),
     explanation: explanation.trim(),
     childAbuse,
@@ -71,6 +71,7 @@ export default function IllegalContentForm() {
         <>
           <Text tone="inkMuted">{t('legal.notice.intro')}</Text>
           <TextField
+            ref={refOf('url')}
             label={t('legal.notice.url')}
             value={url}
             onChangeText={setUrl}
@@ -80,6 +81,7 @@ export default function IllegalContentForm() {
             keyboardType="url"
           />
           <TextField
+            ref={refOf('explanation')}
             label={t('legal.notice.explanation')}
             help={t('legal.notice.explanationHelp')}
             value={explanation}
@@ -94,6 +96,7 @@ export default function IllegalContentForm() {
             onChange={setChildAbuse}
           />
           <TextField
+            ref={refOf('name')}
             label={t('legal.notice.name')}
             value={name}
             onChangeText={setName}
@@ -102,6 +105,7 @@ export default function IllegalContentForm() {
             autoComplete="name"
           />
           <TextField
+            ref={refOf('email')}
             label={t('legal.notice.email')}
             help={t('legal.notice.contactHelp')}
             value={email}

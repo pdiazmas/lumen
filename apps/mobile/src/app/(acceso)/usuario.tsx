@@ -19,7 +19,7 @@ export default function Usuario() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const availability = useAvailability(username.trim().toLowerCase());
-  const { errorOf, submit } = useCheckedForm(SetUsernameRequestSchema, {
+  const { errorOf, refOf, submit } = useCheckedForm(SetUsernameRequestSchema, {
     username: username.trim().toLowerCase(),
     displayName: displayName.trim(),
   });
@@ -55,6 +55,7 @@ export default function Usuario() {
     >
       <Text tone="inkMuted">{t('auth.usernameIntro')}</Text>
       <UsernameField
+        ref={refOf('username')}
         value={username}
         onChangeText={setUsername}
         availability={availability}
@@ -64,6 +65,7 @@ export default function Usuario() {
         }
       />
       <TextField
+        ref={refOf('displayName')}
         label={t('auth.displayName')}
         value={displayName}
         onChangeText={setDisplayName}

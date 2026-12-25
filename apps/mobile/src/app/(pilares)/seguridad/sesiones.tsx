@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
+import { unlessGone } from '@/api/unlessGone';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { BackButton } from '@/shell/BackButton';
@@ -22,7 +23,7 @@ export default function Sesiones() {
   const { t } = useTranslation();
   const { data, failed, reload } = useResource(accountApi.sessions);
   const close = useAction(async (id: string) => {
-    await accountApi.closeSession(id);
+    await unlessGone(accountApi.closeSession(id));
     await reload();
   });
   const closeOthers = useAction(async () => {

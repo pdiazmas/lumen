@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { passkeysSupported } from '@/api/passkeys';
 import { refreshAccount } from '@/api/refreshAccount';
+import { unlessGone } from '@/api/unlessGone';
 import { useResource } from '@/api/useResource';
 import { addPasskeyHere } from '@/features/access/addPasskey';
 import { BackButton } from '@/shell/BackButton';
@@ -23,7 +24,7 @@ export default function Passkeys() {
     await Promise.all([reload(), refreshAccount()]);
   });
   const remove = useConfirmedAction(async (id: string) => {
-    await accountApi.removePasskey(id);
+    await unlessGone(accountApi.removePasskey(id));
     await Promise.all([reload(), refreshAccount()]);
   });
   /** La que se ha pedido eliminar, hasta confirmarlo. */

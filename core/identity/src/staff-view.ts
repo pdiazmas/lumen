@@ -15,6 +15,7 @@ import {
   inArray,
   like,
   min,
+  ne,
   not,
   notInArray,
   or,
@@ -118,6 +119,15 @@ export class StaffViewService {
       .from(accounts)
       .where(eq(accounts.username, username));
     return row?.id ?? null;
+  }
+
+  /** Cuentas sin cerrar en las que la verificación dice que es menor de edad. */
+  async underage(): Promise<string[]> {
+    const rows = await this.ctx.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(eq(accounts.verification, 'underage'), ne(accounts.moderation, 'cerrada')));
+    return rows.map(({ id }) => id);
   }
 
   /**

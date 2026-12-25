@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { accountApi, authApi } from '@/api/identity';
+import { unlessGone } from '@/api/unlessGone';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
@@ -27,7 +28,7 @@ export default function Contacts() {
   const { data, failed, reload } = useFocusedResource(load);
   const [removing, setRemoving] = useState<AccountContactInfo | null>(null);
   const remove = useConfirmedAction(async (channel: ContactChannel) => {
-    await accountApi.removeContact(channel);
+    await unlessGone(accountApi.removeContact(channel));
     await reload();
   });
   const of = (channel: ContactChannel) => data?.contacts.find((c) => c.channel === channel);

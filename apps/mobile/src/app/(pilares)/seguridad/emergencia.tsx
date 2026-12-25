@@ -2,9 +2,11 @@ import { Button, EmptyState, ListItem, SecurityAlert, Sheet, StatusText, Text } 
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ApiError } from '@/api/client';
 import { refreshAccount } from '@/api/refreshAccount';
 import { safetyApi } from '@/api/safety';
 import { useAction } from '@/api/useAction';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { compiledPillars } from '@/pillars/registry';
 import { ListSection } from '@/shell/ListSection';
@@ -15,17 +17,23 @@ import { useSession } from '@/state/session';
 export default function Emergencia() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
+  // La passkey o la contraseña se han podido poner en otro dispositivo.
+  useFocusedResource(refreshAccount);
   // Reactivar pide un selfie y una passkey o la contraseña de dos pasos: sin ninguna, no hay vuelta.
   const passkey = (account?.passkeys ?? 0) > 0;
   const canReactivate = passkey || !!account?.secondFactor;
   const note = (() => {
     if (!canReactivate) return t('safety.freezeNoteNoFactor');
-    return t(passkey ? 'safety.freezeNote' : 'safety.freezeNotePassword');
+    if (!account?.secondFactor) return t('safety.freezeNote');
+    return t(passkey ? 'safety.freezeNoteBoth' : 'safety.freezeNotePassword');
   })();
   const bank = compiledPillars().includes('banco');
   const [confirming, setConfirming] = useState(false);
   const { run, busy, error } = useAction(async () => {
-    await safetyApi.freeze();
+    await safetyApi.freeze().catch((error: unknown) => {
+      // Ya lo está: la primera respuesta se perdió.
+      if (!(error instanceof ApiError) || error.code !== 'ACCOUNT_FROZEN') throw error;
+    });
     await refreshAccount();
     router.replace('/congelada');
   });
