@@ -17,6 +17,7 @@ function Keys({ keys, run }: { keys: StaffKey[]; run: RunAction }) {
           Si la pierdes, no podrás entrar. Registra otra y guárdala en un sitio distinto.
         </Alert>
       ) : null}
+      <p className="mut">Para retirar una hay que tocar cualquiera de las que valen.</p>
       <Table label="Llaves registradas" head={['Llave', 'Registrada', 'Último uso', 'Acción']}>
         {keys.map((key, i) => (
           <tr key={key.id}>
@@ -31,8 +32,9 @@ function Keys({ keys, run }: { keys: StaffKey[]; run: RunAction }) {
                   confirm={`Retirar la llave ${i + 1}`}
                   onConfirm={() =>
                     run(
-                      () => api('POST', 'keys/removal', { id: key.id }),
-                      `La llave ${i + 1} ya no sirve para entrar.`,
+                      async () =>
+                        api('POST', 'keys/removal', { id: key.id, ...(await touchKey()) }),
+                      `La llave ${i + 1} ya no sirve para entrar y se han cerrado tus otras sesiones.`,
                     )
                   }
                 />

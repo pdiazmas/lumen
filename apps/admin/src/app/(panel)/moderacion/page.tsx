@@ -6,19 +6,31 @@ import {
   type OpenAppeal,
 } from '@lumen/contracts';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Chips, Loaded, Page, Table } from '@/components/ui';
+import { CaseLookup, Reopen } from '@/components/CaseLookup';
+import { Badge, Button, Chips, Loaded, Page, Result, Table } from '@/components/ui';
 import { api } from '@/lib/api';
 import { DETECTION, ORIGIN, REASON, formatMinutes, minutesSince, reports } from '@/lib/text';
+import { useAction } from '@/lib/useAction';
 import { useResource } from '@/lib/useResource';
 
 const FILTERS = [
   ['todas', 'Todas'],
   ...Object.entries(ORIGIN),
   ['reclamaciones', 'Reclamaciones'],
+  ['decididos', 'Últimos decididos'],
 ] as [string, string][];
 
-function CaseRow({ item, since }: { item: ModerationCase; since: string }) {
+function CaseRow({
+  item,
+  since,
+  origin,
+}: {
+  item: ModerationCase;
+  since: string;
+  origin?: string;
+}) {
   return (
     <tr>
       <td>
@@ -34,7 +46,7 @@ function CaseRow({ item, since }: { item: ModerationCase; since: string }) {
       <td>
         <Link
           className="btn btn--secondary btn--sm"
-          href={`/moderacion/${item.id}`}
+          href={`/moderacion/${item.id}${origin ? `?ver=${origin}` : ''}`}
           aria-label={`Revisar ${item.ref}`}
         >
           Revisar
@@ -46,24 +58,78 @@ function CaseRow({ item, since }: { item: ModerationCase; since: string }) {
 
 const HEAD = ['Caso', 'Motivo', 'Pilar', 'Detección', 'Espera', 'Acción'];
 
-function Queue({ origin }: { origin: string }) {
-  const query = ModerationOriginSchema.safeParse(origin).success ? `?origin=${origin}` : '';
-  const queue = useResource(() => api<ModerationQueue>('GET', `moderation/cases${query}`), [query]);
+function Queue({ origin }: { origin?: string }) {
+  const page = (after?: string) => {
+    const query = new URLSearchParams({ ...(origin && { origin }), ...(after && { after }) });
+    return api<ModerationQueue>('GET', `moderation/cases${query.size ? `?${query}` : ''}`);
+  };
+  const [more, setMore] = useState<ModerationCase[]>([]);
+  const queue = useResource(() => page(), [origin]);
+  const { result, run } = useAction();
   return (
     <Loaded resource={queue}>
-      {({ cases, total }) => (
-        <>
-          <p className="mut" role="status">
-            {total > cases.length ? `${cases.length} de ${total} abiertos` : `${total} abiertos`}
-          </p>
-          <Table label="Casos abiertos" head={HEAD} empty="No hay casos abiertos aquí.">
+      {({ cases: first, total }) => {
+        const cases = [...first, ...more];
+        return (
+          <>
+            <p className="mut" role="status">
+              {total > cases.length ? `${cases.length} de ${total} abiertos` : `${total} abiertos`}
+            </p>
+            <Table label="Casos abiertos" head={HEAD} empty="No hay casos abiertos aquí.">
+              {cases.map((c) => (
+                <CaseRow key={c.id} item={c} since={c.openedAt} origin={origin} />
+              ))}
+            </Table>
+            {total > cases.length ? (
+              <Button
+                small
+                variant="secondary"
+                onClick={() =>
+                  run(async () => {
+                    const next = await page(cases.at(-1)?.id);
+                    setMore([...more, ...next.cases]);
+                  }, 'Más casos cargados.')
+                }
+              >
+                Ver más
+              </Button>
+            ) : null}
+            <Result value={result} />
+          </>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+/** Los últimos decididos: abrirlos pide un acceso que ya acabó, pero se pueden reabrir. */
+function Decided() {
+  const list = useResource(() => api<ModerationCase[]>('GET', 'moderation/cases/resolved'), []);
+  const { result, run } = useAction(list.reload);
+  return (
+    <>
+      <Loaded resource={list}>
+        {(cases) => (
+          <Table
+            label="Últimos decididos"
+            head={['Caso', 'Motivo', 'Pilar', 'Acción']}
+            empty="Aún no hay casos decididos."
+          >
             {cases.map((c) => (
-              <CaseRow key={c.id} item={c} since={c.openedAt} />
+              <tr key={c.id}>
+                <td>{c.ref}</td>
+                <td>{REASON[c.reason]}</td>
+                <td>{ORIGIN[c.origin]}</td>
+                <td>
+                  <Reopen path={`moderation/cases/${c.id}`} label={c.ref} run={run} />
+                </td>
+              </tr>
             ))}
           </Table>
-        </>
-      )}
-    </Loaded>
+        )}
+      </Loaded>
+      <Result value={result} />
+    </>
   );
 }
 
@@ -84,11 +150,22 @@ function Appeals() {
 
 /** Cola única de moderación (d-adm-moderacion): lo urgente primero. */
 export default function ModerationPage() {
-  const [filter, setFilter] = useState('todas');
+  const router = useRouter();
+  const asked = useSearchParams().get('ver');
+  const filter = FILTERS.some(([key]) => key === asked) ? asked! : 'todas';
+  const setFilter = (key: string) => router.replace(`/moderacion?ver=${key}`);
+  const origin = ModerationOriginSchema.safeParse(filter).data;
   return (
     <Page title="Moderación">
+      <CaseLookup letter="M" api="moderation" page="/moderacion" />
       <Chips label="Qué casos ver" options={FILTERS} value={filter} onChange={setFilter} />
-      {filter === 'reclamaciones' ? <Appeals /> : <Queue origin={filter} />}
+      {filter === 'reclamaciones' ? (
+        <Appeals />
+      ) : filter === 'decididos' ? (
+        <Decided />
+      ) : (
+        <Queue key={filter} origin={origin} />
+      )}
     </Page>
   );
 }

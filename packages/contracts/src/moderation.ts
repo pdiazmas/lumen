@@ -165,9 +165,19 @@ export type AccountReport = z.infer<typeof AccountReportSchema>;
  * Aviso de contenido ilegal (DSA art. 16): lo puede enviar cualquiera, con o sin cuenta. Pide la
  * explicación, dónde está el contenido, quién avisa y que lo hace de buena fe.
  */
+/** Lo que mide el enlace de un aviso. */
+export const NOTICE_URL_MAX = 500;
+
+const contactGiven = (field: 'name' | 'email') => ({
+  message: 'Obligatorio salvo en avisos de abuso sexual infantil (art. 16.2.c)',
+  path: [field],
+  // También si falla otro campo: quien rellena el formulario ve de una vez todo lo que falta.
+  when: ({ value }: { value: unknown }) => typeof value === 'object' && value !== null,
+});
+
 export const IllegalContentNoticeSchema = z
   .object({
-    url: z.url().max(500),
+    url: z.url().max(NOTICE_URL_MAX),
     explanation: z.string().trim().min(20).max(STATEMENT_MAX),
     /** El aviso trata de abuso sexual infantil: solo entonces se puede avisar sin identificarse. */
     childAbuse: z.boolean(),
@@ -178,11 +188,8 @@ export const IllegalContentNoticeSchema = z
     language: LocaleSchema.optional(),
   })
   .strict()
-  .refine((n) => n.childAbuse || (n.name !== null && n.email !== null), {
-    message:
-      'Nombre y correo son obligatorios salvo en avisos de abuso sexual infantil (art. 16.2.c)',
-    path: ['name'],
-  });
+  .refine((n) => n.childAbuse || n.name !== null, contactGiven('name'))
+  .refine((n) => n.childAbuse || n.email !== null, contactGiven('email'));
 export type IllegalContentNotice = z.infer<typeof IllegalContentNoticeSchema>;
 
 /** Una denuncia propia y en qué quedó (m-trv-mis-denuncias). */
@@ -193,6 +200,8 @@ export const MyReportSchema = z
     target: ModerationTargetSchema,
     reason: ModerationReasonSchema,
     reportedAt: IsoDateTimeSchema,
+    /** El caso está cerrado; sin decisión, porque la cuenta denunciada ya no existe. */
+    closed: z.boolean(),
     /** Sin los motivos (`statement` vacío) si quien la lee es quien denunció. */
     decision: DecisionSchema.nullable(),
     appeal: AppealStatusSchema.nullable(),
@@ -203,7 +212,7 @@ export const MyReportSchema = z
 export type MyReport = z.infer<typeof MyReportSchema>;
 
 /** Una decisión sobre contenido o cuenta propios (DSA art. 17.1). */
-export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true });
+export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true, closed: true });
 export type MyDecision = z.infer<typeof MyDecisionSchema>;
 
 export const MyModerationSchema = z

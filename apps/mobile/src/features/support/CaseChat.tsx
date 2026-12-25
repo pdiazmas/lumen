@@ -1,4 +1,4 @@
-import { SupportWriteSchema } from '@lumen/contracts';
+import { SUPPORT_TEXT_MAX, SupportWriteSchema } from '@lumen/contracts';
 import { Badge, ChatBubble, IconButton, SecurityAlert, Text, TextField, space } from '@lumen/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -64,6 +64,7 @@ export default function CaseChat() {
                 label={t('support.compose')}
                 value={text}
                 onChangeText={setText}
+                maxLength={SUPPORT_TEXT_MAX}
                 multiline
                 compact
               />

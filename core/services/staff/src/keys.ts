@@ -9,10 +9,10 @@ import {
 import { keyedDigest, randomToken, uuidv7 } from '@lumen/crypto';
 import { assertionCredentialId, verifyAssertion, verifyRegistration } from '@lumen/crypto/webauthn';
 import { generateAuthenticationOptions, generateRegistrationOptions } from '@simplewebauthn/server';
-import { and, eq, gt, isNull, ne } from 'drizzle-orm';
+import { and, count, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { AuditService } from './audit';
 import { addMinutes, assertSeasoned, type StaffContext } from './context';
-import { challenges, invites, members, securityKeys } from './schema';
+import { challenges, invites, members, securityKeys, sessions } from './schema';
 
 const INVITE_TTL_MINUTES = 24 * 60;
 /** Registrar otra llave propia es cosa de un momento: las dos están en la mano. */
@@ -75,6 +75,21 @@ export class SecurityKeyService {
     });
   }
 
+  /** Anula una invitación sin usar: el código perdido o el que ya no hace falta deja de valer. */
+  async cancelInvite(memberId: string, inviteId: string): Promise<void> {
+    await this.ctx.db.transaction(async (tx) => {
+      const [row] = await tx
+        .delete(invites)
+        .where(and(eq(invites.id, inviteId), isNull(invites.usedAt), isNull(invites.memberId)))
+        .returning();
+      if (!row) throw new LumenError('NOT_FOUND');
+      await this.audit.record(
+        { memberId, action: `Invitación anulada (${row.role}): ${row.name}` },
+        tx,
+      );
+    });
+  }
+
   /** Invitaciones sin usar y sin caducar, para aprobarlas. */
   async pendingInvites(viewerId: string): Promise<StaffPendingInvite[]> {
     const rows = await this.ctx.db
@@ -119,11 +134,19 @@ export class SecurityKeyService {
 
   /**
    * Desde la consola del servidor: la primera invitación, o el rescate cuando ya no queda nadie de
-   * seguridad en activo (todas las llaves perdidas). Queda en el registro.
+   * seguridad en activo (todas las llaves perdidas). Con doble control vale también si solo queda
+   * una persona: no tiene a nadie que apruebe sus invitaciones. Queda en el registro.
    */
   async bootstrapInvite(name: string): Promise<string> {
-    const security = and(eq(members.role, 'seguridad'), eq(members.active, true));
-    if ((await this.ctx.db.$count(members, security)) > 0) throw new LumenError('CONFLICT');
+    const [security] = await this.ctx.db
+      .select({
+        ever: count(),
+        active: sql<number>`count(*) filter (where ${members.active})::int`,
+      })
+      .from(members)
+      .where(eq(members.role, 'seguridad'));
+    const alone = this.ctx.dualControl && security!.ever > 1 ? 1 : 0;
+    if (security!.active > alone) throw new LumenError('CONFLICT');
     return (await this.createInvite(null, { name, role: 'seguridad' })).token;
   }
 
@@ -143,16 +166,25 @@ export class SecurityKeyService {
    * pide aprobación: no entra nadie nuevo.
    */
   async addOwn(memberId: string, challengeId: string, response: unknown) {
-    if ((await this.verifyLogin(challengeId, response)) !== memberId)
-      throw new LumenError('FORBIDDEN', 'Esa llave es de otra persona');
+    await this.assertOwnTouch(memberId, challengeId, response);
     if ((await this.keysOf(memberId)).length >= STAFF_KEYS_MAX) throw new LumenError('CONFLICT');
     const [me] = await this.ctx.db.select().from(members).where(eq(members.id, memberId));
     const { token, id } = await this.createInvite(memberId, me!, memberId);
     return { invite: token, id, needsApproval: false };
   }
 
-  /** Retira una llave propia (perdida o vieja). La última no: nadie se deja fuera a sí mismo. */
-  async removeOwn(memberId: string, keyId: string): Promise<void> {
+  /**
+   * Retira una llave propia (perdida o vieja), tocando una de las que ya valen: con una sesión
+   * abierta no basta para dejar fuera a su dueño. La última no se retira. Cierra las demás sesiones,
+   * que pueden ser de quien tenga la llave perdida; `token` es la que se conserva.
+   */
+  async removeOwn(
+    memberId: string,
+    keyId: string,
+    { token, challengeId, response }: { token: string; challengeId: string; response: unknown },
+  ): Promise<void> {
+    await this.assertOwnTouch(memberId, challengeId, response);
+    const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       // Con la fila bloqueada, dos retiradas a la vez no pueden dejar a alguien sin ninguna.
       await tx.select().from(members).where(eq(members.id, memberId)).for('update');
@@ -161,8 +193,24 @@ export class SecurityKeyService {
       if (!mine.some(({ id }) => id === keyId)) throw new LumenError('NOT_FOUND');
       if (mine.length === 1) throw new LumenError('CONFLICT', 'Es tu única llave');
       await tx.delete(securityKeys).where(eq(securityKeys.id, keyId));
+      await tx.delete(invites).where(and(eq(invites.memberId, memberId), isNull(invites.usedAt)));
+      await tx
+        .update(sessions)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(sessions.memberId, memberId),
+            isNull(sessions.revokedAt),
+            ne(sessions.digest, keyedDigest(token, this.ctx.keys.tokens)),
+          ),
+        );
       await this.audit.record({ memberId, action: 'Llave propia retirada' }, tx);
     });
+  }
+
+  private async assertOwnTouch(memberId: string, challengeId: string, response: unknown) {
+    if ((await this.verifyLogin(challengeId, response)) !== memberId)
+      throw new LumenError('FORBIDDEN', 'Esa llave es de otra persona');
   }
 
   private keysOf(memberId: string) {
@@ -214,7 +262,12 @@ export class SecurityKeyService {
         .where(and(eq(invites.digest, pending.digest), isNull(invites.usedAt)))
         .returning({ digest: invites.digest });
       if (used.length === 0) throw new LumenError('CONFLICT');
-      if (!pending.memberId)
+      if (pending.memberId) {
+        // Se vuelve a contar con la fila bloqueada: se pueden pedir varios códigos antes de usarlos.
+        await tx.select().from(members).where(eq(members.id, memberId)).for('update');
+        const mine = await tx.$count(securityKeys, eq(securityKeys.memberId, memberId));
+        if (mine >= STAFF_KEYS_MAX) throw new LumenError('CONFLICT', 'Ya tienes todas las llaves');
+      } else
         await tx.insert(members).values({
           id: memberId,
           name: pending.name,

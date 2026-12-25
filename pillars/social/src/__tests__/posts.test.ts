@@ -36,6 +36,10 @@ describe('Fotos sin metadatos (SEC-31)', () => {
       contentType: 'image/jpeg',
     });
     later(25 * HOUR);
+    // Si el almacén falla, la siguiente pasada aún sabe qué archivo queda (ROB-03).
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(social().media.purgeOrphans()).rejects.toThrow('Han fallado 1 de 1');
+    broken.mockRestore();
     expect(await social().media.purgeOrphans()).toBe(1);
     expect(env().blobs.objects.size).toBe(0);
   });

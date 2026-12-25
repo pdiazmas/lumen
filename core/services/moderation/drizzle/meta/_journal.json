@@ -22,6 +22,13 @@
       "when": 1798161662140,
       "tag": "0002_avisos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798166424825,
+      "tag": "0003_revision",
+      "breakpoints": true
     }
   ]
 }

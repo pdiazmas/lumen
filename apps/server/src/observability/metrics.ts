@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
-import { collectDefaultMetrics, Counter, Histogram, Registry } from '@prometheus-io/client';
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 /**
  * Métricas por pilar (NFR-12) en formato Prometheus: duración y resultado de cada petición, con el
@@ -31,6 +31,14 @@ const errors = new Counter({
 export const failedTasks = new Counter({
   name: 'lumen_tasks_failed_total',
   help: 'Tareas de fondo fallidas',
+  labelNames: ['task'] as const,
+  registers: [metricsRegistry],
+});
+
+/** Una tarea atascada no falla: se nota en que lleva horas sin acabar bien. */
+export const lastTaskSuccess = new Gauge({
+  name: 'lumen_task_last_success_seconds',
+  help: 'Última vez que cada tarea de fondo acabó bien',
   labelNames: ['task'] as const,
   registers: [metricsRegistry],
 });

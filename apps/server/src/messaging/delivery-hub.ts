@@ -11,6 +11,8 @@ const MAX_MESSAGE_BYTES = 1_024;
 const HEARTBEAT_MS = 25_000;
 /** Un móvil usa un canal; se dejan dos más por si la red lo ha dejado colgado al reconectar. */
 const MAX_PER_DEVICE = 3;
+/** Lo que se espera a que el otro lado confirme el cierre antes de cortar. */
+const CLOSE_GRACE_MS = 3_000;
 /** Canales de una misma red que aún no han dicho de quién son. */
 const MAX_ANONYMOUS_PER_NETWORK = 20;
 /** Un canal no dura más que esto: la app reconecta y se vuelve a comprobar su sesión. */
@@ -133,8 +135,14 @@ export class DeliveryHub implements DeliveryNotifier {
     // Se fue mientras se comprobaba el token: su `close` ya pasó y nadie lo quitaría de la lista.
     if (socket.readyState !== socket.OPEN) return;
     const set = this.sockets.get(key) ?? new Set<WebSocket>();
-    // El conjunto guarda el orden de llegada: sobra el más antiguo.
-    if (set.size >= MAX_PER_DEVICE) [...set][0]!.close(4408, 'replaced');
+    // El conjunto guarda el orden de llegada: sobra el más antiguo. Sale de la lista ya, sin esperar
+    // a que conteste: si no, quien no contesta deja entrar a todos los que lleguen mientras tanto.
+    if (set.size >= MAX_PER_DEVICE) {
+      const [oldest] = set;
+      set.delete(oldest!);
+      oldest!.close(4408, 'replaced');
+      setTimeout(() => oldest!.terminate(), CLOSE_GRACE_MS).unref();
+    }
     set.add(socket);
     this.sockets.set(key, set);
     socket.on('message', () => socket.close(4400, 'unexpected'));
@@ -142,7 +150,7 @@ export class DeliveryHub implements DeliveryNotifier {
     socket.on('close', () => {
       clearTimeout(expiry);
       set.delete(socket);
-      if (!set.size) this.sockets.delete(key);
+      if (!set.size && this.sockets.get(key) === set) this.sockets.delete(key);
     });
   }
 

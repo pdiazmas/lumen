@@ -213,6 +213,6 @@ describe('moderación (TRV-07, TRV-22, CUM-02)', () => {
     expect(decisions).toHaveLength(1);
     const [open] = (await moderation.cases.queue()).cases;
     expect(await moderation.cases.openRefs(ADRIAN)).toEqual([open!.ref]);
-    expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(3);
+    expect((await moderation.cases.reportCounts([ADRIAN])).get(ADRIAN)).toBe(2);
   });
 });

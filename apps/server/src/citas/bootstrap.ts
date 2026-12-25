@@ -32,7 +32,15 @@ export async function bootstrapCitas(
 ): Promise<CitasRuntime> {
   if (!config.citas || !identity) return {};
   await initCrypto();
-  const { db, close } = await openDatabase(config.citas.databaseUrl, citasSchema, CITAS_MIGRATIONS);
+  const { db, close } = await openDatabase(
+    config.citas.databaseUrl,
+    citasSchema,
+    CITAS_MIGRATIONS,
+    {
+      variable: 'CITAS_MASTER_KEY',
+      value: config.citas.masterKey,
+    },
+  );
   const citas = createCitas({
     db,
     identity: citasIdentityPort(identity),

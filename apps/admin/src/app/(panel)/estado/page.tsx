@@ -4,10 +4,10 @@ import { Badge, Loaded, Page } from '@/components/ui';
 import { request } from '@/lib/api';
 import { useResource } from '@/lib/useResource';
 
-/** Estado del servicio: la comprobación de vida pública del servidor. */
+/** Estado del servicio: si el servidor contesta y todas sus bases también. */
 export default function ServiceStatus() {
   const health = useResource(
-    async () => HealthResponseSchema.parse(await request<unknown>('health')),
+    async () => HealthResponseSchema.parse(await request<unknown>('health/ready')),
     [],
   );
   return (

@@ -1,5 +1,5 @@
 import type { ModerationCase, QueueStats, StaffRole } from '@lumen/contracts';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import AccessLog from '@/app/(panel)/accesos/page';
 import ServiceStatus from '@/app/(panel)/estado/page';
@@ -15,6 +15,7 @@ import Accounts from '@/app/(panel)/usuarios/page';
 import Verification from '@/app/(panel)/verificacion/page';
 import { Shell, StaffSessionContext } from '@/components/Shell';
 import { contentSecurityPolicy } from '@/lib/csp';
+import { insidePath } from '@/lib/session';
 import { DONE, failure, mockApi } from './helpers';
 
 /** El mismo id vale de persona, de caso y de lo que lleve la dirección en cada prueba. */
@@ -32,10 +33,11 @@ jest.mock('@simplewebauthn/browser', () => ({
 }));
 
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 let mockQuery = '';
 jest.mock('next/navigation', () => ({
   useParams: () => ({ id: '0191e7a0-0000-7000-8000-00000000000a' }),
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
   usePathname: () => '/',
   useSearchParams: () => new URLSearchParams(mockQuery),
 }));
@@ -57,14 +59,17 @@ const detail = {
   case: item,
   evidence: { text: 'Te voy a encontrar', mediaIds: [], messages: [], told: [] },
   notices: [],
+  reasons: [{ reason: 'acoso', reports: 2 }],
   decisions: [],
   appeals: [],
 };
 
 beforeEach(() => {
+  sessionStorage.clear();
   sessionStorage.setItem('lumen.staff', 'token-de-prueba');
   mockQuery = '';
   mockReplace.mockClear();
+  mockPush.mockClear();
 });
 
 const as = (role: StaffRole, page: ReactNode) =>
@@ -164,7 +169,9 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
         body: {
           ...detail,
           case: { ...item, target: 'enlace', accountId: null },
-          notices: [{ url: 'https://lumen.app/', explanation: 'Vende entradas falsas.' }],
+          notices: [
+            { ref: 'M-9', url: 'https://lumen.app/', explanation: 'Vende entradas falsas.' },
+          ],
         },
       },
       [content]: { body: { id: OTHER } },
@@ -190,7 +197,73 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
     click('Avisar');
     type('Motivos que leerá la persona', 'La publicación insulta a otra persona.');
     click('Guardar decisión');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Otra persona ya ha decidido/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/ya está decidido/);
+  });
+
+  test('si la sesión caduca a medias, el texto sigue ahí al volver (PAN-05)', async () => {
+    await open({}, { [decision]: failure(500, 'INTERNAL', 'Algo ha ido mal.') });
+    const reason = 'La publicación insulta a otra persona.';
+    click('Avisar');
+    type('Motivos que leerá la persona', reason);
+    click('Guardar decisión');
+    await screen.findByText('Algo ha ido mal.');
+    cleanup();
+    await open();
+    const box = () => screen.getByLabelText(/^Motivos/) as HTMLTextAreaElement;
+    expect(box().value).toBe(reason);
+    // «Sin infracción» no le llega a nadie: no se dice que lo vaya a leer.
+    click('Sin infracción');
+    expect(screen.getByText('Motivos para el historial del equipo')).toBeTruthy();
+    click('Guardar decisión');
+    await screen.findByText('Decisión guardada.');
+    expect(box().value).toBe('');
+  });
+
+  test('un caso cerrado que ya no se puede ver se reabre desde su ficha (PAN-01)', async () => {
+    const reopen = `POST admin/moderation/cases/${ID}/reopen`;
+    const calls = mockApi({
+      [`GET admin/moderation/cases/${ID}`]: [
+        failure(403, 'FORBIDDEN', 'No tienes permiso'),
+        { body: detail },
+      ],
+      [reopen]: DONE,
+    });
+    as('moderacion', <CasePage />);
+    fireEvent.click(await screen.findByText('Reabrir'));
+    expect(await screen.findByText('Te voy a encontrar')).toBeTruthy();
+    expect(calls[1]).toMatchObject({ route: reopen });
+  });
+
+  test('por su número se llega a cualquier caso, y tras uno cerrado, al siguiente', async () => {
+    mockApi({
+      'GET admin/moderation/cases': { body: { cases: [], total: 0 } },
+      'GET admin/moderation/cases/numbered?n=12': { body: { id: OTHER } },
+      'GET admin/moderation/cases/numbered?n=99': failure(404, 'NOT_FOUND', 'No encontrado'),
+    });
+    render(<ModerationPage />);
+    const find = (text: string) => {
+      const box = screen.getByRole('searchbox');
+      fireEvent.change(box, { target: { value: text } });
+      fireEvent.submit(box);
+    };
+    find('m-12');
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/moderacion/${OTHER}`));
+    find('99');
+    expect(await screen.findByText('No hay ningún caso M-99.')).toBeTruthy();
+
+    cleanup();
+    mockQuery = 'ver=social';
+    mockApi({
+      [`GET admin/moderation/cases/${ID}`]: {
+        body: { ...detail, case: { ...item, status: 'resuelto' } },
+      },
+      'GET admin/moderation/cases?origin=social': {
+        body: { cases: [{ ...item, id: OTHER }], total: 1 },
+      },
+    });
+    as('moderacion', <CasePage />);
+    fireEvent.click(await screen.findByText('Siguiente caso'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(`/moderacion/${OTHER}?ver=social`));
   });
 
   test.each([
@@ -218,6 +291,7 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
             {
               id: ID,
               caseId: ID,
+              decisionId: ID,
               by: 'afectada',
               text: 'No insulté a nadie.',
               status: 'abierta',
@@ -238,15 +312,26 @@ describe('decisión motivada (TRV-07, CUM-02)', () => {
   test('la cola dice cuántos hay de verdad y no enseña los de otro filtro si falla', async () => {
     mockApi({
       'GET admin/moderation/cases': { body: { cases: [item], total: 131 } },
+      [`GET admin/moderation/cases?after=${ID}`]: {
+        body: { cases: [{ ...item, id: OTHER, ref: 'M-2' }], total: 131 },
+      },
       'GET admin/moderation/cases?origin=citas': failure(500, 'INTERNAL', 'Algo ha ido mal.'),
       'GET admin/moderation/appeals': { body: [{ id: ID, case: item, createdAt: NOW }] },
     });
-    render(<ModerationPage />);
+    const { rerender } = render(<ModerationPage />);
+    const filter = (name: string, key: string) => {
+      click(name);
+      expect(mockReplace).toHaveBeenLastCalledWith(`/moderacion?ver=${key}`);
+      mockQuery = `ver=${key}`;
+      rerender(<ModerationPage />);
+    };
     expect(await screen.findByText('1 de 131 abiertos')).toBeTruthy();
-    click('Citas');
+    click('Ver más');
+    expect(await screen.findByText('2 de 131 abiertos')).toBeTruthy();
+    filter('Citas', 'citas');
     expect((await screen.findByRole('alert')).textContent).toContain('Algo ha ido mal.');
     expect(screen.queryByText(/M-1/)).toBeNull();
-    click('Reclamaciones');
+    filter('Reclamaciones', 'reclamaciones');
     expect(await screen.findByText(/M-1/)).toBeTruthy();
   });
 });
@@ -417,6 +502,7 @@ describe('cola de soporte (TRV-08)', () => {
       [`POST admin/support/order-claims/${ID}`]: DONE,
     });
     render(<SupportPage />);
+    click('Pedidos que no llegaron');
     expect(await screen.findByText('Can Segre')).toBeTruthy();
     expect(screen.getByText(/2 × Arroz de montaña/)).toBeTruthy();
     click('Devolver');
@@ -564,6 +650,16 @@ describe('sesión y estado (INT-06, INT-12)', () => {
     click('Reintentar');
     expect(await screen.findByText('contenido')).toBeTruthy();
     expect(screen.queryByText('Moderación')).toBeNull();
+  });
+
+  test.each([
+    ['/moderacion/1?ver=social', '/moderacion/1?ver=social'],
+    ['//otra.example/x', '/'],
+    ['https://otra.example/x', '/'],
+    ['javascript:alert(1)', '/'],
+    [null, '/'],
+  ])('tras entrar se vuelve solo a páginas del panel: %s', (asked, path) => {
+    expect(insidePath(asked)).toBe(path);
   });
 
   test('un servidor que contesta con un fallo no sale como «Funcionando»', async () => {

@@ -1,6 +1,6 @@
 import { IdSchema, type ModerationOrigin, type ModerationTarget } from '@lumen/contracts';
 
-const HOSTS = ['lumen.app', 'www.lumen.app'];
+const HOSTS: readonly string[] = ['lumen.app', 'www.lumen.app'];
 
 /** Direcciones de la app que llevan a algo concreto; las cortas son las que se comparten. */
 const PATHS: readonly [RegExp, ModerationOrigin, ModerationTarget][] = [
@@ -17,16 +17,22 @@ export interface LinkedContent {
   ref: string;
 }
 
-/** A qué contenido de LUMEN apunta una dirección; null si no es de aquí o no lleva a nada concreto. */
-export function contentAt(url: string): LinkedContent | null {
+/**
+ * A qué contenido de LUMEN apunta una dirección; null si no es de aquí o no lleva a nada concreto.
+ * `webHosts` son los dominios donde se sirve la web, además del de los enlaces compartidos.
+ */
+export function contentAt(url: string, webHosts: readonly string[] = []): LinkedContent | null {
   const { protocol, host, pathname } = new URL(url);
   const app = protocol === 'lumen:';
-  if (!app && !HOSTS.includes(host)) return null;
+  if (!app && !HOSTS.includes(host) && !webHosts.includes(host)) return null;
   const path = `${app ? `/${host}` : ''}${pathname}`.replace(/\/$/, '');
   for (const [pattern, origin, target] of PATHS) {
     const ref = pattern.exec(path)?.[1];
     if (!ref) continue;
-    return target === 'cuenta' || IdSchema.safeParse(ref).success ? { origin, target, ref } : null;
+    // Los nombres de usuario van en minúsculas; quien avisa puede escribirlo con @ o mayúsculas.
+    if (target === 'cuenta')
+      return { origin, target, ref: ref.replace(/^(@|%40)/, '').toLowerCase() };
+    return IdSchema.safeParse(ref).success ? { origin, target, ref } : null;
   }
   return null;
 }

@@ -1,10 +1,13 @@
 import {
   AppealResolutionSchema,
+  CaseNumberSchema,
   DecisionRequestSchema,
+  IdSchema,
   ModerationOriginSchema,
   NoticeContentSchema,
   type AppealResolution,
   type CaseDetail,
+  type CaseNumber,
   type DecisionRequest,
   LumenError,
   type ModerationCase,
@@ -28,7 +31,9 @@ const PeriodSchema = z
   .strict()
   // Al revés saldría todo a cero, como un informe bueno; y PostgreSQL no tiene año 0.
   .refine(({ from, to }) => from >= '2020' && Date.parse(from) < Date.parse(to));
-const OriginQuery = z.object({ origin: ModerationOriginSchema.optional() }).strict();
+const QueueQuery = z
+  .object({ origin: ModerationOriginSchema.optional(), after: IdSchema.optional() })
+  .strict();
 
 /** Cola de moderación, decisiones motivadas, reclamaciones y transparencia (d-adm-moderacion). */
 @AdminRoutes('moderation', 'moderation')
@@ -39,8 +44,20 @@ export class AdminCasesController {
   ) {}
 
   @Get('cases')
-  queue(@ZodQuery(OriginQuery) q: z.infer<typeof OriginQuery>): Promise<ModerationQueue> {
-    return this.moderation.cases.queue(q.origin);
+  queue(@ZodQuery(QueueQuery) q: z.infer<typeof QueueQuery>): Promise<ModerationQueue> {
+    return this.moderation.cases.queue(q.origin, q.after);
+  }
+
+  /** Los últimos decididos, por si hay que reabrir uno cerrado por error. */
+  @Get('cases/resolved')
+  resolved(): Promise<ModerationCase[]> {
+    return this.moderation.cases.resolved();
+  }
+
+  /** A qué caso lleva el número que da quien escribe. */
+  @Get('cases/numbered')
+  async numbered(@ZodQuery(CaseNumberSchema) q: CaseNumber): Promise<{ id: string }> {
+    return { id: await this.moderation.cases.byRef(q.n) };
   }
 
   /** Abrir un caso da acceso temporal a esa persona y queda en el registro. */

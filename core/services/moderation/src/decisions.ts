@@ -35,13 +35,22 @@ async function lastDecision(db: ModerationDb, caseId: string): Promise<DecisionR
   return last;
 }
 
-/** Tras prosperar una reclamación, no vuelve a decidir quien tomó la decisión reclamada (art. 20.6). */
-async function assertAnotherPerson(db: ModerationDb, previous: DecisionRow, staffId: string) {
-  if (previous.staffId !== staffId) return;
+/**
+ * Tras prosperar una reclamación, no vuelve a decidir quien tomó la decisión reclamada (art. 20.6),
+ * aunque después haya otras.
+ */
+async function assertAnotherPerson(db: ModerationDb, caseId: string, staffId: string) {
   const [revoked] = await db
     .select({ id: appeals.id })
     .from(appeals)
-    .where(and(eq(appeals.decisionId, previous.id), eq(appeals.status, 'revocada')))
+    .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
+    .where(
+      and(
+        eq(decisions.caseId, caseId),
+        eq(decisions.staffId, staffId),
+        eq(appeals.status, 'revocada'),
+      ),
+    )
     .limit(1);
   if (revoked) throw new LumenError('FORBIDDEN');
 }
@@ -87,8 +96,8 @@ export class DecisionService {
         .returning();
       if (!row) throw new LumenError('CONFLICT');
       this.assertPossible(row, request.action);
+      await assertAnotherPerson(tx, caseId, staffId);
       const previous = await lastDecision(tx, caseId);
-      if (previous) await assertAnotherPerson(tx, previous, staffId);
       await tx.insert(decisions).values({
         id: uuidv7(),
         caseId,
@@ -104,12 +113,20 @@ export class DecisionService {
 
   /**
    * Devuelve a la cola un caso decidido por error (USO-08). La medida sigue puesta hasta la
-   * decisión nueva, que la mantiene, la cambia o la deshace.
+   * decisión nueva, que la mantiene, la cambia o la deshace. Con una reclamación pendiente no se
+   * reabre: resolverla ya es la forma de cambiarla, y la hace otra persona.
    */
   async reopen(caseId: string): Promise<void> {
     const row = await this.cases.find(caseId);
     if (row.status !== 'resuelto' || !(await lastDecision(this.ctx.db, caseId)))
       throw new LumenError('CONFLICT');
+    const [claimed] = await this.ctx.db
+      .select({ id: appeals.id })
+      .from(appeals)
+      .innerJoin(decisions, eq(decisions.id, appeals.decisionId))
+      .where(and(eq(decisions.caseId, caseId), eq(appeals.status, 'abierta')))
+      .limit(1);
+    if (claimed) throw new LumenError('CONFLICT');
     await this.backToQueue(this.ctx.db, row);
   }
 
@@ -163,6 +180,7 @@ export class DecisionService {
     if (appeal.status !== 'abierta') throw new LumenError('CONFLICT');
     if (decision.staffId === staffId) throw new LumenError('FORBIDDEN');
     const row = await this.cases.find(decision.caseId);
+    const now = this.ctx.clock.now();
     await this.ctx.db.transaction(async (tx) => {
       const resolved = await tx
         .update(appeals)
@@ -170,16 +188,16 @@ export class DecisionService {
           status: outcome,
           resolution,
           resolvedBy: staffId,
-          resolvedAt: this.ctx.clock.now(),
+          resolvedAt: now,
         })
         .where(and(eq(appeals.id, appealId), eq(appeals.status, 'abierta')))
         .returning({ id: appeals.id });
       if (resolved.length === 0) throw new LumenError('CONFLICT');
       if (outcome !== 'revocada') return;
-      // Si el caso ya tiene otra decisión, manda esa: la reclamada no se deshace dos veces.
-      if ((await lastDecision(tx, row.id))?.id !== decision.id) return;
-      if (appeal.accountId === row.accountId)
-        await this.revert(tx, row, decision, staffId, resolution);
+      // Si después hubo otra decisión, la reclamada ya no se puede deshacer sola: se decide de nuevo.
+      const current = (await lastDecision(tx, row.id))?.id === decision.id;
+      if (current && appeal.accountId === row.accountId)
+        await this.revert(tx, row, decision, staffId, resolution, now);
       else await this.backToQueue(tx, row);
     });
   }
@@ -233,6 +251,7 @@ export class DecisionService {
     { action, ground }: DecisionRow,
     staffId: string,
     statement: string,
+    decidedAt: Date,
   ) {
     await tx.insert(decisions).values({
       id: uuidv7(),
@@ -242,7 +261,7 @@ export class DecisionService {
       statement,
       automatedDetection: row.detection === 'automatica',
       staffId,
-      decidedAt: this.ctx.clock.now(),
+      decidedAt,
     });
     await this.enforce(tx, row, [action]);
   }
@@ -251,13 +270,10 @@ export class DecisionService {
   private async backToQueue(tx: ModerationDb, row: CaseRow) {
     const [open] = await tx.select({ id: cases.id }).from(cases).where(openCaseOf(row));
     // Si ya hay otro caso abierto sobre lo mismo (denuncias nuevas), se decide en ese.
+    const priority = sql`greatest(${cases.priority}, ${PRIORITY.urgent})`;
     await tx
       .update(cases)
-      .set(
-        open
-          ? { priority: PRIORITY.urgent }
-          : { status: 'abierto', closedAt: null, priority: PRIORITY.urgent },
-      )
+      .set(open ? { priority } : { status: 'abierto', closedAt: null, priority })
       .where(eq(cases.id, open?.id ?? row.id));
   }
 

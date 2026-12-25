@@ -24,7 +24,7 @@ export function createModeration(ctx: ModerationContext) {
     cases,
     decisions: new DecisionService(ctx, cases, replies),
     mine,
-    retention: new RetentionService(ctx),
+    retention: new RetentionService(ctx, replies),
     transparency: new TransparencyService(ctx),
     center: mine.center(),
   };

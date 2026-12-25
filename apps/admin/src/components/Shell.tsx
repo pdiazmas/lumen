@@ -118,7 +118,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await api('DELETE', 'session').catch(() => undefined);
-    staffToken.clear();
+    staffToken.close();
     router.replace('/entrar');
   };
 

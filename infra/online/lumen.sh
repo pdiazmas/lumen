@@ -5,6 +5,7 @@
 #   lumen actualizar    si la rama tiene cambios, los trae y despliega (cada 5 minutos)
 #   lumen copia         copia cifrada de las bases; borra las de más de 14 días (cada noche)
 #   lumen comprobar     restaura la última copia en bases temporales y la compara
+#   lumen restaurar DÍA vuelve a la copia de AAAA-MM-DD; para el servidor mientras tanto
 #   lumen compose ...   cualquier orden de docker compose (logs, ps...)
 set -euo pipefail
 
@@ -58,6 +59,16 @@ case "${1:-}" in
     find "$backups" -mindepth 1 -maxdepth 1 -type d -name '20??-??-??' -mtime +14 -exec rm -r {} +
     ;;
   comprobar) compose run --rm backup comprobar ;;
+  restaurar)
+    # Con el mismo cerrojo que las órdenes automáticas: nada despliega ni copia a mitad.
+    exec 9>/run/lumen.lock && flock 9
+    compose stop server
+    # Si alguna base no vale no se ha tocado nada: el servidor vuelve igual, con lo que había.
+    status=0
+    compose run --rm backup restaurar "${2:-}" || status=$?
+    compose up -d --no-build --wait --wait-timeout 300 server
+    exit "$status"
+    ;;
   compose) compose "${@:2}" ;;
-  *) sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,11s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac

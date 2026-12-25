@@ -7,13 +7,13 @@ import {
   type ModerationTarget,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, type SQL } from 'drizzle-orm';
 import { openCaseOf, PRIORITY } from './cases';
 import { FLAG_THRESHOLD } from './classifier';
 import type { ModerationContext, ModerationDb } from './context';
 import { contentAt } from './links';
 import type { ReplyService } from './replies';
-import { cases, notices, reports } from './schema';
+import { cases, decisions, notices, reports } from './schema';
 
 /** A qué apunta una denuncia: contenido o cuenta de un pilar, y la cuenta afectada. */
 export interface ReportedTarget {
@@ -39,6 +39,17 @@ const URGENT: readonly ModerationReason[] = ['menor', 'acoso'];
 const priorityOf = (reason: ModerationReason, urgent: boolean) =>
   reason === 'menor' ? PRIORITY.minor : urgent ? PRIORITY.urgent : PRIORITY.normal;
 
+/**
+ * Lo que cambia en un caso abierto cuando se le suma otra denuncia: manda el motivo más grave, para
+ * que el equipo no lea «spam» donde han avisado de un menor (PRI-04), y consta si llegó un aviso.
+ */
+const joined = (reason: ModerationReason, detection: Detection, priority: number) =>
+  ({
+    priority: sql`greatest(${cases.priority}, ${priority})`,
+    reason: sql<ModerationReason>`case when ${cases.priority} < ${priority} then ${reason} else ${cases.reason} end`,
+    detection: sql<Detection>`case when ${cases.detection} = 'usuario' then ${detection} else ${cases.detection} end`,
+  }) satisfies Partial<Record<keyof typeof cases.$inferInsert, SQL>>;
+
 /** Entrada de casos: denuncias, revisión automática y avisos de la DSA (TRV-07, CUM-02). */
 export class IntakeService {
   constructor(
@@ -54,7 +65,7 @@ export class IntakeService {
     const agrees = score >= FLAG_THRESHOLD && reasons.includes(input.reason);
     const urgent = agrees || URGENT.includes(input.reason);
     return this.ctx.db.transaction(async (tx) => {
-      const caseId = await this.openCase(tx, input, input.reason, 'usuario', urgent);
+      const { id: caseId } = await this.openCase(tx, input, input.reason, 'usuario', urgent);
       await tx
         .insert(reports)
         .values({
@@ -78,9 +89,10 @@ export class IntakeService {
     const { reasons, score } = await this.ctx.classifier.classifyText(text);
     const [reason] = reasons;
     if (!reason || score < FLAG_THRESHOLD) return null;
-    return this.ctx.db.transaction((tx) =>
+    const { id } = await this.ctx.db.transaction((tx) =>
       this.openCase(tx, target, reason, 'automatica', URGENT.includes(reason)),
     );
+    return id;
   }
 
   /**
@@ -99,7 +111,7 @@ export class IntakeService {
       accountId: null,
     };
     const opened = await this.ctx.db.transaction(async (tx) => {
-      const caseId = await this.openCase(tx, target, reason, 'aviso', true);
+      const { id: caseId, seq } = await this.openCase(tx, target, reason, 'aviso', true);
       await tx.insert(notices).values({
         id,
         caseId,
@@ -108,6 +120,7 @@ export class IntakeService {
         name: notice.name,
         email: notice.email,
         language: notice.language,
+        ref: seq,
         createdAt: now,
       });
       await tx.insert(reports).values({
@@ -143,16 +156,23 @@ export class IntakeService {
       await tx.update(reports).set({ caseId: open.id }).where(eq(reports.caseId, caseId));
       await tx
         .update(cases)
-        .set({ priority: sql`greatest(${cases.priority}, ${row.priority})` })
+        .set(joined(row.reason, row.detection, row.priority))
         .where(eq(cases.id, open.id));
-      await tx.delete(cases).where(eq(cases.id, caseId));
+      // Si ya se decidió algo en él, queda cerrado con su historial; vacío, sobra.
+      const decided = await tx.$count(decisions, eq(decisions.caseId, caseId));
+      if (decided > 0)
+        await tx
+          .update(cases)
+          .set({ status: 'resuelto', closedAt: this.ctx.clock.now() })
+          .where(eq(cases.id, caseId));
+      else await tx.delete(cases).where(eq(cases.id, caseId));
       return open.id;
     });
   }
 
   /** El contenido de LUMEN al que lleva una dirección, con su cuenta, si existe. */
   private async linked(url: string): Promise<ReportedTarget | null> {
-    const content = contentAt(url);
+    const content = contentAt(url, this.ctx.webHosts);
     if (!content) return null;
     const { origin, target, ref } = content;
     if (target === 'cuenta') {
@@ -173,7 +193,7 @@ export class IntakeService {
     reason: ModerationReason,
     detection: Detection,
     urgent: boolean,
-  ): Promise<string> {
+  ): Promise<{ id: string; seq: number }> {
     const priority = priorityOf(reason, urgent);
     const id = uuidv7();
     const { origin, target: kind, targetId, accountId } = target;
@@ -193,9 +213,9 @@ export class IntakeService {
       .onConflictDoUpdate({
         target: [cases.origin, cases.target, cases.targetId],
         targetWhere: eq(cases.status, sql`'abierto'`),
-        set: { priority: sql`greatest(${cases.priority}, ${priority})` },
+        set: joined(reason, detection, priority),
       })
-      .returning({ id: cases.id });
-    return row!.id;
+      .returning({ id: cases.id, seq: cases.seq });
+    return row!;
   }
 }

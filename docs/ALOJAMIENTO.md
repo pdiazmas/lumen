@@ -58,10 +58,21 @@ creadas da errores.
 
 ### Restaurar una copia
 
-Las copias de bases distintas se hacen una detrás de otra, con unos segundos de diferencia. Al volver a
-una copia hay que restaurar **todas** las del mismo día, nunca una sola: si el libro de Banco y los
-pedidos de Comida o de la Tienda son de días distintos, habrá cobros sin pedido. Los de esos segundos
-los cuadran las tareas de cada hora (`settleIntents`, `settleRefunds` y `settle`).
+En la máquina propia: `lumen restaurar AAAA-MM-DD`. Para el servidor, restaura las doce bases aparte y,
+solo si todas coinciden con la huella que se guardó al copiar, cambia los nombres a la vez. Si alguna no
+vale, no se toca nada y el servidor vuelve con lo que había. Nunca se restaura una base sola: si el
+libro de Banco y los pedidos son de días distintos, habrá cobros sin pedido.
+
+1. Mirar los días que hay en `/var/backups/lumen` y restaurar uno.
+2. Entrar con una cuenta y comprobar que está lo que tiene que estar. Lo de antes sigue en las bases
+   `lumen_*_anterior`; ocupan lo mismo que las buenas.
+3. **Repetir las bajas** de cuentas hechas después de ese día: al volver atrás, esas cuentas reaparecen.
+4. Borrar las bases `lumen_*_anterior`. Hasta entonces no se puede volver a restaurar, para que una
+   segunda vuelta atrás no se lleve por delante los datos buenos.
+
+Cada base guarda la huella de su clave maestra (`server.master_key`). Si las `*_MASTER_KEY` no son las
+de antes, el servidor no arranca y dice cuál: hay que recuperar la clave, no borrar la huella. Borrarla
+solo tiene sentido si los datos cifrados de esa base ya se dan por perdidos.
 
 ## Máquina propia: qué hace falta
 
@@ -130,6 +141,7 @@ contraseña: el valor de `DEV_OUTBOX_KEY`. Quien tenga esa clave puede entrar en
 | (sola, cada 5 minutos)                  | Trae los cambios de `beta` y los despliega                  |
 | (sola, cada noche)                      | Copia cifrada de las bases en `/var/backups/lumen`, 14 días |
 | `lumen comprobar`                       | Restaura la última copia en bases temporales y la compara   |
+| `lumen restaurar AAAA-MM-DD`            | Vuelve a la copia de ese día                                |
 | `lumen compose ps`                      | Estado de los contenedores                                  |
 | `lumen compose logs -f server`          | Registro del servidor                                       |
 | `systemctl stop lumen-actualizar.timer` | Deja de actualizarse sola                                   |

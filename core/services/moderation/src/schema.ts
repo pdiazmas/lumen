@@ -11,6 +11,7 @@ import type {
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   pgSchema,
@@ -19,10 +20,17 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 /** Esquema de la moderación. No guarda contenido de los pilares: solo a qué apunta cada caso. */
 export const moderation = pgSchema('moderation');
+
+const CASE_STATUSES = ['abierto', 'resuelto'] as const;
+const APPEAL_STATUSES = ['abierta', 'confirmada', 'revocada'] as const satisfies AppealStatus[];
+/** Una corrección a mano con un estado mal escrito no debe dejar un caso fuera de las colas. */
+const oneOf = (name: string, column: AnyPgColumn, values: readonly string[]) =>
+  check(name, sql`${column} in (${sql.raw(values.map((v) => `'${v}'`).join(', '))})`);
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -45,9 +53,7 @@ export const cases = moderation.table(
     detection: text('detection').$type<Detection>().notNull(),
     /** 1 = urgente (menores o la revisión automática coincide con la denuncia). */
     priority: integer('priority').notNull().default(0),
-    status: text('status', { enum: ['abierto', 'resuelto'] })
-      .notNull()
-      .default('abierto'),
+    status: text('status', { enum: CASE_STATUSES }).notNull().default('abierto'),
     openedAt: ts('opened_at').notNull(),
     closedAt: ts('closed_at'),
   },
@@ -55,12 +61,13 @@ export const cases = moderation.table(
     uniqueIndex('cases_open_once')
       .on(t.origin, t.target, t.targetId)
       .where(sql`${t.status} = 'abierto'`),
-    // En el orden exacto de la cola: lo urgente primero y, dentro, lo más antiguo.
+    // En el orden exacto de la cola (`QUEUE_ORDER` en cases.ts).
     index('cases_queue')
-      .on(t.priority.desc(), t.openedAt)
+      .on(t.priority.desc(), sql`(${t.target} = 'enlace')`, t.openedAt, t.id)
       .where(sql`${t.status} = 'abierto'`),
     index('cases_opened').on(t.openedAt),
     index('cases_account').on(t.accountId),
+    oneOf('cases_status_known', t.status, CASE_STATUSES),
   ],
 );
 
@@ -101,6 +108,10 @@ export const notices = moderation.table(
     name: text('name'),
     email: text('email'),
     language: text('language').$type<Locale>(),
+    /** El número que se le dio a quien avisa: sigue siendo el suyo aunque el aviso pase a otro caso. */
+    ref: integer('ref'),
+    /** Última vez que se le escribió con una decisión. */
+    answeredAt: ts('answered_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('notices_case').on(t.caseId)],
@@ -143,5 +154,6 @@ export const appeals = moderation.table(
   (t) => [
     uniqueIndex('appeals_once').on(t.decisionId, t.accountId),
     index('appeals_queue').on(t.status, t.createdAt),
+    oneOf('appeals_status_known', t.status, APPEAL_STATUSES),
   ],
 );

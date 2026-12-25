@@ -6,6 +6,7 @@ import {
   type Media,
   type VideoDetails,
   type VideoUploadQuery,
+  eachOrFail,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
 import {
@@ -180,19 +181,26 @@ export class MediaService {
       .select({ id: profiles.photoMediaId })
       .from(profiles)
       .where(isNotNull(profiles.photoMediaId));
-    const rows = await this.ctx.db
-      .delete(media)
-      .where(
-        and(
-          isNull(media.postId),
-          isNull(media.storyId),
-          lte(media.createdAt, before),
-          notInArray(media.id, avatars),
-        ),
-      )
-      .returning({ objectKey: media.objectKey, posterKey: media.posterKey });
-    await this.deleteObjects(rows);
-    return rows.length;
+    const unused = and(
+      isNull(media.postId),
+      isNull(media.storyId),
+      lte(media.createdAt, before),
+      notInArray(media.id, avatars),
+    );
+    const found = await this.ctx.db.select({ id: media.id }).from(media).where(unused);
+    return eachOrFail(found, ({ id }) =>
+      this.ctx.db.transaction(async (tx) => {
+        // Bloqueada mientras se borra: nadie puede publicarla a la vez.
+        const rows = await tx
+          .select()
+          .from(media)
+          .where(and(eq(media.id, id), unused))
+          .for('update');
+        // El archivo antes que su fila: si el almacén falla, la siguiente pasada aún sabe cuál es.
+        await this.deleteObjects(rows);
+        await tx.delete(media).where(and(eq(media.id, id), unused));
+      }),
+    );
   }
 
   /** Quita del almacén las fotos de unas publicaciones ya borradas o de una cuenta. */

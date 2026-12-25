@@ -130,6 +130,23 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
       `Someone on our team has reviewed what you told us and did not find a violation. ${MORE.en}`,
     ),
   },
+  notice_gone: {
+    es: notice(
+      'Hemos cerrado tu aviso',
+      'La cuenta ya no existe',
+      'La cuenta a la que se refería tu aviso se ha borrado, con todo lo que había publicado. Si vuelves a ver ese contenido en LUMEN, envíanos otro aviso.',
+    ),
+    ca: notice(
+      'Hem tancat el teu avís',
+      'El compte ja no existeix',
+      "El compte a què es referia el teu avís s'ha esborrat, amb tot el que havia publicat. Si tornes a veure aquest contingut a LUMEN, envia'ns un altre avís.",
+    ),
+    en: notice(
+      'We have closed your notice',
+      'The account no longer exists',
+      'The account your notice was about has been deleted, along with everything it had posted. If you see that content on LUMEN again, send us another notice.',
+    ),
+  },
 };
 
 export function messageText(template: string, language: Locale = 'es') {

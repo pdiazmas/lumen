@@ -5,13 +5,14 @@ import { useState } from 'react';
 import { Alert, Button, Field, Result } from '@/components/ui';
 import { api, isValid } from '@/lib/api';
 import { keyFailure, registerKey, touchKey } from '@/lib/keys';
-import { staffToken } from '@/lib/session';
+import { insidePath, staffToken } from '@/lib/session';
 import type { ActionResult } from '@/lib/useAction';
 
 /** Entrada al panel: solo con llave de seguridad física (SEC-21). */
 export default function SignIn() {
   const router = useRouter();
-  const expired = useSearchParams().get('motivo') === 'caducada';
+  const params = useSearchParams();
+  const expired = params.get('motivo') === 'caducada';
   const [invite, setInvite] = useState('');
   const [issue, setIssue] = useState<string | null>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -23,9 +24,9 @@ export default function SignIn() {
 
   const signIn = () =>
     run(async () => {
-      const { token } = await api<StaffLoginResult>('POST', 'session', await touchKey());
-      staffToken.set(token);
-      router.replace('/');
+      const { token, session } = await api<StaffLoginResult>('POST', 'session', await touchKey());
+      staffToken.open(token, session.member.id);
+      router.replace(insidePath(params.get('volver')));
     });
 
   const enroll = () => {
@@ -51,7 +52,8 @@ export default function SignIn() {
         <p className="mut">Solo para el equipo de LUMEN. Entra con tu llave de seguridad física.</p>
         {expired && !result ? (
           <Alert tone="info" title="Tu sesión ha caducado">
-            Se cierra a los 30 minutos sin usarla y, siempre, a las 8 horas.
+            Se cierra a los 30 minutos sin usarla y, siempre, a las 8 horas. Lo que estabas
+            escribiendo sigue en su caso.
           </Alert>
         ) : null}
         <Button onClick={signIn}>Entrar con la llave</Button>

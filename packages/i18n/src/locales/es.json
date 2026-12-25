@@ -1759,7 +1759,8 @@
     "appealSent": "Hemos recibido tu reclamación. La revisará otra persona del equipo.",
     "appealAnswer": "Respuesta a tu reclamación",
     "empty": "Sin denuncias",
-    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas."
+    "emptyText": "Aquí verás tus denuncias y lo que hicimos con ellas.",
+    "accountGone": "La cuenta que denunciaste ya no existe, así que hemos cerrado el caso. Gracias por avisar."
   },
   "support": {
     "title": "Ayuda y soporte",
@@ -1810,7 +1811,7 @@
         },
         "lost": {
           "q": "Me han robado o he perdido el móvil",
-          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra todas las sesiones. Para reactivarla necesitarás tu passkey."
+          "a": "Entra desde otro dispositivo y usa el Bloqueo de emergencia en Seguridad: congela la cuenta y cierra todas las sesiones. Para reactivarla te pediremos un selfie y tu passkey o tu contraseña."
         },
         "blocked": {
           "q": "Cómo bloquear a alguien en todo LUMEN",
@@ -1864,6 +1865,10 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "Mi pedido no ha llegado",
+          "a": "Abre el pedido en Pedidos y toca Tengo un problema con el pedido. Lo revisa el restaurante y, si en 24 horas no contesta, el equipo de LUMEN. Si no llegó, te devolvemos el importe a tu cuenta."
+        },
         "cancel": {
           "q": "Cómo cancelar un pedido",
           "a": "Abre el pedido en Pedidos y toca Cancelar pedido. Antes de confirmar verás cuánto se te devuelve."
@@ -1905,6 +1910,10 @@
           "a": "Cuando acaba el plazo de devolución, en tu saldo de LUMEN y ya sin la comisión. En Vender ves lo que tienes por cobrar."
         }
       }
+    },
+    "missing": {
+      "subject": "Escribe un asunto de al menos 3 letras",
+      "text": "Cuéntanos qué pasa para poder ayudarte"
     }
   },
   "accessibility": {
@@ -1947,7 +1956,14 @@
       "goodFaith": "Creo de buena fe que la información es correcta y completa",
       "send": "Enviar aviso",
       "sentTitle": "Aviso recibido",
-      "sent": "Gracias. Lo revisaremos y, si nos has dejado tu correo, te contaremos qué decidimos."
+      "sent": "Gracias. Lo revisaremos y, si nos has dejado tu correo, te contaremos qué decidimos.",
+      "missing": {
+        "url": "Pega el enlace completo, por ejemplo https://…",
+        "explanation": "Explícalo con al menos 20 caracteres",
+        "name": "Escribe tu nombre",
+        "email": "Escribe un correo válido",
+        "goodFaith": "Marca esta casilla para enviar el aviso"
+      }
     },
     "doc": {
       "terminos": {

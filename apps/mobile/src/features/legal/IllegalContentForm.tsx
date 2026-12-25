@@ -1,4 +1,10 @@
-import { IllegalContentNoticeSchema, LocaleSchema } from '@lumen/contracts';
+import {
+  IllegalContentNoticeSchema,
+  LocaleSchema,
+  NOTICE_URL_MAX,
+  STATEMENT_MAX,
+  type IllegalContentNotice,
+} from '@lumen/contracts';
 import { Button, Checkbox, SecurityAlert, Text, TextField } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +12,12 @@ import { request } from '@/api/client';
 import { useAction } from '@/api/useAction';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useCheckedForm } from '@/shell/useCheckedForm';
 
 const orNull = (s: string) => s.trim() || null;
+
+/** Un enlace copiado de la barra del navegador suele venir sin `https://`. */
+const withScheme = (s: string) => (!s || /^[a-z]+:\/\//i.test(s) ? s : `https://${s}`);
 
 /**
  * Aviso de contenido ilegal (art. 16 de la DSA, CUM-02). Público, sin cuenta, también en la web.
@@ -22,8 +32,8 @@ export default function IllegalContentForm() {
   const [childAbuse, setChildAbuse] = useState(false);
   const [goodFaith, setGoodFaith] = useState(false);
   const [sent, setSent] = useState(false);
-  const notice = IllegalContentNoticeSchema.safeParse({
-    url: url.trim(),
+  const { errorOf, submit } = useCheckedForm(IllegalContentNoticeSchema, {
+    url: withScheme(url.trim()),
     explanation: explanation.trim(),
     childAbuse,
     name: orNull(name),
@@ -31,11 +41,11 @@ export default function IllegalContentForm() {
     goodFaith,
     language: LocaleSchema.safeParse(i18n.language).data,
   });
-  const send = useAction(async () => {
-    if (!notice.success) return;
-    await request('/v1/illegal-content', { method: 'POST', body: notice.data });
+  const send = useAction(async (notice: IllegalContentNotice) => {
+    await request('/v1/illegal-content', { method: 'POST', body: notice });
     setSent(true);
   });
+  const goodFaithError = errorOf('goodFaith', t('legal.notice.missing.goodFaith'));
 
   return (
     <Screen
@@ -46,7 +56,7 @@ export default function IllegalContentForm() {
             label={t('legal.notice.send')}
             block
             loading={send.busy}
-            onPress={notice.success ? () => void send.run() : undefined}
+            onPress={submit((notice) => void send.run(notice))}
           />
         )
       }
@@ -64,6 +74,8 @@ export default function IllegalContentForm() {
             label={t('legal.notice.url')}
             value={url}
             onChangeText={setUrl}
+            error={errorOf('url', t('legal.notice.missing.url'))}
+            maxLength={NOTICE_URL_MAX}
             autoCapitalize="none"
             keyboardType="url"
           />
@@ -72,6 +84,8 @@ export default function IllegalContentForm() {
             help={t('legal.notice.explanationHelp')}
             value={explanation}
             onChangeText={setExplanation}
+            error={errorOf('explanation', t('legal.notice.missing.explanation'))}
+            maxLength={STATEMENT_MAX}
             multiline
           />
           <Checkbox
@@ -83,6 +97,8 @@ export default function IllegalContentForm() {
             label={t('legal.notice.name')}
             value={name}
             onChangeText={setName}
+            error={errorOf('name', t('legal.notice.missing.name'))}
+            maxLength={100}
             autoComplete="name"
           />
           <TextField
@@ -90,11 +106,14 @@ export default function IllegalContentForm() {
             help={t('legal.notice.contactHelp')}
             value={email}
             onChangeText={setEmail}
+            error={errorOf('email', t('legal.notice.missing.email'))}
+            maxLength={200}
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
           />
           <Checkbox label={t('legal.notice.goodFaith')} value={goodFaith} onChange={setGoodFaith} />
+          {goodFaithError ? <Text tone="danger">{goodFaithError}</Text> : null}
           {send.error ? <Text tone="danger">{send.error}</Text> : null}
         </>
       )}

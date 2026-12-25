@@ -1759,7 +1759,8 @@
     "appealSent": "We've received your appeal. Someone else on our team will review it.",
     "appealAnswer": "Our answer to your appeal",
     "empty": "No reports",
-    "emptyText": "Your reports and what we did about them will show up here."
+    "emptyText": "Your reports and what we did about them will show up here.",
+    "accountGone": "The account you reported no longer exists, so we closed the case. Thank you for letting us know."
   },
   "support": {
     "title": "Help and support",
@@ -1810,7 +1811,7 @@
         },
         "lost": {
           "q": "My phone was stolen or lost",
-          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. You'll need your passkey to reactivate it."
+          "a": "Sign in from another device and use the Emergency lock in Security: it freezes the account and closes every session. To reactivate it, we'll ask for a selfie and your passkey or your password."
         },
         "blocked": {
           "q": "How to block someone across LUMEN",
@@ -1864,6 +1865,10 @@
         }
       },
       "comida": {
+        "late": {
+          "q": "My order has not arrived",
+          "a": "Open the order in Orders and tap I have a problem with my order. The restaurant reviews it and, if it does not reply within 24 hours, the LUMEN team does. If it never arrived, we refund the amount to your account."
+        },
         "cancel": {
           "q": "How to cancel an order",
           "a": "Open the order in Orders and tap Cancel order. Before confirming you will see how much is refunded."
@@ -1905,6 +1910,10 @@
           "a": "When the return period ends, in your LUMEN balance and with the fee already taken. Sell shows what you're due."
         }
       }
+    },
+    "missing": {
+      "subject": "Write a subject of at least 3 letters",
+      "text": "Tell us what's going on so we can help"
     }
   },
   "accessibility": {
@@ -1947,7 +1956,14 @@
       "goodFaith": "I believe in good faith that this information is accurate and complete",
       "send": "Send report",
       "sentTitle": "Report received",
-      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided."
+      "sent": "Thank you. We'll review it and, if you left your email, tell you what we decided.",
+      "missing": {
+        "url": "Paste the full link, for example https://…",
+        "explanation": "Explain it in at least 20 characters",
+        "name": "Enter your name",
+        "email": "Enter a valid email",
+        "goodFaith": "Tick this box to send the report"
+      }
     },
     "doc": {
       "terminos": {

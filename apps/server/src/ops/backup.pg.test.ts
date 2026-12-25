@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from 'pg';
 import { freshDatabase, onServer } from '../testing/postgres';
-import { backup, restoreCheck } from './backup';
+import { backup, restore, restoreCheck } from './backup';
 
 const NAME = 'lumen_copiada';
 const DAY = '2026-12-24';
@@ -47,5 +47,36 @@ describe('copia y restauración con PostgreSQL real (NFR-16)', () => {
     await expect(restoreCheck(dir, [NAME, 'lumen_perdida'])).rejects.toThrow('lumen_perdida');
     await rm(join(dir, DAY, 'huellas.json'));
     await expect(restoreCheck(dir, [NAME])).rejects.toThrow('no se terminó');
+  });
+
+  describe('volver a una copia (OPE-02)', () => {
+    const count = async () => {
+      const client = new Client({ connectionString: url });
+      await client.connect();
+      const { rows } = await client
+        .query<{ n: number }>('select count(*)::int n from social.posts')
+        .finally(() => client.end());
+      return rows[0]!.n;
+    };
+    beforeEach(() => onServer(`drop database if exists ${NAME}_anterior`));
+    afterEach(() => onServer(`drop database if exists ${NAME}_anterior`));
+
+    test('vuelve lo que había al copiar y lo de ahora queda aparte', async () => {
+      await run('delete from social.posts');
+      await restore(dir, DAY, [NAME]);
+      expect(await count()).toBe(5);
+      // Una segunda vuelta atrás no puede llevarse lo apartado.
+      await expect(restore(dir, DAY, [NAME])).rejects.toThrow('_anterior');
+    });
+
+    test('si una base no vale o el servidor está en marcha, no se toca nada', async () => {
+      await run('delete from social.posts where n > 2');
+      await expect(restore(dir, DAY, [NAME, 'lumen_perdida'])).rejects.toThrow('lumen_perdida');
+      expect(await count()).toBe(2);
+      const using = new Client({ connectionString: url });
+      await using.connect();
+      await expect(restore(dir, DAY, [NAME])).rejects.toThrow('Para antes el servidor');
+      await using.end();
+    });
   });
 });

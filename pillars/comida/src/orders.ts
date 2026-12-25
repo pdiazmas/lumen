@@ -1,4 +1,5 @@
 import {
+  eachOrFail,
   CLAIM_REVIEW_HOURS,
   ISSUE_WINDOW_HOURS,
   LumenError,
@@ -264,17 +265,10 @@ export class OrderService {
       .select()
       .from(orderIntents)
       .where(lt(orderIntents.createdAt, before));
-    let refunded = 0;
-    for (const row of stale) {
-      await this.settleIntent(row).then(
-        (done) => (refunded += done ? 1 : 0),
-        () => undefined,
-      );
-    }
-    return refunded;
+    return eachOrFail(stale, (row) => this.settleIntent(row));
   }
 
-  private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<boolean> {
+  private async settleIntent(row: typeof orderIntents.$inferSelect): Promise<void> {
     const ordered = await this.byKey(row.ownerId, row.idempotencyKey);
     const charge = ordered
       ? null
@@ -287,7 +281,6 @@ export class OrderService {
       });
     }
     await this.ctx.db.delete(orderIntents).where(eq(orderIntents.id, row.id));
-    return charge !== null;
   }
 
   /**
@@ -321,7 +314,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refund(cancelled);
+    if (cancelled.refundCents > 0 && !cancelled.refundId) await this.refundNow(cancelled);
     return this.get(ownerId, id);
   }
 
@@ -347,7 +340,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (!rejected.refundId) await this.refund(rejected);
+    if (!rejected.refundId) await this.refundNow(rejected);
   }
 
   /**
@@ -386,7 +379,7 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (reported) await this.refund(reported);
+    if (reported) await this.refundNow(reported);
     return this.get(ownerId, id);
   }
 
@@ -450,7 +443,15 @@ export class OrderService {
         .returning();
       return updated!;
     });
-    if (refunded) await this.refund(refunded);
+    if (refunded) await this.refundNow(refunded);
+  }
+
+  /**
+   * La devolución de algo que ya ha quedado decidido y escrito. Si la Cartera falla ahora, la repite
+   * `settleRefunds`: decir que ha fallado haría cancelar o contestar otra vez lo que ya está hecho.
+   */
+  private async refundNow(row: OrderRow): Promise<void> {
+    await this.refund(row).catch(() => undefined);
   }
 
   /** Lo que el restaurante no contesta a tiempo pasa a soporte. Se llama cada hora. */
@@ -470,15 +471,7 @@ export class OrderService {
       .select()
       .from(orders)
       .where(and(gt(orders.refundCents, 0), isNull(orders.refundId)));
-    // Una devolución que falla no deja sin intentar las demás; se reintenta en la próxima pasada.
-    let done = 0;
-    for (const row of pending) {
-      await this.refund(row).then(
-        () => (done += 1),
-        () => undefined,
-      );
-    }
-    return done;
+    return eachOrFail(pending, (row) => this.refund(row));
   }
 
   /** Baja de la cuenta: los pedidos se quedan como tickets, sin dirección ni notas. */

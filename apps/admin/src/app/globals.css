@@ -150,6 +150,10 @@ h2 {
   align-items: center;
   flex-wrap: wrap;
 }
+.row > .wrap {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .row--end {
   align-items: flex-end;
 }

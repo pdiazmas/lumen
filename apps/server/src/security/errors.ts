@@ -44,6 +44,9 @@ const UNAVAILABLE_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
+  'EHOSTUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
   // Sin sitio o memoria para recodificar un archivo subido.
   'MEDIA_UNAVAILABLE',
   // Consulta cortada por tardar, espera de un bloqueo y servidor apagándose o arrancando.
@@ -52,14 +55,20 @@ const UNAVAILABLE_CODES = new Set([
   '57P01',
   '57P02',
   '57P03',
-  // Sin conexiones libres en el servidor y conexión perdida.
+  // Sin disco, sin conexiones libres en el servidor y conexión perdida.
+  '53100',
   '53300',
   '08000',
   '08003',
   '08006',
 ]);
-/** `pg` no pone código a estos dos: solo el mensaje. */
-const UNAVAILABLE_MESSAGES = /^(timeout exceeded when trying to connect|Connection terminated)/;
+/** `pg` no pone código a estos: solo el mensaje. */
+const UNAVAILABLE_MESSAGES =
+  /^(timeout exceeded when trying to connect|Connection terminated|Query read timeout)/;
+
+/** El almacén no contesta o contesta con un fallo suyo. */
+const isStorageDown = (error: Error & { $metadata?: { httpStatusCode?: number } }) =>
+  error.name === 'TimeoutError' || (error.$metadata?.httpStatusCode ?? 0) >= 500;
 
 /** ¿Falla porque la base o el almacén no contestan? Mira también la causa que envuelve Drizzle. */
 export function isUnavailable(error: unknown): boolean {
@@ -69,6 +78,7 @@ export function isUnavailable(error: unknown): boolean {
   return (
     (typeof code === 'string' && UNAVAILABLE_CODES.has(code)) ||
     UNAVAILABLE_MESSAGES.test(error.message) ||
+    isStorageDown(error) ||
     isUnavailable(error.cause)
   );
 }

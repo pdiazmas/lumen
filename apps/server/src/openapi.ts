@@ -163,6 +163,7 @@ import {
   IllegalContentNoticeSchema,
   KycDecisionSchema,
   KycReviewSchema,
+  ModerationCaseSchema,
   ModerationQueueSchema,
   NoticeContentSchema,
   OpenAppealSchema,
@@ -717,6 +718,11 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/invites/{id}/cancel',
+      summary: 'Anular una invitación sin usar',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/staff/{id}/disable',
       summary: 'Dar de baja a un miembro del personal y cerrarle las sesiones',
     },
@@ -798,6 +804,18 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'get',
+      path: '/v1/admin/moderation/cases/resolved',
+      summary: 'Últimos casos de moderación decididos',
+      response: z.array(ModerationCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/numbered',
+      summary: 'El caso de moderación de un número M-n',
+      response: CreatedIdSchema,
+    },
+    {
+      method: 'get',
       path: '/v1/admin/moderation/cases/{id}',
       summary: 'Detalle de un caso con pruebas y decisiones',
       response: CaseDetailSchema,
@@ -843,6 +861,12 @@ const ADMIN_ROUTES: Route[] = (
       path: '/v1/admin/support/cases/resolved',
       summary: 'Últimos casos de soporte resueltos',
       response: z.array(StaffSupportCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/numbered',
+      summary: 'El caso de soporte de un número S-n',
+      response: CreatedIdSchema,
     },
     {
       method: 'get',

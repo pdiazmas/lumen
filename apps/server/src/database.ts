@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import { Client, Pool } from 'pg';
+import { Client, Pool, type PoolClient } from 'pg';
+import { keyedDigest } from '@lumen/crypto';
 import { Logger } from '@nestjs/common';
 import { safeError } from './security/logging';
 
@@ -12,27 +13,37 @@ const MISSING_DATABASE = '3D000';
 const ALREADY_CREATED = new Set(['42P04', '23505']);
 /** Cerrojo con el que un solo proceso a la vez aplica las migraciones de una base. */
 const MIGRATION_LOCK = 7_214_001;
+/** Lo que dice `pg` cuando vence `query_timeout`: no le pone código. */
+const QUERY_TIMEOUT = 'Query read timeout';
 
 /**
  * Límites de cada grupo de conexiones. Hay uno por módulo contra el mismo PostgreSQL: juntos no
  * pueden pasar del máximo del servidor. Y nada espera para siempre: una consulta atascada o una base
  * que no contesta acaba en error, en vez de dejar sin conexiones al módulo entero.
  */
-const POOL_LIMITS = {
-  max: 8,
+export const POOL_LIMITS = {
+  // Con doce módulos caben dos servidores a la vez (un despliegue) en las 100 conexiones de PostgreSQL.
+  max: 4,
   connectionTimeoutMillis: 10_000,
   // Más que los 45 s con los que la app pregunta por avisos: si no, cada vez se abren de nuevo.
   idleTimeoutMillis: 60_000,
   statement_timeout: 15_000,
+  // Aquel lo cuenta PostgreSQL. Este, el servidor: si quien calla es la red o el intermediario de la
+  // base, nadie más corta. Por eso es algo mayor.
+  query_timeout: 20_000,
   idle_in_transaction_session_timeout: 15_000,
 };
+
+/** Al arrancar, una base que no contesta tiene que acabar en error: sin él, el proceso se queda mudo. */
+const connection = (connectionString: string) =>
+  new Client({ connectionString, connectionTimeoutMillis: POOL_LIMITS.connectionTimeoutMillis });
 
 /**
  * Conecta con la base de un módulo y, si es nueva, la crea antes: añadir un pilar no exige entrar en
  * el servidor de datos. Solo las nuestras: con otro nombre, falla como siempre.
  */
 async function connectOrCreate(connectionString: string): Promise<Client> {
-  const client = new Client({ connectionString });
+  const client = connection(connectionString);
   const missing = await client.connect().then(
     () => false,
     (error: { code?: string }) => {
@@ -42,7 +53,7 @@ async function connectOrCreate(connectionString: string): Promise<Client> {
   );
   if (!missing) return client;
   await createDatabase(connectionString);
-  const created = new Client({ connectionString });
+  const created = connection(connectionString);
   await created.connect();
   return created;
 }
@@ -52,7 +63,7 @@ async function createDatabase(connectionString: string): Promise<void> {
   const name = admin.pathname.slice(1);
   if (!/^lumen_[a-z]+$/.test(name)) throw new Error('La base de datos indicada no existe');
   admin.pathname = '/postgres';
-  const maintenance = new Client({ connectionString: admin.href });
+  const maintenance = connection(admin.href);
   await maintenance.connect();
   try {
     // CREATE DATABASE no admite parámetros: la orden la escribe PostgreSQL, con el nombre escapado.
@@ -71,17 +82,46 @@ async function createDatabase(connectionString: string): Promise<void> {
   }
 }
 
+/** La clave con la que un módulo cifra lo suyo, y la variable de donde sale. */
+export interface MasterKey {
+  variable: string;
+  value: Uint8Array;
+}
+
+/**
+ * Con otra clave maestra nada de lo guardado se entiende: quien entrara con su teléfono de siempre
+ * recibiría una cuenta nueva y vacía. La base guarda la huella de la suya y, si no coincide, el
+ * servidor no arranca (OPE-04).
+ */
+async function assertSameKey(client: Client, { variable, value }: MasterKey): Promise<void> {
+  await client.query(
+    'CREATE SCHEMA IF NOT EXISTS server; CREATE TABLE IF NOT EXISTS server.master_key (digest text PRIMARY KEY)',
+  );
+  const digest = keyedDigest('lumen', value);
+  const { rows } = await client.query<{ digest: string }>('SELECT digest FROM server.master_key');
+  if (!rows.length) {
+    await client.query('INSERT INTO server.master_key VALUES ($1)', [digest]);
+  } else if (rows[0]!.digest !== digest) {
+    throw new Error(`${variable} no es la clave con la que se guardaron los datos de esta base`);
+  }
+}
+
 /**
  * Aplica las migraciones que falten, una vez aunque arranquen dos procesos a la vez. Va por su propia
  * conexión, sin los límites de tiempo del grupo: crear un índice puede tardar. Una sola por base: el
  * servidor gratuito se duerme, y cada conexión de más alarga la espera de quien lo despierta (REN-04).
  */
-async function applyMigrations(url: string, migrationsFolder: string): Promise<void> {
+async function applyMigrations(
+  url: string,
+  migrationsFolder: string,
+  masterKey?: MasterKey,
+): Promise<void> {
   const client = await connectOrCreate(url);
   try {
     // La transacción de drizzle continúa esta (PostgreSQL no las anida) y su COMMIT suelta el cerrojo.
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1)', [MIGRATION_LOCK]);
+    if (masterKey) await assertSameKey(client, masterKey);
     await migrate(drizzle({ client }), { migrationsFolder });
   } finally {
     await client.end();
@@ -95,25 +135,66 @@ async function applyMigrations(url: string, migrationsFolder: string): Promise<v
  */
 export function createPool(url: string, limits: Partial<typeof POOL_LIMITS> = {}): Pool {
   const pool = new Pool({ connectionString: url, ...POOL_LIMITS, ...limits });
-  const warn = (error: Error) => logger.warn({ error: safeError(error) }, 'Conexión cortada');
+  const database = nameOf(url);
+  const warn = (error: Error) =>
+    logger.warn({ error: safeError(error), database }, 'Conexión cortada');
   pool.on('error', warn);
-  pool.on('connect', (client) => client.on('error', warn));
+  pool.on('connect', (client) => {
+    client.on('error', warn);
+    discardWhenStuck(client, pool.options.query_timeout || POOL_LIMITS.query_timeout);
+  });
   return pool;
 }
 
-/** Los grupos abiertos, para saber si las bases contestan. */
-const pools = new Set<Pool>();
+const nameOf = (url: string) => new URL(url).pathname.slice(1);
 
-/** ¿Contestan todas las bases en `withinMs`? */
-export async function databasesReady(withinMs = 2_000): Promise<boolean> {
-  const late = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error('Sin respuesta')), withinMs).unref();
+/**
+ * Una conexión cuya consulta no ha contestado a tiempo no vuelve al grupo: la siguiente petición
+ * esperaría lo mismo. `pool.query` ya la descarta; las transacciones de Drizzle, no, y si falla su
+ * `begin` ni siquiera la devuelven, así que ese sitio del grupo se perdería.
+ */
+function discardWhenStuck(client: PoolClient, graceMs: number): void {
+  const query = client.query.bind(client) as (...args: unknown[]) => unknown;
+  client.query = ((...args: unknown[]) => {
+    const result = query(...args);
+    if (result instanceof Promise) {
+      result.catch((error: Error) => {
+        if (error.message === QUERY_TIMEOUT) void client.end();
+      });
+    }
+    return result;
+  }) as typeof client.query;
+  client.once('end', () => {
+    setTimeout(() => {
+      try {
+        client.release(true);
+      } catch {
+        // Lo normal: quien la usaba ya la había devuelto.
+      }
+    }, graceMs).unref();
   });
-  const answers = Promise.all([...pools].map((pool) => pool.query('select 1')));
-  return Promise.race([answers, late]).then(
-    () => true,
-    () => false,
+}
+
+/** Los grupos abiertos, con el nombre de su base, para saber si contestan. */
+const pools = new Map<Pool, string>();
+
+/** ¿Contestan todas las bases en `withinMs`? Las que no, quedan en el registro. */
+export async function databasesReady(withinMs = 2_000): Promise<boolean> {
+  const late = new Promise<false>((resolve) => {
+    setTimeout(() => resolve(false), withinMs).unref();
+  });
+  const silent = await Promise.all(
+    [...pools].map(async ([pool, name]) => {
+      const answer = pool.query('select 1').then(
+        () => true,
+        () => false,
+      );
+      return (await Promise.race([answer, late])) ? [] : [name];
+    }),
   );
+  const databases = silent.flat();
+  if (databases.length) logger.error({ databases }, 'Hay bases que no contestan');
+  return databases.length === 0;
 }
 
 /**
@@ -124,10 +205,11 @@ export async function openDatabase<S extends Record<string, unknown>>(
   url: string,
   schema: S,
   migrationsFolder: string,
+  masterKey?: MasterKey,
 ) {
-  await applyMigrations(url, migrationsFolder);
+  await applyMigrations(url, migrationsFolder, masterKey);
   const pool = createPool(url);
-  pools.add(pool);
+  pools.set(pool, nameOf(url));
   const close = async () => {
     pools.delete(pool);
     await pool.end();

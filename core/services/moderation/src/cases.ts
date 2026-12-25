@@ -7,7 +7,7 @@ import type {
   StaffAppeal,
 } from '@lumen/contracts';
 import { APPEAL_WINDOW_DAYS, LumenError } from '@lumen/contracts';
-import { and, asc, count, desc, eq, inArray, isNotNull, min } from 'drizzle-orm';
+import { and, asc, count, desc, eq, exists, inArray, isNotNull, min, or, sql } from 'drizzle-orm';
 import type { ModerationContext } from './context';
 import { appeals, cases, decisions, notices, reports } from './schema';
 
@@ -19,6 +19,21 @@ const DAY_MS = 86_400_000;
 export const PRIORITY = { normal: 0, urgent: 1, minor: 2 } as const;
 /** Lo más que devuelve de una vez la cola; el total va aparte. */
 const QUEUE_PAGE = 100;
+const RESOLVED_PAGE = 50;
+
+/**
+ * Cada prioridad por antigüedad, con los avisos sin contenido identificado al final de la suya: el
+ * formulario es público y no puede tapar lo que denuncian las personas de LUMEN.
+ */
+const unidentified = sql`(${cases.target} = 'enlace')`;
+const QUEUE_ORDER = [desc(cases.priority), asc(unidentified), asc(cases.openedAt), asc(cases.id)];
+const afterCase = (row: CaseRow) =>
+  sql`(-${cases.priority}, ${unidentified}, ${cases.openedAt}, ${cases.id}) > (${-row.priority}::int, ${row.target === 'enlace'}::boolean, ${row.openedAt.toISOString()}::timestamptz, ${row.id}::uuid)`;
+
+/**
+ * Cuántas personas han denunciado. Los avisos sin cuenta pueden ser todos de la misma: suman uno.
+ */
+const people = sql<number>`(count(distinct ${reports.reporterId}) + max((${reports.reporterId} is null)::int))::int`;
 
 export const caseRef = (seq: number) => `M-${seq}`;
 
@@ -60,17 +75,54 @@ export class CaseService {
     return summary!;
   }
 
-  /** Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). */
-  async queue(origin?: ModerationCase['origin']): Promise<ModerationQueue> {
+  /**
+   * Casos abiertos, urgentes primero y luego por antigüedad (d-adm-moderacion). `after` es el
+   * último caso de la página anterior.
+   */
+  async queue(origin?: ModerationCase['origin'], after?: string): Promise<ModerationQueue> {
     const where = and(eq(cases.status, 'abierto'), origin ? eq(cases.origin, origin) : undefined);
     const total = await this.ctx.db.$count(cases, where);
     const rows = await this.ctx.db
       .select()
       .from(cases)
-      .where(where)
-      .orderBy(desc(cases.priority), asc(cases.openedAt))
+      .where(and(where, after ? afterCase(await this.find(after)) : undefined))
+      .orderBy(...QUEUE_ORDER)
       .limit(QUEUE_PAGE);
     return { cases: await this.withCounts(rows), total };
+  }
+
+  /** Los últimos decididos, por si hay que reabrir uno. */
+  async resolved(): Promise<ModerationCase[]> {
+    const rows = await this.ctx.db
+      .select()
+      .from(cases)
+      .where(
+        and(
+          eq(cases.status, 'resuelto'),
+          exists(
+            this.ctx.db
+              .select({ id: decisions.id })
+              .from(decisions)
+              .where(eq(decisions.caseId, cases.id)),
+          ),
+        ),
+      )
+      .orderBy(desc(cases.closedAt))
+      .limit(RESOLVED_PAGE);
+    return this.withCounts(rows);
+  }
+
+  /** El caso de un número M-n: el suyo o el que se le dio a quien avisó y ahora está en otro. */
+  async byRef(seq: number): Promise<string> {
+    const [row] = await this.ctx.db
+      .select({ id: cases.id })
+      .from(cases)
+      .leftJoin(notices, and(eq(notices.caseId, cases.id), eq(notices.ref, seq)))
+      .where(or(eq(cases.seq, seq), eq(notices.ref, seq)))
+      .orderBy(asc(sql`${notices.ref} is null`))
+      .limit(1);
+    if (!row) throw new LumenError('NOT_FOUND');
+    return row.id;
   }
 
   /** Casos sobre una cuenta, el más reciente primero, con sus decisiones (ficha del panel). */
@@ -107,11 +159,11 @@ export class CaseService {
     return rows.map((r) => caseRef(r.seq));
   }
 
-  /** Denuncias recibidas por cada cuenta (d-adm-usuarios). */
+  /** Personas que han denunciado a cada cuenta (d-adm-usuarios). */
   async reportCounts(accountIds: string[]): Promise<Map<string, number>> {
     if (accountIds.length === 0) return new Map();
     const rows = await this.ctx.db
-      .select({ accountId: cases.accountId, n: count() })
+      .select({ accountId: cases.accountId, n: people })
       .from(reports)
       .innerJoin(cases, eq(cases.id, reports.caseId))
       .where(inArray(cases.accountId, accountIds))
@@ -138,20 +190,27 @@ export class CaseService {
 
   async detail(caseId: string): Promise<CaseDetail> {
     const row = await this.find(caseId);
-    const [[summary], evidence, received, history] = await Promise.all([
+    const [[summary], evidence, received, reasons, history] = await Promise.all([
       this.withCounts([row]),
       this.evidence(row),
       this.ctx.db
-        .select({ url: notices.url, explanation: notices.explanation })
+        .select({ url: notices.url, explanation: notices.explanation, seq: notices.ref })
         .from(notices)
         .where(eq(notices.caseId, caseId))
         .orderBy(asc(notices.createdAt)),
+      this.ctx.db
+        .select({ reason: reports.reason, reports: people })
+        .from(reports)
+        .where(eq(reports.caseId, caseId))
+        .groupBy(reports.reason)
+        .orderBy(desc(people), asc(reports.reason)),
       this.decisions(caseId),
     ]);
     return {
       case: summary!,
       evidence,
-      notices: received,
+      notices: received.map(({ seq, ...notice }) => ({ ...notice, ref: caseRef(seq ?? row.seq) })),
+      reasons,
       decisions: history.map((d) => ({ ...toDecision(d), id: d.id, staffId: d.staffId })),
       appeals: await this.appeals(row, history),
     };
@@ -195,6 +254,7 @@ export class CaseService {
     return list.map((a) => ({
       id: a.id,
       caseId: row.id,
+      decisionId: a.decisionId,
       by: a.accountId === row.accountId ? 'afectada' : 'denunciante',
       text: a.text,
       status: a.status,
@@ -206,7 +266,7 @@ export class CaseService {
   async withCounts(rows: CaseRow[]): Promise<ModerationCase[]> {
     if (rows.length === 0) return [];
     const counts = await this.ctx.db
-      .select({ caseId: reports.caseId, n: count() })
+      .select({ caseId: reports.caseId, n: people })
       .from(reports)
       .where(
         inArray(

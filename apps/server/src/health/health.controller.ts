@@ -16,7 +16,8 @@ export class HealthController {
   get(): HealthResponse {
     return {
       status: 'ok',
-      version: process.env.npm_package_version ?? '0.0.0',
+      // El cambio desplegado, que Render dice solo.
+      version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? 'desarrollo',
       pillars: [...this.flags.compiledPillars],
     };
   }
